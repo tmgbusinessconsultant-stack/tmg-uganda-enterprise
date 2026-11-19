@@ -118,7 +118,7 @@ class TmgOfflineFeatureCoach {
         return 'HOW TO ONBOARD A NEW CLIENT BUSINESS:\n'
             '1. In TMG Admin → "Client Fleet", tap "+ Register New Client".\n'
             '2. Enter the Boss Name, Phone (+256...), Business Sector (Retail, Pharmacy, Restaurant, Hardware, Service, or Custom), Subscription Package, and First Branch details.\n'
-            '3. Tap "Create Client" — their isolated workspace is ready immediately, and they can sign in using their Phone + PIN (default 1234).';
+            '3. Tap "Create Client" — their isolated workspace is ready immediately, and they can sign in using their Phone + PIN (strong 4-digit PIN set during onboarding).';
       }
 
       if (q.contains('momo') || q.contains('verify') || q.contains('block') || q.contains('unlock') || q.contains('credit')) {
@@ -285,6 +285,7 @@ class TmgOfflineFeatureCoach {
     };
   }
 }
+
 
 
 

@@ -16,7 +16,7 @@ class AiCoPilotReply {
 class TmgLiveAiService {
   static const List<String> _productionModels = [
     'gemini-2.5-flash',
-    'gemini-3.5-flash-lite',
+    'gemini-2.5-pro',
   ];
 
   static Future<AiCoPilotReply> askCoPilot({
@@ -66,9 +66,6 @@ class TmgLiveAiService {
                 'generationConfig': {
                   'temperature': 0.5,
                   'maxOutputTokens': 900,
-                  'thinkingConfig': {
-                    'thinkingBudget': 0,
-                  },
                 },
               }),
             )
@@ -159,4 +156,5 @@ class TmgLiveAiService {
         'Low Stock: ${lowItems.isEmpty ? "None" : lowItems}.';
   }
 }
+
 

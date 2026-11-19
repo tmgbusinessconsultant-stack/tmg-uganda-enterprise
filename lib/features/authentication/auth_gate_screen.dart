@@ -242,27 +242,33 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     );
   }
 
-  void _showForgotPinDialog() {
+  void _showForgotPinDialog({bool isWorker = false}) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        title: const Text('Reset Forgotten Boss PIN'),
-        content: const Text(
-          'For security, contact TMG Uganda HQ on WhatsApp (+256 762 491 484) from your registered phone number to verify ownership and reset your 4-digit Boss PIN.',
-          style: TextStyle(fontSize: 12.5, height: 1.4),
+        title: Text(isWorker ? 'Reset Forgotten Worker PIN' : 'Reset Forgotten Boss PIN'),
+        content: Text(
+          isWorker
+              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Boss to open Boss Dashboard → Branches & Team → "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
+              : 'For security, contact TMG Business Suite HQ on WhatsApp (+256 762 491 484) from your registered phone number to verify ownership and reset your 4-digit Boss PIN.',
+          style: const TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
-            onPressed: () {
-              Navigator.pop(ctx);
-              _openWhatsApp('Hello TMG Support, I need help resetting my 4-digit Boss PIN.');
-            },
-            icon: const Icon(Icons.chat, size: 17),
-            label: const Text('Contact Support on WhatsApp'),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(isWorker ? 'Got It' : 'Close'),
           ),
+          if (!isWorker)
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openWhatsApp('Hello TMG Support, I need help resetting my 4-digit Boss PIN.');
+              },
+              icon: const Icon(Icons.chat, size: 17),
+              label: const Text('Contact Support on WhatsApp'),
+            ),
         ],
       ),
     );
@@ -644,7 +650,7 @@ isExpanded: true,
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: TextButton.icon(
-                                        onPressed: _showForgotPinDialog,
+                                        onPressed: () => _showForgotPinDialog(isWorker: true),
                                         icon: const Icon(Icons.help_outline, size: 16),
                                         label: const Text('Forgot Worker PIN?', style: TextStyle(fontSize: 12)),
                                       ),
@@ -1020,7 +1026,7 @@ Expanded(
 child: Text(
 isPaidSignup
 ? 'PAID SUBSCRIPTION SUBMITTED!'
-: 'WELCOME TO TMG UGANDA!',
+: 'WELCOME TO TMG BUSINESS SUITE!',
 style: const TextStyle(fontSize: 16),
 ),
 ),
@@ -2222,18 +2228,6 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                     ),
                                     TextButton.icon(
                                       style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: _downloadAndroidApk,
-                                      icon: const Icon(Icons.android, color: Colors.lightGreenAccent, size: 17),
-                                      label: const Text('Download Android App (.apk)', style: TextStyle(color: Colors.lightGreenAccent, fontWeight: FontWeight.bold, fontSize: 12)),
-                                    ),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: _downloadWindowsZip,
-                                      icon: const Icon(Icons.desktop_windows, color: Colors.cyanAccent, size: 17),
-                                      label: const Text('Download Windows PC App (.zip)', style: TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold, fontSize: 12)),
-                                    ),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
                                       onPressed: _showInstallAppGuideDialog,
                                       icon: const Icon(Icons.install_mobile, color: Colors.white70, size: 16),
                                       label: const Text('Download App (Android / iOS / PC)', style: TextStyle(color: Colors.white, fontSize: 12)),
@@ -2375,6 +2369,12 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
+
+
+
+
 
 
 
