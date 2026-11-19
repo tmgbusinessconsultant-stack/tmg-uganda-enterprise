@@ -1,0 +1,23 @@
+TMG Dashboard Upgrade Checklist
+
+[ ] Real Sales Chart
+[ ] Today Sales KPI
+[ ] Today Profit KPI
+[ ] Month Sales KPI
+[ ] Year Sales KPI
+[ ] Branch Ranking
+[ ] Low Stock KPI
+[ ] Expiry KPI
+[ ] Business Health Score
+[ ] AI Insights
+[ ] Product Analytics
+[ ] Category Analytics
+[ ] Realtime Firebase Dashboard
+
+Current Findings:
+- Chart currently uses hardcoded values.
+- Dashboard only shows Total Sales and Net Profit.
+- Multi-branch support exists.
+- Multi-business support exists.
+- Inventory tracking exists.
+- Firebase sync exists.

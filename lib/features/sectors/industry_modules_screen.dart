@@ -1,0 +1,462 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
+import '../../core/constants/business_types.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/v4_sectors_model.dart';
+import '../../services/offline/tmg_store.dart';
+
+class IndustryModulesScreen extends StatefulWidget {
+  final TmgStore store;
+  const IndustryModulesScreen({super.key, required this.store});
+
+  @override
+  State<IndustryModulesScreen> createState() => _IndustryModulesScreenState();
+}
+
+class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
+  late int _tab = _initialTabForSector();
+
+  int _initialTabForSector() {
+    final t = widget.store.activeBusiness.businessType;
+    if (t == BusinessType.pharmacy) return 0;
+    if (t.name.contains('school') || t.name.contains('edu')) return 1;
+    if (t == BusinessType.restaurant) return 2;
+    return 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,##0', 'en_US');
+    final rxList = widget.store.prescriptions;
+    final students = widget.store.schoolStudents;
+    final orders = widget.store.restaurantOrders;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: Colors.white,
+        title: const Text('Sector Modules: Pharmacy, School & Kitchen', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.all(10),
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, icon: const Icon(Icons.local_pharmacy, size: 16), label: Text('Pharmacy (${rxList.length})')),
+                ButtonSegment(value: 1, icon: const Icon(Icons.school, size: 16), label: Text('School (${students.length})')),
+                ButtonSegment(value: 2, icon: const Icon(Icons.restaurant, size: 16), label: Text('Kitchen (${orders.length})')),
+              ],
+              selected: {_tab},
+              onSelectionChanged: (s) => setState(() => _tab = s.first),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                // =============================================================
+                // TAB 0: PHARMACY & CLINIC PRESCRIPTIONS
+                // =============================================================
+                if (_tab == 0) ...[
+                  Card(
+                    color: Colors.teal.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('PHARMACY & CLINIC DISPENSING', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${rxList.where((r) => !r.isDispensed).length} Pending • ${rxList.where((r) => r.isDispensed).length} Dispensed',
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                            onPressed: () => _showNewPrescriptionDialog(context),
+                            icon: const Icon(Icons.medical_services, size: 18),
+                            label: const Text('New Rx'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (rxList.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No patient prescriptions logged yet. Tap "+ New Rx" to record patient details, allergies, dosage & dispensing status.'),
+                      ),
+                    )
+                  else
+                    ...rxList.map((rx) => Card(
+                          child: ListTile(
+                            leading: Icon(rx.isDispensed ? Icons.check_circle : Icons.medication, color: rx.isDispensed ? TmgColors.statusGreen : Colors.orange),
+                            title: Text('${rx.patientName} • ${rx.medicinesSummary}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            subtitle: Text(
+                              'Dosage: ${rx.dosageInstructions} • Dr. ${rx.doctorName}\n'
+                              'Fee: ${fmt.format(rx.totalFeeUGX)} UGX${rx.allergiesOrNotes.isNotEmpty ? " • Notes: ${rx.allergiesOrNotes}" : ""}',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            isThreeLine: true,
+                            trailing: rx.isDispensed
+                                ? const Chip(label: Text('DISPENSED', style: TextStyle(fontSize: 10)))
+                                : ElevatedButton(
+                                    style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+                                    onPressed: () {
+                                      widget.store.dispensePrescription(rx.id);
+                                      setState(() {});
+                                    },
+                                    child: const Text('Dispense', style: TextStyle(fontSize: 11.5)),
+                                  ),
+                          ),
+                        )),
+                ],
+
+                // =============================================================
+                // TAB 1: SCHOOL STUDENTS & TERM FEES
+                // =============================================================
+                if (_tab == 1) ...[
+                  Card(
+                    color: Colors.indigo.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('TERM FEES COLLECTED / UNPAID BALANCE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Paid: ${fmt.format(widget.store.totalSchoolFeesCollectedUGX)} • Bal: ${fmt.format(widget.store.totalSchoolFeesBalanceUGX)} UGX',
+                                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                            onPressed: () => _showAddStudentDialog(context),
+                            icon: const Icon(Icons.person_add, size: 18),
+                            label: const Text('Admit Student'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (students.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No students admitted yet. Tap "+ Admit Student" to enroll students and track school fees & parent balances.'),
+                      ),
+                    )
+                  else
+                    ...students.map((s) => Card(
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: TmgColors.primaryNavy,
+                              child: Text(s.className, style: const TextStyle(color: TmgColors.accentGold, fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                            title: Text('${s.studentName} (${s.admissionNumber})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            subtitle: Text(
+                              'Parent: ${s.guardianPhone.isEmpty ? "N/A" : s.guardianPhone}\n'
+                              'Billed: ${fmt.format(s.termFeesBilledUGX)} • Paid: ${fmt.format(s.termFeesPaidUGX)} • Balance: ${fmt.format(s.feeBalanceUGX)} UGX',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: s.feeBalanceUGX > 0 ? TmgColors.statusRed : TmgColors.statusGreen,
+                                fontWeight: s.feeBalanceUGX > 0 ? FontWeight.bold : FontWeight.normal,
+                              ),
+                            ),
+                            isThreeLine: true,
+                            trailing: IconButton(
+                              tooltip: 'Record School Fee Payment',
+                              icon: const Icon(Icons.payments, color: TmgColors.statusGreen),
+                              onPressed: () => _showPaySchoolFeeDialog(context, s),
+                            ),
+                          ),
+                        )),
+                ],
+                // =============================================================
+                // TAB 2: RESTAURANT & CAFE KITCHEN QUEUE
+                // =============================================================
+                if (_tab == 2) ...[
+                  Card(
+                    color: Colors.amber.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('LIVE KITCHEN & TABLE ORDERS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${orders.where((o) => o.status != "Served").length} Active Tickets • ${orders.length} Total',
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+                            onPressed: () => _showNewOrderDialog(context),
+                            icon: const Icon(Icons.add_shopping_cart, size: 18),
+                            label: const Text('New Order'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (orders.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No kitchen tickets yet. Tap "+ New Order" to send Dine-In, Takeaway, or Delivery tickets to the kitchen.'),
+                      ),
+                    )
+                  else
+                    ...orders.map((o) => Card(
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: o.status == 'Served'
+                                  ? TmgColors.statusGreen
+                                  : (o.status == 'Ready' ? Colors.blue : Colors.orange),
+                              child: const Icon(Icons.restaurant_menu, color: Colors.white, size: 18),
+                            ),
+                            title: Text('${o.orderNumber} • ${o.orderType} (${o.tableOrCustomer})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            subtitle: Text(
+                              'Items: ${o.itemsSummary}\n'
+                              'Total: ${fmt.format(o.totalUGX)} UGX • Status: ${o.status.toUpperCase()}',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            isThreeLine: true,
+                            trailing: o.status == 'Served'
+                                ? const Chip(label: Text('SERVED', style: TextStyle(fontSize: 10)))
+                                : ElevatedButton(
+                                    style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                                    onPressed: () {
+                                      widget.store.advanceRestaurantOrderStatus(o.id);
+                                      setState(() {});
+                                    },
+                                    child: const Text('Next Stage', style: TextStyle(fontSize: 11)),
+                                  ),
+                          ),
+                        )),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showNewPrescriptionDialog(BuildContext context) {
+    final patCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final docCtrl = TextEditingController(text: 'Duty Clinician');
+    final medsCtrl = TextEditingController();
+    final doseCtrl = TextEditingController(text: '1x2 for 5 days');
+    final noteCtrl = TextEditingController();
+    final feeCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('+ New Patient Prescription'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: patCtrl, decoration: const InputDecoration(labelText: 'Patient Full Name *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Patient Phone (+256...)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: medsCtrl, decoration: const InputDecoration(labelText: 'Medicines Prescribed *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: doseCtrl, decoration: const InputDecoration(labelText: 'Dosage Instructions', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: docCtrl, decoration: const InputDecoration(labelText: 'Prescribing Doctor', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Allergies / Clinical Notes', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: feeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Total Bill (UGX)', border: OutlineInputBorder(), isDense: true)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: () {
+              if (patCtrl.text.trim().isEmpty || medsCtrl.text.trim().isEmpty) return;
+              widget.store.addPharmacyPrescription(
+                patientName: patCtrl.text,
+                patientPhone: phoneCtrl.text,
+                doctorName: docCtrl.text,
+                medicinesSummary: medsCtrl.text,
+                dosageInstructions: doseCtrl.text,
+                allergiesOrNotes: noteCtrl.text,
+                totalFeeUGX: double.tryParse(feeCtrl.text) ?? 0,
+              );
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save Rx'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showAddStudentDialog(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final classCtrl = TextEditingController(text: 'P.5');
+    final phoneCtrl = TextEditingController();
+    final billCtrl = TextEditingController();
+    final paidCtrl = TextEditingController(text: '0');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('+ Admit Student'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Student Full Name *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: classCtrl, decoration: const InputDecoration(labelText: 'Class / Grade (e.g. P.5, S.2) *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Guardian Phone (+256...)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: billCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Term School Fees Billed (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Fees Paid (UGX)', border: OutlineInputBorder(), isDense: true)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: () {
+              final bill = double.tryParse(billCtrl.text) ?? 0;
+              if (nameCtrl.text.trim().isEmpty || bill <= 0) return;
+              widget.store.addSchoolStudent(
+                studentName: nameCtrl.text,
+                className: classCtrl.text,
+                guardianPhone: phoneCtrl.text,
+                termFeesBilledUGX: bill,
+                initialPaidUGX: double.tryParse(paidCtrl.text) ?? 0,
+              );
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Enroll Student'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showPaySchoolFeeDialog(BuildContext context, SchoolStudentModel student) {
+    final payCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text('School Fees: ${student.studentName}'),
+        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Fee Payment Amount (UGX) *', border: OutlineInputBorder(), isDense: true)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+            onPressed: () {
+              final err = widget.store.recordSchoolFeePayment(
+                studentId: student.id,
+                paymentUGX: double.tryParse(payCtrl.text) ?? 0,
+              );
+              if (err != null) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+                return;
+              }
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Record Payment'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showNewOrderDialog(BuildContext context) {
+    String orderType = 'Dine In';
+    final tableCtrl = TextEditingController(text: 'Table 4');
+    final itemsCtrl = TextEditingController();
+    final totalCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('+ Send Order to Kitchen'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField(
+              initialValue: orderType,
+              decoration: const InputDecoration(labelText: 'Order Type', border: OutlineInputBorder(), isDense: true),
+              items: const ['Dine In', 'Takeaway', 'Delivery']
+                  .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) orderType = v;
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(controller: tableCtrl, decoration: const InputDecoration(labelText: 'Table # or Customer Name *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: itemsCtrl, decoration: const InputDecoration(labelText: 'Order Items (e.g. 2x Tilapia + Chips) *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: totalCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Order Total (UGX) *', border: OutlineInputBorder(), isDense: true)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+            onPressed: () {
+              final total = double.tryParse(totalCtrl.text) ?? 0;
+              if (itemsCtrl.text.trim().isEmpty || total <= 0) return;
+              widget.store.createRestaurantOrder(
+                orderType: orderType,
+                tableOrCustomer: tableCtrl.text,
+                itemsSummary: itemsCtrl.text,
+                totalUGX: total,
+              );
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Send to Kitchen'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

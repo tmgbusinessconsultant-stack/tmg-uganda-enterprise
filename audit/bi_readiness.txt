@@ -1,0 +1,4 @@
+Branches: 3
+Workers: 3
+Inventory: 2
+Sales: 4

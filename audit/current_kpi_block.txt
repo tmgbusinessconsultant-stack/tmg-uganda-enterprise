@@ -1,0 +1,30 @@
+              ActionChip(
+                avatar: const Icon(Icons.person_add, size: 16),
+                label: const Text('+ Add Worker PIN'),
+                onPressed: () => _showAddWorkerDialog(context, biz),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _kpiCard('TOTAL SALES', '${fmt.format(totalSales)} UGX', TmgColors.statusGreen)),
+            const SizedBox(width: 10),
+            Expanded(child: _kpiCard('NET PROFIT', '${fmt.format(totalSales - totalExpenses)} UGX', TmgColors.primaryNavy)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('POWER BI PERFORMANCE', style: TextStyle(fontWeight: FontWeight.bold)),
+                    SegmentedButton(
+                      segments: const [
+                        ButtonSegment(value: 'DAY', label: Text('DAY')),

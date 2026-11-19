@@ -1,0 +1,197 @@
+enum PaymentMethod {
+  cash,
+  mtnMomo,
+  airtelMoney,
+  bankCard,
+  creditPayLater,
+}
+
+extension PaymentMethodLabel on PaymentMethod {
+  String get displayName {
+    switch (this) {
+      case PaymentMethod.cash:
+        return 'Cash';
+      case PaymentMethod.mtnMomo:
+        return 'MTN MoMo';
+      case PaymentMethod.airtelMoney:
+        return 'Airtel Money';
+      case PaymentMethod.bankCard:
+        return 'Bank / Card';
+      case PaymentMethod.creditPayLater:
+        return 'Credit / Pay Later';
+    }
+  }
+
+  bool get isCredit => this == PaymentMethod.creditPayLater;
+}
+
+class ReceiptLineItem {
+  final String itemId;
+  final String name;
+  final String category;
+  final int quantity;
+  final double unitPriceUGX;
+  final String? batchNumber;
+  final DateTime? expiryDate;
+
+  const ReceiptLineItem({
+    required this.itemId,
+    required this.name,
+    this.category = 'General',
+    required this.quantity,
+    required this.unitPriceUGX,
+    this.batchNumber,
+    this.expiryDate,
+  });
+
+  double get lineTotalUGX => quantity * unitPriceUGX;
+
+  Map<String, dynamic> toMap() => {
+        'itemId': itemId,
+        'name': name,
+        'category': category,
+        'quantity': quantity,
+        'unitPriceUGX': unitPriceUGX,
+        'batchNumber': batchNumber,
+        'expiryDate': expiryDate?.toIso8601String(),
+      };
+
+  factory ReceiptLineItem.fromMap(Map<String, dynamic> m) => ReceiptLineItem(
+        itemId: (m['itemId'] as String?) ?? '',
+        name: m['name'] as String,
+        category: (m['category'] as String?) ?? 'General',
+        quantity: (m['quantity'] as num).toInt(),
+        unitPriceUGX: (m['unitPriceUGX'] as num).toDouble(),
+        batchNumber: m['batchNumber'] as String?,
+        expiryDate: m['expiryDate'] != null ? DateTime.parse(m['expiryDate'] as String) : null,
+      );
+}
+
+class PosReceiptModel {
+  final String id;
+  final String receiptNumber;
+  final String businessId;
+  final String branchId;
+  final String branchName;
+  final String cashierName;
+  final String? customerId;
+  final String customerName;
+  final String? customerPhone;
+  final List<ReceiptLineItem> items;
+  final double subtotalUGX;
+  final double discountUGX;
+  final String? discountLabel;
+  final double finalTotalUGX;
+  final PaymentMethod paymentMethod;
+  final DateTime createdAt;
+
+  const PosReceiptModel({
+    required this.id,
+    required this.receiptNumber,
+    this.businessId = 'biz_001',
+    required this.branchId,
+    required this.branchName,
+    required this.cashierName,
+    this.customerId,
+    this.customerName = 'Walk-In Customer',
+    this.customerPhone,
+    required this.items,
+    required this.subtotalUGX,
+    this.discountUGX = 0,
+    this.discountLabel,
+    required this.finalTotalUGX,
+    this.paymentMethod = PaymentMethod.cash,
+    required this.createdAt,
+  });
+
+  bool get isCreditSale => paymentMethod == PaymentMethod.creditPayLater;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'receiptNumber': receiptNumber,
+        'businessId': businessId,
+        'branchId': branchId,
+        'branchName': branchName,
+        'cashierName': cashierName,
+        'customerId': customerId,
+        'customerName': customerName,
+        'customerPhone': customerPhone,
+        'items': items.map((e) => e.toMap()).toList(),
+        'subtotalUGX': subtotalUGX,
+        'discountUGX': discountUGX,
+        'discountLabel': discountLabel,
+        'finalTotalUGX': finalTotalUGX,
+        'paymentMethod': paymentMethod.index,
+        'createdAt': createdAt.toIso8601String(),
+      };
+
+  factory PosReceiptModel.fromMap(Map<String, dynamic> m) {
+    final pmIdx = (m['paymentMethod'] as int?) ?? 0;
+    return PosReceiptModel(
+      id: m['id'] as String,
+      receiptNumber: m['receiptNumber'] as String,
+      businessId: (m['businessId'] as String?) ?? 'biz_001',
+      branchId: m['branchId'] as String,
+      branchName: (m['branchName'] as String?) ?? 'Main Branch',
+      cashierName: (m['cashierName'] as String?) ?? 'Staff',
+      customerId: m['customerId'] as String?,
+      customerName: (m['customerName'] as String?) ?? 'Walk-In Customer',
+      customerPhone: m['customerPhone'] as String?,
+      items: (m['items'] as List<dynamic>? ?? [])
+          .map((e) => ReceiptLineItem.fromMap(e as Map<String, dynamic>))
+          .toList(),
+      subtotalUGX: (m['subtotalUGX'] as num).toDouble(),
+      discountUGX: (m['discountUGX'] as num?)?.toDouble() ?? 0,
+      discountLabel: m['discountLabel'] as String?,
+      finalTotalUGX: (m['finalTotalUGX'] as num).toDouble(),
+      paymentMethod: PaymentMethod.values[pmIdx.clamp(0, PaymentMethod.values.length - 1)],
+      createdAt: DateTime.parse(m['createdAt'] as String),
+    );
+  }
+}
+
+class CustomerModel {
+  final String id;
+  final String businessId;
+  final String name;
+  final String phone;
+  double totalSpentUGX;
+  double creditBalanceUGX;
+  int visitCount;
+  DateTime lastVisitAt;
+
+  CustomerModel({
+    required this.id,
+    this.businessId = 'biz_001',
+    required this.name,
+    required this.phone,
+    this.totalSpentUGX = 0,
+    this.creditBalanceUGX = 0,
+    this.visitCount = 1,
+    required this.lastVisitAt,
+  });
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'businessId': businessId,
+        'name': name,
+        'phone': phone,
+        'totalSpentUGX': totalSpentUGX,
+        'creditBalanceUGX': creditBalanceUGX,
+        'visitCount': visitCount,
+        'lastVisitAt': lastVisitAt.toIso8601String(),
+      };
+
+  factory CustomerModel.fromMap(Map<String, dynamic> m) => CustomerModel(
+        id: m['id'] as String,
+        businessId: (m['businessId'] as String?) ?? 'biz_001',
+        name: m['name'] as String,
+        phone: (m['phone'] as String?) ?? '',
+        totalSpentUGX: (m['totalSpentUGX'] as num?)?.toDouble() ?? 0,
+        creditBalanceUGX: (m['creditBalanceUGX'] as num?)?.toDouble() ?? 0,
+        visitCount: (m['visitCount'] as num?)?.toInt() ?? 1,
+        lastVisitAt: m['lastVisitAt'] != null
+            ? DateTime.parse(m['lastVisitAt'] as String)
+            : DateTime.now(),
+      );
+}

@@ -1,0 +1,25 @@
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('POWER BI PERFORMANCE', style: TextStyle(fontWeight: FontWeight.bold)),
+                    SegmentedButton(
+                      segments: const [
+                        ButtonSegment(value: 'DAY', label: Text('DAY')),
+                        ButtonSegment(value: 'WEEK', label: Text('WEEK')),
+                        ButtonSegment(value: 'MONTH', label: Text('MONTH')),
+                        ButtonSegment(value: 'YEAR', label: Text('YEAR')),
+                      ],
+                      selected: {_timeframe},
+                      onSelectionChanged: (s) => setState(() => _timeframe = s.first),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                PowerBiChart(timeframe: _timeframe),
+                const SizedBox(height: 10),
+                Text(

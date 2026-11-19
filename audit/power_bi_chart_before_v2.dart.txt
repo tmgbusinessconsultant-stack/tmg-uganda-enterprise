@@ -1,0 +1,89 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:material_ui/material_ui.dart';
+import '../core/theme/app_theme.dart';
+
+class PowerBiChart extends StatelessWidget {
+  final String timeframe;
+  const PowerBiChart({super.key, required this.timeframe});
+
+  List<String> get _labels {
+    switch (timeframe) {
+      case 'DAY':
+        return List<String>.of(['8AM', '11AM', '2PM', '5PM', '8PM', '10PM']);
+      case 'WEEK':
+        return List<String>.of(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+      case 'MONTH':
+        return List<String>.of(['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4']);
+      default:
+        return List<String>.of(['Jan', 'Feb', 'Apr', 'Jun', 'Aug', 'Oct', 'Dec']);
+    }
+  }
+
+  List<double> get _values {
+    switch (timeframe) {
+      case 'DAY':
+        return List<double>.of([120, 280, 350, 490, 720, 410]);
+      case 'WEEK':
+        return List<double>.of([420, 200, 380, 450, 610, 800, 540]);
+      case 'MONTH':
+        return List<double>.of([2800, 2100, 3100, 4200]);
+      default:
+        return List<double>.of([9500, 6200, 8800, 10200, 11400, 12900, 16500]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final values = _values;
+    final labels = _labels;
+    final maxVal = values.reduce((a, b) => a > b ? a : b);
+    final minVal = values.reduce((a, b) => a < b ? a : b);
+
+    return SizedBox(
+      height: 190,
+      child: BarChart(
+        BarChartData(
+          alignment: BarChartAlignment.spaceAround,
+          maxY: maxVal * 1.2,
+          borderData: FlBorderData(show: false),
+          gridData: const FlGridData(show: true, drawVerticalLine: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                getTitlesWidget: (val, meta) {
+                  final idx = val.toInt();
+                  if (idx < 0 || idx >= labels.length) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(labels[idx], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  );
+                },
+              ),
+            ),
+          ),
+          barGroups: List.generate(values.length, (i) {
+            final v = values[i];
+            Color barColor = TmgColors.primaryNavy;
+            if (v == maxVal) barColor = TmgColors.statusGreen;
+            if (v == minVal) barColor = TmgColors.statusRed;
+            return BarChartGroupData(
+              x: i,
+              barRods: [
+                BarChartRodData(
+                  toY: v,
+                  color: barColor,
+                  width: 22,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                ),
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+  }
+}

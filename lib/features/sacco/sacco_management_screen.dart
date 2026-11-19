@@ -1,0 +1,366 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/sacco_model.dart';
+import '../../services/offline/tmg_store.dart';
+
+class SaccoManagementScreen extends StatefulWidget {
+  final TmgStore store;
+  const SaccoManagementScreen({super.key, required this.store});
+
+  @override
+  State<SaccoManagementScreen> createState() => _SaccoManagementScreenState();
+}
+
+class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,##0', 'en_US');
+    final members = widget.store.saccoMembers;
+    final loans = widget.store.saccoLoans;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: Colors.white,
+        title: const Text('SACCO Savings & Loans Module', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.all(10),
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, icon: const Icon(Icons.groups, size: 16), label: Text('Members & Savings (${members.length})')),
+                ButtonSegment(value: 1, icon: const Icon(Icons.account_balance, size: 16), label: Text('Loans (${loans.length})')),
+              ],
+              selected: {_tab},
+              onSelectionChanged: (s) => setState(() => _tab = s.first),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                if (_tab == 0) ...[
+                  Card(
+                    color: Colors.indigo.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('TOTAL POOL (SAVINGS + SHARES)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${fmt.format(widget.store.totalSaccoSavingsUGX)} UGX',
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: TmgColors.statusGreen),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                            onPressed: () => _showAddMemberDialog(context),
+                            icon: const Icon(Icons.person_add, size: 18),
+                            label: const Text('New Member'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (members.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No SACCO members registered yet. Tap "+ New Member" to onboard members and track daily/weekly/monthly savings.'),
+                      ),
+                    )
+                  else
+                    ...members.map((m) => Card(
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: TmgColors.primaryNavy,
+                              child: Text(m.memberNumber.replaceAll('SAC-', ''), style: const TextStyle(color: TmgColors.accentGold, fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                            title: Text('${m.fullName} (${m.memberNumber})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                            subtitle: Text(
+                              'Phone: ${m.phone.isEmpty ? "N/A" : m.phone} • NIN: ${m.nin.isEmpty ? "N/A" : m.nin}\n'
+                              'Shares: ${fmt.format(m.shareCapitalUGX)} UGX • Savings: ${fmt.format(m.savingsBalanceUGX)} UGX',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            isThreeLine: true,
+                            trailing: IconButton(
+                              tooltip: 'Deposit or Withdraw Savings',
+                              icon: const Icon(Icons.savings, color: TmgColors.statusGreen),
+                              onPressed: () => _showSavingsTxDialog(context, m),
+                            ),
+                          ),
+                        )),
+                ],
+                if (_tab == 1) ...[
+                  Card(
+                    color: Colors.amber.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('OUTSTANDING LOAN PORTFOLIO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${fmt.format(widget.store.totalSaccoLoanDueUGX)} UGX',
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+                            onPressed: () => _showIssueLoanDialog(context),
+                            icon: const Icon(Icons.add_card, size: 18),
+                            label: const Text('Issue Loan'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (loans.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No SACCO loans issued yet. Tap "Issue Loan" to calculate interest automatically and track member repayments.'),
+                      ),
+                    )
+                  else
+                    ...loans.map((l) => Card(
+                          child: ListTile(
+                            leading: Icon(
+                              l.isFullyPaid ? Icons.check_circle : (l.isOverdue ? Icons.warning : Icons.pending_actions),
+                              color: l.isFullyPaid ? TmgColors.statusGreen : (l.isOverdue ? TmgColors.statusRed : Colors.orange),
+                            ),
+                            title: Text('${l.memberName} • Principal: ${fmt.format(l.principalUGX)} UGX', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            subtitle: Text(
+                              'Rate: ${l.interestRatePercent.toStringAsFixed(1)}% (${l.durationMonths}m) • Total Due: ${fmt.format(l.totalPayableUGX)} UGX\n'
+                              'Repaid: ${fmt.format(l.amountRepaidUGX)} UGX • Balance: ${fmt.format(l.balanceRemainingUGX)} UGX',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: l.isFullyPaid ? FontWeight.normal : FontWeight.bold,
+                                color: l.isFullyPaid ? TmgColors.statusGreen : Colors.black87,
+                              ),
+                            ),
+                            isThreeLine: true,
+                            trailing: l.isFullyPaid
+                                ? const Chip(label: Text('PAID', style: TextStyle(fontSize: 10)))
+                                : IconButton(
+                                    tooltip: 'Record Loan Repayment',
+                                    icon: const Icon(Icons.payments, color: TmgColors.primaryNavy),
+                                    onPressed: () => _showRepayLoanDialog(context, l),
+                                  ),
+                          ),
+                        )),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddMemberDialog(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final ninCtrl = TextEditingController();
+    final sharesCtrl = TextEditingController(text: '0');
+    final savingsCtrl = TextEditingController(text: '0');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('+ Register SACCO Member'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Member Full Name *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (+256...)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: ninCtrl, decoration: const InputDecoration(labelText: 'National ID / NIN', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: sharesCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Share Capital (UGX)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: savingsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Opening Savings Deposit (UGX)', border: OutlineInputBorder(), isDense: true)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: () {
+              if (nameCtrl.text.trim().isEmpty) return;
+              widget.store.addSaccoMember(
+                fullName: nameCtrl.text,
+                phone: phoneCtrl.text,
+                nin: ninCtrl.text,
+                initialSharesUGX: double.tryParse(sharesCtrl.text) ?? 0,
+                initialSavingsUGX: double.tryParse(savingsCtrl.text) ?? 0,
+              );
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Register Member'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showSavingsTxDialog(BuildContext context, SaccoMemberModel member) {
+    final amtCtrl = TextEditingController();
+    bool isDeposit = true;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          scrollable: true,
+          title: Text('Savings: ${member.fullName}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(isDeposit ? 'Savings Deposit (+)' : 'Savings Withdrawal (-)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                value: isDeposit,
+                onChanged: (v) => setDlgState(() => isDeposit = v),
+              ),
+              TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+              onPressed: () {
+                final err = widget.store.recordSaccoSavings(
+                  memberId: member.id,
+                  amountUGX: double.tryParse(amtCtrl.text) ?? 0,
+                  isDeposit: isDeposit,
+                );
+                if (err != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+                  return;
+                }
+                setState(() {});
+                Navigator.pop(ctx);
+              },
+              child: const Text('Save Transaction'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  void _showIssueLoanDialog(BuildContext context) {
+    final members = widget.store.saccoMembers;
+    if (members.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Register at least one SACCO member first.')));
+      return;
+    }
+    var selectedMember = members.first;
+    final principalCtrl = TextEditingController();
+    final rateCtrl = TextEditingController(text: '10');
+    final monthsCtrl = TextEditingController(text: '3');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Issue SACCO Loan'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField(
+              initialValue: selectedMember,
+              decoration: const InputDecoration(labelText: 'Borrower Member', border: OutlineInputBorder(), isDense: true),
+              items: members.map((m) => DropdownMenuItem(value: m, child: Text('${m.fullName} (${m.memberNumber})'))).toList(),
+              onChanged: (v) {
+                if (v != null) selectedMember = v;
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(controller: principalCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Loan Principal (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: rateCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Interest Rate (%)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: monthsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Duration (Months)', border: OutlineInputBorder(), isDense: true)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: () {
+              final err = widget.store.issueSaccoLoan(
+                memberId: selectedMember.id,
+                principalUGX: double.tryParse(principalCtrl.text) ?? 0,
+                interestRatePercent: double.tryParse(rateCtrl.text) ?? 10,
+                durationMonths: int.tryParse(monthsCtrl.text) ?? 3,
+              );
+              if (err != null) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+                return;
+              }
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Approve & Disburse'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showRepayLoanDialog(BuildContext context, SaccoLoanModel loan) {
+    final payCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text('Loan Repayment: ${loan.memberName}'),
+        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Repayment Amount (UGX) *', border: OutlineInputBorder(), isDense: true)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+            onPressed: () {
+              final err = widget.store.recordSaccoLoanRepayment(
+                loanId: loan.id,
+                paymentUGX: double.tryParse(payCtrl.text) ?? 0,
+              );
+              if (err != null) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+                return;
+              }
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Record Payment'),
+          ),
+        ],
+      ),
+    );
+  }
+}

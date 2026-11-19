@@ -1,0 +1,219 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:tmg_app/features/authentication/auth_gate_screen.dart';
+import 'package:tmg_app/services/analytics/tmg_live_ai_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tmg_app/core/constants/business_types.dart';
+import 'package:tmg_app/models/catalog_item_model.dart';
+import 'package:tmg_app/models/message_model.dart';
+import 'package:tmg_app/services/offline/alert_engine.dart';
+import 'package:tmg_app/services/offline/tmg_store.dart';
+
+void main() {
+  group('Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine', () {
+    test('1. Pricing Charged Matches Homepage (0 / 20,000 / 50,000 UGX) Across All Sectors', () {
+      final store = TmgStore();
+      expect(store.freeFeeUGX, 0);
+      expect(store.starterFeeUGX, 20000);
+      expect(store.growthFeeUGX, 50000);
+
+      for (final sector in BusinessType.values) {
+        final store = TmgStore();
+        final err = store.tryRegisterAndLoginBoss(
+          bossName: 'Sector ${sector.name}',
+          phone: '+256771${sector.index}00222',
+          bossPin: '4829',
+          type: sector,
+          planName: 'Business Plan',
+          feeUGX: store.growthFeeUGX,
+          branchName: 'Main Branch',
+          openTime: '08:00',
+          closeTime: '21:00',
+          workerName: 'Cashier 1',
+          workerPin: '7391',
+        );
+        expect(err, isNull);
+        expect(store.activeBusiness.monthlyFeeUGX, 50000);
+      }
+    });
+
+    test('2. Boss <-> Worker & Admin <-> Boss Messages Route & Persist Across Roles', () {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      final branchId = store.activeBusiness.branches.first.id;
+
+      store.sendMessage(
+        channel: MessageChannel.bossToWorker,
+        branchId: branchId,
+        senderRole: 'BOSS',
+        senderName: 'Owner',
+        text: 'Restock sugar shelf immediately.',
+      );
+
+      final workerMessages = store.messages
+          .where((m) => m.channel == MessageChannel.bossToWorker && m.branchId == branchId)
+          .toList();
+      expect(workerMessages.any((m) => m.text.contains('Restock sugar shelf')), isTrue);
+
+      store.sendMessage(
+        channel: MessageChannel.adminToBoss,
+        branchId: 'ALL',
+        senderRole: 'BOSS',
+        senderName: 'Owner',
+        text: 'Please activate our second branch.',
+      );
+
+      final adminMessages = store.messages
+          .where((m) => m.channel == MessageChannel.adminToBoss)
+          .toList();
+      expect(adminMessages.any((m) => m.text.contains('second branch')), isTrue);
+    });
+
+    test('3. AlertEngine Evaluates Low Stock, Expiry & Subscription Alerts Properly', () {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      final branchId = store.activeBusiness.branches.first.id;
+
+      store.addCatalogItem(
+        CatalogItemModel(
+          id: 'exp_audit_1',
+          businessId: store.activeBusinessId,
+          branchId: branchId,
+          name: 'Expiring Antibiotic',
+          category: 'Pharmacy',
+          costPriceUGX: 5000,
+          sellingPriceUGX: 8000,
+          stockQty: 2,
+          reorderLevel: 10,
+          expiryDate: DateTime.now().add(const Duration(days: 3)),
+        ),
+      );
+
+      final alerts = AlertEngine.evaluateAlerts(
+        business: store.activeBusiness,
+        items: store.catalogItems,
+        records: store.records,
+      );
+      expect(alerts, isNotEmpty);
+      expect(alerts.any((a) => a.title.toLowerCase().contains('stock') || a.message.toLowerCase().contains('stock')), isTrue);
+      expect(alerts.any((a) => a.title.toLowerCase().contains('expir') || a.message.toLowerCase().contains('expir')), isTrue);
+
+      final adminAlerts = AlertEngine.evaluatePlatformAdminAlerts(store.businesses);
+      expect(adminAlerts, isA<List<TmgAlert>>());
+    });
+    test('4. Super Admin Custom Enterprise Plan & Fee Override Works Cleanly', () {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      final bizId = store.activeBusiness.id;
+
+      store.setClientCustomPlanAndFee(
+        businessId: bizId,
+        newPlanName: 'Enterprise Custom',
+        newMonthlyFeeUGX: 350000,
+        customMaxBranches: 999,
+      );
+
+      expect(store.activeBusiness.planName, 'Enterprise Custom');
+      expect(store.activeBusiness.monthlyFeeUGX, 350000);
+      expect(store.activeBusiness.maxBranchesAllowed, 999);
+    });
+    test('5. Plan Quotas & 100-Product Free Plan Cap Enforce Cleanly', () {
+      final store = TmgStore();
+      final err = store.tryRegisterAndLoginBoss(
+        bossName: 'Free Tier Kiosk',
+        phone: '+256772444111',
+        bossPin: '4829',
+        type: BusinessType.retail,
+        planName: 'Free Plan',
+        feeUGX: 0,
+        branchName: 'Kiosk 1',
+        openTime: '08:00',
+        closeTime: '20:00',
+        workerName: 'Attendant',
+        workerPin: '7391',
+      );
+      expect(err, isNull);
+      expect(store.activeBusiness.maxBranchesAllowed, 1);
+      expect(store.activeBusiness.maxWorkersAllowed, 2);
+      expect(store.activeBusiness.maxProductsAllowed, 100);
+
+      final branchId = store.activeBusiness.branches.first.id;
+      for (int i = 0; i < 100; i++) {
+        final addErr = store.addCatalogItem(
+          CatalogItemModel(
+            id: 'free_p_$i',
+            businessId: store.activeBusinessId,
+            branchId: branchId,
+            name: 'Free Item #$i',
+            category: 'General',
+            costPriceUGX: 1000,
+            sellingPriceUGX: 1500,
+            stockQty: 10,
+          ),
+        );
+        expect(addErr, isNull);
+      }
+
+      // 101st product on Free Plan must return upgrade notice
+      final capErr = store.addCatalogItem(
+        CatalogItemModel(
+          id: 'free_p_101',
+          businessId: store.activeBusinessId,
+          branchId: branchId,
+          name: 'Overflow Item #101',
+          category: 'General',
+          costPriceUGX: 1000,
+          sellingPriceUGX: 1500,
+          stockQty: 10,
+        ),
+      );
+      expect(capErr, isNotNull);
+    });
+    test('6. In-App Update Detector Flags Newer Cloud App Versions Properly', () {
+      final store = TmgStore();
+      expect(store.isAppUpdateAvailable, isFalse);
+
+      store.setLatestCloudAppVersion('1.1.0');
+      expect(store.isAppUpdateAvailable, isTrue);
+
+      store.setLatestCloudAppVersion('1.0.0');
+      expect(store.isAppUpdateAvailable, isFalse);
+    });
+    testWidgets('7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers', (tester) async {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+
+      // 1. Verify AI Co-Pilot responds cleanly with structured business insights
+      final aiReply = await TmgLiveAiService.askCoPilot(
+        store: store,
+        question: 'How are my sales and low stock items doing?',
+      );
+      expect(aiReply.text.trim().isNotEmpty, isTrue);
+
+      // 2. Open Register Form UI & verify exact plan descriptions & prices
+      tester.view.physicalSize = const Size(1366, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final freshStore = TmgStore();
+      await tester.pumpWidget(MaterialApp(home: TmgAuthGateScreen(store: freshStore)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Start Free').first);
+      await tester.pumpAndSettle();
+
+      // Default Business Plan description & 50,000 UGX price
+      expect(find.textContaining('50,000 UGX'), findsWidgets);
+      expect(find.textContaining('Multi-Branch'), findsWidgets);
+    });
+  });
+}
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,40 @@
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('POWER BI PERFORMANCE', style: TextStyle(fontWeight: FontWeight.bold)),
+                    SegmentedButton(
+                      segments: const [
+                        ButtonSegment(value: 'DAY', label: Text('DAY')),
+                        ButtonSegment(value: 'WEEK', label: Text('WEEK')),
+                        ButtonSegment(value: 'MONTH', label: Text('MONTH')),
+                        ButtonSegment(value: 'YEAR', label: Text('YEAR')),
+                      ],
+                      selected: {_timeframe},
+                      onSelectionChanged: (s) => setState(() => _timeframe = s.first),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                PowerBiChart(timeframe: _timeframe),
+                const SizedBox(height: 10),
+                Text(
+                  _timeframe == 'DAY'
+                      ? 'Peak Hour: 6:00 PM - 8:00 PM (High Rush) • Slowest: 8:00 AM'
+                      : _timeframe == 'WEEK'
+                          ? 'HIGHEST DAY: Saturday (800k UGX) • LOWEST DAY: Tuesday (200k UGX - Run Promo!)'
+                          : _timeframe == 'MONTH'
+                              ? 'Best Week: Week 4 (Month-End Salary Rush) • Lowest: Week 2'
+                              : 'Best Month: December (Peak Holiday) • Lowest: February',
+                  style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),

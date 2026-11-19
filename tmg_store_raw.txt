@@ -1,0 +1,344 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import '../../core/constants/business_types.dart';
+import '../../models/business_model.dart';
+import '../../models/catalog_item_model.dart';
+import '../../models/message_model.dart';
+import '../../models/daily_record_model.dart';
+
+class TmgStore extends ChangeNotifier {
+  static const String _boxName = 'tmg_offline_box';
+  Box? _box;
+
+  BusinessModel activeBusiness = BusinessModel(
+    id: 'biz_001',
+    bossName: 'Kato Musa',
+    phone: '+256 772 123456',
+    businessType: BusinessType.retail,
+    planName: 'Growth Plan',
+    monthlyFeeUGX: 200000,
+    amountPaidUGX: 100000,
+    isBlocked: false,
+    graceDaysRemaining: 3,
+    branches: [
+      BranchModel(
+        id: 'br_1',
+        name: 'Nansana Supermarket',
+        openTime: '07:00',
+        closeTime: '23:00',
+        workers: [WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: '1234')],
+      ),
+      BranchModel(
+        id: 'br_2',
+        name: 'Kawempe Supermarket',
+        openTime: '07:30',
+        closeTime: '00:00',
+        workers: [WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: '5678')],
+      ),
+      BranchModel(
+        id: 'br_3',
+        name: 'Wandegeya Supermarket',
+        openTime: '08:00',
+        closeTime: '22:00',
+        workers: [WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: '9999')],
+      ),
+    ],
+  );
+
+  List<DailyRecordModel> records = [
+    DailyRecordModel(
+      id: 'rec_1',
+      branchId: 'br_1',
+      date: DateTime.now(),
+      totalSalesUGX: 900000,
+      totalExpensesUGX: 120000,
+      recordedByWorkerName: 'Amina',
+    ),
+    DailyRecordModel(
+      id: 'rec_2',
+      branchId: 'br_2',
+      date: DateTime.now(),
+      totalSalesUGX: 800000,
+      totalExpensesUGX: 95000,
+      recordedByWorkerName: 'John',
+    ),
+    DailyRecordModel(
+      id: 'rec_3',
+      branchId: 'br_3',
+      date: DateTime.now(),
+      totalSalesUGX: 0,
+      totalExpensesUGX: 0,
+      isClosedDay: true,
+      closedReason: 'Sunday Rest & Stock Count',
+      closedPressedAt: DateTime.now().subtract(const Duration(hours: 2)),
+      recordedByWorkerName: 'Sarah',
+    ),
+  ];
+
+  Future<void> initOfflineStorage() async {
+    await Hive.initFlutter();
+    _box = await Hive.openBox(_boxName);
+    _loadFromDisk();
+  }
+
+  void _loadFromDisk() {
+    if (_box == null) return;
+    final savedBiz = _box!.get('business_json');
+    if (savedBiz is String) {
+      final map = jsonDecode(savedBiz) as Map<String, dynamic>;
+      final typeIdx = (map['businessType'] as int?) ?? 0;
+      final branchList = (map['branches'] as List<dynamic>? ?? []).map((b) {
+        final bm = b as Map<String, dynamic>;
+        return BranchModel(
+          id: bm['id'] as String,
+          name: bm['name'] as String,
+          openTime: bm['openTime'] as String,
+          closeTime: bm['closeTime'] as String,
+          workers: (bm['workers'] as List<dynamic>? ?? []).map((w) {
+            final wm = w as Map<String, dynamic>;
+            return WorkerModel(
+              id: wm['id'] as String,
+              name: wm['name'] as String,
+              branchId: wm['branchId'] as String,
+              pin: wm['pin'] as String,
+            );
+          }).toList(),
+        );
+      }).toList();
+
+      activeBusiness = BusinessModel(
+        id: map['id'] as String,
+        bossName: map['bossName'] as String,
+        phone: map['phone'] as String,
+        businessType: BusinessType.values[typeIdx.clamp(0, BusinessType.values.length - 1)],
+        planName: map['planName'] as String,
+        monthlyFeeUGX: (map['monthlyFeeUGX'] as num).toDouble(),
+        amountPaidUGX: (map['amountPaidUGX'] as num).toDouble(),
+        isBlocked: (map['isBlocked'] as bool?) ?? false,
+        graceDaysRemaining: (map['graceDaysRemaining'] as int?) ?? 3,
+        pendingPriceNotice: map['pendingPriceNotice'] as String?,
+        branches: branchList.isEmpty ? activeBusiness.branches : branchList,
+      );
+    }
+
+    final savedRecords = _box!.get('records_json');
+    if (savedRecords is String) {
+      final list = jsonDecode(savedRecords) as List<dynamic>;
+      records = list.map((item) {
+        final m = item as Map<String, dynamic>;
+        return DailyRecordModel(
+          id: m['id'] as String,
+          branchId: m['branchId'] as String,
+          date: DateTime.parse(m['date'] as String),
+          totalSalesUGX: (m['totalSalesUGX'] as num).toDouble(),
+          totalExpensesUGX: (m['totalExpensesUGX'] as num).toDouble(),
+          isClosedDay: (m['isClosedDay'] as bool?) ?? false,
+          closedReason: m['closedReason'] as String?,
+          closedPressedAt: m['closedPressedAt'] != null ? DateTime.parse(m['closedPressedAt'] as String) : null,
+          recordedByWorkerName: m['recordedByWorkerName'] as String,
+        );
+      }).toList();
+    }
+    notifyListeners();
+  }
+
+  Future<void> _saveToDisk() async {
+    if (_box == null) return;
+    final bizMap = {
+      'id': activeBusiness.id,
+      'bossName': activeBusiness.bossName,
+      'phone': activeBusiness.phone,
+      'businessType': activeBusiness.businessType.index,
+      'planName': activeBusiness.planName,
+      'monthlyFeeUGX': activeBusiness.monthlyFeeUGX,
+      'amountPaidUGX': activeBusiness.amountPaidUGX,
+      'isBlocked': activeBusiness.isBlocked,
+      'graceDaysRemaining': activeBusiness.graceDaysRemaining,
+      'pendingPriceNotice': activeBusiness.pendingPriceNotice,
+      'branches': activeBusiness.branches.map((b) => {
+        'id': b.id,
+        'name': b.name,
+        'openTime': b.openTime,
+        'closeTime': b.closeTime,
+        'workers': b.workers.map((w) => {'id': w.id, 'name': w.name, 'branchId': w.branchId, 'pin': w.pin}).toList(),
+      }).toList(),
+    };
+    await _box!.put('business_json', jsonEncode(bizMap));
+
+    final recList = records.map((r) => {
+      'id': r.id,
+      'branchId': r.branchId,
+      'date': r.date.toIso8601String(),
+      'totalSalesUGX': r.totalSalesUGX,
+      'totalExpensesUGX': r.totalExpensesUGX,
+      'isClosedDay': r.isClosedDay,
+      'closedReason': r.closedReason,
+      'closedPressedAt': r.closedPressedAt?.toIso8601String(),
+      'recordedByWorkerName': r.recordedByWorkerName,
+    }).toList();
+    await _box!.put('records_json', jsonEncode(recList));
+  }
+
+  void changeBusinessType(BusinessType newType) {
+    activeBusiness = BusinessModel(
+      id: activeBusiness.id,
+      bossName: activeBusiness.bossName,
+      phone: activeBusiness.phone,
+      businessType: newType,
+      planName: activeBusiness.planName,
+      monthlyFeeUGX: activeBusiness.monthlyFeeUGX,
+      amountPaidUGX: activeBusiness.amountPaidUGX,
+      isBlocked: activeBusiness.isBlocked,
+      graceDaysRemaining: activeBusiness.graceDaysRemaining,
+      pendingPriceNotice: activeBusiness.pendingPriceNotice,
+      branches: activeBusiness.branches,
+    );
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  int pendingSyncCount = 2;
+
+  final List<ChatMessageModel> messages = [
+    ChatMessageModel(id: 'm1', channel: MessageChannel.bossToWorker, branchId: 'br_1', senderRole: 'BOSS', senderName: 'Kato Musa (Boss)', text: 'Amina, please push the Fresh Milk expiring in 6 days first.', sentAt: DateTime.now().subtract(const Duration(minutes: 45))),
+    ChatMessageModel(id: 'm2', channel: MessageChannel.bossToWorker, branchId: 'br_1', senderRole: 'WORKER', senderName: 'Amina (Nansana)', text: 'Copy Boss! Placed them at the front counter.', sentAt: DateTime.now().subtract(const Duration(minutes: 30))),
+    ChatMessageModel(id: 'm3', channel: MessageChannel.adminToBoss, branchId: 'ALL', senderRole: 'TMG_ADMIN', senderName: 'TMG Admin (Kampala)', text: 'Hello Kato, your Saturday sales rose 18%! Remember 100k UGX balance is due in 3 days.', sentAt: DateTime.now().subtract(const Duration(hours: 2))),
+  ];
+
+  void sendMessage({required MessageChannel channel, required String branchId, required String senderRole, required String senderName, required String text}) {
+    if (text.trim().isEmpty) return;
+    messages.add(ChatMessageModel(id: 'msg_', channel: channel, branchId: branchId, senderRole: senderRole, senderName: senderName, text: text.trim(), sentAt: DateTime.now()));
+    pendingSyncCount++;
+    notifyListeners();
+  }
+
+  final List<CatalogItemModel> catalogItems = [
+    CatalogItemModel(id: 'itm_1', branchId: 'br_1', name: 'Fresh Milk 500ml', costPriceUGX: 1800, sellingPriceUGX: 2500, stockQty: 12, expiryDate: DateTime.now().add(const Duration(days: 6))),
+    CatalogItemModel(id: 'itm_2', branchId: 'br_1', name: 'Sugar 1kg Pack', costPriceUGX: 3800, sellingPriceUGX: 4500, stockQty: 45, expiryDate: DateTime.now().add(const Duration(days: 180))),
+    CatalogItemModel(id: 'itm_3', branchId: 'br_2', name: 'Amoxicillin 500mg Strip', costPriceUGX: 4000, sellingPriceUGX: 6500, stockQty: 8, batchNumber: 'UG-2026-B9', expiryDate: DateTime.now().add(const Duration(days: 1))),
+  ];
+
+  void addCatalogItem(CatalogItemModel item) {
+    catalogItems.insert(0, item);
+    pendingSyncCount++;
+    notifyListeners();
+  }
+
+  void registerNewClient({required String bossName, required String phone, required BusinessType type, required String planName, required double feeUGX, required String branchName, required String openTime, required String closeTime}) {
+    activeBusiness = BusinessModel(
+      id: 'biz_',
+      bossName: bossName,
+      phone: phone,
+      businessType: type,
+      planName: planName,
+      monthlyFeeUGX: feeUGX,
+      amountPaidUGX: 0,
+      branches: [BranchModel(id: 'br_1', name: branchName, openTime: openTime, closeTime: closeTime, workers: [WorkerModel(id: 'w_1', name: 'Manager', branchId: 'br_1', pin: '1234')])],
+    );
+    records.clear();
+    catalogItems.clear();
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  Future<void> syncToFirebaseCloud() async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    pendingSyncCount = 0;
+    notifyListeners();
+  }
+
+  void addWorkerToBranch(String branchId, String workerName, String pin) {
+    final branch = activeBusiness.branches.firstWhere((b) => b.id == branchId);
+    branch.workers.add(WorkerModel(id: 'w_', name: workerName, branchId: branchId, pin: pin));
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void addBranch(String name, String openTime, String closeTime) {
+    final newId = 'br_${activeBusiness.branches.length + 1}';
+    activeBusiness.branches.add(
+      BranchModel(id: newId, name: name, openTime: openTime, closeTime: closeTime, workers: []),
+    );
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void recordSale({
+    required String branchId,
+    required double salesUGX,
+    required double expensesUGX,
+    required String workerName,
+  }) {
+    if (activeBusiness.isBlocked) return;
+    records.insert(
+      0,
+      DailyRecordModel(
+        id: 'rec_${DateTime.now().millisecondsSinceEpoch}',
+        branchId: branchId,
+        date: DateTime.now(),
+        totalSalesUGX: salesUGX,
+        totalExpensesUGX: expensesUGX,
+        recordedByWorkerName: workerName,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void recordClosedDay({
+    required String branchId,
+    required String reason,
+    required String workerName,
+  }) {
+    if (activeBusiness.isBlocked) return;
+    records.insert(
+      0,
+      DailyRecordModel(
+        id: 'rec_${DateTime.now().millisecondsSinceEpoch}',
+        branchId: branchId,
+        date: DateTime.now(),
+        totalSalesUGX: 0,
+        totalExpensesUGX: 0,
+        isClosedDay: true,
+        closedReason: reason.trim(),
+        closedPressedAt: DateTime.now(),
+        recordedByWorkerName: workerName,
+      ),
+    );
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void recordMoMoPayment(double amountUGX) {
+    activeBusiness.amountPaidUGX += amountUGX;
+    if (activeBusiness.balanceRemainingUGX <= 0) {
+      activeBusiness.isBlocked = false;
+    }
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void toggleBlockShop() {
+    activeBusiness.isBlocked = !activeBusiness.isBlocked;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void adminUpdatePrice(double newPriceUGX, String startDateLabel) {
+    final oldPrice = activeBusiness.monthlyFeeUGX.toStringAsFixed(0);
+    final newPrice = newPriceUGX.toStringAsFixed(0);
+    activeBusiness.pendingPriceNotice =
+        'Hello Boss, TMG Price Update: Your Price is $oldPrice UGX until $startDateLabel. '
+        'From $startDateLabel: $newPrice UGX. You have 30 days warning. Thank you for staying with TMG.';
+    activeBusiness.monthlyFeeUGX = newPriceUGX;
+    _saveToDisk();
+    notifyListeners();
+  }
+}
+
+
+
+

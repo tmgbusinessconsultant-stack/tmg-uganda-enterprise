@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "TMG App (Chrome Port 5555)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "args": [
+        "--web-hostname=127.0.0.1",
+        "--web-port=5555"
+      ]
+    }
+  ]
+}

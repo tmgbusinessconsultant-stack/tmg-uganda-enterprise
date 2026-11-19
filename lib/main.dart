@@ -1,0 +1,98 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'firebase_options.dart';
+import 'core/theme/app_theme.dart';
+import 'services/offline/tmg_store.dart';
+import 'widgets/tmg_ai_copilot_sheet.dart';
+import 'widgets/tmg_role_settings_sheet.dart';
+import 'features/authentication/auth_gate_screen.dart';
+import 'features/dashboard/boss_dashboard_screen.dart';
+import 'features/inventory/catalog_inventory_screen.dart';
+import 'features/retail/worker_terminal_screen.dart';
+import 'features/admin/admin_panel_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (DefaultFirebaseOptions.isConfigured) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } catch (_) {
+      // Offline-first fallback when Firebase keys or internet are pending
+    }
+  }
+  final store = TmgStore();
+  await store.initOfflineStorage();
+  runApp(TmgUgandaApp(store: store));
+}
+
+class TmgUgandaApp extends StatefulWidget {
+  final TmgStore store;
+  const TmgUgandaApp({super.key, required this.store});
+  @override
+  State<TmgUgandaApp> createState() => _TmgUgandaAppState();
+}
+
+class _TmgUgandaAppState extends State<TmgUgandaApp> {
+  late final TmgStore _store = widget.store;
+  int _selectedIndex = 0;
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(listenable: _store, builder: (context, _) {
+      final role = _store.currentUserRole;
+      return MaterialApp(title: 'TMG Uganda - Enterprise Business, POS & AI Consulting', debugShowCheckedModeBanner: false, theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy), scaffoldBackgroundColor: TmgColors.bgLight, useMaterial3: true), home: role == null ? TmgAuthGateScreen(store: _store) : Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role)));
+    });
+  }
+
+  Widget _buildRoleWorkspace(BuildContext context, String role) {
+    final isAdmin = role == 'ADMIN';
+    final isWorker = role == 'WORKER';
+    final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), WorkerTerminalScreen(store: _store)];
+    final navDestinations = isAdmin ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Client BI'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Client Stock'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Client POS')] : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock & Expiry'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Worker POS')];
+    final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
+    final roleTitle = isAdmin ? 'TMG ADMIN • ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} • POS (${_store.loggedInUserName})' : 'TMG UGANDA • ${_store.activeBusiness.bossName.toUpperCase()}';
+    return Scaffold(
+      appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text(roleTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),         actions: [
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.amberAccent,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            onPressed: () => showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => TmgAiCopilotSheet(store: _store),
+            ),
+            icon: const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 18),
+            label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+          ),
+        TextButton.icon(onPressed: _store.isSyncing ? null : () async { await _store.syncToFirebaseCloud(); if (context.mounted) { final res = _store.lastSyncResult; final msg = res != null && res.success ? 'Cloud Synced: ${res.branchesSynced} branches, ${res.recordsSynced} shifts, ${res.itemsSynced} items!' : 'Saved safely offline in Hive (Cloud sync will retry when online).'; ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: res != null && res.success ? TmgColors.statusGreen : TmgColors.primaryNavy, content: Text(msg))); } }, icon: _store.isSyncing ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.amberAccent)) : Icon(_store.pendingSyncCount == 0 ? Icons.cloud_done : Icons.cloud_upload, color: _store.pendingSyncCount == 0 ? Colors.greenAccent : Colors.amberAccent, size: 18), label: Text(_store.isSyncing ? 'SYNCING...' : _store.pendingSyncCount == 0 ? 'SYNCED' : 'SYNC (${_store.pendingSyncCount})', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
+        if (!isWorker) Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: Chip(backgroundColor: _badgeColor(_store.activeBusiness.paymentStatusBadge), label: Text(_store.activeBusiness.paymentStatusBadge, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10))))),
+        IconButton(
+          tooltip: 'Role & App Settings',
+          icon: const Icon(Icons.settings, color: Colors.white),
+          onPressed: () => showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => TmgRoleSettingsSheet(store: _store),
+          ),
+        ),
+        IconButton(tooltip: 'Logout / Switch Account', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { setState(() => _selectedIndex = 0); _store.logout(); }),
+      ]),
+      body: IndexedStack(index: safeIndex, children: pages),
+      bottomNavigationBar: isWorker ? null : NavigationBar(selectedIndex: safeIndex, onDestinationSelected: (idx) => setState(() => _selectedIndex = idx), destinations: navDestinations),
+    );
+  }
+
+  Color _badgeColor(String status) {
+    if (status.startsWith('ACTIVE') || status == 'GREEN') return TmgColors.statusGreen;
+    if (status.startsWith('PENDING') || status.startsWith('PARTIAL') || status == 'YELLOW') return TmgColors.statusYellow;
+    if (status.startsWith('TRIAL (')) return Colors.blue.shade700;
+    return TmgColors.statusRed;
+  }
+}
+
+
+
+

@@ -1,0 +1,248 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/rental_model.dart';
+import '../../services/offline/tmg_store.dart';
+class RentalManagementScreen extends StatefulWidget {
+  final TmgStore store;
+  const RentalManagementScreen({super.key, required this.store});
+  @override
+  State<RentalManagementScreen> createState() => _RentalManagementScreenState();
+}
+class _RentalManagementScreenState extends State<RentalManagementScreen> {
+  int _tab = 0;
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,##0', 'en_US');
+    final units = widget.store.rentalUnits;
+    final payments = widget.store.rentPayments;
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: Colors.white,
+        title: const Text('Rental Property & Tenant Management', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.all(10),
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, icon: const Icon(Icons.apartment, size: 16), label: Text('Units & Arrears (${units.length})')),
+                ButtonSegment(value: 1, icon: const Icon(Icons.receipt_long, size: 16), label: Text('Rent Receipts (${payments.length})')),
+              ],
+              selected: {_tab},
+              onSelectionChanged: (s) => setState(() => _tab = s.first),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                if (_tab == 0) ...[
+                  Card(
+                    color: Colors.indigo.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('RENT COLLECTED / ARREARS DUE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Paid: ${fmt.format(widget.store.totalRentCollectedUGX)} • Due: ${fmt.format(widget.store.totalRentalArrearsUGX)} UGX',
+                                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                            onPressed: () => _showAddUnitDialog(context),
+                            icon: const Icon(Icons.add_home, size: 18),
+                            label: const Text('Add Unit'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (units.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No rental units added yet. Tap "+ Add Unit" to register shops, apartments, or houses and track tenant rent arrears.'),
+                      ),
+                    )
+                  else
+                    ...units.map((u) => Card(
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: u.isOccupied ? TmgColors.statusGreen : Colors.grey,
+                              child: Icon(u.isOccupied ? Icons.person : Icons.door_front_door, color: Colors.white),
+                            ),
+                            title: Text('${u.propertyName} • ${u.unitNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                            subtitle: Text(
+                              'Tenant: ${u.isOccupied ? "${u.tenantName} (${u.tenantPhone})" : "VACANT"}\n'
+                              'Monthly Rent: ${fmt.format(u.monthlyRentUGX)} UGX • Arrears: ${fmt.format(u.arrearsUGX)} UGX',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: u.arrearsUGX > 0 ? TmgColors.statusRed : Colors.black87,
+                                fontWeight: u.arrearsUGX > 0 ? FontWeight.bold : FontWeight.normal,
+                              ),
+                            ),
+                            isThreeLine: true,
+                            trailing: IconButton(
+                              tooltip: 'Record Rent Payment or Bill Month',
+                              icon: const Icon(Icons.payments, color: TmgColors.primaryNavy),
+                              onPressed: () => _showCollectRentDialog(context, u),
+                            ),
+                          ),
+                        )),
+                ],
+                if (_tab == 1) ...[
+                  if (payments.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No rent receipts recorded yet.'),
+                      ),
+                    )
+                  else
+                    ...payments.map((p) => Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.verified, color: TmgColors.statusGreen),
+                            title: Text('${p.unitLabel} • ${p.tenantName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            subtitle: Text('${p.periodLabel} • ${p.paymentMethod} • ${DateFormat('dd MMM yyyy').format(p.paidAt)}', style: const TextStyle(fontSize: 11)),
+                            trailing: Text('+${fmt.format(p.amountUGX)} UGX', style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                          ),
+                        )),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showAddUnitDialog(BuildContext context) {
+    final propCtrl = TextEditingController();
+    final unitCtrl = TextEditingController();
+    final rentCtrl = TextEditingController();
+    final tenantCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final paidCtrl = TextEditingController(text: '0');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('+ Add Rental Property / Unit'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: propCtrl, decoration: const InputDecoration(labelText: 'Property / Building Name *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: unitCtrl, decoration: const InputDecoration(labelText: 'Unit / Shop Number *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: rentCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Monthly Rent (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: tenantCtrl, decoration: const InputDecoration(labelText: 'Tenant Name (Leave blank if vacant)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Tenant Phone (+256...)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Rent Paid (UGX)', border: OutlineInputBorder(), isDense: true)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: () {
+              final rent = double.tryParse(rentCtrl.text) ?? 0;
+              if (propCtrl.text.trim().isEmpty || unitCtrl.text.trim().isEmpty || rent <= 0) return;
+              widget.store.addRentalUnit(
+                propertyName: propCtrl.text,
+                unitNumber: unitCtrl.text,
+                monthlyRentUGX: rent,
+                tenantName: tenantCtrl.text,
+                tenantPhone: phoneCtrl.text,
+                initialPaidUGX: double.tryParse(paidCtrl.text) ?? 0,
+              );
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save Unit'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showCollectRentDialog(BuildContext context, RentalUnitModel unit) {
+    final periodCtrl = TextEditingController(text: DateFormat('MMMM yyyy').format(DateTime.now()));
+    final amtCtrl = TextEditingController(text: unit.monthlyRentUGX.toStringAsFixed(0));
+    String method = 'MTN MoMo';
+    bool addNewMonthBill = false;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          scrollable: true,
+          title: Text('Rent: ${unit.propertyName} (${unit.unitNumber})'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: periodCtrl, decoration: const InputDecoration(labelText: 'Rent Month / Period', border: OutlineInputBorder(), isDense: true)),
+              const SizedBox(height: 8),
+              TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount Collected (UGX)', border: OutlineInputBorder(), isDense: true)),
+              const SizedBox(height: 8),
+              DropdownButtonFormField(
+                initialValue: method,
+                decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder(), isDense: true),
+                items: const ['MTN MoMo', 'Airtel Money', 'Cash', 'Bank']
+                    .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) method = v;
+                },
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Also add new monthly rent invoice', style: TextStyle(fontSize: 12)),
+                value: addNewMonthBill,
+                onChanged: (v) => setDlgState(() => addNewMonthBill = v ?? false),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+              onPressed: () {
+                final err = widget.store.recordRentPayment(
+                  unitId: unit.id,
+                  periodLabel: periodCtrl.text,
+                  amountUGX: double.tryParse(amtCtrl.text) ?? 0,
+                  paymentMethod: method,
+                  addNewMonthBill: addNewMonthBill,
+                );
+                if (err != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+                  return;
+                }
+                setState(() {});
+                Navigator.pop(ctx);
+              },
+              child: const Text('Record Rent'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

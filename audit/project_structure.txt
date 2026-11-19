@@ -1,0 +1,44 @@
+Folder PATH listing
+Volume serial number is 72A7-0AD8
+C:\PROJECTS\TMG_APP\LIB
+¦   main.dart
+¦   main.dart.backup
+¦   main.dart.backup2
+¦   main.dart.backup3
+¦   main.dart.backup4
+¦   
++---core
+¦   +---constants
+¦   ¦       business_types.dart
+¦   ¦       
+¦   +---theme
+¦           app_theme.dart
+¦           
++---models
+¦       business_model.dart
+¦       catalog_item_model.dart
+¦       daily_record_model.dart
+¦       message_model.dart
+¦       
++---screens
+¦   +---admin
+¦   +---analytics
+¦   +---auth
+¦   +---boss
+¦   +---worker
++---services
+¦   +---exports
+¦   ¦       consulting_export_service.dart
+¦   ¦       
+¦   +---firebase
+¦   ¦       firebase_sync_service.dart
+¦   ¦       
+¦   +---offline
+¦   ¦       alert_engine.dart
+¦   ¦       tmg_store.dart
+¦   ¦       
+¦   +---payments
++---widgets
+        power_bi_chart.dart
+        tmg_chat_box.dart
+        

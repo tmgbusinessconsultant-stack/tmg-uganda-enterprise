@@ -1,0 +1,1070 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+import 'core/constants/business_types.dart';
+import 'core/theme/app_theme.dart';
+import 'models/business_model.dart';
+import 'models/catalog_item_model.dart';
+import 'models/daily_record_model.dart';
+import 'models/message_model.dart';
+import 'services/exports/consulting_export_service.dart';
+import 'services/offline/alert_engine.dart';
+import 'services/offline/tmg_store.dart';
+import 'widgets/power_bi_chart.dart';
+import 'widgets/tmg_chat_box.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final store = TmgStore();
+  await store.initOfflineStorage();
+  runApp(TmgUgandaApp(store: store));
+}
+
+class TmgUgandaApp extends StatefulWidget {
+  final TmgStore store;
+  const TmgUgandaApp({super.key, required this.store});
+  @override
+  State<TmgUgandaApp> createState() => _TmgUgandaAppState();
+}
+
+class _TmgUgandaAppState extends State<TmgUgandaApp> {
+  late final TmgStore _store = widget.store;
+  int _selectedIndex = 0;
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _store,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'TMG Uganda - Business & Data Consulting',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy),
+            scaffoldBackgroundColor: TmgColors.bgLight,
+            useMaterial3: true,
+          ),
+          home: Scaffold(
+            appBar: AppBar(
+              backgroundColor: TmgColors.primaryNavy,
+              foregroundColor: Colors.white,
+              title: Text('TMG UGANDA • ${_store.activeBusiness.bossName.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              actions: [
+                TextButton.icon(
+                  onPressed: () async {
+                    await _store.syncToFirebaseCloud();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Offline Hive data synced to Firebase Cloud!')),
+                      );
+                    }
+                  },
+                  icon: Icon(
+                    _store.pendingSyncCount == 0 ? Icons.cloud_done : Icons.cloud_upload,
+                    color: _store.pendingSyncCount == 0 ? Colors.greenAccent : Colors.amberAccent,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _store.pendingSyncCount == 0 ? 'SYNCED' : 'SYNC (${_store.pendingSyncCount})',
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Center(
+                    child: Chip(
+                      backgroundColor: _badgeColor(_store.activeBusiness.paymentStatusBadge),
+                      label: Text(_store.activeBusiness.paymentStatusBadge, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            body: IndexedStack(
+              index: _selectedIndex,
+              children: [
+                BossDashboardScreen(store: _store),
+                CatalogInventoryScreen(store: _store),
+                WorkerTerminalScreen(store: _store),
+                TmgAdminPanelScreen(store: _store),
+              ],
+            ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'),
+                NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock & Expiry'),
+                NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Worker POS'),
+                NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+  Color _badgeColor(String status) {
+    switch (status) {
+      case 'GREEN':
+        return TmgColors.statusGreen;
+      case 'YELLOW':
+        return TmgColors.statusYellow;
+      default:
+        return TmgColors.statusRed;
+    }
+  }
+}
+
+class BossDashboardScreen extends StatefulWidget {
+  final TmgStore store;
+  const BossDashboardScreen({super.key, required this.store});
+  @override
+  State<BossDashboardScreen> createState() => _BossDashboardScreenState();
+}
+
+class _BossDashboardScreenState extends State<BossDashboardScreen> {
+  String _selectedBranchId = 'ALL';
+  String _timeframe = 'WEEK';
+  @override
+  Widget build(BuildContext context) {
+    final biz = widget.store.activeBusiness;
+    final config = BusinessTypeConfig.configs[biz.businessType]!;
+    final fmt = NumberFormat('#,##0', 'en_US');
+    final filteredRecords = _selectedBranchId == 'ALL'
+        ? widget.store.records
+        : widget.store.records.where((r) => r.branchId == _selectedBranchId).toList();
+    final totalSales = filteredRecords.fold<double>(0, (s, r) => s + r.totalSalesUGX);
+    final totalExpenses = filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (biz.pendingPriceNotice != null)
+          Card(
+            color: Colors.amber.shade100,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  const Icon(Icons.campaign, color: Colors.orange),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(biz.pendingPriceNotice!, style: const TextStyle(fontWeight: FontWeight.w600))),
+                ],
+              ),
+            ),
+          ),
+        if (biz.isBlocked)
+          Card(
+            color: TmgColors.statusRed,
+            child: const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('SHOP BLOCKED: Pay TMG balance via MTN MoMo to unlock new sales entry.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Select Business Sector (Adapts Tracking & KPIs)', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                DropdownButtonFormField(
+                  initialValue: biz.businessType,
+                  decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 12)),
+                  items: BusinessType.values.map((t) {
+                    return DropdownMenuItem(value: t, child: Text(BusinessTypeConfig.configs[t]!.title));
+                  }).toList(),
+                  onChanged: (val) {
+                    if (val != null) widget.store.changeBusinessType(val);
+                  },
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  children: config.consultingKPIs.map((kpi) => Chip(label: Text(kpi, style: const TextStyle(fontSize: 11)))).toList(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              ChoiceChip(
+                label: const Text('ALL BRANCHES'),
+                selected: _selectedBranchId == 'ALL',
+                onSelected: (_) => setState(() => _selectedBranchId = 'ALL'),
+              ),
+              const SizedBox(width: 8),
+              ...biz.branches.map((b) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text('${b.name} (${b.openTime}-${b.closeTime})'),
+                      selected: _selectedBranchId == b.id,
+                      onSelected: (_) => setState(() => _selectedBranchId = b.id),
+                    ),
+                  )),
+              ActionChip(
+                avatar: const Icon(Icons.add_business, size: 16),
+                label: const Text('+ Add Branch'),
+                onPressed: () => _showAddBranchDialog(context),
+              ),
+              const SizedBox(width: 8),
+              ActionChip(
+                avatar: const Icon(Icons.person_add, size: 16),
+                label: const Text('+ Add Worker PIN'),
+                onPressed: () => _showAddWorkerDialog(context, biz),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Column(
+          children: [
+
+            Row(
+              children: [
+                Expanded(
+                  child: _kpiCard(
+                    'TOTAL SALES',
+                    '${fmt.format(totalSales)} UGX',
+                    TmgColors.statusGreen,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _kpiCard(
+                    'NET PROFIT',
+                    '${fmt.format(totalSales - totalExpenses)} UGX',
+                    TmgColors.primaryNavy,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+
+            Row(
+              children: [
+                Expanded(
+                  child: _kpiCard(
+                    'BRANCHES',
+                    '${biz.branches.length}',
+                    Colors.purple,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _kpiCard(
+                    'WORKERS',
+                    '${biz.branches.fold<int>(0, (s,b) => s + b.workers.length)}',
+                    Colors.indigo,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+
+            Row(
+              children: [
+                Expanded(
+                  child: _kpiCard(
+                    'ITEMS',
+                    '${widget.store.catalogItems.length}',
+                    Colors.orange,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _kpiCard(
+                    'RECORDS',
+                    '${filteredRecords.length}',
+                    Colors.teal,
+                  ),
+                ),
+              ],
+            ),
+
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+
+                    const Text(
+                      'POWER BI PERFORMANCE',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SegmentedButton(
+                        segments: const [
+                          ButtonSegment(value: 'DAY', label: Text('DAY')),
+                          ButtonSegment(value: 'WEEK', label: Text('WEEK')),
+                          ButtonSegment(value: 'MONTH', label: Text('MONTH')),
+                          ButtonSegment(value: 'YEAR', label: Text('YEAR')),
+                        ],
+                        selected: {_timeframe},
+                        onSelectionChanged: (s) =>
+                            setState(() => _timeframe = s.first),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                PowerBiChart(timeframe: _timeframe),
+                const SizedBox(height: 10),
+                Text(
+                  _timeframe == 'DAY'
+                      ? 'Peak Hour: 6:00 PM - 8:00 PM (High Rush) • Slowest: 8:00 AM'
+                      : _timeframe == 'WEEK'
+                          ? 'HIGHEST DAY: Saturday (800k UGX) • LOWEST DAY: Tuesday (200k UGX - Run Promo!)'
+                          : _timeframe == 'MONTH'
+                              ? 'Best Week: Week 4 (Month-End Salary Rush) • Lowest: Week 2'
+                              : 'Best Month: December (Peak Holiday) • Lowest: February',
+                  style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TmgColors.statusGreen,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                final summary =
+                    ConsultingExportService.buildWhatsAppDailySummary(
+                  business: biz,
+                  records: filteredRecords,
+                );
+
+                SharePlus.instance.share(
+                  ShareParams(text: summary),
+                );
+              },
+              icon: const Icon(Icons.share, size: 18),
+              label: const Text('WhatsApp'),
+            ),
+
+            OutlinedButton.icon(
+              onPressed: () =>
+                  ConsultingExportService.exportConsultingPdf(
+                business: biz,
+                records: filteredRecords,
+              ),
+              icon: const Icon(Icons.picture_as_pdf, size: 18),
+              label: const Text('PDF Report'),
+            ),
+
+            OutlinedButton.icon(
+              onPressed: () =>
+                  ConsultingExportService.exportConsultingExcel(
+                business: biz,
+                records: filteredRecords,
+              ),
+              icon: const Icon(Icons.table_chart, size: 18),
+              label: const Text('Excel (.xlsx)'),
+            ),
+
+          ],
+        ),
+        const SizedBox(height: 14),
+        const Text('SMART SHOP-HOUR & EXPIRY ALERTS', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        ...AlertEngine.evaluateAlerts(business: biz, records: filteredRecords, items: widget.store.catalogItems).take(4).map((a) => Card(
+              color: a.severity == 'RED' ? Colors.red.shade50 : a.severity == 'YELLOW' ? Colors.amber.shade50 : Colors.blue.shade50,
+              child: ListTile(
+                dense: true,
+                leading: Icon(Icons.notifications_active, color: a.severity == 'RED' ? TmgColors.statusRed : TmgColors.accentGold),
+                title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                subtitle: Text(a.message, style: const TextStyle(fontSize: 11)),
+              ),
+            )),
+        const SizedBox(height: 14),
+        TmgChatBox(store: widget.store, channel: MessageChannel.bossToWorker, branchId: _selectedBranchId, currentRole: 'BOSS', currentSenderName: 'Boss', title: 'BOSS ↔ BRANCH WORKERS CHAT'),
+        TmgChatBox(store: widget.store, channel: MessageChannel.adminToBoss, branchId: 'ALL', currentRole: 'BOSS', currentSenderName: 'Boss', title: 'TMG ADMIN SUPPORT & CONSULTING CHAT'),
+        const SizedBox(height: 10),
+        const Text('DAILY ATTENDANCE & AUDIT LOG (GREEN / GREY / RED)', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        ...filteredRecords.map((rec) {
+          final status = rec.computedStatus;
+          final color = status == DayStatus.greenOpen ? TmgColors.statusGreen : status == DayStatus.greyClosedValid ? TmgColors.statusGrey : TmgColors.statusRed;
+          final label = status == DayStatus.greenOpen ? 'GREEN • OPEN' : status == DayStatus.greyClosedValid ? 'GREY • CLOSED (${rec.closedReason})' : 'RED • MISSING / NO REASON';
+          return Card(
+            child: ListTile(
+              leading: CircleAvatar(backgroundColor: color, radius: 10),
+              title: Text('${fmt.format(rec.totalSalesUGX)} UGX • Worker: ${rec.recordedByWorkerName}'),
+              subtitle: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+  void _showAddBranchDialog(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final openCtrl = TextEditingController(text: '07:00');
+    final closeCtrl = TextEditingController(text: '23:00');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('+ ADD NEW BRANCH'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Branch Name (e.g. Ntinda Shop)')),
+            const SizedBox(height: 8),
+            TextField(controller: openCtrl, decoration: const InputDecoration(labelText: 'Open Time (e.g. 07:00)')),
+            const SizedBox(height: 8),
+            TextField(controller: closeCtrl, decoration: const InputDecoration(labelText: 'Close Time (e.g. 23:00 or 00:00)')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              if (nameCtrl.text.trim().isEmpty) return;
+              widget.store.addBranch(nameCtrl.text.trim(), openCtrl.text.trim(), closeCtrl.text.trim());
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save Branch'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showAddWorkerDialog(BuildContext context, BusinessModel biz) {
+    final nameCtrl = TextEditingController();
+    final pinCtrl = TextEditingController();
+    String branchId = biz.branches.first.id;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('+ ADD WORKER & 4-DIGIT PIN'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField(
+              initialValue: branchId,
+              items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
+              onChanged: (v) {
+                if (v != null) branchId = v;
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Worker Name')),
+            const SizedBox(height: 8),
+            TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: '4-Digit Branch PIN (e.g. 4321)')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              if (nameCtrl.text.trim().isEmpty || pinCtrl.text.trim().length != 4) return;
+              widget.store.addWorkerToBranch(branchId, nameCtrl.text.trim(), pinCtrl.text.trim());
+              Navigator.pop(ctx);
+            },
+            child: const Text('Assign Worker'),
+          ),
+        ],
+      ),
+    );
+  }
+  Widget _kpiCard(String title, String value, Color color) {
+    return Card(
+      color: color,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class CatalogInventoryScreen extends StatelessWidget {
+  final TmgStore store;
+  const CatalogInventoryScreen({super.key, required this.store});
+  @override
+  Widget build(BuildContext context) {
+    final biz = store.activeBusiness;
+    final config = BusinessTypeConfig.configs[biz.businessType]!;
+    final fmt = NumberFormat('#,##0', 'en_US');
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('${config.itemLabel.toUpperCase()} & EXPIRY TRACKER', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            ElevatedButton.icon(
+              onPressed: () => _showAddItemDialog(context, biz, config),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text('+ Add ${config.itemLabel}'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        Row(
+          children: [
+
+            Expanded(
+              child: Card(
+                color: Colors.blue,
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Text('ITEMS', style: TextStyle(color: Colors.white)),
+                      Text('',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 8),
+
+            Expanded(
+              child: Card(
+                color: Colors.orange,
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Text('LOW STOCK', style: TextStyle(color: Colors.white)),
+                      Text(
+                        '',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+          ],
+        ),
+
+        const SizedBox(height: 10),
+
+        Row(
+          children: [
+
+            Expanded(
+              child: Card(
+                color: Colors.green,
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Text('INV VALUE', style: TextStyle(color: Colors.white)),
+                      Text(
+                        fmt.format(
+                          store.catalogItems.fold<double>(
+                            0,
+                            (s,i) => s + i.inventoryValueUGX,
+                          ),
+                        ),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 8),
+
+            Expanded(
+              child: Card(
+                color: Colors.purple,
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Text('PROFIT POTENTIAL', style: TextStyle(color: Colors.white)),
+                      Text(
+                        fmt.format(
+                          store.catalogItems.fold<double>(
+                            0,
+                            (s,i) => s + i.potentialProfitUGX,
+                          ),
+                        ),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
+        ...store.catalogItems.map((item) {
+          final days = item.daysUntilExpiry;
+          final isUrgent = days != null && days <= 7;
+          return Card(
+            color: isUrgent ? Colors.red.shade50 : null,
+            child: ListTile(
+              leading: Icon(isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: isUrgent ? TmgColors.statusRed : TmgColors.statusGreen),
+              title: Text('${item.name} • Stock: ${item.stockQty} ${config.unitLabel}'),
+              subtitle: Text('Sell: ${fmt.format(item.sellingPriceUGX)} UGX (Profit: ${fmt.format(item.unitProfitUGX)} UGX)${item.batchNumber != null ? " • Batch: ${item.batchNumber}" : ""}${days != null ? " • Expires in $days day(s)" : ""}'),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+  void _showAddItemDialog(BuildContext context, BusinessModel biz, BusinessTypeConfig config) {
+    final nameCtrl = TextEditingController();
+    final costCtrl = TextEditingController();
+    final sellCtrl = TextEditingController();
+    final qtyCtrl = TextEditingController(text: '10');
+    final batchCtrl = TextEditingController();
+    final expiryDaysCtrl = TextEditingController(text: '30');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('+ ADD ${config.itemLabel.toUpperCase()}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameCtrl, decoration: InputDecoration(labelText: '${config.itemLabel} Name')),
+              TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Buying / Cost Price (UGX)')),
+              TextField(controller: sellCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Selling Price (UGX)')),
+              TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Stock Quantity (${config.unitLabel})')),
+              if (config.trackBatchNumber) TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Medicine Batch Number')),
+              if (config.trackExpiry) TextField(controller: expiryDaysCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Days Until Expiry (e.g. 7, 30, 180)')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final cost = double.tryParse(costCtrl.text) ?? 0;
+              final sell = double.tryParse(sellCtrl.text) ?? 0;
+              final qty = int.tryParse(qtyCtrl.text) ?? 1;
+              if (nameCtrl.text.trim().isEmpty || sell <= 0) return;
+              final expDays = int.tryParse(expiryDaysCtrl.text);
+              store.addCatalogItem(
+                CatalogItemModel(
+                  id: 'itm_${DateTime.now().millisecondsSinceEpoch}',
+                  branchId: biz.branches.first.id,
+                  name: nameCtrl.text.trim(),
+                  costPriceUGX: cost,
+                  sellingPriceUGX: sell,
+                  stockQty: qty,
+                  batchNumber: config.trackBatchNumber ? batchCtrl.text.trim() : null,
+                  expiryDate: config.trackExpiry && expDays != null ? DateTime.now().add(Duration(days: expDays)) : null,
+                ),
+              );
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save Item'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class WorkerTerminalScreen extends StatefulWidget {
+  final TmgStore store;
+  const WorkerTerminalScreen({super.key, required this.store});
+  @override
+  State<WorkerTerminalScreen> createState() => _WorkerTerminalScreenState();
+}
+
+class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
+  final _salesCtrl = TextEditingController();
+  final _expCtrl = TextEditingController();
+  final _pinCtrl = TextEditingController();
+  final _qtyCalcCtrl = TextEditingController(text: '1');
+  String _selectedBranchId = 'br_1';
+  CatalogItemModel? _selectedCalcItem;
+  @override
+  Widget build(BuildContext context) {
+    final biz = widget.store.activeBusiness;
+    final config = BusinessTypeConfig.configs[biz.businessType]!;
+    final currentBranch = biz.branches.firstWhere((b) => b.id == _selectedBranchId, orElse: () => biz.branches.first);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text('WORKER POS & AUTO-CALCULATOR (${config.title})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const SizedBox(height: 12),
+        DropdownButtonFormField(
+          initialValue: currentBranch.id,
+          decoration: const InputDecoration(labelText: 'Assigned Branch', border: OutlineInputBorder()),
+          items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
+          onChanged: (v) {
+            if (v != null) setState(() => _selectedBranchId = v);
+          },
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _pinCtrl,
+          keyboardType: TextInputType.number,
+          obscureText: true,
+          maxLength: 4,
+          decoration: const InputDecoration(labelText: 'Worker 4-Digit PIN (Demo: 1234 Nansana, 5678 Kawempe, 9999 Wandegeya)', border: OutlineInputBorder()),
+        ),
+        if (widget.store.catalogItems.isNotEmpty)
+          Card(
+            color: Colors.blueGrey.shade50,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('QUICK AUTO-CALCULATOR (SELECT ITEM & QTY)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: DropdownButtonFormField<CatalogItemModel>(
+                          initialValue: _selectedCalcItem,
+                          hint: Text('Pick ${config.itemLabel}'),
+                          items: widget.store.catalogItems.map((it) => DropdownMenuItem(value: it, child: Text('${it.name} (${it.sellingPriceUGX.toStringAsFixed(0)})'))).toList(),
+                          onChanged: (it) => setState(() => _selectedCalcItem = it),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(controller: _qtyCalcCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Qty')),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          if (_selectedCalcItem == null) return;
+                          final qty = int.tryParse(_qtyCalcCtrl.text) ?? 1;
+                          final currentTotal = double.tryParse(_salesCtrl.text) ?? 0;
+                          final added = _selectedCalcItem!.sellingPriceUGX * qty;
+                          _salesCtrl.text = (currentTotal + added).toStringAsFixed(0);
+                        },
+                        child: const Text('+ Add'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 10),
+        TextField(controller: _salesCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Today ${config.itemLabel} Sales Total (UGX)', border: const OutlineInputBorder())),
+        const SizedBox(height: 12),
+        TextField(controller: _expCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Today Expenses (UGX)', border: OutlineInputBorder())),
+        const SizedBox(height: 16),
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+          onPressed: biz.isBlocked
+              ? null
+              : () {
+                  final worker = _verifyBranchWorker(currentBranch);
+                  if (worker == null) return;
+                  final sales = double.tryParse(_salesCtrl.text) ?? 0;
+                  final exp = double.tryParse(_expCtrl.text) ?? 0;
+                  if (sales <= 0) return;
+                  widget.store.recordSale(branchId: currentBranch.id, salesUGX: sales, expensesUGX: exp, workerName: worker.name);
+                  _salesCtrl.clear();
+                  _expCtrl.clear();
+                  _pinCtrl.clear();
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved by ${worker.name} for ${currentBranch.name} (GREEN)!')));
+                },
+          icon: const Icon(Icons.check_circle),
+          label: Text(biz.isBlocked ? 'SHOP BLOCKED BY TMG' : 'VERIFY PIN & SAVE TODAY SALES (GREEN)'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed, padding: const EdgeInsets.symmetric(vertical: 14)),
+          onPressed: biz.isBlocked
+              ? null
+              : () {
+                  final worker = _verifyBranchWorker(currentBranch);
+                  if (worker != null) _showClosedReasonDialog(context, currentBranch, worker.name);
+                },
+          icon: const Icon(Icons.lock_clock),
+          label: const Text('SHOP CLOSED TODAY (MUST TYPE REASON)'),
+        ),
+        const SizedBox(height: 14),
+        TmgChatBox(store: widget.store, channel: MessageChannel.bossToWorker, branchId: currentBranch.id, currentRole: 'WORKER', currentSenderName: 'Worker', title: 'MESSAGE BOSS'),
+      ],
+    );
+  }
+  @override
+  void dispose() {
+    _salesCtrl.dispose();
+    _expCtrl.dispose();
+    _pinCtrl.dispose();
+    _qtyCalcCtrl.dispose();
+    super.dispose();
+  }
+
+  WorkerModel? _verifyBranchWorker(BranchModel branch) {
+    final enteredPin = _pinCtrl.text.trim();
+    for (final w in branch.workers) {
+      if (w.pin == enteredPin) return w;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text('INVALID PIN for ${branch.name}! Workers can only access their assigned branch.')));
+    return null;
+  }
+  void _showClosedReasonDialog(BuildContext context, BranchModel branch, String workerName) {
+    final reasonCtrl = TextEditingController();
+    String quickChoice = 'Sunday';
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('WHY IS SHOP CLOSED? (24H RULE)'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('If you do not type a reason within 24 hours, day turns RED = MISSING.'),
+            const SizedBox(height: 10),
+            DropdownButtonFormField(
+              initialValue: quickChoice,
+              items: ['Sunday', 'Holiday', 'Funeral', 'Sick', 'No Stock', 'Other'].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+              onChanged: (v) {
+                if (v != null) quickChoice = v;
+              },
+            ),
+            const SizedBox(height: 10),
+            TextField(controller: reasonCtrl, decoration: const InputDecoration(labelText: 'Explain details to Boss')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final finalReason = reasonCtrl.text.trim().isEmpty ? quickChoice : '$quickChoice: ${reasonCtrl.text.trim()}';
+              widget.store.recordClosedDay(branchId: branch.id, reason: finalReason, workerName: workerName);
+              _pinCtrl.clear();
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Day marked GREY = CLOSED by $workerName with valid reason.')));
+            },
+            child: const Text('Confirm Closed Reason'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class TmgAdminPanelScreen extends StatefulWidget {
+  final TmgStore store;
+  const TmgAdminPanelScreen({super.key, required this.store});
+  @override
+  State<TmgAdminPanelScreen> createState() => _TmgAdminPanelScreenState();
+}
+
+class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
+  final _priceCtrl = TextEditingController(text: '250000');
+  @override
+  Widget build(BuildContext context) {
+    final biz = widget.store.activeBusiness;
+    final fmt = NumberFormat('#,##0', 'en_US');
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('TMG SUPER ADMIN PANEL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            ElevatedButton.icon(
+              onPressed: () => _showNewClientDialog(context),
+              icon: const Icon(Icons.person_add_alt_1, size: 18),
+              label: const Text('+ Register New Boss'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            title: Text('${biz.bossName} • ${biz.planName}'),
+            subtitle: Text('Fee: ${fmt.format(biz.monthlyFeeUGX)} UGX | Paid: ${fmt.format(biz.amountPaidUGX)} UGX | Balance: ${fmt.format(biz.balanceRemainingUGX)} UGX'),
+            trailing: Chip(
+              label: Text(biz.paymentStatusBadge, style: const TextStyle(color: Colors.white)),
+              backgroundColor: biz.isBlocked ? TmgColors.statusRed : biz.balanceRemainingUGX <= 0 ? TmgColors.statusGreen : TmgColors.statusYellow,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: biz.isBlocked ? TmgColors.statusGreen : TmgColors.statusRed, foregroundColor: Colors.white),
+                onPressed: () => widget.store.toggleBlockShop(),
+                icon: Icon(biz.isBlocked ? Icons.lock_open : Icons.block),
+                label: Text(biz.isBlocked ? 'UNBLOCK SHOP' : 'BLOCK SHOP NOW'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(onPressed: () => widget.store.recordMoMoPayment(100000), icon: const Icon(Icons.payments), label: const Text('+100k MoMo Paid')),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        const Text('DYNAMIC PRICE CONTROL (NO DEVELOPER LOCK)', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        TextField(controller: _priceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New Monthly Price (UGX)', border: OutlineInputBorder())),
+        const SizedBox(height: 10),
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+          onPressed: () {
+            final newPrice = double.tryParse(_priceCtrl.text);
+            if (newPrice == null || newPrice <= 0) return;
+            widget.store.adminUpdatePrice(newPrice, '1st Next Month');
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Price updated! Boss now sees the 30-day warning banner.')));
+          },
+          icon: const Icon(Icons.price_change),
+          label: const Text('UPDATE PRICE & SEND 30-DAY WARNING'),
+        ),
+        const SizedBox(height: 16),
+        TmgChatBox(store: widget.store, channel: MessageChannel.adminToBoss, branchId: 'ALL', currentRole: 'TMG_ADMIN', currentSenderName: 'TMG Admin (You)', title: 'DIRECT MESSAGE TO BOSS'),
+      ],
+    );
+  }
+  @override
+  void dispose() {
+    _priceCtrl.dispose();
+    super.dispose();
+  }
+
+  void _showNewClientDialog(BuildContext context) {
+    final bossCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController(text: '+256 ');
+    final branchCtrl = TextEditingController();
+    BusinessType selectedType = BusinessType.retail;
+    String selectedPlan = 'Growth (200k)';
+    double fee = 200000;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('ONBOARD NEW UGANDA CLIENT'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: bossCtrl, decoration: const InputDecoration(labelText: 'Boss Full Name')),
+              TextField(controller: phoneCtrl, decoration: const InputDecoration(labelText: 'Phone (+256...)')),
+              TextField(controller: branchCtrl, decoration: const InputDecoration(labelText: 'Main Branch Name')),
+              const SizedBox(height: 8),
+              DropdownButtonFormField(
+                initialValue: selectedType,
+                items: BusinessType.values.map((t) => DropdownMenuItem(value: t, child: Text(BusinessTypeConfig.configs[t]!.title))).toList(),
+                onChanged: (v) {
+                  if (v != null) selectedType = v;
+                },
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField(
+                initialValue: selectedPlan,
+                items: const [
+                  DropdownMenuItem(value: 'Starter (100k)', child: Text('Starter — 100,000 UGX')),
+                  DropdownMenuItem(value: 'Growth (200k)', child: Text('Growth — 200,000 UGX')),
+                  DropdownMenuItem(value: 'Boss (350k)', child: Text('Boss — 350,000 UGX')),
+                  DropdownMenuItem(value: 'Premium (500k)', child: Text('Premium — 500,000 UGX')),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  selectedPlan = v;
+                  if (v.contains('100k')) fee = 100000;
+                  if (v.contains('200k')) fee = 200000;
+                  if (v.contains('350k')) fee = 350000;
+                  if (v.contains('500k')) fee = 500000;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              if (bossCtrl.text.trim().isEmpty || branchCtrl.text.trim().isEmpty) return;
+              widget.store.registerNewClient(
+                bossName: bossCtrl.text.trim(),
+                phone: phoneCtrl.text.trim(),
+                type: selectedType,
+                planName: selectedPlan,
+                feeUGX: fee,
+                branchName: branchCtrl.text.trim(),
+                openTime: '07:00',
+                closeTime: '22:00',
+              );
+              Navigator.pop(ctx);
+            },
+            child: const Text('Create Client Account'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

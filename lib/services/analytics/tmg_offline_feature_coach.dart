@@ -1,0 +1,290 @@
+import 'package:intl/intl.dart';
+import '../../core/constants/business_types.dart';
+import '../offline/tmg_store.dart';
+import 'tmg_ai_analyst.dart';
+
+class TmgOfflineFeatureCoach {
+  /// Role-specific quick-help & analytics chips shown in the AI Co-Pilot
+  static List<String> suggestedPrompts(String role, BusinessType sector) {
+    final config = BusinessTypeConfig.configs[sector]!;
+    if (role == 'WORKER') {
+      return [
+        'How do I use POS & barcode scanner?',
+        'How do I apply discounts & payment methods?',
+        'How do I print receipts & send photos/voice?',
+        'How do I close shop (24h rule)?',
+        'Which ${config.itemLabel.toLowerCase()}s are low in my branch?',
+        'Sector tips for ${config.title}',
+      ];
+    }
+    if (role == 'ADMIN') {
+      return [
+        'How do I register a new client business?',
+        'How do I verify MoMo & unlock shops?',
+        'How do I set 30-day price notices & Gemini AI?',
+        'Who has overdue subscription balances?',
+        'Draft MoMo reminders (Clients Due)',
+      ];
+    }
+    return [
+      'How do I use my ${config.title} features?',
+      'How do I use Power BI & export reports?',
+      'How do I hire, change PIN, or fire a worker?',
+      'Analyze my profit margin & health score',
+      'Which branch is performing best?',
+      'Any expiring, low, or dead stock alerts?',
+    ];
+  }
+
+  /// Deep offline Q&A covering live metrics, app feature walkthroughs & sector best practices
+  static String answerQuestion(TmgStore store, String question) {
+    final q = question.toLowerCase().trim();
+    final role = store.currentUserRole ?? 'BOSS';
+    final biz = store.activeBusiness;
+    final config = BusinessTypeConfig.configs[biz.businessType]!;
+    final fmt = NumberFormat('#,##0', 'en_US');
+
+    // =========================================================================
+    // 1. WORKER / CASHIER ROLE (Strictly branch-scoped — zero profit/cost leaks)
+    // =========================================================================
+    if (role == 'WORKER') {
+      final branchId = store.loggedInBranchId ?? biz.branches.first.id;
+      final branch = biz.branches.firstWhere((b) => b.id == branchId, orElse: () => biz.branches.first);
+      final branchItems = store.itemsForBranch(branch.id);
+
+      if (q.contains('scan') || q.contains('barcode') || q.contains('custom') || q.contains('pos')) {
+        return 'HOW TO SELL IN WORKER POS (${branch.name}):\n'
+            '1. Tap an item card directly from your branch list, OR tap "SCAN BARCODE" to scan with your phone camera or USB scanner.\n'
+            '2. If a customer buys an unlisted item or custom service, tap "+ Quick Custom Sale", enter the name, price, and quantity, and add it to the cart.\n'
+            '3. Use the + / - buttons in the Current POS Cart to adjust quantities before checkout.';
+      }
+
+      if (q.contains('discount') || q.contains('promo') || q.contains('payment') || q.contains('momo') || q.contains('credit')) {
+        return 'HOW TO APPLY DISCOUNTS & PAYMENT METHODS:\n'
+            '1. In the Current POS Cart card, enter the Discount value and choose either "UGX" (flat amount) or "% Off" (percentage).\n'
+            '2. Select the customer\'s Payment Method chip: Cash, MTN MoMo, Airtel Money, Bank / Card, or Credit / Pay Later.\n'
+            '3. Note: For Credit / Pay Later sales, you MUST enter the Customer Name & Phone so the balance is tracked automatically.';
+      }
+
+      if (q.contains('receipt') || q.contains('print') || q.contains('whatsapp') || q.contains('voice') || q.contains('photo') || q.contains('chat')) {
+        return 'HOW TO PRINT RECEIPTS & MESSAGE BOSS:\n'
+            '• Print / Share Receipt: Tap "COMPLETE SALE & GENERATE RECEIPT" to open the receipt preview, then tap "Print Receipt" (80mm Thermal or A4 PDF) or "WhatsApp". Tap the Receipt icon in the top bar anytime to reprint past receipts.\n'
+            '• Multimedia Boss Chat: Scroll to "MESSAGE BOSS" at the bottom of Worker POS. You can send text, Camera/Gallery photos (e.g. damaged stock), PDFs, POS receipts, or 30-second Voice Notes.';
+      }
+
+      if (q.contains('close') || q.contains('24h') || q.contains('sunday') || q.contains('holiday') || q.contains('grey') || q.contains('red')) {
+        return '24-HOUR SHOP CLOSED RULE (AVOID RED AUDIT ALERTS):\n'
+            '• If ${branch.name} is closed today (Sunday, Holiday, Stock Count, etc.), scroll to the bottom of Worker POS and tap "SHOP CLOSED TODAY (MUST TYPE REASON)".\n'
+            '• Pick a reason and confirm within 24 hours so the day is marked GREY (Valid Closed) instead of RED (Missing / Unexplained).';
+      }
+
+      if (q.contains('low') || q.contains('stock') || q.contains('out')) {
+        final low = branchItems.where((i) => i.trackStock && i.isLowStock).toList();
+        if (low.isEmpty) {
+          return 'All tracked ${config.itemLabel.toLowerCase()}s in ${branch.name} have healthy stock levels right now!';
+        }
+        final list = low.map((i) => '• ${i.name}: ${i.stockQty} ${config.unitLabel} left').join('\n');
+        return 'LOW STOCK IN ${branch.name.toUpperCase()}:\n$list\n\nAction: Send a photo or message to Boss in Boss ↔ Worker Chat so they can restock.';
+      }
+
+      if (q.contains('sold') || q.contains('top') || q.contains('best')) {
+        final sold = branchItems.where((i) => i.unitsSold > 0).toList()
+          ..sort((a, b) => b.unitsSold.compareTo(a.unitsSold));
+        if (sold.isEmpty) {
+          return 'No ${config.itemLabel.toLowerCase()} sales recorded yet in ${branch.name} today.';
+        }
+        final top = sold.take(4).map((i) => '• ${i.name}: ${i.unitsSold} ${config.unitLabel} sold').join('\n');
+        return 'TOP-SELLING ${config.itemLabel.toUpperCase()}S IN ${branch.name.toUpperCase()}:\n$top';
+      }
+
+      if (q.contains('sector') || q.contains('tip') || q.contains('guide') || q.contains('help')) {
+        return _sectorWorkerGuide(biz.businessType, branch.name);
+      }
+
+      return 'WORKER POS QUICK GUIDE (${branch.name} • ${config.title}):\n'
+          '• Sell Items: Tap items, scan barcodes, or use "+ Quick Custom Sale".\n'
+          '• Checkout: Set Discounts (UGX/%), choose Payment Method (Cash, MTN MoMo, Airtel, Card, Credit), and print/share receipts.\n'
+          '• End of Day: Enter Shift Expenses if any, or press "SHOP CLOSED TODAY" if closed.\n'
+          '• Need Boss Help? Use "MESSAGE BOSS" for text, photos, files, or 30s voice notes.';
+    }
+
+    // =========================================================================
+    // 2. TMG SUPER ADMIN ROLE (HQ Platform Operations & Client Fleet)
+    // =========================================================================
+    if (role == 'ADMIN') {
+      final clients = store.businesses;
+
+      if (q.contains('register') || q.contains('onboard') || q.contains('new client') || q.contains('add')) {
+        return 'HOW TO ONBOARD A NEW CLIENT BUSINESS:\n'
+            '1. In TMG Admin → "Client Fleet", tap "+ Register New Client".\n'
+            '2. Enter the Boss Name, Phone (+256...), Business Sector (Retail, Pharmacy, Restaurant, Hardware, Service, or Custom), Subscription Package, and First Branch details.\n'
+            '3. Tap "Create Client" — their isolated workspace is ready immediately, and they can sign in using their Phone + PIN (default 1234).';
+      }
+
+      if (q.contains('momo') || q.contains('verify') || q.contains('block') || q.contains('unlock') || q.contains('credit')) {
+        return 'HOW TO VERIFY MOMO RECEIPTS & MANAGE SUSPENSIONS:\n'
+            '1. Open TMG Admin → "MoMo & AI Fleet" to view the Global MoMo Receipts Queue.\n'
+            '2. Match the MTN Transaction ID against your Merchant Mobile Money SMS, then tap "VERIFY" — the client\'s balance updates and any blocked shop unlocks automatically.\n'
+            '3. You can also use "+100k Credit" or "Block / Unblock" directly on any client card in "Client Fleet".';
+      }
+
+      if (q.contains('price') || q.contains('30') || q.contains('gemini') || q.contains('setting') || q.contains('key')) {
+        return 'HOW TO SEND 30-DAY PRICE NOTICES & CONFIGURE LIVE AI:\n'
+            '• 30-Day Price Notice: Tap "30d Price" on a client card in "Client Fleet" to post a mandatory 30-day advance subscription notice on their Boss Dashboard.\n'
+            '• Live Gemini AI: Tap the Settings Gear (top right) → paste your Google Gemini API Key and tap "Save Key" to activate live conversational AI across all devices.';
+      }
+
+      if (q.contains('overdue') || q.contains('due') || q.contains('balance')) {
+        final dueClients = clients.where((b) => b.balanceRemainingUGX > 0).toList();
+        if (dueClients.isEmpty) {
+          return 'Zero overdue balances! All ${clients.length} registered clients are 100% paid up.';
+        }
+        final lines = dueClients
+            .map((b) => '• ${b.bossName} (${b.phone}): ${fmt.format(b.balanceRemainingUGX)} UGX due (${b.graceDaysRemaining}d grace)')
+            .join('\n');
+        return 'CLIENTS WITH BALANCE DUE (${fmt.format(store.totalBalanceDueUGX)} UGX total):\n$lines';
+      }
+
+      if (q.contains('draft') || q.contains('remind') || q.contains('message')) {
+        final dueClients = clients.where((b) => b.balanceRemainingUGX > 0).toList();
+        if (dueClients.isEmpty) {
+          return 'ALL CLIENTS ARE PAID UP (0 UGX DUE): No renewal reminders needed right now.';
+        }
+        final drafts = dueClients.map((b) {
+          final statusNote = b.amountPaidUGX == 0
+              ? 'Trial (${b.trialDaysLeft}d left)'
+              : 'Balance Due: ${fmt.format(b.balanceRemainingUGX)} UGX';
+          return 'TO: ${b.bossName} (${b.phone}) • ${b.planName} [$statusNote]\n'
+              '"Hello ${b.bossName}, your TMG Uganda ${b.planName} has a balance of ${fmt.format(b.balanceRemainingUGX)} UGX. Please pay via MTN MoMo and submit your Transaction ID inside the app to keep your business active. Thank you for choosing TMG Uganda!"';
+        }).join('\n\n');
+        return 'PERSONALIZED MOMO REMINDERS (${dueClients.length} CLIENT(S) DUE):\n\n$drafts';
+      }
+
+      final fleetInsights = TmgAiAnalyst.analyzePlatformFleet(clients);
+      return 'TMG PLATFORM FLEET SUMMARY:\n'
+          '• Active Clients: ${clients.length}\n'
+          '• Total Collected: ${fmt.format(store.totalCollectedUGX)} UGX\n'
+          '• Total Balance Due: ${fmt.format(store.totalBalanceDueUGX)} UGX\n'
+          '• Pending MoMo Receipts: ${store.totalPendingMoMoCount}\n\n'
+          '${fleetInsights.map((i) => "• ${i.title}: ${i.recommendedAction}").join("\n")}';
+    }
+
+    // =========================================================================
+    // 3. BOSS / OWNER ROLE (Sector Mastery, Power BI, Staff PINs & Live KPIs)
+    // =========================================================================
+    if (q.contains('sector') || q.contains('how do i use') || q.contains('feature') || q.contains('guide') || q.contains('setup')) {
+      return _sectorBossGuide(biz.businessType, config);
+    }
+
+    if (q.contains('power bi') || q.contains('chart') || q.contains('export') || q.contains('pdf') || q.contains('excel') || q.contains('report')) {
+      return 'HOW TO USE POWER BI & CONSULTING REPORTS:\n'
+          '1. In Dashboard → "Overview & BI", switch between 5 live views inside Power BI:\n'
+          '   • Sales vs Expenses (DAY/WEEK/MONTH/YEAR double bars)\n'
+          '   • Payment Channels (Cash, MTN MoMo, Airtel Money, Card, Credit %)\n'
+          '   • Branch Ranking (compares net profit across all branches)\n'
+          '   • Top ${config.itemLabel}s (highest revenue & unit margin)\n'
+          '   • AI Advisor (0-100 Business Health Score & 30-day forecast)\n'
+          '2. Tap "WhatsApp", "PDF Report", or "Excel (.xlsx)" below the chart to share or download audited reports anytime.';
+    }
+
+    if (q.contains('worker') || q.contains('pin') || q.contains('fire') || q.contains('hire') || q.contains('staff') || q.contains('branch')) {
+      if (q.contains('perform') || q.contains('best') || q.contains('rank')) {
+        final lines = biz.branches.map((br) {
+          final sales = store.records
+              .where((r) => r.branchId == br.id && !r.isClosedDay)
+              .fold<double>(0.0, (s, r) => s + r.totalSalesUGX);
+          return '• ${br.name}: ${fmt.format(sales)} UGX sales';
+        }).join('\n');
+        return 'BRANCH PERFORMANCE BREAKDOWN:\n$lines\n\nTip: Tap "Branch Ranking" inside Power BI to compare Net Profit after expenses.';
+      }
+      return 'HOW TO MANAGE BRANCHES & STAFF PIN SECURITY (BOSS ONLY):\n'
+          '• Hire Worker: Open Dashboard → "Branches & Team" → tap "+ Hire Worker", pick their branch, and assign a 4-digit PIN.\n'
+          '• Change PIN / Replace Dismissed Worker: Tap "Change PIN / Replace" next to any worker to enter a new name and 4-digit PIN. Their old PIN stops working immediately.\n'
+          '• Fire / Revoke Access: Tap the red person-remove icon next to a worker to revoke their POS access instantly.\n'
+          '• Change Your Boss PIN: Tap the Settings Gear (top right) → enter a new 4-digit Boss PIN.';
+    }
+
+    if (q.contains('expir') || q.contains('stock') || q.contains('dead')) {
+      final low = store.catalogItems.where((i) => i.trackStock && i.isLowStock).toList();
+      final exp = store.catalogItems.where((i) => (i.daysUntilExpiry ?? 999) <= 30).toList();
+      return 'INVENTORY & EXPIRY AUDIT (${config.title}):\n'
+          '• Low/Out-of-Stock ${config.itemLabel}s: ${low.length} (${low.map((e) => e.name).join(", ")})\n'
+          '• Expiring Within 30 Days: ${exp.length} (${exp.map((e) => "${e.name} [${e.daysUntilExpiry}d]").join(", ")})\n'
+          '• Outstanding Customer Credit: ${fmt.format(store.totalCreditOutstandingUGX)} UGX\n\n'
+          'Tip: Open the "Stock & Expiry" bottom tab to add items, scan new barcodes, or restock.';
+    }
+
+    final report = TmgAiAnalyst.analyzeBusiness(
+      business: biz,
+      records: store.records,
+      items: store.catalogItems,
+      receipts: store.receipts,
+      customers: store.customers,
+    );
+    return 'AI HEALTH SCORE: ${report.healthScore}/100 (${report.healthLabel})\n'
+        '${report.executiveSummary}\n\n'
+        'TOP AI RECOMMENDATIONS:\n'
+        '${report.insights.map((i) => "• ${i.title}: ${i.recommendedAction}").join("\n")}';
+  }
+
+  static String _sectorWorkerGuide(BusinessType type, String branchName) {
+    return switch (type) {
+      BusinessType.pharmacy =>
+        'PHARMACY & CLINIC POS TIPS ($branchName):\n'
+        '• Always check expiry dates on strips/bottles and dispense nearest-expiry stock first (FEFO).\n'
+        '• Use Barcode Scan for boxed drugs or tap medicine cards directly.\n'
+        '• If a patient or clinic takes medicine on credit, select "Credit / Pay Later" and record their full name & phone.',
+      BusinessType.restaurant =>
+        'RESTAURANT, CAFE & BAR POS TIPS ($branchName):\n'
+        '• Menu items and drinks do not block sales when stock is untracked, so you can ring up orders rapidly during peak lunch/dinner rush.\n'
+        '• Use "+ Quick Custom Sale" for special kitchen platters or event catering.\n'
+        '• Record kitchen/bar daily expenses (charcoal, ice, gas) in "Shift Expenses" at checkout.',
+      BusinessType.hardware =>
+        'HARDWARE & WHOLESALE POS TIPS ($branchName):\n'
+        '• Use the quantity + button for bulk bags of cement, pipes, or timber.\n'
+        '• For contractor credit accounts, select "Credit / Pay Later" and capture their phone number so Boss can track debtor balances.\n'
+        '• Print or WhatsApp itemized receipts immediately for gate verification.',
+      BusinessType.service =>
+        'SERVICE (SALON, GARAGE, STUDIO) POS TIPS ($branchName):\n'
+        '• Select services directly from your branch menu or use "+ Quick Custom Sale" for custom repair/styling jobs.\n'
+        '• Always enter the client\'s Name & Phone at checkout to build your repeat-client loyalty list.',
+      _ =>
+        'RETAIL & HYBRID POS TIPS ($branchName):\n'
+        '• Scan barcodes for fast queue checkout and watch Low-Stock alerts so shelves never stay empty.\n'
+        '• Encourage MTN MoMo & Airtel Money payments to reduce cash-drawer errors.',
+    };
+  }
+
+  static String _sectorBossGuide(BusinessType type, BusinessTypeConfig config) {
+    return switch (type) {
+      BusinessType.pharmacy =>
+        'HOW TO MASTER TMG FOR PHARMACY / CLINIC:\n'
+        '1. Batch & Expiry Tracking: In "Stock & Expiry", log Batch Numbers and Expiry Dates when adding medicines. TMG automatically alerts you at 30 days, 7 days, and 1 day before expiry.\n'
+        '2. FEFO Dispensing: Message cashiers via Boss ↔ Worker Chat to push near-expiry strips first.\n'
+        '3. Net Margin Control: Track wholesale cost vs. dispensing price in Power BI → Top Medicine / Items.',
+      BusinessType.restaurant =>
+        'HOW TO MASTER TMG FOR RESTAURANT / CAFE / BAR:\n'
+        '1. Fast Menu & Bar POS: Add meals and drinks in "Stock & Expiry" (leave Track Stock OFF for cooked meals, ON for bottled bar drinks).\n'
+        '2. Food-Cost Ratio: Have staff enter daily market/kitchen purchases in "Shift Expenses" so AI Advisor tracks whether food costs stay below 35%.\n'
+        '3. Peak Hour Staffing: Use Power BI → DAY view to see peak meal/bar hours.',
+      BusinessType.hardware =>
+        'HOW TO MASTER TMG FOR HARDWARE / WHOLESALE:\n'
+        '1. Bulk Units & Margins: Track bags, meters, and pieces with exact wholesale cost prices in "Stock & Expiry".\n'
+        '2. Contractor Credit Control: Open "Receipts & Customers" on your Dashboard to monitor every customer\'s unpaid Credit Balance.\n'
+        '3. Gate Receipts: Workers can print 80mm thermal receipts or share PDF receipts via WhatsApp.',
+      BusinessType.service =>
+        'HOW TO MASTER TMG FOR SERVICE (SALON, GARAGE, STUDIO):\n'
+        '1. Service Menu: Add your services in "Stock & Expiry" with Track Stock OFF.\n'
+        '2. Repeat Client Retention: Require staff to capture customer phone numbers at checkout, then view repeat visits in "Receipts & Customers".\n'
+        '3. Peak Days: Check Power BI → WEEK view to schedule extra staff on your busiest days.',
+      _ =>
+        'HOW TO MASTER TMG FOR ${config.title.toUpperCase()}:\n'
+        '1. Catalog & Barcodes: Add products/services in "Stock & Expiry" with cost price, selling price, and reorder levels.\n'
+        '2. Multi-Branch Control: Create branches in "Branches & Team", assign worker PINs, and enforce the 24-Hour Shop Closed Rule.\n'
+        '3. Power BI & AI: Monitor Sales vs Expenses, Payment Channels (Cash vs MoMo), and export PDF/Excel reports anytime.',
+    };
+  }
+}
+
+
+

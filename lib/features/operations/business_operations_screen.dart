@@ -1,0 +1,483 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/supplier_model.dart';
+import '../../services/offline/tmg_store.dart';
+
+class BusinessOperationsScreen extends StatefulWidget {
+  final TmgStore store;
+  final String branchId;
+  final int initialTab;
+
+  const BusinessOperationsScreen({
+    super.key,
+    required this.store,
+    required this.branchId,
+    this.initialTab = 0,
+  });
+
+  @override
+  State<BusinessOperationsScreen> createState() => _BusinessOperationsScreenState();
+}
+
+class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
+  late int _tab = widget.initialTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,##0', 'en_US');
+    final biz = widget.store.activeBusiness;
+    final suppliers = widget.store.suppliers;
+    final expenses = widget.store.expenses;
+    final attendance = widget.store.attendanceRecords;
+    final payslips = widget.store.payslips;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: Colors.white,
+        title: const Text('Operations: Suppliers, Expenses & Payroll', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.all(10),
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, icon: const Icon(Icons.local_shipping, size: 16), label: Text('Suppliers (${suppliers.length})')),
+                ButtonSegment(value: 1, icon: const Icon(Icons.receipt, size: 16), label: Text('Expenses (${expenses.length})')),
+                ButtonSegment(value: 2, icon: const Icon(Icons.badge, size: 16), label: Text('Payroll (${payslips.length})')),
+              ],
+              selected: {_tab},
+              onSelectionChanged: (s) => setState(() => _tab = s.first),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                // =============================================================
+                // TAB 0: SUPPLIERS & SUPPLIER DEBT TRACKING
+                // =============================================================
+                if (_tab == 0) ...[
+                  Card(
+                    color: Colors.indigo.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('TOTAL SUPPLIER DEBT OWED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${fmt.format(widget.store.totalSupplierDebtUGX)} UGX',
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TmgColors.statusRed),
+                              ),
+                            ],
+                          ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                            onPressed: () => _showAddSupplierDialog(context),
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('Add Supplier'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (suppliers.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No suppliers recorded yet. Tap "+ Add Supplier" to track wholesale purchases and supplier balances.'),
+                      ),
+                    )
+                  else
+                    ...suppliers.map((sup) => Card(
+                          child: ListTile(
+                            title: Text('${sup.name} • ${sup.category}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                            subtitle: Text(
+                              'Phone: ${sup.phone.isEmpty ? "N/A" : sup.phone}\n'
+                              'Billed: ${fmt.format(sup.totalPurchasedUGX)} UGX • Paid: ${fmt.format(sup.totalPaidUGX)} UGX\n'
+                              'Balance Owed: ${fmt.format(sup.balanceOwedUGX)} UGX',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: sup.balanceOwedUGX > 0 ? Colors.deepOrange.shade800 : TmgColors.statusGreen,
+                                fontWeight: sup.balanceOwedUGX > 0 ? FontWeight.bold : FontWeight.normal,
+                              ),
+                            ),
+                            isThreeLine: true,
+                            trailing: IconButton(
+                              tooltip: 'Record Purchase or Payment',
+                              icon: const Icon(Icons.payments, color: TmgColors.primaryNavy),
+                              onPressed: () => _showSupplierLedgerDialog(context, sup),
+                            ),
+                          ),
+                        )),
+                ],
+
+                // =============================================================
+                // TAB 1: CATEGORIZED OPERATING EXPENSES
+                // =============================================================
+                if (_tab == 1) ...[
+                  Card(
+                    color: Colors.amber.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('TOTAL LOGGED EXPENSES', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${fmt.format(widget.store.totalCategorizedExpensesUGX)} UGX',
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                              ),
+                            ],
+                          ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+                            onPressed: () => _showAddExpenseDialog(context),
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('Log Expense'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (expenses.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No categorized expenses recorded yet. Log Rent, Electricity, Water, Fuel, Internet, Maintenance, or Salaries.'),
+                      ),
+                    )
+                  else
+                    ...expenses.map((e) => Card(
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: TmgColors.primaryNavy,
+                              child: Text(e.category[0], style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold)),
+                            ),
+                            title: Text('${e.category}: ${e.description}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            subtitle: Text('${e.paymentMethod} • By ${e.recordedBy} • ${DateFormat('dd MMM yyyy HH:mm').format(e.date)}', style: const TextStyle(fontSize: 11)),
+                            trailing: Text('-${fmt.format(e.amountUGX)} UGX', style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                          ),
+                        )),
+                ],
+
+                // =============================================================
+                // TAB 2: STAFF ATTENDANCE & PAYROLL / PAYSLIPS
+                // =============================================================
+                if (_tab == 2) ...[
+                  Card(
+                    color: Colors.green.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('TOTAL PAYROLL DISBURSED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${fmt.format(widget.store.totalPayrollPaidUGX)} UGX',
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TmgColors.statusGreen),
+                              ),
+                            ],
+                          ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                            onPressed: () => _showGeneratePayslipDialog(context),
+                            icon: const Icon(Icons.payments, size: 18),
+                            label: const Text('Run Payslip'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('GENERATED PAYSLIPS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
+                  const SizedBox(height: 6),
+                  if (payslips.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Text('No payslips generated yet for ${biz.bossName}. Tap "Run Payslip" to pay staff and auto-log salary expenses.'),
+                      ),
+                    )
+                  else
+                    ...payslips.map((p) => Card(
+                          child: ListTile(
+                            title: Text('${p.workerName} • ${p.monthLabel}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            subtitle: Text(
+                              'Base: ${fmt.format(p.baseSalaryUGX)} + Allow: ${fmt.format(p.allowancesUGX)} - Ded: ${fmt.format(p.advancesDeductedUGX + p.otherDeductionsUGX)} UGX',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            trailing: Text('${fmt.format(p.netPayUGX)} UGX', style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 13)),
+                          ),
+                        )),
+                  const SizedBox(height: 14),
+                  const Text('STAFF ATTENDANCE CLOCK-IN LOG', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
+                  const SizedBox(height: 6),
+                  if (attendance.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(14),
+                        child: Text('No attendance clock-ins yet. Workers can clock in directly from their POS Terminal header.'),
+                      ),
+                    )
+                  else
+                    ...attendance.take(20).map((a) => Card(
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(a.clockOut == null ? Icons.access_time_filled : Icons.check_circle, color: a.clockOut == null ? Colors.orange : TmgColors.statusGreen),
+                            title: Text(a.workerName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text(
+                              'In: ${DateFormat('dd MMM HH:mm').format(a.clockIn)} • '
+                              '${a.clockOut == null ? "Active Shift" : "Out: ${DateFormat('HH:mm').format(a.clockOut!)} (${a.hoursWorked.toStringAsFixed(1)}h)"}',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        )),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showAddSupplierDialog(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final catCtrl = TextEditingController(text: 'General Wholesale');
+    final purchaseCtrl = TextEditingController();
+    final paidCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('+ Add Supplier'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Supplier / Distributor Name *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (+256...)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: catCtrl, decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: purchaseCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Stock Billed (UGX)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount Paid Now (UGX)', border: OutlineInputBorder(), isDense: true)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: () {
+              if (nameCtrl.text.trim().isEmpty) return;
+              widget.store.addSupplier(
+                name: nameCtrl.text,
+                phone: phoneCtrl.text,
+                category: catCtrl.text,
+                branchId: widget.branchId,
+                initialPurchaseUGX: double.tryParse(purchaseCtrl.text) ?? 0,
+                initialPaidUGX: double.tryParse(paidCtrl.text) ?? 0,
+              );
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save Supplier'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showSupplierLedgerDialog(BuildContext context, SupplierModel sup) {
+    final buyCtrl = TextEditingController();
+    final payCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text('Update Ledger: ${sup.name}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: buyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New Purchase Billed (UGX)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Payment Made to Supplier (UGX)', border: OutlineInputBorder(), isDense: true)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+            onPressed: () {
+              widget.store.recordSupplierPurchaseOrPayment(
+                supplierId: sup.id,
+                newPurchaseUGX: double.tryParse(buyCtrl.text) ?? 0,
+                paymentMadeUGX: double.tryParse(payCtrl.text) ?? 0,
+              );
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Update Balance'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showAddExpenseDialog(BuildContext context) {
+    const categories = ['Rent', 'Salaries', 'Electricity', 'Water', 'Fuel', 'Internet', 'Maintenance', 'Custom'];
+    const methods = ['Cash', 'MTN MoMo', 'Airtel Money', 'Bank'];
+    String selectedCat = 'Electricity';
+    String selectedMethod = 'Cash';
+    final descCtrl = TextEditingController();
+    final amountCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('+ Log Categorized Expense'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField(
+              initialValue: selectedCat,
+              decoration: const InputDecoration(labelText: 'Expense Category', border: OutlineInputBorder(), isDense: true),
+              items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+              onChanged: (v) {
+                if (v != null) selectedCat = v;
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description / Receipt Note', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: amountCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            DropdownButtonFormField(
+              initialValue: selectedMethod,
+              decoration: const InputDecoration(labelText: 'Paid Via', border: OutlineInputBorder(), isDense: true),
+              items: methods.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
+              onChanged: (v) {
+                if (v != null) selectedMethod = v;
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+            onPressed: () {
+              final amt = double.tryParse(amountCtrl.text) ?? 0;
+              if (amt <= 0) return;
+              widget.store.addCategorizedExpense(
+                branchId: widget.branchId == 'ALL' ? widget.store.activeBusiness.branches.first.id : widget.branchId,
+                category: selectedCat,
+                description: descCtrl.text,
+                amountUGX: amt,
+                paymentMethod: selectedMethod,
+                recordedBy: widget.store.loggedInUserName.isEmpty ? 'Boss' : widget.store.loggedInUserName,
+              );
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save Expense'),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showGeneratePayslipDialog(BuildContext context) {
+    final workers = widget.store.activeBusiness.branches.expand((b) => b.workers).toList();
+    if (workers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add at least one worker in Branches & Team first.')));
+      return;
+    }
+    var selectedWorker = workers.first;
+    final monthCtrl = TextEditingController(text: DateFormat('MMMM yyyy').format(DateTime.now()));
+    final baseCtrl = TextEditingController();
+    final allowCtrl = TextEditingController(text: '0');
+    final advCtrl = TextEditingController(text: '0');
+    final dedCtrl = TextEditingController(text: '0');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Generate Staff Payslip'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField(
+              initialValue: selectedWorker,
+              decoration: const InputDecoration(labelText: 'Select Staff Member', border: OutlineInputBorder(), isDense: true),
+              items: workers.map((w) => DropdownMenuItem(value: w, child: Text(w.name))).toList(),
+              onChanged: (v) {
+                if (v != null) selectedWorker = v;
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(controller: monthCtrl, decoration: const InputDecoration(labelText: 'Pay Period (e.g. November 2026)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: baseCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Base Salary (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: allowCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Allowances (Transport/Lunch UGX)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: advCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Salary Advances Deducted (UGX)', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: dedCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Other Deductions (UGX)', border: OutlineInputBorder(), isDense: true)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: () {
+              final base = double.tryParse(baseCtrl.text) ?? 0;
+              if (base <= 0) return;
+              widget.store.generatePayslip(
+                branchId: selectedWorker.branchId,
+                workerId: selectedWorker.id,
+                workerName: selectedWorker.name,
+                monthLabel: monthCtrl.text.trim(),
+                baseSalaryUGX: base,
+                allowancesUGX: double.tryParse(allowCtrl.text) ?? 0,
+                advancesDeductedUGX: double.tryParse(advCtrl.text) ?? 0,
+                otherDeductionsUGX: double.tryParse(dedCtrl.text) ?? 0,
+              );
+              setState(() {});
+              Navigator.pop(ctx);
+            },
+            child: const Text('Issue & Pay Slip'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

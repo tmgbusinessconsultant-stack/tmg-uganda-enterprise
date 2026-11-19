@@ -1,0 +1,27 @@
+TMG DASHBOARD V2
+
+PHASE 1
+- Today Sales KPI
+- Net Profit KPI
+- Month Sales KPI
+- Year Sales KPI
+- Branch Count KPI
+- Worker Count KPI
+- Low Stock KPI
+- Expiry KPI
+
+PHASE 2
+- Real Sales Chart
+- Branch Ranking
+- Inventory Alerts
+
+PHASE 3
+- Business Health Score
+- AI Insights
+
+PHASE 4
+- Product Analytics
+- Category Analytics
+
+PHASE 5
+- Firebase Live Dashboard
