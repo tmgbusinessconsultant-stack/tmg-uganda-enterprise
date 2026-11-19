@@ -1,3 +1,4 @@
+import 'package:tmg_app/services/firebase/firebase_auth_guard.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tmg_app/features/authentication/auth_gate_screen.dart';
 import 'package:tmg_app/services/analytics/tmg_live_ai_service.dart';
@@ -206,8 +207,20 @@ void main() {
       expect(find.textContaining('50,000 UGX'), findsWidgets);
       expect(find.textContaining('Multi-Branch'), findsWidgets);
     });
+    test('8. Version 1.1 Silent Auth Guard & BusinessModel ownerUid Support', () async {
+      // Offline/unit-test safe: returns null gracefully without throwing
+      final uid = await FirebaseAuthGuard.ensureSilentSession();
+      expect(uid, isNull);
+
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      store.activeBusiness.ownerUid = 'firebase_uid_demo_001';
+      expect(store.activeBusiness.ownerUid, 'firebase_uid_demo_001');
+    });
   });
 }
+
+
 
 
 

@@ -50,6 +50,7 @@ class BusinessModel {
   final String bossPin;
   final BusinessType businessType;
   String planName;
+  String? ownerUid;
   double monthlyFeeUGX;
   double amountPaidUGX;
   bool isBlocked;
@@ -68,6 +69,7 @@ class BusinessModel {
     this.bossPin = '1234',
     required this.businessType,
     required this.planName,
+    this.ownerUid,
     required this.monthlyFeeUGX,
     required this.amountPaidUGX,
     this.isBlocked = false,
@@ -142,6 +144,9 @@ class BusinessModel {
     return 'TRIAL (${trialDaysLeft}d)';
   }
 }
+
+
+
 
 
 

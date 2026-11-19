@@ -27,7 +27,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
   late int _adDurationDays = widget.store.broadcastAdDurationDays;
   late final _starterFeeCtrl = TextEditingController(text: widget.store.starterFeeUGX.toStringAsFixed(0));
   late final _growthFeeCtrl = TextEditingController(text: widget.store.growthFeeUGX.toStringAsFixed(0));
-  late final _bossFeeCtrl = TextEditingController(text: widget.store.bossFeeUGX.toStringAsFixed(0));
+  late final _bossFeeCtrl = TextEditingController(text: '0');
   late final _entFeeCtrl = TextEditingController(text: widget.store.enterpriseFeeUGX.toStringAsFixed(0));
   late final _appVerCtrl = TextEditingController(text: widget.store.latestCloudAppVersion);
 
@@ -379,13 +379,13 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 children: [
                   Expanded(child: TextField(controller: _starterFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Starter (UGX)', border: OutlineInputBorder(), isDense: true))),
                   const SizedBox(width: 6),
-                  Expanded(child: TextField(controller: _growthFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Growth (UGX)', border: OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _growthFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Business (UGX)', border: OutlineInputBorder(), isDense: true))),
                 ],
               ),
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: TextField(controller: _bossFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Boss (UGX)', border: OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _bossFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Free Tier (UGX)', border: OutlineInputBorder(), isDense: true))),
                   const SizedBox(width: 6),
                   Expanded(child: TextField(controller: _entFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Enterprise (UGX)', border: OutlineInputBorder(), isDense: true))),
                 ],
@@ -404,7 +404,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                       adDurationDays: _adDurationDays,
                       starterFee: double.tryParse(_starterFeeCtrl.text) ?? 100000,
                       growthFee: double.tryParse(_growthFeeCtrl.text) ?? 200000,
-                      bossFee: double.tryParse(_bossFeeCtrl.text) ?? 350000,
+                      bossFee: double.tryParse(_bossFeeCtrl.text) ?? 0,
                       enterpriseFee: double.tryParse(_entFeeCtrl.text) ?? 500000,
                     );
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -453,7 +453,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                         ),
                       ],
                     ),
-                    if (widget.store.currentUserRole == 'SUPER_ADMIN') ...[
+                    if (widget.store.activeBusiness.id == 'all' || widget.store.activeBusinessId == 'all') ...[
                       const SizedBox(height: 8),
                       Row(
                         children: [
@@ -517,6 +517,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
     );
   }
 }
+
 
 
 

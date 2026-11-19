@@ -1,3 +1,4 @@
+import 'firebase_auth_guard.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -80,6 +81,7 @@ class FirebaseSyncService {
           'businessType': business.businessType.name,
           'businessTypeIndex': business.businessType.index,
           'planName': business.planName,
+          'ownerUid': business.ownerUid ?? FirebaseAuthGuard.currentUid,
           'monthlyFeeUGX': business.monthlyFeeUGX,
           'amountPaidUGX': business.amountPaidUGX,
           'balanceRemainingUGX': business.balanceRemainingUGX,
@@ -360,4 +362,5 @@ class FirebaseSyncService {
     return BusinessType.retail;
   }
 }
+
 

@@ -394,13 +394,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     );
   }
   void _openAuthModal({required int initialMode, String? preselectedPlanKey}) {
-    setState(() {
-      _authMode = initialMode;
-      if (preselectedPlanKey != null) {
-        _regPlanKey = preselectedPlanKey;
-      }
-      _pinCtrl.clear();
-    });
+    _authMode = initialMode;
+    if (preselectedPlanKey != null) {
+      _regPlanKey = preselectedPlanKey;
+    }
+    _pinCtrl.clear();
 
     showDialog(
       context: context,
@@ -2377,6 +2375,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
 
 
 
