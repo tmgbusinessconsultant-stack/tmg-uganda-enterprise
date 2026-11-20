@@ -87,7 +87,7 @@ class VoucherPrintService {
                   ),
                 ),
               pw.Center(
-                child: pw.Text('Powered by TMG Business Suite', style: const pw.TextStyle(fontSize: 7)),
+                child: pw.Text('TMG Business Suite • by TMG Business Consulting', style: const pw.TextStyle(fontSize: 7)),
               ),
             ],
           );
@@ -254,4 +254,5 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
 );
 }
 }
+
 

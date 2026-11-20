@@ -1287,36 +1287,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFF97316), Color(0xFFEA580C)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(11),
-                              border: Border.all(color: Colors.white, width: 1.8),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFF97316).withValues(alpha: 0.4),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'TMG',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13.5,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                          ),
+                          const TmgGlobeEmblem(size: 40, darkBackground: true),
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
@@ -2215,7 +2186,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                   child: const Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      TmgBrandLogo(size: 36, wordmarkFontSize: 15),
+                                      TmgBrandLogo(size: 38, variant: TmgBrandVariant.suiteDark, wordmarkFontSize: 15),
                                       SizedBox(height: 6),
                                       Text(
                                         'Odoo + QuickBooks + POS + Payroll built offline-first for Uganda & East Africa.',

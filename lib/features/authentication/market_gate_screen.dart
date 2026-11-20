@@ -7,10 +7,12 @@ import '../../widgets/tmg_brand_logo.dart';
 
 class TmgMarketGateScreen extends StatelessWidget {
   final ValueChanged<TmgMarket> onSelectMarket;
+  final ValueChanged<String>? onOpenEcosystemSection;
 
   const TmgMarketGateScreen({
     super.key,
     required this.onSelectMarket,
+    this.onOpenEcosystemSection,
   });
 
   void _openExternal(String url) {
@@ -42,10 +44,10 @@ class TmgMarketGateScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Flexible(
-                        child: TmgBrandLogo(
+                        child: TmgBrandLogo(variant: TmgBrandVariant.consultingDark, 
                           size: 42,
-                          subtitle: 'ONE SYSTEM • TWO WORLDS',
-                          wordmarkFontSize: 15,
+                          subtitle: 'Strategic Solutions & Growth Advisory',
+                          wordmarkFontSize: 15.5,
                         ),
                       ),
                       OutlinedButton.icon(
@@ -53,7 +55,7 @@ class TmgMarketGateScreen extends StatelessWidget {
                           foregroundColor: Colors.white,
                           side: const BorderSide(color: Colors.white24),
                         ),
-                        onPressed: () => _openExternal('https://tmgbusinessconsulting.com'),
+                        onPressed: () => _openExternal('https://portal.tmgbusinessconsulting.com/'),
                         icon: const Icon(Icons.public, size: 16, color: Color(0xFFFDBA74)),
                         label: const Text('Consulting & AI Hub', style: TextStyle(fontSize: 12)),
                       ),
@@ -138,10 +140,10 @@ class TmgMarketGateScreen extends StatelessWidget {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            _ecosystemChip('AI Tools Suite', 'https://tmgbusinessconsulting.com'),
-                            _ecosystemChip('Power BI & Excel', 'https://tmgbusinessconsulting.com'),
-                            _ecosystemChip('M365 Workplace', 'https://tmgbusinessconsulting.com'),
-                            _ecosystemChip('Company Formation', 'https://tmgbusinessconsulting.com'),
+                            _ecosystemChip('AI Tools Suite (/tools)', 'https://portal.tmgbusinessconsulting.com/', sectionKey: 'tools'),
+                            _ecosystemChip('Website Builder (/website-builder)', 'https://portal.tmgbusinessconsulting.com/', sectionKey: 'website-builder'),
+                            _ecosystemChip('Digital Store & Power BI (/shop)', 'https://portal.tmgbusinessconsulting.com/', sectionKey: 'shop'),
+                            _ecosystemChip('Company Formation', 'https://portal.tmgbusinessconsulting.com/'),
                           ],
                         ),
                       ],
@@ -162,12 +164,18 @@ class TmgMarketGateScreen extends StatelessWidget {
     );
   }
 
-  Widget _ecosystemChip(String label, String url) {
+    Widget _ecosystemChip(String label, String url, {String? sectionKey}) {
     return ActionChip(
       backgroundColor: const Color(0xFF172A46),
       side: const BorderSide(color: Colors.white24),
       label: Text(label, style: const TextStyle(color: Colors.white, fontSize: 11.5)),
-      onPressed: () => _openExternal(url),
+      onPressed: () {
+        if (sectionKey != null && onOpenEcosystemSection != null) {
+          onOpenEcosystemSection!(sectionKey);
+        } else {
+          _openExternal(url);
+        }
+      },
     );
   }
 
@@ -292,5 +300,8 @@ style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
 );
 }
 }
+
+
+
 
 

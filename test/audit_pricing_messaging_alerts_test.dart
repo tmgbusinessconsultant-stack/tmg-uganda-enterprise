@@ -1,3 +1,4 @@
+import 'package:tmg_app/features/ecosystem/tmg_ecosystem_hub_screen.dart';
 import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/features/authentication/market_gate_screen.dart';
 import 'package:tmg_app/services/exports/voucher_print_service.dart';
@@ -317,8 +318,8 @@ void main() {
       expect(find.text('USD • Switch'), findsOneWidget);
       await tester.tap(find.text('USD • Switch'));
       await tester.pumpAndSettle();
-      expect(switched, isTrue);
-    });
+expect(switched, isTrue);
+});
 test('13. Global Market (USD) Demo Workspace, PayPal/Stripe Labels & USD PDF Receipt', () async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS', market: TmgMarket.global);
@@ -352,6 +353,29 @@ isGlobal: true,
 expect(waText, contains(r'$29.00'));
 expect(waText, contains('PayPal'));
 expect(ReceiptPrintService.normalizeUgandaWhatsAppDigits('+97470454450'), '97470454450');
+});
+testWidgets('14. Phase 3 Ecosystem Hub (/tools, /website-builder, /shop) Routes & Renders Cleanly', (tester) async {
+expect(MarketConfig.detectInitialSectionFromUri(Uri.https('tmgbusinessconsulting.com', '/tools')), 'tools');
+expect(MarketConfig.detectInitialSectionFromUri(Uri.https('tmgbusinessconsulting.com', '/website-builder')), 'website-builder');
+expect(MarketConfig.detectInitialSectionFromUri(Uri.https('tmgbusinessconsulting.com', '/shop')), 'shop');
+bool backed = false;
+await tester.pumpWidget(
+MaterialApp(
+home: TmgEcosystemHubScreen(
+initialSection: 'tools',
+marketConfig: MarketConfig.globalConfig,
+onBackToGate: () => backed = true,
+),
+),
+);
+await tester.pumpAndSettle();
+expect(find.text('TMG AI Business Tools Suite'), findsOneWidget);
+await tester.tap(find.text('Website Builder (/website-builder)'));
+await tester.pumpAndSettle();
+expect(find.text('TMG Instant Website Builder'), findsOneWidget);
+await tester.tap(find.text('Switch App / Market'));
+await tester.pumpAndSettle();
+expect(backed, isTrue);
 });
 });
 }

@@ -9,6 +9,7 @@ import 'widgets/tmg_ai_copilot_sheet.dart';
 import 'widgets/tmg_role_settings_sheet.dart';
 import 'features/authentication/auth_gate_screen.dart';
 import 'features/authentication/market_gate_screen.dart';
+import 'features/ecosystem/tmg_ecosystem_hub_screen.dart';
 import 'features/dashboard/boss_dashboard_screen.dart';
 import 'features/inventory/catalog_inventory_screen.dart';
 import 'features/retail/worker_terminal_screen.dart';
@@ -42,6 +43,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
   late final TmgStore _store = widget.store;
   int _selectedIndex = 0;
   TmgMarket? _selectedMarket = MarketConfig.initialWebMarket;
+  String? _activeEcosystemSection = MarketConfig.initialWebSection;
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(listenable: _store, builder: (context, _) {
@@ -57,15 +59,22 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
         ),
         home: role != null
             ? Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role))
-            : (_selectedMarket == null
-                ? TmgMarketGateScreen(
-                    onSelectMarket: (m) { _store.setMarket(m); setState(() => _selectedMarket = m); },
-                  )
-                : TmgAuthGateScreen(
-                    store: _store,
+            : (_activeEcosystemSection != null
+                ? TmgEcosystemHubScreen(
+                    initialSection: _activeEcosystemSection!,
                     marketConfig: activeCfg,
-                    onSwitchMarket: () => setState(() => _selectedMarket = null),
-                  )),
+                    onBackToGate: () => setState(() => _activeEcosystemSection = null),
+                  )
+                : (_selectedMarket == null
+                    ? TmgMarketGateScreen(
+                        onSelectMarket: (m) { _store.setMarket(m); setState(() => _selectedMarket = m); },
+                        onOpenEcosystemSection: (sec) => setState(() => _activeEcosystemSection = sec),
+                      )
+                    : TmgAuthGateScreen(
+                        store: _store,
+                        marketConfig: activeCfg,
+                        onSwitchMarket: () => setState(() => _selectedMarket = null),
+                      ))),
       );
     });
   }
@@ -117,6 +126,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     return TmgColors.statusRed;
   }
 }
+
 
 
 

@@ -95,9 +95,24 @@ class MarketConfig {
     return null;
   }
 
+  /// Detects Phase 3 ecosystem subpaths (/tools, /website-builder, /shop).
+  static String? detectInitialSectionFromUri(Uri uri) {
+    final path = uri.path.toLowerCase();
+    if (path == '/tools' || path.startsWith('/tools/')) return 'tools';
+    if (path == '/website-builder' || path.startsWith('/website-builder/')) return 'website-builder';
+    if (path == '/shop' || path.startsWith('/shop/')) return 'shop';
+    return null;
+  }
+
+  static String? get initialWebSection {
+    if (!kIsWeb) return null;
+    return detectInitialSectionFromUri(Uri.base);
+  }
+
   static TmgMarket? get initialWebMarket {
     if (!kIsWeb) return null;
     return detectMarketFromUri(Uri.base);
   }
 }
+
 
