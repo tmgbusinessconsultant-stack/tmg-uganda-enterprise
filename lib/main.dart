@@ -43,12 +43,13 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
   late final TmgStore _store = widget.store;
   int _selectedIndex = 0;
   TmgMarket? _selectedMarket = MarketConfig.initialWebMarket;
+  late final TmgMarket _detectedMarket = MarketConfig.initialWebMarket ?? MarketConfig.detectMarketFromDeviceLocale();
   String? _activeEcosystemSection = MarketConfig.initialWebSection;
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(listenable: _store, builder: (context, _) {
       final role = _store.currentUserRole;
-      final activeCfg = MarketConfig.forMarket(_selectedMarket ?? TmgMarket.uganda);
+      final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
       return MaterialApp(
         title: ' — POS, Inventory, Payroll & AI Consulting',
         debugShowCheckedModeBanner: false,
@@ -126,6 +127,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     return TmgColors.statusRed;
   }
 }
+
 
 
 

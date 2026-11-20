@@ -42,7 +42,6 @@ class TmgOfflineFeatureCoach {
     final role = store.currentUserRole ?? 'BOSS';
     final biz = store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
-    final fmt = NumberFormat('#,##0', 'en_US');
 
     // =========================================================================
     // 1. WORKER / CASHIER ROLE (Strictly branch-scoped — zero profit/cost leaks)
@@ -61,8 +60,8 @@ class TmgOfflineFeatureCoach {
 
       if (q.contains('discount') || q.contains('promo') || q.contains('payment') || q.contains('momo') || q.contains('credit')) {
         return 'HOW TO APPLY DISCOUNTS & PAYMENT METHODS:\n'
-            '1. In the Current POS Cart card, enter the Discount value and choose either "UGX" (flat amount) or "% Off" (percentage).\n'
-            '2. Select the customer\'s Payment Method chip: Cash, MTN MoMo, Airtel Money, Bank / Card, or Credit / Pay Later.\n'
+            '1. In the Current POS Cart card, enter the Discount value and choose either "${store.currencyCode}" (flat amount) or "% Off" (percentage).\n'
+            '2. Select the customer\'s Payment Method chip: ${store.isGlobalMarket ? "Cash, PayPal, Stripe / Card, Bank Wire, or" : "Cash, MTN MoMo, Airtel Money, Bank / Card, or"} Credit / Pay Later.\n'
             '3. Note: For Credit / Pay Later sales, you MUST enter the Customer Name & Phone so the balance is tracked automatically.';
       }
 
@@ -103,7 +102,7 @@ class TmgOfflineFeatureCoach {
 
       return 'WORKER POS QUICK GUIDE (${branch.name} • ${config.title}):\n'
           '• Sell Items: Tap items, scan barcodes, or use "+ Quick Custom Sale".\n'
-          '• Checkout: Set Discounts (UGX/%), choose Payment Method (Cash, MTN MoMo, Airtel, Card, Credit), and print/share receipts.\n'
+          '• Checkout: Set Discounts (${store.currencyCode}/%), choose Payment Method (${store.isGlobalMarket ? "Cash, PayPal, Stripe/Card, Bank, Invoice" : "Cash, MTN MoMo, Airtel, Card, Credit"}), and print/share receipts.\n'
           '• End of Day: Enter Shift Expenses if any, or press "SHOP CLOSED TODAY" if closed.\n'
           '• Need Boss Help? Use "MESSAGE BOSS" for text, photos, files, or 30s voice notes.';
     }
@@ -140,9 +139,9 @@ class TmgOfflineFeatureCoach {
           return 'Zero overdue balances! All ${clients.length} registered clients are 100% paid up.';
         }
         final lines = dueClients
-            .map((b) => '• ${b.bossName} (${b.phone}): ${fmt.format(b.balanceRemainingUGX)} UGX due (${b.graceDaysRemaining}d grace)')
+            .map((b) => '• ${b.bossName} (${b.phone}): ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)} due (${b.graceDaysRemaining}d grace)')
             .join('\n');
-        return 'CLIENTS WITH BALANCE DUE (${fmt.format(store.totalBalanceDueUGX)} UGX total):\n$lines';
+        return 'CLIENTS WITH BALANCE DUE (${store.formatMoney(store.totalBalanceDueUGX)} total):\n$lines';
       }
 
       if (q.contains('draft') || q.contains('remind') || q.contains('message')) {
@@ -153,9 +152,9 @@ class TmgOfflineFeatureCoach {
         final drafts = dueClients.map((b) {
           final statusNote = b.amountPaidUGX == 0
               ? 'Trial (${b.trialDaysLeft}d left)'
-              : 'Balance Due: ${fmt.format(b.balanceRemainingUGX)} UGX';
+              : 'Balance Due: ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)}';
           return 'TO: ${b.bossName} (${b.phone}) • ${b.planName} [$statusNote]\n'
-              '"Hello ${b.bossName}, your TMG Uganda ${b.planName} has a balance of ${fmt.format(b.balanceRemainingUGX)} UGX. Please pay via MTN MoMo and submit your Transaction ID inside the app to keep your business active. Thank you for choosing TMG Uganda!"';
+              '"Hello ${b.bossName}, your TMG Uganda ${b.planName} has a balance of ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)}. Please pay via MTN MoMo and submit your Transaction ID inside the app to keep your business active. Thank you for choosing TMG Uganda!"';
         }).join('\n\n');
         return 'PERSONALIZED MOMO REMINDERS (${dueClients.length} CLIENT(S) DUE):\n\n$drafts';
       }
@@ -163,8 +162,8 @@ class TmgOfflineFeatureCoach {
       final fleetInsights = TmgAiAnalyst.analyzePlatformFleet(clients);
       return 'TMG PLATFORM FLEET SUMMARY:\n'
           '• Active Clients: ${clients.length}\n'
-          '• Total Collected: ${fmt.format(store.totalCollectedUGX)} UGX\n'
-          '• Total Balance Due: ${fmt.format(store.totalBalanceDueUGX)} UGX\n'
+          '• Total Collected: ${store.formatMoney(store.totalCollectedUGX)}\n'
+          '• Total Balance Due: ${store.formatMoney(store.totalBalanceDueUGX)}\n'
           '• Pending MoMo Receipts: ${store.totalPendingMoMoCount}\n\n'
           '${fleetInsights.map((i) => "• ${i.title}: ${i.recommendedAction}").join("\n")}';
     }
@@ -193,7 +192,7 @@ class TmgOfflineFeatureCoach {
           final sales = store.records
               .where((r) => r.branchId == br.id && !r.isClosedDay)
               .fold<double>(0.0, (s, r) => s + r.totalSalesUGX);
-          return '• ${br.name}: ${fmt.format(sales)} UGX sales';
+          return '• ${br.name}: ${store.formatMoney(sales)} sales';
         }).join('\n');
         return 'BRANCH PERFORMANCE BREAKDOWN:\n$lines\n\nTip: Tap "Branch Ranking" inside Power BI to compare Net Profit after expenses.';
       }
@@ -210,7 +209,7 @@ class TmgOfflineFeatureCoach {
       return 'INVENTORY & EXPIRY AUDIT (${config.title}):\n'
           '• Low/Out-of-Stock ${config.itemLabel}s: ${low.length} (${low.map((e) => e.name).join(", ")})\n'
           '• Expiring Within 30 Days: ${exp.length} (${exp.map((e) => "${e.name} [${e.daysUntilExpiry}d]").join(", ")})\n'
-          '• Outstanding Customer Credit: ${fmt.format(store.totalCreditOutstandingUGX)} UGX\n\n'
+          '• Outstanding Customer Credit: ${store.formatMoney(store.totalCreditOutstandingUGX)}\n\n'
           'Tip: Open the "Stock & Expiry" bottom tab to add items, scan new barcodes, or restock.';
     }
 
@@ -285,6 +284,8 @@ class TmgOfflineFeatureCoach {
     };
   }
 }
+
+
 
 
 

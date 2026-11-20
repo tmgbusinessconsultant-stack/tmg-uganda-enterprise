@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
 import '../offline/tmg_store.dart';
 import 'tmg_ai_analyst.dart';
@@ -110,7 +109,8 @@ class TmgLiveAiService {
     final role = store.currentUserRole ?? 'BOSS';
     final biz = store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
-    final fmt = NumberFormat('#,##0', 'en_US');
+    final isGlobal = store.isGlobalMarket;
+    final brandScope = isGlobal ? 'TMG Business Consulting (Global)' : 'TMG Business Consulting (Uganda)';
 
     if (role == 'WORKER') {
       final branchId = store.loggedInBranchId ?? biz.branches.first.id;
@@ -121,23 +121,23 @@ class TmgLiveAiService {
           .map((i) => '${i.name} (${i.stockQty} left)')
           .join(', ');
 
-      return 'You are TMG Uganda AI Assistant helping cashier ${store.loggedInUserName} at branch "${branch.name}" (${config.title}). '
+      return 'You are $brandScope AI Assistant helping cashier ${store.loggedInUserName} at branch "${branch.name}" (${config.title}). '
           'Answer ANY general world question, customer service question, math/currency question, OR TMG POS app question clearly and concisely. '
           'STRICT SECURITY RULE: Never reveal company profit margins, wholesale cost prices, or other branches. '
-          'App Features: Barcode Scanner, Quick Custom Sale, Discounts, Cash/MTN MoMo/Airtel/Card/Credit, Receipt Print/WhatsApp, 24h Shop Closed, Multimedia Chat. '
+          'App Features: Barcode Scanner, Quick Custom Sale, Discounts, ${isGlobal ? "Cash/PayPal/Stripe/Card/Invoice" : "Cash/MTN MoMo/Airtel/Card/Credit"}, Receipt Print/WhatsApp, 24h Shop Closed, Multimedia Chat. '
           'Branch Stock: ${branchItems.length} items. Low Stock: ${lowStockNames.isEmpty ? "None" : lowStockNames}.';
     }
 
     if (role == 'ADMIN') {
       final clients = store.businesses;
       final clientSummary = clients
-          .map((b) => '${b.bossName} (${b.planName}, Paid: ${fmt.format(b.amountPaidUGX)} UGX, Due: ${fmt.format(b.balanceRemainingUGX)} UGX)')
+          .map((b) => '${b.bossName} (${b.planName}, Paid: ${store.formatMoneyForCurrency(b.amountPaidUGX, b.currencyCode)}, Due: ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)})')
           .join('; ');
 
-      return 'You are TMG Uganda Enterprise Global AI Advisor assisting TMG Super Admin. '
+      return 'You are $brandScope Enterprise AI Advisor assisting TMG Super Admin. '
           'You have full international business, startup, Uganda URSB/URA/KCCA licensing, finance, and world knowledge. '
           'Answer ANY question clearly, practically, and concisely. '
-          'Live Fleet: ${clients.length} clients, Collected: ${fmt.format(store.totalCollectedUGX)} UGX, Due: ${fmt.format(store.totalBalanceDueUGX)} UGX. '
+          'Live Fleet: ${clients.length} clients, Collected: ${store.formatMoney(store.totalCollectedUGX)}, Due: ${store.formatMoney(store.totalBalanceDueUGX)}. '
           'Clients: $clientSummary.';
     }
 
@@ -150,11 +150,13 @@ class TmgLiveAiService {
     );
     final lowItems = store.catalogItems.where((i) => i.trackStock && i.isLowStock).map((i) => i.name).join(', ');
 
-    return 'You are TMG Uganda Senior International Business & Power BI AI Consultant advising ${biz.bossName} (${config.title}, ${biz.branches.length} branch(es)). '
+    return 'You are $brandScope Senior Business & Power BI AI Consultant advising ${biz.bossName} (${config.title}, ${biz.branches.length} branch(es)). '
         'Answer ANY general/international question OR business analytics question clearly and concisely. '
-        'Live Metrics: Health ${report.healthScore}/100, Gross Sales ${fmt.format(report.grossSalesUGX)} UGX, COGS ${fmt.format(report.cogsUGX)} UGX, True Net Profit ${fmt.format(report.trueNetProfitUGX)} UGX (${report.netMarginPercent.toStringAsFixed(1)}%), Peak Rush: ${report.peakHourLabel}, Credit Due: ${fmt.format(store.totalCreditOutstandingUGX)} UGX. '
+        'Live Metrics: Health ${report.healthScore}/100, Gross Sales ${store.formatMoney(report.grossSalesUGX)}, COGS ${store.formatMoney(report.cogsUGX)}, True Net Profit ${store.formatMoney(report.trueNetProfitUGX)} (${report.netMarginPercent.toStringAsFixed(1)}%), Peak Rush: ${report.peakHourLabel}, Credit Due: ${store.formatMoney(store.totalCreditOutstandingUGX)}. '
         'Low Stock: ${lowItems.isEmpty ? "None" : lowItems}.';
   }
 }
+
+
 
 

@@ -666,24 +666,24 @@ if (biz.isBlocked)
     final planOptions = <Map<String, dynamic>>[
       {
         'name': 'Starter Plan',
-        'fee': widget.store.starterFeeUGX,
+        'fee': (widget.store.isGlobalMarket ? 9.0 : widget.store.starterFeeUGX),
         'desc': '1 Branch • 1 Worker • Basic POS',
       },
       {
         'name': 'Business Plan',
-        'fee': widget.store.growthFeeUGX,
+        'fee': (widget.store.isGlobalMarket ? 19.0 : widget.store.growthFeeUGX),
         'desc': '3 Branches • 3 Workers • Power BI + AI',
       },
       {
         'name': 'Enterprise Plan',
-        'fee': widget.store.enterpriseFeeUGX,
+        'fee': (widget.store.isGlobalMarket ? 49.0 : widget.store.enterpriseFeeUGX),
         'desc': 'Unlimited Branches & Workers • Priority Support',
       },
     ];
 
     if (!planOptions.any((p) => p['name'] == selectedTargetPlan)) {
       selectedTargetPlan = 'Business Plan';
-      selectedTargetFee = widget.store.growthFeeUGX;
+      selectedTargetFee = (widget.store.isGlobalMarket ? 19.0 : widget.store.growthFeeUGX);
     }
 
     showDialog(
@@ -922,6 +922,7 @@ return;
         ),
       );
 }
+
 
 
 

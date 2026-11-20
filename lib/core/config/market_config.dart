@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 
 enum TmgMarket { uganda, global }
@@ -109,10 +110,25 @@ class MarketConfig {
     return detectInitialSectionFromUri(Uri.base);
   }
 
+  /// Automatically detects East Africa (UGX) vs International/Global (USD) from device country & timezone.
+  static TmgMarket detectMarketFromDeviceLocale() {
+    final country = (ui.PlatformDispatcher.instance.locale.countryCode ?? '').toUpperCase();
+    const eastAfricaCountries = {'UG', 'KE', 'TZ', 'RW', 'BI', 'SS'};
+    if (eastAfricaCountries.contains(country)) return TmgMarket.uganda;
+    if (country.isNotEmpty) return TmgMarket.global;
+
+    final tz = DateTime.now().timeZoneName.toUpperCase();
+    if (tz.contains('EAT') || tz.contains('KAMPALA') || tz.contains('NAIROBI')) {
+      return TmgMarket.uganda;
+    }
+    return TmgMarket.global;
+  }
+
   static TmgMarket? get initialWebMarket {
     if (!kIsWeb) return null;
     return detectMarketFromUri(Uri.base);
   }
 }
+
 
 

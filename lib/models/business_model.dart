@@ -62,6 +62,8 @@ class BusinessModel {
   final List<BranchModel> branches;
   final List<MoMoPaymentModel> momoPayments;
 
+  final String currencyCode;
+
   BusinessModel({
     required this.id,
     required this.bossName,
@@ -70,6 +72,7 @@ class BusinessModel {
     required this.businessType,
     required this.planName,
     this.ownerUid,
+    this.currencyCode = 'UGX',
     required this.monthlyFeeUGX,
     required this.amountPaidUGX,
     this.isBlocked = false,
@@ -144,6 +147,8 @@ class BusinessModel {
     return 'TRIAL (${trialDaysLeft}d)';
   }
 }
+
+
 
 
 

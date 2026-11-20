@@ -237,11 +237,11 @@ label: Text(b.paymentStatusBadge, style: const TextStyle(color: Colors.white, fo
 ),
 const SizedBox(height: 6),
 Text(
-'Plan: ${b.planName} (${fmt.format(b.monthlyFeeUGX)} UGX/mo) • Branches: ${b.branches.length} / ${b.maxBranchesAllowed == 999 ? "∞" : b.maxBranchesAllowed}',
+'Plan: ${b.planName} (${widget.store.formatMoneyForCurrency(b.monthlyFeeUGX, b.currencyCode)}/mo) • Branches: ${b.branches.length} / ${b.maxBranchesAllowed == 999 ? "∞" : b.maxBranchesAllowed}',
 style: const TextStyle(fontSize: 12),
 ),
 Text(
-'Paid: ${fmt.format(b.amountPaidUGX)} UGX • Balance Due: ${fmt.format(b.balanceRemainingUGX)} UGX${pendingCount > 0 ? " • $pendingCount MoMo receipt(s) pending!" : ""}',
+'Paid: ${widget.store.formatMoneyForCurrency(b.amountPaidUGX, b.currencyCode)} • Balance Due: ${widget.store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)}${pendingCount > 0 ? " • $pendingCount MoMo receipt(s) pending!" : ""}',
 style: TextStyle(
 fontSize: 12,
 fontWeight: FontWeight.w600,
@@ -749,6 +749,8 @@ child: const Text('REGISTER CLIENT'),
     );
   }
 }
+
+
 
 
 

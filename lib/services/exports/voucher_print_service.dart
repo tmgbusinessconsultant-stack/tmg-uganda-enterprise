@@ -10,6 +10,12 @@ import '../../models/business_model.dart';
 import 'receipt_print_service.dart';
 
 class VoucherPrintService {
+  static String _fmtVoucherMoney(double amount, BusinessModel business) {
+    if (business.currencyCode.toUpperCase() == 'USD') {
+      return NumberFormat.currency(locale: 'en_US', symbol: r'$', decimalDigits: 2).format(amount);
+    }
+    return ' UGX';
+  }
   static Future<Uint8List> buildVoucherPdfBytes({
     required BusinessModel business,
     required String voucherTitle,
@@ -23,7 +29,6 @@ class VoucherPrintService {
     String? footerNote,
   }) async {
     final pdf = pw.Document();
-    final fmt = NumberFormat('#,##0', 'en_US');
 
     pdf.addPage(
       pw.Page(
@@ -74,7 +79,7 @@ class VoucherPrintService {
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text(totalLabel, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10.5)),
-                  pw.Text('${fmt.format(totalAmountUGX)} UGX', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10.5)),
+                  pw.Text(_fmtVoucherMoney(totalAmountUGX, business), style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10.5)),
                 ],
               ),
               pw.Divider(),
@@ -110,7 +115,6 @@ class VoucherPrintService {
     required double totalAmountUGX,
     String? footerNote,
   }) {
-    final fmt = NumberFormat('#,##0', 'en_US');
     final waDigits = ReceiptPrintService.normalizeUgandaWhatsAppDigits(partyPhone);
 
     showModalBottomSheet(
@@ -157,7 +161,7 @@ class VoucherPrintService {
               children: [
                 Text(totalLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 Text(
-                  '${fmt.format(totalAmountUGX)} UGX',
+                  _fmtVoucherMoney(totalAmountUGX, business),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: TmgColors.statusGreen),
                 ),
               ],
@@ -235,7 +239,7 @@ final summary = StringBuffer()
 ..writeln('Ref #: $referenceCode')
 ..writeln('$partyLabel: $partyName');
 lineItems.forEach((k, v) => summary.writeln('• $k: $v'));
-summary.writeln('$totalLabel: ${fmt.format(totalAmountUGX)} UGX');
+summary.writeln('$totalLabel: ${_fmtVoucherMoney(totalAmountUGX, business)}');
 final uri = Uri.https('wa.me', '/$waDigits', {'text': summary.toString()});
 launchUrl(
 uri,
@@ -254,5 +258,7 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
 );
 }
 }
+
+
 
 

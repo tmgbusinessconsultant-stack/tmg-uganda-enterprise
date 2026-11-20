@@ -60,7 +60,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   }
 
   Uri buildWhatsAppUri(String message) {
-    return Uri.https('wa.me', '/256762491484', {'text': message});
+    return Uri.https('wa.me', '/${widget.marketConfig.whatsAppDigits}', {'text': message});
   }
 
   void _openWhatsApp([String message = 'Hello TMG Business Suite, I would like to book a live demo and get started.']) {
@@ -96,13 +96,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               style: const TextStyle(fontSize: 12, color: Colors.black87, height: 1.35),
             ),
             const SizedBox(height: 10),
-            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Your Name *', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Your Name *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: bizCtrl, decoration: const InputDecoration(labelText: 'Business / Organization Name', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: bizCtrl, decoration: InputDecoration(labelText: 'Business / Organization Name', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone / WhatsApp (+256...)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Phone / WhatsApp (+256...)', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: noteCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Preferred Time or Modules Needed', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: noteCtrl, maxLines: 2, decoration: InputDecoration(labelText: 'Preferred Time or Modules Needed', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 12),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
@@ -147,7 +147,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   }
 
   void _callPhone() {
-    _launchExternalUri(Uri.parse('tel:+256762491484'));
+    _launchExternalUri(Uri.parse('tel:+${widget.marketConfig.whatsAppDigits}'));
   }
 
   void _scrollToSection(GlobalKey key) {
@@ -202,7 +202,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
 
   bool _isValidUgandaPhone(String input) {
     final clean = input.trim().replaceAll(' ', '');
-    return RegExp(r'^(\+256|0)(7[0-9]{8})$').hasMatch(clean);
+    if (widget.marketConfig.isGlobal) return RegExp(r'^\+?[1-9][0-9]{7,14}$').hasMatch(clean); return RegExp(r'^(\+256|0)(7[0-9]{8})$').hasMatch(clean);
   }
 
   double _feeForPlanKey(String key) {
@@ -210,11 +210,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
       case 'FREE':
         return 0;
       case 'STARTER':
-        return widget.store.starterFeeUGX;
+        return widget.marketConfig.isGlobal ? 9.0 : widget.store.starterFeeUGX;
       case 'ENTERPRISE':
-        return widget.store.enterpriseFeeUGX;
+        return widget.marketConfig.isGlobal ? 49.0 : widget.store.enterpriseFeeUGX;
       default:
-        return widget.store.growthFeeUGX;
+        return widget.marketConfig.isGlobal ? 19.0 : widget.store.growthFeeUGX;
     }
   }
 
@@ -296,7 +296,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             controller: pinCtrl,
             obscureText: true,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Super Admin PIN', border: OutlineInputBorder()),
+            decoration: InputDecoration(labelText: 'Super Admin PIN', border: OutlineInputBorder()),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
@@ -451,6 +451,29 @@ style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, 
 ),
 ),
 ],
+Container(
+  margin: const EdgeInsets.only(bottom: 12),
+  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+  decoration: BoxDecoration(
+    color: const Color(0xFF0A192F),
+    borderRadius: BorderRadius.circular(10),
+    border: Border.all(color: const Color(0xFFD4AF37), width: 1.2),
+  ),
+  child: Row(
+    children: [
+      const Icon(Icons.public, color: Color(0xFFD4AF37), size: 17),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          widget.marketConfig.isGlobal
+              ? 'Global Region () • Starter  • Business '
+              : 'East Africa () • Starter  • Business ',
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5),
+        ),
+      ),
+    ],
+  ),
+),
 SegmentedButton(
 segments: const [
 ButtonSegment(value: 0, icon: Icon(Icons.login), label: Text('Sign In')),
@@ -484,9 +507,9 @@ const SizedBox(height: 14),
 if (_loginRole == 'BOSS') ...[
 TextField(
 controller: _bossPhoneCtrl,
-decoration: const InputDecoration(
-labelText: 'Registered Boss Phone (+256...) or Name',
-hintText: 'e.g. +256772123456',
+decoration: InputDecoration(
+labelText: widget.marketConfig.isGlobal ? 'Registered Boss Phone (+974 / +1...) or Name' : 'Registered Boss Phone (+256...) or Name',
+hintText: widget.marketConfig.isGlobal ? 'e.g. +97470454450 or Business Name' : 'e.g. +256772123456',
 prefixIcon: Icon(Icons.person),
 border: OutlineInputBorder(),
 ),
@@ -504,7 +527,7 @@ prefixIcon: const Icon(Icons.lock),
 suffixIcon: IconButton(
 tooltip: _showLoginPin ? 'Hide PIN' : 'Show PIN',
 icon: Icon(_showLoginPin ? Icons.visibility_off : Icons.visibility),
-onPressed: () => setState(() => _showLoginPin = !_showLoginPin),
+onPressed: () => setModalState(() => _showLoginPin = !_showLoginPin),
 ),
 border: const OutlineInputBorder(),
 ),
@@ -532,6 +555,10 @@ final ok = widget.store.loginAsBoss(
 phoneOrName: _bossPhoneCtrl.text,
 pin: _pinCtrl.text,
 );
+if (ok) {
+Navigator.of(context).maybePop();
+return;
+}
 if (!ok) {
 setModalState(() {});
 _showError(
@@ -574,7 +601,7 @@ Builder(
                                       keyboardType: TextInputType.phone,
                                       onChanged: (_) => setModalState(() {}),
                                       decoration: InputDecoration(
-                                        labelText: 'Company Registered Phone (+256...) *',
+                                        labelText: widget.marketConfig.isGlobal ? 'Company Registered Phone (+974 / +1...) *' : 'Company Registered Phone (+256...) *',
                                         hintText: 'Enter employer phone to load branches',
                                         prefixIcon: const Icon(Icons.business),
                                         suffixIcon: IconButton(
@@ -626,7 +653,7 @@ Builder(
                                       DropdownButtonFormField<String>(
 isExpanded: true,
                                         initialValue: currentBranch!.id,
-                                        decoration: const InputDecoration(
+                                        decoration: InputDecoration(
                                           labelText: 'Assigned Branch',
                                           border: OutlineInputBorder(),
                                         ),
@@ -651,7 +678,7 @@ isExpanded: true,
                                         suffixIcon: IconButton(
                                           tooltip: _showLoginPin ? 'Hide PIN' : 'Show PIN',
                                           icon: Icon(_showLoginPin ? Icons.visibility_off : Icons.visibility),
-                                          onPressed: () => setState(() => _showLoginPin = !_showLoginPin),
+                                          onPressed: () => setModalState(() => _showLoginPin = !_showLoginPin),
                                         ),
                                         border: const OutlineInputBorder(),
                                       ),
@@ -711,14 +738,13 @@ const Text(
 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
 ),
 const SizedBox(height: 4),
-const Text(
-'1 controlled free trial per phone & device, or pay now via MTN MoMo. Data is never deleted.',
+Text(widget.marketConfig.isGlobal ? '1 controlled free trial per account, or pay via PayPal / Card. Data is never deleted.' : '1 controlled free trial per phone & device, or pay now via MTN MoMo. Data is never deleted.',
 style: TextStyle(fontSize: 11, color: Colors.black54),
 ),
 const SizedBox(height: 10),
 TextField(
 controller: _regBossCtrl,
-decoration: const InputDecoration(
+decoration: InputDecoration(
 labelText: 'Owner / Boss Full Name *',
 hintText: 'Example: Kato Musa',
 border: OutlineInputBorder(),
@@ -733,9 +759,9 @@ flex: 2,
 child: TextField(
 controller: _regPhoneCtrl,
 keyboardType: TextInputType.phone,
-decoration: const InputDecoration(
-labelText: 'Uganda Phone (+256...) *',
-hintText: '+256772123456',
+decoration: InputDecoration(
+labelText: widget.marketConfig.isGlobal ? 'International Phone (+1 / +44 / +974...) *' : 'Uganda Phone (+256...) *',
+hintText: widget.marketConfig.isGlobal ? '+97470454450' : '+256772123456',
 border: OutlineInputBorder(),
 isDense: true,
 ),
@@ -766,7 +792,7 @@ const SizedBox(height: 8),
 DropdownButtonFormField(
 isExpanded: true,
 initialValue: _regSector,
-decoration: const InputDecoration(
+decoration: InputDecoration(
 labelText: 'Business Sector *',
 border: OutlineInputBorder(),
 isDense: true,
@@ -782,7 +808,7 @@ const SizedBox(height: 8),
 DropdownButtonFormField(
 isExpanded: true,
 initialValue: _regPlanKey,
-decoration: const InputDecoration(
+decoration: InputDecoration(
 labelText: 'Subscription Package *',
 border: OutlineInputBorder(),
 isDense: true,
@@ -790,19 +816,19 @@ isDense: true,
 items: [
 DropdownMenuItem(
 value: 'FREE',
-child: const Text('Free Plan - 0 UGX/mo (1 Business, 100 Products)', overflow: TextOverflow.ellipsis),
+child: Text(widget.marketConfig.isGlobal ? 'Free Plan - USD 0/mo (1 Business, 100 Products)' : 'Free Plan - 0 UGX/mo (1 Business, 100 Products)', overflow: TextOverflow.ellipsis),
 ),
 DropdownMenuItem(
 value: 'STARTER',
-child: Text('Starter Plan - ${fmt.format(widget.store.starterFeeUGX)} UGX/mo'),
+child: Text(widget.marketConfig.isGlobal ? 'Starter Plan - USD 9/mo' : 'Starter Plan - ${fmt.format(widget.store.starterFeeUGX)} UGX/mo'),
 ),
 DropdownMenuItem(
 value: 'GROWTH',
-child: Text('Business Plan - ${fmt.format(widget.store.growthFeeUGX)} UGX/mo'),
+child: Text(widget.marketConfig.isGlobal ? 'Business Plan - USD 19/mo' : 'Business Plan - ${fmt.format(widget.store.growthFeeUGX)} UGX/mo'),
 ),
 DropdownMenuItem(
 value: 'ENTERPRISE',
-child: Text('Enterprise Plan - ${fmt.format(widget.store.enterpriseFeeUGX)} UGX/mo'),
+child: Text(widget.marketConfig.isGlobal ? 'Enterprise Plan - USD 49+/mo' : 'Enterprise Plan - ${fmt.format(widget.store.enterpriseFeeUGX)} UGX/mo'),
 ),
 ],
 onChanged: (v) {
@@ -824,7 +850,7 @@ style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColo
 const SizedBox(height: 8),
 TextField(
 controller: _regBranchCtrl,
-decoration: const InputDecoration(
+decoration: InputDecoration(
 labelText: 'First Branch / Shop Name *',
 hintText: 'Example: Nansana Supermarket',
 border: OutlineInputBorder(),
@@ -837,14 +863,14 @@ children: [
 Expanded(
 child: TextField(
 controller: _regOpenCtrl,
-decoration: const InputDecoration(labelText: 'Open Time', border: OutlineInputBorder(), isDense: true),
+decoration: InputDecoration(labelText: 'Open Time', border: OutlineInputBorder(), isDense: true),
 ),
 ),
 const SizedBox(width: 8),
 Expanded(
 child: TextField(
 controller: _regCloseCtrl,
-decoration: const InputDecoration(labelText: 'Close Time', border: OutlineInputBorder(), isDense: true),
+decoration: InputDecoration(labelText: 'Close Time', border: OutlineInputBorder(), isDense: true),
 ),
 ),
 ],
@@ -856,7 +882,7 @@ Expanded(
 flex: 2,
 child: TextField(
 controller: _regWorkerNameCtrl,
-decoration: const InputDecoration(
+decoration: InputDecoration(
 labelText: 'First Cashier Name *',
 hintText: 'Example: Amina',
 border: OutlineInputBorder(),
@@ -905,7 +931,7 @@ ButtonSegment(
 value: 1,
 icon: const Icon(Icons.payments, size: 16),
 label: Text(
-'Pay Now (${fmt.format(_feeForPlanKey(_regPlanKey))} UGX)',
+widget.marketConfig.isGlobal ? 'Pay Now (USD ${_feeForPlanKey(_regPlanKey).toStringAsFixed(0)})' : 'Pay Now (${fmt.format(_feeForPlanKey(_regPlanKey))} UGX)',
 style: const TextStyle(fontSize: 11),
 ),
 ),
@@ -932,8 +958,8 @@ style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
 const SizedBox(height: 8),
 TextField(
 controller: _regMomoRefCtrl,
-decoration: const InputDecoration(
-labelText: 'MTN MoMo Transaction ID *',
+decoration: InputDecoration(
+labelText: widget.marketConfig.isGlobal ? 'PayPal / Stripe Transaction Reference *' : 'MTN MoMo Transaction ID *',
 hintText: 'e.g. MP261117.1425',
 border: OutlineInputBorder(),
 isDense: true,
@@ -974,7 +1000,7 @@ _showError('Please fill Boss Name, First Branch Name, and First Cashier Name.');
 return;
 }
 if (!_isValidUgandaPhone(phone)) {
-_showError('Enter a valid Uganda phone number (e.g. +256772123456).');
+_showError(widget.marketConfig.isGlobal ? 'Enter a valid international phone number with country code (e.g. +97470454450).' : 'Enter a valid Uganda phone number (e.g. +256772123456).');
 return;
 }
 if (!TmgStore.isStrongPin(bossPin)) {
@@ -990,7 +1016,7 @@ _showError('Boss PIN and Cashier PIN must be different for security!');
 return;
 }
 if (_regActivationMode == 1 && _regMomoRefCtrl.text.trim().length < 5) {
-_showError('Enter your valid MTN MoMo Transaction ID to register as a Paid Plan.');
+_showError(widget.marketConfig.isGlobal ? 'Enter your PayPal or Card payment reference ID to activate.' : 'Enter your valid MTN MoMo Transaction ID to register as a Paid Plan.');
 return;
 }
 if (!_agreedToTerms) {
@@ -1870,8 +1896,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                         constraints: const BoxConstraints(maxWidth: 1180),
                         child: Column(
                           children: [
-                            const Text(
-                              'SIMPLE, TRANSPARENT UGX PRICING',
+                            Text(widget.marketConfig.isGlobal ? 'SIMPLE, TRANSPARENT USD PRICING' : 'SIMPLE, TRANSPARENT UGX PRICING',
                               style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 11.5, letterSpacing: 1),
                             ),
                             const SizedBox(height: 6),
@@ -2099,8 +2124,8 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                               runSpacing: 10,
                               alignment: WrapAlignment.center,
                               children: [
-                                _paymentBadge('MTN MoMo', const Color(0xFFFFCC00), Colors.black),
-                                _paymentBadge('Airtel Money', const Color(0xFFE40000), Colors.white),
+                                _paymentBadge(widget.marketConfig.isGlobal ? 'PayPal' : 'MTN MoMo', const Color(0xFFFFCC00), Colors.black),
+                                _paymentBadge(widget.marketConfig.isGlobal ? 'Stripe / Card' : 'Airtel Money', widget.marketConfig.isGlobal ? const Color(0xFF635BFF) : const Color(0xFFE40000), Colors.white),
                                 _paymentBadge('Cash Drawer', TmgColors.statusGreen, Colors.white),
                                 _paymentBadge('Bank & Card', TmgColors.primaryNavy, Colors.white),
                               ],
@@ -2204,7 +2229,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                       style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
                                       onPressed: () => _openWhatsApp(),
                                       icon: const Icon(Icons.chat, color: Colors.lightGreenAccent, size: 16),
-                                      label: const Text('WhatsApp: +256 762 491 484', style: TextStyle(color: Colors.white, fontSize: 12)),
+                                      label: Text('WhatsApp: ${widget.marketConfig.supportPhoneDisplay}', style: TextStyle(color: Colors.white, fontSize: 12)),
                                     ),
                                     TextButton.icon(
                                       style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
@@ -2216,7 +2241,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                       style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
                                       onPressed: _callPhone,
                                       icon: const Icon(Icons.phone_in_talk, color: Colors.cyanAccent, size: 16),
-                                      label: const Text('Phone: +256 762 491 484', style: TextStyle(color: Colors.white, fontSize: 12)),
+                                      label: Text('Phone: ${widget.marketConfig.supportPhoneDisplay}', style: TextStyle(color: Colors.white, fontSize: 12)),
                                     ),
                                   ],
                                 ),
@@ -2380,6 +2405,12 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
+
+
+
+
 
 
 

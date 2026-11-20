@@ -22,7 +22,7 @@ import '../firebase/firebase_sync_service.dart';
 import 'alert_engine.dart';
 class TmgStore extends ChangeNotifier {
   TmgMarket activeMarket = TmgMarket.uganda;
-  bool get isGlobalMarket => activeMarket == TmgMarket.global;
+  bool get isGlobalMarket => activeMarket == TmgMarket.global || (businesses.isNotEmpty && activeBusiness.currencyCode == 'USD');
   String get currencyCode => isGlobalMarket ? 'USD' : 'UGX';
 
   void setMarket(TmgMarket market) {
@@ -31,6 +31,21 @@ class TmgStore extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  String formatMoneyForCurrency(double amount, String code) {
+    if (code.toUpperCase() == 'USD') {
+      return NumberFormat.currency(locale: 'en_US', symbol: r'$', decimalDigits: 2).format(amount);
+    }
+    return ' UGX';
+  }
+
+  // --- FREEMIUM PRICING - JOINED ---
+  // Free: 3 AI generations / day. Paid: Uganda UGX 10k MoMo, Global USD 9.99 PayPal
+  double get freeAiLimitPerDay => 3;
+  double get ugandaPlanPriceUGX => 10000;
+  double get globalPlanPriceUSD => 9.99;
+  String get planPriceLabel => isGlobalMarket ? 'USD 9.99/mo - PayPal / Card' : 'UGX 10,000/mo - MTN MoMo / Airtel Money';
+  String get freePlanLabel => isGlobalMarket ? 'Free Plan - USD 0/mo (1 Business, 100 Products, 3 AI/day)' : 'Free Plan - 0 UGX/mo (1 Business, 100 Products, 3 AI/day)';
 
   String formatMoney(double amount) {
     if (isGlobalMarket) {
@@ -711,10 +726,10 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     allCatalogItems.addAll([
       CatalogItemModel(id: 'demo_i1', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Organic Arabica Coffee 500g' : 'Kinyara Sugar 1kg', category: 'Groceries', costPriceUGX: isGlobalMarket ? 8.50 : 3500, sellingPriceUGX: isGlobalMarket ? 14.50 : 4800, stockQty: 95, unitsSold: 140, barcode: '6001001'),
       CatalogItemModel(id: 'demo_i2', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Thermal Receipt Roll Pack' : 'White Star Bar Soap 1kg', category: 'Household', costPriceUGX: isGlobalMarket ? 2.00 : 4200, sellingPriceUGX: isGlobalMarket ? 4.99 : 5500, stockQty: 64, unitsSold: 98, barcode: '6001002'),
-      CatalogItemModel(id: 'demo_i3', businessId: demoId, branchId: 'br_demo_1', name: 'Super Basmati Rice 5kg', category: 'Groceries', costPriceUGX: 18500, sellingPriceUGX: 24000, stockQty: 42, unitsSold: 65, barcode: '6001003'),
-      CatalogItemModel(id: 'demo_i4', businessId: demoId, branchId: 'br_demo_1', name: 'Lato Fresh Milk 500ml', category: 'Dairy & Bakery', costPriceUGX: 1600, sellingPriceUGX: 2200, stockQty: 8, reorderLevel: 15, unitsSold: 112, barcode: '6001004'),
-      CatalogItemModel(id: 'demo_i5', businessId: demoId, branchId: 'br_demo_1', name: 'Rwenzori Water 1.5L', category: 'Beverages', costPriceUGX: 1300, sellingPriceUGX: 2000, stockQty: 110, unitsSold: 180, barcode: '6001005'),
-      CatalogItemModel(id: 'demo_i6', businessId: demoId, branchId: 'br_demo_1', name: 'Supa Loaf Sliced Bread', category: 'Dairy & Bakery', costPriceUGX: 4300, sellingPriceUGX: 5500, stockQty: 5, reorderLevel: 12, unitsSold: 88, barcode: '6001006'),
+      CatalogItemModel(id: 'demo_i3', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Premium Basmati Rice 5kg' : 'Super Basmati Rice 5kg', category: 'Groceries', costPriceUGX: isGlobalMarket ? 11.00 : 18500, sellingPriceUGX: isGlobalMarket ? 16.50 : 24000, stockQty: 42, unitsSold: 65, barcode: '6001003'),
+      CatalogItemModel(id: 'demo_i4', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Organic Whole Milk 1L' : 'Lato Fresh Milk 500ml', category: 'Dairy & Bakery', costPriceUGX: isGlobalMarket ? 1.80 : 1600, sellingPriceUGX: isGlobalMarket ? 2.95 : 2200, stockQty: 8, reorderLevel: 15, unitsSold: 112, barcode: '6001004'),
+      CatalogItemModel(id: 'demo_i5', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Sparkling Mineral Water 1.5L' : 'Rwenzori Water 1.5L', category: 'Beverages', costPriceUGX: isGlobalMarket ? 1.10 : 1300, sellingPriceUGX: isGlobalMarket ? 1.99 : 2000, stockQty: 110, unitsSold: 180, barcode: '6001005'),
+      CatalogItemModel(id: 'demo_i6', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Artisan Sourdough Loaf' : 'Supa Loaf Sliced Bread', category: 'Dairy & Bakery', costPriceUGX: isGlobalMarket ? 2.50 : 4300, sellingPriceUGX: isGlobalMarket ? 4.50 : 5500, stockQty: 5, reorderLevel: 12, unitsSold: 88, barcode: '6001006'),
     ]);
 
     // Add 10 additional low-stock items so Dashboard shows exact 12 Low-Stock alerts
@@ -1834,6 +1849,8 @@ void submitMoMoPayment({
 void toggleBlockShop({String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; target.isBlocked = !target.isBlocked; if (!target.isBlocked) { recentlyUnlockedBusinessIds.add(target.id); } else { recentlyUnlockedBusinessIds.remove(target.id); } _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: target.isBlocked ? 'ACCOUNT SUSPENDED: TMG Admin locked POS sales entry until subscription balance is cleared.' : 'ACCOUNT UNLOCKED: TMG Admin restored full POS & branch operations.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final oldPrice = target.monthlyFeeUGX.toStringAsFixed(0); final newPrice = newPriceUGX.toStringAsFixed(0); target.priceNoticeExpiresAt = DateTime.now().add(const Duration(days: 30)); target.pendingPriceNotice = 'Hello Boss, TMG Price Update: Your Price is $oldPrice UGX until $startDateLabel. From $startDateLabel: $newPrice UGX. You have 30 days warning. Thank you for staying with TMG.'; target.monthlyFeeUGX = newPriceUGX; _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: '30-DAY PRICE NOTICE SENT: Monthly fee updated from $oldPrice UGX to $newPrice UGX effective $startDateLabel.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 }
+
+
 
 
 

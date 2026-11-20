@@ -65,7 +65,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
           final branchName = biz.branches.firstWhere((b) => b.id == item.branchId, orElse: () => BranchModel(id: item.branchId, name: 'All Branches', openTime: '', closeTime: '', workers: [])).name;
           final statusColor = item.isOutOfStock ? TmgColors.statusRed : (item.isLowStock || isUrgent) ? Colors.orange : TmgColors.statusGreen;
           final stockLabel = item.trackStock ? 'Stock: ${item.stockQty} ${config.unitLabel}' : 'Open / Service Item';
-          return Card(color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null, child: ListTile(leading: Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor), title: Text('${item.name} • ${fmt.format(item.sellingPriceUGX)} UGX', style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('[$branchName • ${item.category}] $stockLabel • Sold: ${item.unitsSold}${item.costPriceUGX > 0 ? " • Margin: ${fmt.format(item.unitProfitUGX)} UGX" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " • Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " • Batch: ${item.batchNumber}" : ""}${days != null ? " • Expires in $days day(s)" : ""}')));
+          return Card(color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null, child: ListTile(leading: Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor), title: Text('${item.name} • ${widget.store.formatMoney(item.sellingPriceUGX)}', style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('[$branchName • ${item.category}] $stockLabel • Sold: ${item.unitsSold}${item.costPriceUGX > 0 ? " • Margin: ${fmt.format(item.unitProfitUGX)} UGX" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " • Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " • Batch: ${item.batchNumber}" : ""}${days != null ? " • Expires in $days day(s)" : ""}')));
         }),
       ],
     );
@@ -93,7 +93,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
         const SizedBox(height: 8),
         TextField(controller: nameCtrl, decoration: InputDecoration(labelText: '${config.itemLabel} Name *', border: const OutlineInputBorder(), isDense: true)),
         const SizedBox(height: 8),
-        TextField(controller: sellCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Selling Price (UGX) *', border: OutlineInputBorder(), isDense: true)),
+        TextField(controller: sellCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Selling Price () *', border: OutlineInputBorder(), isDense: true)),
         const SizedBox(height: 8),
         if (!useCustomCategory) Row(children: [Expanded(child: DropdownButtonFormField(initialValue: selectedCategory, decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true), items: config.defaultCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) { if (v != null) setDialogState(() => selectedCategory = v); })), const SizedBox(width: 6), TextButton(onPressed: () => setDialogState(() => useCustomCategory = true), child: const Text('+ Custom'))])
         else Row(children: [Expanded(child: TextField(controller: customCatCtrl, decoration: const InputDecoration(labelText: 'Type Custom Category', border: OutlineInputBorder(), isDense: true))), IconButton(icon: const Icon(Icons.list), tooltip: 'Back to Preset Categories', onPressed: () => setDialogState(() => useCustomCategory = false))]),
@@ -114,4 +114,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
     )));
   }
 }
+
+
+
 
