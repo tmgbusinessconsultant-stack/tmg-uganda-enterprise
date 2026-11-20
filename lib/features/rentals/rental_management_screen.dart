@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../services/exports/voucher_print_service.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/rental_model.dart';
@@ -120,7 +121,32 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                             leading: const Icon(Icons.verified, color: TmgColors.statusGreen),
                             title: Text('${p.unitLabel} • ${p.tenantName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text('${p.periodLabel} • ${p.paymentMethod} • ${DateFormat('dd MMM yyyy').format(p.paidAt)}', style: const TextStyle(fontSize: 11)),
-                            trailing: Text('+${fmt.format(p.amountUGX)} UGX', style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('+${fmt.format(p.amountUGX)} UGX', style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                                IconButton(
+                                  tooltip: 'Share Rent Receipt PDF (WhatsApp)',
+                                  icon: const Icon(Icons.picture_as_pdf, color: TmgColors.primaryNavy, size: 20),
+                                  onPressed: () => VoucherPrintService.showVoucherPreviewSheet(
+                                    context: context,
+                                    business: widget.store.activeBusiness,
+                                    voucherTitle: 'Official Rent Receipt',
+                                    referenceCode: 'RENT-${p.unitLabel.replaceAll(" ", "")}',
+                                    partyLabel: 'Tenant',
+                                    partyName: '${p.tenantName} (${p.unitLabel})',
+                                    lineItems: {
+                                      'Rent Period': p.periodLabel,
+                                      'Payment Method': p.paymentMethod,
+                                      'Date Paid': DateFormat('dd MMM yyyy').format(p.paidAt),
+                                    },
+                                    totalLabel: 'RENT RECEIVED:',
+                                    totalAmountUGX: p.amountUGX,
+                                    footerNote: 'Thank you for your timely rent payment!',
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         )),
                 ],
@@ -246,3 +272,8 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
     );
   }
 }
+
+
+
+
+

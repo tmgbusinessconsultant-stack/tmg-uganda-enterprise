@@ -3,6 +3,7 @@ import '../sacco/sacco_management_screen.dart';
 import '../rentals/rental_management_screen.dart';
 import '../operations/business_operations_screen.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/tmg_brand_logo.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/business_types.dart';
@@ -923,6 +924,7 @@ return;
         ),
       );
 }
+
 
 
 

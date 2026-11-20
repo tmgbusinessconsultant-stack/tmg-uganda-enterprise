@@ -1,3 +1,6 @@
+import 'package:tmg_app/services/exports/voucher_print_service.dart';
+import 'package:tmg_app/models/pos_receipt_model.dart';
+import 'package:tmg_app/services/exports/receipt_print_service.dart';
 import 'package:tmg_app/services/firebase/firebase_auth_guard.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tmg_app/features/authentication/auth_gate_screen.dart';
@@ -217,16 +220,63 @@ void main() {
       store.activeBusiness.ownerUid = 'firebase_uid_demo_001';
       expect(store.activeBusiness.ownerUid, 'firebase_uid_demo_001');
     });
+  
+  test('9. V1.2 Branded PDF Receipt + Uganda WhatsApp Normalizer', () async {
+    final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
+    final biz = store.activeBusiness;
+    final receipt = PosReceiptModel(
+        id: 'rcpt_v12_001',
+        receiptNumber: 'TMG-2026-0099',
+        businessId: biz.id,
+        branchId: biz.branches.first.id,
+        branchName: biz.branches.first.name,
+        cashierName: 'Amina',
+        customerName: 'Kato John',
+        customerPhone: '0772123456',
+        items: const [
+          ReceiptLineItem(
+            itemId: 'sku_1',
+            name: 'Sugar 1kg',
+            quantity: 2,
+            unitPriceUGX: 4500,
+          ),
+        ],
+        subtotalUGX: 9000,
+        finalTotalUGX: 9000,
+        paymentMethod: PaymentMethod.values.first,
+        createdAt: DateTime(2026, 11, 20),
+      );
+    final pdfBytes = await ReceiptPrintService.buildReceiptPdfBytes(business: biz, receipt: receipt);
+    expect(pdfBytes.length, greaterThan(500));
+    expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
+    expect(ReceiptPrintService.normalizeUgandaWhatsAppDigits('0772123456'), '256772123456');
+    expect(ReceiptPrintService.normalizeUgandaWhatsAppDigits('+256 701 889900'), '256701889900');
+    expect(ReceiptPrintService.normalizeUgandaWhatsAppDigits(''), isNull);
+    });
+    test('10. Universal VoucherPrintService Generates Valid Supplier, Payslip & Rent PDFs', () async {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      final biz = store.activeBusiness;
+
+      final pdfBytes = await VoucherPrintService.buildVoucherPdfBytes(
+        business: biz,
+        voucherTitle: 'Supplier Payment Statement',
+        referenceCode: 'SUP-001',
+        partyLabel: 'Supplier',
+        partyName: 'Kampala Wholesale Distributors',
+        partyPhone: '+256772123456',
+        lineItems: const {
+          'Total Stock Billed': '1,500,000 UGX',
+          'Total Amount Paid': '1,000,000 UGX',
+        },
+        totalLabel: 'BALANCE OWED:',
+        totalAmountUGX: 500000,
+        footerNote: 'Official Supplier Ledger Voucher',
+      );
+      expect(pdfBytes.length, greaterThan(500));
+      expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
+    });
   });
 }
-
-
-
-
-
-
-
-
-
-
 

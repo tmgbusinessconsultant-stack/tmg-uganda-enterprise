@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/tmg_brand_logo.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -1279,13 +1280,34 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(7),
+                            width: 42,
+                            height: 42,
                             decoration: BoxDecoration(
-                              color: TmgColors.accentGold.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: TmgColors.accentGold),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFF97316), Color(0xFFEA580C)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: Colors.white, width: 1.8),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFF97316).withValues(alpha: 0.4),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
-                            child: const Icon(Icons.insights, color: TmgColors.accentGold, size: 20),
+                            alignment: Alignment.center,
+                            child: const Text(
+                              'TMG',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13.5,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Flexible(
@@ -2369,6 +2391,8 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
 
 
 

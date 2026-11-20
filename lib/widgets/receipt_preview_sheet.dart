@@ -1,31 +1,60 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/theme/app_theme.dart';
 import '../models/pos_receipt_model.dart';
 import '../services/exports/receipt_print_service.dart';
 import '../services/offline/tmg_store.dart';
+
 void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptModel receipt) {
   final biz = store.activeBusiness;
   final fmt = NumberFormat('#,##0', 'en_US');
-  showModalBottomSheet(context: context, isScrollControlled: true, builder: (ctx) => Padding(padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('RECEIPT • ${receipt.receiptNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx))]),
-    Text('${biz.bossName} (${receipt.branchName}) • Cashier: ${receipt.cashierName}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-    Text('Customer: ${receipt.customerName}${receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty ? " (${receipt.customerPhone})" : ""} • ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-    const Divider(),
-    ConstrainedBox(constraints: const BoxConstraints(maxHeight: 220), child: ListView.builder(shrinkWrap: true, itemCount: receipt.items.length, itemBuilder: (_, i) { final line = receipt.items[i]; return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Expanded(child: Text('${line.quantity}x ${line.name} (@ ${fmt.format(line.unitPriceUGX)})', style: const TextStyle(fontSize: 13))), Text('${fmt.format(line.lineTotalUGX)} UGX', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))])); })),
-    const Divider(),
-    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal:'), Text('${fmt.format(receipt.subtotalUGX)} UGX')]),
-    if (receipt.discountUGX > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount (${receipt.discountLabel ?? "Promo"}):', style: const TextStyle(color: Colors.deepOrange)), Text('-${fmt.format(receipt.discountUGX)} UGX', style: const TextStyle(color: Colors.deepOrange))]),
-    const SizedBox(height: 4),
-    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('FINAL TOTAL:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), Text('${fmt.format(receipt.finalTotalUGX)} UGX', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: TmgColors.statusGreen))]),
-    const SizedBox(height: 4),
-    Chip(backgroundColor: receipt.isCreditSale ? Colors.orange.shade100 : Colors.green.shade100, label: Text('Payment: ${receipt.paymentMethod.displayName}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-    const SizedBox(height: 12),
-    Row(children: [Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () => ReceiptPrintService.printReceiptPdf(business: biz, receipt: receipt), icon: const Icon(Icons.print), label: const Text('Print Receipt'))), const SizedBox(width: 8), Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () { final text = ReceiptPrintService.buildWhatsAppReceiptText(business: biz, receipt: receipt); SharePlus.instance.share(ShareParams(text: text)); }, icon: const Icon(Icons.share), label: const Text('WhatsApp')))]),
-  ])));
+  final waDigits = ReceiptPrintService.normalizeUgandaWhatsAppDigits(receipt.customerPhone);
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text('RECEIPT • ${receipt.receiptNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+        ]),
+        Text('${biz.bossName} (${receipt.branchName}) • Cashier: ${receipt.cashierName}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        Text('Customer: ${receipt.customerName}${receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty ? " (${receipt.customerPhone})" : ""} • ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        const Divider(),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 220),
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: receipt.items.length,
+            itemBuilder: (_, i) {
+              final line = receipt.items[i];
+              return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Expanded(child: Text('${line.quantity}x ${line.name} (@ ${fmt.format(line.unitPriceUGX)})', style: const TextStyle(fontSize: 13))), Text('${fmt.format(line.lineTotalUGX)} UGX', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))]));
+            },
+          ),
+        ),
+        const Divider(),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal:'), Text('${fmt.format(receipt.subtotalUGX)} UGX')]),
+        if (receipt.discountUGX > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount (${receipt.discountLabel ?? "Promo"}):', style: const TextStyle(color: Colors.deepOrange)), Text('-${fmt.format(receipt.discountUGX)} UGX', style: const TextStyle(color: Colors.deepOrange))]),
+        const SizedBox(height: 4),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('FINAL TOTAL:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), Text('${fmt.format(receipt.finalTotalUGX)} UGX', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: TmgColors.statusGreen))]),
+        const SizedBox(height: 4),
+        Chip(backgroundColor: receipt.isCreditSale ? Colors.orange.shade100 : Colors.green.shade100, label: Text('Payment: ${receipt.paymentMethod.displayName}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () => ReceiptPrintService.printReceiptPdf(business: biz, receipt: receipt), icon: const Icon(Icons.print, size: 18), label: const Text('Print PDF'))),
+          const SizedBox(width: 8),
+          Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () => ReceiptPrintService.shareReceiptPdf(business: biz, receipt: receipt), icon: const Icon(Icons.picture_as_pdf, size: 18), label: const Text('Share PDF'))),
+        ]),
+        if (waDigits != null) ...[
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF15803D), side: const BorderSide(color: Color(0xFF16A34A)), padding: const EdgeInsets.symmetric(vertical: 11)), onPressed: () { final text = ReceiptPrintService.buildWhatsAppReceiptText(business: biz, receipt: receipt); final uri = Uri.https('wa.me', '/$waDigits', {'text': text}); launchUrl(uri, mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication, webOnlyWindowName: '_blank'); }, icon: const Icon(Icons.chat, size: 17), label: Text('Send Direct WhatsApp to ${receipt.customerPhone}'))),
+        ],
+      ]),
+    ),
+  );
 }
-
-
 
 

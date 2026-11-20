@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../services/exports/voucher_print_service.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/supplier_model.dart';
@@ -115,10 +116,35 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                               ),
                             ),
                             isThreeLine: true,
-                            trailing: IconButton(
-                              tooltip: 'Record Purchase or Payment',
-                              icon: const Icon(Icons.payments, color: TmgColors.primaryNavy),
-                              onPressed: () => _showSupplierLedgerDialog(context, sup),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Share Supplier Voucher PDF (WhatsApp)',
+                                  icon: const Icon(Icons.picture_as_pdf, color: TmgColors.statusGreen, size: 20),
+                                  onPressed: () => VoucherPrintService.showVoucherPreviewSheet(
+                                    context: context,
+                                    business: biz,
+                                    voucherTitle: 'Supplier Payment Statement',
+                                    referenceCode: 'SUP-${sup.id.substring(0, sup.id.length > 6 ? 6 : sup.id.length).toUpperCase()}',
+                                    partyLabel: 'Supplier',
+                                    partyName: '${sup.name} (${sup.category})',
+                                    partyPhone: sup.phone,
+                                    lineItems: {
+                                      'Total Stock Billed': '${fmt.format(sup.totalPurchasedUGX)} UGX',
+                                      'Total Amount Paid': '${fmt.format(sup.totalPaidUGX)} UGX',
+                                    },
+                                    totalLabel: 'BALANCE OWED:',
+                                    totalAmountUGX: sup.balanceOwedUGX,
+                                    footerNote: 'Official Supplier Ledger Voucher • ${biz.bossName}',
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Record Purchase or Payment',
+                                  icon: const Icon(Icons.payments, color: TmgColors.primaryNavy),
+                                  onPressed: () => _showSupplierLedgerDialog(context, sup),
+                                ),
+                              ],
                             ),
                           ),
                         )),
@@ -480,4 +506,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     );
   }
 }
+
+
+
+
+
 
