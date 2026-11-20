@@ -32,7 +32,6 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
-    final fmt = NumberFormat('#,##0', 'en_US');
     final filteredRecords = _selectedBranchId == 'ALL'
         ? widget.store.records
         : widget.store.records.where((r) => r.branchId == _selectedBranchId).toList();
@@ -123,9 +122,9 @@ if (biz.isBlocked)
                     padding: const EdgeInsets.all(12),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'SHOP BLOCKED: Pay TMG balance via MTN MoMo to unlock sales entry.',
+                            widget.store.isGlobalMarket ? 'SHOP BLOCKED: Pay TMG balance via PayPal / Card to unlock sales entry.' : 'SHOP BLOCKED: Pay TMG balance via MTN MoMo to unlock sales entry.',
                             style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                           ),
                         ),
@@ -133,7 +132,7 @@ if (biz.isBlocked)
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: TmgColors.statusRed),
                           onPressed: () => _showSubmitMoMoDialog(context, biz),
-                          child: const Text('Pay MoMo'),
+                          child: Text(widget.store.isGlobalMarket ? 'Pay Billing' : 'Pay MoMo'),
                         ),
                       ],
                     ),
@@ -166,9 +165,9 @@ if (biz.isBlocked)
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(child: _kpiCard('TOTAL SALES', '${fmt.format(totalSales)} UGX', TmgColors.statusGreen)),
+                    Expanded(child: _kpiCard('TOTAL SALES', widget.store.formatMoney(totalSales), TmgColors.statusGreen)),
                     const SizedBox(width: 8),
-                    Expanded(child: _kpiCard('NET PROFIT', '${fmt.format(totalSales - totalExpenses)} UGX', TmgColors.primaryNavy)),
+                    Expanded(child: _kpiCard('NET PROFIT', widget.store.formatMoney(totalSales - totalExpenses), TmgColors.primaryNavy)),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -430,7 +429,7 @@ if (biz.isBlocked)
                     child: ListTile(
                       dense: true,
                       leading: CircleAvatar(backgroundColor: color, radius: 10),
-                      title: Text('${fmt.format(rec.totalSalesUGX)} UGX • Worker: ${rec.recordedByWorkerName}'),
+                      title: Text('${widget.store.formatMoney(rec.totalSalesUGX)} • Worker: ${rec.recordedByWorkerName}'),
                       subtitle: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
                     ),
                   );
@@ -450,9 +449,9 @@ if (biz.isBlocked)
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('SUBSCRIPTION: ${biz.planName} (${fmt.format(biz.monthlyFeeUGX)} UGX/mo)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                              Text('SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                               Text(
-                                'Paid: ${fmt.format(biz.amountPaidUGX)} UGX • Balance: ${fmt.format(biz.balanceRemainingUGX)} UGX${pendingMoMoCount > 0 ? " • $pendingMoMoCount receipt(s) pending" : ""}',
+                                'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} • Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " • $pendingMoMoCount receipt(s) pending" : ""}',
                                 style: const TextStyle(fontSize: 11),
                               ),
                             ],
@@ -506,7 +505,7 @@ if (biz.isBlocked)
                           color: badgeColor,
                         ),
                         title: Text(
-                          'Ref: ${p.transactionRef} • ${fmt.format(p.amountUGX)} UGX${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
+                          'Ref: ${p.transactionRef} • ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
                         ),
                         subtitle: Text(
@@ -923,6 +922,9 @@ return;
         ),
       );
 }
+
+
+
 
 
 

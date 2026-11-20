@@ -319,5 +319,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(switched, isTrue);
     });
-  });
+test('13. Global Market (USD) Demo Workspace, PayPal/Stripe Labels & USD PDF Receipt', () async {
+final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS', market: TmgMarket.global);
+expect(store.isGlobalMarket, isTrue);
+expect(store.currencyCode, 'USD');
+expect(store.formatMoney(19.5), r'$19.50');
+expect(PaymentMethod.mtnMomo.displayNameFor(isGlobal: true), 'PayPal');
+expect(PaymentMethod.airtelMoney.displayNameFor(isGlobal: true), 'Stripe / Card');
+final receipt = PosReceiptModel(
+id: 'rcpt_global_1',
+receiptNumber: 'GLB-2026-001',
+businessId: store.activeBusiness.id,
+branchId: store.activeBusiness.branches.first.id,
+branchName: store.activeBusiness.branches.first.name,
+cashierName: 'Sarah',
+customerName: 'Alex Morgan',
+customerPhone: '+97470454450',
+items: const [
+ReceiptLineItem(itemId: 'demo_i1', name: 'Organic Arabica Coffee 500g', quantity: 2, unitPriceUGX: 14.50),
+],
+subtotalUGX: 29.00,
+finalTotalUGX: 29.00,
+paymentMethod: PaymentMethod.mtnMomo,
+createdAt: DateTime(2026, 11, 20),
+);
+final waText = ReceiptPrintService.buildWhatsAppReceiptText(
+business: store.activeBusiness,
+receipt: receipt,
+isGlobal: true,
+);
+expect(waText, contains(r'$29.00'));
+expect(waText, contains('PayPal'));
+expect(ReceiptPrintService.normalizeUgandaWhatsAppDigits('+97470454450'), '97470454450');
+});
+});
 }

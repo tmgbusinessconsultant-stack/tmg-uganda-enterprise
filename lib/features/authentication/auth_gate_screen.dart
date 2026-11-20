@@ -337,7 +337,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           OutlinedButton.icon(
             onPressed: () {
               Navigator.pop(ctx);
-              widget.store.enterDemoWorkspace(role: 'WORKER');
+              widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'WORKER');
             },
             icon: const Icon(Icons.point_of_sale, size: 17),
             label: const Text('Cashier POS Demo'),
@@ -346,7 +346,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
             onPressed: () {
               Navigator.pop(ctx);
-              widget.store.enterDemoWorkspace(role: 'BOSS');
+              widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'BOSS');
             },
             icon: const Icon(Icons.admin_panel_settings, size: 17),
             label: const Text('Boss Dashboard Demo'),
@@ -2409,6 +2409,8 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
 
 
 

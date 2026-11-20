@@ -22,6 +22,22 @@ extension PaymentMethodLabel on PaymentMethod {
     }
   }
 
+  String displayNameFor({bool isGlobal = false}) {
+    if (!isGlobal) return displayName;
+    switch (this) {
+      case PaymentMethod.cash:
+        return 'Cash';
+      case PaymentMethod.mtnMomo:
+        return 'PayPal';
+      case PaymentMethod.airtelMoney:
+        return 'Stripe / Card';
+      case PaymentMethod.bankCard:
+        return 'Bank Wire';
+      case PaymentMethod.creditPayLater:
+        return 'Invoice / Pay Later';
+    }
+  }
+
   bool get isCredit => this == PaymentMethod.creditPayLater;
 }
 
@@ -195,3 +211,4 @@ class CustomerModel {
             : DateTime.now(),
       );
 }
+

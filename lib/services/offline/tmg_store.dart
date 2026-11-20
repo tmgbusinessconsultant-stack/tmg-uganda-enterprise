@@ -1,3 +1,4 @@
+import '../../core/config/market_config.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -20,6 +21,23 @@ import '../../models/v4_sectors_model.dart';
 import '../firebase/firebase_sync_service.dart';
 import 'alert_engine.dart';
 class TmgStore extends ChangeNotifier {
+  TmgMarket activeMarket = TmgMarket.uganda;
+  bool get isGlobalMarket => activeMarket == TmgMarket.global;
+  String get currencyCode => isGlobalMarket ? 'USD' : 'UGX';
+
+  void setMarket(TmgMarket market) {
+    if (activeMarket != market) {
+      activeMarket = market;
+      notifyListeners();
+    }
+  }
+
+  String formatMoney(double amount) {
+    if (isGlobalMarket) {
+      return NumberFormat.currency(locale: 'en_US', symbol: r'$', decimalDigits: 2).format(amount);
+    }
+    return ' UGX';
+  }
 static const String _boxName = 'tmg_offline_box';
 Box? _box;
 SyncResult? lastSyncResult;
@@ -656,7 +674,8 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     notifyListeners();
   }
 
-  void enterDemoWorkspace({required String role}) {
+  void enterDemoWorkspace({required String role, TmgMarket? market}) {
+    if (market != null) activeMarket = market;
     const demoId = 'biz_demo_sandbox';
     _purgeDemoData();
     demoStartedAt = DateTime.now();
@@ -676,7 +695,7 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
         branches: [
           BranchModel(
             id: 'br_demo_1',
-            name: 'Kampala Central Branch (Demo)',
+            name: isGlobalMarket ? 'Global Flagship Store (Demo)' : 'Kampala Central Branch (Demo)',
             openTime: '08:00',
             closeTime: '21:00',
             workers: [
@@ -690,8 +709,8 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
 
     // Realistic Ugandan Supermarket Catalog (with 12 Low-Stock items for live alerts)
     allCatalogItems.addAll([
-      CatalogItemModel(id: 'demo_i1', businessId: demoId, branchId: 'br_demo_1', name: 'Kinyara Sugar 1kg', category: 'Groceries', costPriceUGX: 3500, sellingPriceUGX: 4800, stockQty: 95, unitsSold: 140, barcode: '6001001'),
-      CatalogItemModel(id: 'demo_i2', businessId: demoId, branchId: 'br_demo_1', name: 'White Star Bar Soap 1kg', category: 'Household', costPriceUGX: 4200, sellingPriceUGX: 5500, stockQty: 64, unitsSold: 98, barcode: '6001002'),
+      CatalogItemModel(id: 'demo_i1', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Organic Arabica Coffee 500g' : 'Kinyara Sugar 1kg', category: 'Groceries', costPriceUGX: isGlobalMarket ? 8.50 : 3500, sellingPriceUGX: isGlobalMarket ? 14.50 : 4800, stockQty: 95, unitsSold: 140, barcode: '6001001'),
+      CatalogItemModel(id: 'demo_i2', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Thermal Receipt Roll Pack' : 'White Star Bar Soap 1kg', category: 'Household', costPriceUGX: isGlobalMarket ? 2.00 : 4200, sellingPriceUGX: isGlobalMarket ? 4.99 : 5500, stockQty: 64, unitsSold: 98, barcode: '6001002'),
       CatalogItemModel(id: 'demo_i3', businessId: demoId, branchId: 'br_demo_1', name: 'Super Basmati Rice 5kg', category: 'Groceries', costPriceUGX: 18500, sellingPriceUGX: 24000, stockQty: 42, unitsSold: 65, barcode: '6001003'),
       CatalogItemModel(id: 'demo_i4', businessId: demoId, branchId: 'br_demo_1', name: 'Lato Fresh Milk 500ml', category: 'Dairy & Bakery', costPriceUGX: 1600, sellingPriceUGX: 2200, stockQty: 8, reorderLevel: 15, unitsSold: 112, barcode: '6001004'),
       CatalogItemModel(id: 'demo_i5', businessId: demoId, branchId: 'br_demo_1', name: 'Rwenzori Water 1.5L', category: 'Beverages', costPriceUGX: 1300, sellingPriceUGX: 2000, stockQty: 110, unitsSold: 180, barcode: '6001005'),
@@ -1815,6 +1834,8 @@ void submitMoMoPayment({
 void toggleBlockShop({String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; target.isBlocked = !target.isBlocked; if (!target.isBlocked) { recentlyUnlockedBusinessIds.add(target.id); } else { recentlyUnlockedBusinessIds.remove(target.id); } _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: target.isBlocked ? 'ACCOUNT SUSPENDED: TMG Admin locked POS sales entry until subscription balance is cleared.' : 'ACCOUNT UNLOCKED: TMG Admin restored full POS & branch operations.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final oldPrice = target.monthlyFeeUGX.toStringAsFixed(0); final newPrice = newPriceUGX.toStringAsFixed(0); target.priceNoticeExpiresAt = DateTime.now().add(const Duration(days: 30)); target.pendingPriceNotice = 'Hello Boss, TMG Price Update: Your Price is $oldPrice UGX until $startDateLabel. From $startDateLabel: $newPrice UGX. You have 30 days warning. Thank you for staying with TMG.'; target.monthlyFeeUGX = newPriceUGX; _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: '30-DAY PRICE NOTICE SENT: Monthly fee updated from $oldPrice UGX to $newPrice UGX effective $startDateLabel.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 }
+
+
 
 
 
