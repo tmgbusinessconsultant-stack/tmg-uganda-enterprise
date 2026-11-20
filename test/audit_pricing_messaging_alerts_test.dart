@@ -1,3 +1,5 @@
+import 'package:tmg_app/core/config/market_config.dart';
+import 'package:tmg_app/features/authentication/market_gate_screen.dart';
 import 'package:tmg_app/services/exports/voucher_print_service.dart';
 import 'package:tmg_app/models/pos_receipt_model.dart';
 import 'package:tmg_app/services/exports/receipt_print_service.dart';
@@ -277,6 +279,45 @@ void main() {
       expect(pdfBytes.length, greaterThan(500));
       expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
     });
+    testWidgets('11. One-Brand MarketConfig (/ug vs /global) & TmgMarketGateScreen Render Cleanly', (tester) async {
+      expect(MarketConfig.detectMarketFromUri(Uri.https('tmgbusinessconsulting.com', '/ug')), TmgMarket.uganda);
+      expect(MarketConfig.detectMarketFromUri(Uri.https('tmgbusinessconsulting.com', '/global')), TmgMarket.global);
+      expect(MarketConfig.detectMarketFromUri(Uri.https('tmgbusinessconsulting.com', '/')), isNull);
+
+      TmgMarket? chosen;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TmgMarketGateScreen(onSelectMarket: (m) => chosen = m),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('One System. Two Worlds.'), findsOneWidget);
+      final globalBtn = find.textContaining('Enter TMG Global');
+      await tester.ensureVisible(globalBtn);
+      await tester.tap(globalBtn);
+      await tester.pumpAndSettle();
+      expect(chosen, TmgMarket.global);
+    });
+    testWidgets('12. TmgAuthGateScreen Renders Global Market (USD) & Switch Market Button Cleanly', (tester) async {
+      final store = TmgStore();
+      bool switched = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TmgAuthGateScreen(
+            store: store,
+            marketConfig: MarketConfig.globalConfig,
+            onSwitchMarket: () => switched = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Run Your Entire Business From One Platform'), findsOneWidget);
+      expect(find.text('USD • Switch'), findsOneWidget);
+      await tester.tap(find.text('USD • Switch'));
+      await tester.pumpAndSettle();
+      expect(switched, isTrue);
+    });
   });
 }
-

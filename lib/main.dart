@@ -1,11 +1,14 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'firebase_options.dart';
+import 'core/config/market_config.dart';
 import 'core/theme/app_theme.dart';
+import 'services/firebase/firebase_auth_guard.dart';
 import 'services/offline/tmg_store.dart';
 import 'widgets/tmg_ai_copilot_sheet.dart';
 import 'widgets/tmg_role_settings_sheet.dart';
 import 'features/authentication/auth_gate_screen.dart';
+import 'features/authentication/market_gate_screen.dart';
 import 'features/dashboard/boss_dashboard_screen.dart';
 import 'features/inventory/catalog_inventory_screen.dart';
 import 'features/retail/worker_terminal_screen.dart';
@@ -18,6 +21,7 @@ Future<void> main() async {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
+      await FirebaseAuthGuard.ensureSilentSession();
     } catch (_) {
       // Offline-first fallback when Firebase keys or internet are pending
     }
@@ -37,11 +41,32 @@ class TmgUgandaApp extends StatefulWidget {
 class _TmgUgandaAppState extends State<TmgUgandaApp> {
   late final TmgStore _store = widget.store;
   int _selectedIndex = 0;
+  TmgMarket? _selectedMarket = MarketConfig.initialWebMarket;
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(listenable: _store, builder: (context, _) {
       final role = _store.currentUserRole;
-      return MaterialApp(title: 'TMG Uganda - Enterprise Business, POS & AI Consulting', debugShowCheckedModeBanner: false, theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy), scaffoldBackgroundColor: TmgColors.bgLight, useMaterial3: true), home: role == null ? TmgAuthGateScreen(store: _store) : Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role)));
+      final activeCfg = MarketConfig.forMarket(_selectedMarket ?? TmgMarket.uganda);
+      return MaterialApp(
+        title: ' — POS, Inventory, Payroll & AI Consulting',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy),
+          scaffoldBackgroundColor: TmgColors.bgLight,
+          useMaterial3: true,
+        ),
+        home: role != null
+            ? Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role))
+            : (_selectedMarket == null
+                ? TmgMarketGateScreen(
+                    onSelectMarket: (m) => setState(() => _selectedMarket = m),
+                  )
+                : TmgAuthGateScreen(
+                    store: _store,
+                    marketConfig: activeCfg,
+                    onSwitchMarket: () => setState(() => _selectedMarket = null),
+                  )),
+      );
     });
   }
 
@@ -92,6 +117,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     return TmgColors.statusRed;
   }
 }
+
 
 
 

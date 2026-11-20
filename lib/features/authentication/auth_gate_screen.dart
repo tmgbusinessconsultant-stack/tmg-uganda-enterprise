@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../core/config/market_config.dart';
 import '../../widgets/tmg_brand_logo.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
@@ -10,7 +11,14 @@ import '../../models/business_model.dart';
 import '../../services/offline/tmg_store.dart';
 class TmgAuthGateScreen extends StatefulWidget {
   final TmgStore store;
-  const TmgAuthGateScreen({super.key, required this.store});
+  final MarketConfig marketConfig;
+  final VoidCallback? onSwitchMarket;
+  const TmgAuthGateScreen({
+    super.key,
+    required this.store,
+    this.marketConfig = MarketConfig.ugandaConfig,
+    this.onSwitchMarket,
+  });
 
   @override
   State<TmgAuthGateScreen> createState() => _TmgAuthGateScreenState();
@@ -1312,7 +1320,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              screenWidth >= 460 ? 'TMG BUSINESS SUITE' : 'TMG',
+                              screenWidth >= 460 ? widget.marketConfig.brandTitle.toUpperCase() : 'TMG',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white,
@@ -1326,6 +1334,19 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                       ),
                     ),
                   ),
+                  if (widget.onSwitchMarket != null)
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFFDBA74),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      ),
+                      onPressed: widget.onSwitchMarket,
+                      icon: const Icon(Icons.public, size: 15),
+                      label: Text(
+                        '${widget.marketConfig.currencyCode} • Switch',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
+                      ),
+                    ),
                   if (isWide) ...[
                     TextButton(
                       onPressed: () => _scrollToSection(_heroKey),
@@ -2309,7 +2330,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
         ),
         const SizedBox(height: 16),
         Text(
-          'Run Your Entire Business From One App',
+          widget.marketConfig.heroHeadline,
           style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w900,
@@ -2388,6 +2409,9 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
+
 
 
 

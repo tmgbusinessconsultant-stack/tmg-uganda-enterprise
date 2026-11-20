@@ -1,0 +1,103 @@
+import 'package:flutter/foundation.dart';
+
+enum TmgMarket { uganda, global }
+
+class MarketConfig {
+  final TmgMarket market;
+  final String routePrefix;
+  final String brandTitle;
+  final String regionLabel;
+  final String currencyCode;
+  final String starterPriceLabel;
+  final String businessPriceLabel;
+  final String paymentMethodsLabel;
+  final String supportPhoneDisplay;
+  final String whatsAppDigits;
+  final String hqLocationLabel;
+  final String heroHeadline;
+  final String heroSubheadline;
+  final List<String> trustBadges;
+
+  const MarketConfig({
+    required this.market,
+    required this.routePrefix,
+    required this.brandTitle,
+    required this.regionLabel,
+    required this.currencyCode,
+    required this.starterPriceLabel,
+    required this.businessPriceLabel,
+    required this.paymentMethodsLabel,
+    required this.supportPhoneDisplay,
+    required this.whatsAppDigits,
+    required this.hqLocationLabel,
+    required this.heroHeadline,
+    required this.heroSubheadline,
+    required this.trustBadges,
+  });
+
+  bool get isUganda => market == TmgMarket.uganda;
+  bool get isGlobal => market == TmgMarket.global;
+
+  static const MarketConfig ugandaConfig = MarketConfig(
+    market: TmgMarket.uganda,
+    routePrefix: '/ug',
+    brandTitle: 'TMG Business Suite — Uganda',
+    regionLabel: 'Uganda & East Africa',
+    currencyCode: 'UGX',
+    starterPriceLabel: '20,000 UGX / month',
+    businessPriceLabel: '50,000 UGX / month',
+    paymentMethodsLabel: 'MTN MoMo • Airtel Money • Cash • Bank',
+    supportPhoneDisplay: '+256 762 491 484',
+    whatsAppDigits: '256762491484',
+    hqLocationLabel: 'Kampala, Uganda • East Africa',
+    heroHeadline: 'Run Your Entire Business From One App',
+    heroSubheadline:
+        'POS + Pharmacy + Hardware + SACCO + Rentals + Payroll for East Africa. Works 100% offline with instant WhatsApp PDF receipts.',
+    trustBadges: [
+      'Works 100% Offline',
+      'MTN MoMo & Airtel Money Ready',
+      'No Laptop Needed',
+      'Built for Kampala & East Africa',
+    ],
+  );
+
+  static const MarketConfig globalConfig = MarketConfig(
+    market: TmgMarket.global,
+    routePrefix: '/global',
+    brandTitle: 'TMG Business Suite — Global',
+    regionLabel: 'International / Worldwide',
+    currencyCode: 'USD',
+    starterPriceLabel: '\$9 / month',
+    businessPriceLabel: '\$19 / month',
+    paymentMethodsLabel: 'PayPal • Visa / Mastercard • Bank Wire',
+    supportPhoneDisplay: '+974 7045 4450',
+    whatsAppDigits: '97470454450',
+    hqLocationLabel: 'Doha, Qatar • Serving Worldwide',
+    heroHeadline: 'Run Your Entire Business From One Platform',
+    heroSubheadline:
+        'Multi-Branch POS + Inventory + Payroll + Rentals + CRM + AI Tools & Power BI Consulting for Founders Worldwide.',
+    trustBadges: [
+      'Cloud + Offline Sync',
+      'Works in 100+ Countries',
+      'PayPal & Card Ready',
+      'Cancel Anytime',
+    ],
+  );
+
+  static MarketConfig forMarket(TmgMarket market) =>
+      market == TmgMarket.uganda ? ugandaConfig : globalConfig;
+
+  /// Detects initial route from browser URL path (/ug, /global, or / Main Gate).
+  static TmgMarket? detectMarketFromUri(Uri uri) {
+    final path = uri.path.toLowerCase();
+    if (path == '/ug' || path.startsWith('/ug/')) return TmgMarket.uganda;
+    if (path == '/global' || path.startsWith('/global/')) return TmgMarket.global;
+    return null;
+  }
+
+  static TmgMarket? get initialWebMarket {
+    if (!kIsWeb) return null;
+    return detectMarketFromUri(Uri.base);
+  }
+}
+
