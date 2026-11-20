@@ -2194,10 +2194,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                   child: const Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        'TMG BUSINESS SUITE',
-                                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15),
-                                      ),
+                                      TmgBrandLogo(size: 36, wordmarkFontSize: 15),
                                       SizedBox(height: 6),
                                       Text(
                                         'Odoo + QuickBooks + POS + Payroll built offline-first for Uganda & East Africa.',
@@ -2391,6 +2388,8 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
 
 
 
