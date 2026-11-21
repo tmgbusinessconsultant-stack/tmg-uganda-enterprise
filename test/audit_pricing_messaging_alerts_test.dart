@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'package:hive/hive.dart';
+import 'package:tmg_app/services/exports/ai_document_docx_service.dart';
+import 'package:tmg_app/services/history/ai_document_history_service.dart';
 import 'package:tmg_app/features/ecosystem/tmg_ecosystem_hub_screen.dart';
 import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/features/authentication/market_gate_screen.dart';
@@ -277,7 +281,27 @@ void main() {
         totalAmountUGX: 500000,
         footerNote: 'Official Supplier Ledger Voucher',
       );
-      expect(pdfBytes.length, greaterThan(500));
+expect(pdfBytes.length, greaterThan(500));
+final docxBytes = AiDocumentDocxService.buildDocxBytes(
+title: 'AI Business Plan Generator',
+content: '# EXECUTIVE SUMMARY\n• Strong growth in Doha & Kampala.',
+);
+expect(docxBytes.length, greaterThan(500));
+final tmpDir = await Directory.systemTemp.createTemp('tmg_vault_test_');
+Hive.init(tmpDir.path);
+final saved = await AiDocumentHistoryService.save(
+toolSlug: 'business-plan',
+toolTitle: 'AI Business Plan Generator',
+output: 'Sample Business Plan Output USD',
+prompt: 'Retail Expansion Doha & Uganda',
+usedLiveGemini: false,
+);
+final loaded = await AiDocumentHistoryService.all();
+expect(loaded.any((d) => d.id == saved.id), isTrue);
+final fav = await AiDocumentHistoryService.toggleFavourite(saved);
+expect(fav.favourite, isTrue);
+await AiDocumentHistoryService.delete(saved.id);
+expect((await AiDocumentHistoryService.all()).any((d) => d.id == saved.id), isFalse);
       expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
     });
     testWidgets('11. One-Brand MarketConfig (/ug vs /global) & TmgMarketGateScreen Render Cleanly', (tester) async {
@@ -380,5 +404,7 @@ expect(backed, isTrue);
 });
 });
 }
+
+
 
 

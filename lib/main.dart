@@ -1,4 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'models/ai_history_item.dart';
 import 'package:material_ui/material_ui.dart';
 import 'firebase_options.dart';
 import 'core/config/market_config.dart';
@@ -29,6 +31,8 @@ Future<void> main() async {
   }
   final store = TmgStore();
   await store.initOfflineStorage();
+  if (!Hive.isAdapterRegistered(40)) { Hive.registerAdapter(AiHistoryItemAdapter()); }
+  await Hive.openBox<AiHistoryItem>('ai_documents');
   runApp(TmgUgandaApp(store: store));
 }
 
