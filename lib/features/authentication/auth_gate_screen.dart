@@ -1,5 +1,6 @@
-import '../../widgets/currency_picker_dropdown.dart';
+import '../../core/utils/country_dial_service.dart';
 import '../../widgets/country_phone_field.dart';
+import '../../widgets/currency_picker_dropdown.dart';
 import '../../core/utils/currency_service.dart';
 import '../onboarding/first_run_wizard_sheet.dart';
 import 'package:flutter/services.dart';
@@ -202,8 +203,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   final _regCloseCtrl = TextEditingController(text: '21:00');
   final _regWorkerNameCtrl = TextEditingController();
   final _regWorkerPinCtrl = TextEditingController();
-  late String _regCurrencyCode = widget.marketConfig.currencyCode;
   final _regMomoRefCtrl = TextEditingController();
+  late String _regCurrencyCode = widget.marketConfig.currencyCode;
+  late String _regDialCode = CountryDialService.detectDefaultCountry(widget.marketConfig).dialCode;
 
   bool _isValidUgandaPhone(String input) {
     final clean = input.trim().replaceAll(' ', '');
@@ -761,7 +763,7 @@ Row(
 children: [
 Expanded(
 flex: 2,
-child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [CurrencyPickerDropdown(value: _regCurrencyCode, labelText: 'Select Your Currency *', onChanged: (c) => setState(() => _regCurrencyCode = c)), const SizedBox(height: 8), CountryPhoneField(controller: _regPhoneCtrl, marketConfig: widget.marketConfig, labelText: 'Phone Number *')])
+child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [CurrencyPickerDropdown(value: _regCurrencyCode, labelText: 'Select Your Currency *', onChanged: (c) { setModalState(() { _regCurrencyCode = c; _regDialCode = CountryDialService.byCurrency(c).dialCode; }); }), const SizedBox(height: 8), CountryPhoneField(controller: _regPhoneCtrl, marketConfig: widget.marketConfig, externalDialCode: _regDialCode, labelText: 'Phone Number *')])
 ),
 const SizedBox(width: 8),
 Expanded(
@@ -812,7 +814,7 @@ isDense: true,
 items: [
 DropdownMenuItem(
 value: 'FREE',
-child: Text(widget.marketConfig.isGlobal ? 'Free Plan - USD 0/mo (1 Business, 100 Products)' : 'Free Plan - 0 UGX/mo (1 Business, 100 Products)', overflow: TextOverflow.ellipsis),
+child: Text(CurrencyService.planPriceForCurrency('free', _regCurrencyCode), overflow: TextOverflow.ellipsis),
 ),
 DropdownMenuItem(
 value: 'STARTER',
@@ -2596,6 +2598,8 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
 
 
 

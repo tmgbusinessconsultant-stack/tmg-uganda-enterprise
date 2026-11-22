@@ -7,7 +7,10 @@ class CountryPhoneField extends StatefulWidget {
   final MarketConfig marketConfig;
   final String labelText;
   final String? initialDialCode;
+  final String? externalDialCode;
+  final bool allowNameOrPhone;
   final ValueChanged<CountryDialInfo>? onCountryChanged;
+  final ValueChanged<String>? onChanged;
 
   const CountryPhoneField({
     super.key,
@@ -15,7 +18,10 @@ class CountryPhoneField extends StatefulWidget {
     required this.marketConfig,
     this.labelText = 'Phone / WhatsApp *',
     this.initialDialCode,
+    this.externalDialCode,
+    this.allowNameOrPhone = false,
     this.onCountryChanged,
+    this.onChanged,
   });
 
   @override
@@ -29,10 +35,24 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
   @override
   void initState() {
     super.initState();
-    _selectedCountry = widget.initialDialCode != null
-        ? CountryDialService.byDialCode(widget.initialDialCode!)
+    final seedCode = widget.externalDialCode ?? widget.initialDialCode;
+    _selectedCountry = seedCode != null
+        ? CountryDialService.byDialCode(seedCode)
         : CountryDialService.detectDefaultCountry(widget.marketConfig);
     _syncControllerFromExisting();
+  }
+
+  @override
+  void didUpdateWidget(covariant CountryPhoneField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.externalDialCode != null &&
+        widget.externalDialCode != oldWidget.externalDialCode &&
+        widget.externalDialCode != _selectedCountry.dialCode) {
+      setState(() {
+        _selectedCountry = CountryDialService.byDialCode(widget.externalDialCode!);
+      });
+      _emitCombined();
+    }
   }
 
   void _syncControllerFromExisting() {
@@ -49,10 +69,20 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
   }
 
   void _emitCombined() {
+    final raw = _localCtrl.text.trim();
+    if (raw.isEmpty) {
+      widget.controller.text = '';
+      return;
+    }
+    if (widget.allowNameOrPhone && RegExp(r'[a-zA-Z]').hasMatch(raw)) {
+      widget.controller.text = raw;
+      return;
+    }
     widget.controller.text = CountryDialService.formatFullPhone(
       _selectedCountry.dialCode,
-      _localCtrl.text,
+      raw,
     );
+    widget.onChanged?.call(widget.controller.text);
   }
 
   @override
@@ -101,11 +131,13 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
         Expanded(
           child: TextField(
             controller: _localCtrl,
-            keyboardType: TextInputType.phone,
+            keyboardType: widget.allowNameOrPhone ? TextInputType.text : TextInputType.phone,
             onChanged: (_) => _emitCombined(),
             decoration: InputDecoration(
               labelText: widget.labelText,
-              hintText: _selectedCountry.sampleLocalNumber,
+              hintText: widget.allowNameOrPhone
+                  ? '${_selectedCountry.sampleLocalNumber} or Name'
+                  : _selectedCountry.sampleLocalNumber,
               border: const OutlineInputBorder(),
               isDense: true,
             ),

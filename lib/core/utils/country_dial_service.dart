@@ -59,6 +59,14 @@ class CountryDialService {
     );
   }
 
+  static CountryDialInfo byCurrency(String currencyCode) {
+    final clean = currencyCode.trim().toUpperCase();
+    if (clean == 'USD') return byIso('US');
+    return countries.firstWhere(
+      (c) => c.currencyCode == clean,
+      orElse: () => countries.first,
+    );
+  }
   static CountryDialInfo detectDefaultCountry(MarketConfig market) {
     final deviceIso = (ui.PlatformDispatcher.instance.locale.countryCode ?? '').toUpperCase();
     if (deviceIso.isNotEmpty) {
@@ -85,3 +93,4 @@ class CountryDialService {
     return '$dialCode$trimmed';
   }
 }
+

@@ -57,6 +57,54 @@ class CurrencyService {
     return '$displayCode ${fmt.format(amount)}';
   }
 
+  static const Map<String, double> _usdRates = {
+    'USD': 1.0,
+    'UGX': 3700.0,
+    'QAR': 3.64,
+    'AED': 3.67,
+    'SAR': 3.75,
+    'EUR': 0.92,
+    'GBP': 0.79,
+    'KES': 129.0,
+    'TZS': 2650.0,
+    'RWF': 1360.0,
+    'ZAR': 18.2,
+    'NGN': 1550.0,
+    'INR': 84.0,
+    'CAD': 1.39,
+    'AUD': 1.53,
+  };
+
+  static double planFeeForCurrency(String planKey, String currencyCode) {
+    final code = currencyCode.trim().toUpperCase();
+    final key = planKey.trim().toLowerCase();
+    if (key == 'free') return 0;
+    if (code == 'UGX') {
+      if (key == 'starter') return 20000;
+      if (key == 'business') return 50000;
+      return 150000;
+    }
+    final usdBase = key == 'starter' ? 9.0 : (key == 'business' ? 19.0 : 49.0);
+    final rate = _usdRates[code] ?? 1.0;
+    return (usdBase * rate).roundToDouble();
+  }
+
+  static String planPriceForCurrency(String planKey, String currencyCode) {
+    final code = currencyCode.trim().toUpperCase();
+    final key = planKey.trim().toLowerCase();
+    final fee = planFeeForCurrency(key, code);
+    final formatted = format(fee, code);
+    switch (key) {
+      case 'free':
+        return 'Free Plan - $formatted/mo (1 Business, 100 Products)';
+      case 'starter':
+        return 'Starter Plan - $formatted/mo';
+      case 'business':
+        return 'Business Plan - $formatted/mo';
+      default:
+        return 'Enterprise Plan - $formatted+/mo';
+    }
+  }
   static String pricingLabel({
     required MarketConfig market,
     required String plan,
@@ -75,3 +123,4 @@ class CurrencyService {
     }
   }
 }
+

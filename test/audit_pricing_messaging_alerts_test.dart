@@ -207,7 +207,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final freshStore = TmgStore();
-      await tester.pumpWidget(MaterialApp(home: TmgAuthGateScreen(store: freshStore)));
+      await tester.pumpWidget(MaterialApp(home: TmgAuthGateScreen(store: freshStore, marketConfig: MarketConfig.ugandaConfig)));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Start Free').first);
@@ -404,6 +404,7 @@ expect(backed, isTrue);
 });
 });
 }
+
 
 
 
