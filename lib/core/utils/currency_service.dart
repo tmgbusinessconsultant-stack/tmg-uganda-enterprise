@@ -29,6 +29,7 @@ class CurrencyService {
     CurrencyOption(code: 'KES', symbol: 'KES', name: 'Kenyan Shilling', zeroDecimals: true),
     CurrencyOption(code: 'TZS', symbol: 'TZS', name: 'Tanzanian Shilling', zeroDecimals: true),
     CurrencyOption(code: 'RWF', symbol: 'RWF', name: 'Rwandan Franc', zeroDecimals: true),
+    CurrencyOption(code: 'SSP', symbol: 'SSP', name: 'South Sudanese Pound', zeroDecimals: true),
     CurrencyOption(code: 'ZAR', symbol: 'ZAR', name: 'South African Rand'),
     CurrencyOption(code: 'NGN', symbol: 'NGN', name: 'Nigerian Naira'),
     CurrencyOption(code: 'INR', symbol: 'INR', name: 'Indian Rupee'),
@@ -68,6 +69,7 @@ class CurrencyService {
     'KES': 129.0,
     'TZS': 2650.0,
     'RWF': 1360.0,
+    'SSP': 3200.0,
     'ZAR': 18.2,
     'NGN': 1550.0,
     'INR': 84.0,
@@ -123,4 +125,5 @@ class CurrencyService {
     }
   }
 }
+
 

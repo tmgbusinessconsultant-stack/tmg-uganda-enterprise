@@ -1,3 +1,4 @@
+import '../../core/utils/currency_service.dart';
 import '../settings/data_management_screen.dart';
 import '../sectors/industry_modules_screen.dart';
 import '../sacco/sacco_management_screen.dart';
@@ -178,42 +179,7 @@ if (biz.isBlocked)
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.spaceBetween,
-                    children: [
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => DataManagementScreen(store: widget.store),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.enhanced_encryption, size: 16, color: TmgColors.accentGold),
-                        label: const Text('Data Management & Encrypted Backup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      ),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: TmgColors.statusRed,
-                          side: const BorderSide(color: TmgColors.statusRed),
-                        ),
-                        onPressed: () {
-                          widget.store.logoutAllDevices();
-                        },
-                        icon: const Icon(Icons.logout, size: 16),
-                        label: const Text('Logout All Devices', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
-                  ),
-                ),
+
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -739,24 +705,24 @@ if (biz.isBlocked)
     final planOptions = <Map<String, dynamic>>[
       {
         'name': 'Starter Plan',
-        'fee': (widget.store.isGlobalMarket ? 9.0 : widget.store.starterFeeUGX),
+        'fee': CurrencyService.planFeeForCurrency('starter', biz.currencyCode),
         'desc': '1 Branch • 1 Worker • Basic POS',
       },
       {
         'name': 'Business Plan',
-        'fee': (widget.store.isGlobalMarket ? 19.0 : widget.store.growthFeeUGX),
+        'fee': CurrencyService.planFeeForCurrency('business', biz.currencyCode),
         'desc': '3 Branches • 3 Workers • Power BI + AI',
       },
       {
         'name': 'Enterprise Plan',
-        'fee': (widget.store.isGlobalMarket ? 49.0 : widget.store.enterpriseFeeUGX),
+        'fee': CurrencyService.planFeeForCurrency('enterprise', biz.currencyCode),
         'desc': 'Unlimited Branches & Workers • Priority Support',
       },
     ];
 
     if (!planOptions.any((p) => p['name'] == selectedTargetPlan)) {
       selectedTargetPlan = 'Business Plan';
-      selectedTargetFee = (widget.store.isGlobalMarket ? 19.0 : widget.store.growthFeeUGX);
+      selectedTargetFee = CurrencyService.planFeeForCurrency('business', biz.currencyCode);
     }
 
     showDialog(
@@ -766,7 +732,7 @@ if (biz.isBlocked)
           final currentOpt = planOptions.firstWhere((p) => p['name'] == selectedTargetPlan);
           final isUpgrade = selectedTargetPlan != biz.planName;
           return AlertDialog(
-            title: Text(widget.store.isGlobalMarket ? 'PAY OR UPGRADE SUBSCRIPTION' : 'PAY OR UPGRADE VIA MTN MOMO'),
+            title: Text(biz.currencyCode == 'UGX' ? 'PAY OR UPGRADE VIA MTN MOMO' : 'PAY OR UPGRADE SUBSCRIPTION ()'),
             content: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: SingleChildScrollView(
@@ -837,7 +803,7 @@ TextField(
 controller: amountCtrl,
 keyboardType: TextInputType.number,
 decoration: InputDecoration(
-          labelText: 'Amount Sent ()',
+          labelText: 'Amount Sent () *',
 border: OutlineInputBorder(),
 isDense: true,
 ),
@@ -846,7 +812,7 @@ const SizedBox(height: 8),
 TextField(
 controller: refCtrl,
 decoration: InputDecoration(
-labelText: widget.store.isGlobalMarket ? 'PayPal / Card / Wire Reference ID' : 'MTN MoMo Transaction ID (e.g. MP261116.1234)',
+labelText: biz.currencyCode == 'UGX' ? 'MTN MoMo / Airtel Transaction ID *' : 'PayPal / Stripe / Card Reference ID *',
 border: OutlineInputBorder(),
 isDense: true,
 ),
@@ -995,6 +961,7 @@ return;
         ),
       );
 }
+
 
 
 

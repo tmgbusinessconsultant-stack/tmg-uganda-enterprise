@@ -128,7 +128,7 @@ class BusinessModel {
 
   int get maxWorkersAllowed {
     final p = planName.toLowerCase();
-    if (p.contains('free')) return 2;
+    if (p.contains('free')) return 1;
     if (p.contains('starter')) return 3;
     if (p.contains('business') || p.contains('growth')) return 15;
     return 999; // Enterprise / Custom
@@ -151,6 +151,7 @@ class BusinessModel {
     return 'TRIAL (${trialDaysLeft}d)';
   }
 }
+
 
 
 

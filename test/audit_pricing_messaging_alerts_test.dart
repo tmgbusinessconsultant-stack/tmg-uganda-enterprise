@@ -144,7 +144,7 @@ void main() {
       );
       expect(err, isNull);
       expect(store.activeBusiness.maxBranchesAllowed, 1);
-      expect(store.activeBusiness.maxWorkersAllowed, 2);
+      expect(store.activeBusiness.maxWorkersAllowed, 1);
       expect(store.activeBusiness.maxProductsAllowed, 100);
 
       final branchId = store.activeBusiness.branches.first.id;
@@ -404,6 +404,8 @@ expect(backed, isTrue);
 });
 });
 }
+
+
 
 
 

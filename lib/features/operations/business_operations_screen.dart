@@ -1,3 +1,4 @@
+import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../services/exports/voucher_print_service.dart';
 import 'package:intl/intl.dart';
@@ -310,13 +311,13 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
           children: [
             TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Supplier / Distributor Name *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Phone (...)', border: const OutlineInputBorder(), isDense: true)),
+            CountryPhoneField(controller: phoneCtrl, marketConfig: widget.store.marketConfig, initialDialCode: widget.store.activeBusiness.dialCode, labelText: 'Supplier Phone (Optional)'),
             const SizedBox(height: 8),
             TextField(controller: catCtrl, decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: purchaseCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Stock Billed ()', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: purchaseCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Initial Stock Billed ()', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount Paid Now ()', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount Paid Now ()', border: const OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -353,9 +354,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: buyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New Purchase Billed ()', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: buyCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'New Purchase Billed ()', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Payment Made to Supplier ()', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Payment Made to Supplier ()', border: const OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -403,7 +404,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
             const SizedBox(height: 8),
             TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description / Receipt Note', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: amountCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount () *', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: amountCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount () *', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             DropdownButtonFormField(
               initialValue: selectedMethod,
@@ -470,13 +471,13 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
             const SizedBox(height: 8),
             TextField(controller: monthCtrl, decoration: const InputDecoration(labelText: 'Pay Period (e.g. November 2026)', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: baseCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Base Salary () *', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: baseCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Base Salary () *', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: allowCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Allowances (Transport/Lunch )', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: allowCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Allowances ()', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: advCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Salary Advances Deducted ()', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: advCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Salary Advances Deducted ()', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: dedCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Other Deductions ()', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: dedCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Other Deductions ()', border: const OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -506,6 +507,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     );
   }
 }
+
 
 
 

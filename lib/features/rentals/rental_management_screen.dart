@@ -1,3 +1,4 @@
+import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../services/exports/voucher_print_service.dart';
 import 'package:intl/intl.dart';
@@ -176,13 +177,13 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
             const SizedBox(height: 8),
             TextField(controller: unitCtrl, decoration: const InputDecoration(labelText: 'Unit / Shop Number *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: rentCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Monthly Rent () *', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: rentCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Monthly Rent () *', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             TextField(controller: tenantCtrl, decoration: const InputDecoration(labelText: 'Tenant Name (Leave blank if vacant)', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Tenant Phone (...)', border: const OutlineInputBorder(), isDense: true)),
+            CountryPhoneField(controller: phoneCtrl, marketConfig: widget.store.marketConfig, initialDialCode: widget.store.activeBusiness.dialCode, labelText: 'Tenant Phone (Optional)'),
             const SizedBox(height: 8),
-            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Rent Paid ()', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Initial Rent Paid ()', border: const OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -225,7 +226,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
             children: [
               TextField(controller: periodCtrl, decoration: const InputDecoration(labelText: 'Rent Month / Period', border: OutlineInputBorder(), isDense: true)),
               const SizedBox(height: 8),
-              TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount Collected ()', border: OutlineInputBorder(), isDense: true)),
+              TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount Collected ()', border: const OutlineInputBorder(), isDense: true)),
               const SizedBox(height: 8),
               DropdownButtonFormField(
                 initialValue: method,
@@ -272,6 +273,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
     );
   }
 }
+
 
 
 

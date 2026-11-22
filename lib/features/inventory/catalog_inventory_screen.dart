@@ -91,7 +91,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
         const SizedBox(height: 8),
         TextField(controller: nameCtrl, decoration: InputDecoration(labelText: '${config.itemLabel} Name *', border: const OutlineInputBorder(), isDense: true)),
         const SizedBox(height: 8),
-        TextField(controller: sellCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Selling Price () *', border: OutlineInputBorder(), isDense: true)),
+        TextField(controller: sellCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Selling Price () *', border: const OutlineInputBorder(), isDense: true)),
         const SizedBox(height: 8),
         if (!useCustomCategory) Row(children: [Expanded(child: DropdownButtonFormField(initialValue: selectedCategory, decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true), items: config.defaultCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) { if (v != null) setDialogState(() => selectedCategory = v); })), const SizedBox(width: 6), TextButton(onPressed: () => setDialogState(() => useCustomCategory = true), child: const Text('+ Custom'))])
         else Row(children: [Expanded(child: TextField(controller: customCatCtrl, decoration: const InputDecoration(labelText: 'Type Custom Category', border: OutlineInputBorder(), isDense: true))), IconButton(icon: const Icon(Icons.list), tooltip: 'Back to Preset Categories', onPressed: () => setDialogState(() => useCustomCategory = false))]),
@@ -112,6 +112,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
     )));
   }
 }
+
 
 
 

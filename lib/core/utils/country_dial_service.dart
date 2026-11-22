@@ -31,6 +31,7 @@ class CountryDialService {
     CountryDialInfo(isoCode: 'UG', name: 'Uganda', dialCode: '+256', currencyCode: 'UGX', sampleLocalNumber: '772123456', minDigits: 9, maxDigits: 9, allowedStarts: ['7', '3', '4']),
     CountryDialInfo(isoCode: 'KE', name: 'Kenya', dialCode: '+254', currencyCode: 'KES', sampleLocalNumber: '712345678', minDigits: 9, maxDigits: 9, allowedStarts: ['7', '1']),
     CountryDialInfo(isoCode: 'TZ', name: 'Tanzania', dialCode: '+255', currencyCode: 'TZS', sampleLocalNumber: '712345678', minDigits: 9, maxDigits: 9, allowedStarts: ['6', '7']),
+    CountryDialInfo(isoCode: 'SS', name: 'South Sudan', dialCode: '+211', currencyCode: 'SSP', sampleLocalNumber: '921234567'),
     CountryDialInfo(isoCode: 'RW', name: 'Rwanda', dialCode: '+250', currencyCode: 'RWF', sampleLocalNumber: '788123456', minDigits: 9, maxDigits: 9, allowedStarts: ['7']),
     CountryDialInfo(isoCode: 'AE', name: 'UAE', dialCode: '+971', currencyCode: 'AED', sampleLocalNumber: '501234567', minDigits: 9, maxDigits: 9, allowedStarts: ['5']),
     CountryDialInfo(isoCode: 'SA', name: 'Saudi Arabia', dialCode: '+966', currencyCode: 'SAR', sampleLocalNumber: '501234567', minDigits: 9, maxDigits: 9, allowedStarts: ['5']),
@@ -133,3 +134,5 @@ class CountryDialService {
     return null;
   }
 }
+
+

@@ -1,5 +1,2 @@
 Analyzing tmg_app...                                            
-
-   info - Unnecessary escape in string literal. Remove the '\' escape - lib\features\sectors\industry_modules_screen.dart:385:145 - unnecessary_string_escapes
-   info - Unnecessary escape in string literal. Remove the '\' escape - lib\features\sectors\industry_modules_screen.dart:436:135 - unnecessary_string_escapes
-
+No issues found! (ran in 31.2s)
