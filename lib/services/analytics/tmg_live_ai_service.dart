@@ -15,7 +15,7 @@ class AiCoPilotReply {
 class TmgLiveAiService {
   static const List<String> _productionModels = [
     'gemini-2.5-flash',
-    'gemini-2.5-pro',
+    'gemini-3.1-pro-preview',
   ];
 
   static Future<AiCoPilotReply> askCoPilot({
@@ -156,6 +156,7 @@ class TmgLiveAiService {
         'Low Stock: ${lowItems.isEmpty ? "None" : lowItems}.';
   }
 }
+
 
 
 

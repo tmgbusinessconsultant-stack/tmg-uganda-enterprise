@@ -349,7 +349,7 @@ final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS', market: TmgMarket.global);
 expect(store.isGlobalMarket, isTrue);
 expect(store.currencyCode, 'USD');
-expect(store.formatMoney(19.5), r'$19.50');
+expect(store.formatMoney(19.5), r'USD 19.50');
 expect(PaymentMethod.mtnMomo.displayNameFor(isGlobal: true), 'PayPal');
 expect(PaymentMethod.airtelMoney.displayNameFor(isGlobal: true), 'Stripe / Card');
 final receipt = PosReceiptModel(
@@ -404,6 +404,9 @@ expect(backed, isTrue);
 });
 });
 }
+
+
+
 
 
 

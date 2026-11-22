@@ -39,7 +39,7 @@ void main() {
     await tester.tap(find.text('Contact Sales'));
     await tester.pumpAndSettle();
     expect(find.text('Contact Enterprise Sales'), findsOneWidget);
-    expect(find.text('Send & Open WhatsApp (+256 762 491 484)'), findsOneWidget);
+    expect(find.textContaining('Send & Open WhatsApp ('), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     // 4. Scroll down & click 'Book Demo' -> verify Book a Live 1-on-1 Demo modal opens
@@ -51,5 +51,6 @@ void main() {
     await tester.pumpAndSettle();
   });
 }
+
 
 

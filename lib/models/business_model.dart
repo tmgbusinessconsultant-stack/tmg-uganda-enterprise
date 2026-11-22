@@ -63,6 +63,8 @@ class BusinessModel {
   final List<MoMoPaymentModel> momoPayments;
 
   final String currencyCode;
+  final String countryCode;
+  final String dialCode;
 
   BusinessModel({
     required this.id,
@@ -73,6 +75,8 @@ class BusinessModel {
     required this.planName,
     this.ownerUid,
     this.currencyCode = 'UGX',
+    this.countryCode = 'UG',
+    this.dialCode = '+256',
     required this.monthlyFeeUGX,
     required this.amountPaidUGX,
     this.isBlocked = false,
@@ -147,6 +151,7 @@ class BusinessModel {
     return 'TRIAL (${trialDaysLeft}d)';
   }
 }
+
 
 
 

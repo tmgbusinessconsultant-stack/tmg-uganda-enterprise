@@ -1,3 +1,9 @@
+enum ReceiptStatus {
+  completed,
+  refunded,
+  voided,
+  cancelled,
+}
 enum PaymentMethod {
   cash,
   mtnMomo,
@@ -99,6 +105,12 @@ class PosReceiptModel {
   final String? discountLabel;
   final double finalTotalUGX;
   final PaymentMethod paymentMethod;
+  final ReceiptStatus status;
+  final String? auditId;
+  final bool synced;
+  final DateTime? syncedAt;
+  final String currencyCode;
+  final String? refundOfReceiptNumber;
   final DateTime createdAt;
 
   const PosReceiptModel({
@@ -117,6 +129,12 @@ class PosReceiptModel {
     this.discountLabel,
     required this.finalTotalUGX,
     this.paymentMethod = PaymentMethod.cash,
+    this.status = ReceiptStatus.completed,
+    this.auditId,
+    this.synced = false,
+    this.syncedAt,
+    this.currencyCode = 'UGX',
+    this.refundOfReceiptNumber,
     required this.createdAt,
   });
 
@@ -138,6 +156,12 @@ class PosReceiptModel {
         'discountLabel': discountLabel,
         'finalTotalUGX': finalTotalUGX,
         'paymentMethod': paymentMethod.index,
+        'status': status.index,
+        'auditId': auditId,
+        'synced': synced,
+        'syncedAt': syncedAt?.toIso8601String(),
+        'currencyCode': currencyCode,
+        'refundOfReceiptNumber': refundOfReceiptNumber,
         'createdAt': createdAt.toIso8601String(),
       };
 
@@ -161,6 +185,12 @@ class PosReceiptModel {
       discountLabel: m['discountLabel'] as String?,
       finalTotalUGX: (m['finalTotalUGX'] as num).toDouble(),
       paymentMethod: PaymentMethod.values[pmIdx.clamp(0, PaymentMethod.values.length - 1)],
+      status: ReceiptStatus.values[((m['status'] as int?) ?? 0).clamp(0, ReceiptStatus.values.length - 1)],
+      auditId: m['auditId'] as String?,
+      synced: (m['synced'] as bool?) ?? false,
+      syncedAt: m['syncedAt'] != null ? DateTime.tryParse(m['syncedAt'].toString()) : null,
+      currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+      refundOfReceiptNumber: m['refundOfReceiptNumber'] as String?,
       createdAt: DateTime.parse(m['createdAt'] as String),
     );
   }
@@ -211,4 +241,5 @@ class CustomerModel {
             : DateTime.now(),
       );
 }
+
 

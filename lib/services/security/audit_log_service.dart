@@ -1,0 +1,153 @@
+import 'dart:convert';
+import 'package:hive_flutter/hive_flutter.dart';
+
+class AuditEvents {
+  static const String businessCreated = 'BUSINESS_CREATED';
+  static const String onboardingCompleted = 'ONBOARDING_COMPLETED';
+  static const String bossRegistered = 'BOSS_REGISTERED';
+  static const String workerCreated = 'WORKER_CREATED';
+  static const String firstProductCreated = 'FIRST_PRODUCT_CREATED';
+  static const String firstLogin = 'FIRST_LOGIN';
+  static const String pinChanged = 'PIN_CHANGED';
+  static const String businessUpdated = 'BUSINESS_UPDATED';
+  static const String saleCompleted = 'SALE_COMPLETED';
+  static const String saleCreated = 'SALE_CREATED';
+  static const String paymentVerified = 'PAYMENT_VERIFIED';
+  static const String workerAdded = 'WORKER_ADDED';
+  static const String workerRemoved = 'WORKER_REMOVED';
+  static const String settingsChanged = 'SETTINGS_CHANGED';
+  static const String pinSuccess = 'PIN_SUCCESS';
+  static const String pinFailed = 'PIN_FAILED';
+  static const String pinLocked = 'PIN_LOCKED';
+  static const String pinReset = 'PIN_RESET';
+  static const String saleVoided = 'SALE_VOIDED';
+  static const String discountApplied = 'DISCOUNT_APPLIED';
+  static const String cartCleared = 'CART_CLEARED';
+  static const String itemCreated = 'ITEM_CREATED';
+  static const String itemUpdated = 'ITEM_UPDATED';
+  static const String itemDeleted = 'ITEM_DELETED';
+  static const String priceChanged = 'PRICE_CHANGED';
+  static const String paymentSubmitted = 'PAYMENT_SUBMITTED';
+  static const String paymentRejected = 'PAYMENT_REJECTED';
+  static const String planUpgraded = 'PLAN_UPGRADED';
+  static const String saleRefunded = 'SALE_REFUNDED';
+  static const String backupCreated = 'BACKUP_CREATED';
+  static const String backupVerified = 'BACKUP_VERIFIED';
+  static const String backupRestoreStarted = 'BACKUP_RESTORE_STARTED';
+  static const String backupRestoreCompleted = 'BACKUP_RESTORE_COMPLETED';
+  static const String backupRestoreFailed = 'BACKUP_RESTORE_FAILED';
+}
+
+class AuditLogEntry {
+  final String id;
+  final DateTime timestamp;
+  final String actorRole;
+  final String actorName;
+  final String businessId;
+  final String action;
+  final String details;
+
+  const AuditLogEntry({
+    required this.id,
+    required this.timestamp,
+    required this.actorRole,
+    required this.actorName,
+    required this.businessId,
+    required this.action,
+    required this.details,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'timestamp': timestamp.toIso8601String(),
+        'actorRole': actorRole,
+        'actorName': actorName,
+        'businessId': businessId,
+        'action': action,
+        'details': details,
+      };
+
+  factory AuditLogEntry.fromJson(Map<String, dynamic> map) => AuditLogEntry(
+        id: (map['id'] ?? '').toString(),
+        timestamp: DateTime.tryParse((map['timestamp'] ?? '').toString()) ?? DateTime.now(),
+        actorRole: (map['actorRole'] ?? 'SYSTEM').toString(),
+        actorName: (map['actorName'] ?? 'System').toString(),
+        businessId: (map['businessId'] ?? 'GLOBAL').toString(),
+        action: (map['action'] ?? '').toString(),
+        details: (map['details'] ?? '').toString(),
+      );
+}
+
+class AuditLogService {
+  static const String boxName = 'tmg_audit_logs';
+  static final List<AuditLogEntry> _memoryFallback = [];
+  static int _seq = 0;
+
+  static Future<Box<String>?> _openBox() async {
+    try {
+      if (Hive.isBoxOpen(boxName)) return Hive.box<String>(boxName);
+      return await Hive.openBox<String>(boxName);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<AuditLogEntry> record({
+    required String actorRole,
+    required String actorName,
+    required String businessId,
+    required String action,
+    required String details,
+  }) async {
+    _seq++;
+    final entry = AuditLogEntry(
+      id: 'aud_${DateTime.now().microsecondsSinceEpoch}_$_seq',
+      timestamp: DateTime.now(),
+      actorRole: actorRole,
+      actorName: actorName,
+      businessId: businessId,
+      action: action,
+      details: details,
+    );
+    _memoryFallback.insert(0, entry);
+    if (_memoryFallback.length > 1000) _memoryFallback.removeLast();
+    final box = await _openBox();
+    if (box != null && !box.containsKey(entry.id)) {
+      await box.put(entry.id, jsonEncode(entry.toJson()));
+    }
+    return entry;
+  }
+
+  static Future<List<AuditLogEntry>> all({String? businessId}) async {
+    final box = await _openBox();
+    List<AuditLogEntry> items;
+    if (box != null && box.isNotEmpty) {
+      items = box.values
+          .map((raw) {
+            try {
+              return AuditLogEntry.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+            } catch (_) {
+              return null;
+            }
+          })
+          .whereType<AuditLogEntry>()
+          .toList()
+        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    } else {
+      items = List<AuditLogEntry>.from(_memoryFallback);
+    }
+    if (businessId != null && businessId.isNotEmpty) {
+      return items.where((e) => e.businessId == businessId).toList();
+    }
+    return items;
+  }
+
+  static Future<String> exportAuditJson({String? businessId}) async {
+    final list = await all(businessId: businessId);
+    return const JsonEncoder.withIndent('  ').convert(list.map((e) => e.toJson()).toList());
+  }
+}
+
+
+
+

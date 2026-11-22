@@ -1,3 +1,7 @@
+import '../../widgets/currency_picker_dropdown.dart';
+import '../../widgets/country_phone_field.dart';
+import '../../core/utils/currency_service.dart';
+import '../onboarding/first_run_wizard_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -91,7 +95,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           children: [
             Text(
               isEnterpriseSales
-                  ? 'Tell us about your organization or chat directly with our Kampala Enterprise Team:'
+                  ? widget.marketConfig.isGlobal ? 'Tell us about your organization or chat directly with our Global Enterprise Team:' : 'Tell us about your organization or chat directly with our Kampala Enterprise Team:'
                   : 'Enter your details below or connect instantly with a TMG specialist on WhatsApp or Email:',
               style: const TextStyle(fontSize: 12, color: Colors.black87, height: 1.35),
             ),
@@ -100,10 +104,10 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             const SizedBox(height: 8),
             TextField(controller: bizCtrl, decoration: InputDecoration(labelText: 'Business / Organization Name', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Phone / WhatsApp (+256...)', border: OutlineInputBorder(), isDense: true)),
-            const SizedBox(height: 8),
-            TextField(controller: noteCtrl, maxLines: 2, decoration: InputDecoration(labelText: 'Preferred Time or Modules Needed', border: OutlineInputBorder(), isDense: true)),
-            const SizedBox(height: 12),
+            CountryPhoneField(controller: phoneCtrl, marketConfig: widget.marketConfig, labelText: 'Your Phone / WhatsApp *'),
+                const SizedBox(height: 8),
+                TextField(controller: noteCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Preferred Time or Modules Needed', border: OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 6),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
               onPressed: () {
@@ -114,7 +118,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                 _openWhatsApp(summary);
               },
               icon: const Icon(Icons.chat, size: 18),
-              label: const Text('Send & Open WhatsApp (+256 762 491 484)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              label: Text('Send & Open WhatsApp (${widget.marketConfig.supportPhoneDisplay})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             const SizedBox(height: 6),
             OutlinedButton.icon(
@@ -135,15 +139,15 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   }
 
   void _downloadWindowsZip() {
-    _launchExternalUri(Uri.parse('https://google.com'));
+    _launchExternalUri(Uri.https('tmgbusinessconsulting.com', '/downloads/TMG_Uganda_Enterprise_Windows_v1.0.zip'));
   }
 
   void _downloadAndroidApk() {
-    _launchExternalUri(Uri.parse('https://google.com'));
+    _launchExternalUri(Uri.https('tmgbusinessconsulting.com', '/downloads/TMG_Uganda_Enterprise_v1.0.apk'));
   }
 
   void _openEmail() {
-    _launchExternalUri(Uri.parse('mailto:info@://tmgbusinessconsulting.com'));
+    _launchExternalUri(Uri(scheme: 'mailto', path: 'info@tmgbusinessconsulting.com'));
   }
 
   void _callPhone() {
@@ -198,6 +202,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   final _regCloseCtrl = TextEditingController(text: '21:00');
   final _regWorkerNameCtrl = TextEditingController();
   final _regWorkerPinCtrl = TextEditingController();
+  late String _regCurrencyCode = widget.marketConfig.currencyCode;
   final _regMomoRefCtrl = TextEditingController();
 
   bool _isValidUgandaPhone(String input) {
@@ -260,7 +265,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
         content: Text(
           isWorker
               ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Boss to open Boss Dashboard → Branches & Team → "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
-              : 'For security, contact TMG Business Suite HQ on WhatsApp (+256 762 491 484) from your registered phone number to verify ownership and reset your 4-digit Boss PIN.',
+              : 'For security, contact TMG Business Suite HQ on WhatsApp () from your registered phone number to verify ownership and reset your 4-digit Boss PIN.',
           style: const TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [
@@ -328,8 +333,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             Expanded(child: Text('Launch Interactive Live Demo')),
           ],
         ),
-        content: const Text(
-          'Explore TMG Business Suite with sample Kampala retail data—no registration required. Choose which workspace you want to preview:',
+        content: Text(
+          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail data—no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample Kampala retail data—no registration required. Choose which workspace you want to preview:',
           style: TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [
@@ -373,16 +378,16 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('1. Android Phones & Tablets (.apk):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
-            SizedBox(height: 3),
+            SizedBox(height: 4),
             Text('Tap "Download Android APK" below to open Google Drive, download TMG_Uganda_Enterprise_v1.0.apk, and tap the file to install.', style: TextStyle(fontSize: 12, height: 1.35)),
             SizedBox(height: 10),
             Text('2. Windows Laptops & Desktops (.zip / .exe):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
-            SizedBox(height: 3),
+            SizedBox(height: 4),
             Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe — or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
             SizedBox(height: 10),
             Text('3. iPhone, iPad & Mac:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
-            SizedBox(height: 3),
-            Text('Open https://web.app in Safari or Chrome, tap Share (or browser menu), and choose "Add to Home Screen" / "Install App".', style: TextStyle(fontSize: 12, height: 1.35)),
+            SizedBox(height: 4),
+            Text('Open https://tmgbusinessconsulting.com in Safari or Chrome, tap Share (or browser menu), and choose "Add to Home Screen" / "Install App".', style: TextStyle(fontSize: 12, height: 1.35)),
           ],
         ),
         actions: [
@@ -756,16 +761,7 @@ Row(
 children: [
 Expanded(
 flex: 2,
-child: TextField(
-controller: _regPhoneCtrl,
-keyboardType: TextInputType.phone,
-decoration: InputDecoration(
-labelText: widget.marketConfig.isGlobal ? 'International Phone (+1 / +44 / +974...) *' : 'Uganda Phone (+256...) *',
-hintText: widget.marketConfig.isGlobal ? '+97470454450' : '+256772123456',
-border: OutlineInputBorder(),
-isDense: true,
-),
-),
+child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [CurrencyPickerDropdown(value: _regCurrencyCode, labelText: 'Select Your Currency *', onChanged: (c) => setState(() => _regCurrencyCode = c)), const SizedBox(height: 8), CountryPhoneField(controller: _regPhoneCtrl, marketConfig: widget.marketConfig, labelText: 'Phone Number *')])
 ),
 const SizedBox(width: 8),
 Expanded(
@@ -960,7 +956,7 @@ TextField(
 controller: _regMomoRefCtrl,
 decoration: InputDecoration(
 labelText: widget.marketConfig.isGlobal ? 'PayPal / Stripe Transaction Reference *' : 'MTN MoMo Transaction ID *',
-hintText: 'e.g. MP261117.1425',
+hintText: widget.marketConfig.isGlobal ? 'e.g. PAYID-9X421 / ch_3P89...' : 'e.g. MP261117.1425',
 border: OutlineInputBorder(),
 isDense: true,
 ),
@@ -1104,7 +1100,7 @@ const SizedBox(height: 8),
 Text(
 isPaidSignup
 ? 'You can track your receipt verification status anytime under Dashboard → Chat & Billing.'
-: 'Note: When your trial ends, your data is NEVER deleted — POS locks to View-Only until you pay via MTN MoMo in Chat & Billing.',
+: widget.marketConfig.isGlobal ? 'Note: When your trial ends, your data is NEVER deleted — POS locks to View-Only until you pay via PayPal or Card in Chat & Billing.' : 'Note: When your trial ends, your data is NEVER deleted — POS locks to View-Only until you pay via MTN MoMo in Chat & Billing.',
 style: const TextStyle(fontSize: 11, color: Colors.black54),
 ),
 ],
@@ -1200,14 +1196,14 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text("TODAY'S SALES", style: TextStyle(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.bold)),
                       SizedBox(height: 4),
-                      Text('UGX 2,450,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
+                      Text(widget.marketConfig.isGlobal ? 'USD 24,500' : 'UGX 2,450,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
                       SizedBox(height: 2),
-                      Text('▲ POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
+                      Text(widget.marketConfig.isGlobal ? '▲ POS + Card Synced' : '▲ POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
                     ],
                   ),
                 ),
@@ -1221,12 +1217,12 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: TmgColors.accentGold.withValues(alpha: 0.45)),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('NET PROFIT', style: TextStyle(color: Colors.amberAccent, fontSize: 10, fontWeight: FontWeight.bold)),
                       SizedBox(height: 4),
-                      Text('UGX 780,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
+                      Text(widget.marketConfig.isGlobal ? 'USD 7,800' : 'UGX 780,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
                       SizedBox(height: 2),
                       Text('31.8% Net Margin', style: TextStyle(color: Colors.amberAccent, fontSize: 10)),
                     ],
@@ -1242,7 +1238,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('LOW STOCK ALERTS', style: TextStyle(color: Colors.orangeAccent, fontSize: 9.5, fontWeight: FontWeight.bold)),
@@ -1257,12 +1253,12 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(color: Colors.cyan.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('OUTSTANDING DEBTS', style: TextStyle(color: Colors.cyanAccent, fontSize: 9.5, fontWeight: FontWeight.bold)),
                       SizedBox(height: 2),
-                      Text('UGX 1,200,000', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                      Text(widget.marketConfig.isGlobal ? 'USD 1,200' : 'UGX 1,200,000', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -1441,6 +1437,122 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                       ),
                     ),
                   ),
+                  // SECTION 1.4: WHY BUSINESSES CHOOSE TMG (4 TRUST CARDS)
+                  Container(
+                    color: Colors.white,
+                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1180),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'BUILT FOR RELIABILITY & SCALE',
+                              style: TextStyle(
+                                color: TmgColors.statusGreen,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Why Businesses Choose TMG',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: TmgColors.primaryNavy,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 25,
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final cols = constraints.maxWidth >= 960
+                                    ? 4
+                                    : (constraints.maxWidth >= 560 ? 2 : 1);
+                                final cardW = cols == 1
+                                    ? constraints.maxWidth
+                                    : (constraints.maxWidth - (16.0 * (cols - 1))) / cols;
+                                final pillars = [
+                                  (
+                                    Icons.offline_bolt_rounded,
+                                    'Works Offline',
+                                    'Continue operating even without internet access.',
+                                  ),
+                                  (
+                                    Icons.payments_rounded,
+                                    widget.marketConfig.isGlobal ? 'Global Payments Ready' : 'Mobile Money Ready',
+                                    widget.marketConfig.isGlobal ? 'Accept PayPal, Visa/Mastercard, and Mobile Money payments instantly.' : 'Accept MTN MoMo and Airtel Money payments instantly.',
+                                  ),
+                                  (
+                                    Icons.layers_rounded,
+                                    'Multi-Business Platform',
+                                    'Retail, pharmacy, SACCO, rentals, payroll and inventory in one system.',
+                                  ),
+                                  (
+                                    Icons.insights_rounded,
+                                    'AI Business Intelligence',
+                                    'Discover trends, forecasts and performance insights automatically.',
+                                  ),
+                                ];
+                                return Wrap(
+                                  spacing: 16,
+                                  runSpacing: 16,
+                                  children: pillars
+                                      .map(
+                                        (p) => SizedBox(
+                                          width: cardW,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(18),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF8FAFC),
+                                              borderRadius: BorderRadius.circular(14),
+                                              border: Border.all(color: Colors.blueGrey.shade100),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets.all(10),
+                                                  decoration: BoxDecoration(
+                                                    color: TmgColors.primaryNavy.withValues(alpha: 0.08),
+                                                    borderRadius: BorderRadius.circular(10),
+                                                  ),
+                                                  child: Icon(p.$1, color: TmgColors.primaryNavy, size: 22),
+                                                ),
+                                                const SizedBox(height: 12),
+                                                Text(
+                                                  p.$2,
+                                                  style: const TextStyle(
+                                                    color: TmgColors.primaryNavy,
+                                                    fontWeight: FontWeight.w900,
+                                                    fontSize: 15,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                  p.$3,
+                                                  style: const TextStyle(
+                                                    color: Colors.black87,
+                                                    fontSize: 12.5,
+                                                    height: 1.45,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   // SECTION 2: THE 6 PROBLEMS -> ONE PLATFORM
                   Container(
                     color: const Color(0xFFF8FAFC),
@@ -1500,6 +1612,13 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                 style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 15),
                               ),
                             ),
+                            const SizedBox(height: 14),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
+                              onPressed: () => FirstRunOnboardingWizard.show(context, store: widget.store, marketConfig: widget.marketConfig),
+                              icon: const Icon(Icons.flash_on, size: 18),
+                              label: const Text('Launch 3-Minute Setup Wizard', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                            ),
                           ],
                         ),
                       ),
@@ -1534,7 +1653,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                 for (final step in [
                                   ('1', 'Sign Up Free', 'Create your business account in seconds — no credit card needed.', Icons.person_add_alt_1),
                                   ('2', 'Add Products', 'Scan barcodes or enter your stock items and prices quickly.', Icons.qr_code_scanner),
-                                  ('3', 'Start Selling', 'Issue receipts, track MTN MoMo & monitor profit anywhere.', Icons.point_of_sale),
+                                  ('3', 'Start Selling', widget.marketConfig.isGlobal ? 'Issue receipts, track PayPal / Card & monitor profit anywhere.' : 'Issue receipts, track MTN MoMo & monitor profit anywhere.', Icons.point_of_sale),
                                 ])
                                   Container(
                                     width: isWide ? 350 : double.infinity,
@@ -1795,9 +1914,9 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    const [
+                                    [
                                       'OWNER DASHBOARD — Live Sales, True Net Profit & Branch Ranking',
-                                      'POS TERMINAL — Fast Barcode Scan, Discounts, MTN MoMo & WhatsApp Receipts',
+                                      widget.marketConfig.isGlobal ? 'POS TERMINAL — Fast Barcode Scan, Discounts, PayPal / Card & WhatsApp Receipts' : 'POS TERMINAL — Fast Barcode Scan, Discounts, MTN MoMo & WhatsApp Receipts',
                                       'INVENTORY CONTROL — Real-Time Stock Levels, Reorder & Expiry Alerts',
                                       'PAYROLL & ATTENDANCE — Staff Clock-In/Out, Advances & Instant Payslips',
                                       'POWER BI ANALYTICS — Peak Rush Hours, Margin Waterfall & AI Co-Pilot',
@@ -1913,7 +2032,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                 final tiers = [
                                   (
                                     'FREE',
-                                    '0 UGX',
+                                    CurrencyService.pricingLabel(market: widget.marketConfig, plan: 'free'),
                                     'Forever Free Tier',
                                     ['1 Business', '100 Products', 'Basic Reports', 'Offline POS'],
                                     false,
@@ -1922,7 +2041,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                   ),
                                   (
                                     'STARTER',
-                                    '20,000 UGX',
+                                    CurrencyService.pricingLabel(market: widget.marketConfig, plan: 'starter'),
                                     'per month',
                                     ['Unlimited Products', 'Customers & Debt Ledger', 'Suppliers & Expenses', 'WhatsApp Receipts'],
                                     false,
@@ -1931,7 +2050,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                   ),
                                   (
                                     'BUSINESS',
-                                    '50,000 UGX',
+                                    CurrencyService.pricingLabel(market: widget.marketConfig, plan: 'business'),
                                     'per month • MOST POPULAR',
                                     ['Everything in Starter', 'Staff Payroll & Attendance', 'Multi-Branch Control', 'Advanced Power BI Reports'],
                                     true,
@@ -2039,8 +2158,8 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                         constraints: const BoxConstraints(maxWidth: 1180),
                         child: Column(
                           children: [
-                            const Text(
-                              'PROVEN ACROSS UGANDA & EAST AFRICA',
+                            Text(
+                              widget.marketConfig.isGlobal ? 'PROVEN ACROSS GLOBAL SMEs' : 'PROVEN ACROSS UGANDA & EAST AFRICA',
                               style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 11.5, letterSpacing: 1),
                             ),
                             const SizedBox(height: 6),
@@ -2104,7 +2223,79 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                         ),
                       ),
                     ),
-                  ),                  // SECTION 8.5: PAYMENT METHODS TRUST STRIP (MTN MoMo • Airtel Money • Cash • Bank)
+                  ),                  // SECTION 8.2: FREQUENTLY ASKED QUESTIONS (5 REQUIRED FAQS)
+                  Container(
+                    color: const Color(0xFFF8FAFC),
+                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 960),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'ANSWERS FOR BUSINESS OWNERS',
+                              style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 1),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Frequently Asked Questions',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
+                            ),
+                            const SizedBox(height: 18),
+                            for (final faq in [
+                              (
+                                'How does offline mode work?',
+                                'Every sale, stock adjustment, receipt, and payroll entry is saved immediately to encrypted local device storage (Hive). You can sell all day with zero internet and sync automatically when connectivity returns.',
+                              ),
+                              (
+                                'Is my data backed up?',
+                                'Yes. In addition to automatic local storage and cloud sync, Boss accounts can create AES-256 encrypted .tmgbackup files with SHA-256 tamper verification under Data Management.',
+                              ),
+                              (
+                                widget.marketConfig.isGlobal ? 'What payment methods are supported?' : 'Can I use Mobile Money?',
+                                'Yes. TMG Business Suite supports MTN MoMo and Airtel Money payment tracking on every POS sale and subscription renewal, alongside Cash, Bank Transfer, PayPal, and Card.',
+                              ),
+                              (
+                                'How many branches can I add?',
+                                'Start with 1 branch on the Free Plan, scale up to 3 branches on the Starter Plan, or manage unlimited branches with consolidated reporting on the Business Plan.',
+                              ),
+                              (
+                                'Can I migrate from Excel?',
+                                'Yes. You can import existing product lists and customer records or export your catalog, sales, payroll, and audit logs to Excel/PDF/JSON anytime.',
+                              ),
+                            ])
+                              Card(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(color: Colors.blueGrey.shade100),
+                                ),
+                                child: ExpansionTile(
+                                  tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                                  title: Text(
+                                    faq.$1,
+                                    style: const TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w800, fontSize: 14),
+                                  ),
+                                  children: [
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        faq.$2,
+                                        style: const TextStyle(color: Colors.black87, fontSize: 13, height: 1.45),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  // SECTION 8.5: PAYMENT METHODS TRUST STRIP (MTN MoMo • Airtel Money • Cash • Bank)
                   Container(
                     key: _paymentsKey,
                     color: const Color(0xFFEEF3FA),
@@ -2114,8 +2305,8 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                         constraints: const BoxConstraints(maxWidth: 1180),
                         child: Column(
                           children: [
-                            const Text(
-                              'BUILT FOR UGANDA & EAST AFRICA PAYMENTS',
+                            Text(
+                              widget.marketConfig.isGlobal ? 'BUILT FOR GLOBAL & LOCAL PAYMENTS' : 'BUILT FOR UGANDA & EAST AFRICA PAYMENTS',
                               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: TmgColors.primaryNavy, letterSpacing: 0.8),
                             ),
                             const SizedBox(height: 12),
@@ -2172,7 +2363,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                                   icon: const Icon(Icons.rocket_launch, size: 19),
                                   label: const Text('Start Free'),
                                 ),
-                                OutlinedButton.icon(
+            OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     side: const BorderSide(color: Colors.lightGreenAccent, width: 1.5),
@@ -2208,13 +2399,13 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                               children: [
                                 SizedBox(
                                   width: isWide ? 360 : double.infinity,
-                                  child: const Column(
+                                  child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       TmgBrandLogo(size: 38, variant: TmgBrandVariant.suiteDark, wordmarkFontSize: 15),
                                       SizedBox(height: 6),
                                       Text(
-                                        'Odoo + QuickBooks + POS + Payroll built offline-first for Uganda & East Africa.',
+                                        widget.marketConfig.isGlobal ? 'GLOBAL BUSINESS OPERATING SYSTEM' : 'BUSINESS OPERATING SYSTEM FOR EAST AFRICA',
                                         style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
                                       ),
                                     ],
@@ -2292,7 +2483,7 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
                             ),
                             const Divider(color: Colors.white12, height: 24),
                             const Text(
-                              '© 2026 TMG Business Consulting • Kampala, Uganda • web.app',
+                              '© 2026 TMG Business Consulting • Kampala, Uganda | Doha, Qatar • tmgbusinessconsulting.com',
                               style: TextStyle(color: Colors.white54, fontSize: 11),
                             ),
                           ],
@@ -2319,8 +2510,8 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: TmgColors.accentGold.withValues(alpha: 0.65)),
           ),
-          child: const Text(
-            'ODOO + QUICKBOOKS + POS + PAYROLL FOR EAST AFRICA',
+          child: Text(
+            widget.marketConfig.isGlobal ? 'GLOBAL BUSINESS OPERATING SYSTEM' : 'BUSINESS OPERATING SYSTEM FOR EAST AFRICA',
             style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 10.5, letterSpacing: 0.6),
           ),
         ),
@@ -2405,6 +2596,30 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

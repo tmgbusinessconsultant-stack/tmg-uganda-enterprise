@@ -1,12 +1,15 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/config/market_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/analytics/tmg_ai_tools_engine.dart';
+import '../../services/exports/ai_document_docx_service.dart';
+import '../../services/exports/ai_document_pdf_service.dart';
+import '../../services/history/ai_document_history_service.dart';
 import '../../widgets/tmg_brand_logo.dart';
+import '../vault/tmg_document_vault_screen.dart';
 
 class TmgEcosystemHubScreen extends StatefulWidget {
   final String initialSection; // 'tools', 'website-builder', or 'shop'
@@ -33,7 +36,6 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
   bool _useCustomDomain = false;
 
   static const String _portalHost = 'portal.tmgbusinessconsulting.com';
-  static const String _apiHost = 'api.tmgbusinessconsulting.com';
 
   String get _siteSlug {
     final raw = _companyCtrl.text.trim().toLowerCase();
@@ -198,12 +200,26 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
     super.dispose();
   }
 
-  void _openPortalPath(String path) {
-    final uri = Uri.https(_portalHost, path);
+
+  void _launchOrderOrPortal(String title, String price, {String? portalPath}) {
+    final uri = Uri.https('wa.me', '/97470454450', {
+      'text': 'Hello TMG Business Consulting, I would like to order: $title ($price).',
+    });
     launchUrl(
       uri,
       mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
       webOnlyWindowName: '_blank',
+    );
+  }
+
+  void _openDocumentVault() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TmgDocumentVaultScreen(
+          marketConfig: widget.marketConfig,
+          onOpenTools: () => Navigator.of(context).pop(),
+        ),
+      ),
     );
   }
 
@@ -223,201 +239,187 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
         builder: (ctx, setModalState) {
           Future<void> runTool() async {
             final prompt = inputCtrl.text.trim();
-            if (prompt.isEmpty) return;
+            if (prompt.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Please enter your business brief or prompt first.')),
+              );
+              return;
+            }
             setModalState(() => isGenerating = true);
             try {
-              final res = await http
-                  .post(
-                    Uri.https(_apiHost, '/api/ai/${tool.slug}'),
-                    headers: {'Content-Type': 'application/json'},
-                    body: jsonEncode({'prompt': prompt, 'input': prompt}),
-                  )
-                  .timeout(const Duration(seconds: 8));
-              if (res.statusCode >= 200 && res.statusCode < 300) {
-                final data = jsonDecode(res.body);
-                final text = (data['result'] ?? data['output'] ?? data['message'] ?? data['content'] ?? '').toString();
-                if (text.isNotEmpty) {
-                  setModalState(() {
-                    output = text;
-                    isGenerating = false;
-                  });
-                  return;
-                }
+              final result = await TmgAiToolsEngine.generate(
+                slug: tool.slug,
+                userInput: prompt,
+                marketConfig: widget.marketConfig,
+              );
+              await AiDocumentHistoryService.save(
+                toolSlug: tool.slug,
+                toolTitle: tool.title,
+                output: result.output,
+                prompt: prompt,
+                usedLiveGemini: result.usedLiveGemini,
+              );
+              if (ctx.mounted) {
+                setModalState(() {
+                  output = result.output;
+                  isGenerating = false;
+                });
               }
-            } catch (_) {
+            } catch (e) {
+              if (ctx.mounted) {
+                setModalState(() => isGenerating = false);
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  SnackBar(content: Text('Generation notice: $e')),
+                );
+              }
+            }
+          }
 
-// Offline or unauthenticated fallback generates structured executive draft locally
-}
-final webToolUrl = Uri.https(_portalHost, '/ai-tools/${tool.slug}');
-setModalState(() {
-output = '''
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 20,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          tool.title,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close, color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                  Text(tool.description, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: inputCtrl,
+                    maxLines: 3,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: tool.promptHint,
+                      hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+                      filled: true,
+                      fillColor: const Color(0xFF132644),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFD4AF37),
+                          foregroundColor: const Color(0xFF0A192F),
+                        ),
+                        onPressed: isGenerating ? null : runTool,
+                        icon: const Icon(Icons.auto_awesome, size: 17),
+                        label: Text(
+                          isGenerating ? 'Generating...' : 'Generate Draft Now',
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white24),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _openDocumentVault();
+                        },
+                        icon: const Icon(Icons.folder_special, size: 16, color: Color(0xFFD4AF37)),
+                        label: const Text('Document Vault'),
+                      ),
+                    ],
+                  ),
+                  if (output.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF071120),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.5)),
+                      ),
+                      child: SelectableText(
+                        output,
+                        style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.45),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.statusGreen,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () => AiDocumentPdfService.shareOrDownloadPdf(
+                            toolTitle: tool.title,
+                            slug: tool.slug,
+                            content: output,
+                            marketConfig: widget.marketConfig,
+                          ),
+                          icon: const Icon(Icons.picture_as_pdf, size: 16),
+                          label: const Text('Export PDF'),
+                        ),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1D4ED8),
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () => AiDocumentDocxService.exportDocx(
+                            title: tool.title, content: output,
+                          ),
+                          icon: const Icon(Icons.description, size: 16),
+                          label: const Text('Export Word (.docx)'),
+                        ),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFD4AF37),
+                            side: const BorderSide(color: Color(0xFFD4AF37)),
+                          ),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: output));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Copied executive draft to clipboard!')),
+                            );
+                          },
+                          icon: const Icon(Icons.copy, size: 16),
+                          label: const Text('Copy'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
-${tool.title.toUpperCase()} — EXECUTIVE DRAFT
-
-Prepared by TMG Business Consulting (${widget.marketConfig.hqLocationLabel})
-1. CLIENT BRIEF & OBJECTIVE
-"$prompt"
-2. EXECUTIVE RECOMMENDATIONS
-• Scope & Structure: Define clear deliverables, governance milestones, and KPIs aligned with ${widget.marketConfig.regionLabel} standards.
-• Financial & Risk Controls: Track unit economics in ${widget.marketConfig.currencyCode}, enforce approval checkpoints, and document SLA timelines.
-• Immediate Next Action: Review this structured draft, customize figures, or launch the full cloud generator at $webToolUrl.
-''';
-isGenerating = false;
-});
-}return Padding(
-padding: EdgeInsets.only(
-left: 20,
-right: 20,
-top: 20,
-bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-),
-child: SingleChildScrollView(
-child: Column(
-mainAxisSize: MainAxisSize.min,
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-Expanded(
-child: Text(
-tool.title,
-style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
-),
-),
-IconButton(
-onPressed: () => Navigator.pop(ctx),
-icon: const Icon(Icons.close, color: Colors.white70),
-),
-],
-),
-Text(tool.description, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
-const SizedBox(height: 14),
-TextField(
-controller: inputCtrl,
-maxLines: 3,
-style: const TextStyle(color: Colors.white, fontSize: 13),
-decoration: InputDecoration(
-hintText: tool.promptHint,
-hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
-filled: true,
-fillColor: const Color(0xFF132644),
-border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-),
-),
-const SizedBox(height: 12),
-Wrap(
-spacing: 8,
-runSpacing: 8,
-children: [
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: const Color(0xFFD4AF37),
-foregroundColor: const Color(0xFF0A192F),
-),
-onPressed: isGenerating ? null : runTool,
-icon: const Icon(Icons.auto_awesome, size: 17),
-label: Text(
-isGenerating ? 'Generating...' : 'Generate Draft Now',
-style: const TextStyle(fontWeight: FontWeight.w900),
-),
-),
-OutlinedButton.icon(
-style: OutlinedButton.styleFrom(
-foregroundColor: Colors.white,
-side: const BorderSide(color: Colors.white24),
-),
-onPressed: () => _openPortalPath('/ai-tools/${tool.slug}'),
-icon: const Icon(Icons.open_in_new, size: 15),
-label: const Text('Open Full Web Tool'),
-),
-],
-),
-if (output.isNotEmpty) ...[
-const SizedBox(height: 14),
-Container(
-width: double.infinity,
-padding: const EdgeInsets.all(14),
-decoration: BoxDecoration(
-color: const Color(0xFF071120),
-borderRadius: BorderRadius.circular(10),
-border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.5)),
-),
-child: SelectableText(
-output,
-style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.45),
-),
-),
-const SizedBox(height: 8),
-TextButton.icon(
-onPressed: () {
-Clipboard.setData(ClipboardData(text: output));
-ScaffoldMessenger.of(context).showSnackBar(
-const SnackBar(content: Text('Copied AI draft to clipboard!')),
-);
-},
-icon: const Icon(Icons.copy, size: 16, color: Color(0xFFD4AF37)),
-label: const Text('Copy Draft', style: TextStyle(color: Color(0xFFD4AF37))),
-),
-],
-],
-),
-),
-);
-},
-),
-);
-}
-void _launchOrderOrPortal(String title, String priceLabel, {String portalPath = '/shop'}) {
-final msg = 'Hello TMG Business Consulting, I would like to access/order: $title ($priceLabel) via ${widget.marketConfig.brandTitle}.';
-final waUri = Uri.https('wa.me', '/${widget.marketConfig.whatsAppDigits}', {'text': msg});
-showDialog(
-context: context,
-builder: (ctx) => AlertDialog(
-title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-content: Column(
-mainAxisSize: MainAxisSize.min,
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text('Plan / Price: $priceLabel', style: const TextStyle(fontWeight: FontWeight.bold, color: TmgColors.statusGreen)),
-const SizedBox(height: 8),
-Text(
-widget.marketConfig.isGlobal
-? 'Pay securely via PayPal / Card on our portal or confirm instantly with our Doha & Global consulting desk on WhatsApp.'
-: 'Pay via MTN MoMo / Airtel Money or confirm instantly with our Kampala team on WhatsApp.',
-style: const TextStyle(fontSize: 12.5, height: 1.4),
-),
-],
-),
-actions: [
-TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
-OutlinedButton.icon(
-onPressed: () {
-Navigator.pop(ctx);
-_openPortalPath(portalPath);
-},
-icon: const Icon(Icons.open_in_new, size: 16),
-label: const Text('PayPal / Portal'),
-),
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
-onPressed: () {
-Navigator.pop(ctx);
-launchUrl(
-waUri,
-mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
-webOnlyWindowName: '_blank',
-);
-},
-icon: const Icon(Icons.chat, size: 16),
-label: const Text('Order via WhatsApp'),
-),
-],
-),
-);
-}
-@override
-Widget build(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
 final isGlobal = widget.marketConfig.isGlobal;
 return Scaffold(
 backgroundColor: const Color(0xFF071120),
@@ -913,6 +915,13 @@ required this.description,
 required this.cta,
 });
 }
+
+
+
+
+
+
+
 
 
 

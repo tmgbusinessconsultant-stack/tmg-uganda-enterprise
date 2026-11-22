@@ -710,7 +710,7 @@ child: const Text('REGISTER CLIENT'),
             TextField(
               controller: feeCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Custom Monthly Fee (UGX) *', border: OutlineInputBorder(), isDense: true),
+              decoration: InputDecoration(labelText: 'Custom Monthly Fee () *', border: const OutlineInputBorder(), isDense: true),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -749,6 +749,7 @@ child: const Text('REGISTER CLIENT'),
     );
   }
 }
+
 
 
 

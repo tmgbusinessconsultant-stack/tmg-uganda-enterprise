@@ -51,9 +51,9 @@ class MarketConfig {
     supportPhoneDisplay: '+256 762 491 484',
     whatsAppDigits: '256762491484',
     hqLocationLabel: 'Kampala, Uganda • East Africa',
-    heroHeadline: 'Run Your Entire Business From One App',
+    heroHeadline: 'Run Your Entire Business From One Platform',
     heroSubheadline:
-        'POS + Pharmacy + Hardware + SACCO + Rentals + Payroll for East Africa. Works 100% offline with instant WhatsApp PDF receipts.',
+        'Manage sales, inventory, payroll, customer accounts, and business operations from one system. Built for East African businesses with offline-first technology and Mobile Money integration.',
     trustBadges: [
       'Works 100% Offline',
       'MTN MoMo & Airtel Money Ready',
@@ -76,7 +76,7 @@ class MarketConfig {
     hqLocationLabel: 'Doha, Qatar • Serving Worldwide',
     heroHeadline: 'Run Your Entire Business From One Platform',
     heroSubheadline:
-        'Multi-Branch POS + Inventory + Payroll + Rentals + CRM + AI Tools & Power BI Consulting for Founders Worldwide.',
+        'Manage sales, operations, customers, payroll, and business intelligence from anywhere in the world. Cloud-enabled, AI-powered, and built for growing businesses.',
     trustBadges: [
       'Cloud + Offline Sync',
       'Works in 100+ Countries',
@@ -129,6 +129,7 @@ class MarketConfig {
     return detectMarketFromUri(Uri.base);
   }
 }
+
 
 
 

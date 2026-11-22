@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
@@ -20,8 +19,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
-    final fmt = NumberFormat('#,##0', 'en_US');
-    final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+        final branchItems = widget.store.itemsForBranch(_selectedBranchId);
     final categorySet = <String>{'ALL', ...config.defaultCategories, ...branchItems.map((i) => i.category)};
     final activeCategory = categorySet.contains(_selectedCategory) ? _selectedCategory : 'ALL';
     final filteredItems = branchItems.where((item) {
@@ -56,7 +54,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
         const SizedBox(height: 6),
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: categorySet.map((cat) => Padding(padding: const EdgeInsets.only(right: 6), child: FilterChip(label: Text(cat, style: const TextStyle(fontSize: 11)), selected: activeCategory == cat, onSelected: (_) => setState(() => _selectedCategory = cat)))).toList())),
         const SizedBox(height: 10),
-        Row(children: [Expanded(child: Card(color: Colors.blue, child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [const Text('CATALOG ITEMS', style: TextStyle(color: Colors.white, fontSize: 11)), Text('${branchItems.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))])))), const SizedBox(width: 8), Expanded(child: Card(color: Colors.orange, child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [const Text('LOW STOCK', style: TextStyle(color: Colors.white, fontSize: 11)), Text('$lowStockCount', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))])))), const SizedBox(width: 8), Expanded(child: Card(color: Colors.green, child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [const Text('STOCK VALUE', style: TextStyle(color: Colors.white, fontSize: 11)), Text(fmt.format(branchItems.fold<double>(0, (s, i) => s + i.inventoryValueUGX)), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))]))))]),
+        Row(children: [Expanded(child: Card(color: Colors.blue, child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [const Text('CATALOG ITEMS', style: TextStyle(color: Colors.white, fontSize: 11)), Text('${branchItems.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))])))), const SizedBox(width: 8), Expanded(child: Card(color: Colors.orange, child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [const Text('LOW STOCK', style: TextStyle(color: Colors.white, fontSize: 11)), Text('$lowStockCount', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))])))), const SizedBox(width: 8), Expanded(child: Card(color: Colors.green, child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [const Text('STOCK VALUE', style: TextStyle(color: Colors.white, fontSize: 11)), Text(widget.store.formatMoney(branchItems.fold<double>(0, (s, i) => s + i.inventoryValueUGX)), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))]))))]),
         const SizedBox(height: 10),
         if (filteredItems.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text('No matching ${config.itemLabel.toLowerCase()}s found. Tap "+ Add ${config.itemLabel}" to register items with just Name & Price, or scan a barcode.')))
         else ...filteredItems.map((item) {
@@ -65,7 +63,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
           final branchName = biz.branches.firstWhere((b) => b.id == item.branchId, orElse: () => BranchModel(id: item.branchId, name: 'All Branches', openTime: '', closeTime: '', workers: [])).name;
           final statusColor = item.isOutOfStock ? TmgColors.statusRed : (item.isLowStock || isUrgent) ? Colors.orange : TmgColors.statusGreen;
           final stockLabel = item.trackStock ? 'Stock: ${item.stockQty} ${config.unitLabel}' : 'Open / Service Item';
-          return Card(color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null, child: ListTile(leading: Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor), title: Text('${item.name} • ${widget.store.formatMoney(item.sellingPriceUGX)}', style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('[$branchName • ${item.category}] $stockLabel • Sold: ${item.unitsSold}${item.costPriceUGX > 0 ? " • Margin: ${fmt.format(item.unitProfitUGX)} UGX" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " • Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " • Batch: ${item.batchNumber}" : ""}${days != null ? " • Expires in $days day(s)" : ""}')));
+          return Card(color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null, child: ListTile(leading: Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor), title: Text('${item.name} • ${widget.store.formatMoney(item.sellingPriceUGX)}', style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('[$branchName • ${item.category}] $stockLabel • Sold: ${item.unitsSold}${item.costPriceUGX > 0 ? " • Margin: ${widget.store.formatMoney(item.unitProfitUGX)}" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " • Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " • Batch: ${item.batchNumber}" : ""}${days != null ? " • Expires in $days day(s)" : ""}')));
         }),
       ],
     );
@@ -103,7 +101,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
           const SizedBox(height: 8),
           Row(children: [Expanded(child: TextField(controller: barcodeCtrl, decoration: const InputDecoration(labelText: 'Barcode (Optional)', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 6), IconButton.filled(style: IconButton.styleFrom(backgroundColor: TmgColors.primaryNavy), tooltip: 'Scan Barcode with Camera / USB', onPressed: () async { final scanned = await showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => const BarcodeScannerSheet()); if (scanned != null && scanned.isNotEmpty) { setDialogState(() => barcodeCtrl.text = scanned); } }, icon: const Icon(Icons.qr_code_scanner, color: Colors.white))]),
           const SizedBox(height: 8),
-          TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Buying / Cost Price (UGX - Optional)', border: OutlineInputBorder(), isDense: true)),
+          TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Buying / Cost Price ( - Optional)', border: const OutlineInputBorder(), isDense: true)),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Track Stock Quantity Countdown', style: TextStyle(fontSize: 13)), subtitle: const Text('Turn OFF for services or open kiosk items', style: TextStyle(fontSize: 11)), value: trackStock, onChanged: (v) => setDialogState(() => trackStock = v)),
           if (trackStock) TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Opening Stock (${config.unitLabel})', border: const OutlineInputBorder(), isDense: true)),
           if (config.trackBatchNumber) ...[const SizedBox(height: 8), TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Batch Number (Optional)', border: OutlineInputBorder(), isDense: true))],
@@ -114,6 +112,9 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
     )));
   }
 }
+
+
+
 
 
 

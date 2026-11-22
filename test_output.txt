@@ -1,0 +1,89 @@
+00:00 +0: loading C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart
+00:00 +0: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 1. Pricing Charged Matches Homepage (0 / 20,000 / 50,000 UGX) Across All Sectors
+00:00 +1: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 2. Boss <-> Worker & Admin <-> Boss Messages Route & Persist Across Roles
+00:00 +2: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 3. AlertEngine Evaluates Low Stock, Expiry & Subscription Alerts Properly
+00:00 +3: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 4. Super Admin Custom Enterprise Plan & Fee Override Works Cleanly
+00:00 +4: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 5. Plan Quotas & 100-Product Free Plan Cap Enforce Cleanly
+00:00 +5: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 6. In-App Update Detector Flags Newer Cloud App Versions Properly
+00:00 +6: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:00 +7: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:00 +8: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:00 +9: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +10: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +11: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +12: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +13: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +14: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +15: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +16: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +17: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +18: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +19: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +20: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +21: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +22: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +23: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +24: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +25: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +26: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +27: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +28: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +29: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +30: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +31: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +32: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +33: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +34: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +35: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +36: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +37: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +38: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +39: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +40: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +41: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +42: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:02 +43: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:03 +44: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:03 +45: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:03 +46: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:03 +47: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:03 +48: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:03 +49: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 7. AI Co-Pilot Response & Register Form Plan Descriptions Match Unified Tiers
+00:05 +50: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:05 +50: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 8. Version 1.1 Silent Auth Guard & BusinessModel ownerUid Support
+TMG Auth Guard offline/skipped: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:05 +51: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:05 +52: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:05 +52: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 9. V1.2 Branded PDF Receipt + Uganda WhatsApp Normalizer
+Helvetica-Bold has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+Unable to find a font to draw "ΓÇó" (U+2022) try to provide a TextStyle.fontFallback
+00:05 +53: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:05 +54: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:05 +54: C:/Projects/tmg_app/test/audit_pricing_messaging_alerts_test.dart: Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine 10. Universal VoucherPrintService Generates Valid Supplier, Payslip & Rent PDFs
+Helvetica-Bold has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+Unable to find a font to draw "ΓÇó" (U+2022) try to provide a TextStyle.fontFallback
+00:05 +55: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:06 +56: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:07 +57: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:07 +58: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:07 +59: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:07 +60: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:07 +61: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:07 +62: C:/Projects/tmg_app/test/button_clicks_audit_test.dart: Audit All Homepage & Modal Button Clicks, Tabs, Role Switches & Links
+00:08 +63: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on Small Android Phone (360x800)
+00:09 +64: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on Small Android Phone (360x800)
+00:09 +65: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on Small Android Phone (360x800)
+00:09 +66: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on Small Android Phone (360x800)
+00:10 +67: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on Small Android Phone (360x800)
+00:10 +68: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on Small Android Phone (360x800)
+00:10 +69: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on Small Android Phone (360x800)
+00:10 +70: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on Small Android Phone (360x800)
+00:11 +71: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on iPhone 14 / Standard Mobile (390x844)
+00:11 +72: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on iPhone 14 / Standard Mobile (390x844)
+00:11 +73: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on iPhone 14 / Standard Mobile (390x844)
+00:11 +74: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on iPhone 14 / Standard Mobile (390x844)
+00:12 +75: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on iPad / Android Tablet (768x1024)
+00:12 +76: C:/Projects/tmg_app/test/responsive_multi_device_test.dart: Zero RenderFlex overflow on Windows / Mac Laptop (1366x768)
+00:13 +77: All tests passed!

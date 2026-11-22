@@ -314,9 +314,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
             const SizedBox(height: 8),
             TextField(controller: catCtrl, decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: purchaseCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Stock Billed (UGX)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: purchaseCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Stock Billed ()', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount Paid Now (UGX)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount Paid Now ()', border: OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -353,9 +353,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: buyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New Purchase Billed (UGX)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: buyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New Purchase Billed ()', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Payment Made to Supplier (UGX)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Payment Made to Supplier ()', border: OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -403,7 +403,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
             const SizedBox(height: 8),
             TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description / Receipt Note', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: amountCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: amountCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount () *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             DropdownButtonFormField(
               initialValue: selectedMethod,
@@ -470,13 +470,13 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
             const SizedBox(height: 8),
             TextField(controller: monthCtrl, decoration: const InputDecoration(labelText: 'Pay Period (e.g. November 2026)', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: baseCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Base Salary (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: baseCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Base Salary () *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: allowCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Allowances (Transport/Lunch UGX)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: allowCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Allowances (Transport/Lunch )', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: advCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Salary Advances Deducted (UGX)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: advCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Salary Advances Deducted ()', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: dedCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Other Deductions (UGX)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: dedCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Other Deductions ()', border: OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -506,6 +506,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     );
   }
 }
+
 
 
 

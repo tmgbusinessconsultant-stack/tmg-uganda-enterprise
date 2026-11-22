@@ -1,3 +1,4 @@
+import '../../core/utils/currency_service.dart';
 import 'dart:typed_data';
 import 'package:excel/excel.dart';
 import 'package:intl/intl.dart';
@@ -15,7 +16,8 @@ class ConsultingExportService {
     required List<DailyRecordModel> records,
     List<CatalogItemModel> items = const [],
   }) {
-    final fmt = NumberFormat('#,##0', 'en_US');
+    final curr = business.currencyCode.toUpperCase() == 'USD' ? 'USD' : 'UGX';
+    String money(double amount) => CurrencyService.format(amount, curr);
     final config = BusinessTypeConfig.configs[business.businessType]!;
     final totalSales = records.fold<double>(0, (sum, r) => sum + r.totalSalesUGX);
     final totalExpenses = records.fold<double>(0, (sum, r) => sum + r.totalExpensesUGX);
@@ -29,13 +31,13 @@ class ConsultingExportService {
     buffer.writeln('Boss: ${business.bossName} (${config.title})');
     buffer.writeln('Date: ${DateFormat('dd MMM yyyy').format(DateTime.now())}');
     buffer.writeln('----------------------------------');
-    buffer.writeln('Total Sales: ${fmt.format(totalSales)} UGX');
-    buffer.writeln('Total Expenses: ${fmt.format(totalExpenses)} UGX');
-    buffer.writeln('*Net Profit: ${fmt.format(netProfit)} UGX*');
+    buffer.writeln('Total Sales: ${money(totalSales)}');
+    buffer.writeln('Total Expenses: ${money(totalExpenses)}');
+    buffer.writeln('*Net Profit: ${money(netProfit)}*');
     if (items.isNotEmpty) {
       buffer.writeln('----------------------------------');
       buffer.writeln('POS Units Sold: $totalUnitsSold ${config.unitLabel}');
-      buffer.writeln('Stock Value: ${fmt.format(invValue)} UGX');
+      buffer.writeln('Stock Value: ${money(invValue)}');
       buffer.writeln('Low/Out of Stock Items: $lowStockCount');
     }
     buffer.writeln('----------------------------------');
@@ -43,10 +45,10 @@ class ConsultingExportService {
       final branchSales = records
           .where((r) => r.branchId == branch.id)
           .fold<double>(0, (sum, r) => sum + r.totalSalesUGX);
-      buffer.writeln('- ${branch.name} (${branch.openTime}-${branch.closeTime}): ${fmt.format(branchSales)} UGX');
+      buffer.writeln('- ${branch.name} (${branch.openTime}-${branch.closeTime}): ${money(branchSales)}');
     }
     buffer.writeln('----------------------------------');
-    buffer.writeln('TMG Subscription Balance: ${fmt.format(business.balanceRemainingUGX)} UGX (${business.paymentStatusBadge})');
+    buffer.writeln('TMG Subscription Balance: ${money(business.balanceRemainingUGX)} (${business.paymentStatusBadge})');
     return buffer.toString();
   }
 
@@ -56,7 +58,8 @@ class ConsultingExportService {
     List<CatalogItemModel> items = const [],
   }) async {
     final pdf = pw.Document();
-    final fmt = NumberFormat('#,##0', 'en_US');
+    final curr = business.currencyCode.toUpperCase() == 'USD' ? 'USD' : 'UGX';
+    String money(double amount) => CurrencyService.format(amount, curr);
     final config = BusinessTypeConfig.configs[business.businessType]!;
     final totalSales = records.fold<double>(0, (sum, r) => sum + r.totalSalesUGX);
     final totalExpenses = records.fold<double>(0, (sum, r) => sum + r.totalExpensesUGX);
@@ -91,19 +94,19 @@ class ConsultingExportService {
               pw.SizedBox(height: 16),
               pw.Text('FINANCIAL PERFORMANCE SUMMARY', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
               pw.Divider(),
-              pw.Text('Total Gross Sales: ${fmt.format(totalSales)} UGX'),
-              pw.Text('Total Operating Expenses: ${fmt.format(totalExpenses)} UGX'),
-              pw.Text('Net Profit: ${fmt.format(netProfit)} UGX', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
+              pw.Text('Total Gross Sales: ${money(totalSales)}'),
+              pw.Text('Total Operating Expenses: ${money(totalExpenses)}'),
+              pw.Text('Net Profit: ${money(netProfit)}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
               if (items.isNotEmpty) ...[
                 pw.SizedBox(height: 14),
                 pw.Text('INVENTORY & POS PERFORMANCE', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
                 pw.Divider(),
                 pw.Text('Active Catalog Items: ${items.length} | Total Units Sold: $totalUnitsSold ${config.unitLabel}'),
-                pw.Text('Current Stock Valuation: ${fmt.format(invValue)} UGX'),
+                pw.Text('Current Stock Valuation: ${money(invValue)}'),
                 ...items.take(8).map((it) => pw.Padding(
                       padding: const pw.EdgeInsets.symmetric(vertical: 2),
                       child: pw.Text(
-                        '| ${it.name}: ${it.stockQty} left | ${it.unitsSold} sold | Sell: ${fmt.format(it.sellingPriceUGX)} UGX (${it.inventoryStatus})',
+                        '| ${it.name}: ${it.stockQty} left | ${it.unitsSold} sold | Sell: ${money(it.sellingPriceUGX)} (${it.inventoryStatus})',
                         style: const pw.TextStyle(fontSize: 10),
                       ),
                     )),
@@ -115,11 +118,11 @@ class ConsultingExportService {
                 final bSales = records.where((r) => r.branchId == b.id).fold<double>(0, (s, r) => s + r.totalSalesUGX);
                 return pw.Padding(
                   padding: const pw.EdgeInsets.symmetric(vertical: 4),
-                  child: pw.Text('${b.name} (${b.openTime} - ${b.closeTime}): ${fmt.format(bSales)} UGX'),
+                  child: pw.Text('${b.name} (${b.openTime} - ${b.closeTime}): ${money(bSales)}'),
                 );
               }),
               pw.SizedBox(height: 20),
-              pw.Text('Audit Status: ${business.paymentStatusBadge} | Balance Remaining: ${fmt.format(business.balanceRemainingUGX)} UGX'),
+              pw.Text('Audit Status: ${business.paymentStatusBadge} | Balance Remaining: ${money(business.balanceRemainingUGX)}'),
             ],
           );
         },
@@ -142,9 +145,9 @@ class ConsultingExportService {
       TextCellValue('Date'),
       TextCellValue('Branch ID'),
       TextCellValue('Worker'),
-      TextCellValue('Sales (UGX)'),
-      TextCellValue('Expenses (UGX)'),
-      TextCellValue('Net Profit (UGX)'),
+      TextCellValue('Sales ()'),
+      TextCellValue('Expenses ()'),
+      TextCellValue('Net Profit ()'),
       TextCellValue('Day Status'),
       TextCellValue('Closed Reason'),
     ]);
@@ -168,11 +171,11 @@ class ConsultingExportService {
         TextCellValue('Item Name'),
         TextCellValue('Barcode'),
         TextCellValue('Branch ID'),
-        TextCellValue('Cost Price (UGX)'),
-        TextCellValue('Selling Price (UGX)'),
+        TextCellValue('Cost Price ()'),
+        TextCellValue('Selling Price ()'),
         TextCellValue('Stock Remaining'),
         TextCellValue('Units Sold'),
-        TextCellValue('Inventory Value (UGX)'),
+        TextCellValue('Inventory Value ()'),
         TextCellValue('Status'),
       ]);
 
@@ -200,5 +203,6 @@ class ConsultingExportService {
     }
   }
 }
+
 
 

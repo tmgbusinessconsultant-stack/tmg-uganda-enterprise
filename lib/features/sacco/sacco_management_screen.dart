@@ -203,9 +203,9 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
             const SizedBox(height: 8),
             TextField(controller: ninCtrl, decoration: const InputDecoration(labelText: 'National ID / NIN', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: sharesCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Share Capital (UGX)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: sharesCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Share Capital ()', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: savingsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Opening Savings Deposit (UGX)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: savingsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Opening Savings Deposit ()', border: OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -248,7 +248,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                 value: isDeposit,
                 onChanged: (v) => setDlgState(() => isDeposit = v),
               ),
-              TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount (UGX) *', border: OutlineInputBorder(), isDense: true)),
+              TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount () *', border: OutlineInputBorder(), isDense: true)),
             ],
           ),
           actions: [
@@ -302,7 +302,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
               },
             ),
             const SizedBox(height: 8),
-            TextField(controller: principalCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Loan Principal (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: principalCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Loan Principal () *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             TextField(controller: rateCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Interest Rate (%)', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
@@ -340,7 +340,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
       builder: (ctx) => AlertDialog(
         scrollable: true,
         title: Text('Loan Repayment: ${loan.memberName}'),
-        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Repayment Amount (UGX) *', border: OutlineInputBorder(), isDense: true)),
+        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Repayment Amount () *', border: OutlineInputBorder(), isDense: true)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
@@ -364,3 +364,5 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
     );
   }
 }
+
+

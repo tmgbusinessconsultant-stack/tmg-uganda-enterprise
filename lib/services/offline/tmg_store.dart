@@ -1,3 +1,5 @@
+import '../../core/utils/currency_service.dart';
+import '../security/audit_log_service.dart';
 import '../../core/config/market_config.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -23,7 +25,7 @@ import 'alert_engine.dart';
 class TmgStore extends ChangeNotifier {
   TmgMarket activeMarket = TmgMarket.uganda;
   bool get isGlobalMarket => activeMarket == TmgMarket.global || (businesses.isNotEmpty && activeBusiness.currencyCode == 'USD');
-  String get currencyCode => isGlobalMarket ? 'USD' : 'UGX';
+  String get currencyCode => (businesses.isNotEmpty && activeBusiness.currencyCode.isNotEmpty) ? activeBusiness.currencyCode.toUpperCase() : (isGlobalMarket ? 'USD' : 'UGX');
 
   void setMarket(TmgMarket market) {
     if (activeMarket != market) {
@@ -32,12 +34,7 @@ class TmgStore extends ChangeNotifier {
     }
   }
 
-  String formatMoneyForCurrency(double amount, String code) {
-    if (code.toUpperCase() == 'USD') {
-      return NumberFormat.currency(locale: 'en_US', symbol: r'$', decimalDigits: 2).format(amount);
-    }
-    return ' UGX';
-  }
+  String formatMoneyForCurrency(double amount, String code) => CurrencyService.format(amount, code);
 
   // --- FREEMIUM PRICING - JOINED ---
   // Free: 3 AI generations / day. Paid: Uganda UGX 10k MoMo, Global USD 9.99 PayPal
@@ -47,12 +44,9 @@ class TmgStore extends ChangeNotifier {
   String get planPriceLabel => isGlobalMarket ? 'USD 9.99/mo - PayPal / Card' : 'UGX 10,000/mo - MTN MoMo / Airtel Money';
   String get freePlanLabel => isGlobalMarket ? 'Free Plan - USD 0/mo (1 Business, 100 Products, 3 AI/day)' : 'Free Plan - 0 UGX/mo (1 Business, 100 Products, 3 AI/day)';
 
-  String formatMoney(double amount) {
-    if (isGlobalMarket) {
-      return NumberFormat.currency(locale: 'en_US', symbol: r'$', decimalDigits: 2).format(amount);
-    }
-    return ' UGX';
-  }
+  String money(num value) => formatMoney(value.toDouble());
+
+  String formatMoney(double amount) => CurrencyService.format(amount, currencyCode);
 static const String _boxName = 'tmg_offline_box';
 Box? _box;
 SyncResult? lastSyncResult;
@@ -66,7 +60,8 @@ String activeBusinessId = 'biz_001';
   String? currentUserRole; // 'ADMIN', 'BOSS', 'WORKER', or null (logged out)
   String loggedInUserName = '';
   String? loggedInBranchId;
-  String adminMasterPin = '0000';
+  static const String defaultAdminMasterPin = '849271';
+  String adminMasterPin = defaultAdminMasterPin;
   int failedLoginAttempts = 0;
   DateTime? loginLockedUntil;
   final Set<String> recentlyUnlockedBusinessIds = {};
@@ -78,7 +73,8 @@ String activeBusinessId = 'biz_001';
   final List<String> claimedTrialPhones = [];
   String landingHeadline = 'TMG UGANDA ENTERPRISE';
   String landingSubheadline = 'AI Business Consulting • Power BI Analytics • Multi-Sector POS';
-  String landingPromoBanner = 'LAUNCH OFFER: Start your controlled Free Trial today — Upgrade anytime via MTN MoMo!';
+  String get landingPromoBanner => isGlobalMarket ? 'Launch Offer: Upgrade instantly via PayPal or Card' : 'Launch Offer: Upgrade instantly via MTN MoMo or Airtel Money';
+  set landingPromoBanner(String _) {}
   String clientBroadcastAd = '';
   DateTime? clientBroadcastAdExpiresAt;
   int broadcastAdDurationDays = 7;
@@ -110,8 +106,8 @@ String activeBusinessId = 'biz_001';
   double bossFeeUGX = 350000;
   double enterpriseFeeUGX = 150000;
 final List<BusinessModel> businesses = [
-BusinessModel(id: 'biz_001', bossName: 'Kato Musa', phone: '+256 772 123456', businessType: BusinessType.retail, planName: 'Business Plan', monthlyFeeUGX: 50000, amountPaidUGX: 50000, isBlocked: false, graceDaysRemaining: 3, branches: [BranchModel(id: 'br_1', name: 'Nansana Supermarket', openTime: '07:00', closeTime: '23:00', workers: [WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: '1234')]), BranchModel(id: 'br_2', name: 'Kawempe Supermarket', openTime: '07:30', closeTime: '00:00', workers: [WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: '5678')]), BranchModel(id: 'br_3', name: 'Wandegeya Supermarket', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: '9999')])]),
-BusinessModel(id: 'biz_002', bossName: 'Dr. Namukasa Grace', phone: '+256 701 889900', businessType: BusinessType.pharmacy, planName: 'Enterprise Plan', monthlyFeeUGX: 150000, amountPaidUGX: 150000, isBlocked: false, graceDaysRemaining: 24, branches: [BranchModel(id: 'br_201', name: 'Ntinda LifeCare Pharmacy', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w201', name: 'Peter', branchId: 'br_201', pin: '1234')])]),
+BusinessModel(id: 'biz_001', bossName: 'Kato Musa', phone: '+256 772 123456', businessType: BusinessType.retail, planName: 'Business Plan', monthlyFeeUGX: 50000, amountPaidUGX: 50000, isBlocked: false, graceDaysRemaining: 3, branches: [BranchModel(id: 'br_1', name: 'Nansana Supermarket', openTime: '07:00', closeTime: '23:00', workers: [WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: '4829')]), BranchModel(id: 'br_2', name: 'Kawempe Supermarket', openTime: '07:30', closeTime: '00:00', workers: [WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: '7391')]), BranchModel(id: 'br_3', name: 'Wandegeya Supermarket', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: '6154')])]),
+BusinessModel(id: 'biz_002', bossName: 'Dr. Namukasa Grace', phone: '+256 701 889900', businessType: BusinessType.pharmacy, planName: 'Enterprise Plan', monthlyFeeUGX: 150000, amountPaidUGX: 150000, isBlocked: false, graceDaysRemaining: 24, branches: [BranchModel(id: 'br_201', name: 'Ntinda LifeCare Pharmacy', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w201', name: 'Peter', branchId: 'br_201', pin: '4829')])]),
 ];
 BusinessModel get activeBusiness => businesses.firstWhere((b) => b.id == activeBusinessId, orElse: () => businesses.first);
 final List<DailyRecordModel> allRecords = [
@@ -691,6 +687,7 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
 
   void enterDemoWorkspace({required String role, TmgMarket? market}) {
     if (market != null) activeMarket = market;
+    final demoIsGlobal = activeMarket == TmgMarket.global;
     const demoId = 'biz_demo_sandbox';
     _purgeDemoData();
     demoStartedAt = DateTime.now();
@@ -700,12 +697,16 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
       BusinessModel(
         id: demoId,
         bossName: 'TMG Demo Supermarket',
-        phone: '+256700000999',
+        phone: isGlobalMarket ? '+97470000999' : '+256700000999',
         bossPin: '0000',
         businessType: BusinessType.retail,
         planName: 'Business Plan',
-        monthlyFeeUGX: 50000,
-        amountPaidUGX: 50000,
+        currencyCode: demoIsGlobal ? 'USD' : 'UGX',
+        countryCode: demoIsGlobal ? 'QA' : 'UG',
+        dialCode: demoIsGlobal ? '+974' : '+256',
+
+        monthlyFeeUGX: isGlobalMarket ? 19.0 : 50000,
+        amountPaidUGX: isGlobalMarket ? 19.0 : 50000,
         graceDaysRemaining: 30,
         branches: [
           BranchModel(
@@ -741,8 +742,8 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
           branchId: 'br_demo_1',
           name: 'Demo Fast-Moving Item #$k',
           category: 'General Retail',
-          costPriceUGX: 5000,
-          sellingPriceUGX: 7000,
+          costPriceUGX: isGlobalMarket ? 6.50 : 5000,
+          sellingPriceUGX: isGlobalMarket ? 9.99 : 7000,
           stockQty: 3,
           reorderLevel: 10,
           unitsSold: 15,
@@ -758,8 +759,8 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
         businessId: demoId,
         branchId: 'br_demo_1',
         date: DateTime.now().subtract(const Duration(days: 1)),
-        totalSalesUGX: 2180000,
-        totalExpensesUGX: 190000,
+        totalSalesUGX: isGlobalMarket ? 21800 : 2180000,
+        totalExpensesUGX: isGlobalMarket ? 1900 : 190000,
         recordedByWorkerName: 'David (Shift Supervisor)',
       ),
       DailyRecordModel(
@@ -767,8 +768,8 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
         businessId: demoId,
         branchId: 'br_demo_1',
         date: DateTime.now(),
-        totalSalesUGX: 2450000,
-        totalExpensesUGX: 210000,
+        totalSalesUGX: isGlobalMarket ? 24500 : 2450000,
+        totalExpensesUGX: isGlobalMarket ? 2100 : 210000,
         recordedByWorkerName: 'Sarah (Demo Cashier)',
       ),
     ]);
@@ -777,21 +778,21 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
       CustomerModel(
         id: 'demo_c1',
         businessId: demoId,
-        name: 'Nakato General Traders',
-        phone: '+256772300101',
+        name: isGlobalMarket ? 'Al-Doha Gourmet Market' : 'Nakato General Traders',
+        phone: isGlobalMarket ? '+97455123401' : '+256772300101',
         visitCount: 14,
-        totalSpentUGX: 3400000,
-        creditBalanceUGX: 750000,
+        totalSpentUGX: isGlobalMarket ? 3400 : 3400000,
+        creditBalanceUGX: isGlobalMarket ? 750 : 750000,
         lastVisitAt: DateTime.now().subtract(const Duration(days: 1)),
       ),
       CustomerModel(
         id: 'demo_c2',
         businessId: demoId,
-        name: 'Kigozi Catering Services',
-        phone: '+256701400202',
+        name: isGlobalMarket ? 'Gulf Hospitality Group' : 'Kigozi Catering Services',
+        phone: isGlobalMarket ? '+97455987602' : '+256701400202',
         visitCount: 9,
-        totalSpentUGX: 2150000,
-        creditBalanceUGX: 450000,
+        totalSpentUGX: isGlobalMarket ? 2150 : 2150000,
+        creditBalanceUGX: isGlobalMarket ? 450 : 450000,
         lastVisitAt: DateTime.now().subtract(const Duration(days: 2)),
       ),
     ]);
@@ -932,7 +933,7 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
         category: 'Salaries',
         description: 'Payroll ($monthLabel): $workerName',
         amountUGX: slip.netPayUGX,
-        paymentMethod: 'MTN MoMo / Cash',
+        paymentMethod: isGlobalMarket ? 'Bank Transfer / Card' : 'MTN MoMo / Cash',
         recordedBy: loggedInUserName.isEmpty ? 'Boss' : loggedInUserName,
       );
     } else {
@@ -1208,7 +1209,7 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     required String unitId,
     required String periodLabel,
     required double amountUGX,
-    String paymentMethod = 'MTN MoMo',
+    String? paymentMethod,
     bool addNewMonthBill = false,
   }) {
     if (amountUGX <= 0 && !addNewMonthBill) return 'Enter a valid payment amount.';
@@ -1229,7 +1230,7 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
           tenantName: unit.tenantName.isEmpty ? 'Tenant' : unit.tenantName,
           periodLabel: periodLabel.trim(),
           amountUGX: amountUGX,
-          paymentMethod: paymentMethod,
+          paymentMethod: paymentMethod ?? (isGlobalMarket ? 'Card / Bank Transfer' : 'MTN MoMo'),
         ),
       );
     }
@@ -1355,6 +1356,113 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     _saveToDisk();
     notifyListeners();
   }
+Map<String, dynamic> exportActiveBusinessMap() => _businessToMap(activeBusiness);
+void clearWorkspace() {
+  final bizId = activeBusiness.id;
+  allCatalogItems.removeWhere((i) => i.businessId == bizId);
+  allRecords.removeWhere((r) => r.businessId == bizId);
+  allReceipts.removeWhere((r) => r.businessId == bizId);
+  allExpenses.removeWhere((e) => e.businessId == bizId);
+  allPayslips.removeWhere((p) => p.businessId == bizId);
+  allAttendance.removeWhere((a) => a.businessId == bizId);
+  cart.clear();
+  _saveToDisk();
+  notifyListeners();
+}
+void restoreBusiness(Map<String, dynamic> map) {
+  final restored = _businessFromMap(map);
+  final idx = businesses.indexWhere((b) => b.id == restored.id);
+  if (idx != -1) { businesses[idx] = restored; } else { businesses.insert(0, restored); }
+  activeBusinessId = restored.id;
+  _saveToDisk();
+  notifyListeners();
+}
+void restoreCatalogItem(Map<String, dynamic> m) {
+  final item = CatalogItemModel(
+    id: (m['id'] ?? 'itm_${DateTime.now().microsecondsSinceEpoch}').toString(),
+    businessId: (m['businessId'] ?? activeBusiness.id).toString(),
+    branchId: (m['branchId'] ?? activeBusiness.branches.first.id).toString(),
+    name: (m['name'] ?? 'Item').toString(),
+    category: (m['category'] ?? 'General').toString(),
+    costPriceUGX: ((m['costPriceUGX'] ?? 0) as num).toDouble(),
+    sellingPriceUGX: ((m['sellingPriceUGX'] ?? 0) as num).toDouble(),
+    trackStock: (m['trackStock'] as bool?) ?? true,
+    stockQty: ((m['stockQty'] ?? 0) as num).toInt(),
+    reorderLevel: ((m['reorderLevel'] ?? 10) as num).toInt(),
+    unitsSold: ((m['unitsSold'] ?? 0) as num).toInt(),
+    supplierName: m['supplierName'] as String?,
+    supplierPhone: m['supplierPhone'] as String?,
+    barcode: m['barcode'] as String?,
+    batchNumber: m['batchNumber'] as String?,
+    expiryDate: m['expiryDate'] != null ? DateTime.tryParse(m['expiryDate'].toString()) : null,
+  );
+  allCatalogItems.add(item);
+  _saveToDisk();
+  notifyListeners();
+}
+void restoreWorker(Map<String, dynamic> w) {
+  final branchId = (w['branchId'] ?? activeBusiness.branches.first.id).toString();
+  final bIdx = activeBusiness.branches.indexWhere((br) => br.id == branchId);
+  if (bIdx == -1) return;
+  final worker = WorkerModel(
+    id: (w['id'] ?? 'w_${DateTime.now().microsecondsSinceEpoch}').toString(),
+    name: (w['name'] ?? 'Worker').toString(),
+    branchId: branchId,
+    pin: (w['pin'] ?? '7492').toString(),
+  );
+  if (!activeBusiness.branches[bIdx].workers.any((existing) => existing.id == worker.id)) {
+    activeBusiness.branches[bIdx].workers.add(worker);
+    _saveToDisk();
+    notifyListeners();
+  }
+}
+void restoreSale(Map<String, dynamic> m) {
+  final rec = DailyRecordModel(
+    id: (m['id'] ?? 'rec_${DateTime.now().microsecondsSinceEpoch}').toString(),
+    businessId: (m['businessId'] ?? activeBusiness.id).toString(),
+    branchId: (m['branchId'] ?? activeBusiness.branches.first.id).toString(),
+    date: DateTime.tryParse((m['date'] ?? '').toString()) ?? DateTime.now(),
+    totalSalesUGX: ((m['totalSalesUGX'] ?? 0) as num).toDouble(),
+    totalExpensesUGX: ((m['totalExpensesUGX'] ?? 0) as num).toDouble(),
+    isClosedDay: (m['isClosedDay'] as bool?) ?? false,
+    closedReason: m['closedReason'] as String?,
+    closedPressedAt: m['closedPressedAt'] != null ? DateTime.tryParse(m['closedPressedAt'].toString()) : null,
+    recordedByWorkerName: (m['recordedByWorkerName'] ?? 'Cashier').toString(),
+  );
+  allRecords.add(rec);
+  _saveToDisk();
+  notifyListeners();
+}
+  DateTime lastActivityAt = DateTime.now();
+  int sessionGeneration = 1;
+
+  void touchSessionActivity() {
+    lastActivityAt = DateTime.now();
+  }
+
+  bool enforceIdleTimeout({Duration maxIdle = const Duration(minutes: 30)}) {
+    if (currentUserRole == null) return false;
+    if (DateTime.now().difference(lastActivityAt) > maxIdle) {
+      logout();
+      return true;
+    }
+    return false;
+  }
+
+  void logoutAllDevices() {
+    sessionGeneration++;
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final role = currentUserRole ?? 'BOSS';
+    final bizId = activeBusiness.id;
+    AuditLogService.record(
+      actorRole: role,
+      actorName: actor,
+      businessId: bizId,
+      action: AuditEvents.businessUpdated,
+      details: 'Executed Logout From All Devices (session v$sessionGeneration).',
+    );
+    logout();
+  }
   void logout() {
     stopRealtimeCloudSync();
     currentUserRole = null;
@@ -1374,7 +1482,7 @@ BusinessModel _businessFromMap(Map<String, dynamic> map) {
 final typeIdx = (map['businessType'] as int?) ?? 0;
 final branchList = (map['branches'] as List<dynamic>? ?? []).map((b) { final bm = b as Map<String, dynamic>; return BranchModel(id: bm['id'] as String, name: bm['name'] as String, openTime: bm['openTime'] as String, closeTime: bm['closeTime'] as String, workers: (bm['workers'] as List<dynamic>? ?? []).map((w) { final wm = w as Map<String, dynamic>; return WorkerModel(id: wm['id'] as String, name: wm['name'] as String, branchId: wm['branchId'] as String, pin: wm['pin'] as String); }).toList()); }).toList();
 final paymentList = (map['momoPayments'] as List<dynamic>? ?? []).map((p) { final pm = p as Map<String, dynamic>; return MoMoPaymentModel(id: pm['id'] as String, payerPhone: pm['payerPhone'] as String, transactionRef: pm['transactionRef'] as String, amountUGX: (pm['amountUGX'] as num).toDouble(), submittedAt: DateTime.parse(pm['submittedAt'] as String), isVerified: (pm['isVerified'] as bool?) ?? false, verifiedAt: pm['verifiedAt'] != null ? DateTime.parse(pm['verifiedAt'] as String) : null); }).toList();
-return BusinessModel(id: map['id'] as String, bossName: map['bossName'] as String, phone: map['phone'] as String, bossPin: (map['bossPin'] as String?) ?? '1234', businessType: BusinessType.values[typeIdx.clamp(0, BusinessType.values.length - 1)], planName: map['planName'] as String, monthlyFeeUGX: (map['monthlyFeeUGX'] as num).toDouble(), amountPaidUGX: (map['amountPaidUGX'] as num).toDouble(), isBlocked: (map['isBlocked'] as bool?) ?? false, graceDaysRemaining: (map['graceDaysRemaining'] as int?) ?? 3, pendingPriceNotice: map['pendingPriceNotice'] as String?,
+return BusinessModel(id: map['id'] as String, bossName: map['bossName'] as String, phone: map['phone'] as String, bossPin: (map['bossPin'] as String?) ?? '7492', businessType: BusinessType.values[typeIdx.clamp(0, BusinessType.values.length - 1)], planName: map['planName'] as String, monthlyFeeUGX: (map['monthlyFeeUGX'] as num).toDouble(), amountPaidUGX: (map['amountPaidUGX'] as num).toDouble(), isBlocked: (map['isBlocked'] as bool?) ?? false, graceDaysRemaining: (map['graceDaysRemaining'] as int?) ?? 3, pendingPriceNotice: map['pendingPriceNotice'] as String?,
       priceNoticeExpiresAt: map['priceNoticeExpiresAt'] != null ? DateTime.tryParse(map['priceNoticeExpiresAt'] as String) : null,
       createdAt: map['createdAt'] != null ? DateTime.tryParse(map['createdAt'] as String) : null,
       trialEndsAt: map['trialEndsAt'] != null ? DateTime.tryParse(map['trialEndsAt'] as String) : null, branches: branchList, momoPayments: paymentList);
@@ -1507,14 +1615,17 @@ void removeFromCart(String itemId) { final idx = cart.indexWhere((c) => c.item.i
 void clearCart() { cart.clear(); notifyListeners(); }
 String? addCatalogItem(CatalogItemModel item) {
     if (catalogItems.length >= activeBusiness.maxProductsAllowed) {
-      return 'Free Plan allows up to 100 products. Upgrade to Starter Plan (20,000 UGX/mo) for unlimited products!';
+      return isGlobalMarket ? 'Free Plan allows up to 100 products. Upgrade to Starter Plan (USD 9/mo) for unlimited products!' : 'Free Plan allows up to 100 products. Upgrade to Starter Plan (20,000 UGX/mo) for unlimited products!';
     } final scopedItem = CatalogItemModel(id: item.id, businessId: activeBusiness.id, branchId: item.branchId, name: item.name, category: item.category, costPriceUGX: item.costPriceUGX, sellingPriceUGX: item.sellingPriceUGX, trackStock: item.trackStock, stockQty: item.stockQty, reorderLevel: item.reorderLevel, unitsSold: item.unitsSold, supplierName: item.supplierName, supplierPhone: item.supplierPhone, barcode: item.barcode, batchNumber: item.batchNumber, expiryDate: item.expiryDate); allCatalogItems.insert(0, scopedItem); pendingSyncCount++; _saveToDisk(); notifyListeners();
     return null; }
-void registerNewClient({required String bossName, required String phone, required BusinessType type, required String planName, required double feeUGX, double initialPaidUGX = 0, required String branchName, required String openTime, required String closeTime, String managerName = 'Manager', String managerPin = '1234'}) {
+void registerNewClient({required String bossName, required String phone, required BusinessType type, required String planName, required double feeUGX, double initialPaidUGX = 0, required String branchName, required String openTime, required String closeTime, String managerName = 'Manager', String managerPin = '7492', String? currencyCode, String? countryCode, String? dialCode}) {
 final newBizId = 'biz_${DateTime.now().microsecondsSinceEpoch}';
 final branchId = 'br_${DateTime.now().microsecondsSinceEpoch}';
-final safePin = managerPin.trim().length == 4 ? managerPin.trim() : '1234';
-final newBiz = BusinessModel(id: newBizId, bossName: bossName.trim(), phone: phone.trim(), businessType: type, planName: planName, monthlyFeeUGX: feeUGX, amountPaidUGX: initialPaidUGX, graceDaysRemaining: 7, branches: [BranchModel(id: branchId, name: branchName.trim(), openTime: openTime.trim(), closeTime: closeTime.trim(), workers: [WorkerModel(id: 'w_${DateTime.now().microsecondsSinceEpoch}', name: managerName.trim().isEmpty ? 'Manager' : managerName.trim(), branchId: branchId, pin: safePin)])], momoPayments: []);
+final safePin = managerPin.trim().length == 4 ? managerPin.trim() : '7492';
+final resolvedCurr = (currencyCode != null && currencyCode.trim().isNotEmpty) ? currencyCode.trim().toUpperCase() : (isGlobalMarket ? 'USD' : 'UGX');
+final resolvedCountry = (countryCode != null && countryCode.trim().isNotEmpty) ? countryCode.trim().toUpperCase() : (resolvedCurr == 'UGX' ? 'UG' : 'QA');
+final resolvedDial = (dialCode != null && dialCode.trim().isNotEmpty) ? dialCode.trim() : (resolvedCurr == 'UGX' ? '+256' : '+974');
+final newBiz = BusinessModel(id: newBizId, bossName: bossName.trim(), phone: phone.trim(), businessType: type, planName: planName, currencyCode: resolvedCurr, countryCode: resolvedCountry, dialCode: resolvedDial, monthlyFeeUGX: feeUGX, amountPaidUGX: initialPaidUGX, graceDaysRemaining: 7, branches: [BranchModel(id: branchId, name: branchName.trim(), openTime: openTime.trim(), closeTime: closeTime.trim(), workers: [WorkerModel(id: 'w_${DateTime.now().microsecondsSinceEpoch}', name: managerName.trim().isEmpty ? 'Manager' : managerName.trim(), branchId: branchId, pin: safePin)])], momoPayments: []);
 businesses.insert(0, newBiz);
 activeBusinessId = newBizId;
 cart.clear();
@@ -1849,6 +1960,19 @@ void submitMoMoPayment({
 void toggleBlockShop({String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; target.isBlocked = !target.isBlocked; if (!target.isBlocked) { recentlyUnlockedBusinessIds.add(target.id); } else { recentlyUnlockedBusinessIds.remove(target.id); } _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: target.isBlocked ? 'ACCOUNT SUSPENDED: TMG Admin locked POS sales entry until subscription balance is cleared.' : 'ACCOUNT UNLOCKED: TMG Admin restored full POS & branch operations.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final oldPrice = target.monthlyFeeUGX.toStringAsFixed(0); final newPrice = newPriceUGX.toStringAsFixed(0); target.priceNoticeExpiresAt = DateTime.now().add(const Duration(days: 30)); target.pendingPriceNotice = 'Hello Boss, TMG Price Update: Your Price is $oldPrice UGX until $startDateLabel. From $startDateLabel: $newPrice UGX. You have 30 days warning. Thank you for staying with TMG.'; target.monthlyFeeUGX = newPriceUGX; _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: '30-DAY PRICE NOTICE SENT: Monthly fee updated from $oldPrice UGX to $newPrice UGX effective $startDateLabel.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

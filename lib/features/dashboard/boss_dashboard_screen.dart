@@ -1,3 +1,4 @@
+import '../settings/data_management_screen.dart';
 import '../sectors/industry_modules_screen.dart';
 import '../sacco/sacco_management_screen.dart';
 import '../rentals/rental_management_screen.dart';
@@ -66,8 +67,8 @@ color: Colors.indigo.shade900,
 child: ListTile(
 dense: true,
 leading: const Icon(Icons.campaign, color: TmgColors.accentGold),
-title: const Text(
-'TMG UGANDA ANNOUNCEMENT',
+title: Text(
+widget.store.isGlobalMarket ? 'TMG GLOBAL ANNOUNCEMENT' : 'TMG UGANDA ANNOUNCEMENT',
 style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 11),
 ),
 subtitle: Text(
@@ -105,8 +106,8 @@ title: const Text(
 'ACCOUNT UNLOCKED BY TMG ADMIN',
 style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
 ),
-subtitle: const Text(
-'Full POS sales & branch operations have been restored. Thank you for partnering with TMG Uganda!',
+subtitle: Text(
+        'Full POS sales & branch operations have been restored. Thank you for partnering with !',
 style: TextStyle(color: Colors.white, fontSize: 11),
 ),
 trailing: IconButton(
@@ -141,6 +142,78 @@ if (biz.isBlocked)
 
               // SUB-TAB 0: OVERVIEW, POWER BI & AI ADVISOR
               if (_subTab == 0) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => DataManagementScreen(store: widget.store),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.enhanced_encryption, size: 16, color: TmgColors.accentGold),
+                        label: const Text('Data Management & Encrypted Backup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: TmgColors.statusRed,
+                          side: const BorderSide(color: TmgColors.statusRed),
+                        ),
+                        onPressed: () {
+                          widget.store.logoutAllDevices();
+                        },
+                        icon: const Icon(Icons.logout, size: 16),
+                        label: const Text('Logout All Devices', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => DataManagementScreen(store: widget.store),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.enhanced_encryption, size: 16, color: TmgColors.accentGold),
+                        label: const Text('Data Management & Encrypted Backup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: TmgColors.statusRed,
+                          side: const BorderSide(color: TmgColors.statusRed),
+                        ),
+                        onPressed: () {
+                          widget.store.logoutAllDevices();
+                        },
+                        icon: const Icon(Icons.logout, size: 16),
+                        label: const Text('Logout All Devices', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -561,7 +634,7 @@ if (biz.isBlocked)
                       DropdownButtonFormField<String>(
                         initialValue: validValue,
                         isExpanded: true,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Select Specific Worker or Branch to Message',
                           prefixIcon: Icon(Icons.person_search),
                           border: OutlineInputBorder(),
@@ -614,13 +687,13 @@ if (biz.isBlocked)
               style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 10),
-            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Worker Full Name *')),
+            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Worker Full Name *')),
             const SizedBox(height: 8),
             TextField(
               controller: pinCtrl,
               keyboardType: TextInputType.number,
               maxLength: 4,
-              decoration: const InputDecoration(labelText: 'New 4-Digit Worker PIN *'),
+              decoration: InputDecoration(labelText: 'New 4-Digit Worker PIN *'),
             ),
           ],
         ),
@@ -693,7 +766,7 @@ if (biz.isBlocked)
           final currentOpt = planOptions.firstWhere((p) => p['name'] == selectedTargetPlan);
           final isUpgrade = selectedTargetPlan != biz.planName;
           return AlertDialog(
-            title: const Text('PAY OR UPGRADE VIA MTN MOMO'),
+            title: Text(widget.store.isGlobalMarket ? 'PAY OR UPGRADE SUBSCRIPTION' : 'PAY OR UPGRADE VIA MTN MOMO'),
             content: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: SingleChildScrollView(
@@ -709,7 +782,7 @@ if (biz.isBlocked)
                     DropdownButtonFormField<String>(
                       initialValue: selectedTargetPlan,
                       isExpanded: true,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Select Subscription Plan',
                         border: OutlineInputBorder(),
                         isDense: true,
@@ -753,7 +826,7 @@ if (biz.isBlocked)
                     TextField(
                       controller: phoneCtrl,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Sender MTN Phone (+256...)',
                         border: OutlineInputBorder(),
                         isDense: true,
@@ -763,8 +836,8 @@ const SizedBox(height: 8),
 TextField(
 controller: amountCtrl,
 keyboardType: TextInputType.number,
-decoration: const InputDecoration(
-labelText: 'Amount Sent (UGX)',
+decoration: InputDecoration(
+          labelText: 'Amount Sent ()',
 border: OutlineInputBorder(),
 isDense: true,
 ),
@@ -772,8 +845,8 @@ isDense: true,
 const SizedBox(height: 8),
 TextField(
 controller: refCtrl,
-decoration: const InputDecoration(
-labelText: 'MTN MoMo Transaction ID (e.g. MP261116.1234)',
+decoration: InputDecoration(
+labelText: widget.store.isGlobalMarket ? 'PayPal / Card / Wire Reference ID' : 'MTN MoMo Transaction ID (e.g. MP261116.1234)',
 border: OutlineInputBorder(),
 isDense: true,
 ),
@@ -837,11 +910,11 @@ void _showAddBranchDialog(BuildContext context) {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Branch Name (e.g. Ntinda Shop)')),
+            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Branch Name (e.g. Ntinda Shop)')),
             const SizedBox(height: 8),
-            TextField(controller: openCtrl, decoration: const InputDecoration(labelText: 'Open Time (e.g. 07:00)')),
+            TextField(controller: openCtrl, decoration: InputDecoration(labelText: 'Open Time (e.g. 07:00)')),
             const SizedBox(height: 8),
-            TextField(controller: closeCtrl, decoration: const InputDecoration(labelText: 'Close Time (e.g. 23:00 or 00:00)')),
+            TextField(controller: closeCtrl, decoration: InputDecoration(labelText: 'Close Time (e.g. 23:00 or 00:00)')),
           ],
         ),
         actions: [
@@ -887,9 +960,9 @@ return;
               },
             ),
             const SizedBox(height: 8),
-            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Worker Name')),
+            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Worker Name')),
             const SizedBox(height: 8),
-            TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: '4-Digit Branch PIN (e.g. 4321)')),
+            TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: '4-Digit Branch PIN (e.g. 4321)')),
           ],
         ),
         actions: [
@@ -922,6 +995,18 @@ return;
         ),
       );
 }
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

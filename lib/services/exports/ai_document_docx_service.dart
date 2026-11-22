@@ -1,8 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../history/ai_document_history_service.dart';
 import 'docx_validator.dart';
@@ -257,7 +255,7 @@ class AiDocumentDocxService {
     return Uint8List.fromList(zipped ?? const <int>[]);
   }
 
-  static Future<File> exportDocx({
+  static Future<XFile> exportDocx({
     required String title,
     required String content,
     String slug = 'document',
@@ -268,20 +266,23 @@ class AiDocumentDocxService {
       throw Exception('DOCX validation failed: ${validation.errors.join(', ')}');
     }
 
-    final dir = await getTemporaryDirectory();
     final safeSlug = slug.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
     final fileName = 'TMG_${safeSlug}_${DateTime.now().millisecondsSinceEpoch}.docx';
-    final file = File('${dir.path}/$fileName');
-    await file.writeAsBytes(bytes, flush: true);
+    final xFile = XFile.fromData(
+      bytes,
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      name: fileName,
+    );
 
     AiDocumentHistoryService.logEvent('$title Exported DOCX');
     await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(file.path)],
+        files: [xFile],
         text: title,
         subject: title,
       ),
     );
-    return file;
+    return xFile;
   }
 }
+
