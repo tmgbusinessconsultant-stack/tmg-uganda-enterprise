@@ -199,7 +199,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
           children: [
             TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Member Full Name *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (+256...)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Phone (...)', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             TextField(controller: ninCtrl, decoration: const InputDecoration(labelText: 'National ID / NIN', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
@@ -364,5 +364,6 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
     );
   }
 }
+
 
 

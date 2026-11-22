@@ -207,11 +207,6 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   late String _regCurrencyCode = widget.marketConfig.currencyCode;
   late String _regDialCode = CountryDialService.detectDefaultCountry(widget.marketConfig).dialCode;
 
-  bool _isValidUgandaPhone(String input) {
-    final clean = input.trim().replaceAll(' ', '');
-    if (widget.marketConfig.isGlobal) return RegExp(r'^\+?[1-9][0-9]{7,14}$').hasMatch(clean); return RegExp(r'^(\+256|0)(7[0-9]{8})$').hasMatch(clean);
-  }
-
   double _feeForPlanKey(String key) {
     switch (key) {
       case 'FREE':
@@ -473,8 +468,8 @@ Container(
       Expanded(
         child: Text(
           widget.marketConfig.isGlobal
-              ? 'Global Region () • Starter  • Business '
-              : 'East Africa () • Starter  • Business ',
+              ? 'Global Region () • Starter • Business'
+              : 'East Africa () • Starter • Business',
           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5),
         ),
       ),
@@ -630,7 +625,7 @@ Builder(
                                         ),
                                         child: Text(
                                           cleanQuery.isEmpty
-                                              ? 'Privacy Lock: Enter your company\'s registered Uganda phone number (+256...) to unlock branch selection.'
+                                              ? 'Privacy Lock: Enter your company\'s registered phone number to unlock branch selection.'
                                               : 'No registered company found for "${_workerCompanyPhoneCtrl.text.trim()}". Check the number with your Boss.',
                                           style: const TextStyle(fontSize: 11.5, color: Colors.black54),
                                         ),
@@ -710,7 +705,7 @@ isExpanded: true,
                                           return;
                                         }
                                         if (matchedBiz == null || currentBranch == null) {
-                                          _showError('Enter your company\'s registered phone number (+256...) first.');
+                                          _showError('Enter your company\'s registered phone number first.');
                                           return;
 }
 final ok = widget.store.loginAsWorker(
@@ -830,7 +825,7 @@ child: Text(widget.marketConfig.isGlobal ? 'Enterprise Plan - USD 49+/mo' : 'Ent
 ),
 ],
 onChanged: (v) {
-if (v != null) setState(() => _regPlanKey = v);
+if (v != null) setModalState(() { _regPlanKey = v; if (v == 'FREE') _regActivationMode = 0; });
 },
 ),
 const SizedBox(height: 4),
@@ -957,7 +952,7 @@ const SizedBox(height: 8),
 TextField(
 controller: _regMomoRefCtrl,
 decoration: InputDecoration(
-labelText: widget.marketConfig.isGlobal ? 'PayPal / Stripe Transaction Reference *' : 'MTN MoMo Transaction ID *',
+labelText: _regCurrencyCode == 'UGX' ? 'MTN MoMo / Airtel Money Transaction ID *' : 'PayPal / Stripe Transaction Reference *',
 hintText: widget.marketConfig.isGlobal ? 'e.g. PAYID-9X421 / ch_3P89...' : 'e.g. MP261117.1425',
 border: OutlineInputBorder(),
 isDense: true,
@@ -997,8 +992,9 @@ if (bossName.isEmpty || branchName.isEmpty || workerName.isEmpty) {
 _showError('Please fill Boss Name, First Branch Name, and First Cashier Name.');
 return;
 }
-if (!_isValidUgandaPhone(phone)) {
-_showError(widget.marketConfig.isGlobal ? 'Enter a valid international phone number with country code (e.g. +97470454450).' : 'Enter a valid Uganda phone number (e.g. +256772123456).');
+final phoneErr = CountryDialService.validatePhone(phone, dialCodeHint: _regDialCode);
+if (phoneErr != null) {
+_showError(phoneErr);
 return;
 }
 if (!TmgStore.isStrongPin(bossPin)) {
@@ -2598,6 +2594,8 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
 
 
 

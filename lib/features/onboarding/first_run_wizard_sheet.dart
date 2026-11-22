@@ -1,3 +1,4 @@
+import '../../core/utils/country_dial_service.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/market_config.dart';
 import '../../core/constants/business_types.dart';
@@ -275,8 +276,9 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                       setState(() => _errorText = 'Please enter Owner Name.');
                       return;
                     }
-                    if (_phoneCtrl.text.trim().isEmpty) {
-                      setState(() => _errorText = 'Please enter your Owner Phone Number.');
+                    final phoneErr = CountryDialService.validatePhone(_phoneCtrl.text.trim());
+                    if (phoneErr != null) {
+                      setState(() => _errorText = phoneErr);
                       return;
                     }
                     setState(() { _step = 2; _errorText = null; });
@@ -290,4 +292,5 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
     );
   }
 }
+
 

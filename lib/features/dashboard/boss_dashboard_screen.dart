@@ -827,7 +827,7 @@ if (biz.isBlocked)
                       controller: phoneCtrl,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
-                        labelText: 'Sender MTN Phone (+256...)',
+                        labelText: widget.store.isGlobalMarket ? 'Payer Phone / Account' : 'Sender Mobile Money Phone',
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
@@ -995,6 +995,7 @@ return;
         ),
       );
 }
+
 
 
 

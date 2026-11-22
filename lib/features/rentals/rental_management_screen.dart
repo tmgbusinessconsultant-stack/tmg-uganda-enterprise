@@ -180,7 +180,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
             const SizedBox(height: 8),
             TextField(controller: tenantCtrl, decoration: const InputDecoration(labelText: 'Tenant Name (Leave blank if vacant)', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Tenant Phone (+256...)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Tenant Phone (...)', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Rent Paid ()', border: OutlineInputBorder(), isDense: true)),
           ],
@@ -272,6 +272,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
     );
   }
 }
+
 
 
 

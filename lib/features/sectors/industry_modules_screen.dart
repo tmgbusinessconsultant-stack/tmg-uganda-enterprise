@@ -290,7 +290,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
           children: [
             TextField(controller: patCtrl, decoration: const InputDecoration(labelText: 'Patient Full Name *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Patient Phone (+256...)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Patient Phone (...)', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             TextField(controller: medsCtrl, decoration: const InputDecoration(labelText: 'Medicines Prescribed *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
@@ -345,7 +345,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
             const SizedBox(height: 8),
             TextField(controller: classCtrl, decoration: const InputDecoration(labelText: 'Class / Grade (e.g. P.5, S.2) *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Guardian Phone (+256...)', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Guardian Phone (...)', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             TextField(controller: billCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Term School Fees Billed (UGX) *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
@@ -382,7 +382,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
       builder: (ctx) => AlertDialog(
         scrollable: true,
         title: Text('School Fees: ${student.studentName}'),
-        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Fee Payment Amount (UGX) *', border: OutlineInputBorder(), isDense: true)),
+        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Fee Payment Amount (\) *', border: const OutlineInputBorder(), isDense: true)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
@@ -433,7 +433,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
             const SizedBox(height: 8),
             TextField(controller: itemsCtrl, decoration: const InputDecoration(labelText: 'Order Items (e.g. 2x Tilapia + Chips) *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: totalCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Order Total (UGX) *', border: OutlineInputBorder(), isDense: true)),
+            TextField(controller: totalCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Order Total (\) *', border: const OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -459,4 +459,6 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     );
   }
 }
+
+
 

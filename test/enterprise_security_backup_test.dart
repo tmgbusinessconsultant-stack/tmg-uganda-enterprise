@@ -147,6 +147,18 @@ void main() {
     expect(CountryDialService.formatFullPhone('+974', '070454450'), '+97470454450');
     expect(CountryDialService.formatFullPhone('+256', '0772123456'), '+256772123456');
     expect(CountryDialService.formatFullPhone('+44', '+447700900123'), '+447700900123');
+  });  test('7. CountryDialService.validatePhone Blocks 000000000, Sequential & Wrong-Length Numbers', () {
+    expect(CountryDialService.validatePhone('+256000000000'), isNotNull);
+    expect(CountryDialService.validatePhone('000000000', dialCodeHint: '+256'), isNotNull);
+    expect(CountryDialService.validatePhone('+97477777777'), isNotNull);
+    expect(CountryDialService.validatePhone('+256123456789'), isNotNull);
+    expect(CountryDialService.validatePhone('+97412345678'), isNotNull);
+    expect(CountryDialService.validatePhone('+25677212', dialCodeHint: '+256'), isNotNull);
+    expect(CountryDialService.validatePhone('+9747045', dialCodeHint: '+974'), isNotNull);
+    expect(CountryDialService.validatePhone('+256772123456'), isNull);
+    expect(CountryDialService.validatePhone('+97470454450'), isNull);
+    expect(CountryDialService.validatePhone('+447700900123'), isNull);
+    expect(CountryDialService.validatePhone('+12025550143'), isNull);
   });
 });
 }
