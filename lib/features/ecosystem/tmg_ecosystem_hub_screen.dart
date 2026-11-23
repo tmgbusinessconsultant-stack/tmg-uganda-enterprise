@@ -56,8 +56,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'business-plan',
       title: 'AI Business Plan Generator',
       badge: 'MOST POPULAR',
-      priceGlobal: r'$27 / mo',
-      priceUgx: '35,000 UGX',
+      priceGlobalAmount: 27,
+      priceUgxAmount: 35000,
       promptHint: 'Describe your business idea, target market, and funding goal...',
       description: 'Bank-ready executive summary, market analysis, SWOT, and 3-year financial projections.',
     ),
@@ -65,8 +65,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'cv-builder',
       title: 'Executive CV Builder',
       badge: 'CAREER AI',
-      priceGlobal: r'$27 / mo',
-      priceUgx: '20,000 UGX',
+      priceGlobalAmount: 27,
+      priceUgxAmount: 20000,
       promptHint: 'Enter your target job title, years of experience, and key achievements...',
       description: 'ATS-optimized international CV & executive profile tailored for GCC, US, UK & East Africa.',
     ),
@@ -74,8 +74,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'cover-letter',
       title: 'Cover Letter Pro',
       badge: 'CAREER AI',
-      priceGlobal: r'$27 / mo',
-      priceUgx: '15,000 UGX',
+      priceGlobalAmount: 27,
+      priceUgxAmount: 15000,
       promptHint: 'Paste the job role, company name, and why you fit...',
       description: 'Persuasive, role-matched executive cover letters generated in seconds.',
     ),
@@ -83,8 +83,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'business-contracts',
       title: 'AI Business Contracts',
       badge: 'LEGAL OPS',
-      priceGlobal: r'$82 / mo',
-      priceUgx: '50,000 UGX',
+      priceGlobalAmount: 82,
+      priceUgxAmount: 50000,
       promptHint: 'Specify contract type (NDA, Service Agreement, Employment, Partnership)...',
       description: 'Structured commercial agreements, NDAs, and service contracts ready for legal review.',
     ),
@@ -92,8 +92,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'proposal-packs',
       title: 'Client Proposal Packs',
       badge: 'SALES AI',
-      priceGlobal: r'$82 / mo',
-      priceUgx: '45,000 UGX',
+      priceGlobalAmount: 82,
+      priceUgxAmount: 45000,
       promptHint: 'Enter client name, scope of work, timeline, and deliverables...',
       description: 'High-converting consulting & B2B project proposals with scope, milestones, and pricing.',
     ),
@@ -101,8 +101,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'sop-builder',
       title: 'SOP & Operations Builder',
       badge: 'OPERATIONS',
-      priceGlobal: r'$82 / mo',
-      priceUgx: '40,000 UGX',
+      priceGlobalAmount: 82,
+      priceUgxAmount: 40000,
       promptHint: 'Enter the department or workflow (POS Closing, Inventory Audit, Onboarding)...',
       description: 'Step-by-step Standard Operating Procedures with checklists and KPI controls.',
     ),
@@ -110,8 +110,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'policy-generator',
       title: 'Company Policy Generator',
       badge: 'COMPLIANCE',
-      priceGlobal: r'$82 / mo',
-      priceUgx: '40,000 UGX',
+      priceGlobalAmount: 82,
+      priceUgxAmount: 40000,
       promptHint: 'Specify policy needed (HR Handbook, Remote Work, Data Privacy, Refund Policy)...',
       description: 'Compliant internal HR, IT security, and customer-facing corporate policies.',
     ),
@@ -119,8 +119,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'risk-assessment',
       title: 'Enterprise Risk Assessment',
       badge: 'GOVERNANCE',
-      priceGlobal: r'$82 / mo',
-      priceUgx: '50,000 UGX',
+      priceGlobalAmount: 82,
+      priceUgxAmount: 50000,
       promptHint: 'Describe your industry, project, or operational risk area...',
       description: 'Risk register matrix with severity scoring, mitigation controls, and owner action plans.',
     ),
@@ -128,8 +128,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'document-review',
       title: 'AI Document Review Pro',
       badge: 'AUDIT AI',
-      priceGlobal: r'$82 / mo',
-      priceUgx: '35,000 UGX',
+      priceGlobalAmount: 82,
+      priceUgxAmount: 35000,
       promptHint: 'Paste key clauses or document summary to audit for gaps & risks...',
       description: 'Flags missing clauses, compliance blind spots, and clarity improvements.',
     ),
@@ -137,8 +137,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'productivity-planner',
       title: '90-Day Productivity Planner',
       badge: 'EXECUTION',
-      priceGlobal: r'$27 / mo',
-      priceUgx: '25,000 UGX',
+      priceGlobalAmount: 27,
+      priceUgxAmount: 25000,
       promptHint: 'List your top 3 business goals for the next 90 days...',
       description: 'Weekly OKR execution roadmap, delegation plan, and KPI tracking schedule.',
     ),
@@ -146,8 +146,8 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       slug: 'business-assistant',
       title: '24/7 AI Business Assistant',
       badge: 'COPILOT',
-      priceGlobal: r'$27 / mo',
-      priceUgx: '20,000 UGX',
+      priceGlobalAmount: 27,
+      priceUgxAmount: 20000,
       promptHint: 'Ask any strategy, Excel, Power BI, pricing, or operations question...',
       description: 'On-demand executive advisor trained on TMG consulting & operational frameworks.',
     ),
@@ -420,7 +420,6 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-final isGlobal = widget.marketConfig.isGlobal;
 return Scaffold(
 backgroundColor: const Color(0xFF071120),
 appBar: AppBar(
@@ -478,7 +477,7 @@ return Wrap(
 spacing: 16,
 runSpacing: 16,
 children: _allElevenAiTools.map((tool) {
-final priceLabel = isGlobal ? tool.priceGlobal : tool.priceUgx;
+final priceLabel = '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? tool.priceGlobalAmount : tool.priceUgxAmount)} / mo';
 return SizedBox(
 width: cardWidth,
 child: Container(
@@ -554,12 +553,12 @@ label: const Text('Launch AI Generator', style: TextStyle(fontWeight: FontWeight
 ],
 if (_activeTab == 'website-builder') ...[
 const Text(
-'TMG Instant Website Builder',
+'TMG Website Builder & Hosting Studio',
 style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24),
 ),
 const SizedBox(height: 6),
 const Text(
-'Includes a free instant live web address with SSL, 5 industry templates, 4 executive palettes & optional custom domain.',
+'Generate a complete, responsive HTML5 business website with 5 industry templates, 4 executive palettes & exportable HTML package.',
 style: TextStyle(color: Colors.white70, fontSize: 13.5),
 ),
 const SizedBox(height: 16),
@@ -730,11 +729,11 @@ foregroundColor: const Color(0xFF0A192F),
 ),
 onPressed: () => _launchOrderOrPortal(
 'Website Build: $company ($liveUrl • $_selectedIndustry • $_selectedTone)',
-isGlobal ? 'USD 99 Launch Package (Free SSL & Subdomain)' : '350,000 UGX Launch Package (Free SSL & Subdomain)',
+'${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 99 : 350000)} Launch Package (Free SSL & Subdomain)',
 portalPath: '/sites',
 ),
 icon: const Icon(Icons.rocket_launch, size: 17),
-label: const Text('Launch This Website Now', style: TextStyle(fontWeight: FontWeight.w900)),
+label: const Text('Publish Live (*.tmg.africa)', style: TextStyle(fontWeight: FontWeight.w900)),
 ),
 ],
 ),
@@ -749,7 +748,7 @@ style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)
 ),
 const SizedBox(height: 6),
 const Text(
-'AI Tools & Consulting Add-On Packs (separate from core POS USD 0 / USD 9 / USD 19 plans) plus Power BI & Excel kits.',
+'AI Tools & Consulting Add-On Packs (separate from core POS plans) plus Power BI & Excel kits.',
 style: TextStyle(color: Colors.white70, fontSize: 13.5),
 ),
 const SizedBox(height: 18),
@@ -757,28 +756,28 @@ _buildGrid([
 _ItemCardData(
 title: 'AI Tools — Starter Plan',
 badge: 'STARTER',
-price: isGlobal ? r'$27 / mo (QAR 99)' : '95,000 UGX / mo',
+price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 27 : 95000)} / mo',
 description: 'Essential AI tools access: Basic CV Builder, Business Assistant, and email support.',
 cta: 'Subscribe Starter',
 ),
 _ItemCardData(
 title: 'AI Tools — Pro Plan (All 11 Tools)',
 badge: 'MOST POPULAR',
-price: isGlobal ? r'$82 / mo (QAR 299)' : '290,000 UGX / mo',
+price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 82 : 290000)} / mo',
 description: 'Full access to all 11 AI tools: Business Plan, CV, Contracts, Document Review, Risk & SOP.',
 cta: 'Get Pro Access',
 ),
 _ItemCardData(
 title: 'AI Tools + Human Expert Business Plan',
 badge: 'ENTERPRISE',
-price: isGlobal ? r'$274 / mo (QAR 999)' : '950,000 UGX / mo',
+price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 274 : 950000)} / mo',
 description: 'Everything in Pro + human consultant review, SOP/Policy pack & 1-on-1 strategy session.',
 cta: 'Get Business Plan',
 ),
 _ItemCardData(
 title: 'Power BI Executive Dashboard & Excel Kit',
 badge: 'DIGITAL STORE',
-price: isGlobal ? r'$49 one-time' : '180,000 UGX',
+price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 49 : 180000)} one-time',
 description: 'Plug-and-play Power BI (.pbix) & automated Excel financial/payroll templates.',
 cta: 'Buy Digital Kit',
 ),
@@ -887,16 +886,16 @@ class _AiToolSpec {
 final String slug;
 final String title;
 final String badge;
-final String priceGlobal;
-final String priceUgx;
+final double priceGlobalAmount;
+  final double priceUgxAmount;
 final String promptHint;
 final String description;
 const _AiToolSpec({
 required this.slug,
 required this.title,
 required this.badge,
-required this.priceGlobal,
-required this.priceUgx,
+required this.priceGlobalAmount,
+    required this.priceUgxAmount,
 required this.promptHint,
 required this.description,
 });
@@ -915,6 +914,16 @@ required this.description,
 required this.cta,
 });
 }
+
+
+
+
+
+
+
+
+
+
 
 
 

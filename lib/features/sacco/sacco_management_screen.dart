@@ -1,6 +1,5 @@
 import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/sacco_model.dart';
 import '../../services/offline/tmg_store.dart';
@@ -18,7 +17,6 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat('#,##0', 'en_US');
     final members = widget.store.saccoMembers;
     final loans = widget.store.saccoLoans;
 
@@ -61,7 +59,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                 const Text('TOTAL POOL (SAVINGS + SHARES)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${fmt.format(widget.store.totalSaccoSavingsUGX)} UGX',
+                                  widget.store.formatMoney(widget.store.totalSaccoSavingsUGX),
                                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: TmgColors.statusGreen),
                                 ),
                               ],
@@ -96,7 +94,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                             title: Text('${m.fullName} (${m.memberNumber})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
                             subtitle: Text(
                               'Phone: ${m.phone.isEmpty ? "N/A" : m.phone} • NIN: ${m.nin.isEmpty ? "N/A" : m.nin}\n'
-                              'Shares: ${fmt.format(m.shareCapitalUGX)} UGX • Savings: ${fmt.format(m.savingsBalanceUGX)} UGX',
+                              'Shares: ${widget.store.formatMoney(m.shareCapitalUGX)} • Savings: ${widget.store.formatMoney(m.savingsBalanceUGX)}',
                               style: const TextStyle(fontSize: 11.5),
                             ),
                             isThreeLine: true,
@@ -123,7 +121,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                 const Text('OUTSTANDING LOAN PORTFOLIO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${fmt.format(widget.store.totalSaccoLoanDueUGX)} UGX',
+                                  widget.store.formatMoney(widget.store.totalSaccoLoanDueUGX),
                                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
                                 ),
                               ],
@@ -155,10 +153,10 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                               l.isFullyPaid ? Icons.check_circle : (l.isOverdue ? Icons.warning : Icons.pending_actions),
                               color: l.isFullyPaid ? TmgColors.statusGreen : (l.isOverdue ? TmgColors.statusRed : Colors.orange),
                             ),
-                            title: Text('${l.memberName} • Principal: ${fmt.format(l.principalUGX)} UGX', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            title: Text('${l.memberName} • Principal: ${widget.store.formatMoney(l.principalUGX)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text(
-                              'Rate: ${l.interestRatePercent.toStringAsFixed(1)}% (${l.durationMonths}m) • Total Due: ${fmt.format(l.totalPayableUGX)} UGX\n'
-                              'Repaid: ${fmt.format(l.amountRepaidUGX)} UGX • Balance: ${fmt.format(l.balanceRemainingUGX)} UGX',
+                              'Rate: ${l.interestRatePercent.toStringAsFixed(1)}% (${l.durationMonths}m) • Total Due: ${widget.store.formatMoney(l.totalPayableUGX)}\n'
+                              'Repaid: ${widget.store.formatMoney(l.amountRepaidUGX)} • Balance: ${widget.store.formatMoney(l.balanceRemainingUGX)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: l.isFullyPaid ? FontWeight.normal : FontWeight.bold,
@@ -365,6 +363,8 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
     );
   }
 }
+
+
 
 
 

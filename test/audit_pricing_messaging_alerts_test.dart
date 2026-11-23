@@ -397,13 +397,15 @@ expect(find.text('TMG AI Business Tools Suite'), findsOneWidget);
 await tester.ensureVisible(find.text('Website Builder (/website-builder)'));
       await tester.tap(find.text('Website Builder (/website-builder)'));
 await tester.pumpAndSettle();
-expect(find.text('TMG Instant Website Builder'), findsOneWidget);
+expect(find.text('TMG Website Builder & Hosting Studio'), findsOneWidget);
 await tester.tap(find.text('Switch App / Market'));
 await tester.pumpAndSettle();
 expect(backed, isTrue);
 });
 });
 }
+
+
 
 
 

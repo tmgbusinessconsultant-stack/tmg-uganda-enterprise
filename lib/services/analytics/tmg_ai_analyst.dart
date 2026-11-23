@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import '../../core/utils/currency_service.dart';
 import '../../core/constants/business_types.dart';
 import '../../models/business_model.dart';
 import '../../models/catalog_item_model.dart';
@@ -102,7 +102,6 @@ class TmgAiAnalyst {
     required List<CustomerModel> customers,
   }) {
     final config = BusinessTypeConfig.configs[business.businessType]!;
-    final fmt = NumberFormat('#,##0', 'en_US');
     final insights = <AiInsightCard>[];
 
     // 1. Accounting-Grade Gross Sales, COGS, Gross Profit, Operating Expenses & True Net Profit
@@ -236,7 +235,7 @@ class TmgAiAnalyst {
       insights.add(AiInsightCard(
         category: 'PROFIT',
         title: 'Thin True Net Margin Alert (${netMarginPct.toStringAsFixed(1)}%)',
-        explanation: 'After ${fmt.format(cogs)} UGX COGS and ${fmt.format(totalExpenses)} UGX operating expenses, true net profit is ${fmt.format(trueNetProfit)} UGX.',
+        explanation: 'After ${CurrencyService.format(cogs, business.currencyCode)} COGS and ${CurrencyService.format(totalExpenses, business.currencyCode)} operating expenses, true net profit is ${CurrencyService.format(trueNetProfit, business.currencyCode)}.',
         recommendedAction: 'Audit shift expenses and prioritize high-margin ${config.itemLabel.toLowerCase()}s to push true net margin above 20%.',
         impactLevel: 'HIGH',
       ));
@@ -244,7 +243,7 @@ class TmgAiAnalyst {
       insights.add(AiInsightCard(
         category: 'PROFIT',
         title: 'Strong True Net Profit Margin (${netMarginPct.toStringAsFixed(1)}%)',
-        explanation: 'Retaining ${fmt.format(trueNetProfit)} UGX true net profit (${grossMarginPct.toStringAsFixed(1)}% gross margin before expenses).',
+        explanation: 'Retaining ${CurrencyService.format(trueNetProfit, business.currencyCode)} true net profit (${grossMarginPct.toStringAsFixed(1)}% gross margin before expenses).',
 recommendedAction: 'Reinvest 20% of net profit into your fastest-growing ${categoryBreakdown.isNotEmpty ? categoryBreakdown.first.category : config.defaultCategories.first} category.',
 impactLevel: 'OPPORTUNITY',
 ));
@@ -254,7 +253,7 @@ final topCat = categoryBreakdown.first;
 insights.add(AiInsightCard(
 category: 'CATEGORY',
 title: 'Top Revenue Category: ${topCat.category} (${topCat.sharePercent.toStringAsFixed(1)}% share)',
-explanation: 'Generated ${fmt.format(topCat.revenueUGX)} UGX revenue and ${fmt.format(topCat.profitUGX)} UGX gross profit across ${topCat.unitsSold} ${config.unitLabel}.',
+explanation: 'Generated ${CurrencyService.format(topCat.revenueUGX, business.currencyCode)} revenue and ${CurrencyService.format(topCat.profitUGX, business.currencyCode)} gross profit across ${topCat.unitsSold} ${config.unitLabel}.',
 recommendedAction: 'Keep ${topCat.category} stocked at 100% availability during peak hours ($peakHourLabel).',
 impactLevel: 'OPPORTUNITY',
 ));
@@ -265,7 +264,7 @@ final worst = heavyDiscounters.first;
 insights.add(AiInsightCard(
 category: 'AUDIT',
 title: 'Discount Leakage Alert: ${worst.cashierName} (${worst.discountRatePercent.toStringAsFixed(1)}% discounted)',
-explanation: 'Issued ${fmt.format(worst.totalDiscountsUGX)} UGX in POS discounts across ${worst.receiptCount} receipts.',
+explanation: 'Issued ${CurrencyService.format(worst.totalDiscountsUGX, business.currencyCode)} in POS discounts across ${worst.receiptCount} receipts.',
 recommendedAction: 'Review discount reasons in Receipts & Customers and cap unauthorized cashier discounts.',
 impactLevel: 'HIGH',
 ));
@@ -277,7 +276,7 @@ if (topItem.unitsSold > 0) {
 insights.add(AiInsightCard(
 category: 'INVENTORY',
 title: 'Star Performer: ${topItem.name} (${topItem.unitsSold} ${config.unitLabel} sold)',
-explanation: 'Generating ${fmt.format(topItem.unitsSold * topItem.sellingPriceUGX)} UGX revenue with ${fmt.format(topItem.unitProfitUGX)} UGX profit per unit.',
+explanation: 'Generating ${CurrencyService.format(topItem.unitsSold * topItem.sellingPriceUGX, business.currencyCode)} revenue with ${CurrencyService.format(topItem.unitProfitUGX, business.currencyCode)} profit per unit.',
 recommendedAction: topItem.isLowStock
 ? 'URGENT: Stock is low (${topItem.stockQty} left). Restock immediately so you do not lose daily momentum.'
 : 'Keep ${topItem.name} prominently displayed and bundle it with slower-moving items.',
@@ -290,7 +289,7 @@ final tiedCapital = zeroSalesTracked.fold(0.0, (s, i) => s + i.inventoryValueUGX
 insights.add(AiInsightCard(
 category: 'INVENTORY',
 title: '${zeroSalesTracked.length} Slow / Dead-Stock ${config.itemLabel}(s) Detected',
-explanation: 'Capital tied up: ${fmt.format(tiedCapital)} UGX in items with 0 units sold so far (e.g., ${zeroSalesTracked.first.name}).',
+explanation: 'Capital tied up: ${CurrencyService.format(tiedCapital, business.currencyCode)} in items with 0 units sold so far (e.g., ${zeroSalesTracked.first.name}).',
 recommendedAction: 'Apply a 10%–15% POS discount promo at checkout to convert slow stock back into cash.',
 impactLevel: 'MEDIUM',
 ));
@@ -329,7 +328,7 @@ case BusinessType.hardware:
 final creditDue = customers.fold(0.0, (s, c) => s + c.creditBalanceUGX);
 insights.add(AiInsightCard(
 category: 'SECTOR_KPI',
-title: 'Hardware & Wholesale Credit Exposure: ${fmt.format(creditDue)} UGX',
+title: 'Hardware & Wholesale Credit Exposure: ${CurrencyService.format(creditDue, business.currencyCode)}',
 explanation: 'Tracks contractor and bulk buyer balances issued under Credit / Pay Later.',
 recommendedAction: creditDue > 0
 ? 'Follow up with credit customers in Receipts & Customers before issuing new bulk material on credit.'
@@ -377,7 +376,7 @@ bestBranchName = b.name;
 }
 insights.add(AiInsightCard(
 category: 'GROWTH',
-title: 'Top Branch Leader: $bestBranchName (${fmt.format(bestBranchSales)} UGX)',
+title: 'Top Branch Leader: $bestBranchName (${CurrencyService.format(bestBranchSales, business.currencyCode)})',
 explanation: 'Outperforming across your ${business.branches.length} active branches.',
 recommendedAction: 'Replicate $bestBranchName\'s top-selling ${config.itemLabel.toLowerCase()} mix and shift hours in slower branches.',
 impactLevel: 'OPPORTUNITY',
@@ -405,7 +404,7 @@ final healthLabel = score >= 80
 ? 'GOOD • STABLE'
 : 'NEEDS ATTENTION';
 final summary =
-'AI Analysis for ${business.bossName} (${config.title}): True Net Margin is ${netMarginPct.toStringAsFixed(1)}% (${fmt.format(trueNetProfit)} UGX after COGS & expenses) with a 30-day run-rate of ${fmt.format(projectedMonthlySales)} UGX.';
+'AI Analysis for ${business.bossName} (${config.title}): True Net Margin is ${netMarginPct.toStringAsFixed(1)}% (${CurrencyService.format(trueNetProfit, business.currencyCode)} after COGS & expenses) with a 30-day run-rate of ${CurrencyService.format(projectedMonthlySales, business.currencyCode)}.';
 return AiBusinessReport(
 healthScore: score,
 healthLabel: healthLabel,
@@ -426,7 +425,6 @@ insights: insights,
 );
 }
 static List analyzePlatformFleet(List businesses) {
-final fmt = NumberFormat('#,##0', 'en_US');
 final cards = [];
 final totalMrr = businesses.fold(0.0, (s, b) => s + b.monthlyFeeUGX);
 final totalCollected = businesses.fold(0.0, (s, b) => s + b.amountPaidUGX);
@@ -434,7 +432,7 @@ final collectionRate = totalMrr > 0 ? (totalCollected / totalMrr) * 100.0 : 0.0;
 cards.add(AiInsightCard(
 category: 'CASHFLOW',
 title: 'SaaS Collection Efficiency: ${collectionRate.toStringAsFixed(1)}%',
-explanation: 'Collected ${fmt.format(totalCollected)} UGX out of ${fmt.format(totalMrr)} UGX total monthly subscriptions across ${businesses.length} client(s).',
+explanation: 'Collected ${CurrencyService.format(totalCollected, businesses.isNotEmpty ? businesses.first.currencyCode : 'USD')} out of ${CurrencyService.format(totalMrr, businesses.isNotEmpty ? businesses.first.currencyCode : 'USD')} total monthly subscriptions across ${businesses.length} client(s).',
 recommendedAction: collectionRate < 80
 ? 'Send automated MoMo payment reminders to clients with balances due within 3 days.'
 : 'Strong subscription collection—onboard 5 more SME clients this week to expand MRR.',
@@ -453,4 +451,7 @@ impactLevel: 'HIGH',
 return cards;
 }
 }
+
+
+
 

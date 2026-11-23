@@ -9,7 +9,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/market_config.dart';
 import '../../widgets/tmg_brand_logo.dart';
-import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
@@ -181,6 +180,14 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   }
 
   int _authMode = 0; // 0 = Sign In, 1 = Register
+  // STATE - Phase 3
+  int _regStep = 0; // 0..3 (4-Step Stripe/Revolut Wizard)
+  final bool _isSubmittingAuth = false;
+  bool _showSuccessScreen = false;
+  String _createdWorkspaceSummary = '';
+  String? _inlineAuthError;
+  final _regCompanyCtrl = TextEditingController();
+  final _regBossPinConfirmCtrl = TextEditingController();
   String _loginRole = 'BOSS';
   bool _showLoginPin = false;
   bool _showRegBossPin = false;
@@ -206,19 +213,6 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   final _regMomoRefCtrl = TextEditingController();
   late String _regCurrencyCode = widget.marketConfig.currencyCode;
   late String _regDialCode = CountryDialService.detectDefaultCountry(widget.marketConfig).dialCode;
-
-  double _feeForPlanKey(String key) {
-    switch (key) {
-      case 'FREE':
-        return 0;
-      case 'STARTER':
-        return widget.marketConfig.isGlobal ? 9.0 : widget.store.starterFeeUGX;
-      case 'ENTERPRISE':
-        return widget.marketConfig.isGlobal ? 49.0 : widget.store.enterpriseFeeUGX;
-      default:
-        return widget.marketConfig.isGlobal ? 19.0 : widget.store.growthFeeUGX;
-    }
-  }
 
   String _nameForPlanKey(String key) {
     switch (key) {
@@ -415,713 +409,527 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     if (preselectedPlanKey != null) {
       _regPlanKey = preselectedPlanKey;
     }
+    _regStep = 0;
+    _showSuccessScreen = false;
+    _inlineAuthError = null;
+    _regCurrencyCode = widget.marketConfig.currencyCode;
+    _regDialCode = CountryDialService.detectDefaultCountry(widget.marketConfig).dialCode;
+    _regCloseCtrl.text = widget.marketConfig.isGlobal ? '23:00' : '21:00';
     _pinCtrl.clear();
 
     showDialog(
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (ctx, setModalState) {
-          final fmt = NumberFormat('#,##0', 'en_US');
           final businesses = widget.store.businesses;
-          final authCard =Card(
-shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-child: Padding(
-padding: const EdgeInsets.all(18),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.stretch,
-children: [
-if (widget.store.isLoginLockedOut) ...[
-Container(
-padding: const EdgeInsets.all(10),
-margin: const EdgeInsets.only(bottom: 12),
-decoration: BoxDecoration(
-color: Colors.red.shade50,
-borderRadius: BorderRadius.circular(8),
-border: Border.all(color: TmgColors.statusRed),
-),
-child: Row(
-children: [
-const Icon(Icons.gpp_bad, color: TmgColors.statusRed),
-const SizedBox(width: 8),
-Expanded(
-child: Text(
-'SECURITY LOCKOUT: Too many failed PIN attempts. Try again in ${widget.store.loginLockoutSecondsLeft}s.',
-style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12),
-),
-),
-],
-),
-),
-],
-Container(
-  margin: const EdgeInsets.only(bottom: 12),
-  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-  decoration: BoxDecoration(
-    color: const Color(0xFF0A192F),
-    borderRadius: BorderRadius.circular(10),
-    border: Border.all(color: const Color(0xFFD4AF37), width: 1.2),
-  ),
-  child: Row(
-    children: [
-      const Icon(Icons.public, color: Color(0xFFD4AF37), size: 17),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(
-          widget.marketConfig.isGlobal
-              ? 'Global Region () • Starter • Business'
-              : 'East Africa () • Starter • Business',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5),
-        ),
-      ),
-    ],
-  ),
-),
-SegmentedButton(
-segments: const [
-ButtonSegment(value: 0, icon: Icon(Icons.login), label: Text('Sign In')),
-ButtonSegment(value: 1, icon: Icon(Icons.app_registration), label: Text('Register', overflow: TextOverflow.ellipsis)),
-],
-selected: {_authMode},
-onSelectionChanged: (s) => setModalState(() {
-_authMode = s.first;
-_pinCtrl.clear();
-}),
-),
-const SizedBox(height: 16),
-// =====================================================
-// TAB 0: PUBLIC ROLE-BASED SIGN IN (BOSS & WORKER ONLY)
-// =====================================================
-if (_authMode == 0) ...[
-const Text('SELECT YOUR ROLE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
-const SizedBox(height: 6),
-SegmentedButton<String>(
-segments: const [
-ButtonSegment(value: 'BOSS', icon: Icon(Icons.admin_panel_settings, size: 16), label: Text('Boss')),
-ButtonSegment(value: 'WORKER', icon: Icon(Icons.point_of_sale, size: 16), label: Text('Cashier POS')),
-],
-selected: {_loginRole},
-onSelectionChanged: (s) => setModalState(() {
-_loginRole = s.first;
-_pinCtrl.clear();
-}),
-),
-const SizedBox(height: 14),
-if (_loginRole == 'BOSS') ...[
-TextField(
-controller: _bossPhoneCtrl,
-decoration: InputDecoration(
-labelText: widget.marketConfig.isGlobal ? 'Registered Boss Phone (+974 / +1...) or Name' : 'Registered Boss Phone (+256...) or Name',
-hintText: widget.marketConfig.isGlobal ? 'e.g. +97470454450 or Business Name' : 'e.g. +256772123456',
-prefixIcon: Icon(Icons.person),
-border: OutlineInputBorder(),
-),
-),
-const SizedBox(height: 10),
-TextField(
-controller: _pinCtrl,
-keyboardType: TextInputType.number,
-maxLength: 4,
-obscureText: !_showLoginPin,
-decoration: InputDecoration(
-labelText: 'Secret 4-Digit Boss PIN',
-counterText: '',
-prefixIcon: const Icon(Icons.lock),
-suffixIcon: IconButton(
-tooltip: _showLoginPin ? 'Hide PIN' : 'Show PIN',
-icon: Icon(_showLoginPin ? Icons.visibility_off : Icons.visibility),
-onPressed: () => setModalState(() => _showLoginPin = !_showLoginPin),
-),
-border: const OutlineInputBorder(),
-),
-),
-Align(
-alignment: Alignment.centerRight,
-child: TextButton.icon(
-onPressed: _showForgotPinDialog,
-icon: const Icon(Icons.lock_reset, size: 16),
-label: const Text('Forgot Boss PIN?', style: TextStyle(fontSize: 12)),
-),
-),
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: TmgColors.primaryNavy,
-foregroundColor: Colors.white,
-padding: const EdgeInsets.symmetric(vertical: 14),
-),
-onPressed: () {
-if (widget.store.isLoginLockedOut) {
-_showError('Too many failed attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.');
-return;
-}
-final ok = widget.store.loginAsBoss(
-phoneOrName: _bossPhoneCtrl.text,
-pin: _pinCtrl.text,
-);
-if (ok) {
-Navigator.of(context).maybePop();
-return;
-}
-if (!ok) {
-setModalState(() {});
-_showError(
-widget.store.isLoginLockedOut
-? '5 failed attempts! Login locked for 60 seconds.'
-: 'Invalid Boss Phone/Name or PIN (${5 - widget.store.failedLoginAttempts} attempts left).',
-);
-}
-},
-icon: const Icon(Icons.dashboard),
-label: const Text('SIGN IN TO BOSS DASHBOARD'),
-),
-] else ...[
-Builder(
-                              builder: (context) {
-                                final cleanQuery = _workerCompanyPhoneCtrl.text.trim().toLowerCase().replaceAll(' ', '');
-                                BusinessModel? matchedBiz;
-                                if (cleanQuery.length >= 9) {
-                                  for (final b in businesses) {
-                                    final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
-                                    if (bPhone == cleanQuery || bPhone.endsWith(cleanQuery)) {
-                                      matchedBiz = b;
-                                      break;
-                                    }
-                                  }
-                                }
-                                final matchedBranches = matchedBiz?.branches ?? <BranchModel>[];
-                                final currentBranch = matchedBranches.isEmpty
-                                    ? null
-                                    : matchedBranches.firstWhere(
-                                        (br) => br.id == _selectedBranchId,
-                                        orElse: () => matchedBranches.first,
-                                      );
+          final stepTitles = ['Owner', 'Business & Currency', 'Plan & Branch', 'Team & Launch'];
+          final timezoneLabel =
+              _regCurrencyCode == 'UGX' ? 'Africa/Kampala (EAT)' : 'Asia/Qatar (AST)';
 
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    TextField(
-                                      controller: _workerCompanyPhoneCtrl,
-                                      keyboardType: TextInputType.phone,
-                                      onChanged: (_) => setModalState(() {}),
-                                      decoration: InputDecoration(
-                                        labelText: widget.marketConfig.isGlobal ? 'Company Registered Phone (+974 / +1...) *' : 'Company Registered Phone (+256...) *',
-                                        hintText: 'Enter employer phone to load branches',
-                                        prefixIcon: const Icon(Icons.business),
-                                        suffixIcon: IconButton(
-                                          tooltip: 'Verify Company',
-                                          icon: const Icon(Icons.search),
-                                          onPressed: () => setModalState(() {}),
-                                        ),
-                                        border: const OutlineInputBorder(),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    if (matchedBiz == null)
-                                      Container(
-                                        padding: const EdgeInsets.all(10),
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey.shade100,
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: Colors.grey.shade300),
-                                        ),
-                                        child: Text(
-                                          cleanQuery.isEmpty
-                                              ? 'Privacy Lock: Enter your company\'s registered phone number to unlock branch selection.'
-                                              : 'No registered company found for "${_workerCompanyPhoneCtrl.text.trim()}". Check the number with your Boss.',
-                                          style: const TextStyle(fontSize: 11.5, color: Colors.black54),
-                                        ),
-                                      )
-                                    else ...[
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                        margin: const EdgeInsets.only(bottom: 10),
-                                        decoration: BoxDecoration(
-                                          color: Colors.green.shade50,
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: TmgColors.statusGreen),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            const Icon(Icons.verified, color: TmgColors.statusGreen, size: 16),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                'Workspace Found: ${matchedBiz.bossName} (${matchedBranches.length} branch${matchedBranches.length == 1 ? '' : 'es'})',
-                                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.statusGreen),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      DropdownButtonFormField<String>(
-isExpanded: true,
-                                        initialValue: currentBranch!.id,
-                                        decoration: InputDecoration(
-                                          labelText: 'Assigned Branch',
-                                          border: OutlineInputBorder(),
-                                        ),
-                                        items: matchedBranches
-                                            .map((br) => DropdownMenuItem(value: br.id, child: Text(br.name)))
-                                            .toList(),
-                                        onChanged: (v) {
-                                          if (v != null) setState(() => _selectedBranchId = v);
-                                        },
-                                      ),
-                                    ],
-                                    const SizedBox(height: 10),
-                                    TextField(
-                                      controller: _pinCtrl,
-                                      keyboardType: TextInputType.number,
-                                      maxLength: 4,
-                                      obscureText: !_showLoginPin,
-                                      decoration: InputDecoration(
-                                        labelText: 'Assigned Worker 4-Digit PIN',
-                                        counterText: '',
-                                        prefixIcon: const Icon(Icons.pin),
-                                        suffixIcon: IconButton(
-                                          tooltip: _showLoginPin ? 'Hide PIN' : 'Show PIN',
-                                          icon: Icon(_showLoginPin ? Icons.visibility_off : Icons.visibility),
-                                          onPressed: () => setModalState(() => _showLoginPin = !_showLoginPin),
-                                        ),
-                                        border: const OutlineInputBorder(),
-                                      ),
-                                    ),
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: TextButton.icon(
-                                        onPressed: () => _showForgotPinDialog(isWorker: true),
-                                        icon: const Icon(Icons.help_outline, size: 16),
-                                        label: const Text('Forgot Worker PIN?', style: TextStyle(fontSize: 12)),
-                                      ),
-                                    ),
-                                    ElevatedButton.icon(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: TmgColors.statusGreen,
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(vertical: 14),
-                                      ),
-                                      onPressed: () {
-                                        if (widget.store.isLoginLockedOut) {
-                                          _showError('Too many failed attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.');
-                                          return;
-                                        }
-                                        if (matchedBiz == null || currentBranch == null) {
-                                          _showError('Enter your company\'s registered phone number first.');
-                                          return;
-}
-final ok = widget.store.loginAsWorker(
-businessId: matchedBiz.id,
-branchId: currentBranch.id,
-pin: _pinCtrl.text,
-);
-if (!ok) {
-setModalState(() {});
-_showError(
-widget.store.isLoginLockedOut
-? '5 failed attempts! Login locked for 60 seconds.'
-: 'Wrong Worker PIN for ${currentBranch.name} (${5 - widget.store.failedLoginAttempts} attempts left).',
-);
-}
-},
-icon: const Icon(Icons.point_of_sale),
-label: const Text('OPEN WORKER POS TERMINAL'),
-),
-],
-);
-},
-),
-],
-]
-// =====================================================
-// TAB 1: SECURE BUSINESS REGISTRATION + TRIAL / PAID CHECKOUT
-// =====================================================
-else ...[
-const Text(
-'CREATE YOUR BUSINESS WORKSPACE',
-style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-),
-const SizedBox(height: 4),
-Text(widget.marketConfig.isGlobal ? '1 controlled free trial per account, or pay via PayPal / Card. Data is never deleted.' : '1 controlled free trial per phone & device, or pay now via MTN MoMo. Data is never deleted.',
-style: TextStyle(fontSize: 11, color: Colors.black54),
-),
-const SizedBox(height: 10),
-TextField(
-controller: _regBossCtrl,
-decoration: InputDecoration(
-labelText: 'Owner / Boss Full Name *',
-hintText: 'Example: Kato Musa',
-border: OutlineInputBorder(),
-isDense: true,
-),
-),
-const SizedBox(height: 8),
-Row(
-children: [
-Expanded(
-flex: 2,
-child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [CurrencyPickerDropdown(value: _regCurrencyCode, labelText: 'Select Your Currency *', onChanged: (c) { setModalState(() { _regCurrencyCode = c; _regDialCode = CountryDialService.byCurrency(c).dialCode; }); }), const SizedBox(height: 8), CountryPhoneField(controller: _regPhoneCtrl, marketConfig: widget.marketConfig, externalDialCode: _regDialCode, labelText: 'Phone Number *')])
-),
-const SizedBox(width: 8),
-Expanded(
-child: TextField(
-controller: _regBossPinCtrl,
-keyboardType: TextInputType.number,
-maxLength: 4,
-obscureText: !_showRegBossPin,
-decoration: InputDecoration(
-labelText: 'Boss PIN *',
-counterText: '',
-suffixIcon: IconButton(
-icon: Icon(_showRegBossPin ? Icons.visibility_off : Icons.visibility, size: 18),
-onPressed: () => setState(() => _showRegBossPin = !_showRegBossPin),
-),
-border: const OutlineInputBorder(),
-isDense: true,
-),
-),
-),
-],
-),
-const SizedBox(height: 8),
-DropdownButtonFormField(
-isExpanded: true,
-initialValue: _regSector,
-decoration: InputDecoration(
-labelText: 'Business Sector *',
-border: OutlineInputBorder(),
-isDense: true,
-),
-items: BusinessType.values
-.map((t) => DropdownMenuItem(value: t, child: Text(BusinessTypeConfig.configs[t]!.title)))
-.toList(),
-onChanged: (v) {
-if (v != null) setState(() => _regSector = v);
-},
-),
-const SizedBox(height: 8),
-DropdownButtonFormField(
-isExpanded: true,
-initialValue: _regPlanKey,
-decoration: InputDecoration(
-labelText: 'Subscription Package *',
-border: OutlineInputBorder(),
-isDense: true,
-),
-items: [
-DropdownMenuItem(
-value: 'FREE',
-child: Text(CurrencyService.planPriceForCurrency('free', _regCurrencyCode), overflow: TextOverflow.ellipsis),
-),
-DropdownMenuItem(
-value: 'STARTER',
-child: Text(widget.marketConfig.isGlobal ? 'Starter Plan - USD 9/mo' : 'Starter Plan - ${fmt.format(widget.store.starterFeeUGX)} UGX/mo'),
-),
-DropdownMenuItem(
-value: 'GROWTH',
-child: Text(widget.marketConfig.isGlobal ? 'Business Plan - USD 19/mo' : 'Business Plan - ${fmt.format(widget.store.growthFeeUGX)} UGX/mo'),
-),
-DropdownMenuItem(
-value: 'ENTERPRISE',
-child: Text(widget.marketConfig.isGlobal ? 'Enterprise Plan - USD 49+/mo' : 'Enterprise Plan - ${fmt.format(widget.store.enterpriseFeeUGX)} UGX/mo'),
-),
-],
-onChanged: (v) {
-if (v != null) setModalState(() { _regPlanKey = v; if (v == 'FREE') _regActivationMode = 0; });
-},
-),
-const SizedBox(height: 4),
-Container(
-padding: const EdgeInsets.all(8),
-decoration: BoxDecoration(
-color: Colors.indigo.shade50,
-borderRadius: BorderRadius.circular(8),
-),
-child: Text(
-_featuresForPlanKey(_regPlanKey),
-style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
-),
-),
-const SizedBox(height: 8),
-TextField(
-controller: _regBranchCtrl,
-decoration: InputDecoration(
-labelText: 'First Branch / Shop Name *',
-hintText: 'Example: Nansana Supermarket',
-border: OutlineInputBorder(),
-isDense: true,
-),
-),
-const SizedBox(height: 8),
-Row(
-children: [
-Expanded(
-child: TextField(
-controller: _regOpenCtrl,
-decoration: InputDecoration(labelText: 'Open Time', border: OutlineInputBorder(), isDense: true),
-),
-),
-const SizedBox(width: 8),
-Expanded(
-child: TextField(
-controller: _regCloseCtrl,
-decoration: InputDecoration(labelText: 'Close Time', border: OutlineInputBorder(), isDense: true),
-),
-),
-],
-),
-const SizedBox(height: 8),
-Row(
-children: [
-Expanded(
-flex: 2,
-child: TextField(
-controller: _regWorkerNameCtrl,
-decoration: InputDecoration(
-labelText: 'First Cashier Name *',
-hintText: 'Example: Amina',
-border: OutlineInputBorder(),
-isDense: true,
-),
-),
-),
-const SizedBox(width: 8),
-Expanded(
-child: TextField(
-controller: _regWorkerPinCtrl,
-keyboardType: TextInputType.number,
-maxLength: 4,
-obscureText: !_showRegWorkerPin,
-decoration: InputDecoration(
-labelText: 'Cashier PIN *',
-counterText: '',
-suffixIcon: IconButton(
-icon: Icon(_showRegWorkerPin ? Icons.visibility_off : Icons.visibility, size: 18),
-onPressed: () => setState(() => _showRegWorkerPin = !_showRegWorkerPin),
-),
-border: const OutlineInputBorder(),
-isDense: true,
-),
-),
-),
-],
-),
-const SizedBox(height: 10),
-const Text(
-'CHOOSE ACTIVATION METHOD',
-style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54),
-),
-const SizedBox(height: 6),
-SegmentedButton(
-segments: [
-ButtonSegment(
-value: 0,
-icon: const Icon(Icons.timer, size: 16),
-label: Text(
-'Free Trial (${widget.store.computeTrialDaysForPlan(_nameForPlanKey(_regPlanKey))}d)',
-style: const TextStyle(fontSize: 11),
-),
-),
-ButtonSegment(
-value: 1,
-icon: const Icon(Icons.payments, size: 16),
-label: Text(
-widget.marketConfig.isGlobal ? 'Pay Now (USD ${_feeForPlanKey(_regPlanKey).toStringAsFixed(0)})' : 'Pay Now (${fmt.format(_feeForPlanKey(_regPlanKey))} UGX)',
-style: const TextStyle(fontSize: 11),
-),
-),
-],
-selected: {_regActivationMode},
-onSelectionChanged: (s) => setState(() => _regActivationMode = s.first),
-),
-if (_regActivationMode == 1) ...[
-const SizedBox(height: 8),
-Container(
-padding: const EdgeInsets.all(10),
-decoration: BoxDecoration(
-color: Colors.amber.shade50,
-borderRadius: BorderRadius.circular(8),
-border: Border.all(color: TmgColors.accentGold),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(
-'Send ${fmt.format(_feeForPlanKey(_regPlanKey))} UGX via MTN Mobile Money to TMG Merchant Code, then enter your Transaction ID below:',
-style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-),
-const SizedBox(height: 8),
-TextField(
-controller: _regMomoRefCtrl,
-decoration: InputDecoration(
-labelText: _regCurrencyCode == 'UGX' ? 'MTN MoMo / Airtel Money Transaction ID *' : 'PayPal / Stripe Transaction Reference *',
-hintText: widget.marketConfig.isGlobal ? 'e.g. PAYID-9X421 / ch_3P89...' : 'e.g. MP261117.1425',
-border: OutlineInputBorder(),
-isDense: true,
-),
-),
-],
-),
-),
-],
-const SizedBox(height: 6),
-CheckboxListTile(
-contentPadding: EdgeInsets.zero,
-controlAffinity: ListTileControlAffinity.leading,
-dense: true,
-value: _agreedToTerms,
-onChanged: (v) => setState(() => _agreedToTerms = v ?? false),
-title: const Text(
-'I agree to TMG Terms, View-Only Trial Lock policy & 30-Day Price Notice.',
-style: TextStyle(fontSize: 11),
-),
-),
-const SizedBox(height: 8),
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: TmgColors.statusGreen,
-foregroundColor: Colors.white,
-padding: const EdgeInsets.symmetric(vertical: 14),
-),
-onPressed: () {
-final bossName = _regBossCtrl.text.trim();
-final phone = _regPhoneCtrl.text.trim();
-final bossPin = _regBossPinCtrl.text.trim();
-final branchName = _regBranchCtrl.text.trim();
-final workerName = _regWorkerNameCtrl.text.trim();
-final workerPin = _regWorkerPinCtrl.text.trim();
-if (bossName.isEmpty || branchName.isEmpty || workerName.isEmpty) {
-_showError('Please fill Boss Name, First Branch Name, and First Cashier Name.');
-return;
-}
-final phoneErr = CountryDialService.validatePhone(phone, dialCodeHint: _regDialCode);
-if (phoneErr != null) {
-_showError(phoneErr);
-return;
-}
-if (!TmgStore.isStrongPin(bossPin)) {
-_showError('Choose a strong 4-digit Boss PIN (do not use 1234, 0000, or repeated digits).');
-return;
-}
-if (!TmgStore.isStrongPin(workerPin)) {
-_showError('Choose a strong 4-digit Cashier PIN (do not use 1234, 0000, or repeated digits).');
-return;
-}
-if (bossPin == workerPin) {
-_showError('Boss PIN and Cashier PIN must be different for security!');
-return;
-}
-if (_regActivationMode == 1 && _regMomoRefCtrl.text.trim().length < 5) {
-_showError(widget.marketConfig.isGlobal ? 'Enter your PayPal or Card payment reference ID to activate.' : 'Enter your valid MTN MoMo Transaction ID to register as a Paid Plan.');
-return;
-}
-if (!_agreedToTerms) {
-_showError('Please tick the TMG Terms & 30-Day Price Notice checkbox to continue.');
-return;
-}
-final planTitle = _nameForPlanKey(_regPlanKey);
-final planFee = _feeForPlanKey(_regPlanKey);
-final trialDays = widget.store.computeTrialDaysForPlan(planTitle);
-final isPaidSignup = _regActivationMode == 1;
-final momoRefClean = _regMomoRefCtrl.text.trim().toUpperCase();
-final err = widget.store.tryRegisterAndLoginBoss(
-bossName: bossName,
-phone: phone,
-bossPin: bossPin,
-type: _regSector,
-planName: planTitle,
-feeUGX: planFee,
-branchName: branchName,
-openTime: _regOpenCtrl.text.trim().isEmpty ? '08:00' : _regOpenCtrl.text.trim(),
-closeTime: _regCloseCtrl.text.trim().isEmpty ? '21:00' : _regCloseCtrl.text.trim(),
-workerName: workerName,
-workerPin: workerPin,
-payNowWithMoMo: isPaidSignup,
-momoTransactionRef: momoRefClean,
-);
-if (err != null) {
-_showError(err);
-return;
-}
-showDialog(
-context: context,
-builder: (ctx) => AlertDialog(
-title: Row(
-children: [
-Icon(
-isPaidSignup ? Icons.verified : Icons.check_circle,
-color: TmgColors.statusGreen,
-),
-const SizedBox(width: 8),
-Expanded(
-child: Text(
-isPaidSignup
-? 'PAID SUBSCRIPTION SUBMITTED!'
-: 'WELCOME TO TMG BUSINESS SUITE!',
-style: const TextStyle(fontSize: 16),
-),
-),
-],
-),
-content: ConstrainedBox(
-constraints: const BoxConstraints(maxWidth: 460),
-child: Column(
-mainAxisSize: MainAxisSize.min,
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(
-isPaidSignup
-? 'Your $planTitle workspace is unlocked and your MTN MoMo receipt (${fmt.format(planFee)} UGX • Ref: $momoRefClean) has been submitted for verification.'
-: 'Your $planTitle workspace is active ($trialDays-Day Controlled Launch Trial — 0 UGX today).',
-),
-const SizedBox(height: 10),
-Container(
-padding: const EdgeInsets.all(10),
-decoration: BoxDecoration(
-color: Colors.green.shade50,
-borderRadius: BorderRadius.circular(8),
-border: Border.all(color: TmgColors.statusGreen),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text('• Boss Login: $phone (PIN: ****)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-Text('• First Cashier ($workerName) PIN: $workerPin — share with cashier only.', style: const TextStyle(fontSize: 12)),
-Text(
-isPaidSignup
-? '• Payment Status: PENDING ADMIN CHECK (turns ACTIVE 30d once verified).'
-: '• Monthly Plan Rate: ${fmt.format(planFee)} UGX/mo after $trialDays days.',
-style: const TextStyle(fontSize: 12),
-),
-],
-),
-),
-const SizedBox(height: 8),
-Text(
-isPaidSignup
-? 'You can track your receipt verification status anytime under Dashboard → Chat & Billing.'
-: widget.marketConfig.isGlobal ? 'Note: When your trial ends, your data is NEVER deleted — POS locks to View-Only until you pay via PayPal or Card in Chat & Billing.' : 'Note: When your trial ends, your data is NEVER deleted — POS locks to View-Only until you pay via MTN MoMo in Chat & Billing.',
-style: const TextStyle(fontSize: 11, color: Colors.black54),
-),
-],
-),
-),
-actions: [
-ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
-onPressed: () => Navigator.pop(ctx),
-child: const Text('START USING MY WORKSPACE'),
-),
-],
-),
-);
-},
-icon: const Icon(Icons.rocket_launch),
-label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE ACCOUNT & START TRIAL'),
-),
-],
-],
-),
-),
-);
+          double currentPlanFee(String key) {
+            return CurrencyService.planFeeForCurrency(
+              key == 'GROWTH' ? 'business' : key.toLowerCase(),
+              _regCurrencyCode,
+            );
+          }
+
+          String formatRegMoney(double amount) =>
+              CurrencyService.format(amount, _regCurrencyCode);
+
+          void syncCurrency(String code) {
+            setModalState(() {
+              _regCurrencyCode = code;
+              _regDialCode = CountryDialService.byCurrency(code).dialCode;
+              _regCloseCtrl.text = code == 'UGX' ? '21:00' : '23:00';
+              _inlineAuthError = null;
+            });
+          }
+
+          Future<void> saveDraftNow() async {
+            await widget.store.saveAuthDraft({
+              'bossName': _regBossCtrl.text.trim(),
+              'companyName': _regCompanyCtrl.text.trim(),
+              'phone': _regPhoneCtrl.text.trim(),
+              'currencyCode': _regCurrencyCode,
+              'dialCode': _regDialCode,
+              'planKey': _regPlanKey,
+              'branchName': _regBranchCtrl.text.trim(),
+              'step': _regStep,
+            });
+            if (!ctx.mounted) return;
+            ScaffoldMessenger.of(ctx).showSnackBar(
+              const SnackBar(
+                backgroundColor: TmgColors.primaryNavy,
+                content: Text('Registration draft saved offline. Resume anytime.'),
+              ),
+            );
+          }
+
+          final authCard = Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.store.isLoginLockedOut) ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: TmgColors.statusRed),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.gpp_bad, color: TmgColors.statusRed),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'SECURITY LOCKOUT: Too many failed PIN attempts. Try again in ${widget.store.loginLockoutSecondsLeft}s.',
+                              style: const TextStyle(
+                                color: TmgColors.statusRed,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0A192F),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFD4AF37), width: 1.2),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.public, color: Color(0xFFD4AF37), size: 17),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${_regCurrencyCode == 'UGX' ? 'East Africa' : 'Global Region'} • $_regCurrencyCode ($_regDialCode)',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_inlineAuthError != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: TmgColors.statusRed),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: TmgColors.statusRed, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(_inlineAuthError!, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(value: 0, icon: Icon(Icons.login, size: 16), label: Text('Sign In')),
+                      ButtonSegment(value: 1, icon: Icon(Icons.app_registration, size: 16), label: Text('Register', overflow: TextOverflow.ellipsis)),
+                    ],
+                    selected: {_authMode},
+                    onSelectionChanged: (s) => setModalState(() {
+                      _authMode = s.first;
+                      _inlineAuthError = null;
+                      _showSuccessScreen = false;
+                      _pinCtrl.clear();
+                    }),
+                  ),
+                  const SizedBox(height: 16),
+                  // TAB 0: SIGN-IN (3 FIELDS, ROLE-REACTIVE)
+                  if (_authMode == 0) ...[
+                    const Text('SELECT YOUR ROLE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                    const SizedBox(height: 6),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'BOSS', icon: Icon(Icons.admin_panel_settings, size: 16), label: Text('Boss')),
+                        ButtonSegment(value: 'WORKER', icon: Icon(Icons.point_of_sale, size: 16), label: Text('Cashier POS')),
+                      ],
+                      selected: {_loginRole},
+                      onSelectionChanged: (s) => setModalState(() {
+                        _loginRole = s.first;
+                        _inlineAuthError = null;
+                        _pinCtrl.clear();
+                      }),
+                    ),
+                    const SizedBox(height: 14),
+                    CountryPhoneField(
+                      controller: _loginRole == 'BOSS' ? _bossPhoneCtrl : _workerCompanyPhoneCtrl,
+                      marketConfig: widget.marketConfig,
+                      externalDialCode: _regDialCode,
+                      onCountryChanged: (c) => setModalState(() {
+                        _regDialCode = c.dialCode;
+                        _regCurrencyCode = c.currencyCode;
+                      }),
+                      labelText: _loginRole == 'BOSS'
+                          ? 'Registered Boss Phone ($_regDialCode) or Name *'
+                          : 'Company Registered Phone ($_regDialCode) *',
+                    ),
+                    if (_loginRole == 'WORKER') ...[
+                      const SizedBox(height: 10),
+                      Builder(
+                        builder: (_) {
+                          final cleanQuery = _workerCompanyPhoneCtrl.text.trim().toLowerCase().replaceAll(' ', '');
+                          BusinessModel? matchedBiz;
+                          if (cleanQuery.length >= 6) {
+                            for (final b in businesses) {
+                              final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
+                              if (bPhone == cleanQuery || bPhone.endsWith(cleanQuery)) { matchedBiz = b; break; }
+                            }
+                          }
+                          final branches = matchedBiz?.branches ?? [];
+                          if (branches.isEmpty) {
+                            return Text('Enter employer phone ($_regDialCode...) to load assigned branches.', style: const TextStyle(fontSize: 11, color: Colors.black54));
+                          }
+                          final currentBranch = branches.firstWhere((br) => br.id == _selectedBranchId, orElse: () => branches.first);
+                          return DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            initialValue: currentBranch.id,
+                            decoration: const InputDecoration(labelText: 'Assigned Branch *', border: OutlineInputBorder(), isDense: true),
+                            items: branches.map((br) => DropdownMenuItem(value: br.id, child: Text(br.name))).toList(),
+                            onChanged: (v) { if (v != null) setModalState(() => _selectedBranchId = v); },
+                          );
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _pinCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 4,
+                      obscureText: !_showLoginPin,
+                      decoration: InputDecoration(
+                        labelText: _loginRole == 'BOSS' ? 'Secret 4-Digit Boss PIN *' : 'Secret 4-Digit Cashier PIN *',
+                        counterText: '',
+                        prefixIcon: const Icon(Icons.lock),
+                        suffixIcon: IconButton(
+                          tooltip: _showLoginPin ? 'Hide PIN' : 'Show PIN',
+                          icon: Icon(_showLoginPin ? Icons.visibility_off : Icons.visibility),
+                          onPressed: () => setModalState(() => _showLoginPin = !_showLoginPin),
+                        ),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: _showForgotPinDialog,
+                        icon: const Icon(Icons.lock_reset, size: 16),
+                        label: Text(_loginRole == 'BOSS' ? 'Forgot Boss PIN?' : 'Forgot Cashier PIN?', style: const TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                      onPressed: _isSubmittingAuth ? null : () {
+                        setModalState(() => _inlineAuthError = null);
+                        if (widget.store.isLoginLockedOut) {
+                          setModalState(() => _inlineAuthError = 'Too many failed attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.');
+                          return;
+                        }
+                        if (_pinCtrl.text.trim().length != 4) {
+                          setModalState(() => _inlineAuthError = 'Enter your 4-digit PIN to continue.');
+                          return;
+                        }
+                        if (_loginRole == 'BOSS') {
+                          final ok = widget.store.loginAsBoss(phoneOrName: _bossPhoneCtrl.text, pin: _pinCtrl.text);
+                          if (ok) { Navigator.of(context).maybePop(); return; }
+                          setModalState(() {
+                            _inlineAuthError = widget.store.isLoginLockedOut
+                                ? '5 failed attempts! Login locked for 60 seconds.'
+                                : 'Phone or PIN not found. Try again or Register.';
+                          });
+                        } else {
+                          final cleanQuery = _workerCompanyPhoneCtrl.text.trim().toLowerCase().replaceAll(' ', '');
+                          BusinessModel? matchedBiz;
+                          for (final b in businesses) {
+                            final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
+                            if (cleanQuery.length >= 6 && (bPhone == cleanQuery || bPhone.endsWith(cleanQuery))) { matchedBiz = b; break; }
+                          }
+                          if (matchedBiz == null) {
+                            setModalState(() => _inlineAuthError = 'Company phone not found. Check number with your Boss.');
+                            return;
+                          }
+                          final branchId = _selectedBranchId ?? matchedBiz.branches.first.id;
+                          final ok = widget.store.loginAsWorker(businessId: matchedBiz.id, branchId: branchId, pin: _pinCtrl.text);
+                          if (ok) { Navigator.of(context).maybePop(); return; }
+                          setModalState(() => _inlineAuthError = 'Invalid Cashier PIN for ${matchedBiz!.bossName}.');
+                        }
+                      },
+                      icon: Icon(_loginRole == 'BOSS' ? Icons.dashboard : Icons.point_of_sale),
+                      label: Text(_loginRole == 'BOSS' ? 'SIGN IN TO BOSS DASHBOARD' : 'SIGN IN TO CASHIER POS'),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => setModalState(() { _authMode = 1; _regStep = 0; _inlineAuthError = null; }),
+                        child: const Text('New here? Create Workspace →', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ]
+                  // SUCCESS SCREEN
+                  else if (_showSuccessScreen) ...[
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(14), border: Border.all(color: TmgColors.statusGreen, width: 1.5)),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.check_circle, color: TmgColors.statusGreen, size: 48),
+                          const SizedBox(height: 10),
+                          const Text('Workspace Created!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)),
+                          const SizedBox(height: 6),
+                          Text('Welcome, ${_regBossCtrl.text.trim()}!', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 8),
+                          Text(_createdWorkspaceSummary, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: Colors.black87, height: 1.45)),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
+                            onPressed: () {
+                            widget.store.loginAsBoss(phoneOrName: _regPhoneCtrl.text.trim(), pin: _regBossPinCtrl.text.trim());
+                            Navigator.of(context).maybePop();
+                          },
+                            icon: const Icon(Icons.dashboard),
+                            label: const Text('GO TO BOSS DASHBOARD', style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ]
+                  // TAB 1: 4-STEP REGISTER WIZARD
+                  else ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(child: Text('Step ${_regStep + 1} of 4 • ${stepTitles[_regStep]}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy))),
+                        TextButton.icon(onPressed: saveDraftNow, icon: const Icon(Icons.save_outlined, size: 15), label: const Text('Save Draft', style: TextStyle(fontSize: 11.5))),
+                      ],
+                    ),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(value: (_regStep + 1) / 4.0, minHeight: 6, backgroundColor: Colors.grey.shade200, color: TmgColors.statusGreen),
+                    ),
+                    const SizedBox(height: 14),
+                    if (_regStep == 0) ...[
+                      TextField(controller: _regBossCtrl, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Owner / Boss Full Name *', hintText: 'Example: Kato Musa', border: OutlineInputBorder(), isDense: true)),
+                      const SizedBox(height: 10),
+                      CountryPhoneField(
+                        controller: _regPhoneCtrl,
+                        marketConfig: widget.marketConfig,
+                        externalDialCode: _regDialCode,
+                        onCountryChanged: (c) => setModalState(() {
+                          _regDialCode = c.dialCode;
+                          _regCurrencyCode = c.currencyCode;
+                          _regCloseCtrl.text = _regCurrencyCode == 'UGX' ? '21:00' : '23:00';
+                        }),
+                        labelText: 'Owner Phone Number *',
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(child: TextField(controller: _regBossPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegBossPin, decoration: InputDecoration(labelText: 'Boss 4-Digit PIN *', counterText: '', suffixIcon: IconButton(icon: Icon(_showRegBossPin ? Icons.visibility_off : Icons.visibility, size: 18), onPressed: () => setModalState(() => _showRegBossPin = !_showRegBossPin)), border: const OutlineInputBorder(), isDense: true))),
+                          const SizedBox(width: 8),
+                          Expanded(child: TextField(controller: _regBossPinConfirmCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegBossPin, decoration: const InputDecoration(labelText: 'Confirm Boss PIN *', counterText: '', border: OutlineInputBorder(), isDense: true))),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
+                        onPressed: () {
+                          final name = _regBossCtrl.text.trim();
+                          final phone = _regPhoneCtrl.text.trim();
+                          final pin = _regBossPinCtrl.text.trim();
+                          final confirm = _regBossPinConfirmCtrl.text.trim();
+                          if (name.length < 3) { setModalState(() => _inlineAuthError = 'Enter Owner Full Name (at least 3 characters).'); return; }
+                          final phoneErr = CountryDialService.validatePhone(phone, dialCodeHint: _regDialCode);
+                          if (phoneErr != null) { setModalState(() => _inlineAuthError = phoneErr); return; }
+                          if (!TmgStore.isStrongPin(pin)) { setModalState(() => _inlineAuthError = 'Choose a strong 4-digit Boss PIN (avoid 1234 or 0000).'); return; }
+                          if (confirm.isNotEmpty && pin != confirm) { setModalState(() => _inlineAuthError = 'Boss PIN and Confirm PIN do not match.'); return; }
+                          setModalState(() { _inlineAuthError = null; _regStep = 1; });
+                        },
+                        icon: const Icon(Icons.arrow_forward, size: 18),
+                        label: const Text('Continue → Step 2'),
+                      ),
+                      const SizedBox(height: 6),
+                      Center(child: TextButton(onPressed: () => setModalState(() { _authMode = 0; _inlineAuthError = null; }), child: const Text('Already have an account? Sign In'))),
+                    ],
+                    if (_regStep == 1) ...[
+                      DropdownButtonFormField<BusinessType>(
+                        isExpanded: true,
+                        initialValue: _regSector,
+                        decoration: const InputDecoration(labelText: 'Business Sector *', border: OutlineInputBorder(), isDense: true),
+                        items: BusinessType.values.map((t) => DropdownMenuItem(value: t, child: Text(BusinessTypeConfig.configs[t]!.title))).toList(),
+                        onChanged: (v) { if (v != null) setModalState(() => _regSector = v); },
+                      ),
+                      const SizedBox(height: 10),
+                      CurrencyPickerDropdown(value: _regCurrencyCode, labelText: 'Select Your Currency *', onChanged: syncCurrency),
+                      const SizedBox(height: 10),
+                      TextField(controller: _regCompanyCtrl, decoration: const InputDecoration(labelText: 'Business / Company Name *', hintText: 'Example: Nile Horizon Supermarket', border: OutlineInputBorder(), isDense: true)),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.indigo.shade200)),
+                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} • Currency: $_regCurrencyCode • Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          OutlinedButton.icon(onPressed: () => setModalState(() { _inlineAuthError = null; _regStep = 0; }), icon: const Icon(Icons.arrow_back, size: 16), label: const Text('Back')),
+                          const SizedBox(width: 10),
+                          Expanded(child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
+                            onPressed: () {
+                              if (_regCompanyCtrl.text.trim().isEmpty) { setModalState(() => _inlineAuthError = 'Enter your Business / Company Name.'); return; }
+                              setModalState(() { _inlineAuthError = null; _regStep = 2; });
+                            },
+                            icon: const Icon(Icons.arrow_forward, size: 18),
+                            label: const Text('Continue → Step 3'),
+                          )),
+                        ],
+                      ),
+                    ],
+                    if (_regStep == 2) ...[
+                      const Text('Choose Subscription Package *', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final entry in [['FREE', 'Free'], ['STARTER', 'Starter'], ['GROWTH', 'Business'], ['ENTERPRISE', 'Enterprise']])
+                            ChoiceChip(
+                              selected: _regPlanKey == entry[0],
+                              label: Text('${entry[1]} (${formatRegMoney(currentPlanFee(entry[0]))}/mo)', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                              onSelected: (_) => setModalState(() { _regPlanKey = entry[0]; if (_regPlanKey == 'FREE') _regActivationMode = 0; }),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(8)),
+                        child: Text(_featuresForPlanKey(_regPlanKey), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy)),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(controller: _regBranchCtrl, decoration: const InputDecoration(labelText: 'First Branch / Shop Name *', border: OutlineInputBorder(), isDense: true)),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        Expanded(child: TextField(controller: _regOpenCtrl, decoration: const InputDecoration(labelText: 'Open Time', border: OutlineInputBorder(), isDense: true))),
+                        const SizedBox(width: 8),
+                        Expanded(child: TextField(controller: _regCloseCtrl, decoration: const InputDecoration(labelText: 'Close Time', border: OutlineInputBorder(), isDense: true))),
+                      ]),
+                      const SizedBox(height: 6),
+                      Text('Auto-Detected Timezone: $timezoneLabel', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        OutlinedButton.icon(onPressed: () => setModalState(() { _inlineAuthError = null; _regStep = 1; }), icon: const Icon(Icons.arrow_back, size: 16), label: const Text('Back')),
+                        const SizedBox(width: 10),
+                        Expanded(child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
+                          onPressed: () {
+                            if (_regBranchCtrl.text.trim().isEmpty) { setModalState(() => _inlineAuthError = 'Enter your First Branch Name.'); return; }
+                            setModalState(() { _inlineAuthError = null; _regStep = 3; });
+                          },
+                          icon: const Icon(Icons.arrow_forward, size: 18),
+                          label: const Text('Continue → Step 4'),
+                        )),
+                      ]),
+                    ],
+                    if (_regStep == 3) ...[
+                      TextField(controller: _regWorkerNameCtrl, decoration: const InputDecoration(labelText: 'First Cashier Name (Optional — Add Later)', hintText: 'Example: Amina (defaults to Cashier 1)', border: OutlineInputBorder(), isDense: true)),
+                      const SizedBox(height: 10),
+                      TextField(controller: _regWorkerPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegWorkerPin, decoration: InputDecoration(labelText: 'Cashier 4-Digit PIN *', counterText: '', suffixIcon: IconButton(icon: Icon(_showRegWorkerPin ? Icons.visibility_off : Icons.visibility, size: 18), onPressed: () => setModalState(() => _showRegWorkerPin = !_showRegWorkerPin)), border: const OutlineInputBorder(), isDense: true)),
+                      const SizedBox(height: 8),
+                      const Text('CHOOSE ACTIVATION METHOD', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                      const SizedBox(height: 6),
+                      SegmentedButton<int>(
+                        segments: [
+                          ButtonSegment(value: 0, icon: const Icon(Icons.timer, size: 16), label: Text(CurrencyService.activationLabelForPlan(planKey: _regPlanKey == 'GROWTH' ? 'business' : _regPlanKey.toLowerCase(), currencyCode: _regCurrencyCode, isPaidNow: false), style: const TextStyle(fontSize: 11))),
+                          ButtonSegment(value: 1, icon: const Icon(Icons.payments, size: 16), label: Text(CurrencyService.activationLabelForPlan(planKey: _regPlanKey == 'GROWTH' ? 'business' : _regPlanKey.toLowerCase(), currencyCode: _regCurrencyCode, isPaidNow: true), style: const TextStyle(fontSize: 11))),
+                        ],
+                        selected: {_regActivationMode},
+                        onSelectionChanged: (s) => setModalState(() => _regActivationMode = s.first),
+                      ),
+                      if (_regActivationMode == 1) ...[
+                        const SizedBox(height: 8),
+                        TextField(controller: _regMomoRefCtrl, decoration: InputDecoration(labelText: _regCurrencyCode == 'UGX' ? 'MTN MoMo / Airtel Money Transaction ID *' : 'PayPal / Stripe Transaction Reference *', border: const OutlineInputBorder(), isDense: true)),
+                      ],
+                      CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, dense: true, value: _agreedToTerms, onChanged: (v) => setModalState(() => _agreedToTerms = v ?? false), title: const Text('I agree to TMG Terms, View-Only Trial Lock policy & 30-Day Price Notice.', style: TextStyle(fontSize: 11))),
+                      Row(children: [
+                        OutlinedButton.icon(onPressed: () => setModalState(() { _inlineAuthError = null; _regStep = 2; }), icon: const Icon(Icons.arrow_back, size: 16), label: const Text('Back')),
+                        const SizedBox(width: 8),
+                        Expanded(child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
+                          onPressed: () {
+                            final bossName = _regBossCtrl.text.trim();
+                            final companyName = _regCompanyCtrl.text.trim();
+                            final displayBizName = companyName.isNotEmpty ? '$companyName ($bossName)' : bossName;
+                            final phone = _regPhoneCtrl.text.trim();
+                            final bossPin = _regBossPinCtrl.text.trim();
+                            final branchName = _regBranchCtrl.text.trim();
+                            final workerName = _regWorkerNameCtrl.text.trim().isEmpty ? 'Cashier 1' : _regWorkerNameCtrl.text.trim();
+                            final workerPin = _regWorkerPinCtrl.text.trim();
+                            if (!TmgStore.isStrongPin(workerPin)) { setModalState(() => _inlineAuthError = 'Choose a strong 4-digit Cashier PIN (avoid 1234 or 0000).'); return; }
+                            if (bossPin == workerPin) { setModalState(() => _inlineAuthError = 'Boss PIN and Cashier PIN must be different.'); return; }
+                            if (_regActivationMode == 1 && _regMomoRefCtrl.text.trim().length < 5) { setModalState(() => _inlineAuthError = 'Enter a valid payment reference ID to activate.'); return; }
+                            if (!_agreedToTerms) { setModalState(() => _inlineAuthError = 'Tick the TMG Terms & 30-Day Price Notice checkbox to continue.'); return; }
+                            final planTitle = _nameForPlanKey(_regPlanKey);
+                            final planFee = currentPlanFee(_regPlanKey);
+                            final isPaidSignup = _regActivationMode == 1;
+                            final momoRefClean = _regMomoRefCtrl.text.trim().toUpperCase();
+                            final err = widget.store.tryRegisterAndLoginBoss(
+                              bossName: displayBizName,
+                              phone: phone,
+                              bossPin: bossPin,
+                              type: _regSector,
+                              planName: planTitle,
+                              feeUGX: planFee,
+                              currencyCode: _regCurrencyCode,
+                              countryCode: CountryDialService.byDialCode(_regDialCode).isoCode,
+                              dialCode: _regDialCode,
+                              branchName: branchName,
+                              openTime: _regOpenCtrl.text.trim().isEmpty ? '08:00' : _regOpenCtrl.text.trim(),
+                              closeTime: _regCloseCtrl.text.trim().isEmpty ? '21:00' : _regCloseCtrl.text.trim(),
+                              workerName: workerName,
+                              workerPin: workerPin,
+                              payNowWithMoMo: isPaidSignup,
+                              momoTransactionRef: momoRefClean,
+                              deferAutoLogin: true,
+                            );
+                            if (err != null) { setModalState(() => _inlineAuthError = err); return; }
+                            widget.store.clearAuthDraft();
+                            setModalState(() {
+                              _inlineAuthError = null;
+                              _showSuccessScreen = true;
+                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName • Branch: $branchName\nCurrency: $_regCurrencyCode • Phone: $phone';
+                            });
+                          },
+                          icon: const Icon(Icons.rocket_launch, size: 17),
+                          label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE WORKSPACE' : 'CREATE ACCOUNT & START TRIAL', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        )),
+                      ]),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          );
           return Dialog(
             backgroundColor: Colors.transparent,
             insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
@@ -2594,6 +2402,12 @@ label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE PAID WORKSPACE' : 'CREATE 
     );
   }
 }
+
+
+
+
+
+
 
 
 

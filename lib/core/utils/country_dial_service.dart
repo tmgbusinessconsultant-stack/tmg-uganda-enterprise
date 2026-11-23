@@ -50,6 +50,13 @@ class CountryDialService {
     CountryDialInfo(isoCode: 'CN', name: 'China', dialCode: '+86', currencyCode: 'USD', sampleLocalNumber: '13800138000', minDigits: 11, maxDigits: 11, allowedStarts: ['1']),
   ];
 
+  static CountryDialInfo fromMarket(TmgMarket market, {String? preferredCurrency}) {
+    if (preferredCurrency != null && preferredCurrency.trim().isNotEmpty) {
+      return byCurrency(preferredCurrency);
+    }
+    return market == TmgMarket.uganda ? byIso('UG') : byIso('US');
+  }
+
   static CountryDialInfo byIso(String isoCode) {
     final clean = isoCode.trim().toUpperCase();
     return countries.firstWhere((c) => c.isoCode == clean, orElse: () => countries.first);
@@ -134,5 +141,6 @@ class CountryDialService {
     return null;
   }
 }
+
 
 

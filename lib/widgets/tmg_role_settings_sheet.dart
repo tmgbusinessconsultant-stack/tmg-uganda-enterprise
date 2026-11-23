@@ -1,5 +1,4 @@
 import 'package:url_launcher/url_launcher.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/constants/business_types.dart';
 import '../core/theme/app_theme.dart';
@@ -52,7 +51,6 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
     final role = widget.store.currentUserRole ?? 'BOSS';
     final biz = widget.store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
-    final fmt = NumberFormat('#,##0', 'en_US');
 
     return SizedBox(
       height: MediaQuery.of(context).size.height * 0.78,
@@ -199,13 +197,13 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 child: ListTile(
                   dense: true,
                   title: Text('Subscription: ${biz.planName}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('Fee: ${fmt.format(biz.monthlyFeeUGX)} UGX/mo • Balance Due: ${fmt.format(biz.balanceRemainingUGX)} UGX'),
+                  subtitle: Text('Fee: ${widget.store.formatMoneyForCurrency(biz.monthlyFeeUGX, biz.currencyCode)}/mo • Balance Due: ${widget.store.formatMoneyForCurrency(biz.balanceRemainingUGX, biz.currencyCode)}'),
                 ),
               ),
             ],
             // 3. TMG SUPER ADMIN SETTINGS (HQ Master Security & Diagnostics)
             if (role == 'ADMIN') ...[
-              const Text('TMG UGANDA HQ MASTER SECURITY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
+              Text(widget.store.isGlobalMarket ? 'TMG GLOBAL HQ MASTER SECURITY' : 'TMG UGANDA HQ MASTER SECURITY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 14),
               Row(
                 children: [
@@ -377,17 +375,17 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: TextField(controller: _starterFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Starter (UGX)', border: OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _starterFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Starter (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true))),
                   const SizedBox(width: 6),
-                  Expanded(child: TextField(controller: _growthFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Business (UGX)', border: OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _growthFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Business (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true))),
                 ],
               ),
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: TextField(controller: _bossFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Free Tier (UGX)', border: OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _bossFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Free Tier (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true))),
                   const SizedBox(width: 6),
-                  Expanded(child: TextField(controller: _entFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Enterprise (UGX)', border: OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _entFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Enterprise (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true))),
                 ],
               ),
               const SizedBox(height: 14),
@@ -517,6 +515,13 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
     );
   }
 }
+
+
+
+
+
+
+
 
 
 

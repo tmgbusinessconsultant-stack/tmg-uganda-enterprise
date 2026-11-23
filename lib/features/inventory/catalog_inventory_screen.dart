@@ -91,7 +91,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
         const SizedBox(height: 8),
         TextField(controller: nameCtrl, decoration: InputDecoration(labelText: '${config.itemLabel} Name *', border: const OutlineInputBorder(), isDense: true)),
         const SizedBox(height: 8),
-        TextField(controller: sellCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Selling Price () *', border: const OutlineInputBorder(), isDense: true)),
+        TextField(controller: sellCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Selling Price (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true)),
         const SizedBox(height: 8),
         if (!useCustomCategory) Row(children: [Expanded(child: DropdownButtonFormField(initialValue: selectedCategory, decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true), items: config.defaultCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) { if (v != null) setDialogState(() => selectedCategory = v); })), const SizedBox(width: 6), TextButton(onPressed: () => setDialogState(() => useCustomCategory = true), child: const Text('+ Custom'))])
         else Row(children: [Expanded(child: TextField(controller: customCatCtrl, decoration: const InputDecoration(labelText: 'Type Custom Category', border: OutlineInputBorder(), isDense: true))), IconButton(icon: const Icon(Icons.list), tooltip: 'Back to Preset Categories', onPressed: () => setDialogState(() => useCustomCategory = false))]),
@@ -101,7 +101,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
           const SizedBox(height: 8),
           Row(children: [Expanded(child: TextField(controller: barcodeCtrl, decoration: const InputDecoration(labelText: 'Barcode (Optional)', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 6), IconButton.filled(style: IconButton.styleFrom(backgroundColor: TmgColors.primaryNavy), tooltip: 'Scan Barcode with Camera / USB', onPressed: () async { final scanned = await showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => const BarcodeScannerSheet()); if (scanned != null && scanned.isNotEmpty) { setDialogState(() => barcodeCtrl.text = scanned); } }, icon: const Icon(Icons.qr_code_scanner, color: Colors.white))]),
           const SizedBox(height: 8),
-          TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Buying / Cost Price ( - Optional)', border: const OutlineInputBorder(), isDense: true)),
+          TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Buying / Cost Price (${widget.store.currencyCode} - Optional)', border: const OutlineInputBorder(), isDense: true)),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Track Stock Quantity Countdown', style: TextStyle(fontSize: 13)), subtitle: const Text('Turn OFF for services or open kiosk items', style: TextStyle(fontSize: 11)), value: trackStock, onChanged: (v) => setDialogState(() => trackStock = v)),
           if (trackStock) TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Opening Stock (${config.unitLabel})', border: const OutlineInputBorder(), isDense: true)),
           if (config.trackBatchNumber) ...[const SizedBox(height: 8), TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Batch Number (Optional)', border: OutlineInputBorder(), isDense: true))],
@@ -112,6 +112,9 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
     )));
   }
 }
+
+
+
 
 
 

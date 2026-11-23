@@ -1,3 +1,4 @@
+import '../utils/currency_service.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 
@@ -37,6 +38,14 @@ class MarketConfig {
   });
 
   bool get isUganda => market == TmgMarket.uganda;
+
+  String get currencySymbol => currencyCode == 'USD' ? '\$' : currencyCode;
+
+  factory MarketConfig.uganda() => ugandaConfig;
+  factory MarketConfig.global() => globalConfig;
+
+  String formatPrice(double amount) => CurrencyService.format(amount, currencyCode);
+  String formatCurrency(double amount) => formatPrice(amount);
   bool get isGlobal => market == TmgMarket.global;
 
   static const MarketConfig ugandaConfig = MarketConfig(
@@ -129,6 +138,7 @@ class MarketConfig {
     return detectMarketFromUri(Uri.base);
   }
 }
+
 
 
 

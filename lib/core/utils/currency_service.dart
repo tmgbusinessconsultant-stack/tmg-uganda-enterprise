@@ -83,12 +83,32 @@ class CurrencyService {
     if (key == 'free') return 0;
     if (code == 'UGX') {
       if (key == 'starter') return 20000;
-      if (key == 'business') return 50000;
-      return 150000;
+      if (key == 'business' || key == 'growth') return 50000;
+      return 180000;
     }
-    final usdBase = key == 'starter' ? 9.0 : (key == 'business' ? 19.0 : 49.0);
+    if (code == 'QAR') {
+      if (key == 'starter') return 33;
+      if (key == 'business' || key == 'growth') return 69;
+      return 179;
+    }
+    final usdBase = key == 'starter'
+        ? 9.0
+        : ((key == 'business' || key == 'growth') ? 19.0 : 49.0);
+    if (code == 'USD') return usdBase;
     final rate = _usdRates[code] ?? 1.0;
     return (usdBase * rate).roundToDouble();
+  }
+
+  static String activationLabelForPlan({
+    required String planKey,
+    required String currencyCode,
+    required bool isPaidNow,
+  }) {
+    if (!isPaidNow) {
+      return 'Free Trial (${format(0, currencyCode)})';
+    }
+    final fee = planFeeForCurrency(planKey, currencyCode);
+    return 'Pay Now (${format(fee, currencyCode)})';
   }
 
   static String planPriceForCurrency(String planKey, String currencyCode) {
@@ -125,5 +145,6 @@ class CurrencyService {
     }
   }
 }
+
 
 

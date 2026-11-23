@@ -106,7 +106,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                             title: Text('${rx.patientName} • ${rx.medicinesSummary}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text(
                               'Dosage: ${rx.dosageInstructions} • Dr. ${rx.doctorName}\n'
-                              'Fee: ${fmt.format(rx.totalFeeUGX)} UGX${rx.allergiesOrNotes.isNotEmpty ? " • Notes: ${rx.allergiesOrNotes}" : ""}',
+                              'Fee: ${widget.store.formatMoney(rx.totalFeeUGX)}${rx.allergiesOrNotes.isNotEmpty ? " • Notes: ${rx.allergiesOrNotes}" : ""}',
                               style: const TextStyle(fontSize: 11.5),
                             ),
                             isThreeLine: true,
@@ -142,7 +142,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                 const Text('TERM FEES COLLECTED / UNPAID BALANCE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Paid: ${fmt.format(widget.store.totalSchoolFeesCollectedUGX)} • Bal: ${fmt.format(widget.store.totalSchoolFeesBalanceUGX)} UGX',
+                                  'Paid: ${fmt.format(widget.store.totalSchoolFeesCollectedUGX)} • Bal: ${widget.store.formatMoney(widget.store.totalSchoolFeesBalanceUGX)}',
                                   style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
                                 ),
                               ],
@@ -177,7 +177,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                             title: Text('${s.studentName} (${s.admissionNumber})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text(
                               'Parent: ${s.guardianPhone.isEmpty ? "N/A" : s.guardianPhone}\n'
-                              'Billed: ${fmt.format(s.termFeesBilledUGX)} • Paid: ${fmt.format(s.termFeesPaidUGX)} • Balance: ${fmt.format(s.feeBalanceUGX)} UGX',
+                              'Billed: ${fmt.format(s.termFeesBilledUGX)} • Paid: ${fmt.format(s.termFeesPaidUGX)} • Balance: ${widget.store.formatMoney(s.feeBalanceUGX)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: s.feeBalanceUGX > 0 ? TmgColors.statusRed : TmgColors.statusGreen,
@@ -248,7 +248,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                             title: Text('${o.orderNumber} • ${o.orderType} (${o.tableOrCustomer})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text(
                               'Items: ${o.itemsSummary}\n'
-                              'Total: ${fmt.format(o.totalUGX)} UGX • Status: ${o.status.toUpperCase()}',
+                              'Total: ${widget.store.formatMoney(o.totalUGX)} • Status: ${o.status.toUpperCase()}',
                               style: const TextStyle(fontSize: 11.5),
                             ),
                             isThreeLine: true,
@@ -459,6 +459,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     );
   }
 }
+
 
 
 

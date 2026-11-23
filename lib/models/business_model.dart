@@ -150,15 +150,170 @@ class BusinessModel {
     if (amountPaidUGX > 0) return 'PARTIAL (${trialDaysLeft}d)';
     return 'TRIAL (${trialDaysLeft}d)';
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'bossName': bossName,
+        'phone': phone,
+        'bossPin': bossPin,
+        'businessType': businessType.index,
+        'planName': planName,
+        'ownerUid': ownerUid,
+        'currencyCode': currencyCode,
+        'countryCode': countryCode,
+        'dialCode': dialCode,
+        'monthlyFeeUGX': monthlyFeeUGX,
+        'amountPaidUGX': amountPaidUGX,
+        'isBlocked': isBlocked,
+        'graceDaysRemaining': graceDaysRemaining,
+        'pendingPriceNotice': pendingPriceNotice,
+        'priceNoticeExpiresAt': priceNoticeExpiresAt?.toIso8601String(),
+        'createdAt': createdAt.toIso8601String(),
+        'trialEndsAt': trialEndsAt.toIso8601String(),
+        'branches': branches.map((br) => {
+              'id': br.id,
+              'name': br.name,
+              'openTime': br.openTime,
+              'closeTime': br.closeTime,
+              'workers': br.workers.map((w) => {
+                    'id': w.id,
+                    'name': w.name,
+                    'branchId': w.branchId,
+                    'pin': w.pin,
+                  }).toList(),
+            }).toList(),
+        'momoPayments': momoPayments.map((p) => {
+              'id': p.id,
+              'payerPhone': p.payerPhone,
+              'transactionRef': p.transactionRef,
+              'amountUGX': p.amountUGX,
+              'submittedAt': p.submittedAt.toIso8601String(),
+              'requestedPlanName': p.requestedPlanName,
+              'requestedPlanFeeUGX': p.requestedPlanFeeUGX,
+              'status': p.status,
+              'isVerified': p.isVerified,
+              'verifiedAt': p.verifiedAt?.toIso8601String(),
+            }).toList(),
+      };
+
+  factory BusinessModel.fromJson(
+    Map<String, dynamic> json, {
+    String fallbackCurrency = 'UGX',
+    String fallbackCountry = 'UG',
+    String fallbackDial = '+256',
+  }) {
+    final typeIdx = (json['businessType'] as num?)?.toInt() ?? 0;
+    final rawCurrency = (json['currencyCode'] as String?)?.trim() ?? '';
+    final resolvedCurrency = rawCurrency.isNotEmpty ? rawCurrency : fallbackCurrency;
+    final rawCountry = (json['countryCode'] as String?)?.trim() ?? '';
+    final resolvedCountry = rawCountry.isNotEmpty ? rawCountry : fallbackCountry;
+    final rawDial = (json['dialCode'] as String?)?.trim() ?? '';
+    final resolvedDial = rawDial.isNotEmpty ? rawDial : fallbackDial;
+
+    final branchList = (json['branches'] as List<dynamic>? ?? []).map((b) {
+      final bm = Map<String, dynamic>.from(b as Map);
+      return BranchModel(
+        id: (bm['id'] ?? '').toString(),
+        name: (bm['name'] ?? 'Main Branch').toString(),
+        openTime: (bm['openTime'] ?? '08:00').toString(),
+        closeTime: (bm['closeTime'] ?? '21:00').toString(),
+        workers: (bm['workers'] as List<dynamic>? ?? []).map((w) {
+          final wm = Map<String, dynamic>.from(w as Map);
+          return WorkerModel(
+            id: (wm['id'] ?? '').toString(),
+            name: (wm['name'] ?? '').toString(),
+            branchId: (wm['branchId'] ?? '').toString(),
+            pin: (wm['pin'] ?? '').toString(),
+          );
+        }).toList(),
+      );
+    }).toList();
+
+    final paymentList = (json['momoPayments'] as List<dynamic>? ?? []).map((p) {
+      final pm = Map<String, dynamic>.from(p as Map);
+      return MoMoPaymentModel(
+        id: (pm['id'] ?? '').toString(),
+        payerPhone: (pm['payerPhone'] ?? '').toString(),
+        transactionRef: (pm['transactionRef'] ?? '').toString(),
+        amountUGX: (pm['amountUGX'] as num?)?.toDouble() ?? 0,
+        submittedAt: DateTime.tryParse((pm['submittedAt'] ?? '').toString()) ?? DateTime.now(),
+        requestedPlanName: pm['requestedPlanName'] as String?,
+        requestedPlanFeeUGX: (pm['requestedPlanFeeUGX'] as num?)?.toDouble(),
+        status: pm['status'] as String?,
+        isVerified: (pm['isVerified'] as bool?) ?? false,
+        verifiedAt: pm['verifiedAt'] != null ? DateTime.tryParse(pm['verifiedAt'].toString()) : null,
+      );
+    }).toList();
+
+    return BusinessModel(
+      id: (json['id'] ?? '').toString(),
+      bossName: (json['bossName'] ?? '').toString(),
+      phone: (json['phone'] ?? '').toString(),
+      bossPin: (json['bossPin'] ?? '7492').toString(),
+      businessType: BusinessType.values[typeIdx.clamp(0, BusinessType.values.length - 1)],
+      planName: (json['planName'] ?? 'Free Plan').toString(),
+      ownerUid: json['ownerUid'] as String?,
+      currencyCode: resolvedCurrency,
+      countryCode: resolvedCountry,
+      dialCode: resolvedDial,
+      monthlyFeeUGX: (json['monthlyFeeUGX'] as num?)?.toDouble() ?? 0,
+      amountPaidUGX: (json['amountPaidUGX'] as num?)?.toDouble() ?? 0,
+      isBlocked: (json['isBlocked'] as bool?) ?? false,
+      graceDaysRemaining: (json['graceDaysRemaining'] as int?) ?? 3,
+      pendingPriceNotice: json['pendingPriceNotice'] as String?,
+      priceNoticeExpiresAt: json['priceNoticeExpiresAt'] != null
+          ? DateTime.tryParse(json['priceNoticeExpiresAt'].toString())
+          : null,
+      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'].toString()) : null,
+      trialEndsAt: json['trialEndsAt'] != null ? DateTime.tryParse(json['trialEndsAt'].toString()) : null,
+      branches: branchList,
+      momoPayments: paymentList,
+    );
+  }
+
+  BusinessModel copyWith({
+    String? id,
+    String? bossName,
+    String? phone,
+    String? bossPin,
+    BusinessType? businessType,
+    String? planName,
+    String? ownerUid,
+    String? currencyCode,
+    String? countryCode,
+    String? dialCode,
+    double? monthlyFeeUGX,
+    double? amountPaidUGX,
+    bool? isBlocked,
+    int? graceDaysRemaining,
+    String? pendingPriceNotice,
+    DateTime? priceNoticeExpiresAt,
+    DateTime? createdAt,
+    DateTime? trialEndsAt,
+    List<BranchModel>? branches,
+    List<MoMoPaymentModel>? momoPayments,
+  }) {
+    return BusinessModel(
+      id: id ?? this.id,
+      bossName: bossName ?? this.bossName,
+      phone: phone ?? this.phone,
+      bossPin: bossPin ?? this.bossPin,
+      businessType: businessType ?? this.businessType,
+      planName: planName ?? this.planName,
+      ownerUid: ownerUid ?? this.ownerUid,
+      currencyCode: currencyCode ?? this.currencyCode,
+      countryCode: countryCode ?? this.countryCode,
+      dialCode: dialCode ?? this.dialCode,
+      monthlyFeeUGX: monthlyFeeUGX ?? this.monthlyFeeUGX,
+      amountPaidUGX: amountPaidUGX ?? this.amountPaidUGX,
+      isBlocked: isBlocked ?? this.isBlocked,
+      graceDaysRemaining: graceDaysRemaining ?? this.graceDaysRemaining,
+      pendingPriceNotice: pendingPriceNotice ?? this.pendingPriceNotice,
+      priceNoticeExpiresAt: priceNoticeExpiresAt ?? this.priceNoticeExpiresAt,
+      createdAt: createdAt ?? this.createdAt,
+      trialEndsAt: trialEndsAt ?? this.trialEndsAt,
+      branches: branches ?? this.branches,
+      momoPayments: momoPayments ?? this.momoPayments,
+    );
+  }
 }
-
-
-
-
-
-
-
-
-
-
-

@@ -77,7 +77,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                               const Text('TOTAL SUPPLIER DEBT OWED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                               const SizedBox(height: 4),
                               Text(
-                                '${fmt.format(widget.store.totalSupplierDebtUGX)} UGX',
+                                widget.store.formatMoney(widget.store.totalSupplierDebtUGX),
                                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TmgColors.statusRed),
                               ),
                             ],
@@ -108,8 +108,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                             title: Text('${sup.name} • ${sup.category}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
                             subtitle: Text(
                               'Phone: ${sup.phone.isEmpty ? "N/A" : sup.phone}\n'
-                              'Billed: ${fmt.format(sup.totalPurchasedUGX)} UGX • Paid: ${fmt.format(sup.totalPaidUGX)} UGX\n'
-                              'Balance Owed: ${fmt.format(sup.balanceOwedUGX)} UGX',
+                              'Billed: ${widget.store.formatMoney(sup.totalPurchasedUGX)} • Paid: ${widget.store.formatMoney(sup.totalPaidUGX)}\n'
+                              'Balance Owed: ${widget.store.formatMoney(sup.balanceOwedUGX)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: sup.balanceOwedUGX > 0 ? Colors.deepOrange.shade800 : TmgColors.statusGreen,
@@ -132,8 +132,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                     partyName: '${sup.name} (${sup.category})',
                                     partyPhone: sup.phone,
                                     lineItems: {
-                                      'Total Stock Billed': '${fmt.format(sup.totalPurchasedUGX)} UGX',
-                                      'Total Amount Paid': '${fmt.format(sup.totalPaidUGX)} UGX',
+                                      'Total Stock Billed': widget.store.formatMoney(sup.totalPurchasedUGX),
+                                      'Total Amount Paid': widget.store.formatMoney(sup.totalPaidUGX),
                                     },
                                     totalLabel: 'BALANCE OWED:',
                                     totalAmountUGX: sup.balanceOwedUGX,
@@ -169,7 +169,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                               const Text('TOTAL LOGGED EXPENSES', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                               const SizedBox(height: 4),
                               Text(
-                                '${fmt.format(widget.store.totalCategorizedExpensesUGX)} UGX',
+                                widget.store.formatMoney(widget.store.totalCategorizedExpensesUGX),
                                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
                               ),
                             ],
@@ -203,7 +203,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                             ),
                             title: Text('${e.category}: ${e.description}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text('${e.paymentMethod} • By ${e.recordedBy} • ${DateFormat('dd MMM yyyy HH:mm').format(e.date)}', style: const TextStyle(fontSize: 11)),
-                            trailing: Text('-${fmt.format(e.amountUGX)} UGX', style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                            trailing: Text('-${widget.store.formatMoney(e.amountUGX)}', style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12.5)),
                           ),
                         )),
                 ],
@@ -226,7 +226,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                               const Text('TOTAL PAYROLL DISBURSED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                               const SizedBox(height: 4),
                               Text(
-                                '${fmt.format(widget.store.totalPayrollPaidUGX)} UGX',
+                                widget.store.formatMoney(widget.store.totalPayrollPaidUGX),
                                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TmgColors.statusGreen),
                               ),
                             ],
@@ -258,10 +258,10 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                           child: ListTile(
                             title: Text('${p.workerName} • ${p.monthLabel}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text(
-                              'Base: ${fmt.format(p.baseSalaryUGX)} + Allow: ${fmt.format(p.allowancesUGX)} - Ded: ${fmt.format(p.advancesDeductedUGX + p.otherDeductionsUGX)} UGX',
+                              'Base: ${fmt.format(p.baseSalaryUGX)} + Allow: ${fmt.format(p.allowancesUGX)} - Ded: ${widget.store.formatMoney(p.advancesDeductedUGX + p.otherDeductionsUGX)}',
                               style: const TextStyle(fontSize: 11),
                             ),
-                            trailing: Text('${fmt.format(p.netPayUGX)} UGX', style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 13)),
+                            trailing: Text(widget.store.formatMoney(p.netPayUGX), style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 13)),
                           ),
                         )),
                   const SizedBox(height: 14),
@@ -507,6 +507,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     );
   }
 }
+
 
 
 

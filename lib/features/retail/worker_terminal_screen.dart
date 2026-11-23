@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
@@ -37,7 +36,6 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
-    final fmt = NumberFormat('#,##0', 'en_US');
     final branch = biz.branches.firstWhere((b) => b.id == _branchId, orElse: () => biz.branches.first);
     if (widget.store.currentUserRole == 'WORKER' && !_unlocked) { _unlocked = true; _branchId = widget.store.loggedInBranchId ?? biz.branches.first.id; _workerName = widget.store.loggedInUserName.isNotEmpty ? widget.store.loggedInUserName : 'Cashier'; }
     if (!_unlocked) {
@@ -71,14 +69,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
       if (categories.length > 2) ...[const SizedBox(height: 8), SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: categories.map((cat) => Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(cat, style: const TextStyle(fontSize: 11)), selected: activeCategory == cat, onSelected: (_) => setState(() => _selectedCategory = cat)))).toList()))],
       const SizedBox(height: 10),
       if (visibleItems.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(14), child: Text('No saved ${config.itemLabel.toLowerCase()}s match your search in ${branch.name}. Tap "+ Quick Custom Sale" above to record any item manually.')))
-      else ...visibleItems.map((item) { final out = item.isOutOfStock; final stockText = item.trackStock ? '(${item.stockQty} left)' : '(Open / Service)'; return Card(child: ListTile(dense: true, title: Text('${item.name} • ${fmt.format(item.sellingPriceUGX)} UGX $stockText', style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('${item.category}${item.barcode != null && item.barcode!.isNotEmpty ? " • ${item.barcode}" : ""}'), trailing: IconButton(icon: Icon(out ? Icons.remove_shopping_cart : Icons.add_shopping_cart, color: out ? TmgColors.statusRed : TmgColors.statusGreen), onPressed: out ? null : () => widget.store.addToCart(item, 1)), onTap: out ? null : () => widget.store.addToCart(item, 1))); }),
+      else ...visibleItems.map((item) { final out = item.isOutOfStock; final stockText = item.trackStock ? '(${item.stockQty} left)' : '(Open / Service)'; return Card(child: ListTile(dense: true, title: Text('${item.name} • ${widget.store.formatMoney(item.sellingPriceUGX)} $stockText', style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('${item.category}${item.barcode != null && item.barcode!.isNotEmpty ? " • ${item.barcode}" : ""}'), trailing: IconButton(icon: Icon(out ? Icons.remove_shopping_cart : Icons.add_shopping_cart, color: out ? TmgColors.statusRed : TmgColors.statusGreen), onPressed: out ? null : () => widget.store.addToCart(item, 1)), onTap: out ? null : () => widget.store.addToCart(item, 1))); }),
       const SizedBox(height: 12),
       Card(color: Colors.blueGrey.shade50, child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('CURRENT POS CART (${cartItems.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)), if (cartItems.isNotEmpty) TextButton(onPressed: () { widget.store.clearCart(); setState(() { _discountCtrl.clear(); _discountLabelCtrl.clear(); }); }, child: const Text('Clear', style: TextStyle(color: Colors.red)))]),
         if (cartItems.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Cart is empty. Tap an item, scan a barcode, or use Quick Custom Sale.', style: TextStyle(fontSize: 12)))
-        else ...cartItems.map((c) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(c.item.name, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${fmt.format(c.item.sellingPriceUGX)} UGX × ${c.quantity} = ${fmt.format(c.total)} UGX'), trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(icon: const Icon(Icons.remove_circle_outline, color: Colors.red), onPressed: () => widget.store.removeFromCart(c.item.id)), Text('${c.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)), IconButton(icon: const Icon(Icons.add_circle_outline, color: Colors.green), onPressed: c.item.trackStock && c.quantity >= c.item.stockQty ? null : () => widget.store.addToCart(c.item, 1))]))),
+        else ...cartItems.map((c) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(c.item.name, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${widget.store.formatMoney(c.item.sellingPriceUGX)} × ${c.quantity} = ${widget.store.formatMoney(c.total)}'), trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(icon: const Icon(Icons.remove_circle_outline, color: Colors.red), onPressed: () => widget.store.removeFromCart(c.item.id)), Text('${c.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)), IconButton(icon: const Icon(Icons.add_circle_outline, color: Colors.green), onPressed: c.item.trackStock && c.quantity >= c.item.stockQty ? null : () => widget.store.addToCart(c.item, 1))]))),
         const Divider(),
-        Row(children: [Expanded(flex: 2, child: TextField(controller: _discountCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _discountType == 'PERCENT' ? 'Discount (%)' : 'Discount ()', border: const OutlineInputBorder(), isDense: true), onChanged: (_) => setState(() {}))), const SizedBox(width: 6), DropdownButton<String>(value: _discountType, items: [DropdownMenuItem(value: 'UGX', child: Text(widget.store.currencyCode)), const DropdownMenuItem(value: 'PERCENT', child: Text('% Off'))], onChanged: (v) { if (v != null) setState(() => _discountType = v); }), const SizedBox(width: 6), Expanded(flex: 2, child: TextField(controller: _discountLabelCtrl, decoration: const InputDecoration(labelText: 'Promo / Reason', border: OutlineInputBorder(), isDense: true)))]),
+        Row(children: [Expanded(flex: 2, child: TextField(controller: _discountCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _discountType == 'PERCENT' ? 'Discount (%)' : 'Discount (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true), onChanged: (_) => setState(() {}))), const SizedBox(width: 6), DropdownButton<String>(value: _discountType, items: [DropdownMenuItem(value: 'UGX', child: Text(widget.store.currencyCode)), const DropdownMenuItem(value: 'PERCENT', child: Text('% Off'))], onChanged: (v) { if (v != null) setState(() => _discountType = v); }), const SizedBox(width: 6), Expanded(flex: 2, child: TextField(controller: _discountLabelCtrl, decoration: const InputDecoration(labelText: 'Promo / Reason', border: OutlineInputBorder(), isDense: true)))]),
         const SizedBox(height: 8),
         Row(children: [Expanded(child: TextField(controller: _customerNameCtrl, decoration: InputDecoration(labelText: _paymentMethod.isCredit ? 'Customer Name *' : 'Customer Name (Optional)', border: const OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _customerPhoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: _paymentMethod.isCredit ? 'Customer Phone *' : 'Phone (Optional)', border: const OutlineInputBorder(), isDense: true)))]),
         const SizedBox(height: 8),
@@ -86,10 +84,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         const SizedBox(height: 4),
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: PaymentMethod.values.map((pm) => Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(pm.displayName, style: const TextStyle(fontSize: 11)), selected: _paymentMethod == pm, onSelected: (_) => setState(() => _paymentMethod = pm)))).toList())),
         const Divider(),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal:', style: TextStyle(fontSize: 12)), Text('${fmt.format(subtotal)} UGX', style: const TextStyle(fontSize: 12))]),
-        if (discountUGX > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount:', style: TextStyle(fontSize: 12, color: Colors.deepOrange)), Text('-${fmt.format(discountUGX)} UGX', style: const TextStyle(fontSize: 12, color: Colors.deepOrange))]),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal:', style: TextStyle(fontSize: 12)), Text(widget.store.formatMoney(subtotal), style: const TextStyle(fontSize: 12))]),
+        if (discountUGX > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount:', style: TextStyle(fontSize: 12, color: Colors.deepOrange)), Text('-${widget.store.formatMoney(discountUGX)}', style: const TextStyle(fontSize: 12, color: Colors.deepOrange))]),
         const SizedBox(height: 2),
-        Text('PAYABLE TOTAL: ${fmt.format(finalPayable)} UGX (${_paymentMethod.displayName})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: TmgColors.statusGreen)),
+        Text('PAYABLE TOTAL: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: TmgColors.statusGreen)),
         const SizedBox(height: 8),
         TextField(controller: _expCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Shift Expenses ( - Optional)', border: const OutlineInputBorder(), isDense: true)),
         const SizedBox(height: 10),
@@ -113,6 +111,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('WHY IS SHOP CLOSED? (24H RULE)'), scrollable: true, content: Column(mainAxisSize: MainAxisSize.min, children: [const Text('If you do not type a reason within 24 hours, day turns RED = MISSING.'), const SizedBox(height: 10), DropdownButtonFormField<String>(initialValue: quickChoice, items: ['Sunday', 'Holiday', 'Funeral', 'Sick', 'No Stock', 'Other'].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) { if (v != null) quickChoice = v; }), const SizedBox(height: 10), TextField(controller: reasonCtrl, decoration: const InputDecoration(labelText: 'Explain details to Boss'))]), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), ElevatedButton(onPressed: () { final finalReason = reasonCtrl.text.trim().isEmpty ? quickChoice : '$quickChoice: ${reasonCtrl.text.trim()}'; widget.store.recordClosedDay(branchId: branch.id, reason: finalReason, workerName: workerName); Navigator.pop(ctx); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Day marked GREY = CLOSED by $workerName with valid reason.'))); }, child: const Text('Confirm Closed Reason'))]));
   }
 }
+
+
+
+
 
 
 

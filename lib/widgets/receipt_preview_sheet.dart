@@ -38,7 +38,7 @@ void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptMod
         ),
         const Divider(),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal:'), Text(store.formatMoney(receipt.subtotalUGX))]),
-        if (receipt.discountUGX > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount (${receipt.discountLabel ?? "Promo"}):', style: const TextStyle(color: Colors.deepOrange)), Text('-${fmt.format(receipt.discountUGX)} UGX', style: const TextStyle(color: Colors.deepOrange))]),
+        if (receipt.discountUGX > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount (${receipt.discountLabel ?? "Promo"}):', style: const TextStyle(color: Colors.deepOrange)), Text('-${store.formatMoney(receipt.discountUGX)}', style: const TextStyle(color: Colors.deepOrange))]),
         const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('FINAL TOTAL:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), Text(store.formatMoney(receipt.finalTotalUGX), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: TmgColors.statusGreen))]),
         const SizedBox(height: 4),
@@ -57,6 +57,7 @@ void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptMod
     ),
   );
 }
+
 
 
 

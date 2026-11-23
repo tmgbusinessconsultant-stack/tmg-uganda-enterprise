@@ -1,3 +1,5 @@
+import 'services/website/website_generator_service.dart';
+import 'services/monitoring/app_telemetry_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'models/ai_history_item.dart';
@@ -19,6 +21,7 @@ import 'features/admin/admin_panel_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppTelemetryService.installGlobalHandlers();
   if (DefaultFirebaseOptions.isConfigured) {
     try {
       await Firebase.initializeApp(
@@ -31,6 +34,7 @@ Future<void> main() async {
   }
   final store = TmgStore();
   await store.initOfflineStorage();
+  await WebsiteGeneratorService.loadFromDisk();
   if (!Hive.isAdapterRegistered(40)) { Hive.registerAdapter(AiHistoryItemAdapter()); }
   await Hive.openBox<AiHistoryItem>('ai_documents');
   runApp(TmgUgandaApp(store: store));
@@ -131,6 +135,8 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     return TmgColors.statusRed;
   }
 }
+
+
 
 
 

@@ -5,7 +5,6 @@ import '../sacco/sacco_management_screen.dart';
 import '../rentals/rental_management_screen.dart';
 import '../operations/business_operations_screen.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -691,7 +690,6 @@ if (biz.isBlocked)
   }
 
   void _showSubmitMoMoDialog(BuildContext context, BusinessModel biz) {
-    final fmt = NumberFormat('#,##0', 'en_US');
     final phoneCtrl = TextEditingController(text: biz.phone);
     String selectedTargetPlan = biz.planName;
     double selectedTargetFee = biz.monthlyFeeUGX;
@@ -757,7 +755,7 @@ if (biz.isBlocked)
                           .map(
                             (p) => DropdownMenuItem<String>(
                               value: p['name'] as String,
-                              child: Text('${p['name']} - ${fmt.format(p['fee'])} UGX/mo'),
+                              child: Text('${p['name']} - ${widget.store.formatMoney(p['fee'])}/mo'),
                             ),
                           )
                           .toList(),
@@ -961,6 +959,9 @@ return;
         ),
       );
 }
+
+
+
 
 
 

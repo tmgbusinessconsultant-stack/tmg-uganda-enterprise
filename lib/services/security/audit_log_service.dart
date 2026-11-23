@@ -36,6 +36,9 @@ class AuditEvents {
   static const String backupRestoreStarted = 'BACKUP_RESTORE_STARTED';
   static const String backupRestoreCompleted = 'BACKUP_RESTORE_COMPLETED';
   static const String backupRestoreFailed = 'BACKUP_RESTORE_FAILED';
+  static const String websiteExported = 'WEBSITE_EXPORTED';
+  static const String websitePublished = 'WEBSITE_PUBLISHED';
+  static const String domainVerified = 'CUSTOM_DOMAIN_DNS_VERIFIED';
 }
 
 class AuditLogEntry {
@@ -146,8 +149,33 @@ class AuditLogService {
     final list = await all(businessId: businessId);
     return const JsonEncoder.withIndent('  ').convert(list.map((e) => e.toJson()).toList());
   }
+
+  static Future<List<AuditLogEntry>> recentLogs({int limit = 150}) async {
+    final map = <String, AuditLogEntry>{};
+    for (final e in _memoryFallback) {
+      map[e.id] = e;
+    }
+    final box = await _openBox();
+    if (box != null) {
+      for (final raw in box.values) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map<String, dynamic>) {
+            final entry = AuditLogEntry.fromJson(decoded);
+            map[entry.id] = entry;
+          }
+        } catch (_) {}
+      }
+    }
+    final list = map.values.toList()
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return list.take(limit).toList();
+  }
+
+  static Future<String> exportLogsJson() async {
+    final logs = await recentLogs(limit: 500);
+    return const JsonEncoder.withIndent('  ')
+        .convert(logs.map((e) => e.toJson()).toList());
+  }
 }
-
-
-
 

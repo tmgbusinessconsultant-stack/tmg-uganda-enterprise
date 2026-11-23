@@ -112,7 +112,7 @@ class TmgMarketGateScreen extends StatelessWidget {
                             isPrimary: true,
                             coreSummary: 'POS + Inventory + Payroll + CRM',
                             operationsSummary: 'Works 100% offline. MTN MoMo + Airtel Money.',
-                            plansSummary: 'Plans: Free (0 UGX) • Starter (20,000 UGX / month) • Business (50,000 UGX / month)',
+                            plansSummary: 'Plans: Free (${MarketConfig.ugandaConfig.formatPrice(0)}) • Starter (${MarketConfig.ugandaConfig.formatPrice(20000)} / month) • Business (${MarketConfig.ugandaConfig.formatPrice(50000)} / month)',
                           ),
                         ),
                         const SizedBox(width: 20),
@@ -135,7 +135,7 @@ class TmgMarketGateScreen extends StatelessWidget {
                           isPrimary: true,
                           coreSummary: 'POS + Inventory + Payroll + CRM',
                           operationsSummary: 'Works 100% offline. MTN MoMo + Airtel Money.',
-                          plansSummary: 'Plans: Free (0 UGX) • Starter (20,000 UGX / month) • Business (50,000 UGX / month)',
+                          plansSummary: 'Plans: Free (${MarketConfig.ugandaConfig.formatPrice(0)}) • Starter (${MarketConfig.ugandaConfig.formatPrice(20000)} / month) • Business (${MarketConfig.ugandaConfig.formatPrice(50000)} / month)',
                         ),
                         const SizedBox(height: 16),
                         _buildMarketCard(
@@ -346,3 +346,4 @@ class TmgMarketGateScreen extends StatelessWidget {
     );
   }
 }
+

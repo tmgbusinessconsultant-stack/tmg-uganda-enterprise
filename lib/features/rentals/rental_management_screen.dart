@@ -57,7 +57,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                 const Text('RENT COLLECTED / ARREARS DUE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Paid: ${fmt.format(widget.store.totalRentCollectedUGX)} • Due: ${fmt.format(widget.store.totalRentalArrearsUGX)} UGX',
+                                  'Paid: ${fmt.format(widget.store.totalRentCollectedUGX)} • Due: ${widget.store.formatMoney(widget.store.totalRentalArrearsUGX)}',
                                   style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
                                 ),
                               ],
@@ -92,7 +92,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                             title: Text('${u.propertyName} • ${u.unitNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
                             subtitle: Text(
                               'Tenant: ${u.isOccupied ? "${u.tenantName} (${u.tenantPhone})" : "VACANT"}\n'
-                              'Monthly Rent: ${fmt.format(u.monthlyRentUGX)} UGX • Arrears: ${fmt.format(u.arrearsUGX)} UGX',
+                              'Monthly Rent: ${widget.store.formatMoney(u.monthlyRentUGX)} • Arrears: ${widget.store.formatMoney(u.arrearsUGX)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: u.arrearsUGX > 0 ? TmgColors.statusRed : Colors.black87,
@@ -125,7 +125,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('+${fmt.format(p.amountUGX)} UGX', style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                                Text('+${widget.store.formatMoney(p.amountUGX)}', style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 12.5)),
                                 IconButton(
                                   tooltip: 'Share Rent Receipt PDF (WhatsApp)',
                                   icon: const Icon(Icons.picture_as_pdf, color: TmgColors.primaryNavy, size: 20),
@@ -273,6 +273,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
     );
   }
 }
+
 
 
 

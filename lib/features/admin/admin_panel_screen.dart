@@ -1,3 +1,4 @@
+import '../../widgets/admin_audit_health_center.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
@@ -65,7 +66,12 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
               const ButtonSegment(
                 value: 2,
                 icon: Icon(Icons.support_agent, size: 16),
-                label: Text('Support Chat', style: TextStyle(fontSize: 11)),
+                label: Text('Support', style: TextStyle(fontSize: 11)),
+              ),
+              const ButtonSegment(
+                value: 3,
+                icon: Icon(Icons.shield_outlined, size: 16),
+                label: Text('Audit & Health', style: TextStyle(fontSize: 11)),
               ),
             ],
             selected: {_adminTab},
@@ -76,6 +82,9 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
           child: ListView(
             padding: const EdgeInsets.all(14),
             children: [
+              // SUB-TAB 3: AUDIT & HEALTH CENTER
+              if (_adminTab == 3) AdminAuditAndHealthCenter(store: widget.store),
+
               // SUB-TAB 0: CLIENT FLEET MANAGEMENT
               if (_adminTab == 0) ...[
                 Row(
@@ -237,11 +246,11 @@ label: Text(b.paymentStatusBadge, style: const TextStyle(color: Colors.white, fo
 ),
 const SizedBox(height: 6),
 Text(
-'Plan: ${b.planName} (${widget.store.formatMoneyForCurrency(b.monthlyFeeUGX, b.currencyCode)}/mo) • Branches: ${b.branches.length} / ${b.maxBranchesAllowed == 999 ? "∞" : b.maxBranchesAllowed}',
+'Plan: ${b.planName} (${widget.store.formatMoneyForCurrency(b.monthlyFeeUGX, widget.store.currencyCode)}/mo) • Branches: ${b.branches.length} / ${b.maxBranchesAllowed == 999 ? "∞" : b.maxBranchesAllowed}',
 style: const TextStyle(fontSize: 12),
 ),
 Text(
-'Paid: ${widget.store.formatMoneyForCurrency(b.amountPaidUGX, b.currencyCode)} • Balance Due: ${widget.store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)}${pendingCount > 0 ? " • $pendingCount MoMo receipt(s) pending!" : ""}',
+'Paid: ${widget.store.formatMoneyForCurrency(b.amountPaidUGX, widget.store.currencyCode)} • Balance Due: ${widget.store.formatMoneyForCurrency(b.balanceRemainingUGX, widget.store.currencyCode)}${pendingCount > 0 ? " • $pendingCount MoMo receipt(s) pending!" : ""}',
 style: TextStyle(
 fontSize: 12,
 fontWeight: FontWeight.w600,
@@ -326,7 +335,7 @@ child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
 Text(
-'${b.bossName} • ${fmt.format(p.amountUGX)} UGX (Ref: ${p.transactionRef})',
+'${b.bossName} • ${widget.store.formatMoneyForCurrency(p.amountUGX, widget.store.currencyCode)} (Ref: ${p.transactionRef})',
 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
 ),
 const SizedBox(height: 2),
@@ -362,7 +371,7 @@ backgroundColor: TmgColors.statusGreen,
 content: Text(
 isUpgradeReq
 ? 'Verified & Auto-Promoted ${b.bossName} to ${p.requestedPlanName}!'
-: 'Verified ${fmt.format(p.amountUGX)} UGX for ${b.bossName}!',
+: 'Verified ${widget.store.formatMoney(p.amountUGX)} for ${b.bossName}!',
 ),
 ),
 );
@@ -440,7 +449,7 @@ children: [
 TextField(
 controller: priceCtrl,
 keyboardType: TextInputType.number,
-decoration: const InputDecoration(labelText: 'New Monthly Price (UGX)'),
+decoration: InputDecoration(labelText: 'New Monthly Price (${widget.store.currencyCode})'),
 ),
 const SizedBox(height: 8),
 TextField(
@@ -542,7 +551,7 @@ Expanded(
 child: TextField(
 controller: feeCtrl,
 keyboardType: TextInputType.number,
-decoration: const InputDecoration(labelText: 'Monthly Fee (UGX)', border: OutlineInputBorder(), isDense: true),
+decoration: InputDecoration(labelText: 'Monthly Fee (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true),
 ),
 ),
 const SizedBox(width: 8),
@@ -550,7 +559,7 @@ Expanded(
 child: TextField(
 controller: paidCtrl,
 keyboardType: TextInputType.number,
-decoration: const InputDecoration(labelText: 'Initial Paid (UGX)', border: OutlineInputBorder(), isDense: true),
+decoration: InputDecoration(labelText: 'Initial Paid (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true),
 ),
 ),
 ],
@@ -749,6 +758,13 @@ child: const Text('REGISTER CLIENT'),
     );
   }
 }
+
+
+
+
+
+
+
 
 
 

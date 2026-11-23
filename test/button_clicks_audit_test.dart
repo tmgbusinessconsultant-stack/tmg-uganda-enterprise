@@ -21,17 +21,17 @@ void main() {
 
     await tester.tap(find.text('Cashier POS'));
     await tester.pumpAndSettle();
-    expect(find.text('OPEN WORKER POS TERMINAL'), findsOneWidget);
+    expect(find.text('SIGN IN TO CASHIER POS'), findsOneWidget);
 
     await tester.tap(find.text('Register'));
     await tester.pumpAndSettle();
-    expect(find.text('CREATE YOUR BUSINESS WORKSPACE'), findsOneWidget);
+    expect(find.text('Step 1 of 4 • Owner'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.close).first);
     await tester.pumpAndSettle();
     // 2. Click 'Start Free' -> verify Register tab opens directly
     await tester.tap(find.text('Start Free').first);
     await tester.pumpAndSettle();
-    expect(find.text('CREATE YOUR BUSINESS WORKSPACE'), findsOneWidget);
+    expect(find.text('Step 1 of 4 • Owner'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.close).first);
     await tester.pumpAndSettle();
     // 3. Scroll down & click 'Contact Sales' -> verify Enterprise Sales modal & valid WhatsApp URL
@@ -51,6 +51,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 }
+
 
 
 

@@ -1,3 +1,4 @@
+import '../core/utils/currency_service.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +17,7 @@ const PowerBiSuite({super.key, required this.store, this.branchId = 'ALL', this.
 State<PowerBiSuite> createState() => _PowerBiSuiteState();
 }
 class _PowerBiSuiteState extends State<PowerBiSuite> {
+  String get currencyCode => widget.store.currencyCode;
 String _viewMode = 'TREND';
 late String _timeframe = widget.initialTimeframe;
 @override
@@ -218,7 +220,7 @@ borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
 const SizedBox(height: 8.0),
 Text(
 hasLiveSales
-? 'PEAK (${labels[peakIdx]}): ${fullFmt.format(salesVals[peakIdx])} UGX • LOWEST (${labels[lowIdx]}): ${fullFmt.format(salesVals[lowIdx])} UGX'
+? 'PEAK (${labels[peakIdx]}): ${fullFmt.format(salesVals[peakIdx])} UGX • LOWEST (${labels[lowIdx]}): ${fullFmt.format(salesVals[lowIdx])} $currencyCode'
 : 'Complete a POS checkout to visualize live Sales vs. Expenses bars.',
 style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold, fontSize: 12),
 ),
@@ -226,7 +228,6 @@ style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold,
 );
 }
 Widget _buildCategoriesAndPnlView(BusinessTypeConfig config, AiBusinessReport report) {
-final fmt = NumberFormat('#,##0', 'en_US');
 return Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
@@ -245,19 +246,19 @@ const Text(
 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.primaryNavy),
 ),
 const SizedBox(height: 6),
-_pnlRow('1. Gross Revenue (POS Sales)', '${fmt.format(report.grossSalesUGX)} UGX', Colors.black87),
-_pnlRow('2. Less Cost of Goods Sold (COGS)', '- ${fmt.format(report.cogsUGX)} UGX', Colors.deepOrange),
+_pnlRow('1. Gross Revenue (POS Sales)', CurrencyService.format(report.grossSalesUGX, currencyCode), Colors.black87),
+_pnlRow('2. Less Cost of Goods Sold (COGS)', '- ${CurrencyService.format(report.cogsUGX, currencyCode)}', Colors.deepOrange),
 _pnlRow(
 '3. Gross Profit (${report.grossMarginPercent.toStringAsFixed(1)}% Margin)',
-'${fmt.format(report.grossProfitUGX)} UGX',
+CurrencyService.format(report.grossProfitUGX, currencyCode),
 TmgColors.primaryNavy,
 bold: true,
 ),
-_pnlRow('4. Less Shift Operating Expenses', '- ${fmt.format(report.operatingExpensesUGX)} UGX', TmgColors.statusRed),
+_pnlRow('4. Less Shift Operating Expenses', '- ${CurrencyService.format(report.operatingExpensesUGX, currencyCode)}', TmgColors.statusRed),
 const Divider(height: 10),
 _pnlRow(
 '5. TRUE NET PROFIT (${report.netMarginPercent.toStringAsFixed(1)}%)',
-'${fmt.format(report.trueNetProfitUGX)} UGX',
+CurrencyService.format(report.trueNetProfitUGX, currencyCode),
 report.trueNetProfitUGX >= 0 ? TmgColors.statusGreen : TmgColors.statusRed,
 bold: true,
 ),
@@ -292,13 +293,13 @@ style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
 ),
 ),
 Text(
-'${fmt.format(cat.revenueUGX)} UGX (${cat.sharePercent.toStringAsFixed(1)}%)',
+'${CurrencyService.format(cat.revenueUGX, currencyCode)} (${cat.sharePercent.toStringAsFixed(1)}%)',
 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
 ),
 ],
 ),
 Text(
-'Est. Gross Profit: ${fmt.format(cat.profitUGX)} UGX',
+'Est. Gross Profit: ${CurrencyService.format(cat.profitUGX, currencyCode)}',
 style: const TextStyle(fontSize: 10.5, color: TmgColors.statusGreen),
 ),
 const SizedBox(height: 3),
@@ -329,7 +330,6 @@ Text(value, style: TextStyle(fontSize: 11.5, fontWeight: bold ? FontWeight.bold 
 );
 }
 Widget _buildStaffAndPeakHoursView(AiBusinessReport report) {
-final fmt = NumberFormat('#,##0', 'en_US');
 return Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
@@ -396,11 +396,11 @@ title: Text(
 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
 ),
 subtitle: Text(
-'Avg Basket: ${fmt.format(c.avgBasketUGX)} UGX • Discounts: ${fmt.format(c.totalDiscountsUGX)} UGX (${c.discountRatePercent.toStringAsFixed(1)}%)',
+'Avg Basket: ${CurrencyService.format(c.avgBasketUGX, currencyCode)} • Discounts: ${CurrencyService.format(c.totalDiscountsUGX, currencyCode)} (${c.discountRatePercent.toStringAsFixed(1)}%)',
 style: TextStyle(fontSize: 11, color: isHighDiscount ? TmgColors.statusRed : Colors.black54),
 ),
 trailing: Text(
-'${fmt.format(c.totalSalesUGX)} UGX',
+CurrencyService.format(c.totalSalesUGX, currencyCode),
 style: const TextStyle(fontWeight: FontWeight.bold, color: TmgColors.statusGreen, fontSize: 12),
 ),
 );
@@ -409,7 +409,6 @@ style: const TextStyle(fontWeight: FontWeight.bold, color: TmgColors.statusGreen
 );
 }
 Widget _buildPaymentMixView(List receipts) {
-final fmt = NumberFormat('#,##0', 'en_US');
 final totals = <PaymentMethod, double>{for (final m in PaymentMethod.values) m: 0};
 double grandTotal = 0;
 for (final r in receipts) {
@@ -446,7 +445,7 @@ Row(
 mainAxisAlignment: MainAxisAlignment.spaceBetween,
 children: [
 Text(method.displayName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-Text('${fmt.format(amt)} UGX (${(pct * 100).toStringAsFixed(1)}%)', style: const TextStyle(fontSize: 12)),
+Text('${CurrencyService.format(amt, currencyCode)} (${(pct * 100).toStringAsFixed(1)}%)', style: const TextStyle(fontSize: 12)),
 ],
 ),
 const SizedBox(height: 4),
@@ -464,7 +463,6 @@ borderRadius: BorderRadius.circular(4),
 );
 }
 Widget _buildBranchRankingView(BusinessModel biz, List allBizRecords) {
-final fmt = NumberFormat('#,##0', 'en_US');
 final ranked = biz.branches.map((b) {
 final bRecs = allBizRecords.where((r) => r.branchId == b.id && !r.isClosedDay);
 final sales = bRecs.fold(0.0, (s, r) => s + r.totalSalesUGX);
@@ -487,9 +485,9 @@ backgroundColor: i == 0 ? TmgColors.accentGold : TmgColors.primaryNavy,
 child: Text('#${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
 ),
 title: Text(branch.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-subtitle: Text('Operating Margin: ${fmt.format(profit)} UGX', style: const TextStyle(fontSize: 11)),
+subtitle: Text('Operating Margin: ${CurrencyService.format(profit, currencyCode)}', style: const TextStyle(fontSize: 11)),
 trailing: Text(
-'${fmt.format(sales)} UGX',
+CurrencyService.format(sales, currencyCode),
 style: const TextStyle(fontWeight: FontWeight.bold, color: TmgColors.statusGreen, fontSize: 13),
 ),
 );
@@ -497,7 +495,6 @@ style: const TextStyle(fontWeight: FontWeight.bold, color: TmgColors.statusGreen
 );
 }
 Widget _buildTopItemsView(BusinessTypeConfig config, List items) {
-final fmt = NumberFormat('#,##0', 'en_US');
 final soldItems = items.where((i) => i.unitsSold > 0).toList()..sort((a, b) => b.unitsSold.compareTo(a.unitsSold));
 if (soldItems.isEmpty) {
 return Padding(
@@ -515,9 +512,9 @@ return ListTile(
 dense: true,
 contentPadding: EdgeInsets.zero,
 title: Text('${item.name} (${item.category})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-subtitle: Text('${item.unitsSold} ${config.unitLabel} sold • Margin: ${fmt.format(item.unitProfitUGX)} UGX/unit', style: const TextStyle(fontSize: 11)),
+subtitle: Text('${item.unitsSold} ${config.unitLabel} sold • Margin: ${CurrencyService.format(item.unitProfitUGX, currencyCode)}/unit', style: const TextStyle(fontSize: 11)),
 trailing: Text(
-'${fmt.format(rev)} UGX',
+CurrencyService.format(rev, currencyCode),
 style: const TextStyle(fontWeight: FontWeight.bold, color: TmgColors.primaryNavy, fontSize: 12),
 ),
 );
@@ -525,7 +522,6 @@ style: const TextStyle(fontWeight: FontWeight.bold, color: TmgColors.primaryNavy
 );
 }
 Widget _buildAiAdvisorView(AiBusinessReport report) {
-final fmt = NumberFormat('#,##0', 'en_US');
 final scoreColor = report.healthScore >= 80
 ? TmgColors.statusGreen
 : report.healthScore >= 60
@@ -558,7 +554,7 @@ const SizedBox(height: 4),
 Text(report.executiveSummary, style: const TextStyle(fontSize: 12)),
 const SizedBox(height: 4),
 Text(
-'30-Day Forecast Run-Rate: ${fmt.format(report.projectedMonthlySalesUGX)} UGX • Peak: ${report.peakHourLabel}',
+'30-Day Forecast Run-Rate: ${CurrencyService.format(report.projectedMonthlySalesUGX, currencyCode)} • Peak: ${report.peakHourLabel}',
 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.primaryNavy),
 ),
 ],
@@ -593,6 +589,11 @@ Text(label, style: const TextStyle(fontSize: 11)),
 ],
 );
 }
+
+
+
+
+
 
 
 

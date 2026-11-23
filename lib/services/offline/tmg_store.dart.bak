@@ -1,0 +1,2023 @@
+import '../../core/utils/currency_service.dart';
+import '../security/audit_log_service.dart';
+import '../../core/config/market_config.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:intl/intl.dart';
+import '../../core/constants/business_types.dart';
+import '../../models/business_model.dart';
+import '../../models/cart_item_model.dart';
+import '../../models/catalog_item_model.dart';
+import '../../models/daily_record_model.dart';
+import '../../models/message_model.dart';
+import '../../models/pos_receipt_model.dart';
+import '../../models/supplier_model.dart';
+import '../../models/expense_model.dart';
+import '../../models/payroll_model.dart';
+import '../../models/inventory_v2_model.dart';
+import '../../models/sacco_model.dart';
+import '../../models/rental_model.dart';
+import '../../models/v4_sectors_model.dart';
+import '../firebase/firebase_sync_service.dart';
+import 'alert_engine.dart';
+class TmgStore extends ChangeNotifier {
+  TmgMarket activeMarket = TmgMarket.uganda;
+  bool get isGlobalMarket => activeMarket == TmgMarket.global || (businesses.isNotEmpty && activeBusiness.currencyCode == 'USD');
+  MarketConfig get marketConfig => isGlobalMarket ? MarketConfig.globalConfig : MarketConfig.ugandaConfig;
+  String get currencyCode => (businesses.isNotEmpty && activeBusiness.currencyCode.isNotEmpty) ? activeBusiness.currencyCode.toUpperCase() : (isGlobalMarket ? 'USD' : 'UGX');
+
+  void setMarket(TmgMarket market) {
+    if (activeMarket != market) {
+      activeMarket = market;
+      notifyListeners();
+    }
+  }
+
+  String formatMoneyForCurrency(double amount, String code) => CurrencyService.format(amount, code);
+
+  // --- FREEMIUM PRICING - JOINED ---
+  // Free: 3 AI generations / day. Paid: Uganda UGX 10k MoMo, Global USD 9.99 PayPal
+  double get freeAiLimitPerDay => 3;
+  double get ugandaPlanPriceUGX => 10000;
+  double get globalPlanPriceUSD => 9.99;
+  String get planPriceLabel => isGlobalMarket ? 'USD 9.99/mo - PayPal / Card' : 'UGX 10,000/mo - MTN MoMo / Airtel Money';
+  String get freePlanLabel => isGlobalMarket ? 'Free Plan - USD 0/mo (1 Business, 100 Products, 3 AI/day)' : 'Free Plan - 0 UGX/mo (1 Business, 100 Products, 3 AI/day)';
+
+  String money(num value) => formatMoney(value.toDouble());
+
+  String formatMoney(double amount) => CurrencyService.format(amount, currencyCode);
+static const String _boxName = 'tmg_offline_box';
+Box? _box;
+SyncResult? lastSyncResult;
+bool isSyncing = false;
+  bool isRealtimeCloudConnected = false;
+  String? _streamingBusinessId;
+  List<StreamSubscription<dynamic>> _cloudSubs = [];
+  Timer? _autoPushDebounce;
+  bool _applyingCloudSnapshot = false;
+String activeBusinessId = 'biz_001';
+  String? currentUserRole; // 'ADMIN', 'BOSS', 'WORKER', or null (logged out)
+  String loggedInUserName = '';
+  String? loggedInBranchId;
+  static const String defaultAdminMasterPin = '849271';
+  String adminMasterPin = defaultAdminMasterPin;
+  int failedLoginAttempts = 0;
+  DateTime? loginLockedUntil;
+  final Set<String> recentlyUnlockedBusinessIds = {};
+  String geminiApiKey = '';
+  bool autoShowReceiptAfterSale = true;
+  bool thermal80mmDefault = true;
+  int defaultTrialDays = 30;
+  bool deviceTrialClaimed = false;
+  final List<String> claimedTrialPhones = [];
+  String landingHeadline = 'TMG UGANDA ENTERPRISE';
+  String landingSubheadline = 'AI Business Consulting • Power BI Analytics • Multi-Sector POS';
+  String get landingPromoBanner => isGlobalMarket ? 'Launch Offer: Upgrade instantly via PayPal or Card' : 'Launch Offer: Upgrade instantly via MTN MoMo or Airtel Money';
+  set landingPromoBanner(String _) {}
+  String clientBroadcastAd = '';
+  DateTime? clientBroadcastAdExpiresAt;
+  int broadcastAdDurationDays = 7;
+  final Set<String> dismissedAdForBusinessIds = {};
+  static const String installedAppVersion = '1.0.0';
+  String latestCloudAppVersion = '1.0.0';
+
+  bool get isAppUpdateAvailable {
+    int parseVer(String v) {
+      final parts = v.trim().replaceAll(RegExp(r'[^0-9.]'), '').split('.');
+      final major = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? 1) : 1;
+      final minor = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+      final patch = parts.length > 2 ? (int.tryParse(parts[2]) ?? 0) : 0;
+      return (major * 10000) + (minor * 100) + patch;
+    }
+    return parseVer(latestCloudAppVersion) > parseVer(installedAppVersion);
+  }
+
+  void setLatestCloudAppVersion(String version) {
+    final clean = version.trim();
+    if (clean.isEmpty) return;
+    latestCloudAppVersion = clean;
+    _saveToDisk();
+    notifyListeners();
+  }
+  double freeFeeUGX = 0;
+  double starterFeeUGX = 20000;
+  double growthFeeUGX = 50000;
+  double bossFeeUGX = 350000;
+  double enterpriseFeeUGX = 150000;
+final List<BusinessModel> businesses = [
+BusinessModel(id: 'biz_001', bossName: 'Kato Musa', phone: '+256 772 123456', businessType: BusinessType.retail, planName: 'Business Plan', monthlyFeeUGX: 50000, amountPaidUGX: 50000, isBlocked: false, graceDaysRemaining: 3, branches: [BranchModel(id: 'br_1', name: 'Nansana Supermarket', openTime: '07:00', closeTime: '23:00', workers: [WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: '4829')]), BranchModel(id: 'br_2', name: 'Kawempe Supermarket', openTime: '07:30', closeTime: '00:00', workers: [WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: '7391')]), BranchModel(id: 'br_3', name: 'Wandegeya Supermarket', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: '6154')])]),
+BusinessModel(id: 'biz_002', bossName: 'Dr. Namukasa Grace', phone: '+256 701 889900', businessType: BusinessType.pharmacy, planName: 'Enterprise Plan', monthlyFeeUGX: 150000, amountPaidUGX: 150000, isBlocked: false, graceDaysRemaining: 24, branches: [BranchModel(id: 'br_201', name: 'Ntinda LifeCare Pharmacy', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w201', name: 'Peter', branchId: 'br_201', pin: '4829')])]),
+];
+BusinessModel get activeBusiness => businesses.firstWhere((b) => b.id == activeBusinessId, orElse: () => businesses.first);
+final List<DailyRecordModel> allRecords = [
+DailyRecordModel(id: 'rec_1', businessId: 'biz_001', branchId: 'br_1', date: DateTime.now(), totalSalesUGX: 900000, totalExpensesUGX: 120000, recordedByWorkerName: 'Amina'),
+DailyRecordModel(id: 'rec_2', businessId: 'biz_001', branchId: 'br_2', date: DateTime.now(), totalSalesUGX: 800000, totalExpensesUGX: 95000, recordedByWorkerName: 'John'),
+DailyRecordModel(id: 'rec_3', businessId: 'biz_001', branchId: 'br_3', date: DateTime.now(), totalSalesUGX: 0, totalExpensesUGX: 0, isClosedDay: true, closedReason: 'Sunday Rest & Stock Count', closedPressedAt: DateTime.now().subtract(const Duration(hours: 2)), recordedByWorkerName: 'Sarah'),
+DailyRecordModel(id: 'rec_201', businessId: 'biz_002', branchId: 'br_201', date: DateTime.now(), totalSalesUGX: 1450000, totalExpensesUGX: 210000, recordedByWorkerName: 'Peter'),
+];
+final List<ChatMessageModel> allMessages = [
+ChatMessageModel(id: 'm1', businessId: 'biz_001', channel: MessageChannel.bossToWorker, branchId: 'br_1', senderRole: 'BOSS', senderName: 'Kato Musa (Boss)', text: 'Amina, please push the Fresh Milk expiring in 6 days first.', sentAt: DateTime.now().subtract(const Duration(minutes: 45))),
+ChatMessageModel(id: 'm2', businessId: 'biz_001', channel: MessageChannel.bossToWorker, branchId: 'br_1', senderRole: 'WORKER', senderName: 'Amina (Nansana)', text: 'Copy Boss! Placed them at the front counter.', sentAt: DateTime.now().subtract(const Duration(minutes: 30))),
+ChatMessageModel(id: 'm3', businessId: 'biz_001', channel: MessageChannel.adminToBoss, branchId: 'ALL', senderRole: 'TMG_ADMIN', senderName: 'TMG Admin (Kampala)', text: 'Hello Kato, your Saturday sales rose 18%! Remember 100k UGX balance is due in 3 days.', sentAt: DateTime.now().subtract(const Duration(hours: 2))),
+ChatMessageModel(id: 'm201', businessId: 'biz_002', channel: MessageChannel.adminToBoss, branchId: 'ALL', senderRole: 'TMG_ADMIN', senderName: 'TMG Admin (Kampala)', text: 'Welcome Dr. Grace! Your Ntinda Pharmacy batch & expiry alerts are active.', sentAt: DateTime.now().subtract(const Duration(hours: 4))),
+];
+final List<CatalogItemModel> allCatalogItems = [
+CatalogItemModel(id: 'itm_1', businessId: 'biz_001', branchId: 'br_1', name: 'Fresh Milk 500ml', category: 'Dairy & Fresh', barcode: '6001234500011', costPriceUGX: 1800, sellingPriceUGX: 2500, stockQty: 12, reorderLevel: 5, expiryDate: DateTime.now().add(const Duration(days: 6))),
+CatalogItemModel(id: 'itm_2', businessId: 'biz_001', branchId: 'br_1', name: 'Sugar 1kg Pack', category: 'Groceries', barcode: '6001234500028', costPriceUGX: 3800, sellingPriceUGX: 4500, stockQty: 45, reorderLevel: 10, expiryDate: DateTime.now().add(const Duration(days: 180))),
+CatalogItemModel(id: 'itm_3', businessId: 'biz_001', branchId: 'br_2', name: 'Cooking Oil 1L', category: 'Groceries', barcode: '6001234500035', costPriceUGX: 6500, sellingPriceUGX: 8000, stockQty: 8, reorderLevel: 10),
+CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name: 'Amoxicillin 500mg Strip', category: 'Tablets & Capsules', barcode: '6009990001112', costPriceUGX: 4000, sellingPriceUGX: 6500, stockQty: 8, reorderLevel: 10, batchNumber: 'UG-2026-B9', expiryDate: DateTime.now().add(const Duration(days: 1))),
+];
+  final List<PosReceiptModel> allReceipts = [];
+  final List<CustomerModel> allCustomers = [];
+  final List<SupplierModel> allSuppliers = [];
+  final List<ExpenseModel> allExpenses = [];
+  final List<AttendanceRecordModel> allAttendance = [];
+  final List<PayslipModel> allPayslips = [];
+  final List<StockTransferModel> allStockTransfers = [];
+  final List<SaleReturnModel> allSaleReturns = [];
+  final List<SaccoMemberModel> allSaccoMembers = [];
+  final List<SaccoLoanModel> allSaccoLoans = [];
+  final List<RentalUnitModel> allRentalUnits = [];
+  final List<RentPaymentModel> allRentPayments = [];
+  final List<PharmacyPrescriptionModel> allPrescriptions = [];
+  final List<SchoolStudentModel> allSchoolStudents = [];
+  final List<RestaurantOrderModel> allRestaurantOrders = [];
+  int _receiptCounter = 0;
+
+  List<PosReceiptModel> get receipts => allReceipts.where((r) => r.businessId == activeBusiness.id).toList();
+  List<CustomerModel> get customers => allCustomers.where((c) => c.businessId == activeBusiness.id).toList();
+  List<CustomerModel> get creditCustomers => customers.where((c) => c.creditBalanceUGX > 0).toList();
+  List<SupplierModel> get suppliers =>
+      allSuppliers.where((s) => s.businessId == activeBusinessId).toList();
+  List<ExpenseModel> get expenses =>
+      allExpenses.where((e) => e.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+  List<AttendanceRecordModel> get attendanceRecords =>
+      allAttendance.where((a) => a.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.clockIn.compareTo(a.clockIn));
+  List<PayslipModel> get payslips =>
+      allPayslips.where((p) => p.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  double get totalSupplierDebtUGX =>
+      suppliers.fold<double>(0, (s, x) => s + x.balanceOwedUGX);
+  double get totalCategorizedExpensesUGX =>
+      expenses.fold<double>(0, (s, x) => s + x.amountUGX);
+  double get totalPayrollPaidUGX =>
+      payslips.where((p) => p.isPaid).fold<double>(0, (s, x) => s + x.netPayUGX);
+  List<StockTransferModel> get stockTransfers =>
+      allStockTransfers.where((t) => t.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  List<SaleReturnModel> get saleReturns =>
+      allSaleReturns.where((r) => r.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  double get totalRefundsIssuedUGX =>
+      saleReturns.fold<double>(0, (s, r) => s + r.refundAmountUGX);
+  List<SaccoMemberModel> get saccoMembers =>
+      allSaccoMembers.where((m) => m.businessId == activeBusinessId).toList();
+  List<SaccoLoanModel> get saccoLoans =>
+      allSaccoLoans.where((l) => l.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.issuedAt.compareTo(a.issuedAt));
+  List<RentalUnitModel> get rentalUnits =>
+      allRentalUnits.where((u) => u.businessId == activeBusinessId).toList();
+  List<RentPaymentModel> get rentPayments =>
+      allRentPayments.where((p) => p.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.paidAt.compareTo(a.paidAt));
+
+  double get totalSaccoSavingsUGX =>
+      saccoMembers.fold<double>(0, (s, m) => s + m.savingsBalanceUGX + m.shareCapitalUGX);
+  double get totalSaccoLoanDueUGX =>
+      saccoLoans.fold<double>(0, (s, l) => s + l.balanceRemainingUGX);
+  double get totalRentalArrearsUGX =>
+      rentalUnits.fold<double>(0, (s, u) => s + u.arrearsUGX);
+  double get totalRentCollectedUGX =>
+      rentPayments.fold<double>(0, (s, p) => s + p.amountUGX);  List<PharmacyPrescriptionModel> get prescriptions =>
+      allPrescriptions.where((p) => p.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  List<SchoolStudentModel> get schoolStudents =>
+      allSchoolStudents.where((s) => s.businessId == activeBusinessId).toList();
+  List<RestaurantOrderModel> get restaurantOrders =>
+      allRestaurantOrders.where((o) => o.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  double get totalSchoolFeesBalanceUGX =>
+      schoolStudents.fold<double>(0, (s, x) => s + x.feeBalanceUGX);
+  double get totalSchoolFeesCollectedUGX =>
+      schoolStudents.fold<double>(0, (s, x) => s + x.termFeesPaidUGX);
+  double get totalCreditOutstandingUGX => customers.fold<double>(0, (sum, c) => sum + c.creditBalanceUGX);
+  List<PosReceiptModel> receiptsForBranch(String branchId) => branchId == 'ALL' ? receipts : receipts.where((r) => r.branchId == branchId).toList();
+  List<PosReceiptModel> receiptsForCustomer(String customerId) => receipts.where((r) => r.customerId == customerId).toList();
+List<DailyRecordModel> get records => allRecords.where((r) => r.businessId == activeBusiness.id).toList();
+List<ChatMessageModel> get messages => allMessages.where((m) => m.businessId == activeBusiness.id).toList();
+List<CatalogItemModel> get catalogItems => allCatalogItems.where((i) => i.businessId == activeBusiness.id).toList();
+double get totalCollectedUGX => businesses.fold<double>(0, (s, b) => s + b.amountPaidUGX);
+double get totalBalanceDueUGX => businesses.fold<double>(0, (s, b) => s + b.balanceRemainingUGX);
+int get totalPendingMoMoCount => businesses.fold<int>(0, (s, b) => s + b.momoPayments.where((p) => !p.isVerified && p.status != 'REJECTED').length);
+int get blockedClientsCount => businesses.where((b) => b.isBlocked).length;
+List<TmgAlert> get activeClientAlerts => AlertEngine.evaluateAlerts(business: activeBusiness, records: records, items: catalogItems);
+List<TmgAlert> get platformAdminAlerts => AlertEngine.evaluatePlatformAdminAlerts(businesses);
+int pendingSyncCount = 2;
+final List<CartItemModel> cart = [];
+double get cartTotal => cart.fold<double>(0, (sum, item) => sum + item.total);
+  bool get isLoginLockedOut =>
+      loginLockedUntil != null && DateTime.now().isBefore(loginLockedUntil!);
+
+  int get loginLockoutSecondsLeft {
+    if (!isLoginLockedOut) return 0;
+    final sec = loginLockedUntil!.difference(DateTime.now()).inSeconds;
+    return sec < 1 ? 1 : sec;
+  }
+
+  void _registerFailedAttempt() {
+    failedLoginAttempts++;
+    if (failedLoginAttempts >= 5) {
+      loginLockedUntil = DateTime.now().add(const Duration(seconds: 60));
+      failedLoginAttempts = 0;
+    }
+    notifyListeners();
+  }
+
+  void _clearFailedAttempts() {
+    failedLoginAttempts = 0;
+    loginLockedUntil = null;
+  }
+
+  bool loginAsAdmin(String pin) {
+    if (isLoginLockedOut) return false;
+    if (pin.trim() != adminMasterPin) {
+      _registerFailedAttempt();
+      return false;
+    }
+    _clearFailedAttempts();
+    currentUserRole = 'ADMIN';
+    loggedInUserName = 'TMG Super Admin';
+    loggedInBranchId = null;
+    _saveToDisk();
+    notifyListeners();
+    return true;
+  }
+
+  bool loginAsBoss({required String phoneOrName, required String pin}) {
+    if (isLoginLockedOut) return false;
+    final query = phoneOrName.trim().toLowerCase().replaceAll(' ', '');
+    final cleanPin = pin.trim();
+    if (query.isEmpty || cleanPin.isEmpty) return false;
+
+    for (final b in businesses) {
+      final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
+      final bName = b.bossName.toLowerCase().replaceAll(' ', '');
+      if ((bPhone == query || bPhone.endsWith(query) || bName == query) && b.bossPin == cleanPin) {
+        _clearFailedAttempts();
+        activeBusinessId = b.id;
+        currentUserRole = 'BOSS';
+        startRealtimeCloudSync(b.id);
+        loggedInUserName = b.bossName;
+        loggedInBranchId = null;
+        cart.clear();
+        _saveToDisk();
+        notifyListeners();
+        return true;
+      }
+    }
+    _registerFailedAttempt();
+    return false;
+  }
+
+  bool loginAsWorker({
+    required String businessId,
+    required String branchId,
+    required String pin,
+  }) {
+    if (isLoginLockedOut) return false;
+    final bizMatch = businesses.where((b) => b.id == businessId);
+    if (bizMatch.isEmpty) return false;
+    final biz = bizMatch.first;
+    final brMatch = biz.branches.where((br) => br.id == branchId);
+    if (brMatch.isEmpty) return false;
+    final branch = brMatch.first;
+
+    final cleanPin = pin.trim();
+    for (final w in branch.workers) {
+      if (w.pin == cleanPin) {
+        _clearFailedAttempts();
+        activeBusinessId = biz.id;
+        currentUserRole = 'WORKER';
+        startRealtimeCloudSync(biz.id);
+        loggedInUserName = w.name;
+        loggedInBranchId = branch.id;
+        cart.clear();
+        _saveToDisk();
+        notifyListeners();
+        return true;
+      }
+    }
+    _registerFailedAttempt();
+    return false;
+  }
+
+  /// Boss Self-Service PIN Recovery: Verifies Registered Phone + Exact First Branch Name
+  String? recoverBossPin({
+    required String phone,
+    required String firstBranchName,
+    required String newPin,
+  }) {
+    final cleanPhone = phone.trim().toLowerCase().replaceAll(' ', '');
+    final cleanBranch = firstBranchName.trim().toLowerCase();
+    final cleanNewPin = newPin.trim();
+
+    if (!isStrongPin(cleanNewPin)) {
+      return 'Choose a strong 4-digit PIN (do not use 1234, 0000, or repeated digits).';
+    }
+
+    final idx = businesses.indexWhere((b) {
+      final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
+      final matchesPhone = bPhone == cleanPhone || bPhone.endsWith(cleanPhone);
+      final matchesBranch = b.branches.any((br) => br.name.trim().toLowerCase() == cleanBranch);
+      return matchesPhone && matchesBranch;
+    });
+
+    if (idx == -1) {
+      return 'Phone number and Branch Name did not match any registered business.';
+    }
+
+    final b = businesses[idx];
+    businesses[idx] = BusinessModel(
+      id: b.id,
+      bossName: b.bossName,
+      phone: b.phone,
+      bossPin: cleanNewPin,
+      businessType: b.businessType,
+      planName: b.planName,
+      monthlyFeeUGX: b.monthlyFeeUGX,
+      amountPaidUGX: b.amountPaidUGX,
+      isBlocked: b.isBlocked,
+      graceDaysRemaining: b.graceDaysRemaining,
+      pendingPriceNotice: b.pendingPriceNotice,
+      priceNoticeExpiresAt: b.priceNoticeExpiresAt,
+      createdAt: b.createdAt,
+      trialEndsAt: b.trialEndsAt,
+      branches: b.branches,
+      momoPayments: b.momoPayments,
+    );
+
+    _clearFailedAttempts();
+    _postSystemNotification(
+      businessId: b.id,
+      channel: MessageChannel.adminToBoss,
+      text: 'SECURITY NOTICE: Boss PIN was reset via verified Phone + Branch recovery.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null; // success
+  }
+
+  /// Stealth HQ Master Admin PIN Recovery
+  bool recoverAdminPinWithHqCode({required String recoveryCode, required String newPin}) {
+    if (recoveryCode.trim().toUpperCase() != 'TMG-HQ-9911') return false;
+    final clean = newPin.trim();
+    if (clean.length < 4 || clean.length > 6 || int.tryParse(clean) == null) return false;
+    adminMasterPin = clean;
+    _clearFailedAttempts();
+    _saveToDisk();
+    notifyListeners();
+    return true;
+  }
+
+  void dismissUnlockNotice(String businessId) {
+    recentlyUnlockedBusinessIds.remove(businessId);
+    notifyListeners();
+  }
+
+  void updatePosPreferences({bool? autoReceipt, bool? thermal80mm}) {
+    if (autoReceipt != null) autoShowReceiptAfterSale = autoReceipt;
+    if (thermal80mm != null) thermal80mmDefault = thermal80mm;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  bool updateBossPin(String newPin) {
+    final clean = newPin.trim();
+    if (!isStrongPin(clean)) return false;
+    final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
+    if (idx == -1) return false;
+    final b = businesses[idx];
+    businesses[idx] = BusinessModel(
+      id: b.id,
+      bossName: b.bossName,
+      phone: b.phone,
+      bossPin: clean,
+      businessType: b.businessType,
+      planName: b.planName,
+      monthlyFeeUGX: b.monthlyFeeUGX,
+      amountPaidUGX: b.amountPaidUGX,
+      isBlocked: b.isBlocked,
+      graceDaysRemaining: b.graceDaysRemaining,
+      pendingPriceNotice: b.pendingPriceNotice,
+      priceNoticeExpiresAt: b.priceNoticeExpiresAt,
+      createdAt: b.createdAt,
+      trialEndsAt: b.trialEndsAt,
+      branches: b.branches,
+      momoPayments: b.momoPayments,
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return true;
+  }
+
+  bool updateWorkerCredentialsByBoss({
+    required String branchId,
+    required String workerId,
+    required String newWorkerName,
+    required String newPin,
+  }) {
+    final cleanPin = newPin.trim();
+    final cleanName = newWorkerName.trim();
+    if (!isStrongPin(cleanPin) || cleanName.isEmpty) return false;
+
+    final bIdx = activeBusiness.branches.indexWhere((br) => br.id == branchId);
+    if (bIdx == -1) return false;
+    final branch = activeBusiness.branches[bIdx];
+    final wIdx = branch.workers.indexWhere((w) => w.id == workerId);
+    if (wIdx == -1) return false;
+
+    branch.workers[wIdx] = WorkerModel(
+      id: workerId,
+      name: cleanName,
+      branchId: branchId,
+      pin: cleanPin,
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return true;
+  }
+
+  void removeWorkerByBoss({required String branchId, required String workerId}) {
+    final bIdx = activeBusiness.branches.indexWhere((br) => br.id == branchId);
+    if (bIdx == -1) return;
+    activeBusiness.branches[bIdx].workers.removeWhere((w) => w.id == workerId);
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void updateDefaultTrialDays(int days) {
+    defaultTrialDays = days.clamp(1, 60);
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  bool shouldShowBroadcastAdFor(String businessId) {
+    if (clientBroadcastAd.trim().isEmpty) return false;
+    if (dismissedAdForBusinessIds.contains(businessId)) return false;
+    if (clientBroadcastAdExpiresAt != null && DateTime.now().isAfter(clientBroadcastAdExpiresAt!)) return false;
+    return true;
+  }
+
+  void dismissBroadcastAdFor(String businessId) {
+    dismissedAdForBusinessIds.add(businessId);
+    notifyListeners();
+  }
+
+  void updateAdminCommercialConfig({
+    required String headline,
+    required String subheadline,
+    required String promoBanner,
+    required String broadcastAd,
+    int adDurationDays = 7,
+    required double starterFee,
+    required double growthFee,
+    required double bossFee,
+    required double enterpriseFee,
+  }) {
+    if (broadcastAd.trim() != clientBroadcastAd) {
+      dismissedAdForBusinessIds.clear();
+    }
+    broadcastAdDurationDays = adDurationDays.clamp(1, 30);
+    clientBroadcastAdExpiresAt = broadcastAd.trim().isEmpty
+        ? null
+        : DateTime.now().add(Duration(days: broadcastAdDurationDays));
+landingHeadline = headline.trim().isEmpty ? 'TMG UGANDA ENTERPRISE' : headline.trim();
+landingSubheadline = subheadline.trim();
+landingPromoBanner = promoBanner.trim();
+clientBroadcastAd = broadcastAd.trim();
+starterFeeUGX = starterFee > 0 ? starterFee : 20000;
+growthFeeUGX = growthFee > 0 ? growthFee : 50000;
+bossFeeUGX = bossFee > 0 ? bossFee : 350000;
+enterpriseFeeUGX = enterpriseFee > 0 ? enterpriseFee : 150000;
+_saveToDisk();
+notifyListeners();
+}
+int computeTrialDaysForPlan(String planName) {
+final p = planName.toLowerCase();
+if (p.contains('enterprise')) {
+return defaultTrialDays > 14 ? 14 : defaultTrialDays;
+}
+return defaultTrialDays;
+}
+static const Set _weakPins = {
+'0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321'
+};
+static bool isStrongPin(String pin) {
+final clean = pin.trim();
+if (clean.length != 4 || int.tryParse(clean) == null) return false;
+return !_weakPins.contains(clean);
+}
+/// Self-service Boss Registration with Anti-Abuse (1 Trial per Phone & Device) and Enterprise 14-day cap
+String? tryRegisterAndLoginBoss({
+    required String bossName,
+    required String phone,
+    required String bossPin,
+    required BusinessType type,
+    required String planName,
+    required double feeUGX,
+    required String branchName,
+    required String openTime,
+    required String closeTime,
+    required String workerName,
+    required String workerPin,
+    bool payNowWithMoMo = false,
+    String? momoTransactionRef,
+  }) {
+    const weakPins = {'0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321'};
+    if (weakPins.contains(bossPin.trim()) || weakPins.contains(workerPin.trim())) {
+      return 'Weak PINs like 1234 or 0000 are blocked for security. Choose a unique 4-digit PIN.';
+    }
+    final cleanPhone = phone.trim().replaceAll(' ', '');
+    if (businesses.any((b) => b.phone.replaceAll(' ', '') == cleanPhone)) {
+      return 'An account with this phone number already exists. Please Sign In instead.';
+    }
+    if (!payNowWithMoMo && (deviceTrialClaimed || claimedTrialPhones.contains(cleanPhone))) {
+      return 'Free trial already claimed on this phone/device. Select "Pay Now (MTN MoMo)" above to activate a paid workspace immediately.';
+    }
+
+    final trialDays = computeTrialDaysForPlan(planName);
+    final now = DateTime.now();
+    final newBizId = 'biz_${now.microsecondsSinceEpoch}';
+    final branchId = 'br_${now.microsecondsSinceEpoch}';
+
+    final newBiz = BusinessModel(
+      id: newBizId,
+      bossName: bossName.trim(),
+      phone: phone.trim(),
+      bossPin: bossPin.trim(),
+      businessType: type,
+      planName: planName,
+      monthlyFeeUGX: feeUGX,
+      amountPaidUGX: 0,
+      graceDaysRemaining: trialDays,
+      createdAt: now,
+      trialEndsAt: now.add(Duration(days: trialDays)),
+      branches: [
+        BranchModel(
+          id: branchId,
+          name: branchName.trim(),
+          openTime: openTime.trim(),
+          closeTime: closeTime.trim(),
+          workers: [
+            WorkerModel(
+              id: 'w_${now.microsecondsSinceEpoch}',
+              name: workerName.trim(),
+              branchId: branchId,
+              pin: workerPin.trim(),
+            ),
+          ],
+        ),
+      ],
+      momoPayments: [],
+    );
+
+    businesses.insert(0, newBiz);
+    activeBusinessId = newBizId;
+    currentUserRole = 'BOSS';
+    loggedInUserName = newBiz.bossName;
+    loggedInBranchId = null;
+
+    if (!payNowWithMoMo) {
+      deviceTrialClaimed = true;
+      claimedTrialPhones.add(cleanPhone);
+    } else if (momoTransactionRef != null && momoTransactionRef.trim().isNotEmpty) {
+      submitMoMoPayment(
+        payerPhone: phone.trim(),
+        transactionRef: momoTransactionRef.trim(),
+        amountUGX: feeUGX,
+        requestedPlanName: planName,
+        requestedPlanFeeUGX: feeUGX,
+        businessId: newBizId,
+      );
+    }
+    cart.clear();
+pendingSyncCount++;
+_saveToDisk();
+notifyListeners();
+return null; // null means success
+}
+void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
+    geminiApiKey = key.trim();
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  bool updateAdminMasterPin(String newPin) {
+    final clean = newPin.trim();
+    if (clean.length < 4 || clean.length > 6 || int.tryParse(clean) == null) return false;
+    adminMasterPin = clean;
+    _saveToDisk();
+    notifyListeners();
+    return true;
+  }
+
+  DateTime? demoStartedAt;
+  bool openRegisterOnExitDemo = false;
+
+  bool get isDemoSession => activeBusinessId == 'biz_demo_sandbox';
+
+  int get demoMinutesRemaining {
+    if (!isDemoSession || demoStartedAt == null) return 30;
+    final elapsed = DateTime.now().difference(demoStartedAt!).inMinutes;
+    return (30 - elapsed).clamp(0, 30);
+  }
+
+  bool checkAndEnforceDemoTimeout() {
+    if (isDemoSession && demoStartedAt != null && DateTime.now().difference(demoStartedAt!).inMinutes >= 30) {
+      exitDemoWorkspace(openRegister: false);
+      return true;
+    }
+    return false;
+  }
+
+  void _purgeDemoData() {
+    const demoId = 'biz_demo_sandbox';
+    businesses.removeWhere((b) => b.id == demoId);
+    allCatalogItems.removeWhere((i) => i.businessId == demoId);
+    allRecords.removeWhere((r) => r.businessId == demoId);
+    allCustomers.removeWhere((c) => c.businessId == demoId);
+    allReceipts.removeWhere((r) => r.businessId == demoId);
+    allSuppliers.removeWhere((s) => s.businessId == demoId);
+    allExpenses.removeWhere((e) => e.businessId == demoId);
+    allAttendance.removeWhere((a) => a.businessId == demoId);
+    allPayslips.removeWhere((p) => p.businessId == demoId);
+    allStockTransfers.removeWhere((t) => t.businessId == demoId);
+    allSaleReturns.removeWhere((r) => r.businessId == demoId);
+    allSaccoMembers.removeWhere((m) => m.businessId == demoId);
+    allSaccoLoans.removeWhere((l) => l.businessId == demoId);
+    allRentalUnits.removeWhere((u) => u.businessId == demoId);
+    allRentPayments.removeWhere((p) => p.businessId == demoId);
+    allPrescriptions.removeWhere((p) => p.businessId == demoId);
+    allSchoolStudents.removeWhere((s) => s.businessId == demoId);
+    allRestaurantOrders.removeWhere((o) => o.businessId == demoId);
+  }
+
+  void exitDemoWorkspace({bool openRegister = true}) {
+    _purgeDemoData();
+    demoStartedAt = null;
+    openRegisterOnExitDemo = openRegister;
+    cart.clear();
+    currentUserRole = null;
+    loggedInUserName = '';
+    loggedInBranchId = null;
+    if (businesses.isNotEmpty) {
+      activeBusinessId = businesses.first.id;
+    }
+    notifyListeners();
+  }
+
+  void enterDemoWorkspace({required String role, TmgMarket? market}) {
+    if (market != null) activeMarket = market;
+    final demoIsGlobal = activeMarket == TmgMarket.global;
+    const demoId = 'biz_demo_sandbox';
+    _purgeDemoData();
+    demoStartedAt = DateTime.now();
+    openRegisterOnExitDemo = false;
+
+    businesses.add(
+      BusinessModel(
+        id: demoId,
+        bossName: 'TMG Demo Supermarket',
+        phone: isGlobalMarket ? '+97470000999' : '+256700000999',
+        bossPin: '0000',
+        businessType: BusinessType.retail,
+        planName: 'Business Plan',
+        currencyCode: demoIsGlobal ? 'USD' : 'UGX',
+        countryCode: demoIsGlobal ? 'QA' : 'UG',
+        dialCode: demoIsGlobal ? '+974' : '+256',
+
+        monthlyFeeUGX: isGlobalMarket ? 19.0 : 50000,
+        amountPaidUGX: isGlobalMarket ? 19.0 : 50000,
+        graceDaysRemaining: 30,
+        branches: [
+          BranchModel(
+            id: 'br_demo_1',
+            name: isGlobalMarket ? 'Global Flagship Store (Demo)' : 'Kampala Central Branch (Demo)',
+            openTime: '08:00',
+            closeTime: '21:00',
+            workers: [
+              WorkerModel(id: 'w_demo_1', name: 'Sarah (Demo Cashier)', branchId: 'br_demo_1', pin: '0000'),
+              WorkerModel(id: 'w_demo_2', name: 'David (Shift Supervisor)', branchId: 'br_demo_1', pin: '0000'),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    // Realistic Ugandan Supermarket Catalog (with 12 Low-Stock items for live alerts)
+    allCatalogItems.addAll([
+      CatalogItemModel(id: 'demo_i1', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Organic Arabica Coffee 500g' : 'Kinyara Sugar 1kg', category: 'Groceries', costPriceUGX: isGlobalMarket ? 8.50 : 3500, sellingPriceUGX: isGlobalMarket ? 14.50 : 4800, stockQty: 95, unitsSold: 140, barcode: '6001001'),
+      CatalogItemModel(id: 'demo_i2', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Thermal Receipt Roll Pack' : 'White Star Bar Soap 1kg', category: 'Household', costPriceUGX: isGlobalMarket ? 2.00 : 4200, sellingPriceUGX: isGlobalMarket ? 4.99 : 5500, stockQty: 64, unitsSold: 98, barcode: '6001002'),
+      CatalogItemModel(id: 'demo_i3', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Premium Basmati Rice 5kg' : 'Super Basmati Rice 5kg', category: 'Groceries', costPriceUGX: isGlobalMarket ? 11.00 : 18500, sellingPriceUGX: isGlobalMarket ? 16.50 : 24000, stockQty: 42, unitsSold: 65, barcode: '6001003'),
+      CatalogItemModel(id: 'demo_i4', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Organic Whole Milk 1L' : 'Lato Fresh Milk 500ml', category: 'Dairy & Bakery', costPriceUGX: isGlobalMarket ? 1.80 : 1600, sellingPriceUGX: isGlobalMarket ? 2.95 : 2200, stockQty: 8, reorderLevel: 15, unitsSold: 112, barcode: '6001004'),
+      CatalogItemModel(id: 'demo_i5', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Sparkling Mineral Water 1.5L' : 'Rwenzori Water 1.5L', category: 'Beverages', costPriceUGX: isGlobalMarket ? 1.10 : 1300, sellingPriceUGX: isGlobalMarket ? 1.99 : 2000, stockQty: 110, unitsSold: 180, barcode: '6001005'),
+      CatalogItemModel(id: 'demo_i6', businessId: demoId, branchId: 'br_demo_1', name: isGlobalMarket ? 'Artisan Sourdough Loaf' : 'Supa Loaf Sliced Bread', category: 'Dairy & Bakery', costPriceUGX: isGlobalMarket ? 2.50 : 4300, sellingPriceUGX: isGlobalMarket ? 4.50 : 5500, stockQty: 5, reorderLevel: 12, unitsSold: 88, barcode: '6001006'),
+    ]);
+
+    // Add 10 additional low-stock items so Dashboard shows exact 12 Low-Stock alerts
+    for (int k = 1; k <= 10; k++) {
+      allCatalogItems.add(
+        CatalogItemModel(
+          id: 'demo_low_$k',
+          businessId: demoId,
+          branchId: 'br_demo_1',
+          name: 'Demo Fast-Moving Item #$k',
+          category: 'General Retail',
+          costPriceUGX: isGlobalMarket ? 6.50 : 5000,
+          sellingPriceUGX: isGlobalMarket ? 9.99 : 7000,
+          stockQty: 3,
+          reorderLevel: 10,
+          unitsSold: 15,
+          barcode: '60020$k',
+        ),
+      );
+    }
+
+    // Today's Sales: UGX 2,450,000 | Profit: UGX 780,000 | Outstanding Debts: UGX 1,200,000
+    allRecords.addAll([
+      DailyRecordModel(
+        id: 'demo_r_prev',
+        businessId: demoId,
+        branchId: 'br_demo_1',
+        date: DateTime.now().subtract(const Duration(days: 1)),
+        totalSalesUGX: isGlobalMarket ? 21800 : 2180000,
+        totalExpensesUGX: isGlobalMarket ? 1900 : 190000,
+        recordedByWorkerName: 'David (Shift Supervisor)',
+      ),
+      DailyRecordModel(
+        id: 'demo_r_today',
+        businessId: demoId,
+        branchId: 'br_demo_1',
+        date: DateTime.now(),
+        totalSalesUGX: isGlobalMarket ? 24500 : 2450000,
+        totalExpensesUGX: isGlobalMarket ? 2100 : 210000,
+        recordedByWorkerName: 'Sarah (Demo Cashier)',
+      ),
+    ]);
+
+    allCustomers.addAll([
+      CustomerModel(
+        id: 'demo_c1',
+        businessId: demoId,
+        name: isGlobalMarket ? 'Al-Doha Gourmet Market' : 'Nakato General Traders',
+        phone: isGlobalMarket ? '+97455123401' : '+256772300101',
+        visitCount: 14,
+        totalSpentUGX: isGlobalMarket ? 3400 : 3400000,
+        creditBalanceUGX: isGlobalMarket ? 750 : 750000,
+        lastVisitAt: DateTime.now().subtract(const Duration(days: 1)),
+      ),
+      CustomerModel(
+        id: 'demo_c2',
+        businessId: demoId,
+        name: isGlobalMarket ? 'Gulf Hospitality Group' : 'Kigozi Catering Services',
+        phone: isGlobalMarket ? '+97455987602' : '+256701400202',
+        visitCount: 9,
+        totalSpentUGX: isGlobalMarket ? 2150 : 2150000,
+        creditBalanceUGX: isGlobalMarket ? 450 : 450000,
+        lastVisitAt: DateTime.now().subtract(const Duration(days: 2)),
+      ),
+    ]);
+
+    activeBusinessId = demoId;
+    currentUserRole = role == 'WORKER' ? 'WORKER' : 'BOSS';
+    loggedInUserName = role == 'WORKER' ? 'Sarah (Demo Cashier)' : 'TMG Demo Supermarket Owner';
+    loggedInBranchId = role == 'WORKER' ? 'br_demo_1' : null;
+    cart.clear();
+    notifyListeners();
+  }
+  void addSupplier({
+    required String name,
+    String phone = '',
+    String category = 'General Wholesale',
+    String branchId = 'ALL',
+    double initialPurchaseUGX = 0,
+    double initialPaidUGX = 0,
+  }) {
+    allSuppliers.add(
+      SupplierModel(
+        id: 'sup_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        branchId: branchId,
+        name: name.trim(),
+        phone: phone.trim(),
+        category: category.trim(),
+        totalPurchasedUGX: initialPurchaseUGX,
+        totalPaidUGX: initialPaidUGX,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void recordSupplierPurchaseOrPayment({
+    required String supplierId,
+    double newPurchaseUGX = 0,
+    double paymentMadeUGX = 0,
+  }) {
+    final idx = allSuppliers.indexWhere((s) => s.id == supplierId);
+    if (idx == -1) return;
+    allSuppliers[idx].totalPurchasedUGX += newPurchaseUGX;
+    allSuppliers[idx].totalPaidUGX += paymentMadeUGX;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void addCategorizedExpense({
+    required String branchId,
+    required String category,
+    required String description,
+    required double amountUGX,
+    String paymentMethod = 'Cash',
+    required String recordedBy,
+  }) {
+    if (amountUGX <= 0) return;
+    allExpenses.add(
+      ExpenseModel(
+        id: 'exp_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        branchId: branchId,
+        category: category,
+        description: description.trim().isEmpty ? category : description.trim(),
+        amountUGX: amountUGX,
+        paymentMethod: paymentMethod,
+        recordedBy: recordedBy,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void clockInWorker({
+    required String branchId,
+    required String workerId,
+    required String workerName,
+  }) {
+    final openIdx = allAttendance.indexWhere(
+      (a) => a.businessId == activeBusinessId && a.workerId == workerId && a.clockOut == null,
+    );
+    if (openIdx != -1) return;
+    allAttendance.add(
+      AttendanceRecordModel(
+        id: 'att_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        branchId: branchId,
+        workerId: workerId,
+        workerName: workerName,
+        clockIn: DateTime.now(),
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void clockOutWorker(String workerId) {
+    final openIdx = allAttendance.indexWhere(
+      (a) => a.businessId == activeBusinessId && a.workerId == workerId && a.clockOut == null,
+    );
+    if (openIdx == -1) return;
+    allAttendance[openIdx].clockOut = DateTime.now();
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void generatePayslip({
+    required String branchId,
+    required String workerId,
+    required String workerName,
+    required String monthLabel,
+    required double baseSalaryUGX,
+    double allowancesUGX = 0,
+    double advancesDeductedUGX = 0,
+    double otherDeductionsUGX = 0,
+  }) {
+    final slip = PayslipModel(
+      id: 'pay_${DateTime.now().millisecondsSinceEpoch}',
+      businessId: activeBusinessId,
+      branchId: branchId,
+      workerId: workerId,
+      workerName: workerName,
+      monthLabel: monthLabel,
+      baseSalaryUGX: baseSalaryUGX,
+      allowancesUGX: allowancesUGX,
+      advancesDeductedUGX: advancesDeductedUGX,
+      otherDeductionsUGX: otherDeductionsUGX,
+    );
+    allPayslips.add(slip);
+    if (slip.netPayUGX > 0) {
+      addCategorizedExpense(
+        branchId: branchId,
+        category: 'Salaries',
+        description: 'Payroll ($monthLabel): $workerName',
+        amountUGX: slip.netPayUGX,
+        paymentMethod: isGlobalMarket ? 'Bank Transfer / Card' : 'MTN MoMo / Cash',
+        recordedBy: loggedInUserName.isEmpty ? 'Boss' : loggedInUserName,
+      );
+    } else {
+      pendingSyncCount++;
+      _saveToDisk();
+      notifyListeners();
+    }
+  }
+  String? transferStockBetweenBranches({
+    required String fromBranchId,
+    required String toBranchId,
+    required String itemId,
+    required int quantity,
+    String note = '',
+  }) {
+    if (fromBranchId == toBranchId) {
+      return 'Source and destination branches must be different.';
+    }
+    if (quantity <= 0) {
+      return 'Transfer quantity must be at least 1.';
+    }
+    final srcIdx = allCatalogItems.indexWhere(
+      (i) => i.id == itemId && i.businessId == activeBusinessId && i.branchId == fromBranchId,
+    );
+    if (srcIdx == -1) {
+      return 'Source item not found in selected branch.';
+    }
+    final srcItem = allCatalogItems[srcIdx];
+    if (srcItem.trackStock && srcItem.stockQty < quantity) {
+      return 'Insufficient stock in source branch (Available: ${srcItem.stockQty}).';
+    }
+
+    final biz = activeBusiness;
+    final fromBranch = biz.branches.firstWhere((b) => b.id == fromBranchId, orElse: () => biz.branches.first);
+    final toBranch = biz.branches.firstWhere((b) => b.id == toBranchId, orElse: () => biz.branches.first);
+
+    // Deduct from source branch
+    if (srcItem.trackStock) {
+      srcItem.stockQty -= quantity;
+    }
+
+    // Find matching item in destination branch (by barcode or exact name) or create it
+    final destIdx = allCatalogItems.indexWhere(
+      (i) =>
+          i.businessId == activeBusinessId &&
+          i.branchId == toBranchId &&
+          ((srcItem.barcode != null && srcItem.barcode!.isNotEmpty && i.barcode == srcItem.barcode) ||
+              i.name.toLowerCase().trim() == srcItem.name.toLowerCase().trim()),
+    );
+
+    if (destIdx != -1) {
+      if (allCatalogItems[destIdx].trackStock) {
+        allCatalogItems[destIdx].stockQty += quantity;
+      }
+    } else {
+      allCatalogItems.add(
+        CatalogItemModel(
+          id: 'item_${DateTime.now().millisecondsSinceEpoch}',
+          businessId: activeBusinessId,
+          branchId: toBranchId,
+          name: srcItem.name,
+          category: srcItem.category,
+          costPriceUGX: srcItem.costPriceUGX,
+          sellingPriceUGX: srcItem.sellingPriceUGX,
+          stockQty: srcItem.trackStock ? quantity : 0,
+          reorderLevel: srcItem.reorderLevel,
+          trackStock: srcItem.trackStock,
+          barcode: srcItem.barcode,
+          expiryDate: srcItem.expiryDate,
+        ),
+      );
+    }
+    allStockTransfers.add(
+      StockTransferModel(
+        id: 'tr_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        fromBranchId: fromBranchId,
+        fromBranchName: fromBranch.name,
+        toBranchId: toBranchId,
+        toBranchName: toBranch.name,
+        itemId: srcItem.id,
+        itemName: srcItem.name,
+        quantity: quantity,
+        authorizedBy: loggedInUserName.isEmpty ? 'Boss' : loggedInUserName,
+        note: note.trim(),
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+  String? processReceiptReturn({
+    required String receiptId,
+    required String itemName,
+    required int quantityReturned,
+    required double refundAmountUGX,
+    required bool isRestockable,
+    String reason = '',
+  }) {
+    if (quantityReturned <= 0 || refundAmountUGX < 0) {
+      return 'Enter a valid return quantity and refund amount.';
+    }
+    final rIdx = allReceipts.indexWhere((r) => r.id == receiptId && r.businessId == activeBusinessId);
+    if (rIdx == -1) {
+      return 'Original receipt not found.';
+    }
+    final receipt = allReceipts[rIdx];
+    // If restockable, add units back to the branch's catalog inventory
+    if (isRestockable) {
+      final itemIdx = allCatalogItems.indexWhere(
+        (i) =>
+            i.businessId == activeBusinessId &&
+            i.branchId == receipt.branchId &&
+            i.name.toLowerCase().trim() == itemName.toLowerCase().trim(),
+      );
+      if (itemIdx != -1 && allCatalogItems[itemIdx].trackStock) {
+        allCatalogItems[itemIdx].stockQty += quantityReturned;
+      }
+    }
+    // If original receipt was on Credit / Pay Later, deduct the refunded amount from customer debt
+    if (receipt.paymentMethod.isCredit && receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty) {
+      final cIdx = allCustomers.indexWhere(
+        (c) => c.businessId == activeBusinessId && c.phone == receipt.customerPhone,
+      );
+      if (cIdx != -1) {
+        allCustomers[cIdx].creditBalanceUGX =
+            (allCustomers[cIdx].creditBalanceUGX - refundAmountUGX).clamp(0, double.infinity);
+      }
+    }
+    // Record refund adjustment in financial ledger so Power BI Net Profit stays exact
+    if (refundAmountUGX > 0) {
+      allRecords.add(
+        DailyRecordModel(
+          id: 'ref_rec_${DateTime.now().millisecondsSinceEpoch}',
+          businessId: activeBusinessId,
+          branchId: receipt.branchId,
+          date: DateTime.now(),
+          totalSalesUGX: -refundAmountUGX,
+          totalExpensesUGX: 0,
+          recordedByWorkerName: loggedInUserName.isEmpty ? 'Staff' : loggedInUserName,
+        ),
+      );
+    }
+    allSaleReturns.add(
+      SaleReturnModel(
+        id: 'ret_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        branchId: receipt.branchId,
+        receiptId: receipt.id,
+        receiptNumber: receipt.receiptNumber,
+        itemName: itemName,
+        quantityReturned: quantityReturned,
+        refundAmountUGX: refundAmountUGX,
+        isRestockable: isRestockable,
+        reason: reason.trim(),
+        processedBy: loggedInUserName.isEmpty ? 'Staff' : loggedInUserName,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }  void addSaccoMember({
+    required String fullName,
+    String phone = '',
+    String nin = '',
+    double initialSharesUGX = 0,
+    double initialSavingsUGX = 0,
+  }) {
+    final nextNum = 'SAC-${(saccoMembers.length + 1).toString().padLeft(3, '0')}';
+    allSaccoMembers.add(
+      SaccoMemberModel(
+        id: 'sm_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        memberNumber: nextNum,
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        nin: nin.trim(),
+        shareCapitalUGX: initialSharesUGX,
+        savingsBalanceUGX: initialSavingsUGX,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+  String? recordSaccoSavings({
+    required String memberId,
+    required double amountUGX,
+    required bool isDeposit,
+  }) {
+    if (amountUGX <= 0) return 'Enter a valid amount.';
+    final idx = allSaccoMembers.indexWhere((m) => m.id == memberId && m.businessId == activeBusinessId);
+    if (idx == -1) return 'SACCO member not found.';
+    if (!isDeposit && allSaccoMembers[idx].savingsBalanceUGX < amountUGX) {
+      return 'Insufficient savings balance.';
+    }
+    if (isDeposit) {
+      allSaccoMembers[idx].savingsBalanceUGX += amountUGX;
+    } else {
+      allSaccoMembers[idx].savingsBalanceUGX -= amountUGX;
+    }
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+  String? issueSaccoLoan({
+    required String memberId,
+    required double principalUGX,
+    double interestRatePercent = 10.0,
+    int durationMonths = 3,
+  }) {
+    if (principalUGX <= 0) return 'Enter a valid loan principal.';
+    final idx = allSaccoMembers.indexWhere((m) => m.id == memberId && m.businessId == activeBusinessId);
+    if (idx == -1) return 'SACCO member not found.';
+    final member = allSaccoMembers[idx];
+    allSaccoLoans.add(
+      SaccoLoanModel(
+        id: 'sl_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        memberId: member.id,
+        memberName: member.fullName,
+        principalUGX: principalUGX,
+        interestRatePercent: interestRatePercent,
+        durationMonths: durationMonths,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+  String? recordSaccoLoanRepayment({
+    required String loanId,
+    required double paymentUGX,
+  }) {
+    if (paymentUGX <= 0) return 'Enter a valid repayment amount.';
+    final idx = allSaccoLoans.indexWhere((l) => l.id == loanId && l.businessId == activeBusinessId);
+    if (idx == -1) return 'Loan record not found.';
+    allSaccoLoans[idx].amountRepaidUGX += paymentUGX;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+  void addRentalUnit({
+    required String propertyName,
+    required String unitNumber,
+    required double monthlyRentUGX,
+    String tenantName = '',
+    String tenantPhone = '',
+    double initialPaidUGX = 0,
+  }) {
+    allRentalUnits.add(
+      RentalUnitModel(
+        id: 'ru_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        propertyName: propertyName.trim(),
+        unitNumber: unitNumber.trim(),
+        monthlyRentUGX: monthlyRentUGX,
+        tenantName: tenantName.trim(),
+        tenantPhone: tenantPhone.trim(),
+        totalPaidUGX: initialPaidUGX,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+  String? recordRentPayment({
+    required String unitId,
+    required String periodLabel,
+    required double amountUGX,
+    String? paymentMethod,
+    bool addNewMonthBill = false,
+  }) {
+    if (amountUGX <= 0 && !addNewMonthBill) return 'Enter a valid payment amount.';
+    final idx = allRentalUnits.indexWhere((u) => u.id == unitId && u.businessId == activeBusinessId);
+    if (idx == -1) return 'Rental unit not found.';
+    final unit = allRentalUnits[idx];
+    if (addNewMonthBill) {
+      unit.totalBilledUGX += unit.monthlyRentUGX;
+    }
+    if (amountUGX > 0) {
+      unit.totalPaidUGX += amountUGX;
+      allRentPayments.add(
+        RentPaymentModel(
+          id: 'rp_${DateTime.now().millisecondsSinceEpoch}',
+          businessId: activeBusinessId,
+          unitId: unit.id,
+          unitLabel: '${unit.propertyName} • ${unit.unitNumber}',
+          tenantName: unit.tenantName.isEmpty ? 'Tenant' : unit.tenantName,
+          periodLabel: periodLabel.trim(),
+          amountUGX: amountUGX,
+          paymentMethod: paymentMethod ?? (isGlobalMarket ? 'Card / Bank Transfer' : 'MTN MoMo'),
+        ),
+      );
+    }
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }  void addPharmacyPrescription({
+    required String patientName,
+    String patientPhone = '',
+    String allergiesOrNotes = '',
+    String doctorName = 'Duty Clinician',
+    required String medicinesSummary,
+    String dosageInstructions = '1x2 after meals',
+    required double totalFeeUGX,
+  }) {
+    allPrescriptions.add(
+      PharmacyPrescriptionModel(
+        id: 'rx_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        patientName: patientName.trim(),
+        patientPhone: patientPhone.trim(),
+        allergiesOrNotes: allergiesOrNotes.trim(),
+        doctorName: doctorName.trim(),
+        medicinesSummary: medicinesSummary.trim(),
+        dosageInstructions: dosageInstructions.trim(),
+        totalFeeUGX: totalFeeUGX,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+  void dispensePrescription(String prescriptionId) {
+    final idx = allPrescriptions.indexWhere((p) => p.id == prescriptionId && p.businessId == activeBusinessId);
+    if (idx == -1) return;
+    allPrescriptions[idx].isDispensed = true;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+  void addSchoolStudent({
+    required String studentName,
+    required String className,
+    String guardianPhone = '',
+    required double termFeesBilledUGX,
+    double initialPaidUGX = 0,
+  }) {
+    final adm = 'STD-${(schoolStudents.length + 1).toString().padLeft(3, '0')}';
+    allSchoolStudents.add(
+      SchoolStudentModel(
+        id: 'std_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        admissionNumber: adm,
+        studentName: studentName.trim(),
+        className: className.trim(),
+        guardianPhone: guardianPhone.trim(),
+        termFeesBilledUGX: termFeesBilledUGX,
+        termFeesPaidUGX: initialPaidUGX,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+  String? recordSchoolFeePayment({
+    required String studentId,
+    required double paymentUGX,
+  }) {
+    if (paymentUGX <= 0) return 'Enter a valid fee payment amount.';
+    final idx = allSchoolStudents.indexWhere((s) => s.id == studentId && s.businessId == activeBusinessId);
+    if (idx == -1) return 'Student not found.';
+    allSchoolStudents[idx].termFeesPaidUGX += paymentUGX;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+  void createRestaurantOrder({
+    required String orderType,
+    required String tableOrCustomer,
+    required String itemsSummary,
+    required double totalUGX,
+  }) {
+    final ordNum = 'ORD-${(restaurantOrders.length + 1).toString().padLeft(3, '0')}';
+    allRestaurantOrders.add(
+      RestaurantOrderModel(
+        id: 'ord_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        orderNumber: ordNum,
+        orderType: orderType,
+        tableOrCustomer: tableOrCustomer.trim(),
+        itemsSummary: itemsSummary.trim(),
+        totalUGX: totalUGX,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+  void advanceRestaurantOrderStatus(String orderId) {
+    final idx = allRestaurantOrders.indexWhere((o) => o.id == orderId && o.businessId == activeBusinessId);
+    if (idx == -1) return;
+    const flow = ['Pending', 'Preparing', 'Ready', 'Served'];
+    final cur = flow.indexOf(allRestaurantOrders[idx].status);
+    if (cur >= 0 && cur < flow.length - 1) {
+      allRestaurantOrders[idx].status = flow[cur + 1];
+      pendingSyncCount++;
+      _saveToDisk();
+      notifyListeners();
+    }
+  }  void setClientCustomPlanAndFee({
+    required String businessId,
+    required String newPlanName,
+    required double newMonthlyFeeUGX,
+    int? customMaxBranches,
+  }) {
+    final idx = businesses.indexWhere((b) => b.id == businessId);
+    if (idx == -1) return;
+    businesses[idx].planName = newPlanName.trim();
+    businesses[idx].monthlyFeeUGX = newMonthlyFeeUGX < 0 ? 0 : newMonthlyFeeUGX;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+Map<String, dynamic> exportActiveBusinessMap() => _businessToMap(activeBusiness);
+void clearWorkspace() {
+  final bizId = activeBusiness.id;
+  allCatalogItems.removeWhere((i) => i.businessId == bizId);
+  allRecords.removeWhere((r) => r.businessId == bizId);
+  allReceipts.removeWhere((r) => r.businessId == bizId);
+  allExpenses.removeWhere((e) => e.businessId == bizId);
+  allPayslips.removeWhere((p) => p.businessId == bizId);
+  allAttendance.removeWhere((a) => a.businessId == bizId);
+  cart.clear();
+  _saveToDisk();
+  notifyListeners();
+}
+void restoreBusiness(Map<String, dynamic> map) {
+  final restored = _businessFromMap(map);
+  final idx = businesses.indexWhere((b) => b.id == restored.id);
+  if (idx != -1) { businesses[idx] = restored; } else { businesses.insert(0, restored); }
+  activeBusinessId = restored.id;
+  _saveToDisk();
+  notifyListeners();
+}
+void restoreCatalogItem(Map<String, dynamic> m) {
+  final item = CatalogItemModel(
+    id: (m['id'] ?? 'itm_${DateTime.now().microsecondsSinceEpoch}').toString(),
+    businessId: (m['businessId'] ?? activeBusiness.id).toString(),
+    branchId: (m['branchId'] ?? activeBusiness.branches.first.id).toString(),
+    name: (m['name'] ?? 'Item').toString(),
+    category: (m['category'] ?? 'General').toString(),
+    costPriceUGX: ((m['costPriceUGX'] ?? 0) as num).toDouble(),
+    sellingPriceUGX: ((m['sellingPriceUGX'] ?? 0) as num).toDouble(),
+    trackStock: (m['trackStock'] as bool?) ?? true,
+    stockQty: ((m['stockQty'] ?? 0) as num).toInt(),
+    reorderLevel: ((m['reorderLevel'] ?? 10) as num).toInt(),
+    unitsSold: ((m['unitsSold'] ?? 0) as num).toInt(),
+    supplierName: m['supplierName'] as String?,
+    supplierPhone: m['supplierPhone'] as String?,
+    barcode: m['barcode'] as String?,
+    batchNumber: m['batchNumber'] as String?,
+    expiryDate: m['expiryDate'] != null ? DateTime.tryParse(m['expiryDate'].toString()) : null,
+  );
+  allCatalogItems.add(item);
+  _saveToDisk();
+  notifyListeners();
+}
+void restoreWorker(Map<String, dynamic> w) {
+  final branchId = (w['branchId'] ?? activeBusiness.branches.first.id).toString();
+  final bIdx = activeBusiness.branches.indexWhere((br) => br.id == branchId);
+  if (bIdx == -1) return;
+  final worker = WorkerModel(
+    id: (w['id'] ?? 'w_${DateTime.now().microsecondsSinceEpoch}').toString(),
+    name: (w['name'] ?? 'Worker').toString(),
+    branchId: branchId,
+    pin: (w['pin'] ?? '7492').toString(),
+  );
+  if (!activeBusiness.branches[bIdx].workers.any((existing) => existing.id == worker.id)) {
+    activeBusiness.branches[bIdx].workers.add(worker);
+    _saveToDisk();
+    notifyListeners();
+  }
+}
+void restoreSale(Map<String, dynamic> m) {
+  final rec = DailyRecordModel(
+    id: (m['id'] ?? 'rec_${DateTime.now().microsecondsSinceEpoch}').toString(),
+    businessId: (m['businessId'] ?? activeBusiness.id).toString(),
+    branchId: (m['branchId'] ?? activeBusiness.branches.first.id).toString(),
+    date: DateTime.tryParse((m['date'] ?? '').toString()) ?? DateTime.now(),
+    totalSalesUGX: ((m['totalSalesUGX'] ?? 0) as num).toDouble(),
+    totalExpensesUGX: ((m['totalExpensesUGX'] ?? 0) as num).toDouble(),
+    isClosedDay: (m['isClosedDay'] as bool?) ?? false,
+    closedReason: m['closedReason'] as String?,
+    closedPressedAt: m['closedPressedAt'] != null ? DateTime.tryParse(m['closedPressedAt'].toString()) : null,
+    recordedByWorkerName: (m['recordedByWorkerName'] ?? 'Cashier').toString(),
+  );
+  allRecords.add(rec);
+  _saveToDisk();
+  notifyListeners();
+}
+  DateTime lastActivityAt = DateTime.now();
+  int sessionGeneration = 1;
+
+  void touchSessionActivity() {
+    lastActivityAt = DateTime.now();
+  }
+
+  bool enforceIdleTimeout({Duration maxIdle = const Duration(minutes: 30)}) {
+    if (currentUserRole == null) return false;
+    if (DateTime.now().difference(lastActivityAt) > maxIdle) {
+      logout();
+      return true;
+    }
+    return false;
+  }
+
+  void logoutAllDevices() {
+    sessionGeneration++;
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final role = currentUserRole ?? 'BOSS';
+    final bizId = activeBusiness.id;
+    AuditLogService.record(
+      actorRole: role,
+      actorName: actor,
+      businessId: bizId,
+      action: AuditEvents.businessUpdated,
+      details: 'Executed Logout From All Devices (session v$sessionGeneration).',
+    );
+    logout();
+  }
+  void logout() {
+    stopRealtimeCloudSync();
+    currentUserRole = null;
+    loggedInUserName = '';
+    loggedInBranchId = null;
+    cart.clear();
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void switchActiveBusiness(String businessId) { if (activeBusinessId == businessId) return; if (!businesses.any((b) => b.id == businessId)) return; activeBusinessId = businessId; cart.clear(); if (currentUserRole != null) startRealtimeCloudSync(businessId); _saveToDisk(); notifyListeners(); }
+List<CatalogItemModel> itemsForBranch(String branchId) { final scoped = catalogItems; if (branchId == 'ALL') return scoped; return scoped.where((i) => i.branchId == branchId || i.branchId == 'ALL').toList(); }
+CatalogItemModel? findByBarcodeForBranch(String barcode, String branchId) { final clean = barcode.trim(); if (clean.isEmpty) return null; for (final item in itemsForBranch(branchId)) { if (item.barcode != null && item.barcode!.trim() == clean) return item; } return null; }
+CatalogItemModel? findByBarcode(String barcode) => findByBarcodeForBranch(barcode, 'ALL');
+Future<void> initOfflineStorage() async { await Hive.initFlutter(); _box = await Hive.openBox(_boxName); _loadFromDisk(); final cloudKey = await FirebaseSyncService.pullGlobalAiKey(); if (cloudKey != null && cloudKey.isNotEmpty && cloudKey != geminiApiKey) { geminiApiKey = cloudKey; await _box?.put('gemini_api_key', geminiApiKey); notifyListeners(); } }
+BusinessModel _businessFromMap(Map<String, dynamic> map) {
+final typeIdx = (map['businessType'] as int?) ?? 0;
+final branchList = (map['branches'] as List<dynamic>? ?? []).map((b) { final bm = b as Map<String, dynamic>; return BranchModel(id: bm['id'] as String, name: bm['name'] as String, openTime: bm['openTime'] as String, closeTime: bm['closeTime'] as String, workers: (bm['workers'] as List<dynamic>? ?? []).map((w) { final wm = w as Map<String, dynamic>; return WorkerModel(id: wm['id'] as String, name: wm['name'] as String, branchId: wm['branchId'] as String, pin: wm['pin'] as String); }).toList()); }).toList();
+final paymentList = (map['momoPayments'] as List<dynamic>? ?? []).map((p) { final pm = p as Map<String, dynamic>; return MoMoPaymentModel(id: pm['id'] as String, payerPhone: pm['payerPhone'] as String, transactionRef: pm['transactionRef'] as String, amountUGX: (pm['amountUGX'] as num).toDouble(), submittedAt: DateTime.parse(pm['submittedAt'] as String), isVerified: (pm['isVerified'] as bool?) ?? false, verifiedAt: pm['verifiedAt'] != null ? DateTime.parse(pm['verifiedAt'] as String) : null); }).toList();
+return BusinessModel(id: map['id'] as String, bossName: map['bossName'] as String, phone: map['phone'] as String, bossPin: (map['bossPin'] as String?) ?? '7492', businessType: BusinessType.values[typeIdx.clamp(0, BusinessType.values.length - 1)], planName: map['planName'] as String, monthlyFeeUGX: (map['monthlyFeeUGX'] as num).toDouble(), amountPaidUGX: (map['amountPaidUGX'] as num).toDouble(), isBlocked: (map['isBlocked'] as bool?) ?? false, graceDaysRemaining: (map['graceDaysRemaining'] as int?) ?? 3, pendingPriceNotice: map['pendingPriceNotice'] as String?,
+      priceNoticeExpiresAt: map['priceNoticeExpiresAt'] != null ? DateTime.tryParse(map['priceNoticeExpiresAt'] as String) : null,
+      createdAt: map['createdAt'] != null ? DateTime.tryParse(map['createdAt'] as String) : null,
+      trialEndsAt: map['trialEndsAt'] != null ? DateTime.tryParse(map['trialEndsAt'] as String) : null, branches: branchList, momoPayments: paymentList);
+}
+Map<String, dynamic> _businessToMap(BusinessModel b) => {'id': b.id, 'bossName': b.bossName, 'phone': b.phone, 'bossPin': b.bossPin, 'businessType': b.businessType.index, 'planName': b.planName, 'monthlyFeeUGX': b.monthlyFeeUGX, 'amountPaidUGX': b.amountPaidUGX, 'isBlocked': b.isBlocked, 'graceDaysRemaining': b.graceDaysRemaining, 'pendingPriceNotice': b.pendingPriceNotice,
+      'priceNoticeExpiresAt': b.priceNoticeExpiresAt?.toIso8601String(),
+      'createdAt': b.createdAt.toIso8601String(),
+      'trialEndsAt': b.trialEndsAt.toIso8601String(), 'branches': b.branches.map((br) => {'id': br.id, 'name': br.name, 'openTime': br.openTime, 'closeTime': br.closeTime, 'workers': br.workers.map((w) => {'id': w.id, 'name': w.name, 'branchId': w.branchId, 'pin': w.pin}).toList()}).toList(), 'momoPayments': b.momoPayments.map((p) => {'id': p.id, 'payerPhone': p.payerPhone, 'transactionRef': p.transactionRef, 'amountUGX': p.amountUGX, 'submittedAt': p.submittedAt.toIso8601String(), 'requestedPlanName': p.requestedPlanName, 'requestedPlanFeeUGX': p.requestedPlanFeeUGX, 'status': p.status, 'isVerified': p.isVerified, 'verifiedAt': p.verifiedAt?.toIso8601String()}).toList()};
+void _loadFromDisk() {
+if (_box == null) return;
+final savedList = _box!.get('businesses_list_json');
+if (savedList is String) { final rawList = jsonDecode(savedList) as List; if (rawList.isNotEmpty) { businesses..clear()..addAll(rawList.map((e) => _businessFromMap(e as Map<String, dynamic>))); } }
+final savedActiveId = _box!.get('active_business_id');
+if (savedActiveId is String && businesses.any((b) => b.id == savedActiveId)) { activeBusinessId = savedActiveId; }
+final savedRecords = _box!.get('records_json');
+if (savedRecords is String) { final list = jsonDecode(savedRecords) as List; allRecords..clear()..addAll(list.map((item) { final m = item as Map<String, dynamic>; return DailyRecordModel(id: m['id'] as String, businessId: (m['businessId'] as String?) ?? 'biz_001', branchId: m['branchId'] as String, date: DateTime.parse(m['date'] as String), totalSalesUGX: (m['totalSalesUGX'] as num).toDouble(), totalExpensesUGX: (m['totalExpensesUGX'] as num).toDouble(), isClosedDay: (m['isClosedDay'] as bool?) ?? false, closedReason: m['closedReason'] as String?, closedPressedAt: m['closedPressedAt'] != null ? DateTime.parse(m['closedPressedAt'] as String) : null, recordedByWorkerName: m['recordedByWorkerName'] as String); })); }
+final savedCatalog = _box!.get('catalog_json');
+if (savedCatalog is String) { final list = jsonDecode(savedCatalog) as List; allCatalogItems..clear()..addAll(list.map((raw) { final m = raw as Map<String, dynamic>; return CatalogItemModel(id: m['id'] as String, businessId: (m['businessId'] as String?) ?? 'biz_001', branchId: m['branchId'] as String, name: m['name'] as String, category: (m['category'] as String?) ?? 'General', costPriceUGX: (m['costPriceUGX'] as num).toDouble(), sellingPriceUGX: (m['sellingPriceUGX'] as num).toDouble(), trackStock: (m['trackStock'] as bool?) ?? true, stockQty: (m['stockQty'] as num).toInt(), reorderLevel: (m['reorderLevel'] as num?)?.toInt() ?? 10, unitsSold: (m['unitsSold'] as num?)?.toInt() ?? 0, supplierName: m['supplierName'] as String?, supplierPhone: m['supplierPhone'] as String?, barcode: m['barcode'] as String?, batchNumber: m['batchNumber'] as String?, expiryDate: m['expiryDate'] != null ? DateTime.parse(m['expiryDate'] as String) : null); })); }
+final savedMessages = _box!.get('messages_json');
+if (savedMessages is String) { final list = jsonDecode(savedMessages) as List; allMessages..clear()..addAll(list.map((raw) { final m = raw as Map<String, dynamic>; final chIdx = (m['channel'] as int?) ?? 0; return ChatMessageModel(id: m['id'] as String, businessId: (m['businessId'] as String?) ?? 'biz_001', channel: MessageChannel.values[chIdx.clamp(0, MessageChannel.values.length - 1)], branchId: m['branchId'] as String, senderRole: m['senderRole'] as String, senderName: m['senderName'] as String, text: m['text'] as String, sentAt: DateTime.parse(m['sentAt'] as String)); })); }
+    final savedReceipts = _box!.get('receipts_json');
+    if (savedReceipts is String) {
+      final list = jsonDecode(savedReceipts) as List;
+      allReceipts..clear()..addAll(list.map((raw) => PosReceiptModel.fromMap(raw as Map<String, dynamic>)));
+      if (allReceipts.isNotEmpty) _receiptCounter = allReceipts.length;
+    }
+    final savedCustomers = _box!.get('customers_json');
+    if (savedCustomers is String) {
+      final list = jsonDecode(savedCustomers) as List;
+      allCustomers..clear()..addAll(list.map((raw) => CustomerModel.fromMap(raw as Map<String, dynamic>)));
+    }
+    pendingSyncCount = (_box!.get('pending_sync_count') as int?) ?? pendingSyncCount;
+    geminiApiKey = (_box!.get('gemini_api_key') as String?) ?? geminiApiKey;
+    final rawSup = _box!.get('suppliers_v1') as List<dynamic>?; if (rawSup != null) { allSuppliers..clear()..addAll(rawSup.map((e) => SupplierModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
+    final rawExp = _box!.get('expenses_v1') as List?; if (rawExp != null) { allExpenses..clear()..addAll(rawExp.map((e) => ExpenseModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
+    final rawAtt = _box!.get('attendance_v1') as List<dynamic>?; if (rawAtt != null) { allAttendance..clear()..addAll(rawAtt.map((e) => AttendanceRecordModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
+    final rawPay = _box!.get('payslips_v1') as List?; if (rawPay != null) { allPayslips..clear()..addAll(rawPay.map((e) => PayslipModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
+notifyListeners();
+}
+Future _saveToDisk() async {
+if (_box == null) return;
+await _box!.put('businesses_list_json', jsonEncode(businesses.map(_businessToMap).toList()));
+await _box!.put('active_business_id', activeBusinessId);
+final recList = allRecords.map((r) => {'id': r.id, 'businessId': r.businessId, 'branchId': r.branchId, 'date': r.date.toIso8601String(), 'totalSalesUGX': r.totalSalesUGX, 'totalExpensesUGX': r.totalExpensesUGX, 'isClosedDay': r.isClosedDay, 'closedReason': r.closedReason, 'closedPressedAt': r.closedPressedAt?.toIso8601String(), 'recordedByWorkerName': r.recordedByWorkerName}).toList();
+await _box!.put('records_json', jsonEncode(recList));
+final catList = allCatalogItems.map((it) => {'id': it.id, 'businessId': it.businessId, 'branchId': it.branchId, 'name': it.name, 'category': it.category, 'costPriceUGX': it.costPriceUGX, 'sellingPriceUGX': it.sellingPriceUGX, 'trackStock': it.trackStock, 'stockQty': it.stockQty, 'reorderLevel': it.reorderLevel, 'unitsSold': it.unitsSold, 'supplierName': it.supplierName, 'supplierPhone': it.supplierPhone, 'barcode': it.barcode, 'batchNumber': it.batchNumber, 'expiryDate': it.expiryDate?.toIso8601String()}).toList();
+await _box!.put('catalog_json', jsonEncode(catList));
+final msgList = allMessages.map((m) => {'id': m.id, 'businessId': m.businessId, 'channel': m.channel.index, 'branchId': m.branchId, 'senderRole': m.senderRole, 'senderName': m.senderName, 'text': m.text, 'sentAt': m.sentAt.toIso8601String()}).toList();
+await _box!.put('messages_json', jsonEncode(msgList));
+await _box!.put('pending_sync_count', pendingSyncCount);
+    await _box!.put('gemini_api_key', geminiApiKey);
+    await _box!.put('suppliers_v1', allSuppliers.map((e) => e.toMap()).toList());
+    await _box!.put('expenses_v1', allExpenses.map((e) => e.toMap()).toList());
+    await _box!.put('attendance_v1', allAttendance.map((e) => e.toMap()).toList());
+    await _box!.put('payslips_v1', allPayslips.map((e) => e.toMap()).toList());
+    await _box!.put('stock_transfers_v2', allStockTransfers.map((e) => e.toMap()).toList());
+    await _box!.put('sale_returns_v2', allSaleReturns.map((e) => e.toMap()).toList());
+    await _box!.put('sacco_members_v3', allSaccoMembers.map((e) => e.toMap()).toList());
+    await _box!.put('sacco_loans_v3', allSaccoLoans.map((e) => e.toMap()).toList());
+    await _box!.put('rental_units_v3', allRentalUnits.map((e) => e.toMap()).toList());
+    await _box!.put('rent_payments_v3', allRentPayments.map((e) => e.toMap()).toList());
+    await _box!.put('prescriptions_v4', allPrescriptions.map((e) => e.toMap()).toList());
+    await _box!.put('school_students_v4', allSchoolStudents.map((e) => e.toMap()).toList());
+    await _box!.put('restaurant_orders_v4', allRestaurantOrders.map((e) => e.toMap()).toList());
+    if (!_applyingCloudSnapshot && FirebaseSyncService.isFirebaseReady && pendingSyncCount > 0) {
+      _autoPushDebounce?.cancel();
+      _autoPushDebounce = Timer(const Duration(milliseconds: 1500), () {
+        if (!isSyncing) syncToFirebaseCloud();
+      });
+    }
+}
+void postSystemNotification({required String businessId, required MessageChannel channel, String branchId = 'ALL', required String text}) { allMessages.add(ChatMessageModel(id: 'sys${DateTime.now().microsecondsSinceEpoch}', businessId: businessId, channel: channel, branchId: branchId, senderRole: 'TMG_SYSTEM', senderName: 'TMG Auto-Alert', text: text, sentAt: DateTime.now())); }
+  void _postSystemNotification({
+    required String businessId,
+    required MessageChannel channel,
+    String branchId = 'ALL',
+    required String text,
+  }) {
+    allMessages.add(
+      ChatMessageModel(
+        id: 'sys_${DateTime.now().microsecondsSinceEpoch}',
+        businessId: businessId,
+        channel: channel,
+        branchId: branchId,
+        senderRole: 'TMG_SYSTEM',
+        senderName: 'TMG Auto-Alert',
+        text: text,
+        sentAt: DateTime.now(),
+      ),
+    );
+  }
+  void changeBusinessType(BusinessType newType) { final idx = businesses.indexWhere((b) => b.id == activeBusiness.id); if (idx == -1) return; final old = businesses[idx]; businesses[idx] = BusinessModel(id: old.id, bossName: old.bossName, phone: old.phone, businessType: newType, planName: old.planName, monthlyFeeUGX: old.monthlyFeeUGX, amountPaidUGX: old.amountPaidUGX, isBlocked: old.isBlocked, graceDaysRemaining: old.graceDaysRemaining, pendingPriceNotice: old.pendingPriceNotice, branches: old.branches, momoPayments: old.momoPayments); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+  void sendMessage({
+    required MessageChannel channel,
+    required String branchId,
+    required String senderRole,
+    required String senderName,
+    required String text,
+    ChatAttachmentType attachmentType = ChatAttachmentType.none,
+    String? attachmentPath,
+    String? attachmentBase64,
+    String? attachmentName,
+    int? audioDurationSec,
+  }) {
+    if (text.trim().isEmpty && attachmentType == ChatAttachmentType.none) return;
+    allMessages.add(
+      ChatMessageModel(
+        id: 'msg_${DateTime.now().microsecondsSinceEpoch}',
+        businessId: activeBusiness.id,
+        channel: channel,
+        branchId: branchId,
+        senderRole: senderRole,
+        senderName: senderName,
+        text: text.trim(),
+        sentAt: DateTime.now(),
+        attachmentType: attachmentType,
+        attachmentPath: attachmentPath,
+        attachmentBase64: attachmentBase64,
+        attachmentName: attachmentName,
+        audioDurationSec: audioDurationSec,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+void addToCart(CatalogItemModel item, int quantity) { if (quantity <= 0 || item.isOutOfStock) return; final existing = cart.where((c) => c.item.id == item.id); if (existing.isNotEmpty) { final nextQty = existing.first.quantity + quantity; existing.first.quantity = item.trackStock && nextQty > item.stockQty ? item.stockQty : nextQty; } else { final safeQty = item.trackStock && quantity > item.stockQty ? item.stockQty : quantity; cart.add(CartItemModel(item: item, quantity: safeQty)); } notifyListeners(); }
+void addCustomSaleToCart({required String branchId, required String name, required double priceUGX, int quantity = 1}) { if (name.trim().isEmpty || priceUGX <= 0 || quantity <= 0) return; final customItem = CatalogItemModel(id: 'custom_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, name: name.trim(), category: 'Quick Sale', costPriceUGX: 0, sellingPriceUGX: priceUGX, trackStock: false); cart.add(CartItemModel(item: customItem, quantity: quantity)); notifyListeners(); }
+void removeFromCart(String itemId) { final idx = cart.indexWhere((c) => c.item.id == itemId); if (idx == -1) return; if (cart[idx].quantity > 1) { cart[idx].quantity -= 1; } else { cart.removeAt(idx); } notifyListeners(); }
+void clearCart() { cart.clear(); notifyListeners(); }
+String? addCatalogItem(CatalogItemModel item) {
+    if (catalogItems.length >= activeBusiness.maxProductsAllowed) {
+      return isGlobalMarket ? 'Free Plan allows up to 100 products. Upgrade to Starter Plan (USD 9/mo) for unlimited products!' : 'Free Plan allows up to 100 products. Upgrade to Starter Plan (20,000 UGX/mo) for unlimited products!';
+    } final scopedItem = CatalogItemModel(id: item.id, businessId: activeBusiness.id, branchId: item.branchId, name: item.name, category: item.category, costPriceUGX: item.costPriceUGX, sellingPriceUGX: item.sellingPriceUGX, trackStock: item.trackStock, stockQty: item.stockQty, reorderLevel: item.reorderLevel, unitsSold: item.unitsSold, supplierName: item.supplierName, supplierPhone: item.supplierPhone, barcode: item.barcode, batchNumber: item.batchNumber, expiryDate: item.expiryDate); allCatalogItems.insert(0, scopedItem); pendingSyncCount++; _saveToDisk(); notifyListeners();
+    return null; }
+void registerNewClient({required String bossName, required String phone, required BusinessType type, required String planName, required double feeUGX, double initialPaidUGX = 0, required String branchName, required String openTime, required String closeTime, String managerName = 'Manager', String managerPin = '7492', String? currencyCode, String? countryCode, String? dialCode}) {
+final newBizId = 'biz_${DateTime.now().microsecondsSinceEpoch}';
+final branchId = 'br_${DateTime.now().microsecondsSinceEpoch}';
+final safePin = managerPin.trim().length == 4 ? managerPin.trim() : '7492';
+final resolvedCurr = (currencyCode != null && currencyCode.trim().isNotEmpty) ? currencyCode.trim().toUpperCase() : (isGlobalMarket ? 'USD' : 'UGX');
+final resolvedCountry = (countryCode != null && countryCode.trim().isNotEmpty) ? countryCode.trim().toUpperCase() : (resolvedCurr == 'UGX' ? 'UG' : 'QA');
+final resolvedDial = (dialCode != null && dialCode.trim().isNotEmpty) ? dialCode.trim() : (resolvedCurr == 'UGX' ? '+256' : '+974');
+final newBiz = BusinessModel(id: newBizId, bossName: bossName.trim(), phone: phone.trim(), businessType: type, planName: planName, currencyCode: resolvedCurr, countryCode: resolvedCountry, dialCode: resolvedDial, monthlyFeeUGX: feeUGX, amountPaidUGX: initialPaidUGX, graceDaysRemaining: 7, branches: [BranchModel(id: branchId, name: branchName.trim(), openTime: openTime.trim(), closeTime: closeTime.trim(), workers: [WorkerModel(id: 'w_${DateTime.now().microsecondsSinceEpoch}', name: managerName.trim().isEmpty ? 'Manager' : managerName.trim(), branchId: branchId, pin: safePin)])], momoPayments: []);
+businesses.insert(0, newBiz);
+activeBusinessId = newBizId;
+cart.clear();
+final config = BusinessTypeConfig.configs[type]!;
+_postSystemNotification(businessId: newBizId, channel: MessageChannel.adminToBoss, text: 'Welcome ${newBiz.bossName}! Your ${config.title} account (${newBiz.planName}) is live. Manager PIN: $safePin.');
+pendingSyncCount++;
+_saveToDisk();
+notifyListeners();
+}
+  CustomerModel findOrCreateCustomer({required String name, String phone = ''}) {
+    final cleanName = name.trim().isEmpty ? 'Walk-In Customer' : name.trim();
+    final cleanPhone = phone.trim();
+    if (cleanPhone.isNotEmpty) {
+      final existing = allCustomers.where((c) => c.businessId == activeBusiness.id && c.phone == cleanPhone);
+      if (existing.isNotEmpty) return existing.first;
+    }
+    final created = CustomerModel(id: 'cust_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, name: cleanName, phone: cleanPhone, lastVisitAt: DateTime.now());
+    allCustomers.insert(0, created);
+    return created;
+  }
+
+  CustomerModel? findCustomerByPhone(String phone) {
+    final clean = phone.trim();
+    if (clean.isEmpty) return null;
+    final found = allCustomers.where((c) => c.businessId == activeBusiness.id && c.phone == clean);
+    return found.isEmpty ? null : found.first;
+  }
+
+  void recordCreditRepayment({required String customerId, required double amountUGX, String? branchId}) {
+    if (amountUGX <= 0) return;
+    final idx = allCustomers.indexWhere((c) => c.id == customerId && c.businessId == activeBusiness.id);
+    if (idx == -1) return;
+    final cust = allCustomers[idx];
+    final pay = amountUGX > cust.creditBalanceUGX ? cust.creditBalanceUGX : amountUGX;
+    cust.creditBalanceUGX -= pay;
+    cust.lastVisitAt = DateTime.now();
+    postSystemNotification(businessId: activeBusiness.id, channel: MessageChannel.bossToWorker, branchId: branchId ?? 'ALL', text: 'CREDIT REPAYMENT: ${cust.name} paid ${NumberFormat('#,##0').format(pay)} UGX. Remaining credit: ${NumberFormat('#,##0').format(cust.creditBalanceUGX)} UGX.');
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  PosReceiptModel? checkoutCartWithReceipt({required String branchId, required String workerName, PaymentMethod paymentMethod = PaymentMethod.cash, String customerName = 'Walk-In Customer', String customerPhone = '', double discountUGX = 0, String? discountLabel, double expensesUGX = 0}) {
+    if (activeBusiness.isBlocked || cart.isEmpty) return null;
+    final branch = activeBusiness.branches.firstWhere((b) => b.id == branchId, orElse: () => activeBusiness.branches.first);
+    _receiptCounter++;
+    final receiptNo = 'TMG-${DateTime.now().year}${DateTime.now().month.toString().padLeft(2, '0')}-${_receiptCounter.toString().padLeft(4, '0')}';
+    double subtotal = 0;
+    final lines = <ReceiptLineItem>[];
+    for (final ci in cart) {
+      subtotal += ci.total;
+      lines.add(ReceiptLineItem(itemId: ci.item.id, name: ci.item.name, category: ci.item.category, quantity: ci.quantity, unitPriceUGX: ci.item.sellingPriceUGX, batchNumber: ci.item.batchNumber, expiryDate: ci.item.expiryDate));
+    }
+    final safeDiscount = discountUGX < 0 ? 0 : (discountUGX > subtotal ? subtotal : discountUGX);
+    final finalTotal = subtotal - safeDiscount;
+    CustomerModel? customer;
+    String? customerId;
+    if (customerName.trim().isNotEmpty || customerPhone.trim().isNotEmpty) {
+      customer = findOrCreateCustomer(name: customerName, phone: customerPhone);
+      customerId = customer.id;
+      customer.visitCount++;
+      customer.lastVisitAt = DateTime.now();
+      if (paymentMethod == PaymentMethod.creditPayLater) {
+        customer.creditBalanceUGX += finalTotal;
+      } else {
+        customer.totalSpentUGX += finalTotal;
+      }
+    }
+    final receipt = PosReceiptModel(id: 'rcpt_${DateTime.now().microsecondsSinceEpoch}', receiptNumber: receiptNo, businessId: activeBusiness.id, branchId: branchId, branchName: branch.name, cashierName: workerName, customerId: customerId, customerName: customer?.name ?? customerName, customerPhone: customerPhone.isEmpty ? null : customerPhone, items: lines, subtotalUGX: subtotal, discountUGX: safeDiscount.toDouble(), discountLabel: safeDiscount > 0 ? (discountLabel ?? 'Promo') : null, finalTotalUGX: finalTotal.toDouble(), paymentMethod: paymentMethod, createdAt: DateTime.now());
+    allReceipts.insert(0, receipt);
+    // Reuse existing stock + daily record logic by calling checkoutCart logic manually
+    double salesTotal = 0;
+    for (final cartItem in cart) {
+      cartItem.item.reduceStock(cartItem.quantity);
+      salesTotal += cartItem.total;
+      if (cartItem.item.trackStock && cartItem.item.isLowStock) {
+        postSystemNotification(businessId: activeBusiness.id, channel: MessageChannel.bossToWorker, branchId: branchId, text: cartItem.item.isOutOfStock ? 'STOCKOUT ALERT: ${cartItem.item.name} just hit 0 units after POS sale by $workerName!' : 'LOW STOCK ALERT: ${cartItem.item.name} has only ${cartItem.item.stockQty} left.');
+      }
+    }
+    allRecords.insert(0, DailyRecordModel(id: 'rec${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: paymentMethod == PaymentMethod.creditPayLater ? 0 : finalTotal, totalExpensesUGX: expensesUGX, recordedByWorkerName: workerName));
+    assert(salesTotal >= 0);
+    if (paymentMethod == PaymentMethod.creditPayLater) {
+      postSystemNotification(businessId: activeBusiness.id, channel: MessageChannel.bossToWorker, branchId: branchId, text: 'CREDIT SALE: ${receipt.customerName} took ${NumberFormat('#,##0').format(finalTotal)} UGX on credit (Receipt ${receipt.receiptNumber}). Collect later!');
+    }
+    cart.clear();
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return receipt;
+  }
+
+  double calculateDiscountForCart({required String type, required double value}) {
+    final sub = cartTotal;
+    if (sub <= 0) return 0;
+    if (type == 'PERCENT') return (sub * (value / 100)).clamp(0, sub).toDouble();
+    if (type == 'FIXED') return value.clamp(0, sub).toDouble();
+    return 0;
+  }
+void startRealtimeCloudSync(String businessId) {
+  if (!FirebaseSyncService.isFirebaseReady) return;
+  if (_streamingBusinessId == businessId && _cloudSubs.isNotEmpty) return;
+  stopRealtimeCloudSync();
+  _streamingBusinessId = businessId;
+  _cloudSubs = FirebaseSyncService.attachRealtimeBusinessStreams(
+    businessId: businessId,
+    onCloudUpdate: _applyCloudSnapshot,
+  );
+  isRealtimeCloudConnected = _cloudSubs.isNotEmpty;
+}
+void stopRealtimeCloudSync() {
+  for (final sub in _cloudSubs) {
+    sub.cancel();
+  }
+  _cloudSubs = [];
+  _streamingBusinessId = null;
+  isRealtimeCloudConnected = false;
+}
+Future _applyCloudSnapshot(CloudBusinessSnapshot snap) async {
+  final idx = businesses.indexWhere((b) => b.id == snap.businessId);
+  if (idx == -1) return;
+  _applyingCloudSnapshot = true;
+  try {
+    final old = businesses[idx];
+    final d = snap.businessDoc;
+    if (d != null) {
+      businesses[idx] = BusinessModel(
+        id: old.id,
+        bossName: (d['bossName'] as String?) ?? old.bossName,
+        phone: (d['phone'] as String?) ?? old.phone,
+        bossPin: (d['bossPin'] as String?) ?? old.bossPin,
+        businessType: FirebaseSyncService.parseBusinessType(
+          d['businessType'] as String?,
+          (d['businessTypeIndex'] as num?)?.toInt(),
+        ),
+        planName: (d['planName'] as String?) ?? old.planName,
+        monthlyFeeUGX: (d['monthlyFeeUGX'] as num?)?.toDouble() ?? old.monthlyFeeUGX,
+        amountPaidUGX: (d['amountPaidUGX'] as num?)?.toDouble() ?? old.amountPaidUGX,
+        isBlocked: (d['isBlocked'] as bool?) ?? old.isBlocked,
+        graceDaysRemaining: (d['graceDaysRemaining'] as num?)?.toInt() ?? old.graceDaysRemaining,
+        pendingPriceNotice: d['pendingPriceNotice'] as String? ?? old.pendingPriceNotice,
+        priceNoticeExpiresAt: old.priceNoticeExpiresAt,
+        createdAt: old.createdAt,
+        trialEndsAt: d['trialEndsAt'] != null
+            ? (DateTime.tryParse(d['trialEndsAt'] as String) ?? old.trialEndsAt)
+            : old.trialEndsAt,
+        branches: snap.branches ?? old.branches,
+        momoPayments: snap.momoPayments ?? old.momoPayments,
+      );
+    } else if (snap.branches != null || snap.momoPayments != null) {
+      businesses[idx] = BusinessModel(
+        id: old.id,
+        bossName: old.bossName,
+        phone: old.phone,
+        bossPin: old.bossPin,
+        businessType: old.businessType,
+        planName: old.planName,
+        monthlyFeeUGX: old.monthlyFeeUGX,
+        amountPaidUGX: old.amountPaidUGX,
+        isBlocked: old.isBlocked,
+        graceDaysRemaining: old.graceDaysRemaining,
+        pendingPriceNotice: old.pendingPriceNotice,
+        priceNoticeExpiresAt: old.priceNoticeExpiresAt,
+        createdAt: old.createdAt,
+        trialEndsAt: old.trialEndsAt,
+        branches: snap.branches ?? old.branches,
+        momoPayments: snap.momoPayments ?? old.momoPayments,
+      );
+    }
+    if (snap.records != null && snap.records!.isNotEmpty) {
+      allRecords.removeWhere((r) => r.businessId == snap.businessId);
+      allRecords.addAll(snap.records!);
+    }
+    if (snap.items != null && snap.items!.isNotEmpty) {
+      allCatalogItems.removeWhere((i) => i.businessId == snap.businessId);
+      allCatalogItems.addAll(snap.items!);
+    }
+    if (snap.receipts != null && snap.receipts!.isNotEmpty) {
+      allReceipts.removeWhere((r) => r.businessId == snap.businessId);
+      allReceipts.addAll(snap.receipts!);
+    }
+    if (snap.customers != null && snap.customers!.isNotEmpty) {
+      allCustomers.removeWhere((c) => c.businessId == snap.businessId);
+      allCustomers.addAll(snap.customers!);
+    }
+    lastSyncResult = SyncResult(
+      success: true,
+      branchesSynced: businesses[idx].branches.length,
+      recordsSynced: allRecords.where((r) => r.businessId == snap.businessId).length,
+      itemsSynced: allCatalogItems.where((i) => i.businessId == snap.businessId).length,
+      syncedAt: DateTime.now(),
+    );
+    await _saveToDisk();
+    notifyListeners();
+  } finally {
+    _applyingCloudSnapshot = false;
+  }
+}  Future syncToFirebaseCloud() async {
+if (isSyncing) return;
+isSyncing = true;
+notifyListeners();
+SyncResult? latest;
+int totalBranches = 0;
+int totalRecs = 0;
+int totalItems = 0;
+for (final biz in businesses) { final bizRecords = allRecords.where((r) => r.businessId == biz.id).toList(); final bizItems = allCatalogItems.where((i) => i.businessId == biz.id).toList();
+        final bizReceipts = allReceipts.where((r) => r.businessId == biz.id).toList();
+        final bizCustomers = allCustomers.where((c) => c.businessId == biz.id).toList(); final res = await FirebaseSyncService.pushBusinessAndRecords(business: biz, records: bizRecords, items: bizItems,
+        receipts: bizReceipts,
+        customers: bizCustomers); latest = res; if (res.success) { totalBranches += res.branchesSynced; totalRecs += res.recordsSynced; totalItems += res.itemsSynced; } }
+if (latest != null && latest.success) { lastSyncResult = SyncResult(success: true, branchesSynced: totalBranches, recordsSynced: totalRecs, itemsSynced: totalItems, syncedAt: DateTime.now()); pendingSyncCount = 0; } else { lastSyncResult = latest; }
+isSyncing = false;
+await _saveToDisk();
+notifyListeners();
+}
+void addWorkerToBranch(String branchId, String workerName, String pin) {
+    if (activeBusiness.totalWorkerCount >= activeBusiness.maxWorkersAllowed) return; final branch = activeBusiness.branches.firstWhere((b) => b.id == branchId); branch.workers.add(WorkerModel(id: 'w_${DateTime.now().microsecondsSinceEpoch}', name: workerName, branchId: branchId, pin: pin)); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+void addBranch(String name, String openTime, String closeTime) {
+    if (activeBusiness.branches.length >= activeBusiness.maxBranchesAllowed) return; final newId = 'br_${DateTime.now().microsecondsSinceEpoch}'; activeBusiness.branches.add(BranchModel(id: newId, name: name, openTime: openTime, closeTime: closeTime, workers: [])); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+void checkoutCart({required String branchId, required String workerName, double expensesUGX = 0}) {
+if (activeBusiness.isBlocked || cart.isEmpty) return;
+double salesTotal = 0;
+for (final cartItem in cart) { cartItem.item.reduceStock(cartItem.quantity); salesTotal += cartItem.total; if (cartItem.item.trackStock && cartItem.item.isLowStock) { postSystemNotification(businessId: activeBusiness.id, channel: MessageChannel.bossToWorker, branchId: branchId, text: cartItem.item.isOutOfStock ? 'STOCKOUT ALERT: ${cartItem.item.name} just hit 0 units after POS sale by $workerName!' : 'LOW STOCK ALERT: ${cartItem.item.name} has only ${cartItem.item.stockQty} left.'); } }
+allRecords.insert(0, DailyRecordModel(id: 'rec${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: salesTotal, totalExpensesUGX: expensesUGX, recordedByWorkerName: workerName));
+cart.clear();
+pendingSyncCount++;
+_saveToDisk();
+notifyListeners();
+}
+void recordSale({required String branchId, required double salesUGX, required double expensesUGX, required String workerName}) { if (activeBusiness.isBlocked) return; allRecords.insert(0, DailyRecordModel(id: 'rec_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: salesUGX, totalExpensesUGX: expensesUGX, recordedByWorkerName: workerName)); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+void recordClosedDay({required String branchId, required String reason, required String workerName}) { if (activeBusiness.isBlocked) return; allRecords.insert(0, DailyRecordModel(id: 'rec_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: 0, totalExpensesUGX: 0, isClosedDay: true, closedReason: reason.trim(), closedPressedAt: DateTime.now(), recordedByWorkerName: workerName)); _postSystemNotification(businessId: activeBusiness.id, channel: MessageChannel.bossToWorker, branchId: branchId, text: 'SHIFT CLOSED (GREY): $workerName closed branch with reason: "${reason.trim()}".'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+void submitMoMoPayment({
+    required String payerPhone,
+    required String transactionRef,
+    required double amountUGX,
+    String? requestedPlanName,
+    double? requestedPlanFeeUGX,
+    String? businessId,
+  }) {
+    if (amountUGX <= 0 || transactionRef.trim().isEmpty) return;
+    final target = businessId != null
+        ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness)
+        : activeBusiness;
+    final fmt = NumberFormat('#,##0', 'en_US');
+    final isUpgrade = requestedPlanName != null && requestedPlanName != target.planName;
+
+    target.momoPayments.insert(
+      0,
+      MoMoPaymentModel(
+        id: 'momo_${DateTime.now().microsecondsSinceEpoch}',
+        payerPhone: payerPhone.trim(),
+        transactionRef: transactionRef.trim().toUpperCase(),
+        amountUGX: amountUGX,
+        submittedAt: DateTime.now(),
+        requestedPlanName: requestedPlanName,
+        requestedPlanFeeUGX: requestedPlanFeeUGX,
+        status: 'PENDING',
+        isVerified: false,
+      ),
+    );
+
+    final planNote = isUpgrade ? ' (Upgrade Request: $requestedPlanName)' : '';
+    _postSystemNotification(
+      businessId: target.id,
+      channel: MessageChannel.adminToBoss,
+      text: 'MOMO RECEIPT SUBMITTED: ${fmt.format(amountUGX)} UGX$planNote (Ref: ${transactionRef.trim().toUpperCase()}) from ${payerPhone.trim()}. Status: PENDING VERIFICATION.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void verifyMoMoPayment(String paymentId, {String? businessId}) {
+    final target = businessId != null
+        ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness)
+        : activeBusiness;
+    final idx = target.momoPayments.indexWhere((p) => p.id == paymentId);
+    if (idx == -1) return;
+    final payment = target.momoPayments[idx];
+    if (payment.isVerified) return;
+
+    final fmt = NumberFormat('#,##0', 'en_US');
+    payment.isVerified = true;
+    payment.status = 'VERIFIED';
+    payment.verifiedAt = DateTime.now();
+
+    // Auto-promote plan if client paid for an upgrade
+    String promoMsg = '';
+    if (payment.requestedPlanName != null && payment.requestedPlanFeeUGX != null) {
+      target.planName = payment.requestedPlanName!;
+      target.monthlyFeeUGX = payment.requestedPlanFeeUGX!;
+      promoMsg = ' & PROMOTED TO ${target.planName.toUpperCase()}';
+    }
+
+    target.amountPaidUGX += payment.amountUGX;
+    if (target.balanceRemainingUGX <= 0) {
+      target.isBlocked = false;
+      target.graceDaysRemaining = 30;
+      target.trialEndsAt = DateTime.now().add(const Duration(days: 30));
+    }
+
+    _postSystemNotification(
+      businessId: target.id,
+      channel: MessageChannel.adminToBoss,
+      text: 'PAYMENT VERIFIED$promoMsg: ${fmt.format(payment.amountUGX)} UGX (Ref: ${payment.transactionRef}) credited! Remaining balance: ${fmt.format(target.balanceRemainingUGX)} UGX.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void rejectMoMoPayment(String paymentId, {String? businessId, String reason = 'Transaction ID not found in MTN MoMo statement'}) {
+    final target = businessId != null
+        ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness)
+        : activeBusiness;
+    final idx = target.momoPayments.indexWhere((p) => p.id == paymentId);
+    if (idx == -1) return;
+    final payment = target.momoPayments[idx];
+    payment.isVerified = false;
+    payment.status = 'REJECTED';
+
+    _postSystemNotification(
+      businessId: target.id,
+      channel: MessageChannel.adminToBoss,
+      text: 'MOMO RECEIPT REJECTED (Ref: ${payment.transactionRef}): $reason. Please submit a valid MTN Transaction ID.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void recordMoMoPayment(double amountUGX, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final fmt = NumberFormat('#,##0', 'en_US'); target.amountPaidUGX += amountUGX; if (target.balanceRemainingUGX <= 0) { target.isBlocked = false; target.graceDaysRemaining = 30; target.trialEndsAt = DateTime.now().add(const Duration(days: 30)); } _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: 'DIRECT CREDIT POSTED: ${fmt.format(amountUGX)} UGX recorded by TMG Admin. Remaining balance: ${fmt.format(target.balanceRemainingUGX)} UGX.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+void toggleBlockShop({String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; target.isBlocked = !target.isBlocked; if (!target.isBlocked) { recentlyUnlockedBusinessIds.add(target.id); } else { recentlyUnlockedBusinessIds.remove(target.id); } _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: target.isBlocked ? 'ACCOUNT SUSPENDED: TMG Admin locked POS sales entry until subscription balance is cleared.' : 'ACCOUNT UNLOCKED: TMG Admin restored full POS & branch operations.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final oldPrice = target.monthlyFeeUGX.toStringAsFixed(0); final newPrice = newPriceUGX.toStringAsFixed(0); target.priceNoticeExpiresAt = DateTime.now().add(const Duration(days: 30)); target.pendingPriceNotice = 'Hello Boss, TMG Price Update: Your Price is $oldPrice UGX until $startDateLabel. From $startDateLabel: $newPrice UGX. You have 30 days warning. Thank you for staying with TMG.'; target.monthlyFeeUGX = newPriceUGX; _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: '30-DAY PRICE NOTICE SENT: Monthly fee updated from $oldPrice UGX to $newPrice UGX effective $startDateLabel.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

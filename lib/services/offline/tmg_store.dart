@@ -542,6 +542,10 @@ String? tryRegisterAndLoginBoss({
     required String workerPin,
     bool payNowWithMoMo = false,
     String? momoTransactionRef,
+    String? currencyCode,
+    String? countryCode,
+    String? dialCode,
+    bool deferAutoLogin = false,
   }) {
     const weakPins = {'0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321'};
     if (weakPins.contains(bossPin.trim()) || weakPins.contains(workerPin.trim())) {
@@ -563,6 +567,9 @@ String? tryRegisterAndLoginBoss({
     final newBiz = BusinessModel(
       id: newBizId,
       bossName: bossName.trim(),
+      currencyCode: currencyCode ?? (isGlobalMarket ? 'USD' : 'UGX'),
+      countryCode: countryCode ?? (isGlobalMarket ? 'US' : 'UG'),
+      dialCode: dialCode ?? (isGlobalMarket ? '+1' : '+256'),
       phone: phone.trim(),
       bossPin: bossPin.trim(),
       businessType: type,
@@ -592,10 +599,12 @@ String? tryRegisterAndLoginBoss({
     );
 
     businesses.insert(0, newBiz);
-    activeBusinessId = newBizId;
-    currentUserRole = 'BOSS';
-    loggedInUserName = newBiz.bossName;
-    loggedInBranchId = null;
+    if (!deferAutoLogin) {
+      activeBusinessId = newBizId;
+      currentUserRole = 'BOSS';
+      loggedInUserName = newBiz.bossName;
+      loggedInBranchId = null;
+    }
 
     if (!payNowWithMoMo) {
       deviceTrialClaimed = true;
@@ -1479,19 +1488,13 @@ List<CatalogItemModel> itemsForBranch(String branchId) { final scoped = catalogI
 CatalogItemModel? findByBarcodeForBranch(String barcode, String branchId) { final clean = barcode.trim(); if (clean.isEmpty) return null; for (final item in itemsForBranch(branchId)) { if (item.barcode != null && item.barcode!.trim() == clean) return item; } return null; }
 CatalogItemModel? findByBarcode(String barcode) => findByBarcodeForBranch(barcode, 'ALL');
 Future<void> initOfflineStorage() async { await Hive.initFlutter(); _box = await Hive.openBox(_boxName); _loadFromDisk(); final cloudKey = await FirebaseSyncService.pullGlobalAiKey(); if (cloudKey != null && cloudKey.isNotEmpty && cloudKey != geminiApiKey) { geminiApiKey = cloudKey; await _box?.put('gemini_api_key', geminiApiKey); notifyListeners(); } }
-BusinessModel _businessFromMap(Map<String, dynamic> map) {
-final typeIdx = (map['businessType'] as int?) ?? 0;
-final branchList = (map['branches'] as List<dynamic>? ?? []).map((b) { final bm = b as Map<String, dynamic>; return BranchModel(id: bm['id'] as String, name: bm['name'] as String, openTime: bm['openTime'] as String, closeTime: bm['closeTime'] as String, workers: (bm['workers'] as List<dynamic>? ?? []).map((w) { final wm = w as Map<String, dynamic>; return WorkerModel(id: wm['id'] as String, name: wm['name'] as String, branchId: wm['branchId'] as String, pin: wm['pin'] as String); }).toList()); }).toList();
-final paymentList = (map['momoPayments'] as List<dynamic>? ?? []).map((p) { final pm = p as Map<String, dynamic>; return MoMoPaymentModel(id: pm['id'] as String, payerPhone: pm['payerPhone'] as String, transactionRef: pm['transactionRef'] as String, amountUGX: (pm['amountUGX'] as num).toDouble(), submittedAt: DateTime.parse(pm['submittedAt'] as String), isVerified: (pm['isVerified'] as bool?) ?? false, verifiedAt: pm['verifiedAt'] != null ? DateTime.parse(pm['verifiedAt'] as String) : null); }).toList();
-return BusinessModel(id: map['id'] as String, bossName: map['bossName'] as String, phone: map['phone'] as String, bossPin: (map['bossPin'] as String?) ?? '7492', businessType: BusinessType.values[typeIdx.clamp(0, BusinessType.values.length - 1)], planName: map['planName'] as String, monthlyFeeUGX: (map['monthlyFeeUGX'] as num).toDouble(), amountPaidUGX: (map['amountPaidUGX'] as num).toDouble(), isBlocked: (map['isBlocked'] as bool?) ?? false, graceDaysRemaining: (map['graceDaysRemaining'] as int?) ?? 3, pendingPriceNotice: map['pendingPriceNotice'] as String?,
-      priceNoticeExpiresAt: map['priceNoticeExpiresAt'] != null ? DateTime.tryParse(map['priceNoticeExpiresAt'] as String) : null,
-      createdAt: map['createdAt'] != null ? DateTime.tryParse(map['createdAt'] as String) : null,
-      trialEndsAt: map['trialEndsAt'] != null ? DateTime.tryParse(map['trialEndsAt'] as String) : null, branches: branchList, momoPayments: paymentList);
-}
-Map<String, dynamic> _businessToMap(BusinessModel b) => {'id': b.id, 'bossName': b.bossName, 'phone': b.phone, 'bossPin': b.bossPin, 'businessType': b.businessType.index, 'planName': b.planName, 'monthlyFeeUGX': b.monthlyFeeUGX, 'amountPaidUGX': b.amountPaidUGX, 'isBlocked': b.isBlocked, 'graceDaysRemaining': b.graceDaysRemaining, 'pendingPriceNotice': b.pendingPriceNotice,
-      'priceNoticeExpiresAt': b.priceNoticeExpiresAt?.toIso8601String(),
-      'createdAt': b.createdAt.toIso8601String(),
-      'trialEndsAt': b.trialEndsAt.toIso8601String(), 'branches': b.branches.map((br) => {'id': br.id, 'name': br.name, 'openTime': br.openTime, 'closeTime': br.closeTime, 'workers': br.workers.map((w) => {'id': w.id, 'name': w.name, 'branchId': w.branchId, 'pin': w.pin}).toList()}).toList(), 'momoPayments': b.momoPayments.map((p) => {'id': p.id, 'payerPhone': p.payerPhone, 'transactionRef': p.transactionRef, 'amountUGX': p.amountUGX, 'submittedAt': p.submittedAt.toIso8601String(), 'requestedPlanName': p.requestedPlanName, 'requestedPlanFeeUGX': p.requestedPlanFeeUGX, 'status': p.status, 'isVerified': p.isVerified, 'verifiedAt': p.verifiedAt?.toIso8601String()}).toList()};
+BusinessModel _businessFromMap(Map<String, dynamic> map) => BusinessModel.fromJson(
+      map,
+      fallbackCurrency: isGlobalMarket ? 'USD' : 'UGX',
+      fallbackCountry: isGlobalMarket ? 'US' : 'UG',
+      fallbackDial: isGlobalMarket ? '+1' : '+256',
+    );
+Map<String, dynamic> _businessToMap(BusinessModel b) => b.toJson();
 void _loadFromDisk() {
 if (_box == null) return;
 final savedList = _box!.get('businesses_list_json');
@@ -1960,64 +1963,39 @@ void submitMoMoPayment({
   void recordMoMoPayment(double amountUGX, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final fmt = NumberFormat('#,##0', 'en_US'); target.amountPaidUGX += amountUGX; if (target.balanceRemainingUGX <= 0) { target.isBlocked = false; target.graceDaysRemaining = 30; target.trialEndsAt = DateTime.now().add(const Duration(days: 30)); } _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: 'DIRECT CREDIT POSTED: ${fmt.format(amountUGX)} UGX recorded by TMG Admin. Remaining balance: ${fmt.format(target.balanceRemainingUGX)} UGX.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void toggleBlockShop({String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; target.isBlocked = !target.isBlocked; if (!target.isBlocked) { recentlyUnlockedBusinessIds.add(target.id); } else { recentlyUnlockedBusinessIds.remove(target.id); } _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: target.isBlocked ? 'ACCOUNT SUSPENDED: TMG Admin locked POS sales entry until subscription balance is cleared.' : 'ACCOUNT UNLOCKED: TMG Admin restored full POS & branch operations.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final oldPrice = target.monthlyFeeUGX.toStringAsFixed(0); final newPrice = newPriceUGX.toStringAsFixed(0); target.priceNoticeExpiresAt = DateTime.now().add(const Duration(days: 30)); target.pendingPriceNotice = 'Hello Boss, TMG Price Update: Your Price is $oldPrice UGX until $startDateLabel. From $startDateLabel: $newPrice UGX. You have 30 days warning. Thank you for staying with TMG.'; target.monthlyFeeUGX = newPriceUGX; _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: '30-DAY PRICE NOTICE SENT: Monthly fee updated from $oldPrice UGX to $newPrice UGX effective $startDateLabel.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+
+  // --- PHASE 2: Auth Draft - Hive Option A (Dedicated Box) ---
+  static const String authDraftBoxName = 'tmg_auth_draft';
+  static const String _authDraftKey = 'current_registration_draft';
+
+  Future<void> saveAuthDraft(Map<String, dynamic> draft) async {
+    final box = Hive.isBoxOpen(authDraftBoxName)
+        ? Hive.box(authDraftBoxName)
+        : await Hive.openBox(authDraftBoxName);
+    await box.put(_authDraftKey, jsonEncode(draft));
+  }
+
+  Future<Map<String, dynamic>?> loadAuthDraft() async {
+    final box = Hive.isBoxOpen(authDraftBoxName)
+        ? Hive.box(authDraftBoxName)
+        : await Hive.openBox(authDraftBoxName);
+    final raw = box.get(_authDraftKey);
+    if (raw is String && raw.isNotEmpty) {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    }
+    return null;
+  }
+
+  Future<void> clearAuthDraft() async {
+    final box = Hive.isBoxOpen(authDraftBoxName)
+        ? Hive.box(authDraftBoxName)
+        : await Hive.openBox(authDraftBoxName);
+    await box.delete(_authDraftKey);
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
