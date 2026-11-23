@@ -1,4 +1,7 @@
-﻿import '../../services/exports/voucher_print_service.dart';
+﻿import 'dart:math' as math;
+import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../services/exports/voucher_print_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +9,20 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
 import '../../services/offline/tmg_store.dart';
+
+class SupplierOrdersViewStateHelper {
+  static double haversineKm(double lat1, double lng1, double lat2, double lng2) {
+    const earthRadiusKm = 6371.0;
+    final dLat = (lat2 - lat1) * math.pi / 180.0;
+    final dLng = (lng2 - lng1) * math.pi / 180.0;
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1 * math.pi / 180.0) *
+            math.cos(lat2 * math.pi / 180.0) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    return earthRadiusKm * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+  }
+}
 
 class SupplierOrdersView extends StatefulWidget {
   final TmgStore store;
@@ -24,6 +41,33 @@ class SupplierOrdersView extends StatefulWidget {
 }
 
 class _SupplierOrdersViewState extends State<SupplierOrdersView> {
+  bool _fetchingGps = false;
+
+  String _formatDistanceLabel(SupplierOrder order) {
+    if (order.lastLat == null || order.lastLng == null) {
+      return 'Distance unavailable';
+    }
+    final branches = widget.store.activeBusiness.branches
+        .where((b) => b.id == order.branchId)
+        .toList();
+    if (branches.isEmpty ||
+        branches.first.latitude == null ||
+        branches.first.longitude == null) {
+      return 'Distance unavailable';
+    }
+    final km = SupplierOrdersViewStateHelper.haversineKm(
+      order.lastLat!,
+      order.lastLng!,
+      branches.first.latitude!,
+      branches.first.longitude!,
+    );
+    return 'Approx. ${km.toStringAsFixed(1)} km to ${order.branchName}';
+  }
+
+  Future<void> _openGoogleMapPin(double lat, double lng) async {
+    final uri = Uri.parse('https://google.com');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
   bool _supplierPortalMode = false;
   bool _isSubmittingOrder = false;
   String _searchQuery = '';
@@ -387,17 +431,76 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'MANUAL DELIVERY LOCATION (ACTIVE ON_THE_WAY)',
+                            'DELIVERY LOCATION TRACKING (ACTIVE ON_THE_WAY ONLY)',
                             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.executiveGreen),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             current.lastLat != null && current.lastLng != null
-                                ? 'Last Pin: ${current.lastLat!.toStringAsFixed(4)}, ${current.lastLng!.toStringAsFixed(4)} • Updated ${DateFormat('HH:mm').format(current.lastLocationAt!)}'
+                                ? 'Last Pin: ${current.lastLat!.toStringAsFixed(4)}, ${current.lastLng!.toStringAsFixed(4)} • Updated ${DateFormat('HH:mm').format(current.lastLocationAt!)} • ${_formatDistanceLabel(current)}'
                                 : 'Awaiting Supplier location pin share...',
                             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                           ),
+                          if (current.lastLat != null && current.lastLng != null)
+                            TextButton.icon(
+                              onPressed: () => _openGoogleMapPin(current.lastLat!, current.lastLng!),
+                              icon: const Icon(Icons.map, size: 17),
+                              label: Text('Open Map Pin • ${_formatDistanceLabel(current)}'),
+                            ),
                           if (_supplierPortalMode) ...[
+                            const SizedBox(height: 8),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                              onPressed: _fetchingGps
+                                  ? null
+                                  : () async {
+                                      setModalState(() => _fetchingGps = true);
+                                      try {
+                                        var perm = await Geolocator.checkPermission();
+                                        if (perm == LocationPermission.denied) {
+                                          perm = await Geolocator.requestPermission();
+                                        }
+                                        if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+                                          if (!mounted) return;
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(
+                                                backgroundColor: TmgColors.statusRed,
+                                                content: Text('GPS permission denied — enter coordinates manually below.'),
+                                              ),
+                                            );
+                                          }
+                                        } else {
+                                          final pos = await Geolocator.getCurrentPosition();
+                                          latCtrl.text = pos.latitude.toStringAsFixed(5);
+                                          lngCtrl.text = pos.longitude.toStringAsFixed(5);
+                                          widget.store.shareSupplierOrderLocation(
+                                            orderId: current.id,
+                                            lat: pos.latitude,
+                                            lng: pos.longitude,
+                                          );
+                                          if (!mounted) return;
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(content: Text('Location shared via GPS!')),
+                                            );
+                                          }
+                                        }
+                                      } catch (_) {
+                                        if (!mounted) return;
+                                          if (mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(content: Text('GPS unavailable — use manual coordinates below.')),
+                                          );
+                                        }
+                                      } finally {
+                                        setModalState(() => _fetchingGps = false);
+                                        setState(() {});
+                                      }
+                                    },
+                              icon: const Icon(Icons.my_location, size: 17),
+                              label: Text(current.lastLat == null ? 'Share Current Location (GPS)' : 'Update Location (GPS)'),
+                            ),
                             const SizedBox(height: 8),
                             Row(
                               children: [
@@ -405,7 +508,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                   child: TextField(
                                     controller: latCtrl,
                                     keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Latitude', border: OutlineInputBorder(), isDense: true),
+                                    decoration: const InputDecoration(labelText: 'Manual Latitude', border: OutlineInputBorder(), isDense: true),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -413,14 +516,13 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                   child: TextField(
                                     controller: lngCtrl,
                                     keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Longitude', border: OutlineInputBorder(), isDense: true),
+                                    decoration: const InputDecoration(labelText: 'Manual Longitude', border: OutlineInputBorder(), isDense: true),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                            const SizedBox(height: 6),
+                            OutlinedButton.icon(
                               onPressed: () {
                                 final lat = double.tryParse(latCtrl.text.trim()) ?? 0.3476;
                                 final lng = double.tryParse(lngCtrl.text.trim()) ?? 32.5825;
@@ -428,8 +530,8 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                 setModalState(() {});
                                 setState(() {});
                               },
-                              icon: const Icon(Icons.location_on, size: 17),
-                              label: Text(current.lastLat == null ? 'Share Current Location' : 'Update Location'),
+                              icon: const Icon(Icons.pin_drop, size: 16),
+                              label: const Text('Save Manual Pin'),
                             ),
                           ],
                         ],
@@ -807,6 +909,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     );
   }
 }
+
+
+
+
 
 
 

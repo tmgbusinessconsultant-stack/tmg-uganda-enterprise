@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+﻿import 'package:tmg_app/features/operations/supplier_orders_view.dart';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/models/supplier_order.dart';
@@ -88,5 +89,30 @@ void main() {
       expect(store.supplierOrders.first.isTrackingAllowed, isFalse);
       expect(store.supplierOrders.first.lastLat, isNull);
     });
-  });
+test('3. Step 3 Haversine Distance & Location Privacy Guard (Blocked When Not ON_THE_WAY)', () {
+final km = SupplierOrdersViewStateHelper.haversineKm(25.2854, 51.5310, 25.2912, 51.5220);
+expect(km, closeTo(1.11, 0.08));
+final store = TmgStore();
+store.addSupplier(name: 'Test Express Supplier');
+final sup = store.suppliers.first;
+final branch = store.activeBusiness.branches.first;
+store.createSupplierOrder(
+supplierId: sup.id,
+branchId: branch.id,
+items: const [OrderItem(name: 'Sugar 1kg', qty: 5, expectedPrice: 10)],
+);
+final order = store.supplierOrders.first;
+// Location blocked while PENDING
+final blockedErr = store.shareSupplierOrderLocation(orderId: order.id, lat: 25.2854, lng: 51.5310);
+expect(blockedErr, contains('ON_THE_WAY'));
+// Allowed once ON_THE_WAY
+store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.onTheWay);
+expect(store.shareSupplierOrderLocation(orderId: order.id, lat: 25.2854, lng: 51.5310), isNull);
+// Automatically clears on CANCELLED / DISPUTED / DELIVERED
+store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.cancelled);
+expect(store.supplierOrders.first.lastLat, isNull);
+expect(store.supplierOrders.first.isTrackingAllowed, isFalse);
+});
+});
 }
+

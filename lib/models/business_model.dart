@@ -1,4 +1,4 @@
-import '../core/constants/business_types.dart';
+﻿import '../core/constants/business_types.dart';
 
 class BranchModel {
   final String id;
@@ -6,7 +6,17 @@ class BranchModel {
   final String openTime;
   final String closeTime;
   final List<WorkerModel> workers;
-  BranchModel({required this.id, required this.name, required this.openTime, required this.closeTime, required this.workers});
+  final double? latitude;
+  final double? longitude;
+  BranchModel({
+    required this.id,
+    required this.name,
+    required this.openTime,
+    required this.closeTime,
+    required this.workers,
+    this.latitude,
+    this.longitude,
+  });
 }
 
 class WorkerModel {
@@ -317,3 +327,5 @@ class BusinessModel {
     );
   }
 }
+
+
