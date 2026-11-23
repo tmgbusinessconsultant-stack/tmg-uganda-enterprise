@@ -1,3 +1,5 @@
+import 'water_collector_sheet_screen.dart';
+import 'water_repair_tickets_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/water_customer_model.dart';
@@ -26,7 +28,7 @@ class _WaterCustomerListScreenState extends State<WaterCustomerListScreen> {
       builder: (context, _) {
         final customers = widget.store.waterCustomersForActiveCompany(search: _searchQuery, status: _statusFilter);
         return Scaffold(
-          appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text('Water Customers (${customers.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+          appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text('Water Customers (${customers.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)), actions: [IconButton(tooltip: 'Complaints & Field Repairs', icon: const Icon(Icons.build), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WaterRepairTicketsScreen(store: widget.store)))), IconButton(tooltip: 'Collector Route Sheet', icon: const Icon(Icons.payments), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WaterCollectorSheetScreen(store: widget.store))))]),
           floatingActionButton: FloatingActionButton.extended(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WaterCustomerRegistrationScreen(store: widget.store, defaultBranchId: widget.defaultBranchId))), icon: const Icon(Icons.person_add), label: const Text('Register Customer')),
           body: Column(children: [
             Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 6), child: TextField(controller: _searchCtrl, onChanged: (v) => setState(() => _searchQuery = v), decoration: InputDecoration(hintText: 'Search by Name, Meter #, WAT-ID, Phone or Zone...', prefixIcon: const Icon(Icons.search), suffixIcon: _searchQuery.isNotEmpty ? IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchCtrl.clear(); setState(() => _searchQuery = ''); }) : null, border: const OutlineInputBorder(), isDense: true))),

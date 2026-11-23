@@ -1,3 +1,4 @@
+import '../../models/water_repair_ticket.dart';
 import '../../models/business_audit_log.dart';
 import '../../models/water_customer_model.dart';
 import '../../models/water_billing_models.dart';
@@ -399,6 +400,69 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
   final List<WaterTariffModel> allWaterTariffs = [];
   final List<WaterMeterReadingModel> allWaterReadings = [];
   final List<WaterBillModel> allWaterBills = [];
+  final List<WaterRepairTicket> allWaterRepairTickets = [];
+
+  List<WaterRepairTicket> waterRepairTicketsForActiveCompany({WaterRepairStatus? status, String? customerId}) {
+    return allWaterRepairTickets.where((t) {
+      if (t.companyId != activeBusinessId) return false;
+      if (status != null && t.status != status) return false;
+      if (customerId != null && t.customerId != customerId) return false;
+      return true;
+    }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  String? createWaterRepairTicket({required String customerId, required WaterRepairCategory category, required String description, String assignedTechnician = ''}) {
+    final cleanDesc = description.trim();
+    if (cleanDesc.length < 3) return 'Please describe the complaint or repair issue.';
+    final custIdx = allWaterCustomers.indexWhere((c) => c.id == customerId && c.companyId == activeBusinessId);
+    if (custIdx == -1) return 'Water customer not found in active company.';
+    final cust = allWaterCustomers[custIdx];
+    final count = allWaterRepairTickets.where((t) => t.companyId == activeBusinessId).length;
+    final cleanTech = assignedTechnician.trim();
+    final ticket = WaterRepairTicket(
+      id: 'wrp_${DateTime.now().microsecondsSinceEpoch}_${allWaterRepairTickets.length}',
+      ticketNumber: 'WRP-${(count + 1).toString().padLeft(3, '0')}',
+      companyId: activeBusinessId,
+      branchId: cust.branchId,
+      customerId: cust.id,
+      customerName: cust.fullName,
+      meterNumber: cust.meterNumber,
+      zoneName: cust.zoneName,
+      category: category,
+      description: cleanDesc,
+      assignedTechnician: cleanTech,
+      currencyCode: currencyCode,
+      status: cleanTech.isNotEmpty ? WaterRepairStatus.assigned : WaterRepairStatus.open,
+    );
+    allWaterRepairTickets.add(ticket);
+    AuditLogService.record(actorRole: currentUserRole ?? 'BOSS', actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName, businessId: activeBusinessId, action: 'WATER_REPAIR_CREATED', details: 'Logged ${ticket.ticketNumber}');
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? updateWaterRepairTicketStatus({required String ticketId, required WaterRepairStatus newStatus, String? assignedTechnician, double materialsCost = 0.0, String resolutionNotes = ''}) {
+    final idx = allWaterRepairTickets.indexWhere((t) => t.id == ticketId && t.companyId == activeBusinessId);
+    if (idx == -1) return 'Repair ticket not found.';
+    final current = allWaterRepairTickets[idx];
+    if (materialsCost < 0) return 'Materials cost cannot be negative.';
+    allWaterRepairTickets[idx] = current.copyWith(
+      assignedTechnician: (assignedTechnician != null && assignedTechnician.trim().isNotEmpty) ? assignedTechnician.trim() : current.assignedTechnician,
+      materialsCost: materialsCost > 0 ? materialsCost : current.materialsCost,
+      status: newStatus,
+      resolutionNotes: resolutionNotes.trim().isNotEmpty ? resolutionNotes.trim() : current.resolutionNotes,
+      resolvedAt: (newStatus == WaterRepairStatus.resolved || newStatus == WaterRepairStatus.closed) ? DateTime.now() : current.resolvedAt,
+    );
+    if (materialsCost > 0 && newStatus == WaterRepairStatus.resolved) {
+      allExpenses.add(ExpenseModel(id: 'exp_wrp_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusinessId, branchId: current.branchId, category: 'Maintenance & Repairs', description: 'Water Repair ${current.ticketNumber}', amountUGX: materialsCost, date: DateTime.now(), recordedBy: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName));
+    }
+    AuditLogService.record(actorRole: currentUserRole ?? 'BOSS', actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName, businessId: activeBusinessId, action: 'WATER_REPAIR_UPDATED', details: 'Updated ${current.ticketNumber}');
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
   final List<WaterPaymentModel> allWaterPayments = [];
 
   List<WaterZoneModel> waterZonesForActiveCompany({String? branchId}) {
