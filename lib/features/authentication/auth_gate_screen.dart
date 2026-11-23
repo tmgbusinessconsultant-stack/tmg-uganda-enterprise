@@ -681,7 +681,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     Center(
                       child: TextButton(
                         onPressed: () => setModalState(() { _authMode = 1; _regStep = 0; _inlineAuthError = null; }),
-                        child: const Text('New here? Create Workspace â†’', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: const Text('New here? Create Workspace →', style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ]
@@ -2402,6 +2402,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     );
   }
 }
+
 
 
 
