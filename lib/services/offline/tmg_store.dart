@@ -211,6 +211,86 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
   final List<PosReceiptModel> allReceipts = [];
   final List<CustomerModel> allCustomers = [];
   final List<SupplierModel> allSuppliers = [];
+  String? recordSupplierPayment({
+    required String supplierId,
+    required double amount,
+    String method = 'Cash / Bank',
+    String reference = '',
+  }) {
+    if (amount <= 0) return 'Payment amount must be greater than 0.';
+    final idx = allSuppliers.indexWhere((s) => s.id == supplierId && s.businessId == activeBusinessId);
+    if (idx == -1) return 'Supplier not found in active company.';
+    final sup = allSuppliers[idx];
+    sup.totalPaidUGX += amount;
+    allExpenses.add(
+      ExpenseModel(
+        id: 'exp_sup_pay_${DateTime.now().microsecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        branchId: activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first.id : 'br_001',
+        category: 'Supplier Payment',
+        description: 'Paid ${sup.name} (${sup.supplierCode}) via $method${reference.trim().isNotEmpty ? ' • Ref: ${reference.trim()}' : ''}',
+        amountUGX: amount,
+        date: DateTime.now(),
+        recordedBy: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      ),
+    );
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'SUPPLIER_PAYMENT_RECORDED',
+      details: 'Paid $currencyCode ${amount.toStringAsFixed(0)} to ${sup.name} (${sup.supplierCode}).',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? resetSupplierPin({required String supplierId, required String temporarySixDigitPin}) {
+    final pin = temporarySixDigitPin.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(pin)) return 'Temporary PIN must be exactly 6 digits.';
+    final idx = allSuppliers.indexWhere((s) => s.id == supplierId && s.businessId == activeBusinessId);
+    if (idx == -1) return 'Supplier not found in active company.';
+    final sup = allSuppliers[idx];
+    final salt = SupplierAuthService.generateSalt();
+    final hash = SupplierAuthService.hashPin(pin, salt);
+    allSuppliers[idx] = sup.copyWith(
+      pinHash: hash,
+      pinSalt: salt,
+      mustChangePin: true,
+      failedAttempts: 0,
+    );
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'SUPPLIER_PIN_RESET',
+      details: 'Boss reset temporary PIN for ${sup.name} (${sup.supplierCode}).',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? setSupplierAccountStatus({required String supplierId, required String status}) {
+    final idx = allSuppliers.indexWhere((s) => s.id == supplierId && s.businessId == activeBusinessId);
+    if (idx == -1) return 'Supplier not found in active company.';
+    final sup = allSuppliers[idx];
+    allSuppliers[idx] = sup.copyWith(status: status);
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'SUPPLIER_STATUS_CHANGED',
+      details: 'Set ${sup.name} (${sup.supplierCode}) status to $status.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
   final List<BusinessAuditLog> _businessAuditLogs = [];
 
   List<BusinessAuditLog> businessAuditLogsForActiveCompany({BusinessProfileCategory? category}) {
