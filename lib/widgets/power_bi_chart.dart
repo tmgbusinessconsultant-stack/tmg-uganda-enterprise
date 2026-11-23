@@ -120,7 +120,6 @@ if (salesVals[i] > salesVals[peakIdx]) peakIdx = i;
 if (salesVals[i] < salesVals[lowIdx]) lowIdx = i;
 }
 final fmt = NumberFormat.compact(locale: 'en_US');
-final fullFmt = NumberFormat('#,##0', 'en_US');
 return Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
@@ -220,7 +219,7 @@ borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
 const SizedBox(height: 8.0),
 Text(
 hasLiveSales
-? 'PEAK (${labels[peakIdx]}): ${CurrencyService.format(fullFmt.format(salesVals[peakIdx]), currencyCode)} â€¢ LOWEST (${labels[lowIdx]}): ${fullFmt.format(salesVals[lowIdx])} $currencyCode'
+? 'PEAK (${labels[peakIdx]}): ${CurrencyService.format(salesVals[peakIdx], currencyCode)} â€¢ LOWEST (${labels[lowIdx]}): ${CurrencyService.format(salesVals[lowIdx], currencyCode)}'
 : 'Complete a POS checkout to visualize live Sales vs. Expenses bars.',
 style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold, fontSize: 12),
 ),
@@ -589,6 +588,8 @@ Text(label, style: const TextStyle(fontSize: 11)),
 ],
 );
 }
+
+
 
 
 
