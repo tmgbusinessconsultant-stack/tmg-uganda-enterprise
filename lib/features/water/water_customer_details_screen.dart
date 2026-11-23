@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/water_customer_model.dart';
 import '../../services/offline/tmg_store.dart';
+import 'water_billing_screen.dart';
 
 class WaterCustomerDetailsScreen extends StatelessWidget {
   final TmgStore store;
@@ -24,6 +25,8 @@ class WaterCustomerDetailsScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text('${c.customerCode} - ${c.fullName}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold))),
           body: ListView(padding: const EdgeInsets.all(16), children: [
+            SizedBox(width: double.infinity, child: ElevatedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WaterBillingScreen(store: store, customerId: c.id))), icon: const Icon(Icons.receipt_long), label: const Text('Billing - Readings, Bills & Payments'))),
+            const SizedBox(height: 12),
             Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Expanded(child: Text(c.fullName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: TmgColors.primaryNavy))),
@@ -61,4 +64,5 @@ class WaterCustomerDetailsScreen extends StatelessWidget {
     );
   }
 }
+
 
