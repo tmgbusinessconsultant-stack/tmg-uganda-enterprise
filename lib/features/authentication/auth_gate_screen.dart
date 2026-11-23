@@ -2289,7 +2289,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             ),
                             const Divider(color: Colors.white12, height: 24),
                             const Text(
-                              'Â© 2026 TMG Business Consulting â€¢ Kampala, Uganda | Doha, Qatar â€¢ tmgbusinessconsulting.com',
+                              '\u2192 2026 TMG Business Consulting â€¢ Kampala, Uganda | Doha, Qatar â€¢ tmgbusinessconsulting.com',
                               style: TextStyle(color: Colors.white54, fontSize: 11),
                             ),
                           ],
