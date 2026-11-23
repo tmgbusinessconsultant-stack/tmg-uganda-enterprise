@@ -559,9 +559,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     const Text('SELECT YOUR ROLE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                     const SizedBox(height: 6),
                     SegmentedButton<String>(
+                      showSelectedIcon: false,
                       segments: const [
-                        ButtonSegment(value: 'BOSS', icon: Icon(Icons.admin_panel_settings, size: 16), label: Text('Owner')),
-                        ButtonSegment(value: 'WORKER', icon: Icon(Icons.point_of_sale, size: 16), label: Text('Cashier POS')),
+                        ButtonSegment(value: 'BOSS', icon: Icon(Icons.admin_panel_settings, size: 15), label: Text('Owner', style: TextStyle(fontSize: 12))),
+                        ButtonSegment(value: 'WORKER', icon: Icon(Icons.point_of_sale, size: 15), label: Text('Cashier POS', style: TextStyle(fontSize: 12))),
+                        ButtonSegment(value: 'SUPPLIER', icon: Icon(Icons.local_shipping, size: 15), label: Text('Supplier', style: TextStyle(fontSize: 12))),
                       ],
                       selected: {_loginRole},
                       onSelectionChanged: (s) => setModalState(() {
@@ -571,18 +573,28 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       }),
                     ),
                     const SizedBox(height: 14),
-                    CountryPhoneField(
-                      controller: _loginRole == 'BOSS' ? _bossPhoneCtrl : _workerCompanyPhoneCtrl,
-                      marketConfig: widget.marketConfig,
-                      externalDialCode: _regDialCode,
-                      onCountryChanged: (c) => setModalState(() {
-                        _regDialCode = c.dialCode;
-                        _regCurrencyCode = c.currencyCode;
-                      }),
-                      labelText: _loginRole == 'BOSS'
-                          ? 'Registered Owner Phone ($_regDialCode) or Name *'
-                          : 'Company Registered Phone ($_regDialCode) *',
-                    ),
+                    if (_loginRole == 'SUPPLIER')
+                      TextField(
+                        controller: _bossPhoneCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Supplier Code (e.g. SUP-001) or Phone *',
+                          prefixIcon: Icon(Icons.local_shipping),
+                          border: OutlineInputBorder(),
+                        ),
+                      )
+                    else
+                      CountryPhoneField(
+                        controller: _loginRole == 'BOSS' ? _bossPhoneCtrl : _workerCompanyPhoneCtrl,
+                        marketConfig: widget.marketConfig,
+                        externalDialCode: _regDialCode,
+                        onCountryChanged: (c) => setModalState(() {
+                          _regDialCode = c.dialCode;
+                          _regCurrencyCode = c.currencyCode;
+                        }),
+                        labelText: _loginRole == 'BOSS'
+                            ? 'Registered Owner Phone ($_regDialCode) or Name *'
+                            : 'Company Registered Phone ($_regDialCode) *',
+                      ),
                     if (_loginRole == 'WORKER') ...[
                       const SizedBox(height: 10),
                       Builder(
@@ -614,10 +626,10 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     TextField(
                       controller: _pinCtrl,
                       keyboardType: TextInputType.number,
-                      maxLength: 4,
+                      maxLength: _loginRole == 'SUPPLIER' ? 6 : 4,
                       obscureText: !_showLoginPin,
                       decoration: InputDecoration(
-                        labelText: _loginRole == 'BOSS' ? 'Secret 4-Digit Owner PIN *' : 'Secret 4-Digit Cashier PIN *',
+                        labelText: _loginRole == 'SUPPLIER' ? 'Secret 6-Digit Supplier PIN *' : (_loginRole == 'BOSS' ? 'Secret 4-Digit Owner PIN *' : 'Secret 4-Digit Cashier PIN *'),
                         counterText: '',
                         prefixIcon: const Icon(Icons.lock),
                         suffixIcon: IconButton(
@@ -643,6 +655,16 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         setModalState(() => _inlineAuthError = null);
                         if (widget.store.isLoginLockedOut) {
                           setModalState(() => _inlineAuthError = 'Too many failed attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.');
+                          return;
+                        }
+                        if (_loginRole == 'SUPPLIER') {
+                          if (_pinCtrl.text.trim().length != 6) {
+                            setModalState(() => _inlineAuthError = 'Enter your 6-digit Supplier PIN to continue.');
+                            return;
+                          }
+                          final res = widget.store.loginAsSupplier(phoneOrCode: _bossPhoneCtrl.text.trim(), plainPin: _pinCtrl.text.trim());
+                          if (res.success) { Navigator.of(context).maybePop(); return; }
+                          setModalState(() => _inlineAuthError = res.error ?? 'Invalid Supplier Code/Phone or 6-digit PIN.');
                           return;
                         }
                         if (_pinCtrl.text.trim().length != 4) {
@@ -674,8 +696,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           setModalState(() => _inlineAuthError = 'Invalid Cashier PIN for ${matchedBiz!.bossName}.');
                         }
                       },
-                      icon: Icon(_loginRole == 'BOSS' ? Icons.dashboard : Icons.point_of_sale),
-                      label: Text(_loginRole == 'BOSS' ? 'SIGN IN TO EXECUTIVE DASHBOARD' : 'SIGN IN TO CASHIER POS'),
+                      icon: Icon(_loginRole == 'SUPPLIER' ? Icons.local_shipping : (_loginRole == 'BOSS' ? Icons.dashboard : Icons.point_of_sale)),
+                      label: Text(_loginRole == 'SUPPLIER' ? 'SIGN IN TO SUPPLIER PORTAL' : (_loginRole == 'BOSS' ? 'SIGN IN TO EXECUTIVE DASHBOARD' : 'SIGN IN TO CASHIER POS')),
                     ),
                     const SizedBox(height: 8),
                     Center(

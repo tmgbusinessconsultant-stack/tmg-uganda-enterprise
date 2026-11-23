@@ -81,7 +81,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
             ),
             const Divider(),
 
-            // 1. WORKER POS SETTINGS (Workers CANNOT change PINs â€” Boss controls all Worker PINs)
+            // 1. WORKER POS SETTINGS (Workers CANNOT change PINs \u2014 Boss controls all Worker PINs)
             if (role == 'WORKER') ...[
               Card(
                 color: Colors.blueGrey.shade50,
@@ -202,7 +202,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text('BOSS SECURITY PIN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 4),
               const Text(
-                'Update your 4-digit Boss PIN below. To change or revoke a Worker\'s PIN when staff leave, open Dashboard â†’ Branches & Team.',
+                'Update your 4-digit Boss PIN below. To change or revoke a Worker\'s PIN when staff leave, open Dashboard \u2192 Branches & Team.',
                 style: TextStyle(fontSize: 11, color: Colors.black54),
               ),
               const SizedBox(height: 14),
@@ -262,7 +262,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 child: ListTile(
                   dense: true,
                   title: Text('Subscription: ${biz.planName}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('Fee: ${widget.store.formatMoneyForCurrency(biz.monthlyFeeUGX, biz.currencyCode)}/mo â€¢ Balance Due: ${widget.store.formatMoneyForCurrency(biz.balanceRemainingUGX, biz.currencyCode)}'),
+                  subtitle: Text('Fee: ${widget.store.formatMoneyForCurrency(biz.monthlyFeeUGX, biz.currencyCode)}/mo \u2022 Balance Due: ${widget.store.formatMoneyForCurrency(biz.balanceRemainingUGX, biz.currencyCode)}'),
                 ),
               ),
             ],
@@ -363,7 +363,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text('LAUNCH TRIAL CONTROL (ENTERPRISE CAPPED AT 14 DAYS)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 4),
               const Text(
-                'Change launch trial days anytime (e.g. 30 at launch â†’ 14 â†’ 7). Enterprise Plan is automatically capped at 14 days max.',
+                'Change launch trial days anytime (e.g. 30 at launch \u2192 14 \u2192 7). Enterprise Plan is automatically capped at 14 days max.',
                 style: TextStyle(fontSize: 11, color: Colors.black54),
               ),
               const SizedBox(height: 14),
@@ -484,7 +484,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   leading: const Icon(Icons.storage, color: TmgColors.statusGreen),
                   title: const Text('Offline Hive & Cloud Sync Engine', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   subtitle: Text(
-                    'Active Clients: ${widget.store.businesses.length} â€¢ Pending Offline Sync Items: ${widget.store.pendingSyncCount}',
+                    'Active Clients: ${widget.store.businesses.length} \u2022 Pending Offline Sync Items: ${widget.store.pendingSyncCount}',
                     style: const TextStyle(fontSize: 11),
                   ),
                 ),

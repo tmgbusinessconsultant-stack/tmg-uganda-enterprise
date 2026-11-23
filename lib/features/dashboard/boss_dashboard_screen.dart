@@ -1,3 +1,4 @@
+import '../water/water_customer_list_screen.dart';
 import '../../core/utils/currency_service.dart';
 import '../settings/data_management_screen.dart';
 import '../sectors/industry_modules_screen.dart';
@@ -163,6 +164,12 @@ if (biz.isBlocked)
                         },
                         icon: const Icon(Icons.enhanced_encryption, size: 16, color: TmgColors.accentGold),
                         label: const Text('Data Management & Encrypted Backup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WaterCustomerListScreen(store: widget.store, defaultBranchId: _selectedBranchId))),
+                        icon: const Icon(Icons.water_drop, size: 16),
+                        label: Text('Water Utility (${widget.store.waterCustomersForActiveCompany().length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -353,7 +360,7 @@ if (biz.isBlocked)
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.primaryNavy),
                       ),
                       Text(
-                        'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  â€¢  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
+                        'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  \u2022  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
                       ),
                     ],
@@ -459,15 +466,15 @@ if (biz.isBlocked)
                           ? TmgColors.statusGrey
                           : TmgColors.statusRed;
                   final label = status == DayStatus.greenOpen
-                      ? 'GREEN â€¢ OPEN'
+                      ? 'GREEN \u2022 OPEN'
                       : status == DayStatus.greyClosedValid
-                          ? 'GREY â€¢ CLOSED (${rec.closedReason})'
-                          : 'RED â€¢ MISSING / NO REASON';
+                          ? 'GREY \u2022 CLOSED (${rec.closedReason})'
+                          : 'RED \u2022 MISSING / NO REASON';
                   return Card(
                     child: ListTile(
                       dense: true,
                       leading: CircleAvatar(backgroundColor: color, radius: 10),
-                      title: Text('${widget.store.formatMoney(rec.totalSalesUGX)} â€¢ Worker: ${rec.recordedByWorkerName}'),
+                      title: Text('${widget.store.formatMoney(rec.totalSalesUGX)} \u2022 Worker: ${rec.recordedByWorkerName}'),
                       subtitle: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
                     ),
                   );
@@ -489,7 +496,7 @@ if (biz.isBlocked)
                             children: [
                               Text('SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                               Text(
-                                'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} â€¢ Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " â€¢ $pendingMoMoCount receipt(s) pending" : ""}',
+                                'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " \u2022 $pendingMoMoCount receipt(s) pending" : ""}',
                                 style: const TextStyle(fontSize: 11),
                               ),
                             ],
@@ -543,15 +550,15 @@ if (biz.isBlocked)
                           color: badgeColor,
                         ),
                         title: Text(
-                          'Ref: ${p.transactionRef} â€¢ ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
+                          'Ref: ${p.transactionRef} \u2022 ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
                         ),
                         subtitle: Text(
                           isRejected
-                              ? 'Status: $statusLabel â€” Invalid Transaction ID. Tap Pay / Upgrade to resubmit.'
+                              ? 'Status: $statusLabel \u2014 Invalid Transaction ID. Tap Pay / Upgrade to resubmit.'
                               : isVerified
-                                  ? 'Status: $statusLabel â€” Credited to your account.'
-                                  : 'Status: $statusLabel â€” Will auto-activate once verified.',
+                                  ? 'Status: $statusLabel \u2014 Credited to your account.'
+                                  : 'Status: $statusLabel \u2014 Will auto-activate once verified.',
                           style: TextStyle(fontSize: 10.5, color: badgeColor, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -588,9 +595,9 @@ if (biz.isBlocked)
                   final targetWorkerName = parts.length > 1 ? parts[1] : 'ALL';
                   final senderLabel = targetWorkerName == 'ALL'
                       ? biz.bossName
-                      : '${biz.bossName} â†’ @$targetWorkerName';
+                      : '${biz.bossName} \u2192 @$targetWorkerName';
                   final chatTitle = targetWorkerName == 'ALL'
-                      ? (targetBranchId == 'ALL' ? 'BOSS â†” ALL WORKERS CHAT' : 'BOSS â†” BRANCH CHAT')
+                      ? (targetBranchId == 'ALL' ? 'BOSS \u2194 ALL WORKERS CHAT' : 'BOSS \u2194 BRANCH CHAT')
                       : 'DIRECT CHAT WITH $targetWorkerName';
 
                   return Column(
@@ -704,17 +711,17 @@ if (biz.isBlocked)
       {
         'name': 'Starter Plan',
         'fee': CurrencyService.planFeeForCurrency('starter', biz.currencyCode),
-        'desc': '1 Branch â€¢ 1 Worker â€¢ Basic POS',
+        'desc': '1 Branch \u2022 1 Worker \u2022 Basic POS',
       },
       {
         'name': 'Business Plan',
         'fee': CurrencyService.planFeeForCurrency('business', biz.currencyCode),
-        'desc': '3 Branches â€¢ 3 Workers â€¢ Power BI + AI',
+        'desc': '3 Branches \u2022 3 Workers \u2022 Power BI + AI',
       },
       {
         'name': 'Enterprise Plan',
         'fee': CurrencyService.planFeeForCurrency('enterprise', biz.currencyCode),
-        'desc': 'Unlimited Branches & Workers â€¢ Priority Support',
+        'desc': 'Unlimited Branches & Workers \u2022 Priority Support',
       },
     ];
 

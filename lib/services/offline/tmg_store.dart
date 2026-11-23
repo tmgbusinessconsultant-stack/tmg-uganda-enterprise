@@ -152,7 +152,7 @@ String activeBusinessId = 'biz_001';
   bool deviceTrialClaimed = false;
   final List<String> claimedTrialPhones = [];
   String landingHeadline = 'TMG UGANDA ENTERPRISE';
-  String landingSubheadline = 'AI Business Consulting â€¢ Power BI Analytics â€¢ Multi-Sector POS';
+  String landingSubheadline = 'AI Business Consulting \u2022 Power BI Analytics \u2022 Multi-Sector POS';
   String get landingPromoBanner => isGlobalMarket ? 'Launch Offer: Upgrade instantly via PayPal or Card' : 'Launch Offer: Upgrade instantly via MTN MoMo or Airtel Money';
   set landingPromoBanner(String _) {}
   String clientBroadcastAd = '';
@@ -2253,7 +2253,7 @@ String? changeCurrentSupplierPin({
           id: 'rp_${DateTime.now().millisecondsSinceEpoch}',
           businessId: activeBusinessId,
           unitId: unit.id,
-          unitLabel: '${unit.propertyName} â€¢ ${unit.unitNumber}',
+          unitLabel: '${unit.propertyName} \u2022 ${unit.unitNumber}',
           tenantName: unit.tenantName.isEmpty ? 'Tenant' : unit.tenantName,
           periodLabel: periodLabel.trim(),
           amountUGX: amountUGX,
