@@ -1,4 +1,5 @@
-﻿import 'dart:math' as math;
+﻿import 'supplier_audit_export_sheet.dart';
+import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/exports/voucher_print_service.dart';
@@ -765,6 +766,15 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       label: const Text('Supplier Role View', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       onSelected: (_) => setState(() => _supplierPortalMode = true),
                     ),
+                    ActionChip(
+                      avatar: const Icon(Icons.history, size: 15),
+                      label: Text('Audit Log ()', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      onPressed: () => showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => SupplierAuditExportSheet(store: widget.store),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -909,6 +919,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     );
   }
 }
+
 
 
 
