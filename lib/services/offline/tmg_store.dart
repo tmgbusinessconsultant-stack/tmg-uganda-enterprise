@@ -1,4 +1,6 @@
 ﻿import '../../models/water_customer_model.dart';
+import '../../models/water_billing_models.dart';
+import '../water_billing_engine.dart';
 import '../../core/utils/country_dial_service.dart';
 import '../auth/supplier_auth_service.dart';
 import '../../models/supplier_order.dart';
@@ -209,6 +211,10 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
   final List<SupplierModel> allSuppliers = [];
   final List<WaterZoneModel> allWaterZones = [];
   final List<WaterCustomerModel> allWaterCustomers = [];
+  final List<WaterTariffModel> allWaterTariffs = [];
+  final List<WaterMeterReadingModel> allWaterReadings = [];
+  final List<WaterBillModel> allWaterBills = [];
+  final List<WaterPaymentModel> allWaterPayments = [];
 
   List<WaterZoneModel> waterZonesForActiveCompany({String? branchId}) {
     final existing = allWaterZones.where((z) => z.companyId == activeBusinessId).toList();
@@ -2075,6 +2081,93 @@ BusinessModel _businessFromMap(Map<String, dynamic> map) => BusinessModel.fromJs
       fallbackDial: isGlobalMarket ? '+1' : '+256',
     );
 Map<String, dynamic> _businessToMap(BusinessModel b) => b.toJson();
+  // ---- W2 Water Billing ----
+  WaterTariffModel? activeWaterTariff() {
+    final list = allWaterTariffs.where((t) => t.companyId == activeBusinessId && t.active).toList();
+    if (list.isEmpty) return null;
+    list.sort((a, b) => b.version.compareTo(a.version));
+    return list.first;
+  }
+
+  List<WaterTariffModel> waterTariffsForActiveCompany() => allWaterTariffs.where((t) => t.companyId == activeBusinessId).toList();
+  List<WaterMeterReadingModel> waterReadingsForActiveCompany({String? customerId, String? billingPeriod}) => allWaterReadings.where((r) => r.companyId == activeBusinessId && (customerId == null || r.customerId == customerId) && (billingPeriod == null || r.billingPeriod == billingPeriod)).toList();
+  List<WaterBillModel> waterBillsForActiveCompany({String? customerId, String? billingPeriod}) => allWaterBills.where((b) => b.companyId == activeBusinessId && (customerId == null || b.customerId == customerId) && (billingPeriod == null || b.billingPeriod == billingPeriod)).toList();
+  List<WaterPaymentModel> waterPaymentsForActiveCompany({String? billId}) => allWaterPayments.where((p) => p.companyId == activeBusinessId && (billId == null || p.billId == billId)).toList();
+
+  String? setWaterTariff({required double pricePerUnit, String? currencyCode}) {
+    if (pricePerUnit <= 0) return 'Price per unit must be greater than 0';
+    final cur = (currencyCode != null && currencyCode.trim().isNotEmpty) ? currencyCode.trim().toUpperCase() : (activeBusiness.currencyCode.isNotEmpty ? activeBusiness.currencyCode : 'UGX');
+    final existing = allWaterTariffs.where((t) => t.companyId == activeBusinessId).toList();
+    final nextVersion = existing.isEmpty ? 1 : (existing.map((t) => t.version).reduce((a, b) => a > b ? a : b) + 1);
+    for (var i = 0; i < allWaterTariffs.length; i++) {
+      if (allWaterTariffs[i].companyId == activeBusinessId && allWaterTariffs[i].active) {
+        allWaterTariffs[i] = allWaterTariffs[i].copyWith(active: false);
+      }
+    }
+    allWaterTariffs.add(WaterTariffModel(id: 'wtar_${DateTime.now().microsecondsSinceEpoch}', companyId: activeBusinessId, version: nextVersion, pricePerUnit: pricePerUnit, currencyCode: cur));
+    pendingSyncCount++; _saveToDisk(); notifyListeners();
+    return null;
+  }
+
+  String? submitWaterReading({required String customerId, required String billingPeriod, required double previousReading, required double currentReading, String? photoId}) {
+    if (billingPeriod.trim().isEmpty) return 'Billing period is required';
+    if (currentReading < previousReading) return 'Current reading cannot be less than previous reading';
+    final custIdx = allWaterCustomers.indexWhere((c) => c.id == customerId && c.companyId == activeBusinessId);
+    if (custIdx == -1) return 'Customer not found';
+    final cust = allWaterCustomers[custIdx];
+    final dup = allWaterReadings.any((r) => r.companyId == activeBusinessId && r.customerId == customerId && r.billingPeriod == billingPeriod.trim() && r.status != WaterReadingStatus.rejected);
+    if (dup) return 'A reading already exists for this customer and period';
+    allWaterReadings.add(WaterMeterReadingModel(id: 'wrd_${DateTime.now().microsecondsSinceEpoch}_${allWaterReadings.length}', companyId: activeBusinessId, customerId: customerId, customerName: cust.fullName, meterNumber: cust.meterNumber, billingPeriod: billingPeriod.trim(), previousReading: previousReading, currentReading: currentReading, readBy: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName, photoId: photoId));
+    pendingSyncCount++; _saveToDisk(); notifyListeners();
+    return null;
+  }
+
+  String? approveWaterReading({required String readingId}) {
+    final idx = allWaterReadings.indexWhere((r) => r.id == readingId && r.companyId == activeBusinessId);
+    if (idx == -1) return 'Reading not found';
+    if (allWaterReadings[idx].status != WaterReadingStatus.pendingApproval) return 'Only pending readings can be approved';
+    allWaterReadings[idx] = allWaterReadings[idx].copyWith(status: WaterReadingStatus.approved, reviewedAt: DateTime.now(), reviewedBy: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName);
+    pendingSyncCount++; _saveToDisk(); notifyListeners();
+    return null;
+  }
+
+  String? rejectWaterReading({required String readingId}) {
+    final idx = allWaterReadings.indexWhere((r) => r.id == readingId && r.companyId == activeBusinessId);
+    if (idx == -1) return 'Reading not found';
+    if (allWaterReadings[idx].status != WaterReadingStatus.pendingApproval) return 'Only pending readings can be rejected';
+    allWaterReadings[idx] = allWaterReadings[idx].copyWith(status: WaterReadingStatus.rejected, reviewedAt: DateTime.now(), reviewedBy: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName);
+    pendingSyncCount++; _saveToDisk(); notifyListeners();
+    return null;
+  }
+
+  String? generateWaterBillForReading({required String readingId, required String branchId}) {
+    final rIdx = allWaterReadings.indexWhere((r) => r.id == readingId && r.companyId == activeBusinessId);
+    if (rIdx == -1) return 'Reading not found';
+    final reading = allWaterReadings[rIdx];
+    if (reading.status != WaterReadingStatus.approved) return 'Reading must be approved before billing';
+    final tariff = activeWaterTariff();
+    if (tariff == null) return 'Set a water tariff first';
+    final custIdx = allWaterCustomers.indexWhere((c) => c.id == reading.customerId && c.companyId == activeBusinessId);
+    if (custIdx == -1) return 'Customer not found';
+    final arrears = WaterBillingEngine.arrearsFor(reading.customerId, allWaterBills.where((b) => b.companyId == activeBusinessId).toList());
+    final bill = WaterBillingEngine.buildBill(existingBills: allWaterBills.where((b) => b.companyId == activeBusinessId).toList(), customer: allWaterCustomers[custIdx], approvedReading: reading, tariff: tariff, branchId: branchId.trim().isEmpty ? 'br_001' : branchId.trim(), arrears: arrears);
+    if (bill == null) return 'Bill already exists for this customer and period';
+    allWaterBills.add(bill);
+    pendingSyncCount++; _saveToDisk(); notifyListeners();
+    return null;
+  }
+
+  String? recordWaterPayment({required String billId, required double amount, required String method, String reference = ''}) {
+    if (amount <= 0) return 'Amount must be greater than 0';
+    final idx = allWaterBills.indexWhere((b) => b.id == billId && b.companyId == activeBusinessId);
+    if (idx == -1) return 'Bill not found';
+    final bill = allWaterBills[idx];
+    if (amount > bill.balanceDue + 0.001) return 'Amount exceeds balance due (${bill.balanceDue.toStringAsFixed(0)})';
+    allWaterPayments.add(WaterPaymentModel(id: 'wpay_${DateTime.now().microsecondsSinceEpoch}', companyId: activeBusinessId, billId: billId, customerId: bill.customerId, amount: amount, currencyCode: bill.currencyCode, method: method.trim().isEmpty ? 'Cash' : method.trim(), reference: reference.trim(), recordedBy: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName));
+    allWaterBills[idx] = WaterBillingEngine.applyPayment(bill, amount);
+    pendingSyncCount++; _saveToDisk(); notifyListeners();
+    return null;
+  }
 void _loadFromDisk() {
 if (_box == null) return;
 final savedList = _box!.get('businesses_list_json');
@@ -2104,7 +2197,11 @@ if (savedMessages is String) { final list = jsonDecode(savedMessages) as List; a
     final rawExp = _box!.get('expenses_v1') as List?; if (rawExp != null) { allExpenses..clear()..addAll(rawExp.map((e) => ExpenseModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
     final rawAtt = _box!.get('attendance_v1') as List<dynamic>?; if (rawAtt != null) { allAttendance..clear()..addAll(rawAtt.map((e) => AttendanceRecordModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
     final rawPay = _box!.get('payslips_v1') as List?; if (rawPay != null) { allPayslips..clear()..addAll(rawPay.map((e) => PayslipModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
-notifyListeners();
+
+    final rawWtar = _box!.get('water_tariffs_v2') as List?; if (rawWtar != null) { allWaterTariffs..clear()..addAll(rawWtar.map((e) => WaterTariffModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
+    final rawWrd = _box!.get('water_readings_v2') as List?; if (rawWrd != null) { allWaterReadings..clear()..addAll(rawWrd.map((e) => WaterMeterReadingModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
+    final rawWbill = _box!.get('water_bills_v2') as List?; if (rawWbill != null) { allWaterBills..clear()..addAll(rawWbill.map((e) => WaterBillModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
+    final rawWpay = _box!.get('water_payments_v2') as List?; if (rawWpay != null) { allWaterPayments..clear()..addAll(rawWpay.map((e) { final m = Map<String, dynamic>.from(e as Map); return WaterPaymentModel(id: (m['id'] as String?) ?? '', companyId: (m['companyId'] as String?) ?? activeBusinessId, billId: (m['billId'] as String?) ?? '', customerId: (m['customerId'] as String?) ?? '', amount: (m['amount'] as num?)?.toDouble() ?? 0, currencyCode: (m['currencyCode'] as String?) ?? 'UGX', method: (m['method'] as String?) ?? 'Cash', reference: (m['reference'] as String?) ?? '', paidAt: m['paidAt'] != null ? DateTime.tryParse(m['paidAt'] as String) : null, recordedBy: (m['recordedBy'] as String?) ?? ''); })); }notifyListeners();
 }
 Future _saveToDisk() async {
 if (_box == null) return;
@@ -2131,7 +2228,11 @@ await _box!.put('pending_sync_count', pendingSyncCount);
     await _box!.put('prescriptions_v4', allPrescriptions.map((e) => e.toMap()).toList());
     await _box!.put('school_students_v4', allSchoolStudents.map((e) => e.toMap()).toList());
     await _box!.put('restaurant_orders_v4', allRestaurantOrders.map((e) => e.toMap()).toList());
-    if (!_applyingCloudSnapshot && FirebaseSyncService.isFirebaseReady && pendingSyncCount > 0) {
+
+    await _box!.put('water_tariffs_v2', allWaterTariffs.map((e) => e.toMap()).toList());
+    await _box!.put('water_readings_v2', allWaterReadings.map((e) => e.toMap()).toList());
+    await _box!.put('water_bills_v2', allWaterBills.map((e) => e.toMap()).toList());
+    await _box!.put('water_payments_v2', allWaterPayments.map((e) => e.toMap()).toList());    if (!_applyingCloudSnapshot && FirebaseSyncService.isFirebaseReady && pendingSyncCount > 0) {
       _autoPushDebounce?.cancel();
       _autoPushDebounce = Timer(const Duration(milliseconds: 1500), () {
         if (!isSyncing) syncToFirebaseCloud();
@@ -2576,6 +2677,7 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
 
 
 
