@@ -25,6 +25,50 @@ import '../../models/rental_model.dart';
 import '../../models/v4_sectors_model.dart';
 import '../firebase/firebase_sync_service.dart';
 import 'alert_engine.dart';
+class SupplierAuditEntry {
+  final String id;
+  final DateTime timestamp;
+  final String supplierId;
+  final String supplierName;
+  final String? orderId;
+  final String eventType; // LOGIN, LOGOUT, FAILED_LOGIN, LOCKOUT, PIN_CHANGED, STATUS_CHANGE, GPS_SHARED, ORDER_CONFIRMED, UNAUTHORIZED
+  final String details;
+  final String deviceId;
+
+  SupplierAuditEntry({
+    required this.id,
+    DateTime? timestamp,
+    required this.supplierId,
+    this.supplierName = '',
+    this.orderId,
+    required this.eventType,
+    required this.details,
+    this.deviceId = 'device_local',
+  }) : timestamp = timestamp ?? DateTime.now();
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'timestamp': timestamp.toIso8601String(),
+        'supplierId': supplierId,
+        'supplierName': supplierName,
+        'orderId': orderId,
+        'eventType': eventType,
+        'details': details,
+        'deviceId': deviceId,
+      };
+
+  factory SupplierAuditEntry.fromMap(Map<String, dynamic> m) => SupplierAuditEntry(
+        id: (m['id'] as String?) ?? 'aud_0',
+        timestamp: m['timestamp'] != null ? DateTime.tryParse(m['timestamp'] as String) : null,
+        supplierId: (m['supplierId'] as String?) ?? '',
+        supplierName: (m['supplierName'] as String?) ?? '',
+        orderId: m['orderId'] as String?,
+        eventType: (m['eventType'] as String?) ?? 'EVENT',
+        details: (m['details'] as String?) ?? '',
+        deviceId: (m['deviceId'] as String?) ?? 'device_local',
+      );
+}
+
 class TmgStore extends ChangeNotifier {
   TmgMarket activeMarket = TmgMarket.uganda;
   bool get isGlobalMarket => activeMarket == TmgMarket.global || (businesses.isNotEmpty && activeBusiness.currencyCode == 'USD');
@@ -161,6 +205,35 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
   final List<PosReceiptModel> allReceipts = [];
   final List<CustomerModel> allCustomers = [];
   final List<SupplierModel> allSuppliers = [];
+  final List<SupplierAuditEntry> supplierAuditLogs = [];
+
+  void recordSupplierAudit({
+    required String supplierId,
+    String? supplierName,
+    String? orderId,
+    required String eventType,
+    required String details,
+    String deviceId = 'device_local',
+  }) {
+    final resolvedName = supplierName ??
+        allSuppliers
+            .where((s) => s.id == supplierId)
+            .map((s) => s.name)
+            .firstOrNull ??
+        supplierId;
+    supplierAuditLogs.insert(
+      0,
+      SupplierAuditEntry(
+        id: 'saud_${DateTime.now().microsecondsSinceEpoch}',
+        supplierId: supplierId,
+        supplierName: resolvedName,
+        orderId: orderId,
+        eventType: eventType,
+        details: details,
+        deviceId: deviceId,
+      ),
+    );
+  }
   final SupplierAuthService supplierAuth = SupplierAuthService();
   final List<SupplierOrder> allSupplierOrders = [];
   List<SupplierOrder> get supplierOrders => allSupplierOrders.where((o) => o.companyId == activeBusinessId).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
@@ -719,6 +792,9 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     openRegisterOnExitDemo = openRegister;
     cart.clear();
     currentUserRole = null;
+    if (currentSupplierId != null) {
+      recordSupplierAudit(supplierId: currentSupplierId!, eventType: 'LOGOUT', details: 'Supplier logged out and session cleared');
+    }
     currentSupplierId = null;
     _supplierOrderCache.clear();
     supplierAuth.logout();
@@ -865,7 +941,7 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
 
     allSuppliers.add(
       SupplierModel(
-        id: 'sup_${DateTime.now().millisecondsSinceEpoch}',
+        id: 'sup_${DateTime.now().microsecondsSinceEpoch}_${allSuppliers.length}',
         supplierCode: 'SUP-$codeNum',
         businessId: activeBusinessId,
         branchId: branchId,
@@ -964,6 +1040,7 @@ SupplierAuthResult loginAsSupplier({
     activeBusinessId = res.supplier!.businessId;
     currentUserRole = 'SUPPLIER';
     currentSupplierId = res.supplier!.id;
+      recordSupplierAudit(supplierId: res.supplier!.id, supplierName: res.supplier!.name, eventType: 'LOGIN', details: 'Supplier logged in', deviceId: deviceId);
     loggedInUserName = res.supplier!.name;
     loggedInBranchId = null;
     supplierOrdersForCurrentSupplier();
@@ -986,7 +1063,8 @@ String? changeCurrentSupplierPin({
       if (idx != -1) allSuppliers[idx] = updated;
     },
   );
-  if (!res.success) return res.error ?? 'Failed to update PIN.';
+  if (!res.success) { recordSupplierAudit(supplierId: sup.id, supplierName: sup.name, eventType: 'PIN_CHANGE_FAILED', details: res.error ?? 'Failed'); return res.error ?? 'Failed to update PIN.'; }
+    recordSupplierAudit(supplierId: sup.id, supplierName: sup.name, eventType: 'PIN_CHANGED', details: 'Supplier updated initial PIN');
   _saveToDisk();
   notifyListeners();
   return null;
@@ -1087,6 +1165,7 @@ String? changeCurrentSupplierPin({
     final current = allSupplierOrders[idx];
     final effectiveSupplierId = actorSupplierId ?? (currentUserRole == 'SUPPLIER' ? currentSupplierId : null);
     if (effectiveSupplierId != null && current.supplierId != effectiveSupplierId) {
+      recordSupplierAudit(supplierId: effectiveSupplierId, orderId: current.id, eventType: 'UNAUTHORIZED', details: 'Blocked status update attempt on order owned by ');
       supplierAuth.securityLogs.add(
         '[${DateTime.now().toIso8601String()}] BLOCKED_ORDER_UPDATE actor=$effectiveSupplierId order=${current.id} owner=${current.supplierId}',
       );
@@ -1122,6 +1201,7 @@ String? changeCurrentSupplierPin({
             ? 'Disputed by Boss: ${deliveryNote!.trim()}'
             : 'Status updated to ${SupplierOrderStatus.label(newStatus)}';
 
+    recordSupplierAudit(supplierId: current.supplierId, supplierName: current.supplierName, orderId: current.id, eventType: 'STATUS_CHANGE', details: 'Status changed  -> ');
     allSupplierOrders[idx] = current.copyWith(
       status: newStatus,
       declineReason: declineReason ?? current.declineReason,
@@ -1148,6 +1228,8 @@ String? changeCurrentSupplierPin({
       return 'Location sharing is active ONLY while order status is ON_THE_WAY.';
     }
     final now = DateTime.now();
+    recordSupplierAudit(supplierId: current.supplierId, supplierName: current.supplierName, orderId: current.id, eventType: 'STATUS_CHANGE', details: 'Status changed  -> ');
+    recordSupplierAudit(supplierId: current.supplierId, supplierName: current.supplierName, orderId: current.id, eventType: 'GPS_SHARED', details: 'Location shared (, )');
     allSupplierOrders[idx] = current.copyWith(
       lastLat: lat,
       lastLng: lng,
@@ -1222,6 +1304,8 @@ String? changeCurrentSupplierPin({
       );
     }
 
+    recordSupplierAudit(supplierId: current.supplierId, supplierName: current.supplierName, orderId: current.id, eventType: 'STATUS_CHANGE', details: 'Status changed  -> ');
+    recordSupplierAudit(supplierId: current.supplierId, supplierName: current.supplierName, orderId: current.id, eventType: 'ORDER_CONFIRMED', details: 'Boss confirmed receipt & synced inventory/expense/balance');
     allSupplierOrders[idx] = current.copyWith(
       status: SupplierOrderStatus.delivered,
       inventorySynced: true,
@@ -1877,6 +1961,9 @@ void restoreSale(Map<String, dynamic> m) {
   void logout() {
     stopRealtimeCloudSync();
     currentUserRole = null;
+    if (currentSupplierId != null) {
+      recordSupplierAudit(supplierId: currentSupplierId!, eventType: 'LOGOUT', details: 'Supplier logged out and session cleared');
+    }
     currentSupplierId = null;
     _supplierOrderCache.clear();
     supplierAuth.logout();
@@ -2400,6 +2487,12 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
+
+
+
+
+
 
 
 

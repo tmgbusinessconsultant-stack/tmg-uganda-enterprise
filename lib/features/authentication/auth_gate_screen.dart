@@ -631,9 +631,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        onPressed: _showForgotPinDialog,
+                        onPressed: () { if (_loginRole == 'SUPPLIER') { showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('Reset Forgotten Supplier PIN'), content: const Text('Suppliers cannot self-reset PINs. Contact the Business Boss to issue a new temporary 6-digit PIN from Operations -> Suppliers.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got It'))])); } else { _showForgotPinDialog(isWorker: _loginRole == 'WORKER'); } },
                         icon: const Icon(Icons.lock_reset, size: 16),
-                        label: Text(_loginRole == 'BOSS' ? 'Forgot Boss PIN?' : 'Forgot Cashier PIN?', style: const TextStyle(fontSize: 12)),
+                        label: Text(_loginRole == 'SUPPLIER' ? 'Forgot Supplier PIN?' : (_loginRole == 'BOSS' ? 'Forgot Boss PIN?' : 'Forgot Cashier PIN?'), style: const TextStyle(fontSize: 12)),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -2402,6 +2402,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     );
   }
 }
+
 
 
 
