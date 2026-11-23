@@ -1,3 +1,4 @@
+﻿import 'features/supplier/supplier_home_screen.dart';
 import 'services/website/website_generator_service.dart';
 import 'services/monitoring/app_telemetry_service.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -59,14 +60,23 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
       final role = _store.currentUserRole;
       final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
       return MaterialApp(
-        title: ' — POS, Inventory, Payroll & AI Consulting',
+        title: ' â€” POS, Inventory, Payroll & AI Consulting',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy),
           scaffoldBackgroundColor: TmgColors.bgLight,
           useMaterial3: true,
         ),
-        home: role != null
+        onGenerateRoute: (settings) {
+          final name = settings.name ?? '/';
+          if (role == 'SUPPLIER' && !_store.canAccessRoute(name)) {
+            return MaterialPageRoute(builder: (_) => SupplierHomeScreen(store: _store));
+          }
+          return null;
+        },
+        home: role == 'SUPPLIER'
+            ? SupplierHomeScreen(store: _store)
+            : (role != null
             ? Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role))
             : (_activeEcosystemSection != null
                 ? TmgEcosystemHubScreen(
@@ -83,7 +93,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
                         store: _store,
                         marketConfig: activeCfg,
                         onSwitchMarket: () => setState(() => _selectedMarket = null),
-                      ))),
+                      )))),
       );
     });
   }
@@ -94,7 +104,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), WorkerTerminalScreen(store: _store)];
     final navDestinations = isAdmin ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Client BI'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Client Stock'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Client POS')] : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock & Expiry'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Worker POS')];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
-    final roleTitle = isAdmin ? 'TMG ADMIN • ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} • POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} • ';
+    final roleTitle = isAdmin ? 'TMG ADMIN â€¢ ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} â€¢ POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} â€¢ ';
     return Scaffold(
       appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text(roleTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),         actions: [
           TextButton.icon(
@@ -135,6 +145,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     return TmgColors.statusRed;
   }
 }
+
 
 
 

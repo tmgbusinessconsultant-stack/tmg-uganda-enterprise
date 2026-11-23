@@ -88,6 +88,8 @@ String activeBusinessId = 'biz_001';
   String? currentUserRole; // 'ADMIN', 'BOSS', 'WORKER', or null (logged out)
   String loggedInUserName = '';
   String? loggedInBranchId;
+  String? currentSupplierId;
+  final List _supplierOrderCache = [];
   static const String defaultAdminMasterPin = '849271';
   String adminMasterPin = defaultAdminMasterPin;
   int failedLoginAttempts = 0;
@@ -717,6 +719,9 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     openRegisterOnExitDemo = openRegister;
     cart.clear();
     currentUserRole = null;
+    currentSupplierId = null;
+    _supplierOrderCache.clear();
+    supplierAuth.logout();
     loggedInUserName = '';
     loggedInBranchId = null;
     if (businesses.isNotEmpty) {
@@ -880,6 +885,112 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     notifyListeners();
   }
 
+SupplierModel? get currentSupplier {
+  if (currentSupplierId == null) return null;
+  final matches = allSuppliers.where((s) => s.id == currentSupplierId).toList();
+  return matches.isEmpty ? null : matches.first;
+}
+/// Strict data isolation: Supplier role can NEVER receive orders belonging to another supplier.
+List supplierOrdersForCurrentSupplier() {
+  if (currentSupplierId == null) return const [];
+  final session = supplierAuth.activeSession;
+  if (session != null && session.supplierId != currentSupplierId) {
+    return const [];
+  }
+  final filtered = allSupplierOrders.where((o) => o.supplierId == currentSupplierId).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  _supplierOrderCache
+    ..clear()
+    ..addAll(filtered);
+  return List.unmodifiable(filtered);
+}
+/// Route-level RBAC guard: Supplier is strictly blocked from Boss financials, payroll, expenses & admin routes.
+bool canAccessRoute(String routePath) {
+  final normalized = routePath.trim().toLowerCase();
+  if (currentUserRole == 'SUPPLIER') {
+    const forbiddenPrefixes = [
+      '/boss',
+      '/dashboard',
+      '/payroll',
+      '/expenses',
+      '/reports',
+      '/cash',
+      '/inventory-valuation',
+      '/admin',
+    ];
+    for (final prefix in forbiddenPrefixes) {
+      if (normalized.startsWith(prefix)) {
+        supplierAuth.securityLogs.add(
+          '[${DateTime.now().toIso8601String()}] UNAUTHORIZED_ROUTE supplier=$currentSupplierId route=$routePath',
+        );
+        return false;
+      }
+    }
+  }
+  return true;
+}
+SupplierAuthResult loginAsSupplier({
+  required String phoneOrCode,
+  required String plainPin,
+  String deviceId = 'device_web_mobile',
+}) {
+  final q = phoneOrCode.trim().toLowerCase().replaceAll(' ', '');
+  if (q.isEmpty) {
+    return const SupplierAuthResult(success: false, error: 'Enter your Supplier ID (e.g. SUP-001) or phone number.');
+  }
+  SupplierModel? matched;
+  for (final s in allSuppliers) {
+    final code = s.supplierCode.toLowerCase();
+    final phone = s.phone.toLowerCase().replaceAll(' ', '');
+    if (code == q || (phone.isNotEmpty && (phone == q || phone.endsWith(q)))) {
+      matched = s;
+      break;
+    }
+  }
+  if (matched == null) {
+    return const SupplierAuthResult(success: false, error: 'Supplier ID or phone not found.');
+  }
+  final targetId = matched.id;
+  final res = supplierAuth.login(
+    supplier: matched,
+    plainPin: plainPin,
+    deviceId: deviceId,
+    onUpdateSupplier: (updated) {
+      final idx = allSuppliers.indexWhere((s) => s.id == targetId);
+      if (idx != -1) allSuppliers[idx] = updated;
+    },
+  );
+  _saveToDisk();
+  if (res.success && res.supplier != null) {
+    activeBusinessId = res.supplier!.businessId;
+    currentUserRole = 'SUPPLIER';
+    currentSupplierId = res.supplier!.id;
+    loggedInUserName = res.supplier!.name;
+    loggedInBranchId = null;
+    supplierOrdersForCurrentSupplier();
+  }
+  notifyListeners();
+  return res;
+}
+String? changeCurrentSupplierPin({
+  required String currentPlainPin,
+  required String newPlainPin,
+}) {
+  final sup = currentSupplier;
+  if (sup == null) return 'No active supplier session.';
+  final res = supplierAuth.changePin(
+    supplier: sup,
+    currentPlainPin: currentPlainPin,
+    newPlainPin: newPlainPin,
+    onUpdateSupplier: (updated) {
+      final idx = allSuppliers.indexWhere((s) => s.id == sup.id);
+      if (idx != -1) allSuppliers[idx] = updated;
+    },
+  );
+  if (!res.success) return res.error ?? 'Failed to update PIN.';
+  _saveToDisk();
+  notifyListeners();
+  return null;
+}
   String? resetSupplierPinByBoss({
     required String supplierId,
     required String newInitialPin,
@@ -969,10 +1080,28 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     String? declineReason,
     String? deliveryNote,
     List<String> newSupplierPhotos = const [],
+    String? actorSupplierId,
   }) {
     final idx = allSupplierOrders.indexWhere((o) => o.id == orderId);
     if (idx == -1) return 'Order not found.';
     final current = allSupplierOrders[idx];
+    final effectiveSupplierId = actorSupplierId ?? (currentUserRole == 'SUPPLIER' ? currentSupplierId : null);
+    if (effectiveSupplierId != null && current.supplierId != effectiveSupplierId) {
+      supplierAuth.securityLogs.add(
+        '[${DateTime.now().toIso8601String()}] BLOCKED_ORDER_UPDATE actor=$effectiveSupplierId order=${current.id} owner=${current.supplierId}',
+      );
+      return 'Unauthorized: Order ${current.id} is not assigned to your supplier account.';
+    }
+    const allowedTransitions = <String, List<String>>{
+      SupplierOrderStatus.pending: [SupplierOrderStatus.accepted, SupplierOrderStatus.declined, SupplierOrderStatus.cancelled],
+      SupplierOrderStatus.accepted: [SupplierOrderStatus.preparing, SupplierOrderStatus.cancelled],
+      SupplierOrderStatus.preparing: [SupplierOrderStatus.onTheWay, SupplierOrderStatus.cancelled],
+      SupplierOrderStatus.onTheWay: [SupplierOrderStatus.delivered, SupplierOrderStatus.disputed, SupplierOrderStatus.cancelled],
+    };
+    final validNext = allowedTransitions[current.status] ?? const <String>[];
+    if (!validNext.contains(newStatus)) {
+      return 'Invalid status transition from ${current.status} to $newStatus.';
+    }
 
     for (final p in newSupplierPhotos) {
       final err = SupplierOrderPhotoValidator.validateFileNameAndSize(
@@ -1748,6 +1877,9 @@ void restoreSale(Map<String, dynamic> m) {
   void logout() {
     stopRealtimeCloudSync();
     currentUserRole = null;
+    currentSupplierId = null;
+    _supplierOrderCache.clear();
+    supplierAuth.logout();
     loggedInUserName = '';
     loggedInBranchId = null;
     cart.clear();
@@ -2268,6 +2400,9 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
+
+
 
 
 
