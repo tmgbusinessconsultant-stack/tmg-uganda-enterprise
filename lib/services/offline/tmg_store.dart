@@ -326,7 +326,8 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
       }
     } else {
       for (final rec in records) {
-        final code = rec.currencyCode.trim().isEmpty ? activeBusiness.currencyCode : rec.currencyCode.trim().toUpperCase();
+        final rawCode = rec.currencyCode.trim().toUpperCase();
+        final code = (rawCode.isEmpty || (rawCode == 'UGX' && activeBusiness.currencyCode != 'UGX' && rec.businessId == activeBusinessId)) ? activeBusiness.currencyCode.toUpperCase() : rawCode;
         totals[code] = (totals[code] ?? 0.0) + rec.totalSalesUGX;
       }
     }
@@ -507,6 +508,32 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
     }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
+  void seedWaterDemoSample() {
+    if (waterCustomersForActiveCompany().isNotEmpty) return;
+    final branchId = activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first.id : 'br_001';
+    final zones = waterZonesForActiveCompany();
+    final z1 = zones.isNotEmpty ? zones.first : null;
+    setWaterTariff(pricePerUnit: activeBusiness.currencyCode == 'UGX' ? 450 : 2.5, currencyCode: activeBusiness.currencyCode);
+    registerWaterCustomer(
+      branchId: branchId,
+      zoneId: z1?.id ?? '',
+      zoneName: z1?.name ?? 'Zone A - Central',
+      fullName: 'Sarah Namukasa',
+      phone: '${activeBusiness.dialCode}772100200',
+      address: 'Plot 14 Central Avenue',
+      meterNumber: 'MTR-1001',
+      initialReading: 120.0,
+      latitude: 0.3312,
+      longitude: 32.5941,
+    );
+    final cust = waterCustomersForActiveCompany().first;
+    final now = DateTime.now();
+    final period = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+    submitWaterReading(customerId: cust.id, billingPeriod: period, previousReading: 120.0, currentReading: 148.0);
+    final reading = waterReadingsForActiveCompany(customerId: cust.id).first;
+    approveWaterReading(readingId: reading.id);
+    generateWaterBillForReading(readingId: reading.id, branchId: branchId);
+  }
   String? registerWaterCustomer({required String branchId, String zoneId = '', String zoneName = 'General Zone', required String fullName, required String phone, String address = '', required String meterNumber, double initialReading = 0.0, double? latitude, double? longitude, List<String> attachmentIds = const [], WaterCustomerStatus status = WaterCustomerStatus.active}) {
     if (activeBusinessId.trim().isEmpty) return 'Active company is required.';
     if (branchId.trim().isEmpty) return 'Branch is required.';
