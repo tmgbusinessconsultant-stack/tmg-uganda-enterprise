@@ -1,4 +1,4 @@
-﻿import '../../core/utils/country_dial_service.dart';
+import '../../core/utils/country_dial_service.dart';
 import '../../widgets/country_phone_field.dart';
 import '../../widgets/currency_picker_dropdown.dart';
 import '../../core/utils/currency_service.dart';
@@ -718,7 +718,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(child: Text('Step ${_regStep + 1} of 4 â€¢ ${stepTitles[_regStep]}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy))),
+                        Expanded(child: Text('Step ${_regStep + 1} of 4 \u2022 ${stepTitles[_regStep]}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy))),
                         TextButton.icon(onPressed: saveDraftNow, icon: const Icon(Icons.save_outlined, size: 15), label: const Text('Save Draft', style: TextStyle(fontSize: 11.5))),
                       ],
                     ),
