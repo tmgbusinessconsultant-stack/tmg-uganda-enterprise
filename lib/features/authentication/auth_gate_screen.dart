@@ -681,7 +681,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     Center(
                       child: TextButton(
                         onPressed: () => setModalState(() { _authMode = 1; _regStep = 0; _inlineAuthError = null; }),
-                        child: const Text('New here? Create Workspace →', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: const Text('New here? Create Workspace \u2192', style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ]
@@ -765,7 +765,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           setModalState(() { _inlineAuthError = null; _regStep = 1; });
                         },
                         icon: const Icon(Icons.arrow_forward, size: 18),
-                        label: const Text('Continue â†’ Step 2'),
+                        label: const Text('Continue \u2192 Step 2'),
                       ),
                       const SizedBox(height: 6),
                       Center(child: TextButton(onPressed: () => setModalState(() { _authMode = 0; _inlineAuthError = null; }), child: const Text('Already have an account? Sign In'))),
@@ -800,7 +800,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               setModalState(() { _inlineAuthError = null; _regStep = 2; });
                             },
                             icon: const Icon(Icons.arrow_forward, size: 18),
-                            label: const Text('Continue â†’ Step 3'),
+                            label: const Text('Continue \u2192 Step 3'),
                           )),
                         ],
                       ),
@@ -2402,6 +2402,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     );
   }
 }
+
 
 
 
