@@ -1,4 +1,5 @@
-﻿import '../../models/supplier_order.dart';
+﻿import '../auth/supplier_auth_service.dart';
+import '../../models/supplier_order.dart';
 import '../../models/company_settings.dart';
 import '../../core/utils/currency_service.dart';
 import '../security/audit_log_service.dart';
@@ -158,6 +159,7 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
   final List<PosReceiptModel> allReceipts = [];
   final List<CustomerModel> allCustomers = [];
   final List<SupplierModel> allSuppliers = [];
+  final SupplierAuthService supplierAuth = SupplierAuthService();
   final List<SupplierOrder> allSupplierOrders = [];
   List<SupplierOrder> get supplierOrders => allSupplierOrders.where((o) => o.companyId == activeBusinessId).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
   final List<ExpenseModel> allExpenses = [];
@@ -849,10 +851,17 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     String branchId = 'ALL',
     double initialPurchaseUGX = 0,
     double initialPaidUGX = 0,
+    String? initialPin,
   }) {
+    final codeNum = (suppliers.length + 1).toString().padLeft(3, '0');
+    final pinToHash = (initialPin != null && initialPin.trim().length >= 6) ? initialPin.trim() : '482910';
+    final salt = SupplierAuthService.generateSalt();
+    final hash = SupplierAuthService.hashPin(pinToHash, salt);
+
     allSuppliers.add(
       SupplierModel(
         id: 'sup_${DateTime.now().millisecondsSinceEpoch}',
+        supplierCode: 'SUP-$codeNum',
         businessId: activeBusinessId,
         branchId: branchId,
         name: name.trim(),
@@ -860,11 +869,39 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
         category: category.trim(),
         totalPurchasedUGX: initialPurchaseUGX,
         totalPaidUGX: initialPaidUGX,
+        pinHash: hash,
+        pinSalt: salt,
+        mustChangePin: true,
+        status: SupplierAccountStatus.active,
       ),
     );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+  }
+
+  String? resetSupplierPinByBoss({
+    required String supplierId,
+    required String newInitialPin,
+  }) {
+    final idx = allSuppliers.indexWhere((s) => s.id == supplierId);
+    if (idx == -1) return 'Supplier not found.';
+    final policyErr = SupplierAuthService.validateNewPin(newInitialPin, supplierPhone: allSuppliers[idx].phone);
+    if (policyErr != null) return policyErr;
+    final salt = SupplierAuthService.generateSalt();
+    final hash = SupplierAuthService.hashPin(newInitialPin.trim(), salt);
+    allSuppliers[idx] = allSuppliers[idx].copyWith(
+      pinHash: hash,
+      pinSalt: salt,
+      mustChangePin: true,
+      failedAttempts: 0,
+      clearLockout: true,
+      status: SupplierAccountStatus.active,
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
   }
 
   String? createSupplierOrder({
@@ -2231,6 +2268,7 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
 
 
 
