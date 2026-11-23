@@ -466,6 +466,87 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
     pendingSyncCount++; _saveToDisk(); notifyListeners(); return null;
   }
 
+  String? addWaterCustomerDocument({
+    required String customerId,
+    required String documentLabel,
+  }) {
+    final cleanLabel = documentLabel.trim();
+    if (cleanLabel.isEmpty) return 'Document label or file name is required.';
+    final idx = allWaterCustomers.indexWhere((c) => c.id == customerId && c.companyId == activeBusinessId);
+    if (idx == -1) return 'Water customer not found in active company.';
+    final current = allWaterCustomers[idx];
+    if (current.attachmentIds.any((a) => a.toLowerCase() == cleanLabel.toLowerCase())) {
+      return 'Document "$cleanLabel" is already attached.';
+    }
+    allWaterCustomers[idx] = current.copyWith(
+      attachmentIds: [...current.attachmentIds, cleanLabel],
+      updatedAt: DateTime.now(),
+    );
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'WATER_CUSTOMER_DOC_ADDED',
+      details: 'Attached "$cleanLabel" to ${current.customerCode} (${current.fullName}).',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? removeWaterCustomerDocument({
+    required String customerId,
+    required String documentLabel,
+  }) {
+    final idx = allWaterCustomers.indexWhere((c) => c.id == customerId && c.companyId == activeBusinessId);
+    if (idx == -1) return 'Water customer not found in active company.';
+    final current = allWaterCustomers[idx];
+    allWaterCustomers[idx] = current.copyWith(
+      attachmentIds: current.attachmentIds.where((a) => a != documentLabel).toList(),
+      updatedAt: DateTime.now(),
+    );
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'WATER_CUSTOMER_DOC_REMOVED',
+      details: 'Removed "$documentLabel" from ${current.customerCode} (${current.fullName}).',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  int markOverdueWaterBills({DateTime? asOf}) {
+    final now = asOf ?? DateTime.now();
+    var updated = 0;
+    for (var i = 0; i < allWaterBills.length; i++) {
+      final b = allWaterBills[i];
+      if (b.companyId != activeBusinessId) continue;
+      if (b.status == WaterBillStatus.paid || b.status == WaterBillStatus.overdue) continue;
+      if (b.balanceDue > 0 && now.isAfter(b.dueDate)) {
+        allWaterBills[i] = b.copyWith(status: WaterBillStatus.overdue);
+        updated++;
+      }
+    }
+    if (updated > 0) {
+      pendingSyncCount++;
+      _saveToDisk();
+      notifyListeners();
+    }
+    return updated;
+  }
+
+  WaterOverdueAgingReport waterOverdueAgingForActiveCompany({DateTime? asOf}) {
+    final companyBills = allWaterBills.where((b) => b.companyId == activeBusinessId).toList();
+    return WaterOverdueAgingReport.fromBills(
+      companyBills,
+      currencyCode: currencyCode,
+      asOf: asOf,
+    );
+  }
   String? updateWaterCustomer({required String customerId, String? branchId, String? zoneId, String? zoneName, String? fullName, String? phone, String? address, String? meterNumber, double? latitude, double? longitude, WaterCustomerStatus? status}) {
     final idx = allWaterCustomers.indexWhere((c) => c.id == customerId && c.companyId == activeBusinessId);
     if (idx == -1) return 'Water customer not found in active company.';

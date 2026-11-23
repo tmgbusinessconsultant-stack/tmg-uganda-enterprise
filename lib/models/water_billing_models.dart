@@ -1,4 +1,4 @@
-﻿enum WaterReadingStatus { pendingApproval, approved, rejected }
+enum WaterReadingStatus { pendingApproval, approved, rejected }
 
 extension WaterReadingStatusX on WaterReadingStatus {
   String get label {
@@ -127,4 +127,66 @@ class WaterLedgerTransaction {
   final String notes;
   final String createdBy;
   WaterLedgerTransaction({required this.id, required this.companyId, required this.customerId, DateTime? date, required this.type, required this.amount, required this.currencyCode, required this.notes, required this.createdBy}) : date = date ?? DateTime.now();
+}
+
+class WaterOverdueAgingReport {
+  final String currencyCode;
+  final double notYetDue;
+  final double days1To30;
+  final double days31To60;
+  final double days60Plus;
+  final int overdueBillCount;
+
+  const WaterOverdueAgingReport({
+    required this.currencyCode,
+    this.notYetDue = 0.0,
+    this.days1To30 = 0.0,
+    this.days31To60 = 0.0,
+    this.days60Plus = 0.0,
+    this.overdueBillCount = 0,
+  });
+
+  double get totalOverdue => days1To30 + days31To60 + days60Plus;
+  double get totalReceivable => notYetDue + totalOverdue;
+
+  factory WaterOverdueAgingReport.fromBills(
+    List<WaterBillModel> bills, {
+    required String currencyCode,
+    DateTime? asOf,
+  }) {
+    final now = asOf ?? DateTime.now();
+    var notDue = 0.0;
+    var b1_30 = 0.0;
+    var b31_60 = 0.0;
+    var b60Plus = 0.0;
+    var overdueCount = 0;
+
+    for (final b in bills) {
+      if (b.status == WaterBillStatus.paid) continue;
+      final bal = b.balanceDue;
+      if (bal <= 0) continue;
+      final daysPastDue = now.difference(b.dueDate).inDays;
+      if (daysPastDue <= 0) {
+        notDue += bal;
+      } else {
+        overdueCount++;
+        if (daysPastDue <= 30) {
+          b1_30 += bal;
+        } else if (daysPastDue <= 60) {
+          b31_60 += bal;
+        } else {
+          b60Plus += bal;
+        }
+      }
+    }
+
+    return WaterOverdueAgingReport(
+      currencyCode: currencyCode,
+      notYetDue: notDue,
+      days1To30: b1_30,
+      days31To60: b31_60,
+      days60Plus: b60Plus,
+      overdueBillCount: overdueCount,
+    );
+  }
 }
