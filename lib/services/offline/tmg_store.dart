@@ -1,3 +1,5 @@
+﻿import '../../models/supplier_order.dart';
+import '../../models/company_settings.dart';
 import '../../core/utils/currency_service.dart';
 import '../security/audit_log_service.dart';
 import '../../core/config/market_config.dart';
@@ -26,7 +28,31 @@ class TmgStore extends ChangeNotifier {
   TmgMarket activeMarket = TmgMarket.uganda;
   bool get isGlobalMarket => activeMarket == TmgMarket.global || (businesses.isNotEmpty && activeBusiness.currencyCode == 'USD');
   MarketConfig get marketConfig => isGlobalMarket ? MarketConfig.globalConfig : MarketConfig.ugandaConfig;
-  String get currencyCode => (businesses.isNotEmpty && activeBusiness.currencyCode.isNotEmpty) ? activeBusiness.currencyCode.toUpperCase() : (isGlobalMarket ? 'USD' : 'UGX');
+  String get currencyCode {
+    final code = (businesses.isNotEmpty && activeBusiness.currencyCode.isNotEmpty) ? activeBusiness.currencyCode.toUpperCase() : (isGlobalMarket ? 'USD' : 'UGX');
+    CurrencyService.setActiveCompanyCurrency(code);
+    return code;
+  }
+
+  CompanySettings get companySettings {
+    final cs = CompanySettings.fromBusiness(activeBusiness);
+    CurrencyService.setActiveCompanyCurrency(cs.currencyCode);
+    return cs;
+  }
+
+  String get currencySymbol => companySettings.currencySymbol;
+
+  Future<void> updateCompanyCurrency(String newCurrencyCode) async {
+    final clean = newCurrencyCode.trim().toUpperCase();
+    if (clean.isEmpty) return;
+    final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
+    if (idx >= 0) {
+      businesses[idx] = businesses[idx].copyWith(currencyCode: clean);
+    }
+    CurrencyService.setActiveCompanyCurrency(clean);
+    _saveToDisk();
+    notifyListeners();
+  }
 
   void setMarket(TmgMarket market) {
     if (activeMarket != market) {
@@ -73,7 +99,7 @@ String activeBusinessId = 'biz_001';
   bool deviceTrialClaimed = false;
   final List<String> claimedTrialPhones = [];
   String landingHeadline = 'TMG UGANDA ENTERPRISE';
-  String landingSubheadline = 'AI Business Consulting • Power BI Analytics • Multi-Sector POS';
+  String landingSubheadline = 'AI Business Consulting â€¢ Power BI Analytics â€¢ Multi-Sector POS';
   String get landingPromoBanner => isGlobalMarket ? 'Launch Offer: Upgrade instantly via PayPal or Card' : 'Launch Offer: Upgrade instantly via MTN MoMo or Airtel Money';
   set landingPromoBanner(String _) {}
   String clientBroadcastAd = '';
@@ -132,6 +158,8 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
   final List<PosReceiptModel> allReceipts = [];
   final List<CustomerModel> allCustomers = [];
   final List<SupplierModel> allSuppliers = [];
+  final List<SupplierOrder> allSupplierOrders = [];
+  List<SupplierOrder> get supplierOrders => allSupplierOrders.where((o) => o.companyId == activeBusinessId).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
   final List<ExpenseModel> allExpenses = [];
   final List<AttendanceRecordModel> allAttendance = [];
   final List<PayslipModel> allPayslips = [];
@@ -839,6 +867,213 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     notifyListeners();
   }
 
+  String? createSupplierOrder({
+    required String supplierId,
+    required String branchId,
+    required List<OrderItem> items,
+    List<String> bossPhotoUrls = const [],
+    String note = '',
+    DateTime? neededBy,
+    String paymentMethod = 'COD',
+  }) {
+    if (items.isEmpty) {
+      return 'Add at least one item to send an order.';
+    }
+    if (bossPhotoUrls.length > SupplierOrderPhotoValidator.maxPhotosPerOrder) {
+      return 'Maximum ${SupplierOrderPhotoValidator.maxPhotosPerOrder} photos allowed per order.';
+    }
+    for (final p in bossPhotoUrls) {
+      final err = SupplierOrderPhotoValidator.validateFileNameAndSize(fileName: p);
+      if (err != null) return err;
+    }
+    final supIdx = allSuppliers.indexWhere((s) => s.id == supplierId);
+    if (supIdx == -1) return 'Please select a valid supplier.';
+    final sup = allSuppliers[supIdx];
+    final br = activeBusiness.branches.firstWhere(
+      (b) => b.id == branchId,
+      orElse: () => activeBusiness.branches.first,
+    );
+
+    final cs = companySettings;
+    final total = items.fold<double>(0, (sum, it) => sum + it.lineTotal);
+    final seq = 1040 + allSupplierOrders.length + 1;
+    final now = DateTime.now();
+
+    final order = SupplierOrder(
+      id: 'TMG-$seq',
+      companyId: activeBusinessId,
+      supplierId: sup.id,
+      supplierName: sup.name,
+      branchId: br.id,
+      branchName: br.name,
+      currencyCode: cs.currencyCode,
+      currencySymbol: cs.currencySymbol,
+      items: items,
+      bossPhotoUrls: List<String>.from(bossPhotoUrls),
+      note: note.trim(),
+      neededBy: neededBy ?? now.add(const Duration(days: 1)),
+      paymentMethod: paymentMethod,
+      status: SupplierOrderStatus.pending,
+      totalAmount: total,
+      createdAt: now,
+      updatedAt: now,
+      timeline: ['Sent by Boss to ${sup.name} (${cs.currencyCode})'],
+    );
+    allSupplierOrders.add(order);
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? updateSupplierOrderStatus({
+    required String orderId,
+    required String newStatus,
+    String? declineReason,
+    String? deliveryNote,
+    List<String> newSupplierPhotos = const [],
+  }) {
+    final idx = allSupplierOrders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return 'Order not found.';
+    final current = allSupplierOrders[idx];
+
+    for (final p in newSupplierPhotos) {
+      final err = SupplierOrderPhotoValidator.validateFileNameAndSize(
+        fileName: p,
+        existingCount: current.supplierPhotoUrls.length,
+      );
+      if (err != null) return err;
+    }
+
+    final mergedPhotos = [...current.supplierPhotoUrls, ...newSupplierPhotos];
+    final stopTracking = newStatus == SupplierOrderStatus.delivered ||
+        newStatus == SupplierOrderStatus.cancelled ||
+        newStatus == SupplierOrderStatus.disputed;
+
+    final stepLabel = newStatus == SupplierOrderStatus.declined && (declineReason ?? '').trim().isNotEmpty
+        ? 'Declined by Supplier: ${declineReason!.trim()}'
+        : newStatus == SupplierOrderStatus.disputed && (deliveryNote ?? '').trim().isNotEmpty
+            ? 'Disputed by Boss: ${deliveryNote!.trim()}'
+            : 'Status updated to ${SupplierOrderStatus.label(newStatus)}';
+
+    allSupplierOrders[idx] = current.copyWith(
+      status: newStatus,
+      declineReason: declineReason ?? current.declineReason,
+      deliveryNote: deliveryNote ?? current.deliveryNote,
+      supplierPhotoUrls: mergedPhotos,
+      clearLocation: stopTracking,
+      timeline: [...current.timeline, stepLabel],
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? shareSupplierOrderLocation({
+    required String orderId,
+    required double lat,
+    required double lng,
+  }) {
+    final idx = allSupplierOrders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return 'Order not found.';
+    final current = allSupplierOrders[idx];
+    if (!current.isTrackingAllowed) {
+      return 'Location sharing is active ONLY while order status is ON_THE_WAY.';
+    }
+    final now = DateTime.now();
+    allSupplierOrders[idx] = current.copyWith(
+      lastLat: lat,
+      lastLng: lng,
+      lastLocationAt: now,
+      timeline: [
+        ...current.timeline,
+        'Location shared (${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)})',
+      ],
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? confirmSupplierOrderReceived({
+    required String orderId,
+    String? receiptNote,
+    List<String> confirmationPhotos = const [],
+  }) {
+    final idx = allSupplierOrders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return 'Order not found.';
+    final current = allSupplierOrders[idx];
+    if (current.inventorySynced) {
+      return 'Order ${current.id} has already been confirmed and synced.';
+    }
+
+    for (final line in current.items) {
+      final catIdx = allCatalogItems.indexWhere(
+        (c) =>
+            c.businessId == current.companyId &&
+            c.branchId == current.branchId &&
+            c.name.trim().toLowerCase() == line.name.trim().toLowerCase(),
+      );
+      if (catIdx >= 0) {
+        allCatalogItems[catIdx].stockQty += line.qty;
+      } else {
+        allCatalogItems.add(
+          CatalogItemModel(
+            id: 'itm_${DateTime.now().microsecondsSinceEpoch}',
+            businessId: current.companyId,
+            branchId: current.branchId,
+            name: line.name,
+            category: 'Supplier Restock',
+            costPriceUGX: line.expectedPrice,
+            sellingPriceUGX: (line.expectedPrice * 1.25).roundToDouble(),
+            stockQty: line.qty,
+            supplierName: current.supplierName,
+          ),
+        );
+      }
+    }
+
+    if (current.totalAmount > 0) {
+      addCategorizedExpense(
+        branchId: current.branchId,
+        category: 'Supplier Stock Order',
+        description: 'Order ${current.id} from ${current.supplierName} (${current.currencyCode})',
+        amountUGX: current.totalAmount,
+        paymentMethod: current.paymentMethod,
+        recordedBy: activeBusiness.bossName,
+      );
+
+      final paidNow = current.paymentMethod.toLowerCase() == 'paid' ||
+              current.paymentMethod.toLowerCase() == 'mobile money'
+          ? current.totalAmount
+          : 0.0;
+      recordSupplierPurchaseOrPayment(
+        supplierId: current.supplierId,
+        newPurchaseUGX: current.totalAmount,
+        paymentMadeUGX: paidNow,
+      );
+    }
+
+    allSupplierOrders[idx] = current.copyWith(
+      status: SupplierOrderStatus.delivered,
+      inventorySynced: true,
+      clearLocation: true,
+      deliveryNote: (receiptNote != null && receiptNote.trim().isNotEmpty)
+          ? receiptNote.trim()
+          : current.deliveryNote,
+      bossPhotoUrls: [...current.bossPhotoUrls, ...confirmationPhotos],
+      timeline: [
+        ...current.timeline,
+        'Confirmed Received by Boss • Stock +${current.items.fold<int>(0, (s, x) => s + x.qty)} units & Expense Recorded',
+      ],
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
   void recordSupplierPurchaseOrPayment({
     required String supplierId,
     double newPurchaseUGX = 0,
@@ -1236,7 +1471,7 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
           id: 'rp_${DateTime.now().millisecondsSinceEpoch}',
           businessId: activeBusinessId,
           unitId: unit.id,
-          unitLabel: '${unit.propertyName} • ${unit.unitNumber}',
+          unitLabel: '${unit.propertyName} â€¢ ${unit.unitNumber}',
           tenantName: unit.tenantName.isEmpty ? 'Tenant' : unit.tenantName,
           periodLabel: periodLabel.trim(),
           amountUGX: amountUGX,
@@ -1996,6 +2231,11 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
+
+
+
+
 
 
 

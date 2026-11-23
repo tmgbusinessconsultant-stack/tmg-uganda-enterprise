@@ -1,3 +1,4 @@
+﻿import '../core/utils/currency_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/constants/business_types.dart';
@@ -78,7 +79,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
             ),
             const Divider(),
 
-            // 1. WORKER POS SETTINGS (Workers CANNOT change PINs — Boss controls all Worker PINs)
+            // 1. WORKER POS SETTINGS (Workers CANNOT change PINs â€” Boss controls all Worker PINs)
             if (role == 'WORKER') ...[
               Card(
                 color: Colors.blueGrey.shade50,
@@ -113,7 +114,37 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               ),
             ],
 
-            // 2. BOSS / OWNER SETTINGS (Full business, sector & PIN control)
+            // 2. BOSS / OWNER SETTINGS
+            if (role == 'BOSS') ...[
+              const Text('COMPANY DEFAULT CURRENCY (SINGLE SOURCE)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
+              const SizedBox(height: 6),
+              const Text('All branches, supplier orders, POS, payroll & expenses inherit this currency. Historical records retain their original currency code.', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: CurrencyService.allCurrencies.any((c) => c.code == widget.store.currencyCode) ? widget.store.currencyCode : 'USD',
+                decoration: const InputDecoration(labelText: 'Active Company Currency', border: OutlineInputBorder(), isDense: true),
+                items: CurrencyService.allCurrencies.map((c) => DropdownMenuItem(value: c.code, child: Text(c.dropdownLabel))).toList(),
+                onChanged: (val) async {
+                  if (val == null || val == widget.store.currencyCode) return;
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Confirm Company Currency Change'),
+                      content: Text('Switch company default currency to $val? All branches, new supplier orders, POS & expenses will use $val. Historical reports keep their original currency.'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                        ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirm Change')),
+                      ],
+                    ),
+                  );
+                  if (ok == true) {
+                    await widget.store.updateCompanyCurrency(val);
+                    if (mounted) setState(() {});
+                  }
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
             if (role == 'BOSS') ...[
               const Text('BUSINESS SECTOR & WORKSPACE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 14),
@@ -137,7 +168,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text('BOSS SECURITY PIN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 4),
               const Text(
-                'Update your 4-digit Boss PIN below. To change or revoke a Worker\'s PIN when staff leave, open Dashboard → Branches & Team.',
+                'Update your 4-digit Boss PIN below. To change or revoke a Worker\'s PIN when staff leave, open Dashboard â†’ Branches & Team.',
                 style: TextStyle(fontSize: 11, color: Colors.black54),
               ),
               const SizedBox(height: 14),
@@ -197,7 +228,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 child: ListTile(
                   dense: true,
                   title: Text('Subscription: ${biz.planName}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('Fee: ${widget.store.formatMoneyForCurrency(biz.monthlyFeeUGX, biz.currencyCode)}/mo • Balance Due: ${widget.store.formatMoneyForCurrency(biz.balanceRemainingUGX, biz.currencyCode)}'),
+                  subtitle: Text('Fee: ${widget.store.formatMoneyForCurrency(biz.monthlyFeeUGX, biz.currencyCode)}/mo â€¢ Balance Due: ${widget.store.formatMoneyForCurrency(biz.balanceRemainingUGX, biz.currencyCode)}'),
                 ),
               ),
             ],
@@ -298,7 +329,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text('LAUNCH TRIAL CONTROL (ENTERPRISE CAPPED AT 14 DAYS)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 4),
               const Text(
-                'Change launch trial days anytime (e.g. 30 at launch → 14 → 7). Enterprise Plan is automatically capped at 14 days max.',
+                'Change launch trial days anytime (e.g. 30 at launch â†’ 14 â†’ 7). Enterprise Plan is automatically capped at 14 days max.',
                 style: TextStyle(fontSize: 11, color: Colors.black54),
               ),
               const SizedBox(height: 14),
@@ -419,7 +450,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   leading: const Icon(Icons.storage, color: TmgColors.statusGreen),
                   title: const Text('Offline Hive & Cloud Sync Engine', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   subtitle: Text(
-                    'Active Clients: ${widget.store.businesses.length} • Pending Offline Sync Items: ${widget.store.pendingSyncCount}',
+                    'Active Clients: ${widget.store.businesses.length} â€¢ Pending Offline Sync Items: ${widget.store.pendingSyncCount}',
                     style: const TextStyle(fontSize: 11),
                   ),
                 ),
@@ -515,6 +546,8 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
     );
   }
 }
+
+
 
 
 

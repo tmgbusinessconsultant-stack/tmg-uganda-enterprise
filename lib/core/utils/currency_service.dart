@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+﻿import 'package:intl/intl.dart';
 import '../config/market_config.dart';
 
 class CurrencyOption {
@@ -18,6 +18,16 @@ class CurrencyOption {
 }
 
 class CurrencyService {
+  static String activeCompanyCurrencyCode = 'USD';
+  static String get currencyCode => activeCompanyCurrencyCode;
+  static String get currencySymbol => byCode(activeCompanyCurrencyCode).symbol;
+
+  static void setActiveCompanyCurrency(String code) {
+    final clean = code.trim().toUpperCase();
+    if (clean.isNotEmpty) {
+      activeCompanyCurrencyCode = clean;
+    }
+  }
   static const List<CurrencyOption> allCurrencies = [
     CurrencyOption(code: 'USD', symbol: 'USD', name: 'US Dollar'),
     CurrencyOption(code: 'UGX', symbol: 'UGX', name: 'Uganda Shilling', zeroDecimals: true),
@@ -45,8 +55,9 @@ class CurrencyService {
     );
   }
 
-  static String format(double amount, String currencyCode) {
-    final clean = currencyCode.trim().toUpperCase();
+  static String format(double amount, [String? currencyCode]) {
+    final effectiveCode = (currencyCode == null || currencyCode.trim().isEmpty) ? activeCompanyCurrencyCode : currencyCode;
+    final clean = effectiveCode.trim().toUpperCase();
     final opt = allCurrencies.where((c) => c.code == clean);
     if (opt.isNotEmpty && opt.first.zeroDecimals) {
       final fmt = NumberFormat('#,##0', 'en_US');
@@ -145,6 +156,7 @@ class CurrencyService {
     }
   }
 }
+
 
 
 

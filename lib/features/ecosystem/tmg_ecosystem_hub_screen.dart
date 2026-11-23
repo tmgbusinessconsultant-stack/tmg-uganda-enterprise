@@ -18,7 +18,7 @@ class TmgEcosystemHubScreen extends StatefulWidget {
 
   const TmgEcosystemHubScreen({
     super.key,
-    this.initialSection = 'tools',
+    this.initialSection = 'workspace',
     this.marketConfig = MarketConfig.globalConfig,
     required this.onBackToGate,
   });
@@ -32,7 +32,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
   String _toolSearch = '';
   _AiToolSpec? _focusedTool;
   AiHistoryItem? _focusedGeneratedDoc;
-  late String _activeTab = widget.initialSection == 'tools' ? 'workspace' : widget.initialSection;
+  late String _activeTab = widget.initialSection == 'tools' ? 'create' : widget.initialSection;
   String _selectedIndustry = 'Corporate Consulting';
   String _selectedTone = 'Professional';
   final TextEditingController _companyCtrl = TextEditingController(text: 'Acme Enterprises');
@@ -862,6 +862,7 @@ required this.description,
 required this.cta,
 });
 }
+
 
 
 

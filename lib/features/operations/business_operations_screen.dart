@@ -1,3 +1,4 @@
+﻿import 'supplier_orders_view.dart';
 import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../services/exports/voucher_print_service.dart';
@@ -30,6 +31,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     final fmt = NumberFormat('#,##0', 'en_US');
     final biz = widget.store.activeBusiness;
     final suppliers = widget.store.suppliers;
+    final orders = widget.store.supplierOrders;
     final expenses = widget.store.expenses;
     final attendance = widget.store.attendanceRecords;
     final payslips = widget.store.payslips;
@@ -47,9 +49,10 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
             padding: const EdgeInsets.all(10),
             child: SegmentedButton<int>(
               segments: [
-                ButtonSegment(value: 0, icon: const Icon(Icons.local_shipping, size: 16), label: Text('Suppliers (${suppliers.length})')),
-                ButtonSegment(value: 1, icon: const Icon(Icons.receipt, size: 16), label: Text('Expenses (${expenses.length})')),
-                ButtonSegment(value: 2, icon: const Icon(Icons.badge, size: 16), label: Text('Payroll (${payslips.length})')),
+                ButtonSegment(value: 0, icon: const Icon(Icons.local_shipping, size: 15), label: Text('Suppliers (${suppliers.length})')),
+                ButtonSegment(value: 1, icon: const Icon(Icons.shopping_bag, size: 15), label: Text('Orders (${orders.length})')),
+                ButtonSegment(value: 2, icon: const Icon(Icons.receipt, size: 15), label: Text('Expenses (${expenses.length})')),
+                ButtonSegment(value: 3, icon: const Icon(Icons.badge, size: 15), label: Text('Payroll (${payslips.length})')),
               ],
               selected: {_tab},
               onSelectionChanged: (s) => setState(() => _tab = s.first),
@@ -105,10 +108,10 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                   else
                     ...suppliers.map((sup) => Card(
                           child: ListTile(
-                            title: Text('${sup.name} • ${sup.category}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                            title: Text('${sup.name} â€¢ ${sup.category}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
                             subtitle: Text(
                               'Phone: ${sup.phone.isEmpty ? "N/A" : sup.phone}\n'
-                              'Billed: ${widget.store.formatMoney(sup.totalPurchasedUGX)} • Paid: ${widget.store.formatMoney(sup.totalPaidUGX)}\n'
+                              'Billed: ${widget.store.formatMoney(sup.totalPurchasedUGX)} â€¢ Paid: ${widget.store.formatMoney(sup.totalPaidUGX)}\n'
                               'Balance Owed: ${widget.store.formatMoney(sup.balanceOwedUGX)}',
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -137,7 +140,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                     },
                                     totalLabel: 'BALANCE OWED:',
                                     totalAmountUGX: sup.balanceOwedUGX,
-                                    footerNote: 'Official Supplier Ledger Voucher • ${biz.bossName}',
+                                    footerNote: 'Official Supplier Ledger Voucher â€¢ ${biz.bossName}',
                                   ),
                                 ),
                                 IconButton(
@@ -155,6 +158,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                 // TAB 1: CATEGORIZED OPERATING EXPENSES
                 // =============================================================
                 if (_tab == 1) ...[
+                  SupplierOrdersView(store: widget.store, defaultBranchId: widget.branchId),
+                ],
+                if (_tab == 2) ...[
                   Card(
                     color: Colors.amber.shade50,
                     child: Padding(
@@ -202,7 +208,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                               child: Text(e.category[0], style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold)),
                             ),
                             title: Text('${e.category}: ${e.description}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                            subtitle: Text('${e.paymentMethod} • By ${e.recordedBy} • ${DateFormat('dd MMM yyyy HH:mm').format(e.date)}', style: const TextStyle(fontSize: 11)),
+                            subtitle: Text('${e.paymentMethod} â€¢ By ${e.recordedBy} â€¢ ${DateFormat('dd MMM yyyy HH:mm').format(e.date)}', style: const TextStyle(fontSize: 11)),
                             trailing: Text('-${widget.store.formatMoney(e.amountUGX)}', style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12.5)),
                           ),
                         )),
@@ -211,7 +217,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                 // =============================================================
                 // TAB 2: STAFF ATTENDANCE & PAYROLL / PAYSLIPS
                 // =============================================================
-                if (_tab == 2) ...[
+                if (_tab == 3) ...[
                   Card(
                     color: Colors.green.shade50,
                     child: Padding(
@@ -256,7 +262,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                   else
                     ...payslips.map((p) => Card(
                           child: ListTile(
-                            title: Text('${p.workerName} • ${p.monthLabel}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            title: Text('${p.workerName} â€¢ ${p.monthLabel}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text(
                               'Base: ${fmt.format(p.baseSalaryUGX)} + Allow: ${fmt.format(p.allowancesUGX)} - Ded: ${widget.store.formatMoney(p.advancesDeductedUGX + p.otherDeductionsUGX)}',
                               style: const TextStyle(fontSize: 11),
@@ -281,7 +287,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                             leading: Icon(a.clockOut == null ? Icons.access_time_filled : Icons.check_circle, color: a.clockOut == null ? Colors.orange : TmgColors.statusGreen),
                             title: Text(a.workerName, style: const TextStyle(fontWeight: FontWeight.bold)),
                             subtitle: Text(
-                              'In: ${DateFormat('dd MMM HH:mm').format(a.clockIn)} • '
+                              'In: ${DateFormat('dd MMM HH:mm').format(a.clockIn)} â€¢ '
                               '${a.clockOut == null ? "Active Shift" : "Out: ${DateFormat('HH:mm').format(a.clockOut!)} (${a.hoursWorked.toStringAsFixed(1)}h)"}',
                               style: const TextStyle(fontSize: 11),
                             ),
@@ -507,6 +513,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     );
   }
 }
+
 
 
 
