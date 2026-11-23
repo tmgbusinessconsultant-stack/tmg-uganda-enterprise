@@ -1,4 +1,6 @@
-﻿import '../auth/supplier_auth_service.dart';
+﻿import '../../models/water_customer_model.dart';
+import '../../core/utils/country_dial_service.dart';
+import '../auth/supplier_auth_service.dart';
 import '../../models/supplier_order.dart';
 import '../../models/company_settings.dart';
 import '../../core/utils/currency_service.dart';
@@ -205,6 +207,93 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
   final List<PosReceiptModel> allReceipts = [];
   final List<CustomerModel> allCustomers = [];
   final List<SupplierModel> allSuppliers = [];
+  final List<WaterZoneModel> allWaterZones = [];
+  final List<WaterCustomerModel> allWaterCustomers = [];
+
+  List<WaterZoneModel> waterZonesForActiveCompany({String? branchId}) {
+    final existing = allWaterZones.where((z) => z.companyId == activeBusinessId).toList();
+    if (existing.isEmpty) {
+      final defaultBranchId = activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first.id : 'br_001';
+      allWaterZones.addAll([
+        WaterZoneModel(id: 'zone_${activeBusinessId}_a', companyId: activeBusinessId, branchId: defaultBranchId, name: 'Zone A - Central'),
+        WaterZoneModel(id: 'zone_${activeBusinessId}_b', companyId: activeBusinessId, branchId: defaultBranchId, name: 'Zone B - North'),
+        WaterZoneModel(id: 'zone_${activeBusinessId}_c', companyId: activeBusinessId, branchId: defaultBranchId, name: 'Zone C - South'),
+      ]);
+    }
+    return allWaterZones.where((z) {
+      if (z.companyId != activeBusinessId) return false;
+      if (branchId != null && branchId != 'ALL' && z.branchId != branchId) return false;
+      return true;
+    }).toList();
+  }
+
+  String? addWaterZone({required String branchId, required String name}) {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) return 'Zone name is required.';
+    if (branchId.trim().isEmpty) return 'Branch is required for a service zone.';
+    final dup = allWaterZones.any((z) => z.companyId == activeBusinessId && z.name.toLowerCase() == cleanName.toLowerCase());
+    if (dup) return 'Zone "$cleanName" already exists for this company.';
+    allWaterZones.add(WaterZoneModel(id: 'zone_${DateTime.now().microsecondsSinceEpoch}_${allWaterZones.length}', companyId: activeBusinessId, branchId: branchId.trim(), name: cleanName));
+    pendingSyncCount++; _saveToDisk(); notifyListeners(); return null;
+  }
+
+  List<WaterCustomerModel> waterCustomersForActiveCompany({String search = '', String? branchId, String? zoneId, WaterCustomerStatus? status}) {
+    final q = search.trim().toLowerCase();
+    return allWaterCustomers.where((c) {
+      if (c.companyId != activeBusinessId) return false;
+      if (branchId != null && branchId != 'ALL' && c.branchId != branchId) return false;
+      if (zoneId != null && zoneId != 'ALL' && c.zoneId != zoneId) return false;
+      if (status != null && c.status != status) return false;
+      if (q.isNotEmpty) {
+        final match = c.fullName.toLowerCase().contains(q) || c.meterNumber.toLowerCase().contains(q) || c.customerCode.toLowerCase().contains(q) || c.phone.toLowerCase().contains(q) || c.zoneName.toLowerCase().contains(q) || c.address.toLowerCase().contains(q);
+        if (!match) return false;
+      }
+      return true;
+    }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  String? registerWaterCustomer({required String branchId, String zoneId = '', String zoneName = 'General Zone', required String fullName, required String phone, String address = '', required String meterNumber, double initialReading = 0.0, double? latitude, double? longitude, List<String> attachmentIds = const [], WaterCustomerStatus status = WaterCustomerStatus.active}) {
+    if (activeBusinessId.trim().isEmpty) return 'Active company is required.';
+    if (branchId.trim().isEmpty) return 'Branch is required.';
+    final branchExists = activeBusiness.branches.any((b) => b.id == branchId.trim());
+    if (!branchExists) return 'Selected branch does not belong to active company.';
+    final cleanName = fullName.trim();
+    if (cleanName.length < 2) return 'Customer full name is required.';
+    final phoneErr = CountryDialService.validatePhone(phone.trim(), dialCodeHint: activeBusiness.dialCode);
+    if (phoneErr != null) return phoneErr;
+    final cleanMeter = meterNumber.trim().toUpperCase();
+    if (cleanMeter.isEmpty) return 'Meter number is required.';
+    final duplicateMeter = allWaterCustomers.any((c) => c.companyId == activeBusinessId && c.meterNumber.trim().toUpperCase() == cleanMeter);
+    if (duplicateMeter) return 'Meter number "$cleanMeter" is already registered to another customer.';
+    if (initialReading < 0) return 'Initial meter reading cannot be negative.';
+    final companyCount = allWaterCustomers.where((c) => c.companyId == activeBusinessId).length;
+    final code = 'WAT-${(companyCount + 1).toString().padLeft(3, '0')}';
+    final now = DateTime.now();
+    final customer = WaterCustomerModel(id: 'wcus_${now.microsecondsSinceEpoch}_${allWaterCustomers.length}', customerCode: code, companyId: activeBusinessId, branchId: branchId.trim(), zoneId: zoneId.trim(), zoneName: zoneName.trim().isEmpty ? 'General Zone' : zoneName.trim(), fullName: cleanName, phone: phone.trim(), address: address.trim(), meterNumber: cleanMeter, initialReading: initialReading, latitude: latitude, longitude: longitude, attachmentIds: attachmentIds, status: status, createdAt: now, updatedAt: now);
+    allWaterCustomers.add(customer);
+    AuditLogService.record(actorRole: currentUserRole ?? 'BOSS', actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName, businessId: activeBusinessId, action: 'WATER_CUSTOMER_REGISTERED', details: 'Registered water customer ${customer.customerCode} (${customer.fullName}) with meter ${customer.meterNumber}.');
+    pendingSyncCount++; _saveToDisk(); notifyListeners(); return null;
+  }
+
+  String? updateWaterCustomer({required String customerId, String? branchId, String? zoneId, String? zoneName, String? fullName, String? phone, String? address, String? meterNumber, double? latitude, double? longitude, WaterCustomerStatus? status}) {
+    final idx = allWaterCustomers.indexWhere((c) => c.id == customerId && c.companyId == activeBusinessId);
+    if (idx == -1) return 'Water customer not found in active company.';
+    final current = allWaterCustomers[idx];
+    String nextMeter = current.meterNumber;
+    if (meterNumber != null && meterNumber.trim().isNotEmpty) {
+      final cleanMeter = meterNumber.trim().toUpperCase();
+      final dup = allWaterCustomers.any((c) => c.companyId == activeBusinessId && c.id != current.id && c.meterNumber.trim().toUpperCase() == cleanMeter);
+      if (dup) return 'Meter number "$cleanMeter" is already assigned to another customer.';
+      nextMeter = cleanMeter;
+    }
+    if (phone != null && phone.trim().isNotEmpty) {
+      final phoneErr = CountryDialService.validatePhone(phone.trim(), dialCodeHint: activeBusiness.dialCode);
+      if (phoneErr != null) return phoneErr;
+    }
+    allWaterCustomers[idx] = current.copyWith(branchId: branchId, zoneId: zoneId, zoneName: zoneName, fullName: fullName?.trim().isNotEmpty == true ? fullName!.trim() : current.fullName, phone: phone?.trim().isNotEmpty == true ? phone!.trim() : current.phone, address: address ?? current.address, meterNumber: nextMeter, latitude: latitude ?? current.latitude, longitude: longitude ?? current.longitude, status: status ?? current.status, updatedAt: DateTime.now());
+    AuditLogService.record(actorRole: currentUserRole ?? 'BOSS', actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName, businessId: activeBusinessId, action: 'WATER_CUSTOMER_UPDATED', details: 'Updated water customer ${current.customerCode} (${allWaterCustomers[idx].fullName}).');
+    pendingSyncCount++; _saveToDisk(); notifyListeners(); return null;
+  }
   final List<SupplierAuditEntry> supplierAuditLogs = [];
 
   void recordSupplierAudit({
@@ -2487,6 +2576,9 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
+
+
 
 
 
