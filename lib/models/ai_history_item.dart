@@ -29,6 +29,15 @@ class AiHistoryItem extends HiveObject {
   @HiveField(8)
   final String currencyCode;
 
+  @HiveField(9)
+  final String status;
+
+  @HiveField(10)
+  final int version;
+
+  @HiveField(11)
+  final DateTime? updatedAt;
+
   AiHistoryItem({
     required this.id,
     required this.toolSlug,
@@ -39,7 +48,14 @@ class AiHistoryItem extends HiveObject {
     this.favourite = false,
     required this.createdAt,
     this.currencyCode = 'USD',
+    this.status = 'DRAFT',
+    this.version = 1,
+    this.updatedAt,
   });
+
+  DateTime get effectiveUpdatedAt => updatedAt ?? createdAt;
+
+  String get marketLabel => currencyCode == 'UGX' ? 'Uganda' : 'Global';
 
   AiHistoryItem copyWith({
     String? id,
@@ -51,6 +67,9 @@ class AiHistoryItem extends HiveObject {
     bool? favourite,
     DateTime? createdAt,
     String? currencyCode,
+    String? status,
+    int? version,
+    DateTime? updatedAt,
   }) {
     return AiHistoryItem(
       id: id ?? this.id,
@@ -62,6 +81,9 @@ class AiHistoryItem extends HiveObject {
       favourite: favourite ?? this.favourite,
       createdAt: createdAt ?? this.createdAt,
       currencyCode: currencyCode ?? this.currencyCode,
+      status: status ?? this.status,
+      version: version ?? this.version,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }
@@ -86,13 +108,16 @@ class AiHistoryItemAdapter extends TypeAdapter<AiHistoryItem> {
       favourite: (fields[6] as bool?) ?? false,
       createdAt: fields[7] as DateTime,
       currencyCode: (fields[8] as String?) ?? 'USD',
+      status: (fields[9] as String?) ?? 'DRAFT',
+      version: (fields[10] as int?) ?? 1,
+      updatedAt: fields[11] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, AiHistoryItem obj) {
     writer
-      ..writeByte(9)
+      ..writeByte(12)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -110,6 +135,12 @@ class AiHistoryItemAdapter extends TypeAdapter<AiHistoryItem> {
       ..writeByte(7)
       ..write(obj.createdAt)
       ..writeByte(8)
-      ..write(obj.currencyCode);
+      ..write(obj.currencyCode)
+      ..writeByte(9)
+      ..write(obj.status)
+      ..writeByte(10)
+      ..write(obj.version)
+      ..writeByte(11)
+      ..write(obj.updatedAt);
   }
 }

@@ -11,7 +11,7 @@ class AiDocumentHistoryService {
     final now = DateTime.now();
     final hh = now.hour.toString().padLeft(2, '0');
     final mm = now.minute.toString().padLeft(2, '0');
-    _recentEvents.insert(0, '$label — Today $hh:$mm');
+    _recentEvents.insert(0, '$label - Today $hh:$mm');
     if (_recentEvents.length > 10) _recentEvents.removeLast();
   }
 
@@ -32,9 +32,11 @@ class AiDocumentHistoryService {
     required String prompt,
     required bool usedLiveGemini,
     String currencyCode = 'USD',
+    String status = 'DRAFT',
   }) async {
     final box = await _ensureBox();
     final id = 'doc_${DateTime.now().microsecondsSinceEpoch}';
+    final now = DateTime.now();
     final item = AiHistoryItem(
       id: id,
       toolSlug: toolSlug,
@@ -43,18 +45,52 @@ class AiDocumentHistoryService {
       prompt: prompt,
       usedLiveGemini: usedLiveGemini,
       favourite: false,
-      createdAt: DateTime.now(),
+      createdAt: now,
       currencyCode: currencyCode,
+      status: status,
+      version: 1,
+      updatedAt: now,
     );
     await box.put(id, item);
-    logEvent('$toolTitle Generated');
+    logEvent('$toolTitle Generated (V1)');
     return item;
+  }
+
+  static Future<AiHistoryItem> updateContent(
+    AiHistoryItem item,
+    String newOutput, {
+    String? newTitle,
+    String? status,
+    bool incrementVersion = false,
+  }) async {
+    final box = await _ensureBox();
+    final nextVersion = incrementVersion ? item.version + 1 : item.version;
+    final updated = item.copyWith(
+      toolTitle: (newTitle != null && newTitle.trim().isNotEmpty) ? newTitle.trim() : item.toolTitle,
+      output: newOutput,
+      status: status ?? item.status,
+      version: nextVersion,
+      updatedAt: DateTime.now(),
+    );
+    await box.put(updated.id, updated);
+    if (incrementVersion) {
+      logEvent('${updated.toolTitle} Saved (V$nextVersion)');
+    }
+    return updated;
+  }
+
+  static Future<AiHistoryItem> setStatus(AiHistoryItem item, String newStatus) async {
+    final box = await _ensureBox();
+    final updated = item.copyWith(status: newStatus, updatedAt: DateTime.now());
+    await box.put(updated.id, updated);
+    logEvent('${updated.toolTitle} marked $newStatus');
+    return updated;
   }
 
   static Future<List<AiHistoryItem>> all() async {
     final box = await _ensureBox();
     final items = box.values.toList();
-    items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    items.sort((a, b) => b.effectiveUpdatedAt.compareTo(a.effectiveUpdatedAt));
     return items;
   }
 
@@ -65,7 +101,7 @@ class AiDocumentHistoryService {
 
   static Future<AiHistoryItem> toggleFavourite(AiHistoryItem item) async {
     final box = await _ensureBox();
-    final updated = item.copyWith(favourite: !item.favourite);
+    final updated = item.copyWith(favourite: !item.favourite, updatedAt: DateTime.now());
     await box.put(updated.id, updated);
     return updated;
   }
@@ -74,7 +110,7 @@ class AiDocumentHistoryService {
     final clean = newTitle.trim();
     if (clean.isEmpty) return item;
     final box = await _ensureBox();
-    final updated = item.copyWith(toolTitle: clean);
+    final updated = item.copyWith(toolTitle: clean, updatedAt: DateTime.now());
     await box.put(updated.id, updated);
     return updated;
   }
@@ -82,10 +118,14 @@ class AiDocumentHistoryService {
   static Future<AiHistoryItem> duplicate(AiHistoryItem item) async {
     final box = await _ensureBox();
     final newId = 'doc_${DateTime.now().microsecondsSinceEpoch}';
+    final now = DateTime.now();
     final copy = item.copyWith(
       id: newId,
       toolTitle: '${item.toolTitle} (Copy)',
-      createdAt: DateTime.now(),
+      createdAt: now,
+      updatedAt: now,
+      status: 'DRAFT',
+      version: 1,
     );
     await box.put(newId, copy);
     logEvent('${copy.toolTitle} Duplicated');

@@ -1,21 +1,24 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 import '../../core/config/market_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/ai_history_item.dart';
 import '../../services/exports/ai_document_docx_service.dart';
 import '../../services/exports/ai_document_pdf_service.dart';
 import '../../services/history/ai_document_history_service.dart';
+import '../../widgets/tmg_universal_document_editor.dart';
 
 class TmgDocumentVaultScreen extends StatefulWidget {
   final MarketConfig marketConfig;
   final VoidCallback? onOpenTools;
+  final bool embedded;
 
   const TmgDocumentVaultScreen({
     super.key,
-    this.marketConfig = MarketConfig.globalConfig,
+    required this.marketConfig,
     this.onOpenTools,
+    this.embedded = false,
   });
 
   @override
@@ -25,6 +28,9 @@ class TmgDocumentVaultScreen extends StatefulWidget {
 class _TmgDocumentVaultScreenState extends State<TmgDocumentVaultScreen> {
   List<AiHistoryItem> _docs = [];
   bool _loading = true;
+  String _searchQuery = '';
+  String _activeFilter = 'ALL';
+  AiHistoryItem? _editingDoc;
 
   @override
   void initState() {
@@ -41,169 +47,213 @@ class _TmgDocumentVaultScreenState extends State<TmgDocumentVaultScreen> {
     });
   }
 
+  List<AiHistoryItem> get _filteredDocs {
+    return _docs.where((d) {
+      if (_activeFilter == 'DRAFT' && d.status != 'DRAFT') return false;
+      if (_activeFilter == 'FINAL' && d.status != 'FINAL') return false;
+      if (_activeFilter == 'UGANDA' && d.currencyCode != 'UGX') return false;
+      if (_activeFilter == 'GLOBAL' && d.currencyCode == 'UGX') return false;
+      if (_searchQuery.trim().isNotEmpty) {
+        final q = _searchQuery.trim().toLowerCase();
+        if (!d.toolTitle.toLowerCase().contains(q) &&
+            !d.output.toLowerCase().contains(q) &&
+            !d.toolSlug.toLowerCase().contains(q)) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+  }
+
+  Widget _buildBody() {
+    if (_editingDoc != null) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextButton.icon(
+              onPressed: () async {
+                setState(() => _editingDoc = null);
+                await _reload();
+              },
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              label: const Text('Back to My Documents (Vault)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 8),
+            TmgUniversalDocumentEditor(
+              document: _editingDoc!,
+              marketConfig: widget.marketConfig,
+              onDocumentUpdated: (updated) => setState(() => _editingDoc = updated),
+              onDeleted: () async {
+                setState(() => _editingDoc = null);
+                await _reload();
+              },
+            ),
+          ],
+        ),
+      );
+    }
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator(color: TmgColors.executiveGold));
+    }
+    final visible = _filteredDocs;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                onChanged: (v) => setState(() => _searchQuery = v),
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  hintText: 'Search documents by title, tool, or content...',
+                  hintStyle: const TextStyle(color: Colors.white54),
+                  prefixIcon: const Icon(Icons.search, color: Colors.white70),
+                  filled: true,
+                  fillColor: const Color(0xFF0F1E36),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.white24)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final entry in <List<String>>[
+                    ['ALL', 'All (${_docs.length})'],
+                    ['DRAFT', 'Drafts'],
+                    ['FINAL', 'Final'],
+                    ['UGANDA', 'Uganda (UGX)'],
+                    ['GLOBAL', 'Global (USD/QAR)'],
+                  ])
+                    ChoiceChip(
+                      selected: _activeFilter == entry[0],
+                      selectedColor: TmgColors.executiveGreen,
+                      backgroundColor: const Color(0xFF0F1E36),
+                      label: Text(entry[1], style: TextStyle(color: _activeFilter == entry[0] ? Colors.white : Colors.white70, fontWeight: FontWeight.bold, fontSize: 12)),
+                      onSelected: (_) => setState(() => _activeFilter = entry[0]),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (visible.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(color: const Color(0xFF0F1E36), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.folder_open, size: 48, color: TmgColors.executiveGold),
+                      const SizedBox(height: 12),
+                      const Text('Your TMG Document Vault is ready.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                      const SizedBox(height: 6),
+                      const Text('Generate any Business Plan, Contract, SOP, or Proposal in Create Document and it opens immediately in the Universal Editor.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 13)),
+                      if (widget.onOpenTools != null) ...[
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                          onPressed: widget.onOpenTools,
+                          icon: const Icon(Icons.auto_awesome, size: 17),
+                          label: const Text('Create New Document'),
+                        ),
+                      ],
+                    ],
+                  ),
+                )
+              else
+                ...visible.map((doc) {
+                  final isFinal = doc.status == 'FINAL';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: const Color(0xFF0F1E36), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: Text(doc.toolTitle, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.5))),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(color: isFinal ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(20)),
+                              child: Text('${doc.status} - V${doc.version}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isFinal ? const Color(0xFF166534) : const Color(0xFF92400E))),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text('${doc.marketLabel} (${doc.currencyCode}) - Updated ${DateFormat('dd MMM yyyy - HH:mm').format(doc.effectiveUpdatedAt)}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                              onPressed: () => setState(() => _editingDoc = doc),
+                              icon: const Icon(Icons.edit, size: 15),
+                              label: const Text('Edit Document', style: TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+                              onPressed: () async { await AiDocumentHistoryService.duplicate(doc); await _reload(); },
+                              icon: const Icon(Icons.copy_all, size: 15),
+                              label: const Text('Duplicate'),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+                              onPressed: () => AiDocumentPdfService.shareOrDownloadPdf(slug: doc.toolSlug, toolTitle: doc.toolTitle, content: doc.output, marketConfig: widget.marketConfig),
+                              icon: const Icon(Icons.picture_as_pdf, size: 15, color: Colors.redAccent),
+                              label: const Text('PDF'),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+                              onPressed: () => AiDocumentDocxService.exportDocx(title: doc.toolTitle, content: doc.output, slug: doc.toolSlug),
+                              icon: const Icon(Icons.description, size: 15, color: Colors.lightBlueAccent),
+                              label: const Text('DOCX'),
+                            ),
+                            IconButton(
+                              tooltip: 'Copy Text',
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: doc.output));
+                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied to clipboard!')));
+                              },
+                              icon: const Icon(Icons.content_copy, color: Colors.white70, size: 18),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete',
+                              onPressed: () async { await AiDocumentHistoryService.delete(doc.id); await _reload(); },
+                              icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 19),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.embedded) return _buildBody();
     return Scaffold(
       backgroundColor: const Color(0xFF071120),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B192E),
         foregroundColor: Colors.white,
-        title: Text(
-          'TMG Document Vault (${_docs.length})',
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh Vault',
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
+        title: Text('TMG Document Vault (${_docs.length})', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        actions: [IconButton(tooltip: 'Refresh Vault', onPressed: _reload, icon: const Icon(Icons.refresh))],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFD4AF37)))
-          : _docs.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.folder_open, size: 52, color: Color(0xFFD4AF37)),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Your TMG Document Vault is empty.',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Generate any Business Plan, Contract, SOP, or Proposal in the AI Tools Hub and it will automatically archive here for offline PDF & Word (.docx) export.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white70, fontSize: 12.5),
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD4AF37),
-                            foregroundColor: const Color(0xFF0A192F),
-                          ),
-                          onPressed: () {
-                            if (widget.onOpenTools != null) {
-                              widget.onOpenTools!();
-                            } else {
-                              Navigator.of(context).pop();
-                            }
-                          },
-                          icon: const Icon(Icons.auto_awesome),
-                          label: const Text('Open AI Business Tools', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(14),
-                  itemCount: _docs.length,
-                  itemBuilder: (_, idx) {
-                    final doc = _docs[idx];
-                    final dateStr = DateFormat('dd MMM yyyy • HH:mm').format(doc.createdAt);
-                    return Card(
-                      color: const Color(0xFF0F1E36),
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: const BorderSide(color: Colors.white12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    doc.toolTitle,
-                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Delete Document',
-                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-                                  onPressed: () async {
-                                    await AiDocumentHistoryService.delete(doc.id);
-                                    await _reload();
-                                  },
-                                ),
-                              ],
-                            ),
-                            Text(
-                              '$dateStr • ${doc.usedLiveGemini ? "Live Gemini AI" : "Offline Executive Engine"}',
-                              style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 11),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              doc.output,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white70, fontSize: 12),
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: TmgColors.statusGreen,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  onPressed: () => AiDocumentPdfService.shareOrDownloadPdf(
-                                    toolTitle: doc.toolTitle,
-                                    slug: doc.toolSlug,
-                                    content: doc.output,
-                                    marketConfig: widget.marketConfig,
-                                  ),
-                                  icon: const Icon(Icons.picture_as_pdf, size: 15),
-                                  label: const Text('PDF', style: TextStyle(fontSize: 12)),
-                                ),
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF1D4ED8),
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  onPressed: () => AiDocumentDocxService.exportDocx(
-                                    title: doc.toolTitle,
-                                    content: doc.output,
-                                    slug: doc.toolSlug,
-                                  ),
-                                  icon: const Icon(Icons.description, size: 15),
-                                  label: const Text('Word (.docx)', style: TextStyle(fontSize: 12)),
-                                ),
-                                OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: const Color(0xFFD4AF37),
-                                    side: const BorderSide(color: Color(0xFFD4AF37)),
-                                  ),
-                                  onPressed: () {
-                                    Clipboard.setData(ClipboardData(text: doc.output));
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Copied saved document to clipboard!')),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.copy, size: 15),
-                                  label: const Text('Copy', style: TextStyle(fontSize: 12)),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+      body: SingleChildScrollView(child: _buildBody()),
     );
   }
 }
-
 
