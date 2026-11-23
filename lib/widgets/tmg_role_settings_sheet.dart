@@ -1,3 +1,4 @@
+import '../features/settings/boss_profile_editor_screen.dart';
 import '../features/settings/business_audit_history_screen.dart';
 import '../core/utils/currency_service.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -160,10 +161,20 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               ),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessAuditHistoryScreen(store: widget.store))),
-                  icon: const Icon(Icons.history, size: 16),
-                  label: const Text('Business Audit History & Price Wizard'),
+                child: Wrap(
+                  spacing: 6,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BossProfileEditorScreen(store: widget.store))),
+                      icon: const Icon(Icons.business, size: 16),
+                      label: const Text('Edit Business Profile & Tax ID'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessAuditHistoryScreen(store: widget.store))),
+                      icon: const Icon(Icons.history, size: 16),
+                      label: const Text('Business Audit History & Price Wizard'),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),

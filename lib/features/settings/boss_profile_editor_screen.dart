@@ -1,0 +1,196 @@
+import 'package:material_ui/material_ui.dart';
+import '../../core/theme/app_theme.dart';
+import '../../services/offline/tmg_store.dart';
+import '../../core/utils/country_dial_service.dart';
+
+class BossProfileEditorScreen extends StatefulWidget {
+  final TmgStore store;
+  const BossProfileEditorScreen({super.key, required this.store});
+
+  @override
+  State<BossProfileEditorScreen> createState() => _BossProfileEditorScreenState();
+}
+
+class _BossProfileEditorScreenState extends State<BossProfileEditorScreen> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _phoneCtrl;
+  late final TextEditingController _emailCtrl;
+  late final TextEditingController _addressCtrl;
+  late final TextEditingController _websiteCtrl;
+  late final TextEditingController _taxCtrl;
+  late final TextEditingController _regCtrl;
+  late final TextEditingController _vatCtrl;
+  late String _fiscalYearStart;
+  late String _accountingMethod;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final biz = widget.store.activeBusiness;
+    _nameCtrl = TextEditingController(text: biz.bossName);
+    _phoneCtrl = TextEditingController(text: biz.phone);
+    _emailCtrl = TextEditingController(text: biz.email);
+    _addressCtrl = TextEditingController(text: biz.address);
+    _websiteCtrl = TextEditingController(text: biz.website);
+    _taxCtrl = TextEditingController(text: biz.taxNumber);
+    _regCtrl = TextEditingController(text: biz.registrationNumber);
+    _vatCtrl = TextEditingController(text: biz.vatNumber);
+    const months = ['January', 'April', 'July', 'October'];
+    _fiscalYearStart = months.contains(biz.fiscalYearStart) ? biz.fiscalYearStart : 'January';
+    const methods = ['Accrual', 'Cash'];
+    _accountingMethod = methods.contains(biz.accountingMethod) ? biz.accountingMethod : 'Accrual';
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    _emailCtrl.dispose();
+    _addressCtrl.dispose();
+    _websiteCtrl.dispose();
+    _taxCtrl.dispose();
+    _regCtrl.dispose();
+    _vatCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final cleanName = _nameCtrl.text.trim();
+    if (cleanName.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Business / Owner name is required.')),
+      );
+      return;
+    }
+    final biz = widget.store.activeBusiness;
+    final phoneErr = CountryDialService.validatePhone(_phoneCtrl.text.trim(), dialCodeHint: biz.dialCode);
+    if (phoneErr != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(backgroundColor: TmgColors.statusRed, content: Text(phoneErr)),
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
+    final updated = biz.copyWith(
+      bossName: cleanName,
+      phone: _phoneCtrl.text.trim(),
+      email: _emailCtrl.text.trim(),
+      address: _addressCtrl.text.trim(),
+      website: _websiteCtrl.text.trim(),
+      taxNumber: _taxCtrl.text.trim(),
+      registrationNumber: _regCtrl.text.trim(),
+      vatNumber: _vatCtrl.text.trim(),
+      fiscalYearStart: _fiscalYearStart,
+      accountingMethod: _accountingMethod,
+    );
+    await widget.store.updateBusinessProfile(updated);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(backgroundColor: TmgColors.executiveGreen, content: Text('Business profile saved & audited!')),
+    );
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: Colors.white,
+        title: const Text('Business Profile & Tax Identity', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('GROUP A • COSMETIC BUSINESS DETAILS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _nameCtrl,
+            decoration: const InputDecoration(labelText: 'Business / Owner Name *', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _phoneCtrl,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(labelText: 'Business Phone Number *', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _emailCtrl,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(labelText: 'Business Email', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _addressCtrl,
+            decoration: const InputDecoration(labelText: 'Physical / Invoice Address', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _websiteCtrl,
+            decoration: const InputDecoration(labelText: 'Website', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 16),
+          const Text('GROUP B • TAX & COMPLIANCE IDENTITY (AUDITED)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _taxCtrl,
+            decoration: const InputDecoration(labelText: 'Tax Identification Number (TIN)', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _regCtrl,
+            decoration: const InputDecoration(labelText: 'Company Registration Number', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _vatCtrl,
+            decoration: const InputDecoration(labelText: 'VAT Number', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 16),
+          const Text('GROUP C • FINANCIAL CONTROLS (STRICTLY AUDITED)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.statusRed)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _fiscalYearStart,
+            decoration: const InputDecoration(labelText: 'Fiscal Year Start', border: OutlineInputBorder()),
+            items: const [
+              DropdownMenuItem(value: 'January', child: Text('January')),
+              DropdownMenuItem(value: 'April', child: Text('April')),
+              DropdownMenuItem(value: 'July', child: Text('July')),
+              DropdownMenuItem(value: 'October', child: Text('October')),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _fiscalYearStart = v);
+            },
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            initialValue: _accountingMethod,
+            decoration: const InputDecoration(labelText: 'Accounting Method', border: OutlineInputBorder()),
+            items: const [
+              DropdownMenuItem(value: 'Accrual', child: Text('Accrual')),
+              DropdownMenuItem(value: 'Cash', child: Text('Cash')),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _accountingMethod = v);
+            },
+          ),
+          const SizedBox(height: 18),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: TmgColors.primaryNavy,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 15),
+            ),
+            onPressed: _saving ? null : _save,
+            icon: const Icon(Icons.save),
+            label: const Text('SAVE BUSINESS PROFILE', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+}
