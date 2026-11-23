@@ -1,4 +1,6 @@
-﻿import '../../core/utils/currency_service.dart';
+import '../../models/water_billing_models.dart';
+import '../../models/water_customer_model.dart';
+import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -360,5 +362,82 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
       webOnlyWindowName: '_blank',
     );
   }
-}
 
+  static Future<Uint8List> buildWaterBillPdfBytes({
+    required BusinessModel business,
+    required WaterCustomerModel customer,
+    required WaterBillModel bill,
+  }) async {
+    final doc = pw.Document();
+    final df = DateFormat('dd MMM yyyy');
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text(
+              business.bossName.toUpperCase(),
+              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.Text('Phone: ${business.phone}'),
+            if (business.address.isNotEmpty) pw.Text('Address: ${business.address}'),
+            if (business.taxNumber.isNotEmpty) pw.Text('TIN: ${business.taxNumber}'),
+            if (business.vatNumber.isNotEmpty) pw.Text('VAT: ${business.vatNumber}'),
+            pw.SizedBox(height: 12),
+            pw.Divider(),
+            pw.Text(
+              'WATER UTILITY BILL & PAYMENT STATEMENT',
+              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 8),
+            pw.Text('Bill Number: ${bill.billNumber}   |   Status: ${bill.status.label.toUpperCase()}'),
+            pw.Text('Billing Period: ${bill.billingPeriod}   |   Due Date: ${df.format(bill.dueDate)}'),
+            pw.SizedBox(height: 10),
+            pw.Text('Customer: ${customer.fullName} (${customer.customerCode})'),
+            pw.Text('Phone: ${customer.phone}   |   Zone: ${customer.zoneName}'),
+            pw.Text('Meter Number: ${bill.meterNumber}'),
+            pw.SizedBox(height: 12),
+            pw.Divider(),
+            pw.Text('METER CONSUMPTION & TARIFF SNAPSHOT', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 6),
+            pw.Text('Previous Reading: ${bill.previousReading.toStringAsFixed(2)} m3'),
+            pw.Text('Current Reading:  ${bill.currentReading.toStringAsFixed(2)} m3'),
+            pw.Text('Consumption:      ${bill.consumption.toStringAsFixed(2)} m3'),
+            pw.Text('Tariff Snapshot:  ${bill.currencyCode} ${bill.tariffPerUnit.toStringAsFixed(2)} / m3 (v${bill.tariffVersion})'),
+            pw.SizedBox(height: 12),
+            pw.Divider(),
+            pw.Text('Current Charge:          ${bill.currencyCode} ${bill.currentCharge.toStringAsFixed(2)}'),
+            pw.Text('Arrears Carried Forward: ${bill.currencyCode} ${bill.arrearsCarriedForward.toStringAsFixed(2)}'),
+            pw.Text(
+              'TOTAL AMOUNT:            ${bill.currencyCode} ${bill.totalAmount.toStringAsFixed(2)}',
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13),
+            ),
+            pw.Text('Amount Paid:             ${bill.currencyCode} ${bill.amountPaid.toStringAsFixed(2)}'),
+            pw.Text(
+              'BALANCE DUE:             ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(2)}',
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13),
+            ),
+            pw.SizedBox(height: 18),
+            pw.Text('Generated offline by TMG Enterprise Water Utility Module.', style: const pw.TextStyle(fontSize: 9)),
+          ],
+        ),
+      ),
+    );
+    return doc.save();
+  }
+
+  static Future<void> shareWaterBillPdf({
+    required BusinessModel business,
+    required WaterCustomerModel customer,
+    required WaterBillModel bill,
+  }) async {
+    final bytes = await buildWaterBillPdfBytes(
+      business: business,
+      customer: customer,
+      bill: bill,
+    );
+    await Printing.sharePdf(bytes: bytes, filename: '${bill.billNumber}_${customer.customerCode}.pdf');
+  }
+}
