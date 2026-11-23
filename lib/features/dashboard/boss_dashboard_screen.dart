@@ -1,4 +1,4 @@
-import '../../core/utils/currency_service.dart';
+﻿import '../../core/utils/currency_service.dart';
 import '../settings/data_management_screen.dart';
 import '../sectors/industry_modules_screen.dart';
 import '../sacco/sacco_management_screen.dart';
@@ -353,7 +353,7 @@ if (biz.isBlocked)
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.primaryNavy),
                       ),
                       Text(
-                        'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  •  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
+                        'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  â€¢  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
                       ),
                     ],
@@ -459,15 +459,15 @@ if (biz.isBlocked)
                           ? TmgColors.statusGrey
                           : TmgColors.statusRed;
                   final label = status == DayStatus.greenOpen
-                      ? 'GREEN • OPEN'
+                      ? 'GREEN â€¢ OPEN'
                       : status == DayStatus.greyClosedValid
-                          ? 'GREY • CLOSED (${rec.closedReason})'
-                          : 'RED • MISSING / NO REASON';
+                          ? 'GREY â€¢ CLOSED (${rec.closedReason})'
+                          : 'RED â€¢ MISSING / NO REASON';
                   return Card(
                     child: ListTile(
                       dense: true,
                       leading: CircleAvatar(backgroundColor: color, radius: 10),
-                      title: Text('${widget.store.formatMoney(rec.totalSalesUGX)} • Worker: ${rec.recordedByWorkerName}'),
+                      title: Text('${widget.store.formatMoney(rec.totalSalesUGX)} â€¢ Worker: ${rec.recordedByWorkerName}'),
                       subtitle: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
                     ),
                   );
@@ -489,7 +489,7 @@ if (biz.isBlocked)
                             children: [
                               Text('SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                               Text(
-                                'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} • Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " • $pendingMoMoCount receipt(s) pending" : ""}',
+                                'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} â€¢ Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " â€¢ $pendingMoMoCount receipt(s) pending" : ""}',
                                 style: const TextStyle(fontSize: 11),
                               ),
                             ],
@@ -543,15 +543,15 @@ if (biz.isBlocked)
                           color: badgeColor,
                         ),
                         title: Text(
-                          'Ref: ${p.transactionRef} • ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
+                          'Ref: ${p.transactionRef} â€¢ ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
                         ),
                         subtitle: Text(
                           isRejected
-                              ? 'Status: $statusLabel — Invalid Transaction ID. Tap Pay / Upgrade to resubmit.'
+                              ? 'Status: $statusLabel â€” Invalid Transaction ID. Tap Pay / Upgrade to resubmit.'
                               : isVerified
-                                  ? 'Status: $statusLabel — Credited to your account.'
-                                  : 'Status: $statusLabel — Will auto-activate once verified.',
+                                  ? 'Status: $statusLabel â€” Credited to your account.'
+                                  : 'Status: $statusLabel â€” Will auto-activate once verified.',
                           style: TextStyle(fontSize: 10.5, color: badgeColor, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -588,9 +588,9 @@ if (biz.isBlocked)
                   final targetWorkerName = parts.length > 1 ? parts[1] : 'ALL';
                   final senderLabel = targetWorkerName == 'ALL'
                       ? biz.bossName
-                      : '${biz.bossName} → @$targetWorkerName';
+                      : '${biz.bossName} â†’ @$targetWorkerName';
                   final chatTitle = targetWorkerName == 'ALL'
-                      ? (targetBranchId == 'ALL' ? 'BOSS ↔ ALL WORKERS CHAT' : 'BOSS ↔ BRANCH CHAT')
+                      ? (targetBranchId == 'ALL' ? 'BOSS â†” ALL WORKERS CHAT' : 'BOSS â†” BRANCH CHAT')
                       : 'DIRECT CHAT WITH $targetWorkerName';
 
                   return Column(
@@ -704,17 +704,17 @@ if (biz.isBlocked)
       {
         'name': 'Starter Plan',
         'fee': CurrencyService.planFeeForCurrency('starter', biz.currencyCode),
-        'desc': '1 Branch • 1 Worker • Basic POS',
+        'desc': '1 Branch â€¢ 1 Worker â€¢ Basic POS',
       },
       {
         'name': 'Business Plan',
         'fee': CurrencyService.planFeeForCurrency('business', biz.currencyCode),
-        'desc': '3 Branches • 3 Workers • Power BI + AI',
+        'desc': '3 Branches â€¢ 3 Workers â€¢ Power BI + AI',
       },
       {
         'name': 'Enterprise Plan',
         'fee': CurrencyService.planFeeForCurrency('enterprise', biz.currencyCode),
-        'desc': 'Unlimited Branches & Workers • Priority Support',
+        'desc': 'Unlimited Branches & Workers â€¢ Priority Support',
       },
     ];
 
@@ -959,6 +959,7 @@ return;
         ),
       );
 }
+
 
 
 

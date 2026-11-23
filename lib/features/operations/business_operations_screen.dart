@@ -11,12 +11,14 @@ class BusinessOperationsScreen extends StatefulWidget {
   final TmgStore store;
   final String branchId;
   final int initialTab;
+  final String? initialItemName;
 
   const BusinessOperationsScreen({
     super.key,
     required this.store,
     required this.branchId,
     this.initialTab = 0,
+    this.initialItemName,
   });
 
   @override
@@ -158,7 +160,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                 // TAB 1: CATEGORIZED OPERATING EXPENSES
                 // =============================================================
                 if (_tab == 1) ...[
-                  SupplierOrdersView(store: widget.store, defaultBranchId: widget.branchId),
+                  SupplierOrdersView(store: widget.store, defaultBranchId: widget.branchId, initialItemName: widget.initialItemName),
                 ],
                 if (_tab == 2) ...[
                   Card(
@@ -513,6 +515,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     );
   }
 }
+
+
 
 
 

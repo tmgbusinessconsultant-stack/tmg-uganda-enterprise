@@ -1,4 +1,5 @@
-﻿import 'package:file_picker/file_picker.dart';
+﻿import '../../services/exports/voucher_print_service.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
@@ -24,6 +25,7 @@ class SupplierOrdersView extends StatefulWidget {
 
 class _SupplierOrdersViewState extends State<SupplierOrdersView> {
   bool _supplierPortalMode = false;
+  bool _isSubmittingOrder = false;
   String _searchQuery = '';
   String _statusFilter = 'ALL'; // ALL | PENDING | ON_THE_WAY | DELIVERED
 
@@ -259,28 +261,33 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
-                    onPressed: () {
-                      if (itemNameCtrl.text.trim().isNotEmpty) {
-                        addLineItem();
-                      }
-                      final err = widget.store.createSupplierOrder(
-                        supplierId: selectedSupplierId,
-                        branchId: selectedBranchId,
-                        items: draftItems,
-                        bossPhotoUrls: bossPhotos,
-                        note: noteCtrl.text,
-                        neededBy: neededBy,
-                        paymentMethod: paymentMethod,
-                      );
-                      if (err != null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)),
-                        );
-                        return;
-                      }
-                      Navigator.pop(ctx);
-                      setState(() {});
-                    },
+                    onPressed: _isSubmittingOrder
+                        ? null
+                        : () {
+                            setModalState(() => _isSubmittingOrder = true);
+                            if (itemNameCtrl.text.trim().isNotEmpty) {
+                              addLineItem();
+                            }
+                            final err = widget.store.createSupplierOrder(
+                              supplierId: selectedSupplierId,
+                              branchId: selectedBranchId,
+                              items: draftItems,
+                              bossPhotoUrls: bossPhotos,
+                              note: noteCtrl.text,
+                              neededBy: neededBy,
+                              paymentMethod: paymentMethod,
+                            );
+                            if (err != null) {
+                              setModalState(() => _isSubmittingOrder = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)),
+                              );
+                              return;
+                            }
+                            _isSubmittingOrder = false;
+                            Navigator.pop(ctx);
+                            setState(() {});
+                          },
                     icon: const Icon(Icons.send, size: 17),
                     label: const Text('SEND ORDER TO SUPPLIER', style: TextStyle(fontWeight: FontWeight.w900)),
                   ),
@@ -760,9 +767,36 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     Text('Deliver To: ${order.branchName} • ${order.items.length} item(s) • ${CurrencyService.format(order.totalAmount, order.currencyCode)}'),
                     if (order.isTrackingAllowed && order.lastLat != null)
                       Text(
-                        '📍 Pin: ${order.lastLat!.toStringAsFixed(4)}, ${order.lastLng!.toStringAsFixed(4)} (${DateFormat('HH:mm').format(order.lastLocationAt!)})',
+                        'Pin: ${order.lastLat!.toStringAsFixed(4)}, ${order.lastLng!.toStringAsFixed(4)} (${DateFormat('HH:mm').format(order.lastLocationAt!)})',
                         style: const TextStyle(color: TmgColors.executiveGreen, fontWeight: FontWeight.bold, fontSize: 11.5),
                       ),
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final sup = widget.store.suppliers.where((s) => s.id == order.supplierId).toList();
+                        final phone = sup.isNotEmpty ? sup.first.phone : '';
+                        final launched = await VoucherPrintService.sendPurchaseOrderViaWhatsapp(
+                          order: order,
+                          supplierPhone: phone,
+                        );
+                        if (!launched && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(phone.trim().isEmpty
+                                  ? 'No phone for this supplier — sharing PO PDF instead.'
+                                  : 'WhatsApp unavailable — sharing PO PDF instead.'),
+                            ),
+                          );
+                          await VoucherPrintService.sharePurchaseOrderPdf(
+                            business: widget.store.activeBusiness,
+                            order: order,
+                            supplierPhone: phone,
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.share, size: 15),
+                      label: const Text('Send PO (WhatsApp / PDF)', style: TextStyle(fontSize: 11.5)),
+                    ),
                   ],
                 ),
                 trailing: const Icon(Icons.chevron_right),
@@ -773,6 +807,8 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     );
   }
 }
+
+
 
 
 
