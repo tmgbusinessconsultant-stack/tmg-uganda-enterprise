@@ -28,7 +28,7 @@ class ConsultingExportService {
 
     final buffer = StringBuffer();
     buffer.writeln('*TMG UGANDA - DAILY CONSULTING SUMMARY*');
-    buffer.writeln('Boss: ${business.bossName} (${config.title})');
+    buffer.writeln('Owner: ${business.bossName} (${config.title})');
     buffer.writeln('Date: ${DateFormat('dd MMM yyyy').format(DateTime.now())}');
     buffer.writeln('----------------------------------');
     buffer.writeln('Total Sales: ${money(totalSales)}');
@@ -88,7 +88,7 @@ class ConsultingExportService {
                 ),
               ),
               pw.SizedBox(height: 16),
-              pw.Text('Client / Boss: ${business.bossName} (${business.phone})', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+              pw.Text('Client / Owner: ${business.bossName} (${business.phone})', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
               pw.Text('Business Sector: ${config.title}'),
               pw.Text('Consulting KPIs Tracked: ${config.consultingKPIs.join(" | ")}'),
               pw.SizedBox(height: 16),

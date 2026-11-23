@@ -1,3 +1,4 @@
+﻿import 'business_audit_log.dart';
 enum ReceiptStatus {
   completed,
   refunded,
@@ -165,7 +166,7 @@ class PosReceiptModel {
         'createdAt': createdAt.toIso8601String(),
       };
 
-  factory PosReceiptModel.fromMap(Map<String, dynamic> m) {
+  factory PosReceiptModel.fromMap(Map<String, dynamic> m, {String fallbackCurrency = 'UGX'}) {
     final pmIdx = (m['paymentMethod'] as int?) ?? 0;
     return PosReceiptModel(
       id: m['id'] as String,
@@ -189,7 +190,7 @@ class PosReceiptModel {
       auditId: m['auditId'] as String?,
       synced: (m['synced'] as bool?) ?? false,
       syncedAt: m['syncedAt'] != null ? DateTime.tryParse(m['syncedAt'].toString()) : null,
-      currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+      currencyCode: resolveCurrency(m, fallbackCurrency),
       refundOfReceiptNumber: m['refundOfReceiptNumber'] as String?,
       createdAt: DateTime.parse(m['createdAt'] as String),
     );
@@ -241,5 +242,6 @@ class CustomerModel {
             : DateTime.now(),
       );
 }
+
 
 

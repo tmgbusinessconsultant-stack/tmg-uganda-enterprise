@@ -60,7 +60,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
       final role = _store.currentUserRole;
       final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
       return MaterialApp(
-        title: ' â€” POS, Inventory, Payroll & AI Consulting',
+        title: ' — POS, Inventory, Payroll & AI Consulting',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy),
@@ -104,7 +104,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), WorkerTerminalScreen(store: _store)];
     final navDestinations = isAdmin ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Client BI'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Client Stock'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Client POS')] : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock & Expiry'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Worker POS')];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
-    final roleTitle = isAdmin ? 'TMG ADMIN â€¢ ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} â€¢ POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} â€¢ ';
+    final roleTitle = isAdmin ? 'TMG ADMIN • ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} • POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} • ';
     return Scaffold(
       appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text(roleTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),         actions: [
           TextButton.icon(

@@ -221,7 +221,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
             ] else if (_step == 1) ...[
               const Text('Step 2: Owner Account & Main Branch', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 8),
-              TextField(controller: _ownerNameCtrl, decoration: const InputDecoration(labelText: 'Owner / Boss Full Name *', border: OutlineInputBorder(), isDense: true)),
+              TextField(controller: _ownerNameCtrl, decoration: const InputDecoration(labelText: 'Owner / Executive Full Name *', border: OutlineInputBorder(), isDense: true)),
               const SizedBox(height: 8),
               CountryPhoneField(controller: _phoneCtrl, marketConfig: widget.marketConfig, labelText: 'Owner Phone Number *'),
               const SizedBox(height: 8),
@@ -229,7 +229,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
             ] else ...[
               const Text('Step 3: Security PINs & First Product', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 8),
-              TextField(controller: _bossPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: true, decoration: const InputDecoration(labelText: 'Boss 4-Digit PIN (Non-Sequential) *', counterText: '', border: OutlineInputBorder(), isDense: true)),
+              TextField(controller: _bossPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: true, decoration: const InputDecoration(labelText: 'Owner 4-Digit PIN (Non-Sequential) *', counterText: '', border: OutlineInputBorder(), isDense: true)),
               const SizedBox(height: 8),
               Row(
                 children: [

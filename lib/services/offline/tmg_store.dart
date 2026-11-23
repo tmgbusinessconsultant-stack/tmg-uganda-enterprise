@@ -1,4 +1,5 @@
-﻿import '../../models/water_customer_model.dart';
+import '../../models/business_audit_log.dart';
+import '../../models/water_customer_model.dart';
 import '../../models/water_billing_models.dart';
 import '../water_billing_engine.dart';
 import '../../core/utils/country_dial_service.dart';
@@ -209,6 +210,190 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
   final List<PosReceiptModel> allReceipts = [];
   final List<CustomerModel> allCustomers = [];
   final List<SupplierModel> allSuppliers = [];
+  final List<BusinessAuditLog> _businessAuditLogs = [];
+
+  List<BusinessAuditLog> businessAuditLogsForActiveCompany({BusinessProfileCategory? category}) {
+    return _businessAuditLogs.where((l) {
+      if (l.businessId != activeBusinessId) return false;
+      if (category != null && l.category != category) return false;
+      return true;
+    }).toList()
+      ..sort((a, b) => b.changedAt.compareTo(a.changedAt));
+  }
+
+  bool get hasCompletedSales {
+    final hasReceipts = receipts.any((r) => r.status == ReceiptStatus.completed);
+    final hasSalesRecords = records.any((r) => r.totalSalesUGX > 0);
+    return hasReceipts || hasSalesRecords;
+  }
+
+  void _logBusinessChange({
+    required String businessId,
+    required BusinessProfileCategory category,
+    required String field,
+    required String? oldValue,
+    required String? newValue,
+  }) {
+    if ((oldValue ?? '').trim() == (newValue ?? '').trim()) return;
+    final actor = loggedInUserName.trim().isNotEmpty
+        ? loggedInUserName.trim()
+        : (activeBusiness.bossName.trim().isNotEmpty ? activeBusiness.bossName.trim() : 'Owner');
+    _businessAuditLogs.insert(
+      0,
+      BusinessAuditLog(
+        id: 'baud_${DateTime.now().microsecondsSinceEpoch}_${_businessAuditLogs.length}',
+        businessId: businessId,
+        category: category,
+        fieldName: field,
+        oldValue: oldValue,
+        newValue: newValue,
+        changedBy: actor,
+      ),
+    );
+  }
+
+  Future<void> updateBusinessCurrency(String newCurrency) async {
+    final cleanCode = newCurrency.trim().toUpperCase();
+    if (cleanCode.isEmpty) return;
+    final idx = businesses.indexWhere((b) => b.id == activeBusinessId);
+    if (idx == -1) return;
+    final current = businesses[idx];
+    if (current.currencyCode == cleanCode) return;
+
+    if (hasCompletedSales) {
+      _logBusinessChange(
+        businessId: current.id,
+        category: BusinessProfileCategory.financialControl,
+        field: 'currencyCode',
+        oldValue: current.currencyCode,
+        newValue: cleanCode,
+      );
+    }
+    businesses[idx] = current.copyWith(currencyCode: cleanCode);
+    CurrencyService.setActiveCompanyCurrency(cleanCode);
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  Future<void> updateBusinessProfile(BusinessModel updated) async {
+    final idx = businesses.indexWhere((b) => b.id == updated.id);
+    if (idx == -1) return;
+    final current = businesses[idx];
+
+    void check(BusinessProfileCategory cat, String field, String oldVal, String newVal) {
+      if (oldVal.trim() != newVal.trim()) {
+        _logBusinessChange(
+          businessId: current.id,
+          category: cat,
+          field: field,
+          oldValue: oldVal,
+          newValue: newVal,
+        );
+      }
+    }
+
+    check(BusinessProfileCategory.cosmetic, 'businessName', current.bossName, updated.bossName);
+    check(BusinessProfileCategory.cosmetic, 'phone', current.phone, updated.phone);
+    check(BusinessProfileCategory.cosmetic, 'email', current.email, updated.email);
+    check(BusinessProfileCategory.cosmetic, 'address', current.address, updated.address);
+    check(BusinessProfileCategory.cosmetic, 'website', current.website, updated.website);
+    check(BusinessProfileCategory.identity, 'taxNumber', current.taxNumber, updated.taxNumber);
+    check(BusinessProfileCategory.identity, 'registrationNumber', current.registrationNumber, updated.registrationNumber);
+    check(BusinessProfileCategory.identity, 'vatNumber', current.vatNumber, updated.vatNumber);
+    check(BusinessProfileCategory.identity, 'countryCode', current.countryCode, updated.countryCode);
+    check(BusinessProfileCategory.financialControl, 'currencyCode', current.currencyCode, updated.currencyCode);
+    check(BusinessProfileCategory.financialControl, 'fiscalYearStart', current.fiscalYearStart, updated.fiscalYearStart);
+    check(BusinessProfileCategory.financialControl, 'accountingMethod', current.accountingMethod, updated.accountingMethod);
+
+    businesses[idx] = updated;
+    if (current.id == activeBusinessId && current.currencyCode != updated.currencyCode) {
+      CurrencyService.setActiveCompanyCurrency(updated.currencyCode);
+    }
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  Map<String, double> revenueByCurrency() {
+    final totals = <String, double>{};
+    final completedReceipts = receipts.where((r) => r.status == ReceiptStatus.completed).toList();
+    if (completedReceipts.isNotEmpty) {
+      for (final r in completedReceipts) {
+        final code = r.currencyCode.trim().isEmpty ? activeBusiness.currencyCode : r.currencyCode.trim().toUpperCase();
+        totals[code] = (totals[code] ?? 0.0) + r.finalTotalUGX;
+      }
+    } else {
+      for (final rec in records) {
+        final code = rec.currencyCode.trim().isEmpty ? activeBusiness.currencyCode : rec.currencyCode.trim().toUpperCase();
+        totals[code] = (totals[code] ?? 0.0) + rec.totalSalesUGX;
+      }
+    }
+    return totals;
+  }
+
+  Map<String, ({int count, double revenue})> monthlyRevenueByCurrency(int year, int month) {
+    final grouped = <String, ({int count, double revenue})>{};
+    for (final r in receipts) {
+      if (r.status != ReceiptStatus.completed) continue;
+      if (r.createdAt.year != year || r.createdAt.month != month) continue;
+      final code = r.currencyCode.trim().isEmpty ? activeBusiness.currencyCode : r.currencyCode.trim().toUpperCase();
+      final prev = grouped[code] ?? (count: 0, revenue: 0.0);
+      grouped[code] = (count: prev.count + 1, revenue: prev.revenue + r.finalTotalUGX);
+    }
+    return grouped;
+  }
+
+  List<({String itemId, String name, double oldPrice, double newPrice})> previewCatalogPriceConversion(double rate) {
+    if (rate <= 0) return const [];
+    return catalogItems.map((item) {
+      final converted = double.parse((item.sellingPriceUGX * rate).toStringAsFixed(2));
+      return (itemId: item.id, name: item.name, oldPrice: item.sellingPriceUGX, newPrice: converted);
+    }).toList();
+  }
+
+  int applyCatalogPriceConversion(double rate) {
+    if (rate <= 0) return 0;
+    var updatedCount = 0;
+    for (var i = 0; i < allCatalogItems.length; i++) {
+      final item = allCatalogItems[i];
+      if (item.businessId != activeBusinessId) continue;
+      final nextSell = double.parse((item.sellingPriceUGX * rate).toStringAsFixed(2));
+      final nextCost = double.parse((item.costPriceUGX * rate).toStringAsFixed(2));
+      allCatalogItems[i] = CatalogItemModel(
+        id: item.id,
+        businessId: item.businessId,
+        branchId: item.branchId,
+        name: item.name,
+        category: item.category,
+        costPriceUGX: nextCost,
+        sellingPriceUGX: nextSell,
+        trackStock: item.trackStock,
+        stockQty: item.stockQty,
+        reorderLevel: item.reorderLevel,
+        unitsSold: item.unitsSold,
+        supplierName: item.supplierName,
+        supplierPhone: item.supplierPhone,
+        barcode: item.barcode,
+        batchNumber: item.batchNumber,
+        expiryDate: item.expiryDate,
+      );
+      updatedCount++;
+    }
+    if (updatedCount > 0) {
+      _logBusinessChange(
+        businessId: activeBusinessId,
+        category: BusinessProfileCategory.financialControl,
+        field: 'catalogPricesConverted',
+        oldValue: 'rate=1.0',
+        newValue: 'rate=$rate ($updatedCount items)',
+      );
+      pendingSyncCount++;
+      _saveToDisk();
+      notifyListeners();
+    }
+    return updatedCount;
+  }
   final List<WaterZoneModel> allWaterZones = [];
   final List<WaterCustomerModel> allWaterCustomers = [];
   final List<WaterTariffModel> allWaterTariffs = [];
@@ -2174,7 +2359,9 @@ final savedList = _box!.get('businesses_list_json');
 if (savedList is String) { final rawList = jsonDecode(savedList) as List; if (rawList.isNotEmpty) { businesses..clear()..addAll(rawList.map((e) => _businessFromMap(e as Map<String, dynamic>))); } }
 final savedActiveId = _box!.get('active_business_id');
 if (savedActiveId is String && businesses.any((b) => b.id == savedActiveId)) { activeBusinessId = savedActiveId; }
-final savedRecords = _box!.get('records_json');
+final savedBAudit = _box!.get('business_audit_logs_json');
+    if (savedBAudit is String) { final list = jsonDecode(savedBAudit) as List; _businessAuditLogs..clear()..addAll(list.map((e) => BusinessAuditLog.fromMap(e as Map<String, dynamic>))); }
+    final savedRecords = _box!.get('records_json');
 if (savedRecords is String) { final list = jsonDecode(savedRecords) as List; allRecords..clear()..addAll(list.map((item) { final m = item as Map<String, dynamic>; return DailyRecordModel(id: m['id'] as String, businessId: (m['businessId'] as String?) ?? 'biz_001', branchId: m['branchId'] as String, date: DateTime.parse(m['date'] as String), totalSalesUGX: (m['totalSalesUGX'] as num).toDouble(), totalExpensesUGX: (m['totalExpensesUGX'] as num).toDouble(), isClosedDay: (m['isClosedDay'] as bool?) ?? false, closedReason: m['closedReason'] as String?, closedPressedAt: m['closedPressedAt'] != null ? DateTime.parse(m['closedPressedAt'] as String) : null, recordedByWorkerName: m['recordedByWorkerName'] as String); })); }
 final savedCatalog = _box!.get('catalog_json');
 if (savedCatalog is String) { final list = jsonDecode(savedCatalog) as List; allCatalogItems..clear()..addAll(list.map((raw) { final m = raw as Map<String, dynamic>; return CatalogItemModel(id: m['id'] as String, businessId: (m['businessId'] as String?) ?? 'biz_001', branchId: m['branchId'] as String, name: m['name'] as String, category: (m['category'] as String?) ?? 'General', costPriceUGX: (m['costPriceUGX'] as num).toDouble(), sellingPriceUGX: (m['sellingPriceUGX'] as num).toDouble(), trackStock: (m['trackStock'] as bool?) ?? true, stockQty: (m['stockQty'] as num).toInt(), reorderLevel: (m['reorderLevel'] as num?)?.toInt() ?? 10, unitsSold: (m['unitsSold'] as num?)?.toInt() ?? 0, supplierName: m['supplierName'] as String?, supplierPhone: m['supplierPhone'] as String?, barcode: m['barcode'] as String?, batchNumber: m['batchNumber'] as String?, expiryDate: m['expiryDate'] != null ? DateTime.parse(m['expiryDate'] as String) : null); })); }

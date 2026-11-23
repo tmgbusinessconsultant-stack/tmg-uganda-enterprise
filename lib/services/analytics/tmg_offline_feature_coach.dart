@@ -65,9 +65,9 @@ class TmgOfflineFeatureCoach {
       }
 
       if (q.contains('receipt') || q.contains('print') || q.contains('whatsapp') || q.contains('voice') || q.contains('photo') || q.contains('chat')) {
-        return 'HOW TO PRINT RECEIPTS & MESSAGE BOSS:\n'
+        return 'HOW TO PRINT RECEIPTS & MESSAGE OWNER:\n'
             '• Print / Share Receipt: Tap "COMPLETE SALE & GENERATE RECEIPT" to open the receipt preview, then tap "Print Receipt" (80mm Thermal or A4 PDF) or "WhatsApp". Tap the Receipt icon in the top bar anytime to reprint past receipts.\n'
-            '• Multimedia Boss Chat: Scroll to "MESSAGE BOSS" at the bottom of Worker POS. You can send text, Camera/Gallery photos (e.g. damaged stock), PDFs, POS receipts, or 30-second Voice Notes.';
+            '• Multimedia Boss Chat: Scroll to "MESSAGE OWNER" at the bottom of Worker POS. You can send text, Camera/Gallery photos (e.g. damaged stock), PDFs, POS receipts, or 30-second Voice Notes.';
       }
 
       if (q.contains('close') || q.contains('24h') || q.contains('sunday') || q.contains('holiday') || q.contains('grey') || q.contains('red')) {
@@ -82,7 +82,7 @@ class TmgOfflineFeatureCoach {
           return 'All tracked ${config.itemLabel.toLowerCase()}s in ${branch.name} have healthy stock levels right now!';
         }
         final list = low.map((i) => '• ${i.name}: ${i.stockQty} ${config.unitLabel} left').join('\n');
-        return 'LOW STOCK IN ${branch.name.toUpperCase()}:\n$list\n\nAction: Send a photo or message to Boss in Boss ↔ Worker Chat so they can restock.';
+        return 'LOW STOCK IN ${branch.name.toUpperCase()}:\n$list\n\nAction: Send a photo or message to Owner in Owner ↔ Worker Chat so they can restock.';
       }
 
       if (q.contains('sold') || q.contains('top') || q.contains('best')) {
@@ -103,7 +103,7 @@ class TmgOfflineFeatureCoach {
           '• Sell Items: Tap items, scan barcodes, or use "+ Quick Custom Sale".\n'
           '• Checkout: Set Discounts (${store.currencyCode}/%), choose Payment Method (${store.isGlobalMarket ? "Cash, PayPal, Stripe/Card, Bank, Invoice" : "Cash, MTN MoMo, Airtel, Card, Credit"}), and print/share receipts.\n'
           '• End of Day: Enter Shift Expenses if any, or press "SHOP CLOSED TODAY" if closed.\n'
-          '• Need Boss Help? Use "MESSAGE BOSS" for text, photos, files, or 30s voice notes.';
+          '• Need Boss Help? Use "MESSAGE OWNER" for text, photos, files, or 30s voice notes.';
     }
 
     // =========================================================================
@@ -115,7 +115,7 @@ class TmgOfflineFeatureCoach {
       if (q.contains('register') || q.contains('onboard') || q.contains('new client') || q.contains('add')) {
         return 'HOW TO ONBOARD A NEW CLIENT BUSINESS:\n'
             '1. In TMG Admin → "Client Fleet", tap "+ Register New Client".\n'
-            '2. Enter the Boss Name, Phone (+256...), Business Sector (Retail, Pharmacy, Restaurant, Hardware, Service, or Custom), Subscription Package, and First Branch details.\n'
+            '2. Enter the Owner Name, Phone, Business Sector (Retail, Pharmacy, Restaurant, Hardware, Service, or Custom), Subscription Package, and First Branch details.\n'
             '3. Tap "Create Client" — their isolated workspace is ready immediately, and they can sign in using their Phone + PIN (strong 4-digit PIN set during onboarding).';
       }
 
@@ -128,7 +128,7 @@ class TmgOfflineFeatureCoach {
 
       if (q.contains('price') || q.contains('30') || q.contains('gemini') || q.contains('setting') || q.contains('key')) {
         return 'HOW TO SEND 30-DAY PRICE NOTICES & CONFIGURE LIVE AI:\n'
-            '• 30-Day Price Notice: Tap "30d Price" on a client card in "Client Fleet" to post a mandatory 30-day advance subscription notice on their Boss Dashboard.\n'
+            '• 30-Day Price Notice: Tap "30d Price" on a client card in "Client Fleet" to post a mandatory 30-day advance subscription notice on their Executive Dashboard.\n'
             '• Live Gemini AI: Tap the Settings Gear (top right) → paste your Google Gemini API Key and tap "Save Key" to activate live conversational AI across all devices.';
       }
 
@@ -195,11 +195,11 @@ class TmgOfflineFeatureCoach {
         }).join('\n');
         return 'BRANCH PERFORMANCE BREAKDOWN:\n$lines\n\nTip: Tap "Branch Ranking" inside Power BI to compare Net Profit after expenses.';
       }
-      return 'HOW TO MANAGE BRANCHES & STAFF PIN SECURITY (BOSS ONLY):\n'
+      return 'HOW TO MANAGE BRANCHES & STAFF PIN SECURITY (OWNER ONLY):\n'
           '• Hire Worker: Open Dashboard → "Branches & Team" → tap "+ Hire Worker", pick their branch, and assign a 4-digit PIN.\n'
           '• Change PIN / Replace Dismissed Worker: Tap "Change PIN / Replace" next to any worker to enter a new name and 4-digit PIN. Their old PIN stops working immediately.\n'
           '• Fire / Revoke Access: Tap the red person-remove icon next to a worker to revoke their POS access instantly.\n'
-          '• Change Your Boss PIN: Tap the Settings Gear (top right) → enter a new 4-digit Boss PIN.';
+          '• Change Your Owner PIN: Tap the Settings Gear (top right) → enter a new 4-digit Boss PIN.';
     }
 
     if (q.contains('expir') || q.contains('stock') || q.contains('dead')) {
@@ -240,7 +240,7 @@ class TmgOfflineFeatureCoach {
       BusinessType.hardware =>
         'HARDWARE & WHOLESALE POS TIPS ($branchName):\n'
         '• Use the quantity + button for bulk bags of cement, pipes, or timber.\n'
-        '• For contractor credit accounts, select "Credit / Pay Later" and capture their phone number so Boss can track debtor balances.\n'
+        '• For contractor credit accounts, select "Credit / Pay Later" and capture their phone number so Owner can track debtor balances.\n'
         '• Print or WhatsApp itemized receipts immediately for gate verification.',
       BusinessType.service =>
         'SERVICE (SALON, GARAGE, STUDIO) POS TIPS ($branchName):\n'
@@ -258,7 +258,7 @@ class TmgOfflineFeatureCoach {
       BusinessType.pharmacy =>
         'HOW TO MASTER TMG FOR PHARMACY / CLINIC:\n'
         '1. Batch & Expiry Tracking: In "Stock & Expiry", log Batch Numbers and Expiry Dates when adding medicines. TMG automatically alerts you at 30 days, 7 days, and 1 day before expiry.\n'
-        '2. FEFO Dispensing: Message cashiers via Boss ↔ Worker Chat to push near-expiry strips first.\n'
+        '2. FEFO Dispensing: Message cashiers via Owner ↔ Worker Chat to push near-expiry strips first.\n'
         '3. Net Margin Control: Track wholesale cost vs. dispensing price in Power BI → Top Medicine / Items.',
       BusinessType.restaurant =>
         'HOW TO MASTER TMG FOR RESTAURANT / CAFE / BAR:\n'

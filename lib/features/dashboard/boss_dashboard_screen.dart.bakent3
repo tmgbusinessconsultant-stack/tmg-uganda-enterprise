@@ -1,0 +1,996 @@
+﻿import '../../core/utils/currency_service.dart';
+import '../settings/data_management_screen.dart';
+import '../sectors/industry_modules_screen.dart';
+import '../sacco/sacco_management_screen.dart';
+import '../rentals/rental_management_screen.dart';
+import '../operations/business_operations_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../core/constants/business_types.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/business_model.dart';
+import '../../models/daily_record_model.dart';
+import '../../models/message_model.dart';
+import '../../services/exports/consulting_export_service.dart';
+import '../../services/offline/alert_engine.dart';
+import '../../services/offline/tmg_store.dart';
+import '../retail/pos_receipts_customers_sheet.dart';
+import '../../widgets/power_bi_chart.dart';
+import '../../widgets/tmg_chat_box.dart';
+class BossDashboardScreen extends StatefulWidget {
+  final TmgStore store;
+  const BossDashboardScreen({super.key, required this.store});
+  @override
+  State<BossDashboardScreen> createState() => _BossDashboardScreenState();
+}
+
+class _BossDashboardScreenState extends State<BossDashboardScreen> {
+  String _selectedBranchId = 'ALL';
+  String _chatTargetKey = 'ALL';
+  int _subTab = 0; // 0 = Overview & BI, 1 = Branches & Team, 2 = Chat & Billing
+
+  @override
+  Widget build(BuildContext context) {
+    final biz = widget.store.activeBusiness;
+    final config = BusinessTypeConfig.configs[biz.businessType]!;
+    final filteredRecords = _selectedBranchId == 'ALL'
+        ? widget.store.records
+        : widget.store.records.where((r) => r.branchId == _selectedBranchId).toList();
+    final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+    final totalSales = filteredRecords.fold<double>(0, (s, r) => s + r.totalSalesUGX);
+    final totalExpenses = filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX);
+    final pendingMoMoCount = biz.momoPayments.where((p) => !p.isVerified && p.status != 'REJECTED').length;
+
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          color: Colors.white,
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          child: SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 0, icon: Icon(Icons.insights, size: 16), label: Text('Overview & BI', style: TextStyle(fontSize: 11))),
+              ButtonSegment(value: 1, icon: Icon(Icons.groups, size: 16), label: Text('Branches & Team', style: TextStyle(fontSize: 11))),
+              ButtonSegment(value: 2, icon: Icon(Icons.forum, size: 16), label: Text('Chat & Billing', style: TextStyle(fontSize: 11))),
+            ],
+            selected: {_subTab},
+            onSelectionChanged: (s) => setState(() => _subTab = s.first),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
+if (widget.store.shouldShowBroadcastAdFor(biz.id))
+Card(
+color: Colors.indigo.shade900,
+child: ListTile(
+dense: true,
+leading: const Icon(Icons.campaign, color: TmgColors.accentGold),
+title: Text(
+widget.store.isGlobalMarket ? 'TMG GLOBAL ANNOUNCEMENT' : 'TMG UGANDA ANNOUNCEMENT',
+style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 11),
+),
+subtitle: Text(
+widget.store.clientBroadcastAd,
+style: const TextStyle(color: Colors.white, fontSize: 12),
+),
+trailing: IconButton(
+tooltip: 'Dismiss announcement',
+icon: const Icon(Icons.close, color: Colors.white70, size: 18),
+onPressed: () => widget.store.dismissBroadcastAdFor(biz.id),
+),
+),
+),
+if (biz.hasActivePriceNotice)
+                Card(
+                  color: Colors.amber.shade100,
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.campaign, color: Colors.orange),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(biz.pendingPriceNotice!, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
+                      ],
+                    ),
+                  ),
+                ),
+if (!biz.isBlocked && widget.store.recentlyUnlockedBusinessIds.contains(biz.id))
+Card(
+color: TmgColors.statusGreen,
+child: ListTile(
+dense: true,
+leading: const Icon(Icons.lock_open, color: Colors.white),
+title: const Text(
+'ACCOUNT UNLOCKED BY TMG ADMIN',
+style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+),
+subtitle: Text(
+        'Full POS sales & branch operations have been restored. Thank you for partnering with !',
+style: TextStyle(color: Colors.white, fontSize: 11),
+),
+trailing: IconButton(
+icon: const Icon(Icons.close, color: Colors.white, size: 18),
+onPressed: () => widget.store.dismissUnlockNotice(biz.id),
+),
+),
+),
+if (biz.isBlocked)
+                Card(
+                  color: TmgColors.statusRed,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            widget.store.isGlobalMarket ? 'SHOP BLOCKED: Pay TMG balance via PayPal / Card to unlock sales entry.' : 'SHOP BLOCKED: Pay TMG balance via MTN MoMo to unlock sales entry.',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: TmgColors.statusRed),
+                          onPressed: () => _showSubmitMoMoDialog(context, biz),
+                          child: Text(widget.store.isGlobalMarket ? 'Pay Billing' : 'Pay MoMo'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              // SUB-TAB 0: OVERVIEW, POWER BI & AI ADVISOR
+              if (_subTab == 0) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => DataManagementScreen(store: widget.store),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.enhanced_encryption, size: 16, color: TmgColors.accentGold),
+                        label: const Text('Data Management & Encrypted Backup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: TmgColors.statusRed,
+                          side: const BorderSide(color: TmgColors.statusRed),
+                        ),
+                        onPressed: () {
+                          widget.store.logoutAllDevices();
+                        },
+                        icon: const Icon(Icons.logout, size: 16),
+                        label: const Text('Logout All Devices', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
+
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('ALL BRANCHES', style: TextStyle(fontSize: 11)),
+                        selected: _selectedBranchId == 'ALL',
+                        onSelected: (_) => setState(() => _selectedBranchId = 'ALL'),
+                      ),
+                      const SizedBox(width: 6),
+                      ...biz.branches.map((b) => Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Text('${b.name} (${b.openTime}-${b.closeTime})', style: const TextStyle(fontSize: 11)),
+                              selected: _selectedBranchId == b.id,
+                              onSelected: (_) => setState(() => _selectedBranchId = b.id),
+                            ),
+                          )),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: _kpiCard('TOTAL SALES', widget.store.formatMoney(totalSales), TmgColors.statusGreen)),
+                    const SizedBox(width: 8),
+                    Expanded(child: _kpiCard('NET PROFIT', widget.store.formatMoney(totalSales - totalExpenses), TmgColors.primaryNavy)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(child: _kpiCard('BRANCH ITEMS', '${branchItems.length}', Colors.orange)),
+                    const SizedBox(width: 8),
+                    Expanded(child: _kpiCard('SHIFT RECORDS', '${filteredRecords.length}', Colors.teal)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Expanded(child: Text('POWER BI & AI PERFORMANCE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+                            Flexible(
+                              child: Chip(
+                                label: Text(config.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10)),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        PowerBiSuite(store: widget.store, branchId: _selectedBranchId),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+                      onPressed: () {
+                        final summary = ConsultingExportService.buildWhatsAppDailySummary(
+                          business: biz,
+                          records: filteredRecords,
+                          items: branchItems,
+                        );
+                        SharePlus.instance.share(ShareParams(text: summary));
+                      },
+                      icon: const Icon(Icons.share, size: 16),
+                      label: const Text('WhatsApp'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => ConsultingExportService.exportConsultingPdf(
+                        business: biz,
+                        records: filteredRecords,
+                        items: branchItems,
+                      ),
+                      icon: const Icon(Icons.picture_as_pdf, size: 16),
+                      label: const Text('PDF Report'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => ConsultingExportService.exportConsultingExcel(
+                        business: biz,
+                        records: filteredRecords,
+                        items: branchItems,
+                      ),
+                      icon: const Icon(Icons.table_chart, size: 16),
+                      label: const Text('Excel (.xlsx)'),
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                      onPressed: () => showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => PosReceiptsAndCustomersSheet(store: widget.store, branchId: _selectedBranchId),
+                      ),
+                      icon: const Icon(Icons.receipt_long, size: 16),
+                      label: Text('Receipts (${widget.store.receiptsForBranch(_selectedBranchId).length}) & Customers'),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessOperationsScreen(store: widget.store, branchId: _selectedBranchId))),
+                      icon: const Icon(Icons.business_center, size: 16),
+                      label: const Text('Suppliers, Expenses & Payroll'),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SaccoManagementScreen(store: widget.store))),
+                      icon: const Icon(Icons.account_balance, size: 16),
+                      label: const Text('SACCO'),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RentalManagementScreen(store: widget.store))),
+                      icon: const Icon(Icons.apartment, size: 16),
+                      label: const Text('Rentals'),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => IndustryModulesScreen(store: widget.store))),
+                      icon: const Icon(Icons.medical_services, size: 16),
+                      label: const Text('Pharmacy / School / Kitchen'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text('SMART SHOP-HOUR, STOCK & EXPIRY ALERTS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 6),
+                ...AlertEngine.evaluateAlerts(business: biz, records: filteredRecords, items: branchItems).take(5).map(
+                      (a) => Card(
+                        color: a.severity == 'RED'
+                            ? Colors.red.shade50
+                            : a.severity == 'YELLOW'
+                                ? Colors.amber.shade50
+                                : Colors.blue.shade50,
+                        child: ListTile(
+                          dense: true,
+                          leading: Icon(
+                            Icons.notifications_active,
+                            color: a.severity == 'RED' ? TmgColors.statusRed : TmgColors.accentGold,
+                          ),
+                          title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          subtitle: Text(a.message, style: const TextStyle(fontSize: 11)),
+                        ),
+                      ),
+                    ),
+              ],
+              // SUB-TAB 1: BRANCHES, STAFF PIN CONTROL & AUDIT LOG
+              if (_subTab == 1) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.indigo.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: TmgColors.primaryNavy.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${biz.planName.toUpperCase()} QUOTA:',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.primaryNavy),
+                      ),
+                      Text(
+                        'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  •  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                        onPressed: () => _showAddBranchDialog(context),
+                        icon: const Icon(Icons.add_business, size: 18),
+                        label: const Text('+ Add Branch'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+                        onPressed: () => _showAddWorkerDialog(context, biz),
+                        icon: const Icon(Icons.person_add, size: 18),
+                        label: const Text('+ Hire Worker'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'STAFF ACCESS & PIN SECURITY (BOSS CONTROLLED)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54),
+                ),
+                const Text(
+                  'If a worker leaves or is dismissed, tap "Change PIN / Replace" to assign a new worker & PIN, or tap "Revoke" to remove access immediately.',
+                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                ),
+                const SizedBox(height: 8),
+                ...biz.branches.map((branch) => Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(child: Text(branch.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+                                Chip(
+                                  label: Text('${branch.openTime} - ${branch.closeTime}', style: const TextStyle(fontSize: 11)),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ],
+                            ),
+                            const Divider(),
+                            if (branch.workers.isEmpty)
+                              const Text('No workers assigned yet. Tap "+ Hire Worker" above.', style: TextStyle(fontSize: 12, color: Colors.grey))
+                            else
+                              ...branch.workers.map((w) => ListTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: const CircleAvatar(
+                                      radius: 15,
+                                      backgroundColor: TmgColors.primaryNavy,
+                                      child: Icon(Icons.person, color: Colors.white, size: 16),
+                                    ),
+                                    title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                    subtitle: Text('Active POS PIN: ${w.pin}', style: const TextStyle(fontSize: 11, color: TmgColors.statusGreen, fontWeight: FontWeight.w600)),
+                                    trailing: Wrap(
+                                      spacing: 4,
+                                      children: [
+                                        OutlinedButton(
+                                          onPressed: () => _showReplaceOrResetWorkerDialog(context, branch, w),
+                                          child: const Text('Change PIN / Replace', style: TextStyle(fontSize: 11)),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Revoke / Fire Worker Access',
+                                          icon: const Icon(Icons.person_remove, color: TmgColors.statusRed, size: 20),
+                                          onPressed: () {
+                                            widget.store.removeWorkerByBoss(branchId: branch.id, workerId: w.id);
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(
+                                                backgroundColor: TmgColors.statusRed,
+                                                content: Text('Access revoked for ${w.name}. Their old PIN is now invalid.'),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  )),
+                          ],
+                        ),
+                      ),
+                    )),
+                const SizedBox(height: 8),
+                const Text('DAILY ATTENDANCE & AUDIT LOG (GREEN / GREY / RED)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 6),
+                ...filteredRecords.map((rec) {
+                  final status = rec.computedStatus;
+                  final color = status == DayStatus.greenOpen
+                      ? TmgColors.statusGreen
+                      : status == DayStatus.greyClosedValid
+                          ? TmgColors.statusGrey
+                          : TmgColors.statusRed;
+                  final label = status == DayStatus.greenOpen
+                      ? 'GREEN • OPEN'
+                      : status == DayStatus.greyClosedValid
+                          ? 'GREY • CLOSED (${rec.closedReason})'
+                          : 'RED • MISSING / NO REASON';
+                  return Card(
+                    child: ListTile(
+                      dense: true,
+                      leading: CircleAvatar(backgroundColor: color, radius: 10),
+                      title: Text('${widget.store.formatMoney(rec.totalSalesUGX)} • Worker: ${rec.recordedByWorkerName}'),
+                      subtitle: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
+                    ),
+                  );
+                }),
+              ],
+              // SUB-TAB 2: MULTIMEDIA CHAT & MOMO BILLING
+              if (_subTab == 2) ...[
+                Card(
+                  color: Colors.indigo.shade50,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.account_balance_wallet, color: TmgColors.primaryNavy),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                              Text(
+                                'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} • Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " • $pendingMoMoCount receipt(s) pending" : ""}',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.accentGold, foregroundColor: Colors.black),
+                          onPressed: () => _showSubmitMoMoDialog(context, biz),
+                          icon: const Icon(Icons.payments, size: 16),
+                          label: const Text('Pay / Upgrade', style: TextStyle(fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (biz.momoPayments.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  ...[biz.momoPayments.first]
+                      .where((p) =>
+                          p.status != 'VERIFIED' ||
+                          p.verifiedAt == null ||
+                          DateTime.now().difference(p.verifiedAt!).inDays < 7)
+                      .map((p) {
+                    final isRejected = p.status == 'REJECTED';
+                    final isVerified = p.isVerified || p.status == 'VERIFIED';
+                    final badgeColor = isRejected
+                        ? TmgColors.statusRed
+                        : isVerified
+                            ? TmgColors.statusGreen
+                            : TmgColors.statusYellow;
+                    final statusLabel = isRejected
+                        ? 'FAILED / REJECTED'
+                        : isVerified
+                            ? 'VERIFIED & PAID'
+                            : 'PENDING ADMIN CHECK';
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      color: isRejected
+                          ? Colors.red.shade50
+                          : isVerified
+                              ? Colors.green.shade50
+                              : Colors.amber.shade50,
+                      child: ListTile(
+                        dense: true,
+                        leading: Icon(
+                          isRejected
+                              ? Icons.cancel
+                              : isVerified
+                                  ? Icons.check_circle
+                                  : Icons.hourglass_top,
+                          color: badgeColor,
+                        ),
+                        title: Text(
+                          'Ref: ${p.transactionRef} • ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
+                        ),
+                        subtitle: Text(
+                          isRejected
+                              ? 'Status: $statusLabel — Invalid Transaction ID. Tap Pay / Upgrade to resubmit.'
+                              : isVerified
+                                  ? 'Status: $statusLabel — Credited to your account.'
+                                  : 'Status: $statusLabel — Will auto-activate once verified.',
+                          style: TextStyle(fontSize: 10.5, color: badgeColor, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+                const SizedBox(height: 14),
+                Builder(builder: (_) {
+                  final targets = <DropdownMenuItem<String>>[
+                    const DropdownMenuItem(
+                      value: 'ALL',
+                      child: Text('Broadcast to All Branches & Workers'),
+                    ),
+                  ];
+                  for (final br in biz.branches) {
+                    targets.add(
+                      DropdownMenuItem(
+                        value: '${br.id}|ALL',
+                        child: Text('Branch Only: ${br.name} (All Staff)'),
+                      ),
+                    );
+                    for (final w in br.workers) {
+                      targets.add(
+                        DropdownMenuItem(
+                          value: '${br.id}|${w.name}',
+                          child: Text('Worker: ${w.name} (${br.name})'),
+                        ),
+                      );
+                    }
+                  }
+                  final validValue = targets.any((t) => t.value == _chatTargetKey) ? _chatTargetKey : 'ALL';
+                  final parts = validValue.split('|');
+                  final targetBranchId = parts[0];
+                  final targetWorkerName = parts.length > 1 ? parts[1] : 'ALL';
+                  final senderLabel = targetWorkerName == 'ALL'
+                      ? biz.bossName
+                      : '${biz.bossName} → @$targetWorkerName';
+                  final chatTitle = targetWorkerName == 'ALL'
+                      ? (targetBranchId == 'ALL' ? 'BOSS ↔ ALL WORKERS CHAT' : 'BOSS ↔ BRANCH CHAT')
+                      : 'DIRECT CHAT WITH $targetWorkerName';
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        initialValue: validValue,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: 'Select Specific Worker or Branch to Message',
+                          prefixIcon: Icon(Icons.person_search),
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        items: targets,
+                        onChanged: (v) {
+                          if (v != null) setState(() => _chatTargetKey = v);
+                        },
+                      ),
+                      TmgChatBox(
+                        store: widget.store,
+                        channel: MessageChannel.bossToWorker,
+                        branchId: targetBranchId,
+                        currentRole: 'BOSS',
+                        currentSenderName: senderLabel,
+                        title: chatTitle,
+                      ),
+                    ],
+                  );
+                }),
+                TmgChatBox(
+                  store: widget.store,
+                  channel: MessageChannel.adminToBoss,
+                  branchId: 'ALL',
+                  currentRole: 'BOSS',
+                  currentSenderName: biz.bossName,
+                  title: 'TMG ADMIN SUPPORT & CONSULTING CHAT',
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showReplaceOrResetWorkerDialog(BuildContext context, BranchModel branch, WorkerModel worker) {
+    final nameCtrl = TextEditingController(text: worker.name);
+    final pinCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('CHANGE PIN / REPLACE (${branch.name})'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Enter a new 4-digit PIN (and new worker name if replacing staff). The old PIN stops working immediately.',
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Worker Full Name *')),
+            const SizedBox(height: 8),
+            TextField(
+              controller: pinCtrl,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              decoration: InputDecoration(labelText: 'New 4-Digit Worker PIN *'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: () {
+              final ok = widget.store.updateWorkerCredentialsByBoss(
+                branchId: branch.id,
+                workerId: worker.id,
+                newWorkerName: nameCtrl.text,
+                newPin: pinCtrl.text,
+              );
+              if (!ok) return;
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  backgroundColor: TmgColors.statusGreen,
+                  content: Text('Updated ${nameCtrl.text.trim()} with new PIN! Old PIN is locked out.'),
+                ),
+              );
+            },
+            child: const Text('Save New PIN'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSubmitMoMoDialog(BuildContext context, BusinessModel biz) {
+    final phoneCtrl = TextEditingController(text: biz.phone);
+    String selectedTargetPlan = biz.planName;
+    double selectedTargetFee = biz.monthlyFeeUGX;
+    final amountCtrl = TextEditingController(
+      text: biz.balanceRemainingUGX > 0
+          ? biz.balanceRemainingUGX.toStringAsFixed(0)
+          : biz.monthlyFeeUGX.toStringAsFixed(0),
+    );
+    final refCtrl = TextEditingController();
+
+    final planOptions = <Map<String, dynamic>>[
+      {
+        'name': 'Starter Plan',
+        'fee': CurrencyService.planFeeForCurrency('starter', biz.currencyCode),
+        'desc': '1 Branch • 1 Worker • Basic POS',
+      },
+      {
+        'name': 'Business Plan',
+        'fee': CurrencyService.planFeeForCurrency('business', biz.currencyCode),
+        'desc': '3 Branches • 3 Workers • Power BI + AI',
+      },
+      {
+        'name': 'Enterprise Plan',
+        'fee': CurrencyService.planFeeForCurrency('enterprise', biz.currencyCode),
+        'desc': 'Unlimited Branches & Workers • Priority Support',
+      },
+    ];
+
+    if (!planOptions.any((p) => p['name'] == selectedTargetPlan)) {
+      selectedTargetPlan = 'Business Plan';
+      selectedTargetFee = CurrencyService.planFeeForCurrency('business', biz.currencyCode);
+    }
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final currentOpt = planOptions.firstWhere((p) => p['name'] == selectedTargetPlan);
+          final isUpgrade = selectedTargetPlan != biz.planName;
+          return AlertDialog(
+            title: Text(biz.currencyCode == 'UGX' ? 'PAY OR UPGRADE VIA MTN MOMO' : 'PAY OR UPGRADE SUBSCRIPTION ()'),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '1. Choose your plan (keep current or upgrade).\n2. Send Mobile Money to TMG Merchant Code.\n3. Enter your MTN Transaction ID below for verification & auto-promotion:',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedTargetPlan,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Select Subscription Plan',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: planOptions
+                          .map(
+                            (p) => DropdownMenuItem<String>(
+                              value: p['name'] as String,
+                              child: Text('${p['name']} - ${widget.store.formatMoney(p['fee'])}/mo'),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (val) {
+                        if (val == null) return;
+                        final picked = planOptions.firstWhere((p) => p['name'] == val);
+                        setD(() {
+                          selectedTargetPlan = val;
+                          selectedTargetFee = (picked['fee'] as double);
+                          amountCtrl.text = selectedTargetFee.toStringAsFixed(0);
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isUpgrade ? Colors.green.shade50 : Colors.indigo.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${isUpgrade ? "UPGRADE INCLUDES: " : "INCLUDES: "}${currentOpt['desc']}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: isUpgrade ? TmgColors.statusGreen : TmgColors.primaryNavy,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: widget.store.isGlobalMarket ? 'Payer Phone / Account' : 'Sender Mobile Money Phone',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+const SizedBox(height: 8),
+TextField(
+controller: amountCtrl,
+keyboardType: TextInputType.number,
+decoration: InputDecoration(
+          labelText: 'Amount Sent () *',
+border: OutlineInputBorder(),
+isDense: true,
+),
+),
+const SizedBox(height: 8),
+TextField(
+controller: refCtrl,
+decoration: InputDecoration(
+labelText: biz.currencyCode == 'UGX' ? 'MTN MoMo / Airtel Transaction ID *' : 'PayPal / Stripe / Card Reference ID *',
+border: OutlineInputBorder(),
+isDense: true,
+),
+),
+],
+),
+),
+),
+actions: [
+TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+ElevatedButton(
+style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+onPressed: () {
+final amt = double.tryParse(amountCtrl.text) ?? 0;
+if (amt <= 0 || refCtrl.text.trim().isEmpty) return;
+widget.store.submitMoMoPayment(
+payerPhone: phoneCtrl.text.trim(),
+transactionRef: refCtrl.text.trim(),
+amountUGX: amt,
+requestedPlanName: selectedTargetPlan,
+requestedPlanFeeUGX: selectedTargetFee,
+);
+Navigator.pop(ctx);
+ScaffoldMessenger.of(context).showSnackBar(
+SnackBar(
+backgroundColor: TmgColors.statusGreen,
+content: Text(
+isUpgrade
+? 'Upgrade to $selectedTargetPlan submitted! Auto-activates once TMG Admin verifies Ref: ${refCtrl.text.trim().toUpperCase()}.'
+: 'MoMo receipt submitted! Status: PENDING VERIFICATION.',
+),
+),
+);
+},
+child: Text(isUpgrade ? 'Submit Upgrade Receipt' : 'Submit Payment Receipt'),
+),
+],
+);
+},
+),
+);
+}
+void _showAddBranchDialog(BuildContext context) {
+    final biz = widget.store.activeBusiness;
+    if (biz.branches.length >= biz.maxBranchesAllowed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: TmgColors.statusRed,
+          content: Text('${biz.planName} allows max ${biz.maxBranchesAllowed} branch(es). Upgrade your plan in Chat & Billing to add more branches!'),
+        ),
+      );
+      return;
+    }
+    final nameCtrl = TextEditingController();
+    final openCtrl = TextEditingController(text: '07:00');
+    final closeCtrl = TextEditingController(text: '23:00');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('+ ADD NEW BRANCH'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Branch Name (e.g. Ntinda Shop)')),
+            const SizedBox(height: 8),
+            TextField(controller: openCtrl, decoration: InputDecoration(labelText: 'Open Time (e.g. 07:00)')),
+            const SizedBox(height: 8),
+            TextField(controller: closeCtrl, decoration: InputDecoration(labelText: 'Close Time (e.g. 23:00 or 00:00)')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              if (nameCtrl.text.trim().isEmpty) return;
+              widget.store.addBranch(nameCtrl.text.trim(), openCtrl.text.trim(), closeCtrl.text.trim());
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save Branch'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddWorkerDialog(BuildContext context, BusinessModel biz) {
+    if (biz.totalWorkerCount >= biz.maxWorkersAllowed) {
+ScaffoldMessenger.of(context).showSnackBar(
+SnackBar(
+backgroundColor: TmgColors.statusRed,
+content: Text('${biz.planName} allows max ${biz.maxWorkersAllowed} worker(s). Upgrade your plan in Chat & Billing to hire more staff!'),
+),
+);
+return;
+}
+    final nameCtrl = TextEditingController();
+    final pinCtrl = TextEditingController();
+    String branchId = biz.branches.first.id;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('+ HIRE WORKER & ASSIGN 4-DIGIT PIN'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField(
+              initialValue: branchId,
+              items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
+              onChanged: (v) {
+                if (v != null) branchId = v;
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Worker Name')),
+            const SizedBox(height: 8),
+            TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: '4-Digit Branch PIN (e.g. 4321)')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              if (nameCtrl.text.trim().isEmpty || pinCtrl.text.trim().length != 4) return;
+              widget.store.addWorkerToBranch(branchId, nameCtrl.text.trim(), pinCtrl.text.trim());
+              Navigator.pop(ctx);
+            },
+            child: const Text('Assign Worker'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kpiCard(String title, String value, Color color) => Card(
+        color: color,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(value, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ),
+      );
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

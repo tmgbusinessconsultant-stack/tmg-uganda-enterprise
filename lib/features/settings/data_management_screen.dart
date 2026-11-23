@@ -36,7 +36,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
   }
   Future<void> _createEncryptedBackup() async {
     if (!PermissionService.canManageBackups(widget.store.currentUserRole)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Only Boss or Admin accounts can create workspace backups.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Only Owner or Admin accounts can create workspace backups.')));
       return;
     }
     setState(() => _busy = true);

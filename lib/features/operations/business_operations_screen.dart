@@ -110,10 +110,10 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                   else
                     ...suppliers.map((sup) => Card(
                           child: ListTile(
-                            title: Text('${sup.name} â€¢ ${sup.category}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                            title: Text('${sup.name} • ${sup.category}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
                             subtitle: Text(
                               'Phone: ${sup.phone.isEmpty ? "N/A" : sup.phone}\n'
-                              'Billed: ${widget.store.formatMoney(sup.totalPurchasedUGX)} â€¢ Paid: ${widget.store.formatMoney(sup.totalPaidUGX)}\n'
+                              'Billed: ${widget.store.formatMoney(sup.totalPurchasedUGX)} • Paid: ${widget.store.formatMoney(sup.totalPaidUGX)}\n'
                               'Balance Owed: ${widget.store.formatMoney(sup.balanceOwedUGX)}',
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -142,7 +142,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                     },
                                     totalLabel: 'BALANCE OWED:',
                                     totalAmountUGX: sup.balanceOwedUGX,
-                                    footerNote: 'Official Supplier Ledger Voucher â€¢ ${biz.bossName}',
+                                    footerNote: 'Official Supplier Ledger Voucher • ${biz.bossName}',
                                   ),
                                 ),
                                 IconButton(
@@ -210,7 +210,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                               child: Text(e.category[0], style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold)),
                             ),
                             title: Text('${e.category}: ${e.description}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                            subtitle: Text('${e.paymentMethod} â€¢ By ${e.recordedBy} â€¢ ${DateFormat('dd MMM yyyy HH:mm').format(e.date)}', style: const TextStyle(fontSize: 11)),
+                            subtitle: Text('${e.paymentMethod} • By ${e.recordedBy} • ${DateFormat('dd MMM yyyy HH:mm').format(e.date)}', style: const TextStyle(fontSize: 11)),
                             trailing: Text('-${widget.store.formatMoney(e.amountUGX)}', style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12.5)),
                           ),
                         )),
@@ -264,7 +264,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                   else
                     ...payslips.map((p) => Card(
                           child: ListTile(
-                            title: Text('${p.workerName} â€¢ ${p.monthLabel}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            title: Text('${p.workerName} • ${p.monthLabel}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text(
                               'Base: ${fmt.format(p.baseSalaryUGX)} + Allow: ${fmt.format(p.allowancesUGX)} - Ded: ${widget.store.formatMoney(p.advancesDeductedUGX + p.otherDeductionsUGX)}',
                               style: const TextStyle(fontSize: 11),
@@ -289,7 +289,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                             leading: Icon(a.clockOut == null ? Icons.access_time_filled : Icons.check_circle, color: a.clockOut == null ? Colors.orange : TmgColors.statusGreen),
                             title: Text(a.workerName, style: const TextStyle(fontWeight: FontWeight.bold)),
                             subtitle: Text(
-                              'In: ${DateFormat('dd MMM HH:mm').format(a.clockIn)} â€¢ '
+                              'In: ${DateFormat('dd MMM HH:mm').format(a.clockIn)} • '
                               '${a.clockOut == null ? "Active Shift" : "Out: ${DateFormat('HH:mm').format(a.clockOut!)} (${a.hoursWorked.toStringAsFixed(1)}h)"}',
                               style: const TextStyle(fontSize: 11),
                             ),
@@ -437,7 +437,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                 description: descCtrl.text,
                 amountUGX: amt,
                 paymentMethod: selectedMethod,
-                recordedBy: widget.store.loggedInUserName.isEmpty ? 'Boss' : widget.store.loggedInUserName,
+                recordedBy: widget.store.loggedInUserName.isEmpty ? 'Owner' : widget.store.loggedInUserName,
               );
               setState(() {});
               Navigator.pop(ctx);

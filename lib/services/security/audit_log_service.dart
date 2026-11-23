@@ -10,6 +10,8 @@ class AuditEvents {
   static const String firstLogin = 'FIRST_LOGIN';
   static const String pinChanged = 'PIN_CHANGED';
   static const String businessUpdated = 'BUSINESS_UPDATED';
+  static const String currencyChanged = 'CURRENCY_CHANGED';
+  static const String businessProfileChanged = 'BUSINESS_PROFILE_CHANGED';
   static const String saleCompleted = 'SALE_COMPLETED';
   static const String saleCreated = 'SALE_CREATED';
   static const String paymentVerified = 'PAYMENT_VERIFIED';

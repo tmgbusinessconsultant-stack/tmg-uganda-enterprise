@@ -60,12 +60,12 @@ class PinPolicyService {
     required String bossPin,
     required String workerPin,
   }) {
-    final bossErr = validatePin(bossPin, roleLabel: 'Boss PIN');
+    final bossErr = validatePin(bossPin, roleLabel: 'Owner PIN');
     if (bossErr != null) return bossErr;
     final workerErr = validatePin(workerPin, roleLabel: 'Worker PIN');
     if (workerErr != null) return workerErr;
     if (bossPin.trim() == workerPin.trim()) {
-      return 'Worker PIN must be different from Boss PIN for security.';
+      return 'Worker PIN must be different from Owner PIN for security.';
     }
     return null;
   }

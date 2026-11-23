@@ -162,7 +162,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 const SizedBox(height: 10),
                 TextField(
                   decoration: InputDecoration(
-                    hintText: 'Search client by Boss name, +256 phone, sector, or branch...',
+                    hintText: 'Search client by Owner name, phone, sector, or branch...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _search.isNotEmpty ? IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() => _search = '')) : null,
                     border: const OutlineInputBorder(),
@@ -504,13 +504,13 @@ style: TextStyle(fontSize: 12, color: Colors.black54),
 const SizedBox(height: 10),
 TextField(
 controller: bossCtrl,
-decoration: const InputDecoration(labelText: 'Boss / Owner Full Name *', border: OutlineInputBorder(), isDense: true),
+decoration: const InputDecoration(labelText: 'Owner / Executive Full Name *', border: OutlineInputBorder(), isDense: true),
 ),
 const SizedBox(height: 8),
 TextField(
 controller: phoneCtrl,
 keyboardType: TextInputType.phone,
-decoration: const InputDecoration(labelText: 'Boss Phone (+256...) *', border: OutlineInputBorder(), isDense: true),
+decoration: const InputDecoration(labelText: 'Owner Phone *', border: OutlineInputBorder(), isDense: true),
 ),
 const SizedBox(height: 8),
 DropdownButtonFormField(
@@ -747,7 +747,7 @@ child: const Text('REGISTER CLIENT'),
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   backgroundColor: TmgColors.statusGreen,
-                  content: Text('Updated ${targetBiz.bossName} to ${planCtrl.text} (${fee.toStringAsFixed(0)} UGX/mo)!'),
+                  content: Text('Updated ${targetBiz.bossName} to ${planCtrl.text} (${widget.store.formatMoneyForCurrency(fee, widget.store.currencyCode)}/mo)!'),
                 ),
               );
             },

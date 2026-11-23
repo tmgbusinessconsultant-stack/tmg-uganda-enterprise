@@ -1,4 +1,4 @@
-﻿import '../core/constants/business_types.dart';
+import '../core/constants/business_types.dart';
 
 class BranchModel {
   final String id;
@@ -75,6 +75,14 @@ class BusinessModel {
   final String currencyCode;
   final String countryCode;
   final String dialCode;
+  final String email;
+  final String address;
+  final String website;
+  final String taxNumber;
+  final String registrationNumber;
+  final String vatNumber;
+  final String fiscalYearStart;
+  final String accountingMethod;
 
   BusinessModel({
     required this.id,
@@ -87,6 +95,14 @@ class BusinessModel {
     this.currencyCode = 'UGX',
     this.countryCode = 'UG',
     this.dialCode = '+256',
+    this.email = '',
+    this.address = '',
+    this.website = '',
+    this.taxNumber = '',
+    this.registrationNumber = '',
+    this.vatNumber = '',
+    this.fiscalYearStart = 'January',
+    this.accountingMethod = 'Accrual',
     required this.monthlyFeeUGX,
     required this.amountPaidUGX,
     this.isBlocked = false,
@@ -282,6 +298,14 @@ class BusinessModel {
   }
 
   BusinessModel copyWith({
+    String? email,
+    String? address,
+    String? website,
+    String? taxNumber,
+    String? registrationNumber,
+    String? vatNumber,
+    String? fiscalYearStart,
+    String? accountingMethod,
     String? id,
     String? bossName,
     String? phone,
@@ -312,6 +336,14 @@ class BusinessModel {
       planName: planName ?? this.planName,
       ownerUid: ownerUid ?? this.ownerUid,
       currencyCode: currencyCode ?? this.currencyCode,
+      email: email ?? this.email,
+      address: address ?? this.address,
+      website: website ?? this.website,
+      taxNumber: taxNumber ?? this.taxNumber,
+      registrationNumber: registrationNumber ?? this.registrationNumber,
+      vatNumber: vatNumber ?? this.vatNumber,
+      fiscalYearStart: fiscalYearStart ?? this.fiscalYearStart,
+      accountingMethod: accountingMethod ?? this.accountingMethod,
       countryCode: countryCode ?? this.countryCode,
       dialCode: dialCode ?? this.dialCode,
       monthlyFeeUGX: monthlyFeeUGX ?? this.monthlyFeeUGX,

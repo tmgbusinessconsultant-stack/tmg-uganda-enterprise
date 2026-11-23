@@ -1,4 +1,5 @@
-﻿import '../core/utils/currency_service.dart';
+import '../features/settings/business_audit_history_screen.dart';
+import '../core/utils/currency_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/constants/business_types.dart';
@@ -126,24 +127,46 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 items: CurrencyService.allCurrencies.map((c) => DropdownMenuItem(value: c.code, child: Text(c.dropdownLabel))).toList(),
                 onChanged: (val) async {
                   if (val == null || val == widget.store.currencyCode) return;
+                  if (!widget.store.hasCompletedSales) {
+                    await widget.store.updateBusinessCurrency(val);
+                    if (mounted) setState(() {});
+                    return;
+                  }
+                  final oldCur = widget.store.currencyCode;
                   final ok = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      title: const Text('Confirm Company Currency Change'),
-                      content: Text('Switch company default currency to $val? All branches, new supplier orders, POS & expenses will use $val. Historical reports keep their original currency.'),
+                      title: const Text('Currency Change'),
+                      content: Text(
+                        'You have existing completed sales recorded in $oldCur.\n\n'
+                        'Changing to $val will NOT convert:\n'
+                        '\u2022 Previous sales\n'
+                        '\u2022 Previous receipts\n'
+                        '\u2022 Previous reports\n'
+                        '\u2022 Previous profits\n\n'
+                        'Future transactions will use $val.\n\nContinue?',
+                      ),
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                        ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirm Change')),
+                        ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
                       ],
                     ),
                   );
                   if (ok == true) {
-                    await widget.store.updateCompanyCurrency(val);
+                    await widget.store.updateBusinessCurrency(val);
                     if (mounted) setState(() {});
                   }
                 },
               ),
-              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessAuditHistoryScreen(store: widget.store))),
+                  icon: const Icon(Icons.history, size: 16),
+                  label: const Text('Business Audit History & Price Wizard'),
+                ),
+              ),
+              const SizedBox(height: 12),
             ],
             if (role == 'BOSS') ...[
               const Text('BUSINESS SECTOR & WORKSPACE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),

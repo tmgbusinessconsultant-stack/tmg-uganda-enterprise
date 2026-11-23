@@ -413,7 +413,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   ),
                   const SizedBox(height: 10),
                   if (current.bossPhotoUrls.isNotEmpty)
-                    Text('Boss Photos (${current.bossPhotoUrls.length}): ${current.bossPhotoUrls.join(', ')}',
+                    Text('Owner Photos (${current.bossPhotoUrls.length}): ${current.bossPhotoUrls.join(', ')}',
                         style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
                   if (current.supplierPhotoUrls.isNotEmpty)
                     Text('Supplier Delivery Photos (${current.supplierPhotoUrls.length}): ${current.supplierPhotoUrls.join(', ')}',
@@ -545,7 +545,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   ...current.timeline.map(
                     (step) => Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text('✓ $step', style: const TextStyle(fontSize: 12, color: Colors.black87)),
+                      child: Text(' $step', style: const TextStyle(fontSize: 12, color: Colors.black87)),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -722,7 +722,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Role Switch Banner (Same App: Boss View vs Supplier Portal View) & + New Order
+        // Role Switch Banner (Same App: Owner View vs Supplier Portal View) & + New Order
         Card(
           color: const Color(0xFF132238),
           child: Padding(
@@ -737,7 +737,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       child: Text(
                         _supplierPortalMode
                             ? 'SUPPLIER PORTAL VIEW (SAME APP)'
-                            : 'BOSS SUPPLIER ORDERS (${widget.store.currencyCode})',
+                            : 'OWNER SUPPLIER ORDERS (${widget.store.currencyCode})',
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
                       ),
                     ),
@@ -757,7 +757,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     ChoiceChip(
                       selected: !_supplierPortalMode,
                       selectedColor: TmgColors.executiveGold,
-                      label: const Text('Boss View', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      label: const Text('Owner View', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       onSelected: (_) => setState(() => _supplierPortalMode = false),
                     ),
                     ChoiceChip(
@@ -919,6 +919,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     );
   }
 }
+
 
 
 

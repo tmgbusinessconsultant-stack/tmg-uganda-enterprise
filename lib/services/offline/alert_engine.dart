@@ -63,7 +63,7 @@ class AlertEngine {
       alerts.add(
         TmgAlert(
           title: 'AUDIT ALERT: $redCount RED SHIFT(S) DETECTED',
-          message: 'Missing sales or closed shift >24h without reason. Boss review required!',
+          message: 'Missing sales or closed shift >24h without reason. Owner review required!',
           severity: 'RED',
           businessId: business.id,
         ),

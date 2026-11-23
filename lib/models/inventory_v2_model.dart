@@ -52,7 +52,7 @@ class StockTransferModel {
         itemId: (m['itemId'] as String?) ?? '',
         itemName: (m['itemName'] as String?) ?? 'Item',
         quantity: (m['quantity'] as num?)?.toInt() ?? 0,
-        authorizedBy: (m['authorizedBy'] as String?) ?? 'Boss',
+        authorizedBy: (m['authorizedBy'] as String?) ?? 'Owner',
         note: (m['note'] as String?) ?? '',
         createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
       );

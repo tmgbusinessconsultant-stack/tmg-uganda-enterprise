@@ -191,7 +191,7 @@ class SupplierAuthService {
       securityLogs.add('[${t.toIso8601String()}] BLOCKED_STATUS supplier=${supplier.id} status=${supplier.status}');
       return SupplierAuthResult(
         success: false,
-        error: 'Supplier account is ${supplier.status}. Contact Boss to reactivate.',
+        error: 'Supplier account is ${supplier.status}. Contact Owner to reactivate.',
       );
     }
     if (isLocked(supplier, t)) {

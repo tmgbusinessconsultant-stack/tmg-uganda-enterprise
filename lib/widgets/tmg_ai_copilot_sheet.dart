@@ -44,7 +44,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
     final welcome = switch (role) {
       'WORKER' =>
         'Hello ${widget.store.loggedInUserName}! I am your TMG POS & Sector Assistant for ${config.title}.\n'
-            'Ask me how to scan barcodes, apply discounts, print receipts, close the shop (24h rule), send photos/voice notes to Boss, or check branch stock.',
+            'Ask me how to scan barcodes, apply discounts, print receipts, close the shop (24h rule), send photos/voice notes to Owner, or check branch stock.',
       'ADMIN' =>
         'Hello TMG Super Admin! I am your HQ Fleet & Operations AI.\n'
             'Ask me how to onboard clients, verify MoMo receipts, set 30-day price notices, configure Live Gemini AI, or draft client reminders.',

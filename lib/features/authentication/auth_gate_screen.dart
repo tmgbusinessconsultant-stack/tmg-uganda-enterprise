@@ -57,7 +57,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
       if (mounted) {
         Clipboard.setData(const ClipboardData(text: '+256 762 491 484'));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('TMG WhatsApp/Phone copied: +256 762 491 484 â€¢ info@tmgbusinessconsulting.com')),
+          const SnackBar(content: Text('TMG WhatsApp/Phone copied: +256 762 491 484 • info@tmgbusinessconsulting.com')),
         );
       }
     }
@@ -230,13 +230,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   String _featuresForPlanKey(String key) {
     switch (key) {
       case 'FREE':
-        return '1 Business â€¢ Up to 100 Products â€¢ Basic Reports';
+        return '1 Business • Up to 100 Products • Basic Reports';
       case 'STARTER':
-        return '1 Business â€¢ Unlimited Products â€¢ Customers & Expenses';
+        return '1 Business • Unlimited Products • Customers & Expenses';
       case 'ENTERPRISE':
-        return 'Unlimited Branches â€¢ SACCO â€¢ Rentals â€¢ School/Pharmacy/Kitchen';
+        return 'Unlimited Branches • SACCO • Rentals • School/Pharmacy/Kitchen';
       default:
-        return 'Multi-Branch (Up to 5) â€¢ Staff Payroll â€¢ Advanced Power BI Reports';
+        return 'Multi-Branch (Up to 5) • Staff Payroll • Advanced Power BI Reports';
     }
   }
 
@@ -252,11 +252,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        title: Text(isWorker ? 'Reset Forgotten Worker PIN' : 'Reset Forgotten Boss PIN'),
+        title: Text(isWorker ? 'Reset Forgotten Worker PIN' : 'Reset Forgotten Owner PIN'),
         content: Text(
           isWorker
-              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Boss to open Boss Dashboard â†’ Branches & Team â†’ "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
-              : 'For security, contact TMG Business Suite HQ on WhatsApp () from your registered phone number to verify ownership and reset your 4-digit Boss PIN.',
+              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard → Branches & Team → "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
+              : 'For security, contact TMG Business Suite HQ on WhatsApp () from your registered phone number to verify ownership and reset your 4-digit Owner PIN.',
           style: const TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [
@@ -269,7 +269,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
               onPressed: () {
                 Navigator.pop(ctx);
-                _openWhatsApp('Hello TMG Support, I need help resetting my 4-digit Boss PIN.');
+                _openWhatsApp('Hello TMG Support, I need help resetting my 4-digit Owner PIN.');
               },
               icon: const Icon(Icons.chat, size: 17),
               label: const Text('Contact Support on WhatsApp'),
@@ -325,7 +325,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           ],
         ),
         content: Text(
-          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail dataâ€”no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample Kampala retail dataâ€”no registration required. Choose which workspace you want to preview:',
+          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail data—no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample Kampala retail data—no registration required. Choose which workspace you want to preview:',
           style: TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [
@@ -345,7 +345,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'BOSS');
             },
             icon: const Icon(Icons.admin_panel_settings, size: 17),
-            label: const Text('Boss Dashboard Demo'),
+            label: const Text('Executive Dashboard Demo'),
           ),
         ],
       ),
@@ -374,7 +374,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             SizedBox(height: 10),
             Text('2. Windows Laptops & Desktops (.zip / .exe):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
-            Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe â€” or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
+            Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe — or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
             SizedBox(height: 10),
             Text('3. iPhone, iPad & Mac:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
@@ -513,7 +513,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${_regCurrencyCode == 'UGX' ? 'East Africa' : 'Global Region'} â€¢ $_regCurrencyCode ($_regDialCode)',
+                            '${_regCurrencyCode == 'UGX' ? 'East Africa' : 'Global Region'} • $_regCurrencyCode ($_regDialCode)',
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                           ),
                         ),
@@ -560,7 +560,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     const SizedBox(height: 6),
                     SegmentedButton<String>(
                       segments: const [
-                        ButtonSegment(value: 'BOSS', icon: Icon(Icons.admin_panel_settings, size: 16), label: Text('Boss')),
+                        ButtonSegment(value: 'BOSS', icon: Icon(Icons.admin_panel_settings, size: 16), label: Text('Owner')),
                         ButtonSegment(value: 'WORKER', icon: Icon(Icons.point_of_sale, size: 16), label: Text('Cashier POS')),
                       ],
                       selected: {_loginRole},
@@ -580,7 +580,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         _regCurrencyCode = c.currencyCode;
                       }),
                       labelText: _loginRole == 'BOSS'
-                          ? 'Registered Boss Phone ($_regDialCode) or Name *'
+                          ? 'Registered Owner Phone ($_regDialCode) or Name *'
                           : 'Company Registered Phone ($_regDialCode) *',
                     ),
                     if (_loginRole == 'WORKER') ...[
@@ -617,7 +617,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       maxLength: 4,
                       obscureText: !_showLoginPin,
                       decoration: InputDecoration(
-                        labelText: _loginRole == 'BOSS' ? 'Secret 4-Digit Boss PIN *' : 'Secret 4-Digit Cashier PIN *',
+                        labelText: _loginRole == 'BOSS' ? 'Secret 4-Digit Owner PIN *' : 'Secret 4-Digit Cashier PIN *',
                         counterText: '',
                         prefixIcon: const Icon(Icons.lock),
                         suffixIcon: IconButton(
@@ -631,9 +631,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        onPressed: () { if (_loginRole == 'SUPPLIER') { showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('Reset Forgotten Supplier PIN'), content: const Text('Suppliers cannot self-reset PINs. Contact the Business Boss to issue a new temporary 6-digit PIN from Operations -> Suppliers.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got It'))])); } else { _showForgotPinDialog(isWorker: _loginRole == 'WORKER'); } },
+                        onPressed: () { if (_loginRole == 'SUPPLIER') { showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('Reset Forgotten Supplier PIN'), content: const Text('Suppliers cannot self-reset PINs. Contact the Business Owner to issue a new temporary 6-digit PIN from Operations -> Suppliers.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got It'))])); } else { _showForgotPinDialog(isWorker: _loginRole == 'WORKER'); } },
                         icon: const Icon(Icons.lock_reset, size: 16),
-                        label: Text(_loginRole == 'SUPPLIER' ? 'Forgot Supplier PIN?' : (_loginRole == 'BOSS' ? 'Forgot Boss PIN?' : 'Forgot Cashier PIN?'), style: const TextStyle(fontSize: 12)),
+                        label: Text(_loginRole == 'SUPPLIER' ? 'Forgot Supplier PIN?' : (_loginRole == 'BOSS' ? 'Forgot Owner PIN?' : 'Forgot Cashier PIN?'), style: const TextStyle(fontSize: 12)),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -665,7 +665,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             if (cleanQuery.length >= 6 && (bPhone == cleanQuery || bPhone.endsWith(cleanQuery))) { matchedBiz = b; break; }
                           }
                           if (matchedBiz == null) {
-                            setModalState(() => _inlineAuthError = 'Company phone not found. Check number with your Boss.');
+                            setModalState(() => _inlineAuthError = 'Company phone not found. Check number with your Owner / Manager.');
                             return;
                           }
                           final branchId = _selectedBranchId ?? matchedBiz.branches.first.id;
@@ -675,7 +675,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         }
                       },
                       icon: Icon(_loginRole == 'BOSS' ? Icons.dashboard : Icons.point_of_sale),
-                      label: Text(_loginRole == 'BOSS' ? 'SIGN IN TO BOSS DASHBOARD' : 'SIGN IN TO CASHIER POS'),
+                      label: Text(_loginRole == 'BOSS' ? 'SIGN IN TO EXECUTIVE DASHBOARD' : 'SIGN IN TO CASHIER POS'),
                     ),
                     const SizedBox(height: 8),
                     Center(
@@ -707,7 +707,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             Navigator.of(context).maybePop();
                           },
                             icon: const Icon(Icons.dashboard),
-                            label: const Text('GO TO BOSS DASHBOARD', style: TextStyle(fontWeight: FontWeight.bold)),
+                            label: const Text('GO TO EXECUTIVE DASHBOARD', style: TextStyle(fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -728,7 +728,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     ),
                     const SizedBox(height: 14),
                     if (_regStep == 0) ...[
-                      TextField(controller: _regBossCtrl, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Owner / Boss Full Name *', hintText: 'Example: Kato Musa', border: OutlineInputBorder(), isDense: true)),
+                      TextField(controller: _regBossCtrl, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Owner / Executive Full Name *', hintText: 'Example: Kato Musa', border: OutlineInputBorder(), isDense: true)),
                       const SizedBox(height: 10),
                       CountryPhoneField(
                         controller: _regPhoneCtrl,
@@ -744,9 +744,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          Expanded(child: TextField(controller: _regBossPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegBossPin, decoration: InputDecoration(labelText: 'Boss 4-Digit PIN *', counterText: '', suffixIcon: IconButton(icon: Icon(_showRegBossPin ? Icons.visibility_off : Icons.visibility, size: 18), onPressed: () => setModalState(() => _showRegBossPin = !_showRegBossPin)), border: const OutlineInputBorder(), isDense: true))),
+                          Expanded(child: TextField(controller: _regBossPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegBossPin, decoration: InputDecoration(labelText: 'Owner 4-Digit PIN *', counterText: '', suffixIcon: IconButton(icon: Icon(_showRegBossPin ? Icons.visibility_off : Icons.visibility, size: 18), onPressed: () => setModalState(() => _showRegBossPin = !_showRegBossPin)), border: const OutlineInputBorder(), isDense: true))),
                           const SizedBox(width: 8),
-                          Expanded(child: TextField(controller: _regBossPinConfirmCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegBossPin, decoration: const InputDecoration(labelText: 'Confirm Boss PIN *', counterText: '', border: OutlineInputBorder(), isDense: true))),
+                          Expanded(child: TextField(controller: _regBossPinConfirmCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegBossPin, decoration: const InputDecoration(labelText: 'Confirm Owner PIN *', counterText: '', border: OutlineInputBorder(), isDense: true))),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -760,8 +760,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           if (name.length < 3) { setModalState(() => _inlineAuthError = 'Enter Owner Full Name (at least 3 characters).'); return; }
                           final phoneErr = CountryDialService.validatePhone(phone, dialCodeHint: _regDialCode);
                           if (phoneErr != null) { setModalState(() => _inlineAuthError = phoneErr); return; }
-                          if (!TmgStore.isStrongPin(pin)) { setModalState(() => _inlineAuthError = 'Choose a strong 4-digit Boss PIN (avoid 1234 or 0000).'); return; }
-                          if (confirm.isNotEmpty && pin != confirm) { setModalState(() => _inlineAuthError = 'Boss PIN and Confirm PIN do not match.'); return; }
+                          if (!TmgStore.isStrongPin(pin)) { setModalState(() => _inlineAuthError = 'Choose a strong 4-digit Owner PIN (avoid 1234 or 0000).'); return; }
+                          if (confirm.isNotEmpty && pin != confirm) { setModalState(() => _inlineAuthError = 'Owner PIN and Confirm PIN do not match.'); return; }
                           setModalState(() { _inlineAuthError = null; _regStep = 1; });
                         },
                         icon: const Icon(Icons.arrow_forward, size: 18),
@@ -786,7 +786,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.indigo.shade200)),
-                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} â€¢ Currency: $_regCurrencyCode â€¢ Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} • Currency: $_regCurrencyCode • Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
                       ),
                       const SizedBox(height: 14),
                       Row(
@@ -886,7 +886,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             final workerName = _regWorkerNameCtrl.text.trim().isEmpty ? 'Cashier 1' : _regWorkerNameCtrl.text.trim();
                             final workerPin = _regWorkerPinCtrl.text.trim();
                             if (!TmgStore.isStrongPin(workerPin)) { setModalState(() => _inlineAuthError = 'Choose a strong 4-digit Cashier PIN (avoid 1234 or 0000).'); return; }
-                            if (bossPin == workerPin) { setModalState(() => _inlineAuthError = 'Boss PIN and Cashier PIN must be different.'); return; }
+                            if (bossPin == workerPin) { setModalState(() => _inlineAuthError = 'Owner PIN and Cashier PIN must be different.'); return; }
                             if (_regActivationMode == 1 && _regMomoRefCtrl.text.trim().length < 5) { setModalState(() => _inlineAuthError = 'Enter a valid payment reference ID to activate.'); return; }
                             if (!_agreedToTerms) { setModalState(() => _inlineAuthError = 'Tick the TMG Terms & 30-Day Price Notice checkbox to continue.'); return; }
                             final planTitle = _nameForPlanKey(_regPlanKey);
@@ -917,7 +917,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             setModalState(() {
                               _inlineAuthError = null;
                               _showSuccessScreen = true;
-                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName â€¢ Branch: $branchName\nCurrency: $_regCurrencyCode â€¢ Phone: $phone';
+                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName • Branch: $branchName\nCurrency: $_regCurrencyCode • Phone: $phone';
                             });
                           },
                           icon: const Icon(Icons.rocket_launch, size: 17),
@@ -983,7 +983,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'TMG DEMO SUPERMARKET â€¢ LIVE VIEW',
+                  'TMG DEMO SUPERMARKET • LIVE VIEW',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                 ),
@@ -991,7 +991,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
-                child: const Text('â— OFFLINE + CLOUD', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                child: const Text('● OFFLINE + CLOUD', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -1009,7 +1009,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       SizedBox(height: 4),
                       Text(widget.marketConfig.isGlobal ? 'USD 24,500' : 'UGX 2,450,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
                       SizedBox(height: 2),
-                      Text(widget.marketConfig.isGlobal ? 'â–² POS + Card Synced' : 'â–² POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
+                      Text(widget.marketConfig.isGlobal ? '▲ POS + Card Synced' : '▲ POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
                     ],
                   ),
                 ),
@@ -1142,7 +1142,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       onPressed: widget.onSwitchMarket,
                       icon: const Icon(Icons.public, size: 15),
                       label: Text(
-                        '${widget.marketConfig.currencyCode} â€¢ Switch',
+                        '${widget.marketConfig.currencyCode} • Switch',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
                       ),
                     ),
@@ -1413,7 +1413,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: const Text(
-                                'âœ“ TMG replaces everything with one platform.',
+                                ' TMG replaces everything with one platform.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 15),
                               ),
@@ -1457,7 +1457,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               alignment: WrapAlignment.center,
                               children: [
                                 for (final step in [
-                                  ('1', 'Sign Up Free', 'Create your business account in seconds â€” no credit card needed.', Icons.person_add_alt_1),
+                                  ('1', 'Sign Up Free', 'Create your business account in seconds — no credit card needed.', Icons.person_add_alt_1),
                                   ('2', 'Add Products', 'Scan barcodes or enter your stock items and prices quickly.', Icons.qr_code_scanner),
                                   ('3', 'Start Selling', widget.marketConfig.isGlobal ? 'Issue receipts, track PayPal / Card & monitor profit anywhere.' : 'Issue receipts, track MTN MoMo & monitor profit anywhere.', Icons.point_of_sale),
                                 ])
@@ -1614,7 +1614,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         child: Column(
                           children: [
                             const Text(
-                              'ONE APP â†’ MULTIPLE INDUSTRIES',
+                              'ONE APP → MULTIPLE INDUSTRIES',
                               style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 11.5, letterSpacing: 1),
                             ),
                             const SizedBox(height: 6),
@@ -1721,12 +1721,12 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 children: [
                                   Text(
                                     [
-                                      'OWNER DASHBOARD â€” Live Sales, True Net Profit & Branch Ranking',
-                                      widget.marketConfig.isGlobal ? 'POS TERMINAL â€” Fast Barcode Scan, Discounts, PayPal / Card & WhatsApp Receipts' : 'POS TERMINAL â€” Fast Barcode Scan, Discounts, MTN MoMo & WhatsApp Receipts',
-                                      'INVENTORY CONTROL â€” Real-Time Stock Levels, Reorder & Expiry Alerts',
-                                      'PAYROLL & ATTENDANCE â€” Staff Clock-In/Out, Advances & Instant Payslips',
-                                      'POWER BI ANALYTICS â€” Peak Rush Hours, Margin Waterfall & AI Co-Pilot',
-                                      'ACCOUNTING REPORTS â€” Daily Closing, Cash Flow, Debt & Tax Summaries',
+                                      'OWNER DASHBOARD — Live Sales, True Net Profit & Branch Ranking',
+                                      widget.marketConfig.isGlobal ? 'POS TERMINAL — Fast Barcode Scan, Discounts, PayPal / Card & WhatsApp Receipts' : 'POS TERMINAL — Fast Barcode Scan, Discounts, MTN MoMo & WhatsApp Receipts',
+                                      'INVENTORY CONTROL — Real-Time Stock Levels, Reorder & Expiry Alerts',
+                                      'PAYROLL & ATTENDANCE — Staff Clock-In/Out, Advances & Instant Payslips',
+                                      'POWER BI ANALYTICS — Peak Rush Hours, Margin Waterfall & AI Co-Pilot',
+                                      'ACCOUNTING REPORTS — Daily Closing, Cash Flow, Debt & Tax Summaries',
                                     ][_galleryTab],
                                     style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 15),
                                   ),
@@ -1826,7 +1826,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             ),
                             const SizedBox(height: 6),
                             const Text(
-                              'Start Free â€” Upgrade Anytime as You Grow',
+                              'Start Free — Upgrade Anytime as You Grow',
                               textAlign: TextAlign.center,
                               style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
                             ),
@@ -1857,7 +1857,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   (
                                     'BUSINESS',
                                     CurrencyService.pricingLabel(market: widget.marketConfig, plan: 'business'),
-                                    'per month â€¢ MOST POPULAR',
+                                    'per month • MOST POPULAR',
                                     ['Everything in Starter', 'Staff Payroll & Attendance', 'Multi-Branch Control', 'Advanced Power BI Reports'],
                                     true,
                                     'Choose Business',
@@ -2015,7 +2015,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                           ),
                                           const SizedBox(height: 10),
                                           Text(
-                                            '${r.$2} â€¢ ${r.$3}',
+                                            '${r.$2} • ${r.$3}',
                                             style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 12),
                                           ),
                                         ],
@@ -2056,7 +2056,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               ),
                               (
                                 'Is my data backed up?',
-                                'Yes. In addition to automatic local storage and cloud sync, Boss accounts can create AES-256 encrypted .tmgbackup files with SHA-256 tamper verification under Data Management.',
+                                'Yes. In addition to automatic local storage and cloud sync, Owner accounts can create AES-256 encrypted .tmgbackup files with SHA-256 tamper verification under Data Management.',
                               ),
                               (
                                 widget.marketConfig.isGlobal ? 'What payment methods are supported?' : 'Can I use Mobile Money?',
@@ -2101,7 +2101,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       ),
                     ),
                   ),
-                  // SECTION 8.5: PAYMENT METHODS TRUST STRIP (MTN MoMo â€¢ Airtel Money â€¢ Cash â€¢ Bank)
+                  // SECTION 8.5: PAYMENT METHODS TRUST STRIP (MTN MoMo • Airtel Money • Cash • Bank)
                   Container(
                     key: _paymentsKey,
                     color: const Color(0xFFEEF3FA),
@@ -2289,7 +2289,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             ),
                             const Divider(color: Colors.white12, height: 24),
                             const Text(
-                              '\u2192 2026 TMG Business Consulting â€¢ Kampala, Uganda | Doha, Qatar â€¢ tmgbusinessconsulting.com',
+                              '\u2192 2026 TMG Business Consulting • Kampala, Uganda | Doha, Qatar • tmgbusinessconsulting.com',
                               style: TextStyle(color: Colors.white54, fontSize: 11),
                             ),
                           ],
@@ -2333,7 +2333,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
         ),
         const SizedBox(height: 12),
         const Text(
-          'Sales â€¢ Inventory â€¢ Payroll â€¢ Debt Tracking â€¢ Analytics â€¢ Multi-Branch â€¢ SACCO â€¢ Rentals',
+          'Sales • Inventory • Payroll • Debt Tracking • Analytics • Multi-Branch • SACCO • Rentals',
           style: TextStyle(color: Colors.white70, fontSize: 14.5, height: 1.45, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 22),

@@ -10,8 +10,6 @@ class MarketConfig {
   final String brandTitle;
   final String regionLabel;
   final String currencyCode;
-  final String starterPriceLabel;
-  final String businessPriceLabel;
   final String paymentMethodsLabel;
   final String supportPhoneDisplay;
   final String whatsAppDigits;
@@ -26,8 +24,6 @@ class MarketConfig {
     required this.brandTitle,
     required this.regionLabel,
     required this.currencyCode,
-    required this.starterPriceLabel,
-    required this.businessPriceLabel,
     required this.paymentMethodsLabel,
     required this.supportPhoneDisplay,
     required this.whatsAppDigits,
@@ -45,6 +41,22 @@ class MarketConfig {
   factory MarketConfig.global() => globalConfig;
 
   String formatPrice(double amount) => CurrencyService.format(amount, currencyCode);
+  // Auto price labels - follow company/market currencyCode, not hardcoded UGX/USD
+  String get starterPriceLabel => '${formatPrice(_starterPriceFor(currencyCode))} / month';
+  String get businessPriceLabel => '${formatPrice(_businessPriceFor(currencyCode))} / month';
+  String get enterprisePriceLabel => '${formatPrice(_enterprisePriceFor(currencyCode))} / month';
+  static double _starterPriceFor(String code) => switch (code) {
+    'USD' => 9, 'QAR' => 33, 'AED' => 33, 'SAR' => 34, 'GBP' => 7, 'EUR' => 8,
+    'KES' => 1200, 'TZS' => 24000, 'RWF' => 13000, 'SSP' => 12000, _ => 20000, // UGX default
+  };
+  static double _businessPriceFor(String code) => switch (code) {
+    'USD' => 19, 'QAR' => 69, 'AED' => 70, 'SAR' => 71, 'GBP' => 15, 'EUR' => 17,
+    'KES' => 2500, 'TZS' => 50000, 'RWF' => 27000, 'SSP' => 25000, _ => 50000,
+  };
+  static double _enterprisePriceFor(String code) => switch (code) {
+    'USD' => 49, 'QAR' => 179, 'AED' => 180, 'SAR' => 184, 'GBP' => 39, 'EUR' => 45,
+    'KES' => 6500, 'TZS' => 130000, 'RWF' => 70000, 'SSP' => 65000, _ => 150000,
+  };
   String formatCurrency(double amount) => formatPrice(amount);
   bool get isGlobal => market == TmgMarket.global;
 
@@ -54,8 +66,6 @@ class MarketConfig {
     brandTitle: 'TMG Business Suite — Uganda',
     regionLabel: 'Uganda & East Africa',
     currencyCode: 'UGX',
-    starterPriceLabel: '20,000 UGX / month',
-    businessPriceLabel: '50,000 UGX / month',
     paymentMethodsLabel: 'MTN MoMo • Airtel Money • Cash • Bank',
     supportPhoneDisplay: '+256 762 491 484',
     whatsAppDigits: '256762491484',
@@ -77,8 +87,6 @@ class MarketConfig {
     brandTitle: 'TMG Business Suite — Global',
     regionLabel: 'International / Worldwide',
     currencyCode: 'USD',
-    starterPriceLabel: '\$9 / month',
-    businessPriceLabel: '\$19 / month',
     paymentMethodsLabel: 'PayPal • Visa / Mastercard • Bank Wire',
     supportPhoneDisplay: '+974 7045 4450',
     whatsAppDigits: '97470454450',

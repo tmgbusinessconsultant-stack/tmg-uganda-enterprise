@@ -7,6 +7,7 @@ class DailyRecordModel {
   final DateTime date;
   final double totalSalesUGX;
   final double totalExpensesUGX;
+  final String currencyCode;
   final bool isClosedDay;
   final String? closedReason;
   final DateTime? closedPressedAt;
@@ -19,6 +20,7 @@ class DailyRecordModel {
     required this.date,
     required this.totalSalesUGX,
     required this.totalExpensesUGX,
+    this.currencyCode = 'UGX',
     this.isClosedDay = false,
     this.closedReason,
     this.closedPressedAt,

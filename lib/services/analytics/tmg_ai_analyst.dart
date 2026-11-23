@@ -189,7 +189,7 @@ class TmgAiAnalyst {
       final topSlot = hourBuckets.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
       final endHour = (topSlot + 2).toString().padLeft(2, '0');
       final startHour = topSlot.toString().padLeft(2, '0');
-      peakHourLabel = '$startHour:00 â€“ $endHour:59';
+      peakHourLabel = '$startHour:00 – $endHour:59';
 
       const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       final topDay = dayBuckets.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
@@ -290,7 +290,7 @@ insights.add(AiInsightCard(
 category: 'INVENTORY',
 title: '${zeroSalesTracked.length} Slow / Dead-Stock ${config.itemLabel}(s) Detected',
 explanation: 'Capital tied up: ${CurrencyService.format(tiedCapital, business.currencyCode)} in items with 0 units sold so far (e.g., ${zeroSalesTracked.first.name}).',
-recommendedAction: 'Apply a 10%â€“15% POS discount promo at checkout to convert slow stock back into cash.',
+recommendedAction: 'Apply a 10%–15% POS discount promo at checkout to convert slow stock back into cash.',
 impactLevel: 'MEDIUM',
 ));
 }
@@ -320,7 +320,7 @@ title: 'Restaurant & Bar Cost Ratio: ${foodCostRatio.toStringAsFixed(1)}%',
 explanation: 'Hospitality benchmark is under 35% ingredient/operating expense ratio.',
 recommendedAction: foodCostRatio > 35
 ? 'Review kitchen portioning and bar wastage; promote high-margin drinks during peak rush ($peakHourLabel).'
-: 'Your kitchen & bar margin beats industry standardsâ€”launch a weekend combo deal on $busiestDayLabel.',
+: 'Your kitchen & bar margin beats industry standards—launch a weekend combo deal on $busiestDayLabel.',
 impactLevel: foodCostRatio > 35 ? 'HIGH' : 'OPPORTUNITY',
 ));
 break;
@@ -332,7 +332,7 @@ title: 'Hardware & Wholesale Credit Exposure: ${CurrencyService.format(creditDue
 explanation: 'Tracks contractor and bulk buyer balances issued under Credit / Pay Later.',
 recommendedAction: creditDue > 0
 ? 'Follow up with credit customers in Receipts & Customers before issuing new bulk material on credit.'
-: 'Zero unpaid contractor creditâ€”offer volume discounts on cement/steel for cash buyers.',
+: 'Zero unpaid contractor credit—offer volume discounts on cement/steel for cash buyers.',
 impactLevel: creditDue > 0 ? 'MEDIUM' : 'OPPORTUNITY',
 ));
 break;
@@ -408,9 +408,9 @@ if (heavyDiscounters.isNotEmpty) score -= 5;
 if (business.isBlocked) score -= 20;
 score = score.clamp(15, 99);
 final healthLabel = score >= 80
-? 'EXCELLENT â€¢ SCALING'
+? 'EXCELLENT • SCALING'
 : score >= 60
-? 'GOOD â€¢ STABLE'
+? 'GOOD • STABLE'
 : 'NEEDS ATTENTION';
 final summary =
 'AI Analysis for ${business.bossName} (${config.title}): True Net Margin is ${netMarginPct.toStringAsFixed(1)}% (${CurrencyService.format(trueNetProfit, business.currencyCode)} after COGS & expenses) with a 30-day run-rate of ${CurrencyService.format(projectedMonthlySales, business.currencyCode)}.';
@@ -444,7 +444,7 @@ title: 'SaaS Collection Efficiency: ${collectionRate.toStringAsFixed(1)}%',
 explanation: 'Collected ${CurrencyService.format(totalCollected, businesses.isNotEmpty ? businesses.first.currencyCode : 'USD')} out of ${CurrencyService.format(totalMrr, businesses.isNotEmpty ? businesses.first.currencyCode : 'USD')} total monthly subscriptions across ${businesses.length} client(s).',
 recommendedAction: collectionRate < 80
 ? 'Send automated MoMo payment reminders to clients with balances due within 3 days.'
-: 'Strong subscription collectionâ€”onboard 5 more SME clients this week to expand MRR.',
+: 'Strong subscription collection—onboard 5 more SME clients this week to expand MRR.',
 impactLevel: collectionRate < 80 ? 'HIGH' : 'OPPORTUNITY',
 ));
 final blocked = businesses.where((b) => b.isBlocked).toList();
@@ -453,7 +453,7 @@ cards.add(AiInsightCard(
 category: 'PROFIT',
 title: '${blocked.length} Suspended Client(s) at Churn Risk',
 explanation: 'Blocked accounts: ${blocked.map((b) => b.bossName).join(", ")}.',
-recommendedAction: 'Call or message suspended bosses via TMG Admin Chat to offer a 50% partial MoMo unlock plan.',
+recommendedAction: 'Call or message suspended owners via TMG Admin Chat to offer a 50% partial MoMo unlock plan.',
 impactLevel: 'HIGH',
 ));
 }

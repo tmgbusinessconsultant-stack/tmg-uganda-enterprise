@@ -41,7 +41,7 @@ class ExpenseModel {
         description: (m['description'] as String?) ?? '',
         amountUGX: (m['amountUGX'] as num?)?.toDouble() ?? 0,
         paymentMethod: (m['paymentMethod'] as String?) ?? 'Cash',
-        recordedBy: (m['recordedBy'] as String?) ?? 'Boss',
+        recordedBy: (m['recordedBy'] as String?) ?? 'Owner',
         date: m['date'] != null ? DateTime.tryParse(m['date'] as String) : null,
       );
 }

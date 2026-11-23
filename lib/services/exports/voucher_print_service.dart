@@ -94,7 +94,7 @@ class VoucherPrintService {
                   ),
                 ),
               pw.Center(
-                child: pw.Text('TMG Business Suite â€¢ by TMG Business Consulting', style: const pw.TextStyle(fontSize: 7)),
+                child: pw.Text('TMG Business Suite • by TMG Business Consulting', style: const pw.TextStyle(fontSize: 7)),
               ),
             ],
           );
@@ -133,7 +133,7 @@ class VoucherPrintService {
               children: [
                 Expanded(
                   child: Text(
-                    '$voucherTitle â€¢ $referenceCode',
+                    '$voucherTitle • $referenceCode',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: TmgColors.primaryNavy),
                   ),
                 ),
@@ -237,10 +237,10 @@ class VoucherPrintService {
                   ),
                   onPressed: () {
 final summary = StringBuffer()
-..writeln('${business.bossName.toUpperCase()} â€” $voucherTitle')
+..writeln('${business.bossName.toUpperCase()} — $voucherTitle')
 ..writeln('Ref #: $referenceCode')
 ..writeln('$partyLabel: $partyName');
-lineItems.forEach((k, v) => summary.writeln('â€¢ $k: $v'));
+lineItems.forEach((k, v) => summary.writeln('• $k: $v'));
 summary.writeln('$totalLabel: ${_fmtVoucherMoney(totalAmountUGX, business)}');
 final uri = Uri.https('wa.me', '/$waDigits', {'text': summary.toString()});
 launchUrl(

@@ -148,7 +148,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                       Text('Needed By: $neededStr  •  Payment: ${order.paymentMethod}', style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
                       if (order.note.trim().isNotEmpty) ...[
                         const SizedBox(height: 6),
-                        Text('Boss Note: ${order.note}', style: const TextStyle(fontSize: 12.5)),
+                        Text('Owner Note: ${order.note}', style: const TextStyle(fontSize: 12.5)),
                       ],
                     ],
                   ),
@@ -199,7 +199,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                         Text(
                           order.lastLat != null && order.lastLng != null
                               ? 'Pin: ${order.lastLat!.toStringAsFixed(4)}, ${order.lastLng!.toStringAsFixed(4)} (${_distanceLabel(order)})'
-                              : 'Tap below to share your current delivery location with Boss.',
+                              : 'Tap below to share your current delivery location with Owner.',
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                         ),
                         if (order.lastLat != null && order.lastLng != null)

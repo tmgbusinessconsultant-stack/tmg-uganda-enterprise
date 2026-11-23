@@ -186,7 +186,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       'title': 'The Connectivity Layer for Regional Logistics',
       'subtitle': 'Port clearing corridors, cold-chain hubs & automated last-mile dispatch.',
       'cards': ['Port Fast-Track', 'Cold-Chain Hubs', 'Last-Mile Routing'],
-      'stats': ['15,000T Daily', '99.92% Accuracy', '250K mÂ² Hub'],
+      'stats': ['15,000T Daily', '99.92% Accuracy', '250K m² Hub'],
     },
   };
 
@@ -612,7 +612,7 @@ Row(
                               children: [
                                 const Expanded(
                                   child: Text(
-                                    'Connect My Own Custom Domain (Optional â€” Free Subdomain Included)',
+                                    'Connect My Own Custom Domain (Optional — Free Subdomain Included)',
                                     style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                                   ),
                                 ),
@@ -640,7 +640,7 @@ border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
 const SizedBox(height: 10),
 ],
 Text(
-'LIVE TEMPLATE PREVIEW â€¢ $company ($_selectedIndustry)',
+'LIVE TEMPLATE PREVIEW • $company ($_selectedIndustry)',
 style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.w800, fontSize: 11),
 ),
 const SizedBox(height: 10),
@@ -666,7 +666,7 @@ label: Text(c, style: const TextStyle(color: Colors.white, fontSize: 11.5)),
 ),
 const SizedBox(height: 10),
 Text(
-'Key Metrics: ${stats.join("  â€¢  ")}',
+'Key Metrics: ${stats.join("  •  ")}',
 style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12),
 ),
 const SizedBox(height: 16),
@@ -676,7 +676,7 @@ backgroundColor: const Color(0xFFD4AF37),
 foregroundColor: const Color(0xFF0A192F),
 ),
 onPressed: () => _launchOrderOrPortal(
-'Website Build: $company ($liveUrl â€¢ $_selectedIndustry â€¢ $_selectedTone)',
+'Website Build: $company ($liveUrl • $_selectedIndustry • $_selectedTone)',
 '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 99 : 350000)} Launch Package (Free SSL & Subdomain)',
 portalPath: '/sites',
 ),
@@ -702,14 +702,14 @@ style: TextStyle(color: Colors.white70, fontSize: 13.5),
 const SizedBox(height: 18),
 _buildGrid([
 _ItemCardData(
-title: 'AI Tools â€” Starter Plan',
+title: 'AI Tools — Starter Plan',
 badge: 'STARTER',
 price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 27 : 95000)} / mo',
 description: 'Essential AI tools access: Basic CV Builder, Business Assistant, and email support.',
 cta: 'Subscribe Starter',
 ),
 _ItemCardData(
-title: 'AI Tools â€” Pro Plan (All 11 Tools)',
+title: 'AI Tools — Pro Plan (All 11 Tools)',
 badge: 'MOST POPULAR',
 price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 82 : 290000)} / mo',
 description: 'Full access to all 11 AI tools: Business Plan, CV, Contracts, Document Review, Risk & SOP.',
