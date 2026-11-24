@@ -1266,7 +1266,8 @@ String? tryRegisterAndLoginBoss({
       return 'An account with this phone number already exists. Please Sign In instead.';
     }
     if (!payNowWithMoMo && (deviceTrialClaimed || claimedTrialPhones.contains(cleanPhone))) {
-      return 'Free trial already claimed on this phone/device. Select "Pay Now (MTN MoMo)" above to activate a paid workspace immediately.';
+      final payLabel = (currencyCode ?? activeBusiness.currencyCode).toUpperCase() == 'UGX' ? 'MTN MoMo / Airtel Money' : 'PayPal / Card';
+      return 'Free trial already claimed on this phone/device. Select "Pay Now ($payLabel)" above to activate a paid workspace immediately.';
     }
 
     final trialDays = computeTrialDaysForPlan(planName);

@@ -849,7 +849,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         child: Text(_featuresForPlanKey(_regPlanKey), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy)),
                       ),
                       const SizedBox(height: 10),
-                      TextField(controller: _regBranchCtrl, decoration: const InputDecoration(labelText: 'First Branch / Shop Name *', border: OutlineInputBorder(), isDense: true)),
+                      TextField(controller: _regBranchCtrl, decoration: InputDecoration(labelText: _regSector == BusinessType.water ? 'Primary Water Station / Zone Name *' : (_regSector == BusinessType.service ? 'First Studio / Garage / Branch Name *' : (_regSector == BusinessType.restaurant ? 'First Restaurant / Outlet Name *' : 'First Branch / Shop Name *')), border: const OutlineInputBorder(), isDense: true)),
                       const SizedBox(height: 10),
                       Row(children: [
                         Expanded(child: TextField(controller: _regOpenCtrl, decoration: const InputDecoration(labelText: 'Open Time', border: OutlineInputBorder(), isDense: true))),
@@ -874,7 +874,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       ]),
                     ],
                     if (_regStep == 3) ...[
-                      TextField(controller: _regWorkerNameCtrl, decoration: const InputDecoration(labelText: 'First Cashier Name (Optional \u2014 Add Later)', hintText: 'Example: Amina (defaults to Cashier 1)', border: OutlineInputBorder(), isDense: true)),
+                      TextField(controller: _regWorkerNameCtrl, decoration: InputDecoration(labelText: _regSector == BusinessType.water ? 'First Field Collector / Reader Name (Optional)' : 'First Cashier / Staff Name (Optional \u2014 Add Later)', hintText: _regSector == BusinessType.water ? 'Example: Musa (defaults to Collector 1)' : 'Example: Amina (defaults to Cashier 1)', border: const OutlineInputBorder(), isDense: true)),
                       const SizedBox(height: 10),
                       TextField(controller: _regWorkerPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegWorkerPin, decoration: InputDecoration(labelText: 'Cashier 4-Digit PIN *', counterText: '', suffixIcon: IconButton(icon: Icon(_showRegWorkerPin ? Icons.visibility_off : Icons.visibility, size: 18), onPressed: () => setModalState(() => _showRegWorkerPin = !_showRegWorkerPin)), border: const OutlineInputBorder(), isDense: true)),
                       const SizedBox(height: 8),
