@@ -1,3 +1,6 @@
+import '../../core/utils/country_dial_service.dart';
+import '../../core/utils/currency_service.dart';
+import '../../widgets/country_phone_field.dart';
 import '../../widgets/admin_audit_health_center.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -507,17 +510,21 @@ child: const Text('Send 30-Day Notice'),
 }
 void _showRegisterClientDialog(BuildContext context) {
 final bossCtrl = TextEditingController();
-final phoneCtrl = TextEditingController(text: '+256');
+final defaultCountry = CountryDialService.countries.firstWhere((c) => c.isoCode == widget.store.defaultAdminCountryCode, orElse: () => CountryDialService.countries.first);
+String selectedCountryCode = defaultCountry.isoCode;
+String selectedDialCode = defaultCountry.dialCode;
+String selectedCurrencyCode = widget.store.defaultAdminCurrencyCode;
+final phoneCtrl = TextEditingController(text: selectedDialCode);
 final branchCtrl = TextEditingController();
 final feeCtrl = TextEditingController(text: widget.store.growthFeeUGX.toStringAsFixed(0));
 final paidCtrl = TextEditingController(text: '0');
 final managerCtrl = TextEditingController();
 final pinCtrl = TextEditingController();
 BusinessType selectedType = BusinessType.retail;
-String selectedPlan = 'Business Plan (50k)';
+String selectedPlan = 'Business Plan';
 String openTime = '08:00';
 String closeTime = '20:00';
-    bool revealAdminClientPin = false;
+bool revealAdminClientPin = false;
 showDialog(
 context: context,
 builder: (ctx) => StatefulBuilder(
@@ -530,7 +537,7 @@ child: Column(
 mainAxisSize: MainAxisSize.min,
 children: [
 const Text(
-'Onboard any business sector (Small Kiosk, Pharmacy, Restaurant, Service, or Supermarket).',
+'Onboard any of the 12 global business sectors with client-specific country, dial code & billing currency.',
 style: TextStyle(fontSize: 12, color: Colors.black54),
 ),
 const SizedBox(height: 10),
@@ -539,15 +546,34 @@ controller: bossCtrl,
 decoration: const InputDecoration(labelText: 'Owner / Executive Full Name *', border: OutlineInputBorder(), isDense: true),
 ),
 const SizedBox(height: 8),
-TextField(
+CountryPhoneField(
 controller: phoneCtrl,
-keyboardType: TextInputType.phone,
-decoration: const InputDecoration(labelText: 'Owner Phone *', border: OutlineInputBorder(), isDense: true),
+marketConfig: widget.store.marketConfig,
+initialDialCode: selectedDialCode,
+labelText: 'Owner Phone / WhatsApp *',
+onCountryChanged: (c) {
+setD(() {
+selectedCountryCode = c.isoCode;
+selectedDialCode = c.dialCode;
+selectedCurrencyCode = c.currencyCode;
+});
+},
+),
+const SizedBox(height: 8),
+DropdownButtonFormField(
+initialValue: CurrencyService.allCurrencies.any((c) => c.code == selectedCurrencyCode) ? selectedCurrencyCode : 'USD',
+decoration: const InputDecoration(labelText: 'Client Billing Currency *', border: OutlineInputBorder(), isDense: true),
+items: CurrencyService.allCurrencies
+.map((c) => DropdownMenuItem(value: c.code, child: Text(c.dropdownLabel)))
+.toList(),
+onChanged: (v) {
+if (v != null) setD(() => selectedCurrencyCode = v);
+},
 ),
 const SizedBox(height: 8),
 DropdownButtonFormField(
 initialValue: selectedType,
-decoration: const InputDecoration(labelText: 'Business Sector *', border: OutlineInputBorder(), isDense: true),
+decoration: const InputDecoration(labelText: 'Business Sector (12 Global Industries) *', border: OutlineInputBorder(), isDense: true),
 items: BusinessType.values
 .map((t) => DropdownMenuItem(value: t, child: Text(BusinessTypeConfig.configs[t]!.title)))
 .toList(),
@@ -559,20 +585,17 @@ const SizedBox(height: 8),
 DropdownButtonFormField(
 initialValue: selectedPlan,
 decoration: const InputDecoration(labelText: 'Subscription Plan', border: OutlineInputBorder(), isDense: true),
-items: ['Free Plan (0)', 'Starter Plan (20k)', 'Business Plan (50k)', 'Enterprise Custom (150k+)']
+items: ['Free Plan', 'Starter Plan', 'Business Plan', 'Enterprise Plan']
 .map((p) => DropdownMenuItem(value: p, child: Text(p)))
 .toList(),
 onChanged: (v) {
 if (v == null) return;
 setD(() {
 selectedPlan = v;
-if (v.contains('100k')) feeCtrl.text = widget.store.starterFeeUGX.toStringAsFixed(0);
-if (v.contains('200k')) feeCtrl.text = widget.store.starterFeeUGX.toStringAsFixed(0);
-if (v.contains('0)')) feeCtrl.text = '0';
-if (v.contains('20k')) feeCtrl.text = widget.store.starterFeeUGX.toStringAsFixed(0);
-if (v.contains('50k')) feeCtrl.text = widget.store.growthFeeUGX.toStringAsFixed(0);
-if (v.contains('150k')) feeCtrl.text = widget.store.enterpriseFeeUGX.toStringAsFixed(0);
-if (v.contains('500k')) feeCtrl.text = widget.store.enterpriseFeeUGX.toStringAsFixed(0);
+if (v == 'Free Plan') feeCtrl.text = '0';
+if (v == 'Starter Plan') feeCtrl.text = widget.store.starterFeeUGX.toStringAsFixed(0);
+if (v == 'Business Plan') feeCtrl.text = widget.store.growthFeeUGX.toStringAsFixed(0);
+if (v == 'Enterprise Plan') feeCtrl.text = widget.store.enterpriseFeeUGX.toStringAsFixed(0);
 });
 },
 ),
@@ -583,7 +606,7 @@ Expanded(
 child: TextField(
 controller: feeCtrl,
 keyboardType: TextInputType.number,
-decoration: InputDecoration(labelText: 'Monthly Fee (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true),
+decoration: InputDecoration(labelText: 'Monthly Fee ($selectedCurrencyCode)', border: const OutlineInputBorder(), isDense: true),
 ),
 ),
 const SizedBox(width: 8),
@@ -591,7 +614,7 @@ Expanded(
 child: TextField(
 controller: paidCtrl,
 keyboardType: TextInputType.number,
-decoration: InputDecoration(labelText: 'Initial Paid (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true),
+decoration: InputDecoration(labelText: 'Initial Paid ($selectedCurrencyCode)', border: const OutlineInputBorder(), isDense: true),
 ),
 ),
 ],
@@ -599,7 +622,7 @@ decoration: InputDecoration(labelText: 'Initial Paid (${widget.store.currencyCod
 const SizedBox(height: 8),
 TextField(
 controller: branchCtrl,
-decoration: const InputDecoration(labelText: 'First Branch Name *', hintText: 'e.g. Nansana Supermarket', border: OutlineInputBorder(), isDense: true),
+decoration: const InputDecoration(labelText: 'First Branch / Site Name *', border: OutlineInputBorder(), isDense: true),
 ),
 const SizedBox(height: 8),
 Row(
@@ -625,7 +648,7 @@ children: [
 Expanded(
 child: TextField(
 controller: managerCtrl,
-decoration: const InputDecoration(labelText: 'First Cashier Name *', hintText: 'e.g. Amina', border: OutlineInputBorder(), isDense: true),
+decoration: const InputDecoration(labelText: 'First Staff / Cashier Name *', border: OutlineInputBorder(), isDense: true),
 ),
 ),
 const SizedBox(width: 8),
@@ -635,7 +658,16 @@ controller: pinCtrl,
 keyboardType: TextInputType.number,
 maxLength: 4,
 obscureText: !revealAdminClientPin,
-decoration: InputDecoration(labelText: 'Strong 4-Digit PIN *', counterText: '', suffixIcon: IconButton(icon: Icon(revealAdminClientPin ? Icons.visibility_off : Icons.visibility, size: 18), onPressed: () => setD(() => revealAdminClientPin = !revealAdminClientPin)), border: const OutlineInputBorder(), isDense: true),
+decoration: InputDecoration(
+labelText: 'Strong 4-Digit PIN *',
+counterText: '',
+suffixIcon: IconButton(
+icon: Icon(revealAdminClientPin ? Icons.visibility_off : Icons.visibility, size: 18),
+onPressed: () => setD(() => revealAdminClientPin = !revealAdminClientPin),
+),
+border: const OutlineInputBorder(),
+isDense: true,
+),
 ),
 ),
 ],
@@ -654,7 +686,7 @@ if (!TmgStore.isStrongPin(pinCtrl.text.trim())) {
 ScaffoldMessenger.of(context).showSnackBar(
 const SnackBar(
 backgroundColor: TmgColors.statusRed,
-content: Text('Enter a strong 4-digit Cashier PIN (not 1234/0000).'),
+content: Text('Enter a strong 4-digit PIN (not 1234/0000).'),
 ),
 );
 return;
@@ -664,20 +696,23 @@ bossName: bossCtrl.text.trim(),
 phone: phoneCtrl.text.trim(),
 type: selectedType,
 planName: selectedPlan,
-feeUGX: double.tryParse(feeCtrl.text) ?? 200000,
+feeUGX: double.tryParse(feeCtrl.text) ?? widget.store.growthFeeUGX,
 initialPaidUGX: double.tryParse(paidCtrl.text) ?? 0,
 branchName: branchCtrl.text.trim(),
 openTime: openTime.trim().isEmpty ? '08:00' : openTime.trim(),
 closeTime: closeTime.trim().isEmpty ? '20:00' : closeTime.trim(),
 managerName: managerCtrl.text.trim().isEmpty ? 'Cashier 1' : managerCtrl.text.trim(),
 managerPin: pinCtrl.text.trim(),
+currencyCode: selectedCurrencyCode,
+countryCode: selectedCountryCode,
+dialCode: selectedDialCode,
 );
 Navigator.pop(ctx);
 setState(() {});
 ScaffoldMessenger.of(context).showSnackBar(
 SnackBar(
 backgroundColor: TmgColors.statusGreen,
-content: Text('Client ${bossCtrl.text.trim()} registered & activated!'),
+content: Text('Client ${bossCtrl.text.trim()} ($selectedCountryCode / $selectedCurrencyCode) registered!'),
 ),
 );
 },

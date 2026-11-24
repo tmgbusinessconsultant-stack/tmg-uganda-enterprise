@@ -732,38 +732,22 @@ generateWaterBillForReading(readingId: r.id, branchId: branchId);
     return null;
   }
 
-  void setGlobalMarketMode({required bool isGlobal, required String defaultCurrency}) {
-    activeMarket = isGlobal ? TmgMarket.global : TmgMarket.uganda;
-    if (businesses.isNotEmpty) {
-      final b = activeBusiness;
-      final idx = businesses.indexWhere((x) => x.id == b.id);
-      if (idx != -1) {
-        businesses[idx] = BusinessModel(
-          id: b.id,
-          bossName: b.bossName,
-          phone: b.phone,
-          bossPin: b.bossPin,
-          businessType: b.businessType,
-          planName: b.planName,
-          ownerUid: b.ownerUid,
-          currencyCode: defaultCurrency.toUpperCase(),
-          countryCode: isGlobal ? 'QA' : 'UG',
-          dialCode: isGlobal ? '+974' : '+256',
-          monthlyFeeUGX: b.monthlyFeeUGX,
-          amountPaidUGX: b.amountPaidUGX,
-          isBlocked: b.isBlocked,
-          graceDaysRemaining: b.graceDaysRemaining,
-          pendingPriceNotice: b.pendingPriceNotice,
-          priceNoticeExpiresAt: b.priceNoticeExpiresAt,
-          createdAt: b.createdAt,
-          trialEndsAt: b.trialEndsAt,
-          branches: b.branches,
-          momoPayments: b.momoPayments,
-        );
-      }
-    }
+  String defaultAdminCurrencyCode = 'UGX';
+  String defaultAdminCountryCode = 'UG';
+
+  void setDefaultPlatformLocale({required String countryCode, required String currencyCode}) {
+    defaultAdminCountryCode = countryCode.trim().toUpperCase();
+    defaultAdminCurrencyCode = currencyCode.trim().toUpperCase();
+    activeMarket = defaultAdminCurrencyCode == 'UGX' ? TmgMarket.uganda : TmgMarket.global;
     _saveToDisk();
     notifyListeners();
+  }
+
+  void setGlobalMarketMode({required bool isGlobal, required String defaultCurrency}) {
+    setDefaultPlatformLocale(
+      countryCode: isGlobal ? 'QA' : 'UG',
+      currencyCode: defaultCurrency,
+    );
   }
   String? registerWaterCustomer({required String branchId, String zoneId = '', String zoneName = 'General Zone', required String fullName, required String phone, String address = '', required String meterNumber, double initialReading = 0.0, double? latitude, double? longitude, List<String> attachmentIds = const [], WaterCustomerStatus status = WaterCustomerStatus.active}) {
     if (activeBusinessId.trim().isEmpty) return 'Active company is required.';
@@ -1000,6 +984,63 @@ generateWaterBillForReading(readingId: r.id, branchId: branchId);
 List<DailyRecordModel> get records => allRecords.where((r) => r.businessId == activeBusiness.id).toList();
 List<ChatMessageModel> get messages => allMessages.where((m) => m.businessId == activeBusiness.id).toList();
 List<CatalogItemModel> get catalogItems => allCatalogItems.where((i) => i.businessId == activeBusiness.id).toList();
+  Map<String, double> fleetCollectedByCurrency() {
+    final map = <String, double>{};
+    for (final b in businesses) {
+      final code = b.currencyCode.trim().isEmpty ? 'UGX' : b.currencyCode.toUpperCase();
+      map[code] = (map[code] ?? 0) + b.amountPaidUGX;
+    }
+    return map;
+  }
+
+  Map<String, double> fleetBalanceDueByCurrency() {
+    final map = <String, double>{};
+    for (final b in businesses) {
+      final code = b.currencyCode.trim().isEmpty ? 'UGX' : b.currencyCode.toUpperCase();
+      map[code] = (map[code] ?? 0) + b.balanceRemainingUGX;
+    }
+    return map;
+  }
+
+  String formatFleetCurrencyTotals(Map<String, double> totals) {
+    if (totals.isEmpty) return formatMoneyForCurrency(0, currencyCode);
+    return totals.entries.map((e) => formatMoneyForCurrency(e.value, e.key)).join(' \u2022 ');
+  }
+
+  void updateClientLocaleAndCurrency({
+    required String businessId,
+    required String countryCode,
+    required String dialCode,
+    required String currencyCode,
+  }) {
+    final idx = businesses.indexWhere((b) => b.id == businessId);
+    if (idx == -1) return;
+    final b = businesses[idx];
+    businesses[idx] = BusinessModel(
+      id: b.id,
+      bossName: b.bossName,
+      phone: b.phone,
+      bossPin: b.bossPin,
+      businessType: b.businessType,
+      planName: b.planName,
+      ownerUid: b.ownerUid,
+      currencyCode: currencyCode.trim().toUpperCase(),
+      countryCode: countryCode.trim().toUpperCase(),
+      dialCode: dialCode.trim(),
+      monthlyFeeUGX: b.monthlyFeeUGX,
+      amountPaidUGX: b.amountPaidUGX,
+      isBlocked: b.isBlocked,
+      graceDaysRemaining: b.graceDaysRemaining,
+      pendingPriceNotice: b.pendingPriceNotice,
+      priceNoticeExpiresAt: b.priceNoticeExpiresAt,
+      createdAt: b.createdAt,
+      trialEndsAt: b.trialEndsAt,
+      branches: b.branches,
+      momoPayments: b.momoPayments,
+    );
+    _saveToDisk();
+    notifyListeners();
+  }
 double get totalCollectedUGX => businesses.fold<double>(0, (s, b) => s + b.amountPaidUGX);
 double get totalBalanceDueUGX => businesses.fold<double>(0, (s, b) => s + b.balanceRemainingUGX);
 int get totalPendingMoMoCount => businesses.fold<int>(0, (s, b) => s + b.momoPayments.where((p) => !p.isVerified && p.status != 'REJECTED').length);
