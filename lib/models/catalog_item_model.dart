@@ -6,6 +6,7 @@ class CatalogItemModel {
   final String category;
   final double costPriceUGX;
   final double sellingPriceUGX;
+  final String currencyCode;
   final bool trackStock;
   int stockQty;
   int reorderLevel;
@@ -24,6 +25,7 @@ class CatalogItemModel {
     this.category = 'General',
     this.costPriceUGX = 0,
     required this.sellingPriceUGX,
+    this.currencyCode = 'UGX',
     this.trackStock = true,
     this.stockQty = 0,
     this.reorderLevel = 10,
@@ -79,4 +81,44 @@ class CatalogItemModel {
       stockQty += qty;
     }
   }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'businessId': businessId,
+        'branchId': branchId,
+        'name': name,
+        'category': category,
+        'costPriceUGX': costPriceUGX,
+        'sellingPriceUGX': sellingPriceUGX,
+        'currencyCode': currencyCode,
+        'trackStock': trackStock,
+        'stockQty': stockQty,
+        'reorderLevel': reorderLevel,
+        'unitsSold': unitsSold,
+        'supplierName': supplierName,
+        'supplierPhone': supplierPhone,
+        'barcode': barcode,
+        'batchNumber': batchNumber,
+        'expiryDate': expiryDate?.toIso8601String(),
+      };
+
+  factory CatalogItemModel.fromMap(Map<String, dynamic> m) => CatalogItemModel(
+        id: (m['id'] as String?) ?? 'itm_0',
+        businessId: (m['businessId'] as String?) ?? 'biz_001',
+        branchId: (m['branchId'] as String?) ?? 'br_001',
+        name: (m['name'] as String?) ?? '',
+        category: (m['category'] as String?) ?? 'General',
+        costPriceUGX: (m['costPriceUGX'] as num?)?.toDouble() ?? 0,
+        sellingPriceUGX: (m['sellingPriceUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+        trackStock: (m['trackStock'] as bool?) ?? true,
+        stockQty: (m['stockQty'] as num?)?.toInt() ?? 0,
+        reorderLevel: (m['reorderLevel'] as num?)?.toInt() ?? 10,
+        unitsSold: (m['unitsSold'] as num?)?.toInt() ?? 0,
+        supplierName: m['supplierName'] as String?,
+        supplierPhone: m['supplierPhone'] as String?,
+        barcode: m['barcode'] as String?,
+        batchNumber: m['batchNumber'] as String?,
+        expiryDate: m['expiryDate'] != null ? DateTime.tryParse(m['expiryDate'] as String) : null,
+      );
 }
