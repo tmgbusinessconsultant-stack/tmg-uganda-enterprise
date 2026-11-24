@@ -1,4 +1,4 @@
-﻿import 'dart:ui';
+import 'dart:ui';
 
 class SupplierOrderStatus {
   static const String pending = 'PENDING';
@@ -148,6 +148,9 @@ class SupplierOrder {
   final DateTime updatedAt;
 
   // Phase 2 Manual Location Tracking fields
+  final double? dropOffLat;
+  final double? dropOffLng;
+  final String dropOffLabel;
   final double? lastLat;
   final double? lastLng;
   final DateTime? lastLocationAt;
@@ -176,6 +179,9 @@ class SupplierOrder {
     required this.totalAmount,
     required this.createdAt,
     required this.updatedAt,
+    this.dropOffLat,
+    this.dropOffLng,
+    this.dropOffLabel = '',
     this.lastLat,
     this.lastLng,
     this.lastLocationAt,
@@ -220,6 +226,9 @@ class SupplierOrder {
       totalAmount: totalAmount,
       createdAt: createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
+      dropOffLat: dropOffLat,
+      dropOffLng: dropOffLng,
+      dropOffLabel: dropOffLabel,
       lastLat: clearLocation ? null : (lastLat ?? this.lastLat),
       lastLng: clearLocation ? null : (lastLng ?? this.lastLng),
       lastLocationAt: clearLocation ? null : (lastLocationAt ?? this.lastLocationAt),
@@ -249,6 +258,9 @@ class SupplierOrder {
         'totalAmount': totalAmount,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
+        'dropOffLat': dropOffLat,
+        'dropOffLng': dropOffLng,
+        'dropOffLabel': dropOffLabel,
         'lastLat': lastLat,
         'lastLng': lastLng,
         'lastLocationAt': lastLocationAt?.toIso8601String(),
@@ -279,6 +291,9 @@ class SupplierOrder {
         totalAmount: (m['totalAmount'] as num?)?.toDouble() ?? 0,
         createdAt: DateTime.tryParse(m['createdAt'] as String? ?? '') ?? DateTime.now(),
         updatedAt: DateTime.tryParse(m['updatedAt'] as String? ?? '') ?? DateTime.now(),
+        dropOffLat: (m['dropOffLat'] as num?)?.toDouble(),
+        dropOffLng: (m['dropOffLng'] as num?)?.toDouble(),
+        dropOffLabel: (m['dropOffLabel'] as String?) ?? '',
         lastLat: (m['lastLat'] as num?)?.toDouble(),
         lastLng: (m['lastLng'] as num?)?.toDouble(),
         lastLocationAt: m['lastLocationAt'] != null ? DateTime.tryParse(m['lastLocationAt'] as String) : null,

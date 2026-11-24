@@ -1,4 +1,4 @@
-﻿import 'supplier_audit_export_sheet.dart';
+import 'supplier_audit_export_sheet.dart';
 import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -136,6 +136,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
         ? widget.defaultBranchId
         : branches.first.id;
     String paymentMethod = 'COD';
+    double? dropOffLat;
+    double? dropOffLng;
+    bool capturingDropPin = false;
     DateTime neededBy = DateTime.now().add(const Duration(days: 1));
     final noteCtrl = TextEditingController();
     final itemNameCtrl = TextEditingController(text: prefillItem ?? '');
@@ -207,6 +210,40 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     onChanged: (v) {
                       if (v != null) setModalState(() => selectedBranchId = v);
                     },
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.blue.shade200)),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.location_on, color: TmgColors.primaryNavy, size: 18),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            dropOffLat != null && dropOffLng != null
+                                ? 'Shop Drop-Off Pin: ${dropOffLat!.toStringAsFixed(4)}, ${dropOffLng!.toStringAsFixed(4)}' : 'No Shop Drop-Off GPS pin attached yet',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: capturingDropPin ? null : () async {
+                            setModalState(() => capturingDropPin = true);
+                            try {
+                              var perm = await Geolocator.checkPermission();
+                              if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+                              if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
+                                final pos = await Geolocator.getCurrentPosition();
+                                setModalState(() { dropOffLat = pos.latitude; dropOffLng = pos.longitude; });
+                              }
+                            } catch (_) {}
+                            setModalState(() => capturingDropPin = false);
+                          },
+                          icon: const Icon(Icons.my_location, size: 15),
+                          label: Text(capturingDropPin ? 'Pinning...' : 'Pin Shop GPS', style: const TextStyle(fontSize: 11.5)),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 12),
                   const Text('Order Items', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
@@ -321,6 +358,8 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                               note: noteCtrl.text,
                               neededBy: neededBy,
                               paymentMethod: paymentMethod,
+                        dropOffLat: dropOffLat,
+                        dropOffLng: dropOffLng,
                             );
                             if (err != null) {
                               setModalState(() => _isSubmittingOrder = false);

@@ -1662,6 +1662,9 @@ String? changeCurrentSupplierPin({
     String note = '',
     DateTime? neededBy,
     String paymentMethod = 'COD',
+    double? dropOffLat,
+    double? dropOffLng,
+    String dropOffLabel = '',
   }) {
     if (items.isEmpty) {
       return 'Add at least one item to send an order.';
@@ -1702,6 +1705,9 @@ String? changeCurrentSupplierPin({
       paymentMethod: paymentMethod,
       status: SupplierOrderStatus.pending,
       totalAmount: total,
+      dropOffLat: dropOffLat,
+      dropOffLng: dropOffLng,
+      dropOffLabel: dropOffLabel.trim().isNotEmpty ? dropOffLabel.trim() : br.name,
       createdAt: now,
       updatedAt: now,
       timeline: ['Sent by Boss to ${sup.name} (${cs.currencyCode})'],
