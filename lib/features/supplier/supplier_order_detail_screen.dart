@@ -182,6 +182,33 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                   ),
                 ),
               ),
+              if (order.dropOffLat != null && order.dropOffLng != null) ...[
+                const SizedBox(height: 10),
+                Card(
+                  color: const Color(0xFFE3F2FD),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('DESTINATION SHOP DROP-OFF PIN', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
+                        const SizedBox(height: 4),
+                        Text('${order.branchName} (${order.dropOffLat!.toStringAsFixed(4)}, ${order.dropOffLng!.toStringAsFixed(4)})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 8),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                          onPressed: () => launchUrl(
+                            Uri.parse('https://google.com{order.dropOffLat},${order.dropOffLng}'),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          icon: const Icon(Icons.navigation, size: 16),
+                          label: const Text('Navigate to Shop Drop-Off'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               if (order.status == SupplierOrderStatus.onTheWay) ...[
                 const SizedBox(height: 10),
                 Card(
