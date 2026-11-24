@@ -7,6 +7,7 @@ class SaccoMemberModel {
   final String nin;
   double shareCapitalUGX;
   double savingsBalanceUGX;
+  final String currencyCode;
   final DateTime joinedAt;
 
   SaccoMemberModel({
@@ -18,6 +19,7 @@ class SaccoMemberModel {
     this.nin = '',
     this.shareCapitalUGX = 0,
     this.savingsBalanceUGX = 0,
+    this.currencyCode = 'UGX',
     DateTime? joinedAt,
   }) : joinedAt = joinedAt ?? DateTime.now();
 
@@ -30,6 +32,7 @@ class SaccoMemberModel {
         'nin': nin,
         'shareCapitalUGX': shareCapitalUGX,
         'savingsBalanceUGX': savingsBalanceUGX,
+        'currencyCode': currencyCode,
         'joinedAt': joinedAt.toIso8601String(),
       };
 
@@ -42,6 +45,7 @@ class SaccoMemberModel {
         nin: (m['nin'] as String?) ?? '',
         shareCapitalUGX: (m['shareCapitalUGX'] as num?)?.toDouble() ?? 0,
         savingsBalanceUGX: (m['savingsBalanceUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         joinedAt: m['joinedAt'] != null ? DateTime.tryParse(m['joinedAt'] as String) : null,
       );
 }
@@ -52,6 +56,7 @@ class SaccoLoanModel {
   final String memberId;
   final String memberName;
   final double principalUGX;
+  final String currencyCode;
   final double interestRatePercent;
   final int durationMonths;
   double amountRepaidUGX;
@@ -64,6 +69,7 @@ class SaccoLoanModel {
     required this.memberId,
     required this.memberName,
     required this.principalUGX,
+    this.currencyCode = 'UGX',
     this.interestRatePercent = 10.0,
     this.durationMonths = 3,
     this.amountRepaidUGX = 0,
@@ -83,6 +89,7 @@ class SaccoLoanModel {
         'memberId': memberId,
         'memberName': memberName,
         'principalUGX': principalUGX,
+        'currencyCode': currencyCode,
         'interestRatePercent': interestRatePercent,
         'durationMonths': durationMonths,
         'amountRepaidUGX': amountRepaidUGX,
@@ -96,6 +103,7 @@ class SaccoLoanModel {
         memberId: (m['memberId'] as String?) ?? '',
         memberName: (m['memberName'] as String?) ?? 'Member',
         principalUGX: (m['principalUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         interestRatePercent: (m['interestRatePercent'] as num?)?.toDouble() ?? 10.0,
         durationMonths: (m['durationMonths'] as num?)?.toInt() ?? 3,
         amountRepaidUGX: (m['amountRepaidUGX'] as num?)?.toDouble() ?? 0,

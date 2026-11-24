@@ -4,6 +4,7 @@ class RentalUnitModel {
   final String propertyName;
   final String unitNumber;
   final double monthlyRentUGX;
+  final String currencyCode;
   String tenantName;
   String tenantPhone;
   double totalBilledUGX;
@@ -16,6 +17,7 @@ class RentalUnitModel {
     required this.propertyName,
     required this.unitNumber,
     required this.monthlyRentUGX,
+    this.currencyCode = 'UGX',
     this.tenantName = '',
     this.tenantPhone = '',
     double? totalBilledUGX,
@@ -33,6 +35,7 @@ class RentalUnitModel {
         'propertyName': propertyName,
         'unitNumber': unitNumber,
         'monthlyRentUGX': monthlyRentUGX,
+        'currencyCode': currencyCode,
         'tenantName': tenantName,
         'tenantPhone': tenantPhone,
         'totalBilledUGX': totalBilledUGX,
@@ -46,6 +49,7 @@ class RentalUnitModel {
         propertyName: (m['propertyName'] as String?) ?? 'Property',
         unitNumber: (m['unitNumber'] as String?) ?? 'Unit 1',
         monthlyRentUGX: (m['monthlyRentUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         tenantName: (m['tenantName'] as String?) ?? '',
         tenantPhone: (m['tenantPhone'] as String?) ?? '',
         totalBilledUGX: (m['totalBilledUGX'] as num?)?.toDouble() ?? 0,
@@ -62,6 +66,7 @@ class RentPaymentModel {
   final String tenantName;
   final String periodLabel;
   final double amountUGX;
+  final String currencyCode;
   final String paymentMethod;
   final DateTime paidAt;
 
@@ -73,6 +78,7 @@ class RentPaymentModel {
     required this.tenantName,
     required this.periodLabel,
     required this.amountUGX,
+    this.currencyCode = 'UGX',
     this.paymentMethod = 'MTN MoMo',
     DateTime? paidAt,
   }) : paidAt = paidAt ?? DateTime.now();
@@ -85,6 +91,7 @@ class RentPaymentModel {
         'tenantName': tenantName,
         'periodLabel': periodLabel,
         'amountUGX': amountUGX,
+        'currencyCode': currencyCode,
         'paymentMethod': paymentMethod,
         'paidAt': paidAt.toIso8601String(),
       };
@@ -97,6 +104,7 @@ class RentPaymentModel {
         tenantName: (m['tenantName'] as String?) ?? '',
         periodLabel: (m['periodLabel'] as String?) ?? '',
         amountUGX: (m['amountUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         paymentMethod: (m['paymentMethod'] as String?) ?? 'MTN MoMo',
         paidAt: m['paidAt'] != null ? DateTime.tryParse(m['paidAt'] as String) : null,
       );

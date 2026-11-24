@@ -67,6 +67,7 @@ class SaleReturnModel {
   final String itemName;
   final int quantityReturned;
   final double refundAmountUGX;
+  final String currencyCode;
   final bool isRestockable; // true = return to shelf stock; false = damaged/spoilage write-off
   final String reason;
   final String processedBy;
@@ -81,6 +82,7 @@ class SaleReturnModel {
     required this.itemName,
     required this.quantityReturned,
     required this.refundAmountUGX,
+    this.currencyCode = 'UGX',
     this.isRestockable = true,
     this.reason = '',
     required this.processedBy,
@@ -96,6 +98,7 @@ class SaleReturnModel {
         'itemName': itemName,
         'quantityReturned': quantityReturned,
         'refundAmountUGX': refundAmountUGX,
+        'currencyCode': currencyCode,
         'isRestockable': isRestockable,
         'reason': reason,
         'processedBy': processedBy,
@@ -111,6 +114,7 @@ class SaleReturnModel {
         itemName: (m['itemName'] as String?) ?? 'Item',
         quantityReturned: (m['quantityReturned'] as num?)?.toInt() ?? 0,
         refundAmountUGX: (m['refundAmountUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         isRestockable: (m['isRestockable'] as bool?) ?? true,
         reason: (m['reason'] as String?) ?? '',
         processedBy: (m['processedBy'] as String?) ?? 'Staff',

@@ -54,6 +54,7 @@ class PayslipModel {
   final double allowancesUGX;
   final double advancesDeductedUGX;
   final double otherDeductionsUGX;
+  final String currencyCode;
   final bool isPaid;
   final DateTime createdAt;
 
@@ -68,6 +69,7 @@ class PayslipModel {
     this.allowancesUGX = 0,
     this.advancesDeductedUGX = 0,
     this.otherDeductionsUGX = 0,
+    this.currencyCode = 'UGX',
     this.isPaid = true,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -85,6 +87,7 @@ class PayslipModel {
         'allowancesUGX': allowancesUGX,
         'advancesDeductedUGX': advancesDeductedUGX,
         'otherDeductionsUGX': otherDeductionsUGX,
+        'currencyCode': currencyCode,
         'isPaid': isPaid,
         'createdAt': createdAt.toIso8601String(),
       };
@@ -100,6 +103,7 @@ class PayslipModel {
         allowancesUGX: (m['allowancesUGX'] as num?)?.toDouble() ?? 0,
         advancesDeductedUGX: (m['advancesDeductedUGX'] as num?)?.toDouble() ?? 0,
         otherDeductionsUGX: (m['otherDeductionsUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         isPaid: (m['isPaid'] as bool?) ?? true,
         createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
       );
