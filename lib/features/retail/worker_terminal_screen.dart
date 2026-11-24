@@ -44,7 +44,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         const SizedBox(height: 4),
         const Text('Select your assigned branch and enter your 4-digit PIN to begin.', style: TextStyle(fontSize: 12, color: Colors.black54)),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(initialValue: branch.id, decoration: const InputDecoration(labelText: 'Assigned Branch', border: OutlineInputBorder()), items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text('${b.name} (${b.openTime}-${b.closeTime})'))).toList(), onChanged: (v) { if (v != null) setState(() => _branchId = v); }),
+        DropdownButtonFormField<String>(isExpanded: true, initialValue: branch.id, decoration: const InputDecoration(labelText: 'Assigned Branch', border: OutlineInputBorder()), items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text('${b.name} (${b.openTime}-${b.closeTime})', overflow: TextOverflow.ellipsis))).toList(), onChanged: (v) { if (v != null) setState(() => _branchId = v); }),
         const SizedBox(height: 12),
         TextField(controller: _pinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_revealPosUnlockPin, decoration: InputDecoration(labelText: 'Worker 4-Digit PIN', counterText: '', suffixIcon: IconButton(icon: Icon(_revealPosUnlockPin ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _revealPosUnlockPin = !_revealPosUnlockPin)), border: const OutlineInputBorder())),
         const SizedBox(height: 12),
