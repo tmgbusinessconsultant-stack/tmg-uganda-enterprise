@@ -467,4 +467,57 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
     );
     await Printing.sharePdf(bytes: bytes, filename: '${bill.billNumber}_${customer.customerCode}.pdf');
   }
+
+  static Future<Uint8List> buildWaterMeterQrTagPdfBytes({
+    required BusinessModel business,
+    required WaterCustomerModel customer,
+  }) async {
+    final doc = pw.Document();
+    final qrPayload = 'TMG-METER:${customer.meterNumber}';
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a6,
+        margin: const pw.EdgeInsets.all(16),
+        build: (context) => pw.Container(
+          padding: const pw.EdgeInsets.all(12),
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(color: PdfColor.fromHex('#0F2942'), width: 2),
+            borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+          ),
+          child: pw.Column(
+            mainAxisAlignment: pw.MainAxisAlignment.center,
+            children: [
+              pw.Text(
+                business.bossName.toUpperCase(),
+                style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11, color: PdfColor.fromHex('#0F2942')),
+                textAlign: pw.TextAlign.center,
+              ),
+              pw.SizedBox(height: 4),
+              pw.Text('OFFICIAL WATER METER TAG', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8.5)),
+              pw.SizedBox(height: 10),
+              pw.BarcodeWidget(
+                barcode: pw.Barcode.qrCode(),
+                data: qrPayload,
+                width: 110,
+                height: 110,
+              ),
+              pw.SizedBox(height: 10),
+              pw.Text('METER #: ${customer.meterNumber}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
+              pw.Text('${customer.customerCode} | ${customer.fullName}', style: const pw.TextStyle(fontSize: 9)),
+              pw.Text('Zone: ${customer.zoneName}', style: const pw.TextStyle(fontSize: 8.5)),
+            ],
+          ),
+        ),
+      ),
+    );
+    return doc.save();
+  }
+
+  static Future<void> shareWaterMeterQrTagPdf({
+    required BusinessModel business,
+    required WaterCustomerModel customer,
+  }) async {
+    final bytes = await buildWaterMeterQrTagPdfBytes(business: business, customer: customer);
+    await Printing.sharePdf(bytes: bytes, filename: 'QR_TAG_${customer.meterNumber}.pdf');
+  }
 }

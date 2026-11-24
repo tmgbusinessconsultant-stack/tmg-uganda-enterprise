@@ -643,6 +643,50 @@ approveWaterReading(readingId: r.id);
 generateWaterBillForReading(readingId: r.id, branchId: branchId);
 }
 }
+  WaterCustomerModel? findWaterCustomerByScanCode(String rawCode) {
+    final cleaned = rawCode.trim().toUpperCase().replaceFirst('TMG-METER:', '').trim();
+    if (cleaned.isEmpty) return null;
+    for (final c in allWaterCustomers) {
+      if (c.companyId != activeBusinessId) continue;
+      if (c.meterNumber.trim().toUpperCase() == cleaned || c.customerCode.trim().toUpperCase() == cleaned) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  bool isWaterReadingSpike({required String customerId, required double consumption}) {
+    final prior = allWaterReadings
+        .where((r) => r.companyId == activeBusinessId && r.customerId == customerId && r.consumption > 0)
+        .toList();
+    if (prior.isEmpty) return false;
+    final avg = prior.fold<double>(0, (s, r) => s + r.consumption) / prior.length;
+    return avg > 0 && consumption > (avg * 3.0);
+  }
+
+  String? submitAndAutoBillWaterReading({
+    required String customerId,
+    required String billingPeriod,
+    required double previousReading,
+    required double currentReading,
+    String? photoId,
+  }) {
+    final custMatches = allWaterCustomers.where((c) => c.id == customerId && c.companyId == activeBusinessId).toList();
+    if (custMatches.isEmpty) return 'Water customer not found in active company.';
+    final cust = custMatches.first;
+    final subErr = submitWaterReading(
+      customerId: customerId,
+      billingPeriod: billingPeriod,
+      previousReading: previousReading,
+      currentReading: currentReading,
+      photoId: photoId,
+    );
+    if (subErr != null) return subErr;
+    final latestReading = waterReadingsForActiveCompany(customerId: customerId).first;
+    final appErr = approveWaterReading(readingId: latestReading.id);
+    if (appErr != null) return appErr;
+    return generateWaterBillForReading(readingId: latestReading.id, branchId: cust.branchId);
+  }
   String? registerWaterCustomer({required String branchId, String zoneId = '', String zoneName = 'General Zone', required String fullName, required String phone, String address = '', required String meterNumber, double initialReading = 0.0, double? latitude, double? longitude, List<String> attachmentIds = const [], WaterCustomerStatus status = WaterCustomerStatus.active}) {
     if (activeBusinessId.trim().isEmpty) return 'Active company is required.';
     if (branchId.trim().isEmpty) return 'Branch is required.';
