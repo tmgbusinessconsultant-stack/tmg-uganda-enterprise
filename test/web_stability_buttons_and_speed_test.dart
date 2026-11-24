@@ -55,7 +55,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: AnimatedBuilder(animation: store, builder: (_, __) => CatalogInventoryScreen(store: store)))));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: AnimatedBuilder(animation: store, builder: (context, child) => CatalogInventoryScreen(store: store)))));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
@@ -70,7 +70,7 @@ void main() {
 
     // 3. Interactive Button Clicks inside Catalog & Admin Fleet
     tester.view.physicalSize = const Size(1366, 900);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: AnimatedBuilder(animation: store, builder: (_, __) => CatalogInventoryScreen(store: store)))));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: AnimatedBuilder(animation: store, builder: (context, child) => CatalogInventoryScreen(store: store)))));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byIcon(Icons.grid_view));
     await tester.tap(find.byIcon(Icons.grid_view));
