@@ -573,61 +573,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                       ],
                     ),
                     if (role == 'ADMIN') ...[
-              const Text('GLOBAL DEFAULT COUNTRY & CURRENCY (NEW CLIENT DEFAULTS)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: CountryDialService.countries.any((c) => c.isoCode == widget.store.defaultAdminCountryCode) ? widget.store.defaultAdminCountryCode : 'UG',
-                      decoration: const InputDecoration(labelText: 'Default Country', border: OutlineInputBorder(), isDense: true),
-                      items: CountryDialService.countries
-                          .map((c) => DropdownMenuItem(value: c.isoCode, child: Text('${c.name} (${c.dialCode})', overflow: TextOverflow.ellipsis)))
-                          .toList(),
-                      onChanged: (code) {
-                        if (code == null) return;
-                        final info = CountryDialService.countries.firstWhere((c) => c.isoCode == code, orElse: () => CountryDialService.countries.first);
-                        widget.store.setDefaultPlatformLocale(countryCode: info.isoCode, currencyCode: info.currencyCode);
-                        setState(() {});
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: CurrencyService.allCurrencies.any((c) => c.code == widget.store.defaultAdminCurrencyCode) ? widget.store.defaultAdminCurrencyCode : 'UGX',
-                      decoration: const InputDecoration(labelText: 'Default Currency', border: OutlineInputBorder(), isDense: true),
-                      items: CurrencyService.allCurrencies
-                          .map((c) => DropdownMenuItem(value: c.code, child: Text(c.dropdownLabel, overflow: TextOverflow.ellipsis)))
-                          .toList(),
-                      onChanged: (curr) {
-                        if (curr == null) return;
-                        widget.store.setDefaultPlatformLocale(countryCode: widget.store.defaultAdminCountryCode, currencyCode: curr);
-                        setState(() {});
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: CurrencyService.allCurrencies.any((c) => c.code == biz.currencyCode) ? biz.currencyCode : 'UGX',
-                decoration: InputDecoration(labelText: 'Per-Client Override (${biz.bossName} Currency)', border: const OutlineInputBorder(), isDense: true),
-                items: CurrencyService.allCurrencies
-                    .map((c) => DropdownMenuItem(value: c.code, child: Text(c.dropdownLabel)))
-                    .toList(),
-                onChanged: (curr) {
-                  if (curr == null) return;
-                  widget.store.updateClientLocaleAndCurrency(
-                    businessId: biz.id,
-                    countryCode: biz.countryCode,
-                    dialCode: biz.dialCode,
-                    currencyCode: curr,
-                  );
-                  setState(() {});
-                },
-              ),
-              const SizedBox(height: 14),
+              
                       const SizedBox(height: 8),
                       Row(
                         children: [
