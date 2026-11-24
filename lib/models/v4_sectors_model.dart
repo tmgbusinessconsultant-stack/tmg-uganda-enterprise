@@ -8,6 +8,7 @@ class PharmacyPrescriptionModel {
   final String medicinesSummary;
   final String dosageInstructions;
   final double totalFeeUGX;
+  final String currencyCode;
   bool isDispensed;
   final DateTime createdAt;
 
@@ -21,6 +22,7 @@ class PharmacyPrescriptionModel {
     required this.medicinesSummary,
     this.dosageInstructions = '1x2 after meals',
     required this.totalFeeUGX,
+    this.currencyCode = 'UGX',
     this.isDispensed = false,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -35,6 +37,7 @@ class PharmacyPrescriptionModel {
         'medicinesSummary': medicinesSummary,
         'dosageInstructions': dosageInstructions,
         'totalFeeUGX': totalFeeUGX,
+        'currencyCode': currencyCode,
         'isDispensed': isDispensed,
         'createdAt': createdAt.toIso8601String(),
       };
@@ -49,6 +52,7 @@ class PharmacyPrescriptionModel {
         medicinesSummary: (m['medicinesSummary'] as String?) ?? '',
         dosageInstructions: (m['dosageInstructions'] as String?) ?? '',
         totalFeeUGX: (m['totalFeeUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         isDispensed: (m['isDispensed'] as bool?) ?? false,
         createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
       );
@@ -63,6 +67,7 @@ class SchoolStudentModel {
   final String guardianPhone;
   double termFeesBilledUGX;
   double termFeesPaidUGX;
+  final String currencyCode;
   final DateTime enrolledAt;
 
   SchoolStudentModel({
@@ -74,6 +79,7 @@ class SchoolStudentModel {
     this.guardianPhone = '',
     required this.termFeesBilledUGX,
     this.termFeesPaidUGX = 0,
+    this.currencyCode = 'UGX',
     DateTime? enrolledAt,
   }) : enrolledAt = enrolledAt ?? DateTime.now();
 
@@ -88,6 +94,7 @@ class SchoolStudentModel {
         'guardianPhone': guardianPhone,
         'termFeesBilledUGX': termFeesBilledUGX,
         'termFeesPaidUGX': termFeesPaidUGX,
+        'currencyCode': currencyCode,
         'enrolledAt': enrolledAt.toIso8601String(),
       };
 
@@ -100,6 +107,7 @@ class SchoolStudentModel {
         guardianPhone: (m['guardianPhone'] as String?) ?? '',
         termFeesBilledUGX: (m['termFeesBilledUGX'] as num?)?.toDouble() ?? 0,
         termFeesPaidUGX: (m['termFeesPaidUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         enrolledAt: m['enrolledAt'] != null ? DateTime.tryParse(m['enrolledAt'] as String) : null,
       );
 }
@@ -112,6 +120,7 @@ class RestaurantOrderModel {
   final String tableOrCustomer;
   final String itemsSummary;
   final double totalUGX;
+  final String currencyCode;
   String status; // Pending, Preparing, Ready, Served
   final DateTime createdAt;
 
@@ -123,6 +132,7 @@ class RestaurantOrderModel {
     required this.tableOrCustomer,
     required this.itemsSummary,
     required this.totalUGX,
+    this.currencyCode = 'UGX',
     this.status = 'Pending',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -135,6 +145,7 @@ class RestaurantOrderModel {
         'tableOrCustomer': tableOrCustomer,
         'itemsSummary': itemsSummary,
         'totalUGX': totalUGX,
+        'currencyCode': currencyCode,
         'status': status,
         'createdAt': createdAt.toIso8601String(),
       };
@@ -147,6 +158,7 @@ class RestaurantOrderModel {
         tableOrCustomer: (m['tableOrCustomer'] as String?) ?? 'Table 1',
         itemsSummary: (m['itemsSummary'] as String?) ?? '',
         totalUGX: (m['totalUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         status: (m['status'] as String?) ?? 'Pending',
         createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
       );
