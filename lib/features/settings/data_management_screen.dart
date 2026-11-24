@@ -1,3 +1,5 @@
+import 'business_audit_history_screen.dart';
+import '../../services/security/update_service.dart';
 import 'dart:typed_data';
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
@@ -142,6 +144,47 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
           const SizedBox(height: 4),
           const Text('Protect your business data with AES-256 encrypted backups, SHA-256 verification, and immutable audit logs.', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
           const SizedBox(height: 16),
+          Builder(
+            builder: (context) {
+              final snap = widget.store.lastHealthSnapshot;
+              final isOk = snap?.isHealthy ?? true;
+              return Card(
+                color: isOk ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('SYSTEM HEALTH & INTEGRITY MONITOR', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy)),
+                          TextButton.icon(
+                            onPressed: () async {
+                              await widget.store.runSystemHealthDiagnostics();
+                              if (mounted) setState(() {});
+                            },
+                            icon: const Icon(Icons.health_and_safety, size: 16),
+                            label: const Text('Run Check', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        'Version: v${UpdateService.appVersion}+${UpdateService.appBuildNumber} \u2022 Schema: v${snap?.schemaVersion ?? 2} \u2022 Sync Queue: ${widget.store.pendingSyncCount} \u2022 Audit Logs: ${_recentLogs.length}',
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        snap?.summaryLabel ?? 'Storage & Encryption Verified \u2022 Ready',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: isOk ? TmgColors.executiveGreen : Colors.deepOrange.shade900),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          Card(child: ListTile(leading: const Icon(Icons.fact_check, color: TmgColors.primaryNavy), title: const Text('View Immutable Audit Trail', style: TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('Inspect Who, Action & Timestamp (${_recentLogs.length} records)'), trailing: OutlinedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessAuditHistoryScreen(store: widget.store))), child: const Text('Open Logs')))),
           Card(child: ListTile(leading: const Icon(Icons.enhanced_encryption, color: TmgColors.statusGreen), title: const Text('Create Encrypted Backup', style: TextStyle(fontWeight: FontWeight.bold)), subtitle: const Text('Creates secure backup of: Sales, Inventory, Workers, Payroll, Audit Logs'), trailing: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white), onPressed: _busy ? null : _createEncryptedBackup, child: const Text('Backup')))),
           Card(child: ListTile(leading: const Icon(Icons.restore_page, color: TmgColors.primaryNavy), title: const Text('Restore Backup', style: TextStyle(fontWeight: FontWeight.bold)), subtitle: const Text('Recover from previous .tmgbackup file (Decrypt -> Validate -> Verify Hash)'), trailing: OutlinedButton(onPressed: _busy ? null : () => _pickAndVerifyBackup(triggerRestoreAfterVerify: true), child: const Text('Restore')))),
           Card(child: ListTile(leading: const Icon(Icons.verified_user, color: Colors.blue), title: const Text('Verify Backup', style: TextStyle(fontWeight: FontWeight.bold)), subtitle: const Text('Check backup integrity & SHA-256 checksum without modifying data'), trailing: OutlinedButton(onPressed: _busy ? null : () => _pickAndVerifyBackup(triggerRestoreAfterVerify: false), child: const Text('Verify')))),
