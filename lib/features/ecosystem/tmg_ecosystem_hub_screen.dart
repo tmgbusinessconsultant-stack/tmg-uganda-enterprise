@@ -1,4 +1,4 @@
-﻿import '../../models/ai_history_item.dart';
+import '../../models/ai_history_item.dart';
 import '../../widgets/tmg_universal_document_editor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -459,7 +459,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                                 spacing: 16,
                                 runSpacing: 16,
                                 children: tools.map((tool) {
-                                  final priceLabel = '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? tool.priceGlobalAmount : tool.priceUgxAmount)} / mo';
+                                  const priceLabel = 'INCLUDED';
                                   return SizedBox(
                                     width: cardWidth,
                                     child: Container(
