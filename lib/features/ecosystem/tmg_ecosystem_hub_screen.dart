@@ -32,7 +32,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
   String _toolSearch = '';
   _AiToolSpec? _focusedTool;
   AiHistoryItem? _focusedGeneratedDoc;
-  late String _activeTab = widget.initialSection == 'tools' ? 'create' : widget.initialSection;
+  late String _activeTab = (widget.initialSection == 'tools' || widget.initialSection == 'shop') ? 'create' : widget.initialSection;
   String _selectedIndustry = 'Corporate Consulting';
   String _selectedTone = 'Professional';
   final TextEditingController _companyCtrl = TextEditingController(text: 'Acme Enterprises');
@@ -186,7 +186,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       'title': 'The Connectivity Layer for Regional Logistics',
       'subtitle': 'Port clearing corridors, cold-chain hubs & automated last-mile dispatch.',
       'cards': ['Port Fast-Track', 'Cold-Chain Hubs', 'Last-Mile Routing'],
-      'stats': ['15,000T Daily', '99.92% Accuracy', '250K m² Hub'],
+      'stats': ['15,000T Daily', '99.92% Accuracy', '250K mÃ‚Â² Hub'],
     },
   };
 
@@ -262,13 +262,13 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                 TextButton.icon(
                   onPressed: () => setState(() { _focusedTool = null; _focusedGeneratedDoc = null; }),
                   icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  label: const Text('Back to Create Document', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  label: const Text('Back to Use Tools', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
                 const Spacer(),
                 TextButton.icon(
                   onPressed: () => setState(() { _focusedTool = null; _focusedGeneratedDoc = null; _activeTab = 'vault'; }),
                   icon: const Icon(Icons.folder_special, color: TmgColors.executiveGold),
-                  label: const Text('My Documents (Vault)', style: TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.bold)),
+                  label: const Text('Vault', style: TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -294,7 +294,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('FOCUS MODE • ${_categoryForSlug(tool.slug).toUpperCase()}', style: const TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.w800, fontSize: 11)),
+                        Text('FOCUS MODE Ã¢â‚¬Â¢ ${_categoryForSlug(tool.slug).toUpperCase()}', style: const TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.w800, fontSize: 11)),
                         const SizedBox(height: 6),
                         Text(tool.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
                         const SizedBox(height: 6),
@@ -340,7 +340,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       appBar: AppBar(
         backgroundColor: TmgColors.deepNavy,
         foregroundColor: Colors.white,
-        title: const TmgBrandLogo(size: 36, variant: TmgBrandVariant.consultingDark, subtitle: 'Executive Workspace • Universal Editor • Vault', wordmarkFontSize: 14),
+        title: const TmgBrandLogo(size: 36, variant: TmgBrandVariant.consultingDark, subtitle: 'Executive Workspace Ã¢â‚¬Â¢ Universal Editor Ã¢â‚¬Â¢ Vault', wordmarkFontSize: 14),
         actions: [
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: TmgColors.executiveGold),
@@ -362,11 +362,10 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                   spacing: 10,
                   runSpacing: 10,
                   children: [
-                    _tabButton('workspace', 'My Workspace (Home)', Icons.dashboard_customize),
-                    _tabButton('create', 'Create Document', Icons.auto_awesome),
-                    _tabButton('vault', 'My Documents (Vault)', Icons.folder_special),
-                    _tabButton('website-builder', 'Website Builder (/website-builder)', Icons.web),
-                    _tabButton('shop', 'Digital Store & Plans (/shop)', Icons.storefront),
+                    _tabButton('create', 'Use Tools', Icons.auto_awesome, isPrimaryCta: true),
+                    _tabButton('workspace', 'My Workplace', Icons.dashboard_customize),
+                    _tabButton('vault', 'Vault', Icons.folder_special),
+                    _tabButton('website-builder', 'Website Builder', Icons.web),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -379,10 +378,9 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                     final cols = constraints.maxWidth >= 760 ? 2 : 1;
                     final cardW = cols == 2 ? (constraints.maxWidth - 16) / 2 : constraints.maxWidth;
                     final doors = [
-                      ('1. Create Document', 'Generate & edit Bank-Ready Business Plans, Contracts, SOPs, Proposals & CVs in focus mode.', Icons.auto_awesome, 'create'),
-                      ('2. My Documents (Vault)', 'Open, edit, rename, duplicate, and export all saved Draft & Final documents to PDF or DOCX.', Icons.folder_special, 'vault'),
-                      ('3. Website & Store', 'Build and publish responsive HTML5 corporate websites with custom domains & free SSL.', Icons.language, 'website-builder'),
-                      ('4. Dashboard & Plans', 'Compare executive add-on plans, Power BI dashboards, and automated Excel payroll kits.', Icons.insights, 'shop'),
+                      ('1. Use Tools', 'Generate & edit Bank-Ready Business Plans, Contracts, SOPs, Proposals & CVs in focus mode.', Icons.auto_awesome, 'create'),
+                      ('2. Vault', 'Open, edit, rename, duplicate, and export all saved Draft & Final documents to PDF or DOCX.', Icons.folder_special, 'vault'),
+                      ('3. Website Builder', 'Build and publish responsive HTML5 corporate websites with custom domains & free SSL.', Icons.language, 'website-builder'),
                     ];
                     return Wrap(
                       spacing: 16,
@@ -401,7 +399,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                             const SizedBox(height: 6),
                             Text(d.$2, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.45)),
                             const SizedBox(height: 12),
-                            const Text('Open Workspace →', style: TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.w800, fontSize: 13)),
+                            const Text('Open Workspace Ã¢â€ â€™', style: TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.w800, fontSize: 13)),
                           ]),
                         ),
                       )).toList(),
@@ -656,7 +654,7 @@ Row(
                               children: [
                                 const Expanded(
                                   child: Text(
-                                    'Connect My Own Custom Domain (Optional — Free Subdomain Included)',
+                                    'Connect My Own Custom Domain (Optional Ã¢â‚¬â€ Free Subdomain Included)',
                                     style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                                   ),
                                 ),
@@ -684,7 +682,7 @@ border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
 const SizedBox(height: 10),
 ],
 Text(
-'LIVE TEMPLATE PREVIEW • $company ($_selectedIndustry)',
+'LIVE TEMPLATE PREVIEW Ã¢â‚¬Â¢ $company ($_selectedIndustry)',
 style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.w800, fontSize: 11),
 ),
 const SizedBox(height: 10),
@@ -710,7 +708,7 @@ label: Text(c, style: const TextStyle(color: Colors.white, fontSize: 11.5)),
 ),
 const SizedBox(height: 10),
 Text(
-'Key Metrics: ${stats.join("  •  ")}',
+'Key Metrics: ${stats.join("  Ã¢â‚¬Â¢  ")}',
 style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12),
 ),
 const SizedBox(height: 16),
@@ -720,7 +718,7 @@ backgroundColor: const Color(0xFFD4AF37),
 foregroundColor: const Color(0xFF0A192F),
 ),
 onPressed: () => _launchOrderOrPortal(
-'Website Build: $company ($liveUrl • $_selectedIndustry • $_selectedTone)',
+'Website Build: $company ($liveUrl Ã¢â‚¬Â¢ $_selectedIndustry Ã¢â‚¬Â¢ $_selectedTone)',
 '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 99 : 350000)} Launch Package (Free SSL & Subdomain)',
 portalPath: '/sites',
 ),
@@ -733,48 +731,7 @@ label: const Text('Publish Live (*.tmg.africa)', style: TextStyle(fontWeight: Fo
 },
 ),
 ],
-if (_activeTab == 'shop') ...[
-const Text(
-'TMG Digital Store & Executive Plans',
-style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24),
-),
-const SizedBox(height: 6),
-const Text(
-'AI Tools & Consulting Add-On Packs (separate from core POS plans) plus Power BI & Excel kits.',
-style: TextStyle(color: Colors.white70, fontSize: 13.5),
-),
-const SizedBox(height: 18),
-_buildGrid([
-_ItemCardData(
-title: 'AI Tools — Starter Plan',
-badge: 'STARTER',
-price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 27 : 95000)} / mo',
-description: 'Essential AI tools access: Basic CV Builder, Business Assistant, and email support.',
-cta: 'Subscribe Starter',
-),
-_ItemCardData(
-title: 'AI Tools — Pro Plan (All 11 Tools)',
-badge: 'MOST POPULAR',
-price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 82 : 290000)} / mo',
-description: 'Full access to all 11 AI tools: Business Plan, CV, Contracts, Document Review, Risk & SOP.',
-cta: 'Get Pro Access',
-),
-_ItemCardData(
-title: 'AI Tools + Human Expert Business Plan',
-badge: 'ENTERPRISE',
-price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 274 : 950000)} / mo',
-description: 'Everything in Pro + human consultant review, SOP/Policy pack & 1-on-1 strategy session.',
-cta: 'Get Business Plan',
-),
-_ItemCardData(
-title: 'Power BI Executive Dashboard & Excel Kit',
-badge: 'DIGITAL STORE',
-price: '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 49 : 180000)} one-time',
-description: 'Plug-and-play Power BI (.pbix) & automated Excel financial/payroll templates.',
-cta: 'Buy Digital Kit',
-),
-]),
-],
+
 ],
 ),
 ),
@@ -782,16 +739,22 @@ cta: 'Buy Digital Kit',
 ),
 );
 }
-Widget _tabButton(String key, String label, IconData icon) {
+Widget _tabButton(String key, String label, IconData icon, {bool isPrimaryCta = false}) {
 final selected = _activeTab == key;
+final bgColor = isPrimaryCta
+    ? (selected ? const Color(0xFF16A34A) : const Color(0xFF15803D))
+    : (selected ? const Color(0xFFD4AF37) : const Color(0xFF10233F));
+final fgColor = isPrimaryCta
+    ? Colors.white
+    : (selected ? const Color(0xFF0A192F) : Colors.white);
 return ElevatedButton.icon(
 style: ElevatedButton.styleFrom(
-backgroundColor: selected ? const Color(0xFFD4AF37) : const Color(0xFF10233F),
-foregroundColor: selected ? const Color(0xFF0A192F) : Colors.white,
-padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+backgroundColor: bgColor,
+foregroundColor: fgColor,
+padding: EdgeInsets.symmetric(horizontal: isPrimaryCta ? 20 : 16, vertical: 12),
 shape: RoundedRectangleBorder(
 borderRadius: BorderRadius.circular(10),
-side: BorderSide(color: selected ? Colors.white : Colors.white24),
+side: BorderSide(color: isPrimaryCta ? Colors.greenAccent : (selected ? Colors.white : Colors.white24), width: isPrimaryCta ? 1.5 : 1),
 ),
 ),
 onPressed: () => setState(() => _activeTab = key),
@@ -799,138 +762,24 @@ icon: Icon(icon, size: 17),
 label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
 );
 }
-Widget _buildGrid(List<_ItemCardData> items) {
-return LayoutBuilder(
-builder: (context, constraints) {
-final cols = constraints.maxWidth >= 820 ? 2 : 1;
-final cardWidth = cols == 2 ? (constraints.maxWidth - 16) / 2 : constraints.maxWidth;
-return Wrap(
-spacing: 16,
-runSpacing: 16,
-children: items
-.map(
-(item) => SizedBox(
-width: cardWidth,
-child: Container(
-padding: const EdgeInsets.all(20),
-decoration: BoxDecoration(
-color: const Color(0xFF0F1E36),
-borderRadius: BorderRadius.circular(14),
-border: Border.all(color: Colors.white12),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-Container(
-padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-decoration: BoxDecoration(
-color: const Color(0xFFD4AF37).withValues(alpha: 0.18),
-borderRadius: BorderRadius.circular(6),
-),
-child: Text(
-item.badge,
-style: const TextStyle(
-color: Color(0xFFD4AF37),
-fontWeight: FontWeight.w800,
-fontSize: 10,
-),
-),
-),
-Text(
-item.price,
-style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.w900, fontSize: 13.5),
-),
-],
-),
-const SizedBox(height: 12),
-Text(item.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-const SizedBox(height: 6),
-Text(item.description, style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.45)),
-const SizedBox(height: 14),
-SizedBox(
-width: double.infinity,
-child: ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: TmgColors.statusGreen,
-foregroundColor: Colors.white,
-padding: const EdgeInsets.symmetric(vertical: 11),
-),
-onPressed: () => _launchOrderOrPortal(item.title, item.price),
-icon: const Icon(Icons.arrow_forward, size: 16),
-label: Text(item.cta, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-),
-),
-],
-),
-),
-),
-)
-.toList(),
-);
-},
-);
 }
-}
+
 class _AiToolSpec {
-final String slug;
-final String title;
-final String badge;
-final double priceGlobalAmount;
+  final String slug;
+  final String title;
+  final String badge;
+  final double priceGlobalAmount;
   final double priceUgxAmount;
-final String promptHint;
-final String description;
-const _AiToolSpec({
-required this.slug,
-required this.title,
-required this.badge,
-required this.priceGlobalAmount,
+  final String promptHint;
+  final String description;
+
+  const _AiToolSpec({
+    required this.slug,
+    required this.title,
+    required this.badge,
+    required this.priceGlobalAmount,
     required this.priceUgxAmount,
-required this.promptHint,
-required this.description,
-});
+    required this.promptHint,
+    required this.description,
+  });
 }
-class _ItemCardData {
-final String title;
-final String badge;
-final String price;
-final String description;
-final String cta;
-const _ItemCardData({
-required this.title,
-required this.badge,
-required this.price,
-required this.description,
-required this.cta,
-});
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

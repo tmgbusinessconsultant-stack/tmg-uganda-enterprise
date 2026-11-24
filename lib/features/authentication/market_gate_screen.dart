@@ -40,16 +40,6 @@ class TmgMarketGateScreen extends StatelessWidget {
                           wordmarkFontSize: 15.5,
                         ),
                       ),
-                      if (onOpenEcosystemSection != null)
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white24),
-                          ),
-                          onPressed: () => onOpenEcosystemSection!('tools'),
-                          icon: const Icon(Icons.auto_awesome, size: 16, color: Color(0xFFFDBA74)),
-                          label: const Text('TMG AI Hub', style: TextStyle(fontSize: 12)),
-                        ),
                     ],
                   ),
                   const SizedBox(height: 32),
@@ -173,11 +163,7 @@ class TmgMarketGateScreen extends StatelessWidget {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            _platformChip('TMG Business Suite', 'POS + Inventory + Payroll + CRM', () => onSelectMarket(TmgMarket.uganda)),
-                            _platformChip('TMG AI Hub', 'Business AI Assistant', () => onOpenEcosystemSection?.call('tools')),
-                            _platformChip('TMG Commerce', 'Digital Store Builder', () => onOpenEcosystemSection?.call('website-builder')),
-                            _platformChip('TMG Launch', 'Company Formation Services', () => onOpenEcosystemSection?.call('shop')),
-                            _platformChip('TMG Advisory', 'Consulting Services', () => onOpenEcosystemSection?.call('tools')),
+                            _platformChip('TMG Business Suite', 'POS • Inventory • Payroll • CRM', () => onSelectMarket(TmgMarket.uganda)),
                           ],
                         ),
                       ],
