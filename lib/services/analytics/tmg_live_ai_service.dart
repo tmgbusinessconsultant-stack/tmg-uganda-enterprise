@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -14,8 +15,8 @@ class AiCoPilotReply {
 
 class TmgLiveAiService {
   static const List<String> _productionModels = [
+    'gemini-3.5-flash-lite',
     'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
   ];
 
   static Future<AiCoPilotReply> askCoPilot({
@@ -98,9 +99,10 @@ class TmgLiveAiService {
       }
     }
 
+    if (lastReason.isNotEmpty) debugPrint('TMG AI fallback: $lastReason');
     final offlineFallback = TmgOfflineFeatureCoach.answerQuestion(store, question);
     return AiCoPilotReply(
-      text: '$offlineFallback\n\n[Online AI Status: $lastReason]',
+      text: '$offlineFallback\n\n[Offline Sector Coach Active]',
       isLiveOnline: false,
     );
   }
