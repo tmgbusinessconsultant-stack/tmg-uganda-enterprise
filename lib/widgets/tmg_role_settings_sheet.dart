@@ -324,21 +324,6 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 },
               ),
               const SizedBox(height: 14),
-              const Text('WORLD MARKET & PLATFORM CURRENCY MODE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
-              const SizedBox(height: 8),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, icon: Icon(Icons.public, size: 16), label: Text('East Africa (UGX / MoMo)', style: TextStyle(fontSize: 11))),
-                  ButtonSegment(value: true, icon: Icon(Icons.language, size: 16), label: Text('Global World App (USD / QAR)', style: TextStyle(fontSize: 11))),
-                ],
-                selected: {widget.store.isGlobalMarket},
-                onSelectionChanged: (s) {
-                  final goGlobal = s.first;
-                  widget.store.setGlobalMarketMode(isGlobal: goGlobal, defaultCurrency: goGlobal ? 'QAR' : 'UGX');
-                  setState(() {});
-                },
-              ),
-              const SizedBox(height: 14),
               Text(widget.store.isGlobalMarket ? 'TMG GLOBAL HQ MASTER SECURITY' : 'TMG UGANDA HQ MASTER SECURITY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 14),
               Row(
@@ -511,17 +496,17 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: TextField(controller: _starterFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Starter (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _starterFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Starter (${widget.store.defaultAdminCurrencyCode})', border: const OutlineInputBorder(), isDense: true))),
                   const SizedBox(width: 6),
-                  Expanded(child: TextField(controller: _growthFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Business (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _growthFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Business (${widget.store.defaultAdminCurrencyCode})', border: const OutlineInputBorder(), isDense: true))),
                 ],
               ),
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: TextField(controller: _bossFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Free Tier (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _bossFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Free Tier (${widget.store.defaultAdminCurrencyCode})', border: const OutlineInputBorder(), isDense: true))),
                   const SizedBox(width: 6),
-                  Expanded(child: TextField(controller: _entFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Enterprise (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true))),
+                  Expanded(child: TextField(controller: _entFeeCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Enterprise (${widget.store.defaultAdminCurrencyCode})', border: const OutlineInputBorder(), isDense: true))),
                 ],
               ),
               const SizedBox(height: 14),
