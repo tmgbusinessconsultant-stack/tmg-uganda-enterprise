@@ -561,6 +561,7 @@ selectedCurrencyCode = c.currencyCode;
 ),
 const SizedBox(height: 8),
 DropdownButtonFormField(
+isExpanded: true,
 initialValue: CurrencyService.allCurrencies.any((c) => c.code == selectedCurrencyCode) ? selectedCurrencyCode : 'USD',
 decoration: const InputDecoration(labelText: 'Client Billing Currency *', border: OutlineInputBorder(), isDense: true),
 items: CurrencyService.allCurrencies
@@ -572,6 +573,7 @@ if (v != null) setD(() => selectedCurrencyCode = v);
 ),
 const SizedBox(height: 8),
 DropdownButtonFormField(
+isExpanded: true,
 initialValue: selectedType,
 decoration: const InputDecoration(labelText: 'Business Sector (12 Global Industries) *', border: OutlineInputBorder(), isDense: true),
 items: BusinessType.values
@@ -583,6 +585,7 @@ if (v != null) setD(() => selectedType = v);
 ),
 const SizedBox(height: 8),
 DropdownButtonFormField(
+isExpanded: true,
 initialValue: selectedPlan,
 decoration: const InputDecoration(labelText: 'Subscription Plan', border: OutlineInputBorder(), isDense: true),
 items: ['Free Plan', 'Starter Plan', 'Business Plan', 'Enterprise Plan']
