@@ -1,4 +1,4 @@
-﻿import '../../core/utils/currency_service.dart';
+import '../../core/utils/currency_service.dart';
 import '../../core/constants/business_types.dart';
 import '../../models/business_model.dart';
 import '../../models/catalog_item_model.dart';
@@ -296,6 +296,20 @@ impactLevel: 'MEDIUM',
 }
 }
 switch (business.businessType) {
+case BusinessType.rentals:
+case BusinessType.sacco:
+case BusinessType.school:
+case BusinessType.fuel:
+case BusinessType.agriculture:
+final cfg = BusinessTypeConfig.configs[business.businessType]!;
+insights.add(AiInsightCard(
+category: 'SECTOR_KPI',
+title: '${cfg.title}: ${cfg.consultingKPIs.first}',
+explanation: 'Sector-specific analytics active for ${cfg.branchLabel} & ${cfg.staffLabel} operations.',
+recommendedAction: 'Track ${cfg.consultingKPIs.join(", ")} in ${cfg.primaryActionLabel}.',
+impactLevel: 'OPPORTUNITY',
+));
+break;
 case BusinessType.pharmacy:
 final expiringSoon = items.where((i) => (i.daysUntilExpiry ?? 999) <= 30).toList();
 insights.add(AiInsightCard(
