@@ -42,20 +42,47 @@ class VoucherPrintService {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Center(
-                child: pw.Text(
-                  business.bossName.toUpperCase(),
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.all(8),
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromHex('#0F2942'),
+                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.center,
+                  children: [
+                    pw.Text(
+                      business.bossName.toUpperCase(),
+                      style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11.5, color: PdfColors.white),
+                      textAlign: pw.TextAlign.center,
+                    ),
+                    if (business.address.isNotEmpty)
+                      pw.Text(business.address, style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.white), textAlign: pw.TextAlign.center),
+                    pw.Text(
+                      'Tel: ${business.phone}${business.email.isNotEmpty ? " | ${business.email}" : ""}',
+                      style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.white),
+                      textAlign: pw.TextAlign.center,
+                    ),
+                    if (business.taxNumber.isNotEmpty || business.vatNumber.isNotEmpty)
+                      pw.Text(
+                        '${business.taxNumber.isNotEmpty ? "TIN: ${business.taxNumber}" : ""}${business.taxNumber.isNotEmpty && business.vatNumber.isNotEmpty ? " | " : ""}${business.vatNumber.isNotEmpty ? "VAT: ${business.vatNumber}" : ""}',
+                        style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#F4D03F')),
+                        textAlign: pw.TextAlign.center,
+                      ),
+                  ],
                 ),
               ),
-              pw.Center(
-                child: pw.Text(business.phone, style: const pw.TextStyle(fontSize: 8)),
-              ),
-              pw.SizedBox(height: 4),
-              pw.Center(
-                child: pw.Text(
-                  voucherTitle.toUpperCase(),
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
+              pw.SizedBox(height: 6),
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                color: PdfColor.fromHex('#EEF3F8'),
+                child: pw.Center(
+                  child: pw.Text(
+                    voucherTitle.toUpperCase(),
+                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9.5, color: PdfColor.fromHex('#0F2942')),
+                  ),
                 ),
               ),
               pw.Divider(),
@@ -96,7 +123,7 @@ class VoucherPrintService {
                   ),
                 ),
               pw.Center(
-                child: pw.Text('TMG Business Suite • by TMG Business Consulting', style: const pw.TextStyle(fontSize: 7)),
+                child: pw.Text('TMG Business Suite | by TMG Business Consulting', style: const pw.TextStyle(fontSize: 7)),
               ),
             ],
           );
@@ -135,7 +162,7 @@ class VoucherPrintService {
               children: [
                 Expanded(
                   child: Text(
-                    '$voucherTitle • $referenceCode',
+                    '$voucherTitle | $referenceCode',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: TmgColors.primaryNavy),
                   ),
                 ),
@@ -239,10 +266,10 @@ class VoucherPrintService {
                   ),
                   onPressed: () {
 final summary = StringBuffer()
-..writeln('${business.bossName.toUpperCase()} — $voucherTitle')
+..writeln('${business.bossName.toUpperCase()} | $voucherTitle')
 ..writeln('Ref #: $referenceCode')
 ..writeln('$partyLabel: $partyName');
-lineItems.forEach((k, v) => summary.writeln('• $k: $v'));
+lineItems.forEach((k, v) => summary.writeln('| $k: $v'));
 summary.writeln('$totalLabel: ${_fmtVoucherMoney(totalAmountUGX, business)}');
 final uri = Uri.https('wa.me', '/$waDigits', {'text': summary.toString()});
 launchUrl(

@@ -289,15 +289,47 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       label: const Text('+ Add Item Line'),
                     ),
                   ),
-                  if (draftItems.isNotEmpty)
-                    ...draftItems.map(
-                      (it) => ListTile(
+                  if (draftItems.isNotEmpty) ...[
+                    ...draftItems.asMap().entries.map((entry) {
+                      final i = entry.key;
+                      final it = entry.value;
+                      return ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: Text('${it.name} • ${it.qty} ${it.unit}'),
-                        trailing: Text(CurrencyService.format(it.lineTotal, widget.store.currencyCode)),
+                        title: Text('${it.name} \u2022 ${it.qty} ${it.unit}'),
+                        subtitle: Text('Unit: ${CurrencyService.format(it.expectedPrice, widget.store.currencyCode)}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(CurrencyService.format(it.lineTotal, widget.store.currencyCode), style: const TextStyle(fontWeight: FontWeight.bold)),
+                            IconButton(
+                              tooltip: 'Edit Item',
+                              icon: const Icon(Icons.edit, size: 17, color: TmgColors.primaryNavy),
+                              onPressed: () => setModalState(() {
+                                itemNameCtrl.text = it.name;
+                                qtyCtrl.text = it.qty.toString();
+                                priceCtrl.text = it.expectedPrice.toString();
+                                draftItems.removeAt(i);
+                              }),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete Item',
+                              icon: const Icon(Icons.delete_outline, size: 17, color: TmgColors.statusRed),
+                              onPressed: () => setModalState(() => draftItems.removeAt(i)),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        'Total Order Value: ${CurrencyService.format(draftItems.fold<double>(0, (s, x) => s + x.lineTotal), widget.store.currencyCode)}',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
                       ),
                     ),
+                  ],
                   const SizedBox(height: 8),
                   Row(
                     children: [
