@@ -32,7 +32,11 @@ void main() {
 
     await tester.tap(find.text('Sign In').first);
     await tester.pumpAndSettle();
-    expect(find.text('SIGN IN TO BOSS DASHBOARD'), findsOneWidget);
+    expect(find.text('SIGN IN TO EXECUTIVE DASHBOARD'), findsOneWidget);
+
+    await tester.tap(find.text('Supplier'));
+    await tester.pumpAndSettle();
+    expect(find.text('SIGN IN TO SUPPLIER PORTAL'), findsOneWidget);
 
     await tester.tap(find.text('Cashier POS'));
     await tester.pumpAndSettle();
