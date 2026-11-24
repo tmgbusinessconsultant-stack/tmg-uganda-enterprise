@@ -55,6 +55,8 @@ _modeChip('BRANCHES', 'Branch Ranking', Icons.storefront),
 const SizedBox(width: 6),
 _modeChip('TOP_ITEMS', 'Top ${config.itemLabel}s', Icons.star),
 const SizedBox(width: 6),
+_modeChip('SUPPLY_WATER', 'Supply & Water BI', Icons.local_shipping),
+const SizedBox(width: 6),
 _modeChip('AI', 'AI Advisor (${aiReport.healthScore}/100)', Icons.auto_awesome),
 ],
 ),
@@ -72,6 +74,8 @@ else if (_viewMode == 'BRANCHES')
 _buildBranchRankingView(biz, widget.store.records)
 else if (_viewMode == 'TOP_ITEMS')
 _buildTopItemsView(config, branchItems)
+else if (_viewMode == 'SUPPLY_WATER')
+_buildSupplyAndWaterBiView()
 else
 _buildAiAdvisorView(aiReport),
 ],
@@ -589,18 +593,71 @@ const SizedBox(width: 4),
 Text(label, style: const TextStyle(fontSize: 11)),
 ],
 );
+
+  Widget _buildSupplyAndWaterBiView() {
+    final deliv = widget.store.deliveryKpisForActiveCompany();
+    final supOwed = widget.store.suppliers.fold<double>(0, (s, x) => s + x.balanceOwedUGX);
+    final wCusts = widget.store.waterCustomersForActiveCompany();
+    final wBills = widget.store.waterBillsForActiveCompany();
+    final wBilled = wBills.fold<double>(0, (s, b) => s + b.totalAmount);
+    final wPaid = wBills.fold<double>(0, (s, b) => s + b.amountPaid);
+    final wDue = wBills.fold<double>(0, (s, b) => s + b.balanceDue);
+    final collRate = wBilled <= 0 ? 100.0 : (wPaid / wBilled) * 100.0;
+    final openTickets = widget.store.waterRepairTicketsForActiveCompany().where((t) => t.status.name != 'resolved').length;
+  
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.indigo.shade50,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.indigo.shade200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('B2B SUPPLIER & FLEET DELIVERY BI', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy)),
+              const SizedBox(height: 6),
+              Text(
+                'On-Time Delivery: ${deliv.onTimePercent.toStringAsFixed(0)}% \u2022 Delivered: ${deliv.deliveredOrders}/${deliv.totalOrders} \u2022 In Transit: ${deliv.inTransit} \u2022 SLA Delayed: ${deliv.slaDelayed}',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Total Supplier Balance Owed: ${CurrencyService.format(supOwed, currencyCode)} (${widget.store.suppliers.length} active suppliers)',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: supOwed > 0 ? Colors.deepOrange.shade800 : TmgColors.executiveGreen),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.teal.shade50,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.teal.shade200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('WATER UTILITY & METERED BILLING BI', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy)),
+              const SizedBox(height: 6),
+              Text(
+                'Connections: ${wCusts.length} \u2022 Collection Rate: ${collRate.toStringAsFixed(0)}% \u2022 Open Repair Tickets: $openTickets',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Billed: ${CurrencyService.format(wBilled, currencyCode)} \u2022 Collected: ${CurrencyService.format(wPaid, currencyCode)} \u2022 Arrears: ${CurrencyService.format(wDue, currencyCode)}',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
