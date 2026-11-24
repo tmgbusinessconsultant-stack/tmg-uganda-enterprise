@@ -45,11 +45,8 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
               child: Column(
@@ -129,6 +126,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
           children: [
             Wrap(
               spacing: 6,
+              runSpacing: 6,
               children: [
                 ChoiceChip(label: const Text('All', style: TextStyle(fontSize: 11)), selected: _stockFilter == 'ALL', onSelected: (_) => setState(() => _stockFilter = 'ALL')),
                 ChoiceChip(label: Text('Low Stock ($lowStockCount)', style: const TextStyle(fontSize: 11)), selected: _stockFilter == 'LOW', onSelected: (_) => setState(() => _stockFilter = 'LOW')),
