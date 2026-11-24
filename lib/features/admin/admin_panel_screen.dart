@@ -61,7 +61,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
               ButtonSegment(
                 value: 1,
                 icon: const Icon(Icons.payments, size: 16),
-                label: Text('MoMo (${allPendingMoMo.length}) & AI', style: const TextStyle(fontSize: 11)),
+                label: Text('${widget.store.isGlobalMarket ? 'Billing' : 'MoMo'} (${allPendingMoMo.length}) & AI', style: const TextStyle(fontSize: 11)),
               ),
               const ButtonSegment(
                 value: 2,
@@ -107,7 +107,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                     ),
                     onPressed: () => _showRegisterClientDialog(context),
                     icon: const Icon(Icons.person_add_alt_1),
-                    label: const Text('+ REGISTER NEW CLIENT (SHOP / PHARMACY / SERVICE / CUSTOM)'),
+                    label: const Text('+ REGISTER NEW CLIENT (ALL 12 GLOBAL SECTORS)'),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -136,7 +136,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                           child: Column(
                             children: [
                               const Text('COLLECTED', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold)),
-                              Text(fmt.format(widget.store.totalCollectedUGX), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                              Text('${widget.store.currencyCode} ${fmt.format(widget.store.totalCollectedUGX)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
                             ],
                           ),
                         ),
@@ -151,7 +151,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                           child: Column(
                             children: [
                               const Text('BALANCE DUE', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold)),
-                              Text(fmt.format(widget.store.totalBalanceDueUGX), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                              Text('${widget.store.currencyCode} ${fmt.format(widget.store.totalBalanceDueUGX)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
                             ],
                           ),
                         ),
@@ -279,7 +279,7 @@ label: Text(isSelected ? 'Selected' : 'Switch / Open'),
 OutlinedButton.icon(
 onPressed: () => widget.store.recordMoMoPayment(100000, businessId: b.id),
 icon: const Icon(Icons.add_card, size: 16),
-label: const Text('+100k Credit'),
+label: Text(widget.store.isGlobalMarket ? '+50 Credit' : '+100k Credit'),
 ),
 OutlinedButton.icon(
 onPressed: () => _showPriceDialog(context, b),
@@ -291,7 +291,7 @@ style: ElevatedButton.styleFrom(
 backgroundColor: b.isBlocked ? TmgColors.statusGreen : TmgColors.statusRed,
 foregroundColor: Colors.white,
 ),
-onPressed: () { widget.store.toggleBlockShop(businessId: b.id); ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: b.isBlocked ? TmgColors.statusRed : TmgColors.statusGreen, content: Text(b.isBlocked ? 'SUSPENDED:  locked from POS sales!' : 'UNLOCKED:  restored & notified!'))); },
+onPressed: () { widget.store.toggleBlockShop(businessId: b.id); ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: b.isBlocked ? TmgColors.statusRed : TmgColors.statusGreen, content: Text(b.isBlocked ? 'SUSPENDED: ${b.bossName} locked from POS sales!' : 'UNLOCKED: ${b.bossName} restored & notified!'))); },
 icon: Icon(b.isBlocked ? Icons.lock_open : Icons.block, size: 16),
 label: Text(b.isBlocked ? 'Unblock' : 'Block'),
 ),
@@ -299,6 +299,38 @@ OutlinedButton.icon(
 onPressed: () => _showCustomPlanFeeDialog(context, b),
 icon: const Icon(Icons.tune, size: 16),
 label: const Text('Custom Plan / Fee'),
+),
+OutlinedButton.icon(
+style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed, side: const BorderSide(color: TmgColors.statusRed)),
+onPressed: () async {
+  final confirm = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Delete Client \u2022 ${b.bossName}?'),
+      content: Text('This permanently removes ${b.bossName} (${b.branches.length} branches) and all associated workspace records from this device. Continue?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusRed, foregroundColor: Colors.white),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Delete Client'),
+        ),
+      ],
+    ),
+  );
+  if (confirm == true) {
+    final err = widget.store.deleteClientBusiness(b.id);
+    if (!context.mounted) return;
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+    } else {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusGreen, content: Text('Deleted client workspace: ${b.bossName}')));
+    }
+  }
+},
+icon: const Icon(Icons.delete_forever, size: 16),
+label: const Text('Delete Client'),
 ),
 ],
 ),
@@ -311,7 +343,7 @@ label: const Text('Custom Plan / Fee'),
 // SUB-TAB 1: GLOBAL MOMO RECEIPTS QUEUE (VERIFY / REJECT + AUTO-UPGRADE) & AI FLEET ADVISOR
 if (_adminTab == 1) ...[
 Text(
-'GLOBAL MOMO RECEIPTS QUEUE (${allPendingMoMo.length} PENDING)',
+'${widget.store.isGlobalMarket ? 'GLOBAL BILLING & PAYMENT' : 'MOBILE MONEY & BILLING'} QUEUE (${allPendingMoMo.length} PENDING)',
 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
 ),
 const SizedBox(height: 6),
@@ -319,7 +351,7 @@ if (allPendingMoMo.isEmpty)
 const Card(
 child: ListTile(
 leading: Icon(Icons.verified, color: TmgColors.statusGreen),
-title: Text('No pending MoMo receipts across all clients. All verified!'),
+title: Text('No pending payment receipts across all clients. All verified!'),
 ),
 )
 else

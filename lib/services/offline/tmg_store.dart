@@ -706,6 +706,65 @@ generateWaterBillForReading(readingId: r.id, branchId: branchId);
     notifyListeners();
     return snap;
   }
+  String? deleteClientBusiness(String businessId) {
+    if (businesses.length <= 1) {
+      return 'Cannot delete the last remaining workspace in the system.';
+    }
+    final idx = businesses.indexWhere((b) => b.id == businessId);
+    if (idx == -1) return 'Client workspace not found.';
+    final removed = businesses.removeAt(idx);
+    allRecords.removeWhere((r) => r.businessId == businessId);
+    allCatalogItems.removeWhere((i) => i.businessId == businessId);
+    allReceipts.removeWhere((r) => r.businessId == businessId);
+    allCustomers.removeWhere((c) => c.businessId == businessId);
+    allSuppliers.removeWhere((s) => s.businessId == businessId);
+    allSupplierOrders.removeWhere((o) => o.companyId == businessId);
+    allWaterCustomers.removeWhere((w) => w.companyId == businessId);
+    allWaterReadings.removeWhere((r) => r.companyId == businessId);
+    allWaterBills.removeWhere((b) => b.companyId == businessId);
+    if (activeBusinessId == businessId) {
+      activeBusinessId = businesses.first.id;
+    }
+    healthAuditTrail.add('[${DateTime.now().toIso8601String()}] ADMIN_DELETE_CLIENT: removed=${removed.id} (${removed.bossName})');
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  void setGlobalMarketMode({required bool isGlobal, required String defaultCurrency}) {
+    activeMarket = isGlobal ? TmgMarket.global : TmgMarket.uganda;
+    if (businesses.isNotEmpty) {
+      final b = activeBusiness;
+      final idx = businesses.indexWhere((x) => x.id == b.id);
+      if (idx != -1) {
+        businesses[idx] = BusinessModel(
+          id: b.id,
+          bossName: b.bossName,
+          phone: b.phone,
+          bossPin: b.bossPin,
+          businessType: b.businessType,
+          planName: b.planName,
+          ownerUid: b.ownerUid,
+          currencyCode: defaultCurrency.toUpperCase(),
+          countryCode: isGlobal ? 'QA' : 'UG',
+          dialCode: isGlobal ? '+974' : '+256',
+          monthlyFeeUGX: b.monthlyFeeUGX,
+          amountPaidUGX: b.amountPaidUGX,
+          isBlocked: b.isBlocked,
+          graceDaysRemaining: b.graceDaysRemaining,
+          pendingPriceNotice: b.pendingPriceNotice,
+          priceNoticeExpiresAt: b.priceNoticeExpiresAt,
+          createdAt: b.createdAt,
+          trialEndsAt: b.trialEndsAt,
+          branches: b.branches,
+          momoPayments: b.momoPayments,
+        );
+      }
+    }
+    _saveToDisk();
+    notifyListeners();
+  }
   String? registerWaterCustomer({required String branchId, String zoneId = '', String zoneName = 'General Zone', required String fullName, required String phone, String address = '', required String meterNumber, double initialReading = 0.0, double? latitude, double? longitude, List<String> attachmentIds = const [], WaterCustomerStatus status = WaterCustomerStatus.active}) {
     if (activeBusinessId.trim().isEmpty) return 'Active company is required.';
     if (branchId.trim().isEmpty) return 'Branch is required.';

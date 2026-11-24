@@ -268,6 +268,21 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
             ],
             // 3. TMG SUPER ADMIN SETTINGS (HQ Master Security & Diagnostics)
             if (role == 'ADMIN') ...[
+              const Text('WORLD MARKET & PLATFORM CURRENCY MODE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
+              const SizedBox(height: 8),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, icon: Icon(Icons.public, size: 16), label: Text('East Africa (UGX / MoMo)', style: TextStyle(fontSize: 11))),
+                  ButtonSegment(value: true, icon: Icon(Icons.language, size: 16), label: Text('Global World App (USD / QAR)', style: TextStyle(fontSize: 11))),
+                ],
+                selected: {widget.store.isGlobalMarket},
+                onSelectionChanged: (s) {
+                  final goGlobal = s.first;
+                  widget.store.setGlobalMarketMode(isGlobal: goGlobal, defaultCurrency: goGlobal ? 'QAR' : 'UGX');
+                  setState(() {});
+                },
+              ),
+              const SizedBox(height: 14),
               Text(widget.store.isGlobalMarket ? 'TMG GLOBAL HQ MASTER SECURITY' : 'TMG UGANDA HQ MASTER SECURITY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 14),
               Row(
@@ -516,7 +531,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                         ),
                       ],
                     ),
-                    if (widget.store.activeBusiness.id == 'all' || widget.store.activeBusinessId == 'all') ...[
+                    if (role == 'ADMIN') ...[
                       const SizedBox(height: 8),
                       Row(
                         children: [
