@@ -1,3 +1,4 @@
+enum ExpiryStatus { expired, within7Days, within30Days, within60Days, within90Days, safe }
 class CatalogItemModel {
   final String id;
   final String businessId;
@@ -48,6 +49,17 @@ class CatalogItemModel {
   int? get daysUntilExpiry {
     if (expiryDate == null) return null;
     return expiryDate!.difference(DateTime.now()).inDays;
+  }
+
+  ExpiryStatus get expiryStatus {
+    final days = daysUntilExpiry;
+    if (days == null) return ExpiryStatus.safe;
+    if (days <= 0) return ExpiryStatus.expired;
+    if (days <= 7) return ExpiryStatus.within7Days;
+    if (days <= 30) return ExpiryStatus.within30Days;
+    if (days <= 60) return ExpiryStatus.within60Days;
+    if (days <= 90) return ExpiryStatus.within90Days;
+    return ExpiryStatus.safe;
   }
 
   String get expiryAlertLevel {

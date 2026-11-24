@@ -2974,18 +2974,110 @@ notifyListeners();
     return found.isEmpty ? null : found.first;
   }
 
-  void recordCreditRepayment({required String customerId, required double amountUGX, String? branchId}) {
-    if (amountUGX <= 0) return;
+  bool catalogIsGridView = false;
+  void setCatalogGridView(bool isGrid) {
+    catalogIsGridView = isGrid;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  List<CustomerModel> creditCustomersForBranch(String branchId) {
+    if (branchId == 'ALL') return creditCustomers;
+    final branchCustIds = receiptsForBranch(branchId).map((r) => r.customerId).whereType<String>().toSet();
+    return creditCustomers.where((c) => branchCustIds.contains(c.id) || receiptsForCustomer(c.id).isEmpty).toList();
+  }
+
+  double totalCreditOutstandingForBranch(String branchId) =>
+      creditCustomersForBranch(branchId).fold<double>(0, (s, c) => s + c.creditBalanceUGX);
+
+  double creditCollectedTodayForBranch(String branchId) {
+    final now = DateTime.now();
+    return receiptsForBranch(branchId)
+        .where((r) =>
+            r.receiptNumber.startsWith('CR-') &&
+            r.createdAt.year == now.year &&
+            r.createdAt.month == now.month &&
+            r.createdAt.day == now.day)
+        .fold<double>(0, (s, r) => s + r.finalTotalUGX);
+  }
+
+  double creditRecoveryRateForBranch(String branchId) {
+    final outstanding = totalCreditOutstandingForBranch(branchId);
+    final collected = creditCollectedTodayForBranch(branchId);
+    final denom = outstanding + collected;
+    return denom <= 0 ? 100.0 : (collected / denom) * 100.0;
+  }
+
+  PosReceiptModel? lastCreditCollectionReceipt;
+
+  String? recordCreditRepayment({
+    required String customerId,
+    required double amountUGX,
+    String? branchId,
+    String collectedBy = 'Owner',
+  }) {
+    if (amountUGX <= 0) return 'Enter a valid payment amount greater than zero.';
     final idx = allCustomers.indexWhere((c) => c.id == customerId && c.businessId == activeBusiness.id);
-    if (idx == -1) return;
+    if (idx == -1) return 'Customer account not found in active company.';
     final cust = allCustomers[idx];
+    if (amountUGX > cust.creditBalanceUGX + 0.001) {
+      return 'Overpayment blocked: Amount (${formatMoney(amountUGX)}) exceeds credit balance (${formatMoney(cust.creditBalanceUGX)}).';
+    }
     final pay = amountUGX > cust.creditBalanceUGX ? cust.creditBalanceUGX : amountUGX;
-    cust.creditBalanceUGX -= pay;
+    cust.creditBalanceUGX = (cust.creditBalanceUGX - pay).clamp(0, double.infinity);
     cust.lastVisitAt = DateTime.now();
-    postSystemNotification(businessId: activeBusiness.id, channel: MessageChannel.bossToWorker, branchId: branchId ?? 'ALL', text: 'CREDIT REPAYMENT: ${cust.name} paid ${NumberFormat('#,##0').format(pay)} UGX. Remaining credit: ${NumberFormat('#,##0').format(cust.creditBalanceUGX)} UGX.');
+
+    final effectiveBranchId = (branchId == null || branchId == 'ALL')
+        ? (activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first.id : 'br_1')
+        : branchId;
+    final branchName = activeBusiness.branches
+        .firstWhere((b) => b.id == effectiveBranchId,
+            orElse: () => BranchModel(id: effectiveBranchId, name: 'Main Branch', openTime: '08:00', closeTime: '21:00', workers: []))
+        .name;
+    _receiptCounter++;
+    final crNo = 'CR-${DateTime.now().year}${DateTime.now().month.toString().padLeft(2, '0')}-${_receiptCounter.toString().padLeft(4, '0')}';
+    final receipt = PosReceiptModel(
+      id: 'rcpt_cr_${DateTime.now().microsecondsSinceEpoch}',
+      receiptNumber: crNo,
+      businessId: activeBusiness.id,
+      branchId: effectiveBranchId,
+      branchName: branchName,
+      cashierName: collectedBy,
+      createdAt: DateTime.now(),
+      customerId: cust.id,
+      customerName: cust.name,
+      customerPhone: cust.phone,
+      items: [
+        ReceiptLineItem(
+          itemId: 'credit_repayment',
+          name: 'Customer Credit Repayment (Remaining: ${formatMoney(cust.creditBalanceUGX)})',
+          category: 'Credit Recovery',
+          quantity: 1,
+          unitPriceUGX: pay,
+        ),
+      ],
+      subtotalUGX: pay,
+      finalTotalUGX: pay,
+      currencyCode: activeBusiness.currencyCode,
+      paymentMethod: PaymentMethod.cash,
+      status: ReceiptStatus.completed,
+    );
+    allReceipts.insert(0, receipt);
+    lastCreditCollectionReceipt = receipt;
+
+    healthAuditTrail.add(
+      '[${DateTime.now().toIso8601String()}] CREDIT_REPAYMENT: receipt=$crNo customer=${cust.id} amount=${formatMoney(pay)} remaining=${formatMoney(cust.creditBalanceUGX)}',
+    );
+    postSystemNotification(
+      businessId: activeBusiness.id,
+      channel: MessageChannel.bossToWorker,
+      branchId: effectiveBranchId,
+      text: 'CREDIT COLLECTED ($crNo): ${cust.name} paid ${formatMoney(pay)}. Remaining: ${formatMoney(cust.creditBalanceUGX)}.',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+    return null;
   }
 
   PosReceiptModel? checkoutCartWithReceipt({required String branchId, required String workerName, PaymentMethod paymentMethod = PaymentMethod.cash, String customerName = 'Walk-In Customer', String customerPhone = '', double discountUGX = 0, String? discountLabel, double expensesUGX = 0}) {
