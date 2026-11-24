@@ -1,3 +1,5 @@
+import '../ecosystem/tmg_ecosystem_hub_screen.dart';
+import '../../widgets/outcome_marketplace_widgets.dart';
 import '../../core/utils/country_dial_service.dart';
 import '../../widgets/country_phone_field.dart';
 import '../../widgets/currency_picker_dropdown.dart';
@@ -1119,6 +1121,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     final padH = isWide ? 48.0 : 16.0;
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: TmgColors.accentGold,
+        onPressed: () => showHelpMeDecideWizard(context: context, store: widget.store, marketConfig: widget.marketConfig, onOpenTools: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => TmgEcosystemHubScreen(initialSection: 'tools', marketConfig: widget.marketConfig, onBackToGate: () => Navigator.pop(ctx))))),
+        icon: const Icon(Icons.explore),
+        label: const Text('Help Me Decide', style: TextStyle(fontWeight: FontWeight.w900)),
+      ),
       body: Column(
         children: [
           // ===================================================================
@@ -1265,7 +1274,108 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       ),
                     ),
                   ),
-                  // SECTION 1.4: WHY BUSINESSES CHOOSE TMG (4 TRUST CARDS)
+                  // SECTION 1.2: 6 OUTCOME CARDS (SELF-SERVICE TOOLS VS PROFESSIONAL SERVICES)
+                  Container(
+                    color: const Color(0xFFF8FAFC),
+                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1180),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'OUTCOME-DRIVEN BUSINESS LAUNCH MARKETPLACE',
+                              style: TextStyle(
+                                color: TmgColors.statusGreen,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'What Outcome Do You Want to Achieve?',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: TmgColors.primaryNavy,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 25,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Pick any business milestone to generate documents yourself or request done-for-you execution.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.black54, fontSize: 13.5),
+                            ),
+                            const SizedBox(height: 22),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final cols = constraints.maxWidth >= 960
+                                    ? 3
+                                    : (constraints.maxWidth >= 560 ? 2 : 1);
+                                final cardW = cols == 1
+                                    ? constraints.maxWidth
+                                    : (constraints.maxWidth - (16.0 * (cols - 1))) / cols;
+                                return Wrap(
+                                  spacing: 16,
+                                  runSpacing: 16,
+                                  children: kSixOutcomeCards.map((o) {
+                                    return SizedBox(
+                                      width: cardW,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(18),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(14),
+                                          border: Border.all(color: Colors.black12),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                CircleAvatar(
+                                                  backgroundColor: TmgColors.primaryNavy.withValues(alpha: 0.08),
+                                                  child: Icon(o.icon, color: TmgColors.primaryNavy, size: 20),
+                                                ),
+                                                Text(o.badge, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: TmgColors.statusGreen)),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Text(o.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)),
+                                            const SizedBox(height: 6),
+Text(o.subtitle, style: const TextStyle(fontSize: 12.5, color: Colors.black87, height: 1.4)),
+const SizedBox(height: 12),
+Align(
+alignment: Alignment.centerRight,
+child: TextButton.icon(
+onPressed: () => showOutcomeActionSheet(
+context: context,
+outcome: o,
+store: widget.store,
+marketConfig: widget.marketConfig,
+onUseTool: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => TmgEcosystemHubScreen(initialSection: 'tools', marketConfig: widget.marketConfig, onBackToGate: () => Navigator.pop(context)))),
+),
+icon: const Icon(Icons.arrow_forward, size: 16),
+label: const Text('Learn More \u2192', style: TextStyle(fontWeight: FontWeight.w800)),
+),
+),
+],
+),
+),
+);
+}).toList(),
+);
+},
+),
+],
+),
+),
+),
+),
+// SECTION 1.4: WHY BUSINESSES CHOOSE TMG (4 TRUST CARDS)
                   Container(
                     color: Colors.white,
                     padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
@@ -2367,23 +2477,37 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF16A34A),
                 foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: isWide ? 26 : 20, vertical: 16),
-                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, letterSpacing: 0.4),
+                padding: EdgeInsets.symmetric(horizontal: isWide ? 24 : 18, vertical: 16),
+                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, letterSpacing: 0.3),
               ),
-              onPressed: _showDemoPickerDialog,
-              icon: const Icon(Icons.play_circle_filled, size: 22),
-              label: const Text('VIEW LIVE DEMO'),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => TmgEcosystemHubScreen(initialSection: 'tools', marketConfig: widget.marketConfig, onBackToGate: () => Navigator.pop(context)))),
+              icon: const Icon(Icons.auto_awesome, size: 20),
+              label: const Text('Use Tools Myself'),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.accentGold,
                 foregroundColor: TmgColors.primaryNavy,
                 padding: EdgeInsets.symmetric(horizontal: isWide ? 24 : 18, vertical: 16),
-                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5),
               ),
-              onPressed: () => _openAuthModal(initialMode: 1),
-              icon: const Icon(Icons.rocket_launch, size: 19),
-              label: const Text('Start Free'),
+              onPressed: () => showServiceRequestDialog(
+                context: context,
+                store: widget.store,
+                marketConfig: widget.marketConfig,
+              ),
+              icon: const Icon(Icons.handshake, size: 20),
+              label: const Text('Request Professional Service'),
+            ),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Colors.white54),
+                padding: EdgeInsets.symmetric(horizontal: isWide ? 18 : 14, vertical: 16),
+              ),
+              onPressed: _showDemoPickerDialog,
+              icon: const Icon(Icons.play_circle_outline, size: 19),
+              label: const Text('Live Demo', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ),

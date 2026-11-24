@@ -1,3 +1,4 @@
+import '../../models/service_request_model.dart';
 import '../security/app_health_service.dart';
 import '../../models/water_repair_ticket.dart';
 import '../../models/business_audit_log.dart';
@@ -978,6 +979,60 @@ generateWaterBillForReading(readingId: r.id, branchId: branchId);
       schoolStudents.fold<double>(0, (s, x) => s + x.feeBalanceUGX);
   double get totalSchoolFeesCollectedUGX =>
       schoolStudents.fold<double>(0, (s, x) => s + x.termFeesPaidUGX);
+  final List<ServiceRequestModel> serviceRequests = [];
+
+  ServiceRequestModel submitServiceRequest({
+    required String serviceCategory,
+    required String serviceTitle,
+    required String clientName,
+    required String clientPhone,
+    required String businessDetails,
+    required String currencyCode,
+    double estimatedQuote = 0,
+  }) {
+    final now = DateTime.now();
+    final req = ServiceRequestModel(
+      id: 'srv_${now.microsecondsSinceEpoch}',
+      businessId: businesses.isNotEmpty ? activeBusiness.id : 'public',
+      serviceCategory: serviceCategory.trim(),
+      serviceTitle: serviceTitle.trim(),
+      clientName: clientName.trim(),
+      clientPhone: clientPhone.trim(),
+      businessDetails: businessDetails.trim(),
+      currencyCode: currencyCode.trim().toUpperCase(),
+      quotedAmount: estimatedQuote,
+      status: ServiceRequestStatus.newRequest,
+      createdAt: now,
+      updatedAt: now,
+    );
+    serviceRequests.insert(0, req);
+    healthAuditTrail.add('[${now.toIso8601String()}] SERVICE_REQUEST_CREATED: ${req.id} (${req.serviceTitle})');
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return req;
+  }
+
+  void updateServiceRequest({
+    required String requestId,
+    ServiceRequestStatus? status,
+    double? quotedAmount,
+    String? adminNotes,
+    String? deliverableUrl,
+  }) {
+    final idx = serviceRequests.indexWhere((r) => r.id == requestId);
+    if (idx == -1) return;
+    serviceRequests[idx] = serviceRequests[idx].copyWith(
+      status: status,
+      quotedAmount: quotedAmount,
+      adminNotes: adminNotes,
+      deliverableUrl: deliverableUrl,
+      updatedAt: DateTime.now(),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
   double get totalCreditOutstandingUGX => customers.fold<double>(0, (sum, c) => sum + c.creditBalanceUGX);
   List<PosReceiptModel> receiptsForBranch(String branchId) => branchId == 'ALL' ? receipts : receipts.where((r) => r.branchId == branchId).toList();
   List<PosReceiptModel> receiptsForCustomer(String customerId) => receipts.where((r) => r.customerId == customerId).toList();
