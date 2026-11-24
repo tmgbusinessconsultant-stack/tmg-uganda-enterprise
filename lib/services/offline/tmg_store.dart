@@ -1,3 +1,4 @@
+import '../security/app_health_service.dart';
 import '../../models/water_repair_ticket.dart';
 import '../../models/business_audit_log.dart';
 import '../../models/water_customer_model.dart';
@@ -686,6 +687,24 @@ generateWaterBillForReading(readingId: r.id, branchId: branchId);
     final appErr = approveWaterReading(readingId: latestReading.id);
     if (appErr != null) return appErr;
     return generateWaterBillForReading(readingId: latestReading.id, branchId: cust.branchId);
+  }
+  SystemHealthSnapshot? lastHealthSnapshot;
+  final List<String> healthAuditTrail = <String>[];
+
+  Future<SystemHealthSnapshot> runSystemHealthDiagnostics() async {
+    final snap = await AppHealthService.runDiagnostics(
+      businesses: businesses,
+      suppliers: allSuppliers,
+      orders: allSupplierOrders,
+      waterCustomers: allWaterCustomers,
+    );
+    lastHealthSnapshot = snap;
+    healthAuditTrail.add('[${snap.checkedAt.toIso8601String()}] ${snap.isHealthy ? "HEALTH_CHECK_OK" : "HEALTH_CHECK_WARNING"}: ${snap.summaryLabel}');
+    if (snap.migratedCount > 0) {
+      _saveToDisk();
+    }
+    notifyListeners();
+    return snap;
   }
   String? registerWaterCustomer({required String branchId, String zoneId = '', String zoneName = 'General Zone', required String fullName, required String phone, String address = '', required String meterNumber, double initialReading = 0.0, double? latitude, double? longitude, List<String> attachmentIds = const [], WaterCustomerStatus status = WaterCustomerStatus.active}) {
     if (activeBusinessId.trim().isEmpty) return 'Active company is required.';
