@@ -1814,6 +1814,30 @@ String? changeCurrentSupplierPin({
     return null;
   }
 
+  ({int totalOrders, int deliveredOrders, int inTransit, int slaDelayed, double onTimePercent}) deliveryKpisForActiveCompany({DateTime? asOf}) {
+    final now = asOf ?? DateTime.now();
+    final orders = allSupplierOrders.where((o) => o.companyId == activeBusinessId).toList();
+    if (orders.isEmpty) {
+      return (totalOrders: 0, deliveredOrders: 0, inTransit: 0, slaDelayed: 0, onTimePercent: 100.0);
+    }
+    var delivered = 0;
+    var onTime = 0;
+    var inTransit = 0;
+    var delayed = 0;
+    for (final o in orders) {
+      if (o.status == SupplierOrderStatus.delivered || o.inventorySynced) {
+        delivered++;
+        if (!o.updatedAt.isAfter(o.neededBy)) onTime++;
+      } else if (o.status != SupplierOrderStatus.cancelled && o.status != SupplierOrderStatus.declined) {
+        if (o.status == SupplierOrderStatus.onTheWay) inTransit++;
+        final unacceptedTooLong = o.status == SupplierOrderStatus.pending && now.difference(o.createdAt).inMinutes > 30;
+        final pastDue = now.isAfter(o.neededBy);
+        if (unacceptedTooLong || pastDue) delayed++;
+      }
+    }
+    final otd = delivered == 0 ? 100.0 : (onTime / delivered) * 100.0;
+    return (totalOrders: orders.length, deliveredOrders: delivered, inTransit: inTransit, slaDelayed: delayed, onTimePercent: otd);
+  }
   String? assignOrderDriver({
     required String orderId,
     required String driverName,

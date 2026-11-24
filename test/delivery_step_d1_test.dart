@@ -31,14 +31,15 @@ expect(order.dropOffLng, 51.5310);
 final roundTrip = SupplierOrder.fromMap(order.toMap());
 expect(roundTrip.dropOffLat, 25.2854);
 expect(roundTrip.dropOffLng, 51.5310);
-store.loginAsSupplier(phoneOrCode: sup.supplierCode, plainPin: '739164');
+store.allSuppliers[store.allSuppliers.length - 1] = sup.copyWith(mustChangePin: false);
+    store.loginAsSupplier(phoneOrCode: sup.supplierCode, plainPin: '739164');
     await tester.pumpWidget(
 MaterialApp(
 home: SupplierOrderDetailScreen(store: store, orderId: order.id),
 ),
 );
 await tester.pumpAndSettle();
-await tester.drag(find.byType(ListView), const Offset(0, -350));
+await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(find.text('DESTINATION SHOP DROP-OFF PIN'), findsOneWidget);
 expect(find.text('Navigate to Shop Drop-Off'), findsOneWidget);

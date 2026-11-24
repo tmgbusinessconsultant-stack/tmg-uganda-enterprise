@@ -857,6 +857,24 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
           ],
         ),
         const SizedBox(height: 12),
+        Builder(
+          builder: (context) {
+            final kpi = widget.store.deliveryKpisForActiveCompany();
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.indigo.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.indigo.shade200),
+              ),
+              child: Text(
+                'DELIVERY KPIs: On-Time ${kpi.onTimePercent.toStringAsFixed(0)}% \u2022 Delivered ${kpi.deliveredOrders}/${kpi.totalOrders} \u2022 In Transit: ${kpi.inTransit} \u2022 SLA Delayed: ${kpi.slaDelayed}',
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+              ),
+            );
+          },
+        ),
         if (orders.isEmpty)
           Card(
             child: Padding(
