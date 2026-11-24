@@ -28,7 +28,7 @@ class TmgEcosystemHubScreen extends StatefulWidget {
 }
 
 class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
-  String _selectedCategory = 'ALL';
+  String _selectedCategory = 'MOST_USED';
   String _toolSearch = '';
   _AiToolSpec? _focusedTool;
   AiHistoryItem? _focusedGeneratedDoc;
@@ -433,19 +433,63 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final cat in ['ALL', ...grouped.keys])
+                        for (final cat in ['MOST_USED', 'ALL', ...grouped.keys])
                           ChoiceChip(
                             selected: _selectedCategory == cat,
                             selectedColor: TmgColors.executiveGreen,
                             backgroundColor: const Color(0xFF0F1E36),
-                            label: Text(cat == 'ALL' ? 'All Categories (4)' : cat, style: TextStyle(color: _selectedCategory == cat ? Colors.white : Colors.white70, fontWeight: FontWeight.bold, fontSize: 12)),
+                            label: Text(cat == 'MOST_USED' ? 'Most Used (6)' : (cat == 'ALL' ? 'All Tools (11)' : cat), style: TextStyle(color: _selectedCategory == cat ? Colors.white : Colors.white70, fontWeight: FontWeight.bold, fontSize: 12)),
                             onSelected: (_) => setState(() => _selectedCategory = cat),
                           ),
                       ],
                     ),
                     const SizedBox(height: 18),
+                    if (_toolSearch.trim().isEmpty && _selectedCategory == 'MOST_USED') ...[
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 10, top: 6),
+                        child: Text('MOST USED QUICK-LAUNCH TOOLS (TOP 6)', style: TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.w900, fontSize: 12.5)),
+                      ),
+                      LayoutBuilder(builder: (context, constraints) {
+                        final cols = constraints.maxWidth >= 820 ? 2 : 1;
+                        final cardWidth = cols == 2 ? (constraints.maxWidth - 16) / 2 : constraints.maxWidth;
+                        final topSix = _allElevenAiTools.take(6).toList();
+                        return Wrap(
+                          spacing: 16,
+                          runSpacing: 16,
+                          children: topSix.map((tool) {
+                            return SizedBox(
+                              width: cardWidth,
+                              child: Container(
+                                padding: const EdgeInsets.all(18),
+                                decoration: BoxDecoration(color: const Color(0xFF0F1E36), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12)),
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                                    Text(tool.badge, style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.w800, fontSize: 10)),
+                                    const Text('INCLUDED', style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.w900, fontSize: 13)),
+                                  ]),
+                                  const SizedBox(height: 10),
+                                  Text(tool.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                                  const SizedBox(height: 6),
+                                  Text(tool.description, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                                  const SizedBox(height: 14),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                                      onPressed: () => _openInteractiveAiTool(tool),
+                                      icon: const Icon(Icons.auto_awesome, size: 16),
+                                      label: const Text('Launch AI Generator', style: TextStyle(fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ]),
+                              ),
+                            );
+                          }).toList(),
+                        );
+                      }),
+                    ] else
                     for (final entry in grouped.entries)
-                      if (_selectedCategory == 'ALL' || _selectedCategory == entry.key) ...[
+                      if (_toolSearch.trim().isNotEmpty || _selectedCategory == 'ALL' || _selectedCategory == entry.key) ...[
                         Builder(builder: (_) {
                           final q = _toolSearch.trim().toLowerCase();
                           final tools = entry.value.where((t) => q.isEmpty || t.title.toLowerCase().contains(q) || t.description.toLowerCase().contains(q)).toList();

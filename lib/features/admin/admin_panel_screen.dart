@@ -1,3 +1,4 @@
+import '../../models/service_request_model.dart';
 import '../../core/utils/country_dial_service.dart';
 import '../../core/utils/currency_service.dart';
 import '../../widgets/country_phone_field.dart';
@@ -76,6 +77,11 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 icon: Icon(Icons.shield_outlined, size: 16),
                 label: Text('Audit & Health', style: TextStyle(fontSize: 11)),
               ),
+              ButtonSegment(
+                value: 4,
+                icon: const Icon(Icons.handshake, size: 16),
+                label: Text('Services (${widget.store.serviceRequests.length})', style: const TextStyle(fontSize: 11)),
+              ),
             ],
             selected: {_adminTab},
             onSelectionChanged: (s) => setState(() => _adminTab = s.first),
@@ -87,6 +93,77 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
             children: [
               // SUB-TAB 3: AUDIT & HEALTH CENTER
               if (_adminTab == 3) AdminAuditAndHealthCenter(store: widget.store),
+
+              // SUB-TAB 4: PROFESSIONAL SERVICE REQUESTS PIPELINE (6 STATES)
+              if (_adminTab == 4) ...[
+                Text(
+                  'PROFESSIONAL SERVICE REQUESTS PIPELINE (${widget.store.serviceRequests.length})',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                const SizedBox(height: 8),
+                if (widget.store.serviceRequests.isEmpty)
+                  const Card(
+                    child: ListTile(
+                      leading: Icon(Icons.handshake, color: TmgColors.primaryNavy),
+                      title: Text('No client service requests yet.'),
+                      subtitle: Text('Requests submitted from the Outcome Marketplace appear here for quoting, assignment & delivery.'),
+                    ),
+                  )
+                else
+                  ...widget.store.serviceRequests.map((req) {
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${req.serviceCategory} • ${req.serviceTitle}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                ),
+                                Chip(
+                                  backgroundColor: req.status == ServiceRequestStatus.completed
+                                      ? TmgColors.statusGreen
+                                      : (req.status == ServiceRequestStatus.cancelled ? TmgColors.statusRed : TmgColors.primaryNavy),
+                                  label: Text(req.status.label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text('Client: ${req.clientName} (${req.clientPhone}) • Est. Quote: ${widget.store.formatMoneyForCurrency(req.quotedAmount, req.currencyCode)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 4),
+                            Text('Brief: ${req.businessDetails}', style: const TextStyle(fontSize: 12, color: Colors.black87)),
+                            if (req.deliverableUrl.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text('Deliverable: ${req.deliverableUrl}', style: const TextStyle(fontSize: 11.5, color: TmgColors.statusGreen, fontWeight: FontWeight.bold)),
+                            ],
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: ServiceRequestStatus.values.map((st) {
+                                final isCurrent = req.status == st;
+                                return ChoiceChip(
+                                  label: Text(st.label, style: const TextStyle(fontSize: 11)),
+                                  selected: isCurrent,
+                                  onSelected: (_) {
+                                    widget.store.updateServiceRequest(requestId: req.id, status: st);
+                                    setState(() {});
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+              ],
 
               // SUB-TAB 0: CLIENT FLEET MANAGEMENT
               if (_adminTab == 0) ...[
