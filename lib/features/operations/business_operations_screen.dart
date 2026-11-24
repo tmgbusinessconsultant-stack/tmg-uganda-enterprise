@@ -1,4 +1,4 @@
-﻿import 'supplier_orders_view.dart';
+import 'supplier_orders_view.dart';
 import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../services/exports/voucher_print_service.dart';
@@ -125,6 +125,36 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                IconButton(
+                                  tooltip: 'Set / Reset 6-Digit Supplier PIN',
+                                  icon: const Icon(Icons.vpn_key, color: TmgColors.primaryNavy, size: 20),
+                                  onPressed: () async {
+                                    final pinCtrl = TextEditingController();
+                                    final newPin = await showDialog<String>(
+                                      context: context,
+                                      builder: (ctx) => AlertDialog(
+                                        title: Text('Reset PIN \u2022 ${sup.supplierCode}'),
+                                        content: TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'New Temporary 6-Digit PIN *', border: OutlineInputBorder())),
+                                        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), ElevatedButton(onPressed: () => Navigator.pop(ctx, pinCtrl.text.trim()), child: const Text('Save PIN'))],
+                                      ),
+                                    );
+                                    if (newPin != null && newPin.isNotEmpty) {
+                                      final err = widget.store.resetSupplierPin(supplierId: sup.id, temporarySixDigitPin: newPin);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: err != null ? TmgColors.statusRed : TmgColors.executiveGreen, content: Text(err ?? 'PIN reset for ${sup.supplierCode}. Supplier must change PIN on next login.')));
+                                      }
+                                    }
+                                  },
+                                ),
+                                IconButton(
+                                  tooltip: sup.status == 'Active' ? 'Suspend Supplier Login' : 'Activate Supplier Login',
+                                  icon: Icon(sup.status == 'Active' ? Icons.block : Icons.check_circle, color: sup.status == 'Active' ? Colors.deepOrange : TmgColors.executiveGreen, size: 20),
+                                  onPressed: () {
+                                    final nextStatus = sup.status == 'Active' ? 'Suspended' : 'Active';
+                                    widget.store.setSupplierAccountStatus(supplierId: sup.id, status: nextStatus);
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${sup.supplierCode} (${sup.name}) is now $nextStatus.')));
+                                  },
+                                ),
                                 IconButton(
                                   tooltip: 'Share Supplier Voucher PDF (WhatsApp)',
                                   icon: const Icon(Icons.picture_as_pdf, color: TmgColors.statusGreen, size: 20),
@@ -309,6 +339,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     final catCtrl = TextEditingController(text: 'General Wholesale');
     final purchaseCtrl = TextEditingController();
     final paidCtrl = TextEditingController();
+    final pinCtrl = TextEditingController(text: '739164');
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -323,9 +354,11 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
             const SizedBox(height: 8),
             TextField(controller: catCtrl, decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: purchaseCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Initial Stock Billed ()', border: const OutlineInputBorder(), isDense: true)),
+            TextField(controller: purchaseCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Initial Stock Billed (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount Paid Now ()', border: const OutlineInputBorder(), isDense: true)),
+            TextField(controller: paidCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount Paid Now (${widget.store.currencyCode})', border: const OutlineInputBorder(), isDense: true)),
+            const SizedBox(height: 8),
+            TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'Temporary 6-Digit Supplier Login PIN *', border: OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [
@@ -341,7 +374,10 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                 branchId: widget.branchId,
                 initialPurchaseUGX: double.tryParse(purchaseCtrl.text) ?? 0,
                 initialPaidUGX: double.tryParse(paidCtrl.text) ?? 0,
+                initialPin: pinCtrl.text.trim(),
               );
+              final created = widget.store.suppliers.last;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.executiveGreen, content: Text('Added ${created.name} (${created.supplierCode}) \u2022 Login PIN: ${pinCtrl.text.trim().length == 6 ? pinCtrl.text.trim() : '482910'}')));
               setState(() {});
               Navigator.pop(ctx);
             },

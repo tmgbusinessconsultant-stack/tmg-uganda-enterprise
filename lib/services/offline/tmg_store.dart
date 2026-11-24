@@ -588,32 +588,61 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
     }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
-  void seedWaterDemoSample() {
-    if (waterCustomersForActiveCompany().isNotEmpty) return;
+  void seedWaterDemoSample({bool forceRefresh = false}) {
+    if (forceRefresh) {
+      allWaterCustomers.removeWhere((c) => c.companyId == activeBusinessId);
+      allWaterReadings.removeWhere((r) => r.companyId == activeBusinessId);
+      allWaterBills.removeWhere((b) => b.companyId == activeBusinessId);
+      allWaterPayments.removeWhere((p) => p.companyId == activeBusinessId);
+      allWaterTariffs.removeWhere((t) => t.companyId == activeBusinessId);
+    } else if (waterCustomersForActiveCompany().isNotEmpty) {
+      return ;
+    }
+    final cur = activeBusiness.currencyCode.trim().isEmpty ? 'UGX' : activeBusiness.currencyCode.trim().toUpperCase();
+    final isUgx = cur == 'UGX';
     final branchId = activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first.id : 'br_001';
     final zones = waterZonesForActiveCompany();
     final z1 = zones.isNotEmpty ? zones.first : null;
-    setWaterTariff(pricePerUnit: activeBusiness.currencyCode == 'UGX' ? 450 : 2.5, currencyCode: activeBusiness.currencyCode);
+    final z2 = zones.length > 1 ? zones[1] : z1;
+    setWaterTariff(pricePerUnit: isUgx ? 450 : 2.50, currencyCode: cur);
+
     registerWaterCustomer(
       branchId: branchId,
       zoneId: z1?.id ?? '',
       zoneName: z1?.name ?? 'Zone A - Central',
-      fullName: 'Sarah Namukasa',
-      phone: '${activeBusiness.dialCode}772100200',
-      address: 'Plot 14 Central Avenue',
+      fullName: isUgx ? 'Sarah Namukasa' : 'Sarah Jenkins (Global Demo)',
+      phone: isUgx ? '+256772100200' : '+12025550147',
+      address: isUgx ? 'Plot 14 Kololo Hill' : '142 Harbor View Ave',
       meterNumber: 'MTR-1001',
       initialReading: 120.0,
-      latitude: 0.3312,
-      longitude: 32.5941,
+      latitude: isUgx ? 0.3312 : 25.2854,
+      longitude: isUgx ? 32.5941 : 51.5310,
     );
-    final cust = waterCustomersForActiveCompany().first;
+    registerWaterCustomer(
+      branchId: branchId,
+      zoneId: z2?.id ?? '',
+      zoneName: z2?.name ?? 'Zone B - North',
+      fullName: isUgx ? 'David Okello' : 'David Al-Mansoor',
+      phone: isUgx ? '+256772300400' : '+12025550198',
+      address: isUgx ? 'Plot 8 Ntinda Road' : '88 West Bay Tower',
+      meterNumber: 'MTR-1002',
+      initialReading: 200.0,
+      latitude: isUgx ? 0.3541 : 25.3210,
+      longitude: isUgx ? 32.6122 : 51.5290,
+    );
+
+    final custs = waterCustomersForActiveCompany();
     final now = DateTime.now();
     final period = '${now.year}-${now.month.toString().padLeft(2, '0')}';
-    submitWaterReading(customerId: cust.id, billingPeriod: period, previousReading: 120.0, currentReading: 148.0);
-    final reading = waterReadingsForActiveCompany(customerId: cust.id).first;
-    approveWaterReading(readingId: reading.id);
-    generateWaterBillForReading(readingId: reading.id, branchId: branchId);
-  }
+    for (final c in custs) {
+      final currRead = c.initialReading + (c.meterNumber == 'MTR-1001' ? 28.0 : 42.0);
+      submitWaterReading(customerId: c.id, billingPeriod: period, previousReading: c.initialReading, currentReading: currRead);
+
+final r = waterReadingsForActiveCompany(customerId: c.id).first;
+approveWaterReading(readingId: r.id);
+generateWaterBillForReading(readingId: r.id, branchId: branchId);
+}
+}
   String? registerWaterCustomer({required String branchId, String zoneId = '', String zoneName = 'General Zone', required String fullName, required String phone, String address = '', required String meterNumber, double initialReading = 0.0, double? latitude, double? longitude, List<String> attachmentIds = const [], WaterCustomerStatus status = WaterCustomerStatus.active}) {
     if (activeBusinessId.trim().isEmpty) return 'Active company is required.';
     if (branchId.trim().isEmpty) return 'Branch is required.';

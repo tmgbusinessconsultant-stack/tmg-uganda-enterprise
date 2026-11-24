@@ -80,7 +80,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
               ]),
             ]))),
             const SizedBox(height: 10),
-            Card(color: totalDue > 0 ? const Color(0xFFFFF3E0) : const Color(0xFFE8F5E9), child: Padding(padding: const EdgeInsets.all(14), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Total Outstanding', style: TextStyle(fontWeight: FontWeight.w900)), Text('${totalDue.toStringAsFixed(0)} ${tariff?.currencyCode ?? 'UGX'}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))]))),
+            Card(color: totalDue > 0 ? const Color(0xFFFFF3E0) : const Color(0xFFE8F5E9), child: Padding(padding: const EdgeInsets.all(14), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Total Outstanding', style: TextStyle(fontWeight: FontWeight.w900)), Text('${totalDue.toStringAsFixed(2)} ${bills.isNotEmpty ? bills.first.currencyCode : (tariff?.currencyCode ?? widget.store.currencyCode)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))]))),
             const SizedBox(height: 10),
             Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('NEW READING', style: TextStyle(fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)),
