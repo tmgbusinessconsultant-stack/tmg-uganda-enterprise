@@ -38,7 +38,9 @@ home: SupplierOrderDetailScreen(store: store, orderId: order.id),
 ),
 );
 await tester.pumpAndSettle();
-expect(find.text('DESTINATION SHOP DROP-OFF PIN'), findsOneWidget);
+await tester.drag(find.byType(ListView), const Offset(0, -350));
+    await tester.pumpAndSettle();
+    expect(find.text('DESTINATION SHOP DROP-OFF PIN'), findsOneWidget);
 expect(find.text('Navigate to Shop Drop-Off'), findsOneWidget);
 });
 }

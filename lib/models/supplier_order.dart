@@ -157,6 +157,11 @@ class SupplierOrder {
 
   final String? declineReason;
   final String? deliveryNote;
+  final String handoverOtp;
+  final String driverName;
+  final String driverPhone;
+  final String vehiclePlate;
+  final double? acceptedAmount;
   final bool inventorySynced;
   final List<String> timeline;
 
@@ -187,6 +192,11 @@ class SupplierOrder {
     this.lastLocationAt,
     this.declineReason,
     this.deliveryNote,
+    this.handoverOtp = '',
+    this.driverName = '',
+    this.driverPhone = '',
+    this.vehiclePlate = '',
+    this.acceptedAmount,
     this.inventorySynced = false,
     this.timeline = const [],
   });
@@ -203,6 +213,11 @@ class SupplierOrder {
     bool clearLocation = false,
     String? declineReason,
     String? deliveryNote,
+    String? handoverOtp,
+    String? driverName,
+    String? driverPhone,
+    String? vehiclePlate,
+    double? acceptedAmount,
     bool? inventorySynced,
     List<String>? timeline,
     DateTime? updatedAt,
@@ -234,6 +249,11 @@ class SupplierOrder {
       lastLocationAt: clearLocation ? null : (lastLocationAt ?? this.lastLocationAt),
       declineReason: declineReason ?? this.declineReason,
       deliveryNote: deliveryNote ?? this.deliveryNote,
+      handoverOtp: handoverOtp ?? this.handoverOtp,
+      driverName: driverName ?? this.driverName,
+      driverPhone: driverPhone ?? this.driverPhone,
+      vehiclePlate: vehiclePlate ?? this.vehiclePlate,
+      acceptedAmount: acceptedAmount ?? this.acceptedAmount,
       inventorySynced: inventorySynced ?? this.inventorySynced,
       timeline: timeline ?? this.timeline,
     );
@@ -266,6 +286,11 @@ class SupplierOrder {
         'lastLocationAt': lastLocationAt?.toIso8601String(),
         'declineReason': declineReason,
         'deliveryNote': deliveryNote,
+        'handoverOtp': handoverOtp,
+        'driverName': driverName,
+        'driverPhone': driverPhone,
+        'vehiclePlate': vehiclePlate,
+        'acceptedAmount': acceptedAmount,
         'inventorySynced': inventorySynced,
         'timeline': timeline,
       };
@@ -299,6 +324,11 @@ class SupplierOrder {
         lastLocationAt: m['lastLocationAt'] != null ? DateTime.tryParse(m['lastLocationAt'] as String) : null,
         declineReason: m['declineReason'] as String?,
         deliveryNote: m['deliveryNote'] as String?,
+        handoverOtp: (m['handoverOtp'] as String?) ?? '',
+        driverName: (m['driverName'] as String?) ?? '',
+        driverPhone: (m['driverPhone'] as String?) ?? '',
+        vehiclePlate: (m['vehiclePlate'] as String?) ?? '',
+        acceptedAmount: (m['acceptedAmount'] as num?)?.toDouble(),
         inventorySynced: (m['inventorySynced'] as bool?) ?? false,
         timeline: List<String>.from((m['timeline'] as List?) ?? const []),
       );

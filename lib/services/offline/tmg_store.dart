@@ -1688,6 +1688,7 @@ String? changeCurrentSupplierPin({
     final total = items.fold<double>(0, (sum, it) => sum + it.lineTotal);
     final seq = 1040 + allSupplierOrders.length + 1;
     final now = DateTime.now();
+    final otp = (1000 + ((now.microsecondsSinceEpoch + seq * 37) % 9000)).toString();
 
     final order = SupplierOrder(
       id: 'TMG-$seq',
@@ -1708,6 +1709,7 @@ String? changeCurrentSupplierPin({
       dropOffLat: dropOffLat,
       dropOffLng: dropOffLng,
       dropOffLabel: dropOffLabel.trim().isNotEmpty ? dropOffLabel.trim() : br.name,
+      handoverOtp: otp,
       createdAt: now,
       updatedAt: now,
       timeline: ['Sent by Boss to ${sup.name} (${cs.currencyCode})'],
@@ -1812,6 +1814,48 @@ String? changeCurrentSupplierPin({
     return null;
   }
 
+  String? assignOrderDriver({
+    required String orderId,
+    required String driverName,
+    String driverPhone = '',
+    String vehiclePlate = '',
+  }) {
+    final cleanDriver = driverName.trim();
+    if (cleanDriver.length < 2) return 'Driver name is required.';
+    final idx = allSupplierOrders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return 'Order not found.';
+    final current = allSupplierOrders[idx];
+    allSupplierOrders[idx] = current.copyWith(
+      driverName: cleanDriver,
+      driverPhone: driverPhone.trim(),
+      vehiclePlate: vehiclePlate.trim().toUpperCase(),
+      timeline: [...current.timeline, 'Driver assigned: $cleanDriver (${vehiclePlate.trim().toUpperCase()})'],
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? verifyAndCompleteDeliveryWithOtp({
+    required String orderId,
+    required String enteredOtp,
+    String? deliveryNote,
+    List<String> newSupplierPhotos = const [],
+  }) {
+    final idx = allSupplierOrders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return 'Order not found.';
+    final current = allSupplierOrders[idx];
+    if (current.handoverOtp.isNotEmpty && enteredOtp.trim() != current.handoverOtp) {
+      return 'Invalid 4-digit Receiver Handover OTP. Ask the shop receiver for their code.';
+    }
+    return updateSupplierOrderStatus(
+      orderId: orderId,
+      newStatus: SupplierOrderStatus.delivered,
+      deliveryNote: '${deliveryNote ?? ''} [OTP Verified]'.trim(),
+      newSupplierPhotos: newSupplierPhotos,
+    );
+  }
   String? confirmSupplierOrderReceived({
     required String orderId,
     String? receiptNote,
