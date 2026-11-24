@@ -1527,14 +1527,39 @@ SupplierModel? get currentSupplier {
   final matches = allSuppliers.where((s) => s.id == currentSupplierId).toList();
   return matches.isEmpty ? null : matches.first;
 }
-/// Strict data isolation: Supplier role can NEVER receive orders belonging to another supplier.
-List supplierOrdersForCurrentSupplier() {
+List<SupplierModel> linkedSupplierAccountsForCurrentSupplier() {
+  final cur = currentSupplier;
+  if (cur == null) return const [];
+  final cleanPhone = cur.phone.trim().toLowerCase().replaceAll(' ', '');
+  if (cleanPhone.length < 6) return [cur];
+  final linked = allSuppliers.where((s) {
+    if (s.id == cur.id) return true;
+    if (s.status != SupplierAccountStatus.active) return false;
+    final p = s.phone.trim().toLowerCase().replaceAll(' ', '');
+    return p.isNotEmpty && (p == cleanPhone || p.endsWith(cleanPhone) || cleanPhone.endsWith(p));
+  }).toList();
+  return linked;
+}
+
+String clientBusinessNameForId(String businessId) {
+  final matches = businesses.where((b) => b.id == businessId).toList();
+  return matches.isEmpty ? businessId : matches.first.bossName;
+}
+
+/// Strict data isolation: Supplier role receives only orders linked to their verified account(s).
+List<SupplierOrder> supplierOrdersForCurrentSupplier({String? filterBusinessId}) {
   if (currentSupplierId == null) return const [];
   final session = supplierAuth.activeSession;
   if (session != null && session.supplierId != currentSupplierId) {
     return const [];
   }
-  final filtered = allSupplierOrders.where((o) => o.supplierId == currentSupplierId).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  final allowedIds = linkedSupplierAccountsForCurrentSupplier().map((s) => s.id).toSet();
+  final filtered = allSupplierOrders.where((o) {
+    if (!allowedIds.contains(o.supplierId)) return false;
+    if (filterBusinessId != null && filterBusinessId != 'ALL' && o.companyId != filterBusinessId) return false;
+    return true;
+  }).toList()
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   _supplierOrderCache
     ..clear()
     ..addAll(filtered);
@@ -1734,12 +1759,15 @@ String? changeCurrentSupplierPin({
     if (idx == -1) return 'Order not found.';
     final current = allSupplierOrders[idx];
     final effectiveSupplierId = actorSupplierId ?? (currentUserRole == 'SUPPLIER' ? currentSupplierId : null);
-    if (effectiveSupplierId != null && current.supplierId != effectiveSupplierId) {
+    if (effectiveSupplierId != null) {
+      final allowedSupplierIds = linkedSupplierAccountsForCurrentSupplier().map((s) => s.id).toSet()..add(effectiveSupplierId);
+      if (!allowedSupplierIds.contains(current.supplierId)) {
       recordSupplierAudit(supplierId: effectiveSupplierId, orderId: current.id, eventType: 'UNAUTHORIZED', details: 'Blocked status update attempt on order owned by ');
       supplierAuth.securityLogs.add(
         '[${DateTime.now().toIso8601String()}] BLOCKED_ORDER_UPDATE actor=$effectiveSupplierId order=${current.id} owner=${current.supplierId}',
       );
       return 'Unauthorized: Order ${current.id} is not assigned to your supplier account.';
+      }
     }
     const allowedTransitions = <String, List<String>>{
       SupplierOrderStatus.pending: [SupplierOrderStatus.accepted, SupplierOrderStatus.declined, SupplierOrderStatus.cancelled],

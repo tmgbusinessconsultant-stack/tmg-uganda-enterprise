@@ -1,4 +1,4 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_service.dart';
@@ -16,6 +16,7 @@ class SupplierHomeScreen extends StatefulWidget {
 class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
   int _tab = 0; // 0 = My Orders, 1 = Profile
   String _statusFilter = 'ALL';
+  String _selectedClientBizId = 'ALL';
   final _oldPinCtrl = TextEditingController();
   final _newPinCtrl = TextEditingController();
   final _confirmPinCtrl = TextEditingController();
@@ -139,7 +140,8 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
             ),
           );
         }
-        final myOrders = widget.store.supplierOrdersForCurrentSupplier();
+        final linkedClients = widget.store.linkedSupplierAccountsForCurrentSupplier();
+        final myOrders = widget.store.supplierOrdersForCurrentSupplier(filterBusinessId: _selectedClientBizId);
         final filtered = _statusFilter == 'ALL'
             ? myOrders
             : myOrders.where((o) => o.status == _statusFilter).toList();
@@ -162,6 +164,32 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
           body: _tab == 0
               ? Column(
                   children: [
+                    if (linkedClients.length > 1)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                        child: Row(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                selected: _selectedClientBizId == 'ALL',
+                                label: Text('All Clients (${linkedClients.length})'),
+                                onSelected: (_) => setState(() => _selectedClientBizId = 'ALL'),
+                              ),
+                            ),
+                            for (final cl in linkedClients)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  selected: _selectedClientBizId == cl.businessId,
+                                  label: Text(widget.store.clientBusinessNameForId(cl.businessId)),
+                                  onSelected: (_) => setState(() => _selectedClientBizId = cl.businessId),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
