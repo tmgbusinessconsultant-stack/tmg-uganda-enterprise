@@ -1684,6 +1684,7 @@ String? changeCurrentSupplierPin({
       orElse: () => activeBusiness.branches.first,
     );
 
+    if (dropOffLat != null && dropOffLng != null) { final bIdx = activeBusiness.branches.indexWhere((x) => x.id == br.id); if (bIdx != -1) { activeBusiness.branches[bIdx] = BranchModel(id: br.id, name: br.name, openTime: br.openTime, closeTime: br.closeTime, workers: br.workers, latitude: dropOffLat, longitude: dropOffLng); } }
     final cs = companySettings;
     final total = items.fold<double>(0, (sum, it) => sum + it.lineTotal);
     final seq = 1040 + allSupplierOrders.length + 1;

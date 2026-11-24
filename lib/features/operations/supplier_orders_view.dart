@@ -66,7 +66,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
   }
 
   Future<void> _openGoogleMapPin(double lat, double lng) async {
-    final uri = Uri.parse('https://google.com');
+    final uri = Uri.parse('https://google.com$lat,$lng');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
   bool _supplierPortalMode = false;
@@ -136,9 +136,13 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
         ? widget.defaultBranchId
         : branches.first.id;
     String paymentMethod = 'COD';
-    double? dropOffLat;
-    double? dropOffLng;
+    final initBr = branches.firstWhere((b) => b.id == selectedBranchId, orElse: () => branches.first);
+    double? dropOffLat = initBr.latitude;
+    double? dropOffLng = initBr.longitude;
     bool capturingDropPin = false;
+    final dropLabelCtrl = TextEditingController(text: initBr.name);
+    final dropLatCtrl = TextEditingController(text: initBr.latitude?.toStringAsFixed(5) ?? '');
+    final dropLngCtrl = TextEditingController(text: initBr.longitude?.toStringAsFixed(5) ?? '');
     DateTime neededBy = DateTime.now().add(const Duration(days: 1));
     final noteCtrl = TextEditingController();
     final itemNameCtrl = TextEditingController(text: prefillItem ?? '');
@@ -215,32 +219,62 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.blue.shade200)),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_on, color: TmgColors.primaryNavy, size: 18),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            dropOffLat != null && dropOffLng != null
-                                ? 'Shop Drop-Off Pin: ${dropOffLat!.toStringAsFixed(4)}, ${dropOffLng!.toStringAsFixed(4)}' : 'No Shop Drop-Off GPS pin attached yet',
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
-                          ),
+                        Row(
+                          children: [
+                            const Icon(Icons.location_on, color: TmgColors.primaryNavy, size: 18),
+                            const SizedBox(width: 6),
+                            const Expanded(
+                              child: Text('Delivery Drop-Off Location (Shared with Supplier)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                            ),
+                            TextButton.icon(
+                              onPressed: capturingDropPin ? null : () async {
+                                setModalState(() => capturingDropPin = true);
+                                try {
+                                  var perm = await Geolocator.checkPermission();
+                                  if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+                                  if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
+                                    final pos = await Geolocator.getCurrentPosition();
+                                    dropLatCtrl.text = pos.latitude.toStringAsFixed(5);
+                                    dropLngCtrl.text = pos.longitude.toStringAsFixed(5);
+                                    setModalState(() { dropOffLat = pos.latitude; dropOffLng = pos.longitude; });
+                                  }
+                                } catch (_) {}
+                                setModalState(() => capturingDropPin = false);
+                              },
+                              icon: const Icon(Icons.my_location, size: 15),
+                              label: Text(capturingDropPin ? 'Pinning...' : 'Auto GPS', style: const TextStyle(fontSize: 11.5)),
+                            ),
+                          ],
                         ),
-                        TextButton.icon(
-                          onPressed: capturingDropPin ? null : () async {
-                            setModalState(() => capturingDropPin = true);
-                            try {
-                              var perm = await Geolocator.checkPermission();
-                              if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-                              if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
-                                final pos = await Geolocator.getCurrentPosition();
-                                setModalState(() { dropOffLat = pos.latitude; dropOffLng = pos.longitude; });
-                              }
-                            } catch (_) {}
-                            setModalState(() => capturingDropPin = false);
-                          },
-                          icon: const Icon(Icons.my_location, size: 15),
-                          label: Text(capturingDropPin ? 'Pinning...' : 'Pin Shop GPS', style: const TextStyle(fontSize: 11.5)),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: dropLabelCtrl,
+                          decoration: const InputDecoration(labelText: 'Shop / Warehouse Street or Landmark (e.g. West Bay Gate 3)', border: OutlineInputBorder(), isDense: true),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: dropLatCtrl,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                                onChanged: (v) => dropOffLat = double.tryParse(v.trim()),
+                                decoration: const InputDecoration(labelText: 'Drop-Off Latitude (e.g. 25.2854)', border: OutlineInputBorder(), isDense: true),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: TextField(
+                                controller: dropLngCtrl,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                                onChanged: (v) => dropOffLng = double.tryParse(v.trim()),
+                                decoration: const InputDecoration(labelText: 'Drop-Off Longitude (e.g. 51.5310)', border: OutlineInputBorder(), isDense: true),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -390,8 +424,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                               note: noteCtrl.text,
                               neededBy: neededBy,
                               paymentMethod: paymentMethod,
-                        dropOffLat: dropOffLat,
-                        dropOffLng: dropOffLng,
+                        dropOffLat: double.tryParse(dropLatCtrl.text.trim()) ?? dropOffLat,
+                        dropOffLng: double.tryParse(dropLngCtrl.text.trim()) ?? dropOffLng,
+                        dropOffLabel: dropLabelCtrl.text.trim(),
                             );
                             if (err != null) {
                               setModalState(() => _isSubmittingOrder = false);
@@ -831,15 +866,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       label: const Text('Owner View', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       onSelected: (_) => setState(() => _supplierPortalMode = false),
                     ),
-                    ChoiceChip(
-                      selected: _supplierPortalMode,
-                      selectedColor: TmgColors.executiveGold,
-                      label: const Text('Supplier Role View', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                      onSelected: (_) => setState(() => _supplierPortalMode = true),
-                    ),
                     ActionChip(
                       avatar: const Icon(Icons.history, size: 15),
-                      label: Text('Audit Log ()', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      label: Text('Audit Log (${widget.store.supplierAuditLogs.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       onPressed: () => showModalBottomSheet(
                         context: context,
                         isScrollControlled: true,
@@ -874,7 +903,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
               ['DELIVERED', 'Delivered'],
             ])
               ChoiceChip(
-                selected: _statusFilter == f[0][0],
+                selected: _statusFilter == f[0],
                 selectedColor: TmgColors.executiveGreen,
                 label: Text(
                   f[1],
@@ -884,7 +913,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     fontSize: 12,
                   ),
                 ),
-                onSelected: (_) => setState(() => _statusFilter = f[0][0]),
+                onSelected: (_) => setState(() => _statusFilter = f[0]),
               ),
           ],
         ),
