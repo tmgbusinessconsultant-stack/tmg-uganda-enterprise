@@ -213,7 +213,6 @@ void showServiceRequestDialog({
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) {
               final estAmount = selected.baseUsdQuote;
-        final estFormatted = marketConfig.formatPrice(estAmount);
 
         return AlertDialog(
           title: Text(submitted == null ? 'Request Professional Service' : 'Service Request Submitted'),
@@ -231,7 +230,7 @@ void showServiceRequestDialog({
                         const SizedBox(height: 6),
                         Text('Service: ${submitted!.serviceTitle}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                         Text('Status: ${submitted!.status.label}', style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold)),
-                        Text('Estimated Quote: $estFormatted', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text('', style: const TextStyle(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         const Text('A TMG consultant will review your brief and update your quote & deliverables right inside the app.', style: TextStyle(fontSize: 12, color: Colors.black54)),
                       ],
@@ -249,13 +248,6 @@ void showServiceRequestDialog({
                           onChanged: (v) {
                             if (v != null) setD(() => selected = v);
                           },
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(8)),
-                          child: Text('Estimated Starting Quote: $estFormatted', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: TmgColors.primaryNavy)),
                         ),
                         const SizedBox(height: 10),
                         TextField(
@@ -321,7 +313,6 @@ void showHelpMeDecideWizard({
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) {
-              final estFormatted = marketConfig.formatPrice(chosenOutcome.baseUsdQuote);
         return AlertDialog(
           title: const Row(
             children: [
@@ -365,7 +356,7 @@ void showHelpMeDecideWizard({
                     selected: preferDoneForYou,
                     leading: Icon(preferDoneForYou ? Icons.radio_button_checked : Icons.radio_button_off, color: TmgColors.executiveGreen),
                     title: const Text('Request Professional Service (Done-For-You)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    subtitle: Text('${chosenOutcome.servicePackageTitle} (Est. $estFormatted).'),
+                    subtitle: Text('${chosenOutcome.servicePackageTitle}.'),
                     onTap: () => setD(() => preferDoneForYou = true),
                   ),
                 ],
