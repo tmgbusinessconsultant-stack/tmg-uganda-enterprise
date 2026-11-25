@@ -141,6 +141,36 @@ promptHint: 'Paste any contract clause, proposal, or business draft to audit & i
 description: 'Scores your document (/100), flags blind spots & risks, and rewrites weak sections.',
 systemPrompt:
 'You are TMG Senior Document & Compliance Auditor. Audit the submitted text and output: 1) Executive Quality Score (/100), 2) Key Strengths, 3) Red Flags & Missing Clauses, and 4) Rewritten Improved Text.',
+    ),
+    AiToolDefinition(
+      number: 10,
+      slug: 'company-policies',
+      category: AiToolCategory.operations,
+      title: 'Company Policy & HR Handbook',
+      promptHint: 'Enter policy topic (Employee Handbook, Leave & Attendance, Cash Control, IT Security)...',
+      description: 'Enforceable company policies, HR conduct rules, and approval thresholds.',
+      systemPrompt:
+          'You are TMG HR & Corporate Policy Architect. Draft an enforceable Company Policy & Employee Handbook section covering: Policy Purpose & Scope, Mandatory Rules & Approval Thresholds, Compliance Responsibilities, and Disciplinary & Escalation Procedures.',
+    ),
+    AiToolDefinition(
+      number: 11,
+      slug: 'risk-management',
+      category: AiToolCategory.operations,
+      title: 'Enterprise Risk & Audit Matrix',
+      promptHint: 'Describe your business sector, branches, or operational risks to assess...',
+      description: 'Severity-scored operational, financial, and compliance risk register with controls.',
+      systemPrompt:
+          'You are TMG Enterprise Risk & Internal Audit Director. Build a structured Risk Register Matrix covering Operational, Financial/Cash, Supply Chain, and Regulatory Risks with Likelihood/Impact ratings, Preventive Controls, and Contingency Plans.',
+    ),
+    AiToolDefinition(
+      number: 12,
+      slug: 'business-assistant',
+      category: AiToolCategory.strategy,
+      title: 'Executive AI Business Advisor',
+      promptHint: 'Ask any strategic, pricing, hiring, branch expansion, or cashflow question...',
+      description: 'On-demand executive advisor trained on TMG consulting & operational frameworks.',
+      systemPrompt:
+          'You are TMG Senior Managing Partner & Business Advisor. Provide clear, actionable executive recommendations with: 1) Strategic Diagnosis, 2) Top 3 Immediate Actions (Next 14 Days), 3) Financial & Margin Impact, and 4) Key Risks to Watch.',
 ),
 ];
 static AiToolDefinition bySlug(String slug) {
