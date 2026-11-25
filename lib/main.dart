@@ -1,3 +1,4 @@
+import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
 import 'features/authentication/app_lock_entry_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'features/supplier/supplier_home_screen.dart';
@@ -21,7 +22,6 @@ import 'features/dashboard/boss_dashboard_screen.dart';
 import 'features/inventory/catalog_inventory_screen.dart';
 import 'features/retail/worker_terminal_screen.dart';
 import 'features/admin/admin_panel_screen.dart';
-import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
