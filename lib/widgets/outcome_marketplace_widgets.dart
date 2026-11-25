@@ -1,3 +1,4 @@
+import 'country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/config/market_config.dart';
 import '../core/theme/app_theme.dart';
@@ -203,7 +204,8 @@ void showServiceRequestDialog({
 }) {
   OutcomeCardSpec selected = initialOutcome ?? kSixOutcomeCards.first;
   final nameCtrl = TextEditingController();
-  final phoneCtrl = TextEditingController(text: (marketConfig.isGlobal ? '+974' : '+256'));
+  final phoneCtrl = TextEditingController();
+  String fullPhone = '';
   final detailsCtrl = TextEditingController();
   ServiceRequestModel? submitted;
 
@@ -243,7 +245,7 @@ void showServiceRequestDialog({
                           initialValue: selected,
                           decoration: const InputDecoration(labelText: '1. Choose Service Outcome', border: OutlineInputBorder(), isDense: true),
                           items: kSixOutcomeCards
-                              .map((o) => DropdownMenuItem(value: o, child: Text('${o.title} â€¢ ${o.servicePackageTitle}', overflow: TextOverflow.ellipsis)))
+                              .map((o) => DropdownMenuItem(value: o, child: Text('${o.title} - ${o.servicePackageTitle}', overflow: TextOverflow.ellipsis)))
                               .toList(),
                           onChanged: (v) {
                             if (v != null) setD(() => selected = v);
@@ -262,10 +264,11 @@ void showServiceRequestDialog({
                           decoration: const InputDecoration(labelText: '2. Your Full Name / Company *', border: OutlineInputBorder(), isDense: true),
                         ),
                         const SizedBox(height: 10),
-                        TextField(
+                        CountryPhoneField(
                           controller: phoneCtrl,
-                          keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(labelText: '3. Phone / WhatsApp *', border: OutlineInputBorder(), isDense: true),
+                          marketConfig: marketConfig,
+                          labelText: '3. Phone / WhatsApp *',
+                          onChanged: (val) => fullPhone = val,
                         ),
                         const SizedBox(height: 10),
                         TextField(
@@ -283,12 +286,13 @@ void showServiceRequestDialog({
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
                 onPressed: () {
-                  if (nameCtrl.text.trim().isEmpty || phoneCtrl.text.trim().isEmpty) return;
+                  final phoneToUse = fullPhone.trim().isNotEmpty ? fullPhone.trim() : phoneCtrl.text.trim();
+                  if (nameCtrl.text.trim().isEmpty || phoneToUse.isEmpty) return;
                   final created = store.submitServiceRequest(
                     serviceCategory: selected.title,
                     serviceTitle: selected.servicePackageTitle,
                     clientName: nameCtrl.text.trim(),
-                    clientPhone: phoneCtrl.text.trim(),
+                    clientPhone: phoneToUse,
                     businessDetails: detailsCtrl.text.trim().isEmpty ? selected.subtitle : detailsCtrl.text.trim(),
                     currencyCode: marketConfig.currencyCode,
                     estimatedQuote: estAmount,
