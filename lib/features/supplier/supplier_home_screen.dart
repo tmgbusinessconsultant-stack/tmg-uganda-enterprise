@@ -1,3 +1,4 @@
+import '../../widgets/tmg_ai_copilot_sheet.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
@@ -154,6 +155,16 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             actions: [
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.amberAccent, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                onPressed: () => showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => TmgAiCopilotSheet(store: widget.store),
+                ),
+                icon: const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 17),
+                label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+              ),
               IconButton(
                 tooltip: 'Logout',
                 icon: const Icon(Icons.logout, color: Colors.amberAccent),
