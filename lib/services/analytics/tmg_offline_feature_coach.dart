@@ -250,7 +250,7 @@ class TmgOfflineFeatureCoach {
         '• If a patient or clinic takes medicine on credit, select "Credit / Pay Later" and record their full name & phone.',
       BusinessType.restaurant =>
         'RESTAURANT, CAFE & BAR POS TIPS ($branchName):\n'
-        '• Menu items and drinks do not block sales when stock is untracked, so you can ring up orders rapidly during peak lunch/dinner rush.\n'
+        '• Menu items and drinks ring up rapidly during peak lunch/dinner rush without stock-blocking delays.\n'
         '• Use "+ Quick Custom Sale" for special kitchen platters or event catering.\n'
         '• Record kitchen/bar daily expenses (charcoal, ice, gas) in "Shift Expenses" at checkout.',
       BusinessType.hardware =>
@@ -262,10 +262,37 @@ class TmgOfflineFeatureCoach {
         'SERVICE (SALON, GARAGE, STUDIO) POS TIPS ($branchName):\n'
         '• Select services directly from your branch menu or use "+ Quick Custom Sale" for custom repair/styling jobs.\n'
         '• Always enter the client\'s Name & Phone at checkout to build your repeat-client loyalty list.',
-      _ =>
-        'RETAIL & HYBRID POS TIPS ($branchName):\n'
+      BusinessType.water =>
+        'WATER UTILITY & FIELD COLLECTOR GUIDE ($branchName):\n'
+        '• Open Water Operations → "Meter Readings" to enter current customer meter readings; TMG computes consumption & arrears automatically.\n'
+        '• Record field payments via Cash, MTN MoMo, Airtel Money, or Card and send instant WhatsApp/SMS receipts.\n'
+        '• Log burst pipes or meter faults in "Repair Tickets" with GPS coordinates.',
+      BusinessType.sacco =>
+        'SACCO & MICROFINANCE TELLER GUIDE ($branchName):\n'
+        '• Verify member ID/phone before logging savings deposits, share purchases, or loan repayments.\n'
+        '• Issue official printed or WhatsApp receipts for every member transaction.\n'
+        '• Reconcile teller cash drawer against MoMo/Bank collections before shift close.',
+      BusinessType.school =>
+        'SCHOOL & ACADEMY BURSAR POS GUIDE ($branchName):\n'
+        '• Select student term fees, uniform, or transport items and capture student/parent name & phone.\n'
+        '• Partial fee payments automatically update remaining term balance.\n'
+        '• Print or share official stamped fee receipts via WhatsApp.',
+      BusinessType.rentals =>
+        'PROPERTY & RENTALS COLLECTOR GUIDE ($branchName):\n'
+        '• Select tenant unit/stall, log monthly rent or utility payment, and issue instant digital receipts.\n'
+        '• Record partial payments under Credit/Balance so arrears stay tracked automatically.',
+      BusinessType.fuel =>
+        'FUEL STATION & LUBRICANTS POS GUIDE ($branchName):\n'
+        '• Log pump meter sales, lubricants, and fleet credit vouchers accurately per shift.\n'
+        '• Reconcile Cash, Mobile Money, and Fleet Card totals before handing over shift.',
+      BusinessType.agriculture =>
+        'AGRO-INPUTS & PRODUCE POS GUIDE ($branchName):\n'
+        '• Weigh/count bags of seed, fertilizer, or produce and capture farmer/buyer phone numbers.\n'
+        '• Track seasonal credit advances and issue clear itemized receipts.',
+      BusinessType.retail || BusinessType.custom =>
+        'RETAIL & ENTERPRISE POS TIPS ($branchName):\n'
         '• Scan barcodes for fast queue checkout and watch Low-Stock alerts so shelves never stay empty.\n'
-        '• Encourage MTN MoMo & Airtel Money payments to reduce cash-drawer errors.',
+        '• Encourage Mobile Money / Card payments to reduce cash-drawer errors.',
     };
   }
 
@@ -273,25 +300,55 @@ class TmgOfflineFeatureCoach {
     return switch (type) {
       BusinessType.pharmacy =>
         'HOW TO MASTER TMG FOR PHARMACY / CLINIC:\n'
-        '1. Batch & Expiry Tracking: In "Stock & Expiry", log Batch Numbers and Expiry Dates when adding medicines. TMG automatically alerts you at 30 days, 7 days, and 1 day before expiry.\n'
+        '1. Batch & Expiry Tracking: In "Stock & Expiry", log Batch Numbers and Expiry Dates when adding medicines. TMG alerts you at 30, 7, and 1 day before expiry.\n'
         '2. FEFO Dispensing: Message cashiers via Owner ↔ Worker Chat to push near-expiry strips first.\n'
         '3. Net Margin Control: Track wholesale cost vs. dispensing price in Power BI → Top Medicine / Items.',
       BusinessType.restaurant =>
         'HOW TO MASTER TMG FOR RESTAURANT / CAFE / BAR:\n'
         '1. Fast Menu & Bar POS: Add meals and drinks in "Stock & Expiry" (leave Track Stock OFF for cooked meals, ON for bottled bar drinks).\n'
-        '2. Food-Cost Ratio: Have staff enter daily market/kitchen purchases in "Shift Expenses" so AI Advisor tracks whether food costs stay below 35%.\n'
-        '3. Peak Hour Staffing: Use Power BI → DAY view to see peak meal/bar hours.',
+        '2. Food-Cost Ratio: Have staff enter daily market/kitchen purchases in "Shift Expenses" so AI Advisor tracks food costs.\n'
+        '3. Peak Hour Staffing: Use Power BI → DAY view to schedule staff for peak meal/bar hours.',
       BusinessType.hardware =>
         'HOW TO MASTER TMG FOR HARDWARE / WHOLESALE:\n'
         '1. Bulk Units & Margins: Track bags, meters, and pieces with exact wholesale cost prices in "Stock & Expiry".\n'
-        '2. Contractor Credit Control: Open "Receipts & Customers" on your Dashboard to monitor every customer\'s unpaid Credit Balance.\n'
-        '3. Gate Receipts: Workers can print 80mm thermal receipts or share PDF receipts via WhatsApp.',
+        '2. Contractor Credit Control: Open "Receipts & Customers" on your Dashboard to monitor every contractor\'s unpaid Credit Balance.\n'
+        '3. Gate Receipts: Workers print 80mm thermal receipts or share PDF receipts via WhatsApp.',
       BusinessType.service =>
         'HOW TO MASTER TMG FOR SERVICE (SALON, GARAGE, STUDIO):\n'
         '1. Service Menu: Add your services in "Stock & Expiry" with Track Stock OFF.\n'
         '2. Repeat Client Retention: Require staff to capture customer phone numbers at checkout, then view repeat visits in "Receipts & Customers".\n'
         '3. Peak Days: Check Power BI → WEEK view to schedule extra staff on your busiest days.',
-      _ =>
+      BusinessType.water =>
+        'HOW TO MASTER TMG FOR WATER UTILITY COMPANY:\n'
+        '1. Zone & Meter Management: Register customers by Zone with initial meter readings in Water Operations.\n'
+        '2. Billing & Arrears Collection: Field collectors log monthly readings and MoMo/Cash payments offline; arrears update automatically.\n'
+        '3. Non-Revenue Water & Repairs: Track leaks and field repair tickets with GPS pins and material costs.',
+      BusinessType.sacco =>
+        'HOW TO MASTER TMG FOR SACCO & MICROFINANCE:\n'
+        '1. Member Accounts & Teller PINs: Assign separate teller PINs per branch and track daily inflows vs. disbursements.\n'
+        '2. Arrears & Liquidity Monitoring: Use Power BI → Sales vs Expenses and Credit Due to monitor collection rates.\n'
+        '3. Audit Trail: Export daily PDF/Excel reconciliation reports for committee review.',
+      BusinessType.school =>
+        'HOW TO MASTER TMG FOR SCHOOL & ACADEMY:\n'
+        '1. Fee Structure Setup: Add tuition, boarding, uniform, and transport items in "Stock & Expiry".\n'
+        '2. Term Arrears Tracking: Monitor unpaid student balances in "Receipts & Customers" and send parent reminders.\n'
+        '3. Department Expense Control: Log daily kitchen, maintenance, and utility expenses to protect term surplus.',
+      BusinessType.rentals =>
+        'HOW TO MASTER TMG FOR PROPERTY & RENTALS:\n'
+        '1. Unit & Tenant Registry: Set up each shop, apartment, or stall and track monthly rent collections.\n'
+        '2. Arrears Alerts: Instantly see overdue tenants in "Receipts & Customers" and issue digital receipts.\n'
+        '3. Maintenance & Net Yield: Log property repairs in Expenses to track true net rental yield per property.',
+      BusinessType.fuel =>
+        'HOW TO MASTER TMG FOR FUEL STATION & ENERGY:\n'
+        '1. Pump & Lubricant Tracking: Track fuel grades, lubricants, and gas cylinders with exact cost vs. pump price.\n'
+        '2. Shift Reconciliation: Enforce strict shift closing across Cash, Mobile Money, and Corporate Fleet Credit.\n'
+        '3. Shrinkage Prevention: Compare physical dip readings against POS shift totals daily.',
+      BusinessType.agriculture =>
+        'HOW TO MASTER TMG FOR AGRIBUSINESS & AGRO-DEALER:\n'
+        '1. Input & Produce Inventory: Track seeds, fertilizers, veterinary inputs, and harvested produce bags.\n'
+        '2. Farmer Credit & Offtake: Record seasonal input credit and buyer settlements in "Receipts & Customers".\n'
+        '3. Seasonal Cashflow: Use Power BI → MONTH/YEAR views to plan stocking ahead of planting and harvest seasons.',
+      BusinessType.retail || BusinessType.custom =>
         'HOW TO MASTER TMG FOR ${config.title.toUpperCase()}:\n'
         '1. Catalog & Barcodes: Add products/services in "Stock & Expiry" with cost price, selling price, and reorder levels.\n'
         '2. Multi-Branch Control: Create branches in "Branches & Team", assign worker PINs, and enforce the 24-Hour Shop Closed Rule.\n'
@@ -299,10 +356,3 @@ class TmgOfflineFeatureCoach {
     };
   }
 }
-
-
-
-
-
-
-
