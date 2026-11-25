@@ -418,35 +418,65 @@ if (biz.isBlocked)
                             if (branch.workers.isEmpty)
                               const Text('No workers assigned yet. Tap "+ Hire Worker" above.', style: TextStyle(fontSize: 12, color: Colors.grey))
                             else
-                              ...branch.workers.map((w) => ListTile(
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                    leading: const CircleAvatar(
-                                      radius: 15,
-                                      backgroundColor: TmgColors.primaryNavy,
-                                      child: Icon(Icons.person, color: Colors.white, size: 16),
+                              ...branch.workers.map((w) => Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade50,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: Colors.black12),
                                     ),
-                                    title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                    subtitle: Text('Active POS PIN: ${w.pin}', style: const TextStyle(fontSize: 11, color: TmgColors.statusGreen, fontWeight: FontWeight.w600)),
-                                    trailing: Wrap(
-                                      spacing: 4,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        OutlinedButton(
-                                          onPressed: () => _showReplaceOrResetWorkerDialog(context, branch, w),
-                                          child: const Text('Change PIN / Replace', style: TextStyle(fontSize: 11)),
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Revoke / Fire Worker Access',
-                                          icon: const Icon(Icons.person_remove, color: TmgColors.statusRed, size: 20),
-                                          onPressed: () {
-                                            widget.store.removeWorkerByBoss(branchId: branch.id, workerId: w.id);
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                backgroundColor: TmgColors.statusRed,
-                                                content: Text('Access revoked for ${w.name}. Their old PIN is now invalid.'),
+                                        Row(
+                                          children: [
+                                            CircleAvatar(
+                                              radius: 15,
+                                              backgroundColor: w.role == 'SUPERVISOR' ? TmgColors.executiveGold : TmgColors.primaryNavy,
+                                              child: Icon(w.role == 'SUPERVISOR' ? Icons.verified_user : Icons.person, color: Colors.white, size: 16),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(w.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    '${w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'CASHIER POS'} \u2022 Active PIN: ${w.pin}',
+                                                    style: const TextStyle(fontSize: 11.5, color: TmgColors.statusGreen, fontWeight: FontWeight.w700),
+                                                  ),
+                                                ],
                                               ),
-                                            );
-                                          },
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 6,
+                                          children: [
+                                            OutlinedButton.icon(
+                                              onPressed: () => _showReplaceOrResetWorkerDialog(context, branch, w),
+                                              icon: const Icon(Icons.key, size: 14),
+                                              label: const Text('Change PIN / Replace', style: TextStyle(fontSize: 11.5)),
+                                            ),
+                                            OutlinedButton.icon(
+                                              style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed),
+                                              icon: const Icon(Icons.person_remove, size: 14),
+                                              label: const Text('Revoke', style: TextStyle(fontSize: 11.5)),
+                                              onPressed: () {
+                                                widget.store.removeWorkerByBoss(branchId: branch.id, workerId: w.id);
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  SnackBar(
+                                                    backgroundColor: TmgColors.statusRed,
+                                                    content: Text('Access revoked for ${w.name}. Their old PIN is now invalid.'),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
@@ -905,52 +935,72 @@ void _showAddBranchDialog(BuildContext context) {
 
   void _showAddWorkerDialog(BuildContext context, BusinessModel biz) {
     if (biz.totalWorkerCount >= biz.maxWorkersAllowed) {
-ScaffoldMessenger.of(context).showSnackBar(
-SnackBar(
-backgroundColor: TmgColors.statusRed,
-content: Text('${biz.planName} allows max ${biz.maxWorkersAllowed} worker(s). Upgrade your plan in Chat & Billing to hire more staff!'),
-),
-);
-return;
-}
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: TmgColors.statusRed,
+          content: Text('${biz.planName} allows max ${biz.maxWorkersAllowed} staff member(s). Upgrade your plan in Chat & Billing to hire more staff!'),
+        ),
+      );
+      return;
+    }
     final nameCtrl = TextEditingController();
     final pinCtrl = TextEditingController();
     String branchId = biz.branches.first.id;
+    String selectedRole = 'WORKER';
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('+ HIRE WORKER & ASSIGN 4-DIGIT PIN'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField(
-              initialValue: branchId,
-              items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
-              onChanged: (v) {
-                if (v != null) branchId = v;
-              },
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('+ HIRE STAFF & ASSIGN 4-DIGIT PIN'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: branchId,
+                  decoration: const InputDecoration(labelText: 'Assigned Branch / Store', border: OutlineInputBorder(), isDense: true),
+                  items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
+                  onChanged: (v) {
+                    if (v != null) setD(() => branchId = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: selectedRole,
+                  decoration: const InputDecoration(labelText: 'Staff Role & Permissions', border: OutlineInputBorder(), isDense: true),
+                  items: const [
+                    DropdownMenuItem(value: 'WORKER', child: Text('Cashier POS (Sales & Shift Close)')),
+                    DropdownMenuItem(value: 'SUPERVISOR', child: Text('Supervisor (Restock, Transfers & Approvals)')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setD(() => selectedRole = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Staff Full Name *', border: OutlineInputBorder(), isDense: true)),
+                const SizedBox(height: 10),
+                TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: '4-Digit Branch PIN (e.g. 4321) *', border: OutlineInputBorder(), isDense: true)),
+              ],
             ),
-            const SizedBox(height: 8),
-            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Worker Name')),
-            const SizedBox(height: 8),
-            TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: '4-Digit Branch PIN (e.g. 4321)')),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () {
+                if (nameCtrl.text.trim().isEmpty || pinCtrl.text.trim().length != 4) return;
+                widget.store.addWorkerToBranch(branchId, nameCtrl.text.trim(), pinCtrl.text.trim(), role: selectedRole);
+                Navigator.pop(ctx);
+              },
+              child: const Text('Assign Staff'),
+            ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              if (nameCtrl.text.trim().isEmpty || pinCtrl.text.trim().length != 4) return;
-              widget.store.addWorkerToBranch(branchId, nameCtrl.text.trim(), pinCtrl.text.trim());
-              Navigator.pop(ctx);
-            },
-            child: const Text('Assign Worker'),
-          ),
-        ],
       ),
     );
   }
-
   Widget _kpiCard(String title, String value, Color color) => Card(
         color: color,
         child: Padding(

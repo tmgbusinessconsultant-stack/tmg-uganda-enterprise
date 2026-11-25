@@ -529,7 +529,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
             const SizedBox(height: 8),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
                   ActionChip(
                     avatar: const Icon(Icons.camera_alt, size: 16, color: TmgColors.primaryNavy),

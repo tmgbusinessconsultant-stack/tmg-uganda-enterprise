@@ -240,6 +240,7 @@ void showServiceRequestDialog({
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         DropdownButtonFormField(
+                          isExpanded: true,
                           initialValue: selected,
                           decoration: const InputDecoration(labelText: '1. Choose Service Outcome', border: OutlineInputBorder(), isDense: true),
                           items: kSixOutcomeCards

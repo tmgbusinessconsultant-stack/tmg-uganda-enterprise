@@ -564,7 +564,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(value: 'BOSS', icon: Icon(Icons.admin_panel_settings, size: 15), label: Text('Owner', style: TextStyle(fontSize: 12))),
-                        ButtonSegment(value: 'WORKER', icon: Icon(Icons.point_of_sale, size: 15), label: Text('Cashier POS', style: TextStyle(fontSize: 12))),
+                        ButtonSegment(value: 'SUPERVISOR', icon: Icon(Icons.verified_user, size: 14), label: Text('Supervisor', style: TextStyle(fontSize: 11))),
+                        ButtonSegment(value: 'WORKER', icon: Icon(Icons.point_of_sale, size: 14), label: Text('Cashier', style: TextStyle(fontSize: 11))),
                         ButtonSegment(value: 'SUPPLIER', icon: Icon(Icons.local_shipping, size: 15), label: Text('Supplier', style: TextStyle(fontSize: 12))),
                       ],
                       selected: {_loginRole},
@@ -597,7 +598,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             ? 'Registered Owner Phone ($_regDialCode) or Name *'
                             : 'Company Registered Phone ($_regDialCode) *',
                       ),
-                    if (_loginRole == 'WORKER') ...[
+                    if (_loginRole == 'WORKER' || _loginRole == 'SUPERVISOR') ...[
                       const SizedBox(height: 10),
                       Builder(
                         builder: (_) {

@@ -3816,7 +3816,7 @@ isSyncing = false;
 await _saveToDisk();
 notifyListeners();
 }
-void addWorkerToBranch(String branchId, String workerName, String pin) {
+void addWorkerToBranch(String branchId, String workerName, String pin, {String role = 'WORKER'}) {
     if (activeBusiness.totalWorkerCount >= activeBusiness.maxWorkersAllowed) return; final branch = activeBusiness.branches.firstWhere((b) => b.id == branchId); branch.workers.add(WorkerModel(id: 'w_${DateTime.now().microsecondsSinceEpoch}', name: workerName, branchId: branchId, pin: pin)); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void addBranch(String name, String openTime, String closeTime) {
     if (activeBusiness.branches.length >= activeBusiness.maxBranchesAllowed) return; final newId = 'br_${DateTime.now().microsecondsSinceEpoch}'; activeBusiness.branches.add(BranchModel(id: newId, name: name, openTime: openTime, closeTime: closeTime, workers: [])); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
