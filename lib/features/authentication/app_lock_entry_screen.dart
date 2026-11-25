@@ -326,6 +326,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           runSpacing: 6,
                           children: [
                             ChoiceChip(label: const Text('Owner'), selected: _role == 'BOSS', onSelected: (_) => setState(() { _role = 'BOSS'; _errorMsg = null; })),
+                            ChoiceChip(label: const Text('Supervisor'), selected: _role == 'SUPERVISOR', onSelected: (_) => setState(() { _role = 'SUPERVISOR'; _errorMsg = null; })),
                             ChoiceChip(label: const Text('Cashier POS'), selected: _role == 'WORKER', onSelected: (_) => setState(() { _role = 'WORKER'; _errorMsg = null; })),
                             ChoiceChip(label: const Text('Supplier'), selected: _role == 'SUPPLIER', onSelected: (_) => setState(() { _role = 'SUPPLIER'; _errorMsg = null; })),
                             ChoiceChip(label: const Text('Super Admin'), selected: _role == 'ADMIN', onSelected: (_) => setState(() { _role = 'ADMIN'; _errorMsg = null; })),
@@ -341,7 +342,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           ),
                           const SizedBox(height: 10),
                         ],
-                        if (_role == 'WORKER' && activeBiz != null && activeBiz.branches.isNotEmpty) ...[
+                        if ((_role == 'WORKER' || _role == 'SUPERVISOR') && activeBiz != null && activeBiz.branches.isNotEmpty) ...[
                           DropdownButtonFormField(
                             isExpanded: true,
                             initialValue: _selectedBranchId ?? activeBiz.branches.first.id,

@@ -24,7 +24,8 @@ class WorkerModel {
   final String name;
   final String branchId;
   final String pin;
-  WorkerModel({required this.id, required this.name, required this.branchId, required this.pin});
+  final String role;
+  WorkerModel({required this.id, required this.name, required this.branchId, required this.pin, this.role = 'WORKER'});
 }
 
 class MoMoPaymentModel {
@@ -250,6 +251,7 @@ class BusinessModel {
             name: (wm['name'] ?? '').toString(),
             branchId: (wm['branchId'] ?? '').toString(),
             pin: (wm['pin'] ?? '').toString(),
+            role: (wm['role'] ?? 'WORKER').toString(),
           );
         }).toList(),
       );

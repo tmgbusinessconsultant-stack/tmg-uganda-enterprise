@@ -1,0 +1,51 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tmg_app/features/inventory/catalog_inventory_screen.dart';
+import 'package:tmg_app/models/business_model.dart';
+import 'package:tmg_app/services/offline/tmg_store.dart';
+void main() {
+  setUpAll(() async {
+    await Hive.close();
+    final dir = Directory.systemTemp.createTempSync('tmg_sprint1_rbac_');
+    Hive.init(dir.path);
+  });
+  testWidgets('AC-001, AC-002, AC-003 & EC-006: Strict Role Separation (Owner vs Supervisor vs Worker) & Branch Isolation', (tester) async {
+    final store = TmgStore();
+    final biz = store.activeBusiness;
+    biz.branches.first.workers.add(
+      WorkerModel(id: 'sup_1', name: 'Grace Supervisor', branchId: 'br_1', pin: '9514', role: 'SUPERVISOR'),
+    );
+    final workerOk = store.loginAsWorker(businessId: biz.id, branchId: 'br_1', pin: '4829');
+    expect(workerOk, isTrue);
+    expect(store.currentUserRole, 'WORKER');
+    expect(store.canViewWholesaleCosts, isFalse);
+    expect(store.canCreateProducts, isFalse);
+    expect(store.canAccessRoute('/inventory'), isFalse);
+    final workerItems = store.catalogItems;
+    expect(workerItems.any((i) => i.branchId == 'br_2'), isFalse);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: CatalogInventoryScreen(store: store))));
+    await tester.pumpAndSettle();
+    expect(find.text('ACCESS DENIED — INVENTORY RESTRICTED'), findsOneWidget);
+    final supOk = store.loginAsWorker(businessId: biz.id, branchId: 'br_1', pin: '9514');
+    expect(supOk, isTrue);
+    expect(store.currentUserRole, 'SUPERVISOR');
+    expect(store.canViewWholesaleCosts, isFalse);
+    expect(store.canCreateProducts, isFalse);
+    expect(store.canManageStock, isTrue);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: CatalogInventoryScreen(store: store))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('+ Add'), findsNothing);
+    expect(find.textContaining('Cost:'), findsNothing);
+    expect(find.textContaining('Margin:'), findsNothing);
+    final bossOk = store.loginAsBoss(phoneOrName: biz.phone, pin: biz.bossPin);
+    expect(bossOk, isTrue);
+    expect(store.canViewWholesaleCosts, isTrue);
+    expect(store.canCreateProducts, isTrue);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: CatalogInventoryScreen(store: store))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('+ Add'), findsOneWidget);
+    expect(find.textContaining('Cost:'), findsWidgets);
+  });
+}

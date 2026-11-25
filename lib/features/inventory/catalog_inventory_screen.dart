@@ -22,6 +22,23 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.store.isWorkerRole) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Icon(Icons.lock_person, color: TmgColors.statusRed, size: 48),
+              SizedBox(height: 12),
+              Text('ACCESS DENIED — INVENTORY RESTRICTED', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.statusRed)),
+              SizedBox(height: 6),
+              Text('Cashiers cannot view or modify stock counts or wholesale costs. Ask your Supervisor or Owner.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: Colors.black54)),
+            ],
+          ),
+        ),
+      );
+    }
     final biz = widget.store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
     final branchItems = widget.store.itemsForBranch(_selectedBranchId);
@@ -57,12 +74,13 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                 ],
               ),
             ),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-              onPressed: () => _showAddItemDialog(context, biz, config),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text('+ Add ${config.itemLabel}'),
-            ),
+            if (widget.store.canCreateProducts)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                onPressed: () => _showAddItemDialog(context, biz, config),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text('+ Add ${config.itemLabel}'),
+              ),
           ],
         ),
         const SizedBox(height: 10),
@@ -213,7 +231,7 @@ color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null,
 child: ListTile(
 leading: Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor),
 title: Text('${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-subtitle: Text('[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${item.costPriceUGX > 0 ? " \u2022 Margin: ${widget.store.formatMoney(item.unitProfitUGX)}" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " \u2022 Batch: ${item.batchNumber}" : ""}${days != null ? " \u2022 Expires in $days day(s)" : ""}'),
+subtitle: Text('[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${widget.store.canViewWholesaleCosts && item.costPriceUGX > 0 ? " \u2022 Cost: ${widget.store.formatMoney(item.costPriceUGX)} \u2022 Margin: ${widget.store.formatMoney(item.unitProfitUGX)}" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " \u2022 Batch: ${item.batchNumber}" : ""}${days != null ? " \u2022 Expires in $days day(s)" : ""}'),
 trailing: item.trackStock
 ? OutlinedButton.icon(
 onPressed: () => _showQuickRestockDialog(context, item, config),

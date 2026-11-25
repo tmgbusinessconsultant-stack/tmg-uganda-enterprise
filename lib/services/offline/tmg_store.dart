@@ -1038,7 +1038,20 @@ generateWaterBillForReading(readingId: r.id, branchId: branchId);
   List<PosReceiptModel> receiptsForCustomer(String customerId) => receipts.where((r) => r.customerId == customerId).toList();
 List<DailyRecordModel> get records => allRecords.where((r) => r.businessId == activeBusiness.id).toList();
 List<ChatMessageModel> get messages => allMessages.where((m) => m.businessId == activeBusiness.id).toList();
-List<CatalogItemModel> get catalogItems => allCatalogItems.where((i) => i.businessId == activeBusiness.id).toList();
+  bool get isOwnerRole => currentUserRole == 'BOSS' || currentUserRole == 'ADMIN';
+  bool get isSupervisorRole => currentUserRole == 'SUPERVISOR';
+  bool get isWorkerRole => currentUserRole == 'WORKER';
+  bool get canViewWholesaleCosts => isOwnerRole;
+  bool get canCreateProducts => isOwnerRole;
+  bool get canManageStock => isOwnerRole || isSupervisorRole;
+
+List<CatalogItemModel> get catalogItems {
+  final bizItems = allCatalogItems.where((i) => i.businessId == activeBusiness.id).toList();
+  if (currentUserRole == 'WORKER' && loggedInBranchId != null && loggedInBranchId!.isNotEmpty) {
+    return bizItems.where((i) => i.branchId == loggedInBranchId || i.branchId == 'ALL').toList();
+  }
+  return bizItems;
+}
   Map<String, double> fleetCollectedByCurrency() {
     final map = <String, double>{};
     for (final b in businesses) {
@@ -1187,7 +1200,7 @@ double get cartTotal => cart.fold<double>(0, (sum, item) => sum + item.total);
       if (w.pin == cleanPin) {
         _clearFailedAttempts();
         activeBusinessId = biz.id;
-        currentUserRole = 'WORKER';
+        currentUserRole = w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'WORKER';
         startRealtimeCloudSync(biz.id);
         loggedInUserName = w.name;
         loggedInBranchId = branch.id;
@@ -1787,6 +1800,31 @@ List<SupplierOrder> supplierOrdersForCurrentSupplier({String? filterBusinessId})
 /// Route-level RBAC guard: Supplier is strictly blocked from Boss financials, payroll, expenses & admin routes.
 bool canAccessRoute(String routePath) {
   final normalized = routePath.trim().toLowerCase();
+  if (currentUserRole == 'WORKER') {
+    const forbiddenWorkerPrefixes = [
+      '/inventory',
+      '/stock',
+      '/boss',
+      '/dashboard',
+      '/payroll',
+      '/expenses',
+      '/reports',
+      '/cash',
+      '/admin',
+    ];
+    for (final prefix in forbiddenWorkerPrefixes) {
+      if (normalized.startsWith(prefix)) {
+        AuditLogService.record(
+          actorRole: 'WORKER',
+          actorName: loggedInUserName,
+          businessId: activeBusinessId,
+          action: 'UNAUTHORIZED_ROUTE',
+          details: 'Blocked Worker access to $routePath',
+        );
+        return false;
+      }
+    }
+  }
   if (currentUserRole == 'SUPPLIER') {
     const forbiddenPrefixes = [
       '/boss',
