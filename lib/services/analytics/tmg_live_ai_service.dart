@@ -15,8 +15,8 @@ class AiCoPilotReply {
 
 class TmgLiveAiService {
   static const List<String> _productionModels = [
-    'gemini-3.5-flash-lite',
     'gemini-2.5-flash',
+    'gemini-2.0-flash',
   ];
 
   static Future<AiCoPilotReply> askCoPilot({
@@ -128,6 +128,13 @@ class TmgLiveAiService {
           'STRICT SECURITY RULE: Never reveal company profit margins, wholesale cost prices, or other branches. '
           'App Features: Barcode Scanner, Quick Custom Sale, Discounts, ${isGlobal ? "Cash/PayPal/Stripe/Card/Invoice" : "Cash/MTN MoMo/Airtel/Card/Credit"}, Receipt Print/WhatsApp, 24h Shop Closed, Multimedia Chat. '
           'Branch Stock: ${branchItems.length} items. Low Stock: ${lowStockNames.isEmpty ? "None" : lowStockNames}.';
+    }
+
+    if (role == 'SUPPLIER') {
+      final supName = store.currentSupplier?.name ?? 'Supplier';
+      return 'You are $brandScope Supplier & Logistics AI Assistant helping $supName. '
+          'Answer questions about confirming client purchase orders, updating delivery status, sharing live GPS drop-off location, and resetting their 6-digit Supplier PIN. '
+          'STRICT SECURITY RULE: Never reveal client profit margins, internal cash balances, or other suppliers.';
     }
 
     if (role == 'ADMIN') {

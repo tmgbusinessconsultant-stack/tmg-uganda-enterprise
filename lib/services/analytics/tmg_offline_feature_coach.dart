@@ -16,6 +16,14 @@ class TmgOfflineFeatureCoach {
         'Sector tips for ${config.title}',
       ];
     }
+    if (role == 'SUPPLIER') {
+      return const [
+        'How do I confirm purchase orders?',
+        'How do I share live GPS drop-off?',
+        'How do I update my 6-digit Supplier PIN?',
+      ];
+    }
+
     if (role == 'ADMIN') {
       return [
         'How do I register a new client business?',
@@ -109,6 +117,14 @@ class TmgOfflineFeatureCoach {
     // =========================================================================
     // 2. TMG SUPER ADMIN ROLE (HQ Platform Operations & Client Fleet)
     // =========================================================================
+    if (role == 'SUPPLIER') {
+      return 'SUPPLIER PORTAL QUICK GUIDE:\n'
+          '\u2022 View & Confirm Orders: Open "My Orders" to inspect requested items, quantities, and delivery addresses.\n'
+          '\u2022 Update Delivery Status: Tap an order to mark it Confirmed, In Transit, or Delivered.\n'
+          '\u2022 Share Live GPS: Use the GPS button on an active delivery so the receiving branch sees your arrival.\n'
+          '\u2022 Security PIN: Go to the "Profile" tab anytime to update your personal 6-digit Supplier PIN.';
+    }
+
     if (role == 'ADMIN') {
       final clients = store.businesses;
 
