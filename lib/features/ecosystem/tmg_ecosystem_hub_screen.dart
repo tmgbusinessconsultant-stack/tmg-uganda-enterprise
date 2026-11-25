@@ -340,13 +340,13 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       appBar: AppBar(
         backgroundColor: TmgColors.deepNavy,
         foregroundColor: Colors.white,
-        title: const TmgBrandLogo(size: 36, variant: TmgBrandVariant.consultingDark, subtitle: 'Executive Workspace \u2022 Universal Editor \u2022 Vault', wordmarkFontSize: 14),
+        title: const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: TmgBrandLogo(size: 34, variant: TmgBrandVariant.consultingDark, subtitle: 'Executive Workspace \u2022 Universal Editor \u2022 Vault', wordmarkFontSize: 13.5)),
         actions: [
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: TmgColors.executiveGold),
             onPressed: widget.onBackToGate,
             icon: const Icon(Icons.apps, size: 16),
-            label: const Text('Switch App / Market', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            label: Text(MediaQuery.of(context).size.width < 420 ? 'Switch' : 'Switch App / Market', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
           ),
         ],
       ),
