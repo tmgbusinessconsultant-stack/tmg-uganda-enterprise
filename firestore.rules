@@ -1,29 +1,27 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
-    // Platform-wide settings (pricing packages & announcements)
-    match /platform_config/{docId} {
-      allow read: if true;
-      allow write: if request.resource.data.keys().hasOnly([
-        'starterFeeUGX', 'growthFeeUGX', 'bossFeeUGX', 'enterpriseFeeUGX', 'latestAppVersion', 'updatedAt'
-      ]);
-    }
-
-    // Isolated multi-tenant business workspaces
-    match /businesses/{businessId} {
-      allow read: if true;
-      allow create, update: if businessId != 'biz_demo_sandbox'
-        && request.resource.data.keys().hasAll(['id', 'bossName', 'phone'])
-        && request.resource.data.id == businessId;
-      allow delete: if false;
-
-      // Subcollections (catalog, records, receipts, customers, messages, etc.)
-      match /{subcollection}/{docId} {
-        allow read: if true;
-        allow create, update: if businessId != 'biz_demo_sandbox';
-        allow delete: if businessId != 'biz_demo_sandbox';
-      }
-    }
-  }
+match /databases/{database}/documents {
+match /enterprise_documents/{docId} {
+allow read: if request.auth != null && (
+request.auth.token.role == 'ADMIN' ||
+resource.data.businessId == request.auth.token.businessId
+);
+allow create: if request.auth != null && (
+request.auth.token.role == 'ADMIN' ||
+(request.auth.token.role in ['BOSS', 'SUPERVISOR'] &&
+request.resource.data.businessId == request.auth.token.businessId)
+);
+allow update: if request.auth != null && (
+request.auth.token.role == 'ADMIN' ||
+(resource.data.businessId == request.auth.token.businessId &&
+request.resource.data.businessId == resource.data.businessId &&
+request.auth.token.role in ['BOSS', 'SUPERVISOR'])
+);
+allow delete: if request.auth != null && (
+request.auth.token.role == 'ADMIN' ||
+(resource.data.businessId == request.auth.token.businessId &&
+request.auth.token.role == 'BOSS')
+);
 }
-
+}
+}

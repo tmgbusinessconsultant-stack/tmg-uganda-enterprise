@@ -21,6 +21,7 @@ import 'features/dashboard/boss_dashboard_screen.dart';
 import 'features/inventory/catalog_inventory_screen.dart';
 import 'features/retail/worker_terminal_screen.dart';
 import 'features/admin/admin_panel_screen.dart';
+import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -104,8 +105,8 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     final isAdmin = role == 'ADMIN';
     final isWorker = role == 'WORKER';
     final isSupervisor = role == 'SUPERVISOR';
-    final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store)] : isSupervisor ? <Widget>[CatalogInventoryScreen(store: _store), WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), WorkerTerminalScreen(store: _store)];
-    final navDestinations = isAdmin ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Client BI'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Client Stock'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Client POS')] : isSupervisor ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock & Expiry'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS Terminal')] : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock & Expiry'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Worker POS')];
+    final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store), TmgAiCenterScreen(store: _store)] : isSupervisor ? <Widget>[CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)];
+    final navDestinations = isAdmin ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Clients'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isSupervisor ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.folder_shared), label: 'Documents'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isWorker ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS'), NavigationDestination(icon: Icon(Icons.menu_book), label: 'My Docs')] : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
     final roleTitle = isAdmin ? 'TMG ADMIN • ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} • POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} • ';
     return Scaffold(
@@ -137,7 +138,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
         IconButton(tooltip: 'Logout / Switch Account', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { setState(() => _selectedIndex = 0); _store.logout(); }),
       ]),
       body: IndexedStack(index: safeIndex, children: pages),
-      bottomNavigationBar: isWorker ? null : NavigationBar(selectedIndex: safeIndex, onDestinationSelected: (idx) => setState(() => _selectedIndex = idx), destinations: navDestinations),
+      bottomNavigationBar: NavigationBar(selectedIndex: safeIndex, onDestinationSelected: (idx) => setState(() => _selectedIndex = idx), destinations: navDestinations),
     );
   }
 
