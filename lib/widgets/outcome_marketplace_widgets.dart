@@ -97,7 +97,6 @@ void showOutcomeActionSheet({
   required MarketConfig marketConfig,
   required VoidCallback onUseTool,
 }) {
-  final formattedQuote = marketConfig.formatPrice(outcome.baseUsdQuote);
 
   showModalBottomSheet<void>(
     context: context,
@@ -145,7 +144,7 @@ void showOutcomeActionSheet({
               children: [
                 Text('DIY Tool Option: ${outcome.recommendedToolName} (Included)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
                 const SizedBox(height: 4),
-                Text('Done-For-You Service: ${outcome.servicePackageTitle} (Est. $formattedQuote)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                Text('Done-For-You Service: ${outcome.servicePackageTitle}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: TmgColors.primaryNavy)),
               ],
             ),
           ),
@@ -267,7 +266,8 @@ void showServiceRequestDialog({
                         CountryPhoneField(
                           controller: phoneCtrl,
                           marketConfig: marketConfig,
-                          labelText: '3. Phone / WhatsApp *',
+                          initialDialCode: marketConfig.isGlobal ? '+974' : '+256',
+                          labelText: '3. Phone / WhatsApp (Local Number) *',
                           onChanged: (val) => fullPhone = val,
                         ),
                         const SizedBox(height: 10),
