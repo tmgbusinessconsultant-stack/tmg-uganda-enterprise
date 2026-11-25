@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../core/config/market_config.dart';
 import '../../core/theme/app_theme.dart';
@@ -106,10 +106,12 @@ class _WaterCustomerRegistrationScreenState extends State<WaterCustomerRegistrat
     return Scaffold(
       appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: const Text('Register Water Customer', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        DropdownButtonFormField<String>(initialValue: _selectedBranchId.isEmpty ? null : _selectedBranchId, decoration: const InputDecoration(labelText: 'Assigned Branch *', border: OutlineInputBorder()), items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(), onChanged: (v) { if (v != null) setState(() => _selectedBranchId = v); }),
+        DropdownButtonFormField<String>(
+                          isExpanded: true,initialValue: _selectedBranchId.isEmpty ? null : _selectedBranchId, decoration: const InputDecoration(labelText: 'Assigned Branch *', border: OutlineInputBorder()), items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(), onChanged: (v) { if (v != null) setState(() => _selectedBranchId = v); }),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: DropdownButtonFormField<String>(initialValue: zones.any((z) => z.id == _selectedZoneId) ? _selectedZoneId : null, decoration: const InputDecoration(labelText: 'Service Area Zone *', border: OutlineInputBorder()), items: zones.map((z) => DropdownMenuItem(value: z.id, child: Text(z.name))).toList(), onChanged: (v) => setState(() => _selectedZoneId = v))),
+          Expanded(child: DropdownButtonFormField<String>(
+                          isExpanded: true,initialValue: zones.any((z) => z.id == _selectedZoneId) ? _selectedZoneId : null, decoration: const InputDecoration(labelText: 'Service Area Zone *', border: OutlineInputBorder()), items: zones.map((z) => DropdownMenuItem(value: z.id, child: Text(z.name))).toList(), onChanged: (v) => setState(() => _selectedZoneId = v))),
           const SizedBox(width: 8),
           OutlinedButton.icon(onPressed: _promptAddZone, icon: const Icon(Icons.add_location_alt, size: 17), label: const Text('+ Zone')),
         ]),
@@ -126,7 +128,8 @@ class _WaterCustomerRegistrationScreenState extends State<WaterCustomerRegistrat
           Expanded(flex: 2, child: TextField(controller: _readingCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Initial Reading', border: OutlineInputBorder()))),
         ]),
         const SizedBox(height: 12),
-        DropdownButtonFormField<WaterCustomerStatus>(initialValue: _status, decoration: const InputDecoration(labelText: 'Connection Status', border: OutlineInputBorder()), items: WaterCustomerStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(s.label))).toList(), onChanged: (v) { if (v != null) setState(() => _status = v); }),
+        DropdownButtonFormField<WaterCustomerStatus>(
+                          isExpanded: true,initialValue: _status, decoration: const InputDecoration(labelText: 'Connection Status', border: OutlineInputBorder()), items: WaterCustomerStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(s.label))).toList(), onChanged: (v) { if (v != null) setState(() => _status = v); }),
         const SizedBox(height: 14),
         Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.blueGrey.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.blueGrey.shade200)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('METER GPS LOCATION (OPTIONAL)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),

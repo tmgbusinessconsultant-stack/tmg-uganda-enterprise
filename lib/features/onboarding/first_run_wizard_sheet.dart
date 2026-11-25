@@ -207,6 +207,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
               TextField(controller: _bizNameCtrl, decoration: const InputDecoration(labelText: 'Business / Company Name *', border: OutlineInputBorder(), isDense: true)),
               const SizedBox(height: 8),
               DropdownButtonFormField<BusinessType>(
+                          isExpanded: true,
                 initialValue: _selectedSector,
                 decoration: const InputDecoration(labelText: 'Business Sector *', border: OutlineInputBorder(), isDense: true),
                 items: BusinessType.values.map((t) => DropdownMenuItem(value: t, child: Text(BusinessTypeConfig.configs[t]!.title))).toList(),

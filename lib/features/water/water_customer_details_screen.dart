@@ -56,7 +56,8 @@ class WaterCustomerDetailsScreen extends StatelessWidget {
             Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('CUSTOMER LIFECYCLE STATUS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy)),
               const SizedBox(height: 8),
-              DropdownButtonFormField<WaterCustomerStatus>(initialValue: c.status, decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true), items: WaterCustomerStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(s.label))).toList(), onChanged: (nextStatus) { if (nextStatus != null) store.updateWaterCustomer(customerId: c.id, status: nextStatus); }),
+              DropdownButtonFormField<WaterCustomerStatus>(
+                          isExpanded: true,initialValue: c.status, decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true), items: WaterCustomerStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(s.label))).toList(), onChanged: (nextStatus) { if (nextStatus != null) store.updateWaterCustomer(customerId: c.id, status: nextStatus); }),
             ]))),
           ]),
         );

@@ -186,7 +186,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       'title': 'The Connectivity Layer for Regional Logistics',
       'subtitle': 'Port clearing corridors, cold-chain hubs & automated last-mile dispatch.',
       'cards': ['Port Fast-Track', 'Cold-Chain Hubs', 'Last-Mile Routing'],
-      'stats': ['15,000T Daily', '99.92% Accuracy', '250K mÃ‚Â² Hub'],
+      'stats': ['15,000T Daily', '99.92% Accuracy', '250K mÃ‚² Hub'],
     },
   };
 
@@ -294,7 +294,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('FOCUS MODE Ã¢â‚¬Â¢ ${_categoryForSlug(tool.slug).toUpperCase()}', style: const TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.w800, fontSize: 11)),
+                        Text('FOCUS MODE \u2022 ${_categoryForSlug(tool.slug).toUpperCase()}', style: const TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.w800, fontSize: 11)),
                         const SizedBox(height: 6),
                         Text(tool.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
                         const SizedBox(height: 6),
@@ -399,7 +399,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                             const SizedBox(height: 6),
                             Text(d.$2, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.45)),
                             const SizedBox(height: 12),
-                            const Text('Open Workspace Ã¢â€ â€™', style: TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.w800, fontSize: 13)),
+                            const Text('Open Workspace \u2192', style: TextStyle(color: TmgColors.executiveGold, fontWeight: FontWeight.w800, fontSize: 13)),
                           ]),
                         ),
                       )).toList(),
@@ -654,7 +654,7 @@ Row(
                               children: [
                                 const Expanded(
                                   child: Text(
-                                    'Connect My Own Custom Domain (Optional Ã¢â‚¬â€ Free Subdomain Included)',
+                                    'Connect My Own Custom Domain (Optional \u2014 Free Subdomain Included)',
                                     style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                                   ),
                                 ),
@@ -682,7 +682,7 @@ border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
 const SizedBox(height: 10),
 ],
 Text(
-'LIVE TEMPLATE PREVIEW Ã¢â‚¬Â¢ $company ($_selectedIndustry)',
+'LIVE TEMPLATE PREVIEW \u2022 $company ($_selectedIndustry)',
 style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.w800, fontSize: 11),
 ),
 const SizedBox(height: 10),
@@ -708,7 +708,7 @@ label: Text(c, style: const TextStyle(color: Colors.white, fontSize: 11.5)),
 ),
 const SizedBox(height: 10),
 Text(
-'Key Metrics: ${stats.join("  Ã¢â‚¬Â¢  ")}',
+'Key Metrics: ${stats.join("  \u2022  ")}',
 style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12),
 ),
 const SizedBox(height: 16),
@@ -718,7 +718,7 @@ backgroundColor: const Color(0xFFD4AF37),
 foregroundColor: const Color(0xFF0A192F),
 ),
 onPressed: () => _launchOrderOrPortal(
-'Website Build: $company ($liveUrl Ã¢â‚¬Â¢ $_selectedIndustry Ã¢â‚¬Â¢ $_selectedTone)',
+'Website Build: $company ($liveUrl \u2022 $_selectedIndustry \u2022 $_selectedTone)',
 '${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 99 : 350000)} Launch Package (Free SSL & Subdomain)',
 portalPath: '/sites',
 ),

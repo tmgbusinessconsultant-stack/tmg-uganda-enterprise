@@ -36,6 +36,7 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
+                          isExpanded: true,
                   initialValue: selectedCustomerId,
                   decoration: const InputDecoration(labelText: 'Customer *', border: OutlineInputBorder(), isDense: true),
                   items: customers.map((c) => DropdownMenuItem(value: c.id, child: Text('${c.fullName} (${c.meterNumber})'))).toList(),
@@ -43,6 +44,7 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<WaterRepairCategory>(
+                          isExpanded: true,
                   initialValue: selectedCategory,
                   decoration: const InputDecoration(labelText: 'Issue Category *', border: OutlineInputBorder(), isDense: true),
                   items: WaterRepairCategory.values.map((c) => DropdownMenuItem(value: c, child: Text(c.label))).toList(),

@@ -1,4 +1,4 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
@@ -86,6 +86,7 @@ class _SupplierAuditExportSheetState extends State<SupplierAuditExportSheet> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                     initialValue: _selectedSupplierId,
                     decoration: const InputDecoration(labelText: 'Supplier', border: OutlineInputBorder(), isDense: true),
                     items: [
@@ -102,6 +103,7 @@ class _SupplierAuditExportSheetState extends State<SupplierAuditExportSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                     initialValue: _selectedEventType,
                     decoration: const InputDecoration(labelText: 'Event Type', border: OutlineInputBorder(), isDense: true),
                     items: const [

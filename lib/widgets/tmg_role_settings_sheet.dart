@@ -124,6 +124,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text('All branches, supplier orders, POS, payroll & expenses inherit this currency. Historical records retain their original currency code.', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                          isExpanded: true,
                 initialValue: CurrencyService.allCurrencies.any((c) => c.code == widget.store.currencyCode) ? widget.store.currencyCode : 'USD',
                 decoration: const InputDecoration(labelText: 'Active Company Currency', border: OutlineInputBorder(), isDense: true),
                 items: CurrencyService.allCurrencies.map((c) => DropdownMenuItem(value: c.code, child: Text(c.dropdownLabel))).toList(),
@@ -184,6 +185,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text('BUSINESS SECTOR & WORKSPACE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 14),
               DropdownButtonFormField<BusinessType>(
+                          isExpanded: true,
                 initialValue: biz.businessType,
                 decoration: const InputDecoration(
                   labelText: 'Active Business Sector',
@@ -275,6 +277,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                       initialValue: CountryDialService.countries.any((c) => c.isoCode == widget.store.defaultAdminCountryCode) ? widget.store.defaultAdminCountryCode : 'UG',
                       decoration: const InputDecoration(labelText: 'Default Country', border: OutlineInputBorder(), isDense: true),
                       items: CountryDialService.countries
@@ -291,6 +294,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                       initialValue: CurrencyService.allCurrencies.any((c) => c.code == widget.store.defaultAdminCurrencyCode) ? widget.store.defaultAdminCurrencyCode : 'UGX',
                       decoration: const InputDecoration(labelText: 'Default Currency', border: OutlineInputBorder(), isDense: true),
                       items: CurrencyService.allCurrencies
@@ -307,6 +311,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
+                          isExpanded: true,
                 initialValue: CurrencyService.allCurrencies.any((c) => c.code == biz.currencyCode) ? biz.currencyCode : 'UGX',
                 decoration: InputDecoration(labelText: 'Per-Client Override (${biz.bossName} Currency)', border: const OutlineInputBorder(), isDense: true),
                 items: CurrencyService.allCurrencies
@@ -477,6 +482,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<int>(
+                          isExpanded: true,
                 initialValue: const [1, 3, 7, 30].contains(_adDurationDays) ? _adDurationDays : 7,
                 decoration: const InputDecoration(
                   labelText: 'Auto-Expire Client Ad After',

@@ -32,6 +32,7 @@ class _WaterCollectorSheetScreenState extends State<WaterCollectorSheetScreen> {
               Text('Bill ${bill.billNumber} (${bill.billingPeriod}) • Due: ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(0)}'),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
+                          isExpanded: true,
                 initialValue: method,
                 decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder(), isDense: true),
                 items: const [
@@ -122,6 +123,7 @@ class _WaterCollectorSheetScreenState extends State<WaterCollectorSheetScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                   initialValue: _selectedZoneId,
                   decoration: const InputDecoration(labelText: 'Filter by Service Area Zone', border: OutlineInputBorder(), isDense: true),
                   items: [

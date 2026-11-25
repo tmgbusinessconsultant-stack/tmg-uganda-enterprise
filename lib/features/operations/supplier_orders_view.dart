@@ -199,6 +199,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                          isExpanded: true,
                     initialValue: selectedSupplierId,
                     decoration: const InputDecoration(labelText: 'Select Supplier', border: OutlineInputBorder(), isDense: true),
                     items: suppliers.map((s) => DropdownMenuItem(value: s.id, child: Text('${s.name} (${s.category})'))).toList(),
@@ -208,6 +209,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
+                          isExpanded: true,
                     initialValue: selectedBranchId,
                     decoration: const InputDecoration(labelText: 'Deliver To (Shop / Branch)', border: OutlineInputBorder(), isDense: true),
                     items: branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),

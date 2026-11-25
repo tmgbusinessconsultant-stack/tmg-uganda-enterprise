@@ -154,6 +154,7 @@ class _BossProfileEditorScreenState extends State<BossProfileEditorScreen> {
           const Text('GROUP C • FINANCIAL CONTROLS (STRICTLY AUDITED)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.statusRed)),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
+                          isExpanded: true,
             initialValue: _fiscalYearStart,
             decoration: const InputDecoration(labelText: 'Fiscal Year Start', border: OutlineInputBorder()),
             items: const [
@@ -168,6 +169,7 @@ class _BossProfileEditorScreenState extends State<BossProfileEditorScreen> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+                          isExpanded: true,
             initialValue: _accountingMethod,
             decoration: const InputDecoration(labelText: 'Accounting Method', border: OutlineInputBorder()),
             items: const [
