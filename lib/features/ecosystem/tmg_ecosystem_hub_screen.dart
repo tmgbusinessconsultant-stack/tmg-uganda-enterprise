@@ -340,7 +340,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
       appBar: AppBar(
         backgroundColor: TmgColors.deepNavy,
         foregroundColor: Colors.white,
-        title: const TmgBrandLogo(size: 36, variant: TmgBrandVariant.consultingDark, subtitle: 'Executive Workspace Ã¢â‚¬Â¢ Universal Editor Ã¢â‚¬Â¢ Vault', wordmarkFontSize: 14),
+        title: const TmgBrandLogo(size: 36, variant: TmgBrandVariant.consultingDark, subtitle: 'Executive Workspace \u2022 Universal Editor \u2022 Vault', wordmarkFontSize: 14),
         actions: [
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: TmgColors.executiveGold),
