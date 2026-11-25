@@ -91,10 +91,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         const SizedBox(height: 8),
         TextField(controller: _expCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Shift Expenses ( - Optional)', border: const OutlineInputBorder(), isDense: true)),
         const SizedBox(height: 10),
-        SizedBox(width: double.infinity, child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)), onPressed: biz.isBlocked || cartItems.isEmpty ? null : () { if (_paymentMethod.isCredit && _customerNameCtrl.text.trim().isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Enter Customer Name & Phone for Credit / Pay Later sales!'))); return; } final exp = double.tryParse(_expCtrl.text) ?? 0; final receipt = widget.store.checkoutCartWithReceipt(branchId: branch.id, workerName: _workerName, paymentMethod: _paymentMethod, customerName: _customerNameCtrl.text.trim().isEmpty ? 'Walk-In Customer' : _customerNameCtrl.text.trim(), customerPhone: _customerPhoneCtrl.text.trim(), discountUGX: discountUGX, discountLabel: _discountLabelCtrl.text.trim().isEmpty ? (_discountType == 'PERCENT' && rawDiscountVal > 0 ? '${rawDiscountVal.toStringAsFixed(0)}% Off' : 'Promo') : _discountLabelCtrl.text.trim(), expensesUGX: exp); _expCtrl.clear(); _discountCtrl.clear(); _discountLabelCtrl.clear(); _customerNameCtrl.clear(); _customerPhoneCtrl.clear(); setState(() => _paymentMethod = PaymentMethod.cash); if (receipt != null && context.mounted && widget.store.autoShowReceiptAfterSale) { showReceiptPreviewSheet(context, widget.store, receipt); } }, icon: const Icon(Icons.receipt_long), label: Text(biz.isBlocked ? 'SHOP BLOCKED BY TMG' : 'COMPLETE SALE & GENERATE RECEIPT (${widget.store.formatMoney(finalPayable)})'))),
+        SizedBox(width: double.infinity, child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)), onPressed: biz.isBlocked || cartItems.isEmpty ? null : () async { if (_paymentMethod.isCredit) { String? approvalPin; if (finalPayable > widget.store.creditApprovalLimit && widget.store.currentUserRole == 'WORKER') { final pinCtrl = TextEditingController(); approvalPin = await showDialog<String>(context: context, builder: (dCtx) => AlertDialog(title: const Text('Supervisor / Owner Credit Approval'), content: Column(mainAxisSize: MainAxisSize.min, children: [Text('Credit total () exceeds limit (). Enter Supervisor or Owner 4-digit PIN:'), const SizedBox(height: 10), TextField(controller: pinCtrl, maxLength: 4, keyboardType: TextInputType.number, obscureText: true, decoration: const InputDecoration(labelText: '4-Digit Approval PIN *', border: OutlineInputBorder(), isDense: true))]), actions: [TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')), ElevatedButton(onPressed: () => Navigator.pop(dCtx, pinCtrl.text.trim()), child: const Text('Approve'))])); if (!context.mounted) return; } final creditErr = widget.store.validateCreditCheckout(branchId: branch.id, amount: finalPayable, customerName: _customerNameCtrl.text, customerPhone: _customerPhoneCtrl.text, approvalPin: approvalPin); if (creditErr != null) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(creditErr))); return; } } final exp = double.tryParse(_expCtrl.text) ?? 0; final receipt = widget.store.checkoutCartWithReceipt(branchId: branch.id, workerName: _workerName, paymentMethod: _paymentMethod, customerName: _customerNameCtrl.text.trim().isEmpty ? 'Walk-In Customer' : _customerNameCtrl.text.trim(), customerPhone: _customerPhoneCtrl.text.trim(), discountUGX: discountUGX, discountLabel: _discountLabelCtrl.text.trim().isEmpty ? (_discountType == 'PERCENT' && rawDiscountVal > 0 ? '${rawDiscountVal.toStringAsFixed(0)}% Off' : 'Promo') : _discountLabelCtrl.text.trim(), expensesUGX: exp); _expCtrl.clear(); _discountCtrl.clear(); _discountLabelCtrl.clear(); _customerNameCtrl.clear(); _customerPhoneCtrl.clear(); setState(() => _paymentMethod = PaymentMethod.cash); if (receipt != null && context.mounted && widget.store.autoShowReceiptAfterSale) { showReceiptPreviewSheet(context, widget.store, receipt); } }, icon: const Icon(Icons.receipt_long), label: Text(biz.isBlocked ? 'SHOP BLOCKED BY TMG' : 'COMPLETE SALE & GENERATE RECEIPT (${widget.store.formatMoney(finalPayable)})'))),
       ]))),
       const SizedBox(height: 10),
-      OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: biz.isBlocked ? null : () => _showClosedReasonDialog(context, branch, _workerName), icon: const Icon(Icons.lock_clock), label: const Text('SHOP CLOSED TODAY (MUST TYPE REASON)')),
+      Row(children: [Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: biz.isBlocked ? null : () => _showShiftReconciliationDialog(context, branch, _workerName), icon: const Icon(Icons.point_of_sale, size: 17), label: const Text('CLOSE SHIFT & RECONCILE', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)))), const SizedBox(width: 8), Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: biz.isBlocked ? null : () => _showClosedReasonDialog(context, branch, _workerName), icon: const Icon(Icons.lock_clock, size: 17), label: const Text('SHOP CLOSED', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))))]),
       const SizedBox(height: 10),
       TmgChatBox(store: widget.store, channel: MessageChannel.bossToWorker, branchId: branch.id, currentRole: 'WORKER', currentSenderName: _workerName, title: 'MESSAGE OWNER'),
     ]);
@@ -111,18 +111,85 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('WHY IS SHOP CLOSED? (24H RULE)'), scrollable: true, content: Column(mainAxisSize: MainAxisSize.min, children: [const Text('If you do not type a reason within 24 hours, day turns RED = MISSING.'), const SizedBox(height: 10), DropdownButtonFormField<String>(
                           isExpanded: true,initialValue: quickChoice, items: ['Sunday', 'Holiday', 'Funeral', 'Sick', 'No Stock', 'Other'].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) { if (v != null) quickChoice = v; }), const SizedBox(height: 10), TextField(controller: reasonCtrl, decoration: const InputDecoration(labelText: 'Explain details to Owner'))]), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), ElevatedButton(onPressed: () { final finalReason = reasonCtrl.text.trim().isEmpty ? quickChoice : '$quickChoice: ${reasonCtrl.text.trim()}'; widget.store.recordClosedDay(branchId: branch.id, reason: finalReason, workerName: workerName); Navigator.pop(ctx); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Day marked GREY = CLOSED by $workerName with valid reason.'))); }, child: const Text('Confirm Closed Reason'))]));
   }
+
+  void _showShiftReconciliationDialog(BuildContext context, BranchModel branch, String workerName) {
+    final expected = widget.store.expectedShiftCashForBranch(branch.id);
+    final countedCtrl = TextEditingController(text: expected.toStringAsFixed(0));
+    final supPinCtrl = TextEditingController();
+    String? errText;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final counted = double.tryParse(countedCtrl.text.trim()) ?? 0;
+          final variance = counted - expected;
+          final needsSup = variance.abs() > widget.store.shiftVarianceTolerance && widget.store.currentUserRole == 'WORKER';
+
+          return AlertDialog(
+            title: Text('Close Shift \u2022 ${branch.name}'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Expected Drawer Cash: ${widget.store.formatMoney(expected)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 10),
+                  if (errText != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(errText!, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12)),
+                    ),
+                  TextField(
+                    controller: countedCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setD(() {}),
+                    decoration: InputDecoration(labelText: 'Actual Counted Cash (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Variance: ${widget.store.formatMoney(variance)} (${variance == 0 ? "BALANCED" : (variance < 0 ? "SHORTAGE" : "OVERAGE")})',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: variance == 0 ? TmgColors.statusGreen : TmgColors.statusRed),
+                  ),
+                  if (needsSup) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: supPinCtrl,
+                      maxLength: 4,
+                      keyboardType: TextInputType.number,
+                      obscureText: true,
+                      decoration: const InputDecoration(labelText: 'Supervisor / Owner 4-Digit PIN (Large Variance) *', border: OutlineInputBorder(), isDense: true),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                onPressed: () {
+                  final res = widget.store.closeShiftWithReconciliation(
+                    branchId: branch.id,
+                    workerName: workerName,
+                    actualCashCounted: counted,
+                    supervisorPin: supPinCtrl.text.trim(),
+                  );
+                  if (res.error != null) {
+                    setD(() => errText = res.error);
+                    return;
+                  }
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(backgroundColor: TmgColors.executiveGreen, content: Text('Shift reconciled (${res.entry!.status}) \u2022 Variance: ${widget.store.formatMoney(res.entry!.variance)}')),
+                  );
+                },
+                child: const Text('Confirm Shift Close'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-

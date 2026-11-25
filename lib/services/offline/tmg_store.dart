@@ -141,6 +141,30 @@ class WorkerStockRequest {
   }) : createdAt = createdAt ?? DateTime.now();
 }
 
+class ShiftReconciliationEntry {
+  final String id;
+  final String businessId;
+  final String branchId;
+  final String workerName;
+  final double expectedCash;
+  final double actualCash;
+  final double variance;
+  final String status; // 'BALANCED', 'SHORTAGE', 'OVERAGE', 'SUPERVISOR_APPROVED'
+  final DateTime closedAt;
+
+  ShiftReconciliationEntry({
+    required this.id,
+    required this.businessId,
+    required this.branchId,
+    required this.workerName,
+    required this.expectedCash,
+    required this.actualCash,
+    required this.variance,
+    required this.status,
+    DateTime? closedAt,
+  }) : closedAt = closedAt ?? DateTime.now();
+}
+
 class TmgStore extends ChangeNotifier {
   TmgMarket activeMarket = TmgMarket.uganda;
   bool get isGlobalMarket => activeMarket == TmgMarket.global || (businesses.isNotEmpty && activeBusiness.currencyCode == 'USD');
@@ -3509,6 +3533,115 @@ notifyListeners();
     _saveToDisk();
     notifyListeners();
     return null;
+  }
+
+  double creditApprovalLimit = 50000;
+  double shiftVarianceTolerance = 10000;
+  final List<ShiftReconciliationEntry> shiftReconciliations = [];
+
+  /// Offline Supervisor or Owner PIN verification for high-value credit & shift variance overrides
+  bool verifySupervisorOrOwnerPin({required String branchId, required String pin}) {
+    final clean = pin.trim();
+    if (clean.length != 4) return false;
+    final biz = activeBusiness;
+    if (biz.bossPin == clean) return true;
+    final branch = biz.branches.firstWhere((b) => b.id == branchId, orElse: () => biz.branches.first);
+    return branch.workers.any((w) => w.role == 'SUPERVISOR' && w.pin == clean);
+  }
+
+  /// AC-008 & EC-007: Validate Credit Sale customer phone + high-value Supervisor/Owner PIN approval
+  String? validateCreditCheckout({
+    required String branchId,
+    required double amount,
+    required String customerName,
+    required String customerPhone,
+    String? approvalPin,
+  }) {
+    if (customerName.trim().isEmpty || customerPhone.trim().length < 6) {
+      return 'Customer Name and valid Phone Number are required for Credit / Pay Later sales.';
+    }
+    if (amount > creditApprovalLimit && currentUserRole == 'WORKER') {
+      final pin = (approvalPin ?? '').trim();
+      if (!verifySupervisorOrOwnerPin(branchId: branchId, pin: pin)) {
+        return 'Credit exceeds limit (${formatMoney(creditApprovalLimit)}). Enter Supervisor or Owner 4-digit PIN to approve.';
+      }
+      AuditLogService.record(
+        actorRole: 'SUPERVISOR_OVERRIDE',
+        actorName: loggedInUserName.isEmpty ? 'Cashier' : loggedInUserName,
+        businessId: activeBusinessId,
+        action: 'HIGH_VALUE_CREDIT_APPROVED',
+        details: 'Approved credit sale of ${formatMoney(amount)} for ${customerName.trim()} (${customerPhone.trim()}).',
+      );
+    }
+    return null;
+  }
+
+  /// Expected net cash for today in a branch
+  double expectedShiftCashForBranch(String branchId) {
+    final now = DateTime.now();
+    final todayCashSales = allReceipts
+        .where((r) =>
+            r.businessId == activeBusinessId &&
+            r.branchId == branchId &&
+            r.paymentMethod == PaymentMethod.cash &&
+            r.createdAt.year == now.year &&
+            r.createdAt.month == now.month &&
+            r.createdAt.day == now.day)
+        .fold<double>(0.0, (sum, r) => sum + r.finalTotalUGX);
+    return todayCashSales;
+  }
+
+  /// AC-007 & EC-008: Close Shift with Counted Cash Variance Audit & Large-Variance Supervisor Review
+  ({String? error, ShiftReconciliationEntry? entry}) closeShiftWithReconciliation({
+    required String branchId,
+    required String workerName,
+    required double actualCashCounted,
+    String? supervisorPin,
+  }) {
+    if (actualCashCounted < 0) {
+      return (error: 'Counted cash cannot be negative.', entry: null);
+    }
+    final expected = expectedShiftCashForBranch(branchId);
+    final variance = actualCashCounted - expected;
+    final largeVariance = variance.abs() > shiftVarianceTolerance;
+
+    if (largeVariance && currentUserRole == 'WORKER') {
+      final pin = (supervisorPin ?? '').trim();
+      if (!verifySupervisorOrOwnerPin(branchId: branchId, pin: pin)) {
+        return (
+          error: 'Variance (${formatMoney(variance)}) exceeds tolerance (${formatMoney(shiftVarianceTolerance)}). Supervisor or Owner PIN required.',
+          entry: null,
+        );
+      }
+    }
+
+    final status = variance == 0
+        ? 'BALANCED'
+        : (largeVariance ? 'SUPERVISOR_APPROVED' : (variance < 0 ? 'SHORTAGE' : 'OVERAGE'));
+
+    final entry = ShiftReconciliationEntry(
+      id: 'shift_${DateTime.now().microsecondsSinceEpoch}',
+      businessId: activeBusinessId,
+      branchId: branchId,
+      workerName: workerName.trim().isEmpty ? 'Cashier' : workerName.trim(),
+      expectedCash: expected,
+      actualCash: actualCashCounted,
+      variance: variance,
+      status: status,
+    );
+    shiftReconciliations.insert(0, entry);
+
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'WORKER',
+      actorName: entry.workerName,
+      businessId: activeBusinessId,
+      action: 'SHIFT_RECONCILED',
+      details: 'Branch $branchId | Expected: ${formatMoney(expected)} | Actual: ${formatMoney(actualCashCounted)} | Variance: ${formatMoney(variance)} [$status]',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return (error: null, entry: entry);
   }
 
   PosReceiptModel? checkoutCartWithReceipt({required String branchId, required String workerName, PaymentMethod paymentMethod = PaymentMethod.cash, String customerName = 'Walk-In Customer', String customerPhone = '', double discountUGX = 0, String? discountLabel, double expensesUGX = 0}) {
