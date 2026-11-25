@@ -77,6 +77,70 @@ class SupplierAuditEntry {
       );
 }
 
+class StockAuditEntry {
+  final String id;
+  final String businessId;
+  final String branchId;
+  final String itemId;
+  final String itemName;
+  final int beforeQty;
+  final int deltaQty;
+  final int afterQty;
+  final String reason;
+  final String note;
+  final String actorRole;
+  final String actorName;
+  final DateTime timestamp;
+
+  StockAuditEntry({
+    required this.id,
+    required this.businessId,
+    required this.branchId,
+    required this.itemId,
+    required this.itemName,
+    required this.beforeQty,
+    required this.deltaQty,
+    required this.afterQty,
+    required this.reason,
+    this.note = '',
+    required this.actorRole,
+    required this.actorName,
+    DateTime? timestamp,
+  }) : timestamp = timestamp ?? DateTime.now();
+}
+
+class WorkerStockRequest {
+  final String id;
+  final String businessId;
+  final String branchId;
+  final String itemId;
+  final String itemName;
+  final int currentQty;
+  final int requestedQty;
+  final String notes;
+  final String requestedBy;
+  final DateTime createdAt;
+  String status; // 'PENDING', 'APPROVED', 'REJECTED', 'CONVERTED_TO_RESTOCK'
+  String? reviewedBy;
+  DateTime? reviewedAt;
+
+  WorkerStockRequest({
+    required this.id,
+    required this.businessId,
+    required this.branchId,
+    required this.itemId,
+    required this.itemName,
+    required this.currentQty,
+    required this.requestedQty,
+    this.notes = '',
+    required this.requestedBy,
+    DateTime? createdAt,
+    this.status = 'PENDING',
+    this.reviewedBy,
+    this.reviewedAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+}
+
 class TmgStore extends ChangeNotifier {
   TmgMarket activeMarket = TmgMarket.uganda;
   bool get isGlobalMarket => activeMarket == TmgMarket.global || (businesses.isNotEmpty && activeBusiness.currencyCode == 'USD');
@@ -3126,7 +3190,181 @@ void addToCart(CatalogItemModel item, int quantity) { if (quantity <= 0 || item.
 void addCustomSaleToCart({required String branchId, required String name, required double priceUGX, int quantity = 1}) { if (name.trim().isEmpty || priceUGX <= 0 || quantity <= 0) return; final customItem = CatalogItemModel(id: 'custom_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, name: name.trim(), category: 'Quick Sale', costPriceUGX: 0, sellingPriceUGX: priceUGX, trackStock: false); cart.add(CartItemModel(item: customItem, quantity: quantity)); notifyListeners(); }
 void removeFromCart(String itemId) { final idx = cart.indexWhere((c) => c.item.id == itemId); if (idx == -1) return; if (cart[idx].quantity > 1) { cart[idx].quantity -= 1; } else { cart.removeAt(idx); } notifyListeners(); }
 void clearCart() { cart.clear(); notifyListeners(); }
+  static const List<String> stockAdjustmentReasons = [
+    'New Delivery',
+    'Damaged Stock',
+    'Expired Stock',
+    'Theft/Loss',
+    'Branch Transfer',
+    'Physical Count Correction',
+    'Customer Return',
+    'Other',
+  ];
+
+  final List<StockAuditEntry> stockAuditLogs = [];
+  final List<WorkerStockRequest> allStockRequests = [];
+
+  List<WorkerStockRequest> get pendingStockRequestsForActiveBusiness =>
+      allStockRequests.where((r) => r.businessId == activeBusinessId && r.status == 'PENDING').toList();
+
+  /// AC-004 & EC-002: Auditable delta-based stock adjustment with mandatory reason
+  String? adjustStockWithAudit({
+    required String itemId,
+    required int deltaQty,
+    required String reason,
+    String note = '',
+  }) {
+    if (!canManageStock) {
+      return 'Access denied: Only Owner or Supervisor can adjust inventory.';
+    }
+    final cleanReason = reason.trim();
+    if (cleanReason.isEmpty || !stockAdjustmentReasons.contains(cleanReason)) {
+      return 'Select a valid inventory adjustment reason before saving.';
+    }
+    if (deltaQty == 0) {
+      return 'Adjustment quantity cannot be zero.';
+    }
+    final idx = allCatalogItems.indexWhere((i) => i.id == itemId && i.businessId == activeBusinessId);
+    if (idx == -1) {
+      return 'Inventory item not found.';
+    }
+    final item = allCatalogItems[idx];
+    if (!item.trackStock) {
+      return 'Stock tracking is disabled for ${item.name}.';
+    }
+    final beforeQty = item.stockQty;
+    final afterQty = beforeQty + deltaQty;
+    if (afterQty < 0) {
+      return 'Stock cannot go below zero (Current: $beforeQty).';
+    }
+
+    item.stockQty = afterQty;
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final role = currentUserRole ?? 'BOSS';
+
+    stockAuditLogs.insert(
+      0,
+      StockAuditEntry(
+        id: 'sa_${DateTime.now().microsecondsSinceEpoch}_${stockAuditLogs.length}',
+        businessId: activeBusinessId,
+        branchId: item.branchId,
+        itemId: item.id,
+        itemName: item.name,
+        beforeQty: beforeQty,
+        deltaQty: deltaQty,
+        afterQty: afterQty,
+        reason: cleanReason,
+        note: note.trim(),
+        actorRole: role,
+        actorName: actor,
+      ),
+    );
+
+    AuditLogService.record(
+      actorRole: role,
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'STOCK_ADJUSTED',
+      details: '${item.name}: $beforeQty -> $afterQty (${deltaQty > 0 ? "+$deltaQty" : "$deltaQty"}) | Reason: $cleanReason',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  /// AC-005: Worker submits restock request for low-stock item
+  String? submitWorkerStockRequest({
+    required String itemId,
+    required int requestedQty,
+    String notes = '',
+  }) {
+    if (requestedQty <= 0) {
+      return 'Requested quantity must be at least 1.';
+    }
+    final idx = allCatalogItems.indexWhere((i) => i.id == itemId && i.businessId == activeBusinessId);
+    if (idx == -1) {
+      return 'Item not found in branch catalog.';
+    }
+    final item = allCatalogItems[idx];
+    final worker = loggedInUserName.isEmpty ? 'Cashier' : loggedInUserName;
+    final req = WorkerStockRequest(
+      id: 'srq_${DateTime.now().microsecondsSinceEpoch}_${allStockRequests.length}',
+      businessId: activeBusinessId,
+      branchId: item.branchId,
+      itemId: item.id,
+      itemName: item.name,
+      currentQty: item.stockQty,
+      requestedQty: requestedQty,
+      notes: notes.trim(),
+      requestedBy: worker,
+    );
+    allStockRequests.insert(0, req);
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'WORKER',
+      actorName: worker,
+      businessId: activeBusinessId,
+      action: 'STOCK_REQUEST_CREATED',
+      details: '$worker requested +$requestedQty of ${item.name} (current: ${item.stockQty}).',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  /// AC-005: Owner/Supervisor reviews worker stock request (APPROVED, REJECTED, CONVERTED_TO_RESTOCK)
+  String? reviewWorkerStockRequest({
+    required String requestId,
+    required String decision,
+  }) {
+    if (!canManageStock) {
+      return 'Only Owner or Supervisor can review stock requests.';
+    }
+    final idx = allStockRequests.indexWhere((r) => r.id == requestId && r.businessId == activeBusinessId);
+    if (idx == -1) return 'Stock request not found.';
+    final req = allStockRequests[idx];
+    final reviewer = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+
+    if (decision == 'CONVERTED_TO_RESTOCK') {
+      final err = adjustStockWithAudit(
+        itemId: req.itemId,
+        deltaQty: req.requestedQty,
+        reason: 'New Delivery',
+        note: 'Fulfilled worker request from ${req.requestedBy}',
+      );
+      if (err != null) return err;
+    }
+
+    req.status = decision;
+    req.reviewedBy = reviewer;
+    req.reviewedAt = DateTime.now();
+
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: reviewer,
+      businessId: activeBusinessId,
+      action: 'STOCK_REQUEST_$decision',
+      details: '$reviewer marked request ${req.id} (${req.itemName} x${req.requestedQty}) as $decision.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
 String? addCatalogItem(CatalogItemModel item) {
+    final cleanBarcode = (item.barcode ?? '').trim();
+    if (cleanBarcode.isNotEmpty) {
+      final dup = allCatalogItems.where(
+        (existing) =>
+            existing.businessId == activeBusiness.id &&
+            (existing.barcode ?? '').trim().toLowerCase() == cleanBarcode.toLowerCase(),
+      );
+      if (dup.isNotEmpty) {
+        return 'Duplicate barcode "$cleanBarcode" is already assigned to ${dup.first.name}.';
+      }
+    }
     if (catalogItems.length >= activeBusiness.maxProductsAllowed) {
       return isGlobalMarket ? 'Free Plan allows up to 100 products. Upgrade to Starter Plan (USD 9/mo) for unlimited products!' : 'Free Plan allows up to 100 products. Upgrade to Starter Plan (20,000 UGX/mo) for unlimited products!';
     } final scopedItem = CatalogItemModel(id: item.id, businessId: activeBusiness.id, branchId: item.branchId, name: item.name, category: item.category, costPriceUGX: item.costPriceUGX, sellingPriceUGX: item.sellingPriceUGX, trackStock: item.trackStock, stockQty: item.stockQty, reorderLevel: item.reorderLevel, unitsSold: item.unitsSold, supplierName: item.supplierName, supplierPhone: item.supplierPhone, barcode: item.barcode, batchNumber: item.batchNumber, expiryDate: item.expiryDate); allCatalogItems.insert(0, scopedItem); pendingSyncCount++; _saveToDisk(); notifyListeners();

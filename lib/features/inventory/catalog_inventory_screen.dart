@@ -58,10 +58,51 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
       return true;
     }).toList();
     final lowStockCount = branchItems.where((i) => i.isLowStock).length;
+    final pendingRequests = widget.store.pendingStockRequestsForActiveBusiness;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (pendingRequests.isNotEmpty) ...[
+          Card(
+            color: Colors.amber.shade50,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('PENDING WORKER STOCK REQUESTS (${pendingRequests.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                  const SizedBox(height: 6),
+                  ...pendingRequests.map((req) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text('${req.itemName}: +${req.requestedQty} requested by ${req.requestedBy} (Current: ${req.currentQty})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            widget.store.reviewWorkerStockRequest(requestId: req.id, decision: 'CONVERTED_TO_RESTOCK');
+                            setState(() {});
+                          },
+                          child: const Text('Restock Now', style: TextStyle(color: TmgColors.executiveGreen, fontWeight: FontWeight.bold, fontSize: 11.5)),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            widget.store.reviewWorkerStockRequest(requestId: req.id, decision: 'REJECTED');
+                            setState(() {});
+                          },
+                          child: const Text('Reject', style: TextStyle(color: TmgColors.statusRed, fontSize: 11.5)),
+                        ),
+                      ],
+                    ),
+                  )),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -246,46 +287,81 @@ label: const Text('Restock', style: TextStyle(fontSize: 11)),
 );
 }
 void _showQuickRestockDialog(BuildContext context, CatalogItemModel item, BusinessTypeConfig config) {
-final addQtyCtrl = TextEditingController(text: '10');
-showDialog(
-context: context,
-builder: (ctx) => AlertDialog(
-title: Text('Quick Restock \u2022 ${item.name}'),
-content: Column(
-mainAxisSize: MainAxisSize.min,
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text('Current Stock: ${item.stockQty} ${config.unitLabel}', style: const TextStyle(fontWeight: FontWeight.bold)),
-const SizedBox(height: 10),
-TextField(
-controller: addQtyCtrl,
-keyboardType: TextInputType.number,
-decoration: InputDecoration(labelText: 'Quantity Added (${config.unitLabel})', border: const OutlineInputBorder(), isDense: true),
-),
-],
-),
-actions: [
-TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
-onPressed: () {
-final addQty = int.tryParse(addQtyCtrl.text.trim()) ?? 0;
-if (addQty <= 0) return;
-item.increaseStock(addQty);
-widget.store.pendingSyncCount++;
-setState(() {});
-Navigator.pop(ctx);
-ScaffoldMessenger.of(context).showSnackBar(
-SnackBar(backgroundColor: TmgColors.executiveGreen, content: Text('Added +$addQty to ${item.name} (New Stock: ${item.stockQty}).')),
-);
-},
-child: const Text('Add Stock'),
-),
-],
-),
-);
-}
-void _showAddItemDialog(BuildContext context, BusinessModel biz, BusinessTypeConfig config) {
+  final deltaQtyCtrl = TextEditingController(text: '10');
+  final noteCtrl = TextEditingController();
+  String selectedReason = TmgStore.stockAdjustmentReasons.first;
+  String? dialogErr;
+  showDialog(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setD) => AlertDialog(
+        title: Text('Adjust / Restock • ${item.name}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Current Stock: ${item.stockQty} ${config.unitLabel}', style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              if (dialogErr != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(dialogErr!, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12)),
+                ),
+              TextField(
+                controller: deltaQtyCtrl,
+                keyboardType: const TextInputType.numberWithOptions(signed: true),
+                decoration: InputDecoration(
+                  labelText: 'Quantity Change (+ to Restock, - to Deduct) *',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField(
+                isExpanded: true,
+                initialValue: selectedReason,
+                decoration: const InputDecoration(labelText: 'Adjustment Reason (Required) *', border: OutlineInputBorder(), isDense: true),
+                items: TmgStore.stockAdjustmentReasons.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+                onChanged: (v) { if (v != null) setD(() => selectedReason = v); },
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: noteCtrl,
+                decoration: const InputDecoration(labelText: 'Audit Note / Reference (Optional)', border: OutlineInputBorder(), isDense: true),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+            onPressed: () {
+              final delta = int.tryParse(deltaQtyCtrl.text.trim()) ?? 0;
+              final err = widget.store.adjustStockWithAudit(
+                itemId: item.id,
+                deltaQty: delta,
+                reason: selectedReason,
+                note: noteCtrl.text.trim(),
+              );
+              if (err != null) {
+                setD(() => dialogErr = err);
+                return;
+              }
+              setState(() {});
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(backgroundColor: TmgColors.executiveGreen, content: Text('Updated ${item.name} (${delta > 0 ? "+$delta" : "$delta"}) • Reason: $selectedReason')),
+              );
+            },
+            child: const Text('Save Stock Audit'),
+          ),
+        ],
+      ),
+    ),
+  );
+}void _showAddItemDialog(BuildContext context, BusinessModel biz, BusinessTypeConfig config) {
 final nameCtrl = TextEditingController();
 final sellCtrl = TextEditingController();
 final customCatCtrl = TextEditingController();
