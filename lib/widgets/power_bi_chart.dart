@@ -172,7 +172,7 @@ leftTitles: AxisTitles(
 sideTitles: SideTitles(
 showTitles: true,
 reservedSize: 44,
-getTitlesWidget: (val, meta) => Text(fmt.format(val), style: const TextStyle(fontSize: 10, color: Colors.black54)),
+getTitlesWidget: (val, meta) { if (val != 0 && val != meta.max && (meta.max - val).abs() < meta.appliedInterval * 0.45) return const SizedBox.shrink(); return Text(fmt.format(val), maxLines: 1, style: const TextStyle(fontSize: 10, color: Colors.black54)); },
 ),
 ),
 bottomTitles: AxisTitles(

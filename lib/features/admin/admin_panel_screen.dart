@@ -55,39 +55,53 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
           width: double.infinity,
           color: Colors.white,
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-          child: SegmentedButton<int>(
-            segments: [
-              ButtonSegment(
-                value: 0,
-                icon: const Icon(Icons.storefront, size: 16),
-                label: Text('Client Fleet (${clients.length})', style: const TextStyle(fontSize: 11)),
-              ),
-              ButtonSegment(
-                value: 1,
-                icon: const Icon(Icons.payments, size: 16),
-                label: Text('${widget.store.isGlobalMarket ? 'Billing' : 'MoMo'} (${allPendingMoMo.length}) & AI', style: const TextStyle(fontSize: 11)),
-              ),
-              const ButtonSegment(
-                value: 2,
-                icon: Icon(Icons.support_agent, size: 16),
-                label: Text('Support', style: TextStyle(fontSize: 11)),
-              ),
-              const ButtonSegment(
-                value: 3,
-                icon: Icon(Icons.shield_outlined, size: 16),
-                label: Text('Audit & Health', style: TextStyle(fontSize: 11)),
-              ),
-              ButtonSegment(
-                value: 4,
-                icon: const Icon(Icons.handshake, size: 16),
-                label: Text('Services (${widget.store.serviceRequests.length})', style: const TextStyle(fontSize: 11)),
-              ),
-            ],
-            selected: {_adminTab},
-            onSelectionChanged: (s) => setState(() => _adminTab = s.first),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                ChoiceChip(
+                  avatar: Icon(Icons.storefront, size: 15, color: _adminTab == 0 ? Colors.white : TmgColors.primaryNavy),
+                  label: Text('Client Fleet (${clients.length})', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _adminTab == 0 ? Colors.white : TmgColors.primaryNavy)),
+                  selectedColor: TmgColors.primaryNavy,
+                  selected: _adminTab == 0,
+                  onSelected: (_) => setState(() => _adminTab = 0),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  avatar: Icon(Icons.payments, size: 15, color: _adminTab == 1 ? Colors.white : TmgColors.primaryNavy),
+                  label: Text('${widget.store.isGlobalMarket ? 'Billing' : 'MoMo'} (${allPendingMoMo.length}) & AI', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _adminTab == 1 ? Colors.white : TmgColors.primaryNavy)),
+                  selectedColor: TmgColors.primaryNavy,
+                  selected: _adminTab == 1,
+                  onSelected: (_) => setState(() => _adminTab = 1),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  avatar: Icon(Icons.support_agent, size: 15, color: _adminTab == 2 ? Colors.white : TmgColors.primaryNavy),
+                  label: Text('Support', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _adminTab == 2 ? Colors.white : TmgColors.primaryNavy)),
+                  selectedColor: TmgColors.primaryNavy,
+                  selected: _adminTab == 2,
+                  onSelected: (_) => setState(() => _adminTab = 2),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  avatar: Icon(Icons.shield_outlined, size: 15, color: _adminTab == 3 ? Colors.white : TmgColors.primaryNavy),
+                  label: Text('Audit & Health', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _adminTab == 3 ? Colors.white : TmgColors.primaryNavy)),
+                  selectedColor: TmgColors.primaryNavy,
+                  selected: _adminTab == 3,
+                  onSelected: (_) => setState(() => _adminTab = 3),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  avatar: Icon(Icons.handshake, size: 15, color: _adminTab == 4 ? Colors.white : TmgColors.primaryNavy),
+                  label: Text('Services (${widget.store.serviceRequests.length})', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _adminTab == 4 ? Colors.white : TmgColors.primaryNavy)),
+                  selectedColor: TmgColors.primaryNavy,
+                  selected: _adminTab == 4,
+                  onSelected: (_) => setState(() => _adminTab = 4),
+                ),
+              ],
+            ),
           ),
-        ),
-        Expanded(
+        ),        Expanded(
           child: ListView(
             padding: const EdgeInsets.all(14),
             children: [
@@ -187,7 +201,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                     ),
                     onPressed: () => _showRegisterClientDialog(context),
                     icon: const Icon(Icons.person_add_alt_1),
-                    label: const Text('+ REGISTER NEW CLIENT (ALL 12 GLOBAL SECTORS)'),
+                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('+ REGISTER NEW CLIENT (ALL 12 GLOBAL SECTORS)')),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -215,8 +229,8 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                           padding: const EdgeInsets.all(10),
                           child: Column(
                             children: [
-                              const Text('COLLECTED', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold)),
-                              Text('${widget.store.currencyCode} ${fmt.format(widget.store.totalCollectedUGX)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                              const FittedBox(fit: BoxFit.scaleDown, child: Text('COLLECTED', style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold))),
+                              FittedBox(fit: BoxFit.scaleDown, child: Text('${widget.store.currencyCode} ${fmt.format(widget.store.totalCollectedUGX)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12.5))),
                             ],
                           ),
                         ),
@@ -230,8 +244,8 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                           padding: const EdgeInsets.all(10),
                           child: Column(
                             children: [
-                              const Text('BALANCE DUE', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold)),
-                              Text('${widget.store.currencyCode} ${fmt.format(widget.store.totalBalanceDueUGX)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                              const FittedBox(fit: BoxFit.scaleDown, child: Text('BALANCE DUE', style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold))),
+                              FittedBox(fit: BoxFit.scaleDown, child: Text('${widget.store.currencyCode} ${fmt.format(widget.store.totalBalanceDueUGX)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12.5))),
                             ],
                           ),
                         ),
@@ -318,10 +332,7 @@ Text('${b.phone} • ${sector.title}', style: const TextStyle(fontSize: 12, colo
 ],
 ),
 ),
-Chip(
-backgroundColor: badgeColor,
-label: Text(b.paymentStatusBadge, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-),
+Flexible(fit: FlexFit.loose, child: FittedBox(fit: BoxFit.scaleDown, child: Chip(backgroundColor: badgeColor, label: Text(b.paymentStatusBadge, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))))),
 ],
 ),
 const SizedBox(height: 6),
