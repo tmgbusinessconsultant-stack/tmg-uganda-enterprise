@@ -16,6 +16,13 @@ class TmgOfflineFeatureCoach {
         'Sector tips for ${config.title}',
       ];
     }
+    if (role == 'SUPERVISOR') {
+      return const [
+        'Which goods have the fastest movement rate?',
+        'Check low stock & expiring items',
+        'How do I restock, transfer stock & approve credit?',
+      ];
+    }
     if (role == 'SUPPLIER') {
       return const [
         'How do I confirm purchase orders?',
@@ -117,6 +124,35 @@ class TmgOfflineFeatureCoach {
     // =========================================================================
     // 2. TMG SUPER ADMIN ROLE (HQ Platform Operations & Client Fleet)
     // =========================================================================
+    if (role == 'SUPERVISOR') {
+      final items = store.catalogItems;
+      if (q.contains('rate') || q.contains('fast') || q.contains('move') || q.contains('sold') || q.contains('top')) {
+        final ranked = [...items]..sort((a, b) => b.unitsSold.compareTo(a.unitsSold));
+        if (ranked.isEmpty) {
+          return 'GOODS MOVEMENT RATE (${config.title}): No items recorded yet.';
+        }
+        final lines = ranked.take(6).map((i) {
+          final status = i.isOutOfStock ? 'OUT OF STOCK' : (i.isLowStock ? 'LOW STOCK' : 'HEALTHY');
+          return '\u2022 ${i.name}: ${i.unitsSold} ${config.unitLabel} sold \u2022 ${i.stockQty} left [$status]';
+        }).join('\n');
+        return 'GOODS MOVEMENT & TURNOVER RATE (${config.title}):\n$lines\n\nTip: Restock fast-moving items before they hit reorder level.';
+      }
+
+      if (q.contains('expir') || q.contains('low') || q.contains('stock') || q.contains('alert')) {
+        final low = items.where((i) => i.trackStock && i.isLowStock).toList();
+        final exp = items.where((i) => (i.daysUntilExpiry ?? 999) <= 30).toList();
+        return 'SUPERVISOR STOCK & EXPIRY WATCH (${config.title}):\n'
+            '\u2022 Low/Out-of-Stock Items: ${low.length} (${low.isEmpty ? "None" : low.map((e) => "${e.name} [${e.stockQty} left]").join(", ")})\n'
+            '\u2022 Expiring Within 30 Days: ${exp.length} (${exp.isEmpty ? "None" : exp.map((e) => "${e.name} [${e.daysUntilExpiry}d]").join(", ")})\n'
+            '\u2022 Pending Worker Stock Requests: ${store.pendingStockRequestsForActiveBusiness.length}';
+      }
+
+      return 'SUPERVISOR OPERATIONS GUIDE (${config.title}):\n'
+          '\u2022 Goods Rate & Stock Audit: Open "Stock & Expiry" to restock items (mandatory reason required) or fulfill Worker stock requests.\n'
+          '\u2022 Branch Transfers: Move stock between branches atomically without exceeding source stock.\n'
+          '\u2022 POS Approvals: Enter your 4-digit Supervisor PIN to approve high-value credit sales or large shift cash variances.';
+    }
+
     if (role == 'SUPPLIER') {
       return 'SUPPLIER PORTAL QUICK GUIDE:\n'
           '\u2022 View & Confirm Orders: Open "My Orders" to inspect requested items, quantities, and delivery addresses.\n'

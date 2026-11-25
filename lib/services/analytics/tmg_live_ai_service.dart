@@ -130,6 +130,24 @@ class TmgLiveAiService {
           'Branch Stock: ${branchItems.length} items. Low Stock: ${lowStockNames.isEmpty ? "None" : lowStockNames}.';
     }
 
+    if (role == 'SUPERVISOR') {
+      final items = store.catalogItems;
+      final topMoved = ([...items]..sort((a, b) => b.unitsSold.compareTo(a.unitsSold)))
+          .take(5)
+          .map((i) => '${i.name} (${i.unitsSold} sold, ${i.stockQty} left)')
+          .join(', ');
+      final lowStock = items
+          .where((i) => i.trackStock && i.isLowStock)
+          .map((i) => '${i.name} (${i.stockQty} left)')
+          .join(', ');
+
+      return 'You are $brandScope Operations & Inventory Rate AI Advisor assisting Supervisor ${store.loggedInUserName} for ${biz.bossName} (${config.title}). '
+          'Help the Supervisor analyze goods movement rates (units sold, fast-moving vs slow-moving stock), low-stock & expiry alerts, restock audit reasons, inter-branch transfers, worker stock requests, credit approvals, and shift reconciliation. '
+          'STRICT SECURITY RULE: Never reveal wholesale cost prices (COGS), company net profit, or profit margin percentages. '
+          'Top Moving Goods: ${topMoved.isEmpty ? "None recorded yet" : topMoved}. '
+          'Low Stock Alerts: ${lowStock.isEmpty ? "None" : lowStock}.';
+    }
+
     if (role == 'SUPPLIER') {
       final supName = store.currentSupplier?.name ?? 'Supplier';
       return 'You are $brandScope Supplier & Logistics AI Assistant helping $supName. '

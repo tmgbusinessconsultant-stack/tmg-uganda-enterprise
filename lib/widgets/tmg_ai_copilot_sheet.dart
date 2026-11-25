@@ -45,6 +45,9 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
       'WORKER' =>
         'Hello ${widget.store.loggedInUserName}! I am your TMG POS & Sector Assistant for ${config.title}.\n'
             'Ask me how to scan barcodes, apply discounts, print receipts, close the shop (24h rule), send photos/voice notes to Owner, or check branch stock.',
+      'SUPERVISOR' =>
+        'Hello ${widget.store.loggedInUserName.isEmpty ? "Supervisor" : widget.store.loggedInUserName}! I am your TMG Operations & Stock Rate AI Advisor for ${config.title}.\n'
+            'Ask me about fast-moving goods, stock turnover rates, low-stock & expiry alerts, restock adjustments, branch transfers, credit approvals, or shift cash reconciliation.',
       'SUPPLIER' =>
         'Hello! I am your TMG Supplier & Logistics AI Assistant.\n'
             'Ask me how to confirm purchase orders, update delivery status, share live GPS drop-off location, or reset your 6-digit Supplier PIN.',

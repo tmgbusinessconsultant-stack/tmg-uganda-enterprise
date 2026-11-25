@@ -64,4 +64,18 @@ void main() {
     );
     expect(adminReply.text.contains('TMG PLATFORM FLEET SUMMARY'), isTrue);
   });
+
+  test('Supervisor AI Co-Pilot reports goods movement rates & stock alerts while hiding Owner net profit and wholesale costs', () async {
+    final store = TmgStore();
+    store.currentUserRole = 'SUPERVISOR';
+    store.loggedInUserName = 'Grace Supervisor';
+
+    final rateReply = await TmgLiveAiService.askCoPilot(
+      store: store,
+      question: 'What is the movement rate of goods and fast-moving stock?',
+    );
+    expect(rateReply.text.contains('GOODS MOVEMENT & TURNOVER RATE'), isTrue);
+    expect(rateReply.text.contains('True Net Profit'), isFalse);
+    expect(rateReply.text.contains('COGS'), isFalse);
+  });
 }
