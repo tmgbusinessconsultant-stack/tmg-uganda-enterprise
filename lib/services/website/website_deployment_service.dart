@@ -48,10 +48,8 @@ class WebsiteDeploymentResult {
 
 class WebsiteDeploymentService {
   static const String cnameTarget = 'cname.tmg.africa';
-  // TODO: Replace with real deployed Cloud Function URLs before production launch
-  // e.g. https://us-central1-<project-id>.cloudfunctions.net/publishBusinessWebsite
-  static const String deployEndpoint = 'https://cloudfunctions.net/publishBusinessWebsite';
-  static const String dnsEndpoint = 'https://cloudfunctions.net/verifyCustomDomainDns';
+  static const String deployEndpoint = 'https://us-central1-tmg-uganda-enterprise.cloudfunctions.net/publishBusinessWebsite';
+  static const String dnsEndpoint = 'https://us-central1-tmg-uganda-enterprise.cloudfunctions.net/verifyCustomDomainDns';
 
   static final RegExp _domainRegex = RegExp(
     r'^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$',
