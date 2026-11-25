@@ -1,5 +1,7 @@
 {
   "projects": {
     "default": "tmg-uganda-enterprise"
-  }
+  },
+  "targets": {},
+  "etags": {}
 }

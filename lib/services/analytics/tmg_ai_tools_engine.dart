@@ -332,7 +332,55 @@ Both parties shall protect confidential information for 3 years. Upon full payme
 5. TERMINATION & GOVERNING LAW
 Either party may terminate upon 14 days written notice for uncured breach. Governed by applicable commercial laws in $region.
 ''';
-case 'policy-risk-suite':
+case 'company-policies':
+        return '''
+COMPANY POLICY & HR GOVERNANCE HANDBOOK ($region)
+Prepared by TMG Corporate Governance Desk
+
+1. POLICY MANDATE & SCOPE
+\u2022 Policy Focus: $input
+\u2022 Applicability: Binding on all full-time staff, branch supervisors, cashiers, and contractors across $region.
+
+2. CORE OPERATIONAL & FINANCIAL RULES ($ccy)
+\u2022 Every customer sale, refund, and expense must be logged in real time with an official receipt in $ccy.
+\u2022 Any single expenditure or discount above supervisory limits requires documented Owner/Manager sign-off.
+\u2022 System PINs and credentials are strictly personal and must never be shared across staff members.
+
+3. COMPLIANCE & ESCALATION
+\u2022 Supervisors conduct weekly spot audits; any variance or breach must be escalated within 24 hours.
+''';
+      case 'risk-management':
+        return '''
+ENTERPRISE RISK REGISTER & INTERNAL AUDIT MATRIX ($region)
+Prepared by TMG Risk & Internal Controls Practice
+
+1. ASSESSMENT CONTEXT
+\u2022 Business Scope: $input
+\u2022 Reporting Currency: $ccy
+
+2. PRIORITIZED RISK & CONTROL MATRIX
+\u2022 Risk 1 — Cash & Inventory Shrinkage [Severity: HIGH]: Enforced via role-separated POS PINs, daily shift reconciliation in $ccy, and weekly stock counts.
+\u2022 Risk 2 — Supplier Delivery Delays [Severity: MEDIUM]: Mitigated via pre-approved backup vendors and automated low-stock reorder alerts.
+\u2022 Risk 3 — Regulatory & Tax Non-Compliance [Severity: MEDIUM]: Controlled via monthly statutory filing checklists aligned with $region regulations.
+\u2022 Risk 4 — Key-Staff Dependency [Severity: MEDIUM]: Eliminated through documented SOP checklists and cross-trained branch backups.
+''';
+      case 'business-assistant':
+        return '''
+EXECUTIVE STRATEGY & ADVISORY BRIEF ($region \u2022 $ccy)
+TMG Managing Partner Advisory Desk
+
+1. EXECUTIVE SITUATION ANALYSIS
+\u2022 Client Question / Priority: $input
+
+2. TOP 3 IMMEDIATE ACTIONS (NEXT 14 DAYS)
+\u2022 Action 1 (Margin Protection): Audit your top 20% revenue products/services in $ccy and eliminate unapproved discounting.
+\u2022 Action 2 (Cashflow Velocity): Tighten credit collection cycles and enforce automated payment reminders for overdue accounts.
+\u2022 Action 3 (Execution Rhythm): Assign clear weekly KPI owners per branch/team and review variances every Friday.
+
+3. EXPECTED COMMERCIAL IMPACT
+\u2022 Faster cash conversion, tighter cost control, and repeatable execution across $region.
+''';
+      case 'policy-risk-suite':
 return '''
 
 CORPORATE GOVERNANCE POLICY & RISK REGISTER ($region)
