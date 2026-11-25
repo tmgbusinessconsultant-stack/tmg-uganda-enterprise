@@ -1,4 +1,6 @@
-﻿import 'features/supplier/supplier_home_screen.dart';
+import 'features/authentication/app_lock_entry_screen.dart';
+import 'package:flutter/foundation.dart';
+import 'features/supplier/supplier_home_screen.dart';
 import 'services/website/website_generator_service.dart';
 import 'services/monitoring/app_telemetry_service.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -85,7 +87,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
                     onBackToGate: () => setState(() => _activeEcosystemSection = null),
                   )
                 : (_selectedMarket == null
-                    ? TmgMarketGateScreen(
+                    ? !kIsWeb ? TmgAppLockEntryScreen(store: _store, initialMarketConfig: activeCfg) : TmgMarketGateScreen(
                         onSelectMarket: (m) { _store.setMarket(m); setState(() => _selectedMarket = m); },
                         onOpenEcosystemSection: (sec) => setState(() => _activeEcosystemSection = sec),
                       )
