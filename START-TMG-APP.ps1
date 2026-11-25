@@ -1,3 +1,4 @@
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $env:Path += ";C:\src\flutter\bin"
 Set-Location "C:\Projects\tmg_app"
 

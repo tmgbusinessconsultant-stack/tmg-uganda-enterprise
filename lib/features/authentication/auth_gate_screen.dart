@@ -1274,6 +1274,46 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       ),
                     ),
                   ),
+                  // SECTION 1.1: AFRICA & MIDDLE EAST SECTOR TRUST STRIP
+                  Container(
+                    color: const Color(0xFF0B1C34),
+                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 16),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1180),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'BUILT FOR BUSINESSES ACROSS AFRICA & THE MIDDLE EAST',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.9),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 14,
+                              runSpacing: 6,
+                              children: const [
+                                Text('Retailers', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                                Text('•', style: TextStyle(color: Colors.white38)),
+                                Text('Pharmacies', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                                Text('•', style: TextStyle(color: Colors.white38)),
+                                Text('Cafes', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                                Text('•', style: TextStyle(color: Colors.white38)),
+                                Text('Water Companies', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                                Text('•', style: TextStyle(color: Colors.white38)),
+                                Text('Distributors', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                                Text('•', style: TextStyle(color: Colors.white38)),
+                                Text('SACCOs', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                                Text('•', style: TextStyle(color: Colors.white38)),
+                                Text('Service Businesses', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   // SECTION 1.2: 6 OUTCOME CARDS (SELF-SERVICE TOOLS VS PROFESSIONAL SERVICES)
                   Container(
                     color: const Color(0xFFF8FAFC),
@@ -2480,9 +2520,9 @@ label: const Text('Learn More \u2192', style: TextStyle(fontWeight: FontWeight.w
                 padding: EdgeInsets.symmetric(horizontal: isWide ? 24 : 18, vertical: 16),
                 textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, letterSpacing: 0.3),
               ),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => TmgEcosystemHubScreen(initialSection: 'tools', marketConfig: widget.marketConfig, onBackToGate: () => Navigator.pop(context)))),
-              icon: const Icon(Icons.auto_awesome, size: 20),
-              label: const Text('Use Tools Myself'),
+              onPressed: _showDemoPickerDialog,
+              icon: const Icon(Icons.play_circle_filled, size: 21),
+              label: const Text('Live Interactive Demo'),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
@@ -2491,13 +2531,9 @@ label: const Text('Learn More \u2192', style: TextStyle(fontWeight: FontWeight.w
                 padding: EdgeInsets.symmetric(horizontal: isWide ? 24 : 18, vertical: 16),
                 textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5),
               ),
-              onPressed: () => showServiceRequestDialog(
-                context: context,
-                store: widget.store,
-                marketConfig: widget.marketConfig,
-              ),
-              icon: const Icon(Icons.handshake, size: 20),
-              label: const Text('Request Professional Service'),
+              onPressed: () => _openAuthModal(initialMode: 1),
+              icon: const Icon(Icons.rocket_launch, size: 19),
+              label: const Text('Start Free'),
             ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
@@ -2505,9 +2541,22 @@ label: const Text('Learn More \u2192', style: TextStyle(fontWeight: FontWeight.w
                 side: const BorderSide(color: Colors.white54),
                 padding: EdgeInsets.symmetric(horizontal: isWide ? 18 : 14, vertical: 16),
               ),
-              onPressed: _showDemoPickerDialog,
-              icon: const Icon(Icons.play_circle_outline, size: 19),
-              label: const Text('Live Demo', style: TextStyle(fontWeight: FontWeight.bold)),
+              onPressed: () => showServiceRequestDialog(
+                context: context,
+                store: widget.store,
+                marketConfig: widget.marketConfig,
+              ),
+              icon: const Icon(Icons.handshake, size: 19),
+              label: const Text('Request Professional Service', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.greenAccent,
+                padding: EdgeInsets.symmetric(horizontal: isWide ? 14 : 10, vertical: 16),
+              ),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => TmgEcosystemHubScreen(initialSection: 'tools', marketConfig: widget.marketConfig, onBackToGate: () => Navigator.pop(context)))),
+              icon: const Icon(Icons.auto_awesome, size: 18),
+              label: const Text('Use Tools Myself', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
         ),
