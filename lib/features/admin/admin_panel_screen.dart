@@ -1,3 +1,4 @@
+import '../platform_v2/presentation/platform_v2_admin_tab.dart';
 import '../../models/service_request_model.dart';
 import '../../core/utils/country_dial_service.dart';
 import '../../core/utils/currency_service.dart';
@@ -98,6 +99,14 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                   selected: _adminTab == 4,
                   onSelected: (_) => setState(() => _adminTab = 4),
                 ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  avatar: Icon(Icons.tune, size: 15, color: _adminTab == 5 ? Colors.white : TmgColors.primaryNavy),
+                  label: Text('Plans & Flags', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _adminTab == 5 ? Colors.white : TmgColors.primaryNavy)),
+                  selectedColor: TmgColors.primaryNavy,
+                  selected: _adminTab == 5,
+                  onSelected: (_) => setState(() => _adminTab = 5),
+                ),
               ],
             ),
           ),
@@ -107,6 +116,8 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
             children: [
               // SUB-TAB 3: AUDIT & HEALTH CENTER
               if (_adminTab == 3) AdminAuditAndHealthCenter(store: widget.store),
+              // SUB-TAB 5: PLATFORM v2.0 PLANS, FEATURE FLAGS & ENTERPRISE WATERMARKS
+              if (_adminTab == 5) const PlatformV2AdminTab(),
 
               // SUB-TAB 4: PROFESSIONAL SERVICE REQUESTS PIPELINE (6 STATES)
               if (_adminTab == 4) ...[

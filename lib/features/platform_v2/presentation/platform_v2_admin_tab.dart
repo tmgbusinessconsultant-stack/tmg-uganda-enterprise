@@ -1,0 +1,284 @@
+import 'package:material_ui/material_ui.dart';
+import '../../../core/theme/app_theme.dart';
+import '../domain/platform_v2_models.dart';
+import '../services/tmg_platform_v2_service.dart';
+
+class PlatformV2AdminTab extends StatefulWidget {
+  const PlatformV2AdminTab({super.key});
+
+  @override
+  State<PlatformV2AdminTab> createState() => _PlatformV2AdminTabState();
+}
+
+class _PlatformV2AdminTabState extends State<PlatformV2AdminTab> {
+  final _v2 = TmgPlatformV2Service.instance;
+
+  Future<void> _openEditPlanDialog(TmgSubscriptionPlan plan) async {
+    final monthlyCtrl = TextEditingController(text: plan.monthlyUsd.toStringAsFixed(0));
+    final yearlyCtrl = TextEditingController(text: plan.yearlyUsd.toStringAsFixed(0));
+    final maxDocsCtrl = TextEditingController(text: plan.maxDocumentsPerMonth.toString());
+    final maxAiCtrl = TextEditingController(text: plan.maxAiGenerationsPerMonth.toString());
+    final maxBranchesCtrl = TextEditingController(text: plan.maxBranches.toString());
+    final maxStaffCtrl = TextEditingController(text: plan.maxStaff.toString());
+    final watermarkCtrl = TextEditingController(text: plan.defaultWatermarkText);
+    WatermarkPolicyMode watermarkMode = plan.watermarkMode;
+    bool isEnabled = plan.isEnabled;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text('Edit ${plan.name} Plan (${plan.planId})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: monthlyCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Monthly USD', border: OutlineInputBorder(), isDense: true),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: yearlyCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Yearly USD', border: OutlineInputBorder(), isDense: true),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: maxDocsCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Max Docs/Mo (-1=Unlim)', border: OutlineInputBorder(), isDense: true),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: maxAiCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Max AI/Mo (-1=Unlim)', border: OutlineInputBorder(), isDense: true),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: maxBranchesCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Max Branches', border: OutlineInputBorder(), isDense: true),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: maxStaffCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Max Staff', border: OutlineInputBorder(), isDense: true),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<WatermarkPolicyMode>(
+                  isExpanded: true,
+                  initialValue: watermarkMode,
+                  decoration: const InputDecoration(labelText: 'PDF Watermark Policy', border: OutlineInputBorder(), isDense: true),
+                  items: const [
+                    DropdownMenuItem(value: WatermarkPolicyMode.forced, child: Text('Forced (Free Tier)')),
+                    DropdownMenuItem(value: WatermarkPolicyMode.optional, child: Text('Optional (Personal / Business)')),
+                    DropdownMenuItem(value: WatermarkPolicyMode.custom, child: Text('Custom Enterprise Watermark')),
+                  ],
+                  onChanged: (v) { if (v != null) setD(() => watermarkMode = v); },
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: watermarkCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'PDF Watermark Text (e.g. CONFIDENTIAL)',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Plan Active & Available for Signup'),
+                  value: isEnabled,
+                  onChanged: (v) => setD(() => isEnabled = v),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+              onPressed: () async {
+                final updated = TmgSubscriptionPlan(
+                  planId: plan.planId,
+                  tier: plan.tier,
+                  name: plan.name,
+                  targetAccountType: plan.targetAccountType,
+                  monthlyUsd: double.tryParse(monthlyCtrl.text.trim()) ?? plan.monthlyUsd,
+                  yearlyUsd: double.tryParse(yearlyCtrl.text.trim()) ?? plan.yearlyUsd,
+                  maxDocumentsPerMonth: int.tryParse(maxDocsCtrl.text.trim()) ?? plan.maxDocumentsPerMonth,
+                  maxAiGenerationsPerMonth: int.tryParse(maxAiCtrl.text.trim()) ?? plan.maxAiGenerationsPerMonth,
+                  maxStorageBytes: plan.maxStorageBytes,
+                  maxBranches: int.tryParse(maxBranchesCtrl.text.trim()) ?? plan.maxBranches,
+                  maxStaff: int.tryParse(maxStaffCtrl.text.trim()) ?? plan.maxStaff,
+                  allowPos: plan.allowPos,
+                  allowInventory: plan.allowInventory,
+                  allowPayroll: plan.allowPayroll,
+                  allowPdf: plan.allowPdf,
+                  allowDocx: plan.allowDocx,
+                  allowAuditLogs: plan.allowAuditLogs,
+                  allowRetentionPolicies: plan.allowRetentionPolicies,
+                  watermarkMode: watermarkMode,
+                  defaultWatermarkText: watermarkCtrl.text.trim(),
+                  isEnabled: isEnabled,
+                  isArchived: plan.isArchived,
+                  trialDays: plan.trialDays,
+                );
+                await _v2.upsertPlan(updated);
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) setState(() {});
+              },
+              child: const Text('Save & Sync to Firestore'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  @override
+  Widget build(BuildContext context) {
+    final flags = _v2.featureFlags;
+    final plans = _v2.allPlans;
+    final users = _v2.allUsers;
+    final personalCount = users.where((u) => u.accountType == TmgAccountType.personal).length;
+    final businessCount = users.where((u) => u.accountType == TmgAccountType.business).length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'PLATFORM v2.0 • SINGLE SOURCE OF TRUTH (PLANS & FEATURE FLAGS)',
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: TmgColors.primaryNavy),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Chip(label: Text('Registered Users: ${users.length}')),
+            Chip(label: Text('Personal: $personalCount')),
+            Chip(label: Text('Business: $businessCount')),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('GLOBAL FEATURE FLAGS (tmg_feature_flags)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('AI Writer & Generators (ai_writer_enabled)'),
+                  value: flags.aiWriterEnabled,
+                  onChanged: (v) async {
+                    flags.aiWriterEnabled = v;
+                    await _v2.updateFeatureFlags(flags);
+                    setState(() {});
+                  },
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Global Template Library (templates_enabled)'),
+                  value: flags.templatesEnabled,
+                  onChanged: (v) async {
+                    flags.templatesEnabled = v;
+                    await _v2.updateFeatureFlags(flags);
+                    setState(() {});
+                  },
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('E-Signatures & TMG Sign (e_signature_enabled)'),
+                  value: flags.eSignatureEnabled,
+                  onChanged: (v) async {
+                    flags.eSignatureEnabled = v;
+                    await _v2.updateFeatureFlags(flags);
+                    setState(() {});
+                  },
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Atomic Locking & Presence (realtime_presence_enabled)'),
+                  value: flags.realtimePresenceEnabled,
+                  onChanged: (v) async {
+                    flags.realtimePresenceEnabled = v;
+                    await _v2.updateFeatureFlags(flags);
+                    setState(() {});
+                  },
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Plan-Based PDF Watermarks (watermark_enabled)'),
+                  value: flags.watermarkEnabled,
+                  onChanged: (v) async {
+                    flags.watermarkEnabled = v;
+                    await _v2.updateFeatureFlags(flags);
+                    setState(() {});
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text('SUBSCRIPTION PLANS & PDF WATERMARK POLICIES (tmg_subscription_plans)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+        const SizedBox(height: 6),
+        ...plans.map((p) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: p.isEnabled ? TmgColors.primaryNavy : Colors.grey,
+                  child: Text(p.name.substring(0, 1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                ),
+                title: Text('${p.name} • \$${p.monthlyUsd.toStringAsFixed(0)}/mo (\$${p.yearlyUsd.toStringAsFixed(0)}/yr)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                subtitle: Text(
+                  'Docs: ${p.maxDocumentsPerMonth < 0 ? "Unlimited" : p.maxDocumentsPerMonth}/mo • AI: ${p.maxAiGenerationsPerMonth < 0 ? "Unlimited" : p.maxAiGenerationsPerMonth}/mo • Watermark: ${p.watermarkMode.code}${p.defaultWatermarkText.isEmpty ? "" : " (${p.defaultWatermarkText})"}',
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                trailing: IconButton(
+                  tooltip: 'Edit Plan & Watermark',
+                  icon: const Icon(Icons.edit, color: TmgColors.primaryNavy),
+                  onPressed: () => _openEditPlanDialog(p),
+                ),
+              ),
+            )),
+      ],
+    );
+  }
+}
