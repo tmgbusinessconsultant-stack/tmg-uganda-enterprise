@@ -1,3 +1,4 @@
+import '../platform_v2/presentation/executive_quick_hub_card.dart';
 import '../water/water_customer_list_screen.dart';
 import '../../core/utils/currency_service.dart';
 import '../settings/data_management_screen.dart';
@@ -62,6 +63,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
           child: ListView(
             padding: const EdgeInsets.all(14),
             children: [
+              ExecutiveQuickHubCard(store: widget.store, selectedBranchId: _selectedBranchId, onSelectBranch: (id) => setState(() => _selectedBranchId = id), onOpenBranchesTab: () => setState(() => _subTab = 1), onCurrencyChanged: () => setState(() {})),
 if (widget.store.shouldShowBroadcastAdFor(biz.id))
 Card(
 color: Colors.indigo.shade900,
@@ -1016,7 +1018,6 @@ void _showAddBranchDialog(BuildContext context) {
         ),
       );
 }
-
 
 
 
