@@ -2151,7 +2151,7 @@ String? changeCurrentSupplierPin({
 
     if (dropOffLat != null && dropOffLng != null) { final bIdx = activeBusiness.branches.indexWhere((x) => x.id == br.id); if (bIdx != -1) { activeBusiness.branches[bIdx] = BranchModel(id: br.id, name: br.name, openTime: br.openTime, closeTime: br.closeTime, workers: br.workers, latitude: dropOffLat, longitude: dropOffLng); } }
     final cs = companySettings;
-    final total = items.fold(0, (acc, it) => acc + it.lineTotal);
+    final total = items.fold<double>(0, (acc, it) => acc + it.lineTotal);
     final seq = 1040 + allSupplierOrders.length + 1;
     final now = DateTime.now();
     final otp = (1000 + ((now.microsecondsSinceEpoch + seq * 37) % 9000)).toString();
@@ -4155,6 +4155,8 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
+
 
 
 
