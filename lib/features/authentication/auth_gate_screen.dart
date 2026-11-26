@@ -1,4 +1,4 @@
-import '../platform_v2/domain/platform_v2_models.dart';
+﻿import '../platform_v2/domain/platform_v2_models.dart';
 import '../platform_v2/services/tmg_platform_v2_service.dart';
 import '../ecosystem/tmg_ecosystem_hub_screen.dart';
 import '../../widgets/outcome_marketplace_widgets.dart';
@@ -329,7 +329,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           ],
         ),
         content: Text(
-          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail data—no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample Kampala retail data—no registration required. Choose which workspace you want to preview:',
+          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail data—no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample multi-branch retail data—no registration required. Choose which workspace you want to preview:',
           style: TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [
@@ -2703,6 +2703,8 @@ label: const Text('Learn More \u2192', style: TextStyle(fontWeight: FontWeight.w
     );
   }
 }
+
+
 
 
 

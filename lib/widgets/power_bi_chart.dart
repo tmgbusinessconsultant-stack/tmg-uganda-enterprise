@@ -1,4 +1,4 @@
-import '../core/utils/currency_service.dart';
+﻿import '../core/utils/currency_service.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -172,7 +172,7 @@ leftTitles: AxisTitles(
 sideTitles: SideTitles(
 showTitles: true,
 reservedSize: 44,
-getTitlesWidget: (val, meta) { if (val != 0 && val != meta.max && (meta.max - val).abs() < meta.appliedInterval * 0.45) return const SizedBox.shrink(); return Text(fmt.format(val), maxLines: 1, style: const TextStyle(fontSize: 10, color: Colors.black54)); },
+getTitlesWidget: (val, meta) { if (val == meta.max && val != 0 && (val % meta.appliedInterval).abs() > 0.001) return const SizedBox.shrink(); if (val != 0 && val != meta.max && (meta.max - val).abs() < meta.appliedInterval * 0.55) return const SizedBox.shrink(); return Text(fmt.format(val), maxLines: 1, style: const TextStyle(fontSize: 10, color: Colors.black54)); },
 ),
 ),
 bottomTitles: AxisTitles(
@@ -661,3 +661,4 @@ Text(label, style: const TextStyle(fontSize: 11)),
     );
   }
 }
+

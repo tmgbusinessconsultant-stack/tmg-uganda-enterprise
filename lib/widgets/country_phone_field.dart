@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import '../core/config/market_config.dart';
 import '../core/utils/country_dial_service.dart';
 
@@ -110,7 +110,7 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 118,
+              width: 106,
               child: DropdownButtonFormField<CountryDialInfo>(
                 initialValue: _selectedCountry,
                 isExpanded: true,
@@ -148,6 +148,7 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
                 onChanged: (_) => _emitCombined(),
                 decoration: InputDecoration(
                   labelText: widget.labelText,
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
                   hintText: widget.allowNameOrPhone
                       ? '${_selectedCountry.sampleLocalNumber} or Name'
                       : _selectedCountry.sampleLocalNumber,
@@ -172,4 +173,5 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
     );
   }
 }
+
 

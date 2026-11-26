@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
@@ -527,55 +527,48 @@ class _TmgChatBoxState extends State<TmgChatBox> {
               ),
             ),
             const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  ActionChip(
-                    avatar: const Icon(Icons.camera_alt, size: 16, color: TmgColors.primaryNavy),
-                    label: const Text('Camera', style: TextStyle(fontSize: 11)),
-                    onPressed: () => _pickPhoto(ImageSource.camera),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.camera_alt, size: 16, color: TmgColors.primaryNavy),
+                  label: const Text('Camera', style: TextStyle(fontSize: 11)),
+                  onPressed: () => _pickPhoto(ImageSource.camera),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.photo_library, size: 16, color: TmgColors.primaryNavy),
+                  label: const Text('Gallery', style: TextStyle(fontSize: 11)),
+                  onPressed: () => _pickPhoto(ImageSource.gallery),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.attach_file, size: 16, color: TmgColors.primaryNavy),
+                  label: const Text('File / PDF', style: TextStyle(fontSize: 11)),
+                  onPressed: _pickDocument,
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.receipt_long, size: 16, color: TmgColors.primaryNavy),
+                  label: const Text('Receipt', style: TextStyle(fontSize: 11)),
+                  onPressed: _showReceiptAttachSheet,
+                ),
+                ActionChip(
+                  backgroundColor: _isRecording ? TmgColors.statusRed : null,
+                  avatar: Icon(
+                    _isRecording ? Icons.stop : Icons.mic,
+                    size: 16,
+                    color: _isRecording ? Colors.white : TmgColors.statusRed,
                   ),
-                  const SizedBox(width: 6),
-                  ActionChip(
-                    avatar: const Icon(Icons.photo_library, size: 16, color: TmgColors.primaryNavy),
-                    label: const Text('Gallery', style: TextStyle(fontSize: 11)),
-                    onPressed: () => _pickPhoto(ImageSource.gallery),
-                  ),
-                  const SizedBox(width: 6),
-                  ActionChip(
-                    avatar: const Icon(Icons.attach_file, size: 16, color: TmgColors.primaryNavy),
-                    label: const Text('File / PDF', style: TextStyle(fontSize: 11)),
-                    onPressed: _pickDocument,
-                  ),
-                  const SizedBox(width: 6),
-                  ActionChip(
-                    avatar: const Icon(Icons.receipt_long, size: 16, color: TmgColors.primaryNavy),
-                    label: const Text('Receipt', style: TextStyle(fontSize: 11)),
-                    onPressed: _showReceiptAttachSheet,
-                  ),
-                  const SizedBox(width: 6),
-                  ActionChip(
-                    backgroundColor: _isRecording ? TmgColors.statusRed : null,
-                    avatar: Icon(
-                      _isRecording ? Icons.stop : Icons.mic,
-                      size: 16,
-                      color: _isRecording ? Colors.white : TmgColors.statusRed,
+                  label: Text(
+                    _isRecording ? 'Stop & Send (0:${_recordSeconds.toString().padLeft(2, '0')}/0:30)' : 'Voice Note',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: _isRecording ? Colors.white : Colors.black87,
+                      fontWeight: _isRecording ? FontWeight.bold : FontWeight.normal,
                     ),
-                    label: Text(
-                      _isRecording ? 'Stop & Send (0:${_recordSeconds.toString().padLeft(2, '0')}/0:30)' : 'Voice Note',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: _isRecording ? Colors.white : Colors.black87,
-                        fontWeight: _isRecording ? FontWeight.bold : FontWeight.normal,
-                      ),
-                    ),
-                    onPressed: _toggleVoiceRecording,
                   ),
-                ],
-              ),
+                  onPressed: _toggleVoiceRecording,
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             Row(
@@ -605,6 +598,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
     );
   }
 }
+
 
 
 

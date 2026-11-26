@@ -1,4 +1,4 @@
-import 'country_phone_field.dart';
+﻿import 'country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/config/market_config.dart';
 import '../core/theme/app_theme.dart';
@@ -215,6 +215,7 @@ void showServiceRequestDialog({
               final estAmount = selected.baseUsdQuote;
 
         return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
           title: Text(submitted == null ? 'Request Professional Service' : 'Service Request Submitted'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
@@ -243,8 +244,9 @@ void showServiceRequestDialog({
                           isExpanded: true,
                           initialValue: selected,
                           decoration: const InputDecoration(labelText: '1. Choose Service Outcome', border: OutlineInputBorder(), isDense: true),
+                          selectedItemBuilder: (ctx) => kSixOutcomeCards.map((o) => Text('${o.title} - ${o.servicePackageTitle}', maxLines: 1, overflow: TextOverflow.ellipsis)).toList(),
                           items: kSixOutcomeCards
-                              .map((o) => DropdownMenuItem(value: o, child: Text('${o.title} - ${o.servicePackageTitle}', overflow: TextOverflow.ellipsis)))
+                              .map((o) => DropdownMenuItem(value: o, child: Text('${o.title} - ${o.servicePackageTitle}', maxLines: 1, overflow: TextOverflow.ellipsis)))
                               .toList(),
                           onChanged: (v) {
                             if (v != null) setD(() => selected = v);
@@ -395,3 +397,4 @@ void showHelpMeDecideWizard({
     ),
   );
 }
+

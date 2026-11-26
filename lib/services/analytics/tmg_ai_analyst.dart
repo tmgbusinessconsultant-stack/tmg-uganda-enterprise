@@ -1,4 +1,4 @@
-import '../../core/utils/currency_service.dart';
+﻿import '../../core/utils/currency_service.dart';
 import '../../core/constants/business_types.dart';
 import '../../models/business_model.dart';
 import '../../models/catalog_item_model.dart';
@@ -474,6 +474,7 @@ impactLevel: 'HIGH',
 return cards;
 }
 }
+
 
 
 
