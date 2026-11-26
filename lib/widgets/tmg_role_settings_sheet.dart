@@ -735,30 +735,33 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54),
                   ),
                   const SizedBox(height: 6),
-                  ...options.map((opt) => Card(
-                        elevation: selectedGateway == opt.gateway ? 2 : 0,
-                        color: selectedGateway == opt.gateway ? Colors.indigo.shade50 : Colors.grey.shade50,
-                        child: RadioListTile<GlobalGatewayType>(
-                          dense: true,
-                          value: opt.gateway,
-                          groupValue: selectedGateway,
-                          onChanged: (g) {
-                            if (g != null) setModal(() => selectedGateway = g);
-                          },
-                          title: Row(
-                            children: [
-                              Expanded(child: Text(opt.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                              if (opt.isRecommended)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(color: Colors.green.shade700, borderRadius: BorderRadius.circular(6)),
-                                  child: const Text('RECOMMENDED', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
-                                ),
-                            ],
+                  ...options.map((opt) {
+                        final isSelected = selectedGateway == opt.gateway;
+                        return Card(
+                          elevation: isSelected ? 2 : 0,
+                          color: isSelected ? Colors.indigo.shade50 : Colors.grey.shade50,
+                          child: ListTile(
+                            dense: true,
+                            onTap: () => setModal(() => selectedGateway = opt.gateway),
+                            leading: Icon(
+                              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+                              color: isSelected ? Colors.indigo.shade700 : Colors.grey,
+                            ),
+                            title: Row(
+                              children: [
+                                Expanded(child: Text(opt.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                                if (opt.isRecommended)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(color: Colors.green.shade700, borderRadius: BorderRadius.circular(6)),
+                                    child: const Text('RECOMMENDED', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                  ),
+                              ],
+                            ),
+                            subtitle: Text(opt.subtitle, style: const TextStyle(fontSize: 11)),
                           ),
-                          subtitle: Text(opt.subtitle, style: const TextStyle(fontSize: 11)),
-                        ),
-                      )),
+                        );
+                      }),
                   const SizedBox(height: 10),
                   TextField(
                     controller: refCtrl,
@@ -816,3 +819,4 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
     );
   }
 }
+
