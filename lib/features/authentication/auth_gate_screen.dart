@@ -35,7 +35,20 @@ class TmgAuthGateScreen extends StatefulWidget {
 }
 
 class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
-  String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
+String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.store.openRegisterOnExitDemo) {
+      widget.store.openRegisterOnExitDemo = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE');
+        }
+      });
+    }
+  }
   final ScrollController _pageScrollCtrl = ScrollController();
   final GlobalKey _heroKey = GlobalKey();
   final GlobalKey _featuresKey = GlobalKey();

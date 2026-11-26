@@ -1,3 +1,4 @@
+import 'widgets/demo_workspace_banner.dart';
 import 'features/platform_v2/presentation/subscription_upgrade_dialog.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'features/platform_v2/services/tmg_platform_v2_service.dart';
@@ -152,7 +153,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
         ),
         IconButton(tooltip: 'Logout / Switch Account', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { setState(() => _selectedIndex = 0); _store.logout(); }),
       ]),
-      body: IndexedStack(index: safeIndex, children: pages),
+      body: Column(children: [if (_store.isDemoSession) DemoWorkspaceBanner(store: _store), Expanded(child: IndexedStack(index: safeIndex, children: pages))]),
       bottomNavigationBar: NavigationBar(selectedIndex: safeIndex, onDestinationSelected: (idx) => setState(() => _selectedIndex = idx), destinations: navDestinations),
     );
   }
