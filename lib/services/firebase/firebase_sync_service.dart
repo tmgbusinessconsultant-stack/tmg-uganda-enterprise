@@ -192,7 +192,7 @@ class FirebaseSyncService {
         final custRef = bizRef.collection('customers').doc(cust.id);
         batch.set(custRef, cust.toMap(), SetOptions(merge: true));
       }
-      await batch.commit();
+      await batch  .commit();
       return SyncResult(
         success: true,
         branchesSynced: business.branches.length,

@@ -242,6 +242,49 @@ exports.mobileMoneyWebhook = onRequest(async (req, res) => {
   }
 });
 
+/**
+ * 4. PayPal Webhook Verification (PAYMENT.CAPTURE.COMPLETED / CHECKOUT.ORDER.APPROVED)
+ */
+exports.paypalWebhook = onRequest(async (req, res) => {
+  try {
+    const secret = process.env.PAYPAL_WEBHOOK_SECRET || "";
+    const sigHeader = req.headers["x-paypal-webhook-secret"] || req.headers["paypal-transmission-sig"] || "";
+    if (!secret || !safeCompare(sigHeader, secret)) {
+      return res.status(401).json({ error: "Invalid PayPal webhook signature" });
+    }
+
+    const event = req.body || {};
+    const eventType = String(event.event_type || "");
+    if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.APPROVED") {
+      const resource = event.resource || {};
+      const amountObj = resource.amount || (resource.purchase_units && resource.purchase_units[0] && resource.purchase_units[0].amount) || {};
+      let meta = {};
+      try {
+        if (resource.custom_id) {
+          meta = JSON.parse(String(resource.custom_id));
+        }
+      } catch (_) {}
+
+      const result = await activateVerifiedSubscription({
+        eventId: event.id || `paypal_${Date.now()}`,
+        provider: "paypal",
+        reference: resource.id || event.id,
+        uid: meta.uid || "",
+        businessId: meta.businessId || "",
+        planId: meta.planId || "business",
+        billingCycle: meta.billingCycle || "monthly",
+        amount: Number(amountObj.value || 0),
+        currency: amountObj.currency_code || "USD",
+        rawPayload: { event_type: eventType, id: event.id },
+      });
+      return res.status(200).json({ received: true, ...result });
+    }
+
+    return res.status(200).json({ received: true, ignored: eventType || "unknown" });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
+  }
+});
 exports.verifyCustomDomainDns = onRequest(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
   if (req.method === "OPTIONS") return res.status(204).send("");
@@ -390,3 +433,4 @@ exports.tmgAiProxy = onRequest(async (req, res) => {
     return res.status(500).json({ error: String(err) });
   }
 });
+
