@@ -170,7 +170,7 @@ allow update, delete: if false;
 match /financial_periods/{periodId} {
 allow read: if belongsToBusiness(businessId);
 allow write: if isBusinessOwnerOrSupervisor(businessId)
-&& (!exists(/databases//documents/businesses//financial_periods/$(periodId))
+&& (!exists(/databases/$(database)/documents/businesses/$(businessId)/financial_periods/$(periodId))
 || resource.data.status != 'LOCKED');
 }
 // Standard operational subcollections (branches, items, records, receipts, customers, etc.)
@@ -181,3 +181,4 @@ allow read, write: if belongsToBusiness(businessId)
 }
 }
 }
+
