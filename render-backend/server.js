@@ -1,0 +1,161 @@
+﻿const express = require("express");
+const crypto = require("crypto");
+const dns = require("dns").promises;
+const admin = require("firebase-admin");
+
+if (!admin.apps.length) {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+  } else {
+    admin.initializeApp({ projectId: "tmg-uganda-enterprise" });
+  }
+}
+
+const db = admin.firestore();
+const app = express();
+
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, stripe-signature, verif-hash, x-momo-signature, x-paypal-webhook-secret");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  next();
+});
+
+app.use(express.json({ verify: (req, _res, buf) => { req.rawBody = buf; } }));
+
+function safeCompare(a, b) {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(String(a), "utf8");
+  const bufB = Buffer.from(String(b), "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+async function activateVerifiedSubscription({ eventId, provider, reference, uid, businessId, planId, billingCycle = "monthly", amount, currency, rawPayload }) {
+  const cleanPlan = String(planId || "business").toLowerCase();
+  const validPlans = ["free", "personal", "business", "enterprise"];
+  const targetPlan = validPlans.includes(cleanPlan) ? cleanPlan : "business";
+  const now = new Date();
+  const days = billingCycle === "yearly" ? 365 : 30;
+  const expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+  const webhookRef = db.collection("payment_webhooks").doc(String(eventId));
+  const paymentRef = db.collection("payments").doc(`${provider}_${reference}`);
+  const subRef = db.collection("subscriptions").doc(String(uid || reference));
+  const auditRef = db.collection("audit_logs").doc();
+  return db.runTransaction(async (tx) => {
+    const existingWebhook = await tx.get(webhookRef);
+    if (existingWebhook.exists) return { duplicate: true, eventId };
+    tx.set(webhookRef, { eventId: String(eventId), provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, processedAtUtc: now.toISOString(), rawPayload: rawPayload || {} });
+    tx.set(paymentRef, { paymentId: `${provider}_${reference}`, provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), status: "VERIFIED", verifiedAtUtc: now.toISOString() }, { merge: true });
+    if (uid) tx.set(db.collection("users").doc(String(uid)), { subscriptionPlanId: targetPlan, status: "ACTIVE", subscriptionUpdatedAtUtc: now.toISOString(), subscriptionExpiresAtUtc: expiresAt.toISOString() }, { merge: true });
+    if (businessId) tx.set(db.collection("businesses").doc(String(businessId)), { planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1), trialEndsAt: expiresAt.toISOString(), isBlocked: false }, { merge: true });
+    tx.set(subRef, { uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, provider, status: "ACTIVE", activatedAtUtc: now.toISOString(), expiresAtUtc: expiresAt.toISOString() }, { merge: true });
+    tx.set(auditRef, { action: "SUBSCRIPTION_ACTIVATED_VIA_RENDER_WEBHOOK", provider, eventId: String(eventId), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), timestampUtc: now.toISOString() });
+    return { duplicate: false, activated: true, planId: targetPlan, expiresAtUtc: expiresAt.toISOString() };
+  });
+}
+
+app.get("/health", (_req, res) => { res.status(200).json({ status: "ok", service: "tmg-render-backend", timestampUtc: new Date().toISOString() }); });
+
+app.post("/webhooks/stripe", async (req, res) => {
+  try {
+    const secret = process.env.STRIPE_WEBHOOK_SECRET || "";
+    const sigHeader = req.headers["stripe-signature"] || "";
+    if (!secret) return res.status(500).json({ error: "STRIPE_WEBHOOK_SECRET not configured" });
+    const parts = Object.fromEntries(String(sigHeader).split(",").map((kv) => kv.split("=")));
+    const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
+    const expectedSig = crypto.createHmac("sha256", secret).update(`${parts.t}.${rawBody}`, "utf8").digest("hex");
+    if (!parts.t || !parts.v1 || !safeCompare(parts.v1, expectedSig)) return res.status(401).json({ error: "Invalid Stripe signature" });
+    const event = req.body || {};
+    if (event.type === "checkout.session.completed" || event.type === "invoice.paid") {
+      const obj = (event.data && event.data.object) || {};
+      const meta = obj.metadata || {};
+      const result = await activateVerifiedSubscription({ eventId: event.id || `stripe_${Date.now()}`, provider: "stripe", reference: obj.id || event.id, uid: meta.uid || obj.client_reference_id, businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: (obj.amount_total || obj.amount_paid || 0) / 100, currency: obj.currency || "USD", rawPayload: { type: event.type, id: event.id } });
+      return res.status(200).json({ received: true, ...result });
+    }
+    return res.status(200).json({ received: true, ignored: event.type || "unknown" });
+  } catch (err) { return res.status(500).json({ error: String(err) }); }
+});
+
+app.post("/webhooks/paypal", async (req, res) => {
+  try {
+    const secret = process.env.PAYPAL_WEBHOOK_SECRET || "";
+    const sigHeader = req.headers["x-paypal-webhook-secret"] || req.headers["paypal-transmission-sig"] || "";
+    if (!secret || !safeCompare(sigHeader, secret)) return res.status(401).json({ error: "Invalid PayPal webhook signature" });
+    const event = req.body || {};
+    const eventType = String(event.event_type || "");
+    if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.APPROVED") {
+      const resource = event.resource || {};
+      const amountObj = resource.amount || {};
+      let meta = {};
+      try { if (resource.custom_id) meta = JSON.parse(String(resource.custom_id)); } catch (_) {}
+      const result = await activateVerifiedSubscription({ eventId: event.id || `paypal_${Date.now()}`, provider: "paypal", reference: resource.id || event.id, uid: meta.uid || "", businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: Number(amountObj.value || 0), currency: amountObj.currency_code || "USD", rawPayload: { event_type: eventType, id: event.id } });
+      return res.status(200).json({ received: true, ...result });
+    }
+    return res.status(200).json({ received: true, ignored: eventType || "unknown" });
+  } catch (err) { return res.status(500).json({ error: String(err) }); }
+});
+
+app.post("/webhooks/flutterwave", async (req, res) => {
+  try {
+    const secretHash = process.env.FLW_SECRET_HASH || "";
+    const signature = req.headers["verif-hash"] || "";
+    if (!secretHash || !safeCompare(signature, secretHash)) return res.status(401).json({ error: "Invalid Flutterwave verif-hash" });
+    const payload = req.body || {};
+    const data = payload.data || {};
+    if (payload.event === "charge.completed" && String(data.status).toLowerCase() === "successful") {
+      const meta = data.meta || {};
+      const result = await activateVerifiedSubscription({ eventId: `flw_${data.id || Date.now()}`, provider: "flutterwave", reference: data.tx_ref || data.id, uid: meta.uid || "", businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: data.amount || 0, currency: data.currency || "USD", rawPayload: { event: payload.event, tx_ref: data.tx_ref } });
+      return res.status(200).json({ received: true, ...result });
+    }
+    return res.status(200).json({ received: true, ignored: payload.event || "unknown" });
+  } catch (err) { return res.status(500).json({ error: String(err) }); }
+});
+
+app.post("/webhooks/momo", async (req, res) => {
+  try {
+    const secret = process.env.MOMO_WEBHOOK_SECRET || "";
+    const sigHeader = req.headers["x-momo-signature"] || "";
+    const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
+    const expectedSig = crypto.createHmac("sha256", secret).update(rawBody, "utf8").digest("hex");
+    if (!secret || !safeCompare(sigHeader, expectedSig)) return res.status(401).json({ error: "Invalid Mobile Money webhook signature" });
+    const body = req.body || {};
+    if (String(body.status).toUpperCase() === "SUCCESSFUL" || String(body.status).toUpperCase() === "COMPLETED") {
+      const result = await activateVerifiedSubscription({ eventId: `momo_${body.transactionId || body.reference || Date.now()}`, provider: "mobile_money", reference: body.reference || body.transactionId, uid: body.uid || "", businessId: body.businessId || "", planId: body.planId || "business", billingCycle: body.billingCycle || "monthly", amount: body.amount || 0, currency: body.currency || "UGX", rawPayload: { transactionId: body.transactionId, network: body.network || "MOMO" } });
+      return res.status(200).json({ received: true, ...result });
+    }
+    return res.status(200).json({ received: true, ignored: body.status || "PENDING" });
+  } catch (err) { return res.status(500).json({ error: String(err) }); }
+});
+
+app.post("/api/verify-domain", async (req, res) => {
+  try {
+    const { domain, expectedCname = "cname.tmg.africa", expectedTxt } = req.body || {};
+    if (!domain) return res.status(400).json({ error: "Missing domain" });
+    let cnameVerified = false; let txtVerified = false;
+    try { const cnames = await dns.resolveCname(domain); cnameVerified = cnames.some((c) => c.toLowerCase().includes(expectedCname.toLowerCase())); } catch (_) {}
+    try { const txtRecords = await dns.resolveTxt(domain); const flat = txtRecords.map((chunks) => chunks.join("")); txtVerified = expectedTxt ? flat.some((t) => t.includes(expectedTxt)) : false; } catch (_) {}
+    return res.status(200).json({ domain, cnameVerified, txtVerified, sslStatus: cnameVerified && txtVerified ? "ACTIVE_MANAGED_SSL" : "PENDING_DNS_PROPAGATION" });
+  } catch (err) { return res.status(500).json({ error: String(err) }); }
+});
+
+app.post("/api/ai-proxy", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY || "";
+    if (!apiKey) return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
+    const { prompt, systemInstruction = "", model = "gemini-2.5-flash" } = req.body || {};
+    if (!prompt || String(prompt).trim().length === 0) return res.status(400).json({ error: "Prompt is required" });
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const payload = { contents: [{ role: "user", parts: [{ text: String(prompt) }] }], ...(systemInstruction ? { systemInstruction: { parts: [{ text: String(systemInstruction) }] } } : {}) };
+    const upstream = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await upstream.json();
+    if (!upstream.ok) return res.status(upstream.status).json({ error: data.error || "Upstream AI error" });
+    const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+    return res.status(200).json({ reply, model });
+  } catch (err) { return res.status(500).json({ error: String(err) }); }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
