@@ -1,4 +1,4 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/domain_event_model.dart';
 import '../security/device_session_service.dart';
 import '../../models/service_request_model.dart';
@@ -1764,14 +1764,24 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
 
   bool get isDemoSession => activeBusinessId == 'biz_demo_sandbox';
 
+  static const int demoDurationMinutes = 1440; // 24-hour Live Demo Workspace
+
   int get demoMinutesRemaining {
-    if (!isDemoSession || demoStartedAt == null) return 30;
+    if (!isDemoSession || demoStartedAt == null) return demoDurationMinutes;
     final elapsed = DateTime.now().difference(demoStartedAt!).inMinutes;
-    return (30 - elapsed).clamp(0, 30);
+    return (demoDurationMinutes - elapsed).clamp(0, demoDurationMinutes);
+  }
+
+  String get demoRemainingFormatted {
+    final mins = demoMinutesRemaining;
+    if (mins <= 0) return 'Expired';
+    final hours = mins ~/ 60;
+    final remMins = mins % 60;
+    return '${hours}h ${remMins}m remaining';
   }
 
   bool checkAndEnforceDemoTimeout() {
-    if (isDemoSession && demoStartedAt != null && DateTime.now().difference(demoStartedAt!).inMinutes >= 30) {
+    if (isDemoSession && demoStartedAt != null && DateTime.now().difference(demoStartedAt!).inMinutes >= demoDurationMinutes) {
       exitDemoWorkspace(openRegister: false);
       return true;
     }

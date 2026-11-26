@@ -1,4 +1,4 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import '../config/market_config.dart';
 
 class CurrencyOption {
@@ -93,16 +93,16 @@ class CurrencyService {
     final key = planKey.trim().toLowerCase();
     if (key == 'free') return 0;
     if (code == 'UGX') {
-      if (key == 'starter') return 20000;
+      if (key == 'starter' || key == 'personal') return 20000;
       if (key == 'business' || key == 'growth') return 50000;
       return 180000;
     }
     if (code == 'QAR') {
-      if (key == 'starter') return 33;
+      if (key == 'starter' || key == 'personal') return 33;
       if (key == 'business' || key == 'growth') return 69;
       return 179;
     }
-    final usdBase = key == 'starter'
+    final usdBase = (key == 'starter' || key == 'personal')
         ? 9.0
         : ((key == 'business' || key == 'growth') ? 19.0 : 49.0);
     if (code == 'USD') return usdBase;
@@ -131,6 +131,7 @@ class CurrencyService {
       case 'free':
         return 'Free Plan - $formatted/mo (1 Business, 100 Products)';
       case 'starter':
+      case 'personal':
         return 'Starter Plan - $formatted/mo';
       case 'business':
         return 'Business Plan - $formatted/mo';
@@ -146,6 +147,7 @@ class CurrencyService {
       case 'free':
         return market.isGlobal ? 'USD 0' : '0 UGX';
       case 'starter':
+      case 'personal':
         return market.isGlobal ? '\$9' : '20,000 UGX';
       case 'business':
         return market.isGlobal ? '\$19' : '50,000 UGX';

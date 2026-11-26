@@ -47,11 +47,11 @@ marketConfig: MarketConfig.globalConfig,
 ),
 );
 await tester.pumpAndSettle();
-expect(find.text('Use Tools Myself'), findsOneWidget);
-expect(find.text('Request Professional Service'), findsWidgets);
-expect(find.text('What Outcome Do You Want to Achieve?'), findsOneWidget);
-expect(find.text('Register Business'), findsOneWidget);
-expect(find.text('Business Plan'), findsOneWidget);
+expect(find.text('RUN YOUR ENTIRE BUSINESS. ANYWHERE.'), findsOneWidget);
+expect(find.text('Start Free Today'), findsOneWidget);
+expect(find.text('Try Live Demo'), findsWidgets);
+expect(find.text('ONE PLATFORM. EVERY DEPARTMENT.'), findsOneWidget);
+expect(find.text('SIMPLE, TRANSPARENT GLOBAL PRICING'), findsOneWidget);
 expect(find.text('Help Me Decide'), findsOneWidget);
 await tester.tap(find.text('Help Me Decide'));
 await tester.pumpAndSettle();

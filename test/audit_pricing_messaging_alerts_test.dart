@@ -1,3 +1,4 @@
+import 'package:tmg_app/core/utils/currency_service.dart';
 import 'dart:io';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/services/exports/ai_document_docx_service.dart';
@@ -324,26 +325,31 @@ expect((await AiDocumentHistoryService.all()).any((d) => d.id == saved.id), isFa
       await tester.pumpAndSettle();
       expect(chosen, TmgMarket.global);
     });
-    testWidgets('12. TmgAuthGateScreen Renders Global Market (USD) & Switch Market Button Cleanly', (tester) async {
+    testWidgets('12. TmgAuthGateScreen Renders Unified Global Landing Page & Live Currency Switcher Cleanly', (tester) async {
+      CurrencyService.setActiveCompanyCurrency('USD');
       final store = TmgStore();
-      bool switched = false;
       await tester.pumpWidget(
         MaterialApp(
           home: TmgAuthGateScreen(
             store: store,
             marketConfig: MarketConfig.globalConfig,
-            onSwitchMarket: () => switched = true,
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Run Your Entire Business From One Platform'), findsOneWidget);
-      expect(find.text('USD • Switch'), findsOneWidget);
-      await tester.tap(find.text('USD • Switch'));
+      expect(find.text('RUN YOUR ENTIRE BUSINESS. ANYWHERE.'), findsOneWidget);
+      expect(find.text('USD'), findsWidgets);
+      await tester.scrollUntilVisible(find.text('USD 9/month'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('USD 9/month'), findsOneWidget);
+
+      await tester.tap(find.text('USD').first);
       await tester.pumpAndSettle();
-expect(switched, isTrue);
-});
+      await tester.tap(find.text('QAR').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('QAR 33/month'), findsOneWidget);
+    });
 test('13. Global Market (USD) Demo Workspace, PayPal/Stripe Labels & USD PDF Receipt', () async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS', market: TmgMarket.global);

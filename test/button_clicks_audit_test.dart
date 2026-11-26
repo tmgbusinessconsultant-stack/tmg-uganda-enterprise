@@ -35,8 +35,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.close).first);
     await tester.pumpAndSettle();
     // 3. Scroll down & click 'Contact Sales' -> verify Enterprise Sales modal & valid WhatsApp URL
-    await tester.scrollUntilVisible(find.text('Contact Sales'), 300, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Contact Sales'));
+    await tester.scrollUntilVisible(find.text('CONTACT SALES'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('CONTACT SALES'));
     await tester.pumpAndSettle();
     expect(find.text('Contact Enterprise Sales'), findsOneWidget);
     expect(find.textContaining('Send & Open WhatsApp ('), findsOneWidget);

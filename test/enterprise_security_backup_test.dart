@@ -81,7 +81,8 @@ void main() {
 
       final tamperedMap = Map<String, dynamic>.from(jsonDecode(sealed) as Map);
       final origPayload = tamperedMap['payload'].toString();
-      tamperedMap['payload'] = 'X${origPayload.substring(1)}';
+      final altChar = origPayload.startsWith('X') ? 'Y' : 'X';
+      tamperedMap['payload'] = '$altChar${origPayload.substring(1)}';
       expect(
         RestoreValidationService.validateRawBackup(jsonEncode(tamperedMap)),
         'Corrupted backup',

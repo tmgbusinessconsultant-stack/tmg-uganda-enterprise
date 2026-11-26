@@ -19,7 +19,6 @@ import 'services/offline/tmg_store.dart';
 import 'widgets/tmg_ai_copilot_sheet.dart';
 import 'widgets/tmg_role_settings_sheet.dart';
 import 'features/authentication/auth_gate_screen.dart';
-import 'features/authentication/market_gate_screen.dart';
 import 'features/ecosystem/tmg_ecosystem_hub_screen.dart';
 import 'features/dashboard/boss_dashboard_screen.dart';
 import 'features/inventory/catalog_inventory_screen.dart';
@@ -57,7 +56,7 @@ class TmgUgandaApp extends StatefulWidget {
 class _TmgUgandaAppState extends State<TmgUgandaApp> {
   late final TmgStore _store = widget.store;
   int _selectedIndex = 0;
-  TmgMarket? _selectedMarket = MarketConfig.initialWebMarket;
+  final TmgMarket? _selectedMarket = MarketConfig.initialWebMarket;
   late final TmgMarket _detectedMarket = MarketConfig.initialWebMarket ?? MarketConfig.detectMarketFromDeviceLocale();
   String? _activeEcosystemSection = MarketConfig.initialWebSection;
   @override
@@ -106,15 +105,12 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
                     marketConfig: activeCfg,
                     onBackToGate: () => setState(() => _activeEcosystemSection = null),
                   )
-                : (_selectedMarket == null
-                    ? !kIsWeb ? TmgAppLockEntryScreen(store: _store, initialMarketConfig: activeCfg) : TmgMarketGateScreen(
-                        onSelectMarket: (m) { _store.setMarket(m); setState(() => _selectedMarket = m); },
-                        onOpenEcosystemSection: (sec) => setState(() => _activeEcosystemSection = sec),
-                      )
+                : (!kIsWeb && _selectedMarket == null
+                    ? TmgAppLockEntryScreen(store: _store, initialMarketConfig: MarketConfig.global())
                     : TmgAuthGateScreen(
                         store: _store,
-                        marketConfig: activeCfg,
-                        onSwitchMarket: () => setState(() => _selectedMarket = null),
+                        marketConfig: MarketConfig.global(),
+                        onOpenEcosystemSection: (sec) => setState(() => _activeEcosystemSection = sec),
                       )))),
       );
     });

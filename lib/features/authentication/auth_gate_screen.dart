@@ -1,4 +1,5 @@
-﻿import '../../services/security/device_session_service.dart';
+import 'landing/unified_landing_sections.dart';
+import '../../services/security/device_session_service.dart';
 import '../platform_v2/domain/platform_v2_models.dart';
 import '../platform_v2/services/tmg_platform_v2_service.dart';
 import '../ecosystem/tmg_ecosystem_hub_screen.dart';
@@ -7,13 +8,11 @@ import '../../core/utils/country_dial_service.dart';
 import '../../widgets/country_phone_field.dart';
 import '../../widgets/currency_picker_dropdown.dart';
 import '../../core/utils/currency_service.dart';
-import '../onboarding/first_run_wizard_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/market_config.dart';
-import '../../widgets/tmg_brand_logo.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
@@ -22,11 +21,13 @@ class TmgAuthGateScreen extends StatefulWidget {
   final TmgStore store;
   final MarketConfig marketConfig;
   final VoidCallback? onSwitchMarket;
+  final void Function(String section)? onOpenEcosystemSection;
   const TmgAuthGateScreen({
     super.key,
     required this.store,
-    this.marketConfig = MarketConfig.ugandaConfig,
+    this.marketConfig = MarketConfig.globalConfig,
     this.onSwitchMarket,
+    this.onOpenEcosystemSection,
   });
 
   @override
@@ -34,15 +35,13 @@ class TmgAuthGateScreen extends StatefulWidget {
 }
 
 class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
-  int _galleryTab = 0;
+  String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   final ScrollController _pageScrollCtrl = ScrollController();
   final GlobalKey _heroKey = GlobalKey();
-  final GlobalKey _howItWorksKey = GlobalKey();
   final GlobalKey _featuresKey = GlobalKey();
   final GlobalKey _modulesKey = GlobalKey();
   final GlobalKey _pricingKey = GlobalKey();
   final GlobalKey _testimonialsKey = GlobalKey();
-  final GlobalKey _paymentsKey = GlobalKey();
   final GlobalKey _contactKey = GlobalKey();
 
     Future<void> _launchExternalUri(Uri uri) async {
@@ -201,7 +200,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   bool _showRegWorkerPin = false;
   int _logoTaps = 0;
   bool _agreedToTerms = true;
-  String _regPlanKey = 'GROWTH';
+  String _regPlanKey = 'FREE';
   int _regActivationMode = 0; // 0 = Free Trial, 1 = Pay Now
   BusinessType _regSector = BusinessType.retail;
   String? _selectedBranchId;
@@ -1144,10 +1143,12 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                   style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
-                child: const Text('● OFFLINE + CLOUD', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
+                  child: const Text('● OFFLINE + CLOUD', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                ),
               ),
             ],
           ),
@@ -1248,1353 +1249,142 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   }
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isWide = screenWidth >= 920;
-    final padH = isWide ? 48.0 : 16.0;
+    final isWide = MediaQuery.of(context).size.width >= 920;
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: TmgColors.primaryNavy,
         foregroundColor: TmgColors.accentGold,
-        onPressed: () => showHelpMeDecideWizard(context: context, store: widget.store, marketConfig: widget.marketConfig, onOpenTools: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => TmgEcosystemHubScreen(initialSection: 'tools', marketConfig: widget.marketConfig, onBackToGate: () => Navigator.pop(ctx))))),
+        onPressed: () => showHelpMeDecideWizard(
+          context: context,
+          store: widget.store,
+          marketConfig: widget.marketConfig,
+          onOpenTools: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (ctx) => TmgEcosystemHubScreen(
+                initialSection: 'tools',
+                marketConfig: widget.marketConfig,
+                onBackToGate: () => Navigator.pop(ctx),
+              ),
+            ),
+          ),
+        ),
         icon: const Icon(Icons.explore),
         label: const Text('Help Me Decide', style: TextStyle(fontWeight: FontWeight.w900)),
       ),
       body: Column(
         children: [
-          // ===================================================================
-          // LANDING PAGE NAVBAR (TMG LOGO + LINKS + SIGN IN + [START FREE])
-          // ===================================================================
-          Container(
-            color: TmgColors.primaryNavy,
-            padding: EdgeInsets.symmetric(horizontal: isWide ? 36 : 12, vertical: 10),
-            child: SafeArea(
-              bottom: false,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: _handleLogoTap,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const TmgGlobeEmblem(size: 40, darkBackground: true),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              screenWidth >= 460 ? widget.marketConfig.brandTitle.toUpperCase() : 'TMG',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: isWide ? 16 : 13.5,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (widget.onSwitchMarket != null)
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFFDBA74),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      ),
-                      onPressed: widget.onSwitchMarket,
-                      icon: const Icon(Icons.public, size: 15),
-                      label: Text(
-                        '${widget.marketConfig.currencyCode} • Switch',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
-                      ),
-                    ),
-                  if (isWide) ...[
-                    TextButton(
-                      onPressed: () => _scrollToSection(_heroKey),
-                      child: const Text('Home', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
-                    ),
-                    TextButton(
-                      onPressed: () => _scrollToSection(_featuresKey),
-                      child: const Text('Features', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
-                    ),
-                    TextButton(
-                      onPressed: () => _scrollToSection(_modulesKey),
-                      child: const Text('Modules', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
-                    ),
-                    TextButton(
-                      onPressed: () => _scrollToSection(_pricingKey),
-                      child: const Text('Pricing', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
-                    ),
-                    TextButton(
-                      onPressed: () => _scrollToSection(_paymentsKey),
-                      child: const Text('Payments', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
-                    ),
-                    TextButton(
-                      onPressed: _showDemoPickerDialog,
-                      child: const Text('Demo', style: TextStyle(color: Colors.lightGreenAccent, fontWeight: FontWeight.bold)),
-                    ),
-                    TextButton(
-                      onPressed: () => _scrollToSection(_contactKey),
-                      child: const Text('Contact', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white54),
-                      padding: EdgeInsets.symmetric(horizontal: isWide ? 15 : 10, vertical: 10),
-                    ),
-                    onPressed: () => _openAuthModal(initialMode: 0),
-                    child: const Text('Sign In', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: TmgColors.accentGold,
-                      foregroundColor: TmgColors.primaryNavy,
-                      padding: EdgeInsets.symmetric(horizontal: isWide ? 18 : 11, vertical: 10),
-                    ),
-                    onPressed: () => _openAuthModal(initialMode: 1),
-                    child: const Text('Start Free', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-                  ),
-                ],
+          UnifiedTopNavBar(
+            displayCurrency: _displayCurrency,
+            onCurrencyChanged: (code) {
+              setState(() {
+                _displayCurrency = code;
+                CurrencyService.setActiveCompanyCurrency(code);
+              });
+            },
+            onLogoTap: _handleLogoTap,
+            onTapPlatform: () => _scrollToSection(_featuresKey),
+            onTapIndustries: () => _scrollToSection(_modulesKey),
+            onTapAiTools: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (ctx) => TmgEcosystemHubScreen(
+                  initialSection: 'tools',
+                  marketConfig: widget.marketConfig,
+                  onBackToGate: () => Navigator.pop(ctx),
+                ),
               ),
             ),
+            onTapPricing: () => _scrollToSection(_pricingKey),
+            onTapPartners: () => _scrollToSection(_testimonialsKey),
+            onTapContact: () => _scrollToSection(_contactKey),
+            onTapSignIn: () => _openAuthModal(initialMode: 0),
+            onTapStartFree: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
           ),
-          // ===================================================================
-          // SCROLLABLE SPRINT 1 CORE CONVERSION PAGE
-          // ===================================================================
           Expanded(
             child: SingleChildScrollView(
               controller: _pageScrollCtrl,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // SECTION 1: FULL HERO SECTION WITH BIG GREEN [VIEW LIVE DEMO]
-                  Container(
+                  KeyedSubtree(
                     key: _heroKey,
-                    color: TmgColors.primaryNavy,
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: isWide ? 46 : 26),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: isWide
-                            ? Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Expanded(
-                                    flex: 6,
-                                    child: _buildHeroLeftColumn(isWide: true),
-                                  ),
-                                  const SizedBox(width: 36),
-                                  Expanded(
-                                    flex: 5,
-                                    child: _buildHeroDashboardPreview(isWide: true),
-                                  ),
-                                ],
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildHeroLeftColumn(isWide: false),
-                                  const SizedBox(height: 20),
-                                  _buildHeroDashboardPreview(isWide: false),
-                                ],
-                              ),
-                      ),
+                    child: UnifiedHeroSection(
+                      displayCurrency: _displayCurrency,
+                      onStartFreeToday: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
+                      onTryLiveDemo: _showDemoPickerDialog,
+                      onWatchDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),
+                      previewCard: _buildHeroDashboardPreview(isWide: isWide),
                     ),
                   ),
-                  // SECTION 1.1: AFRICA & MIDDLE EAST SECTOR TRUST STRIP
-                  Container(
-                    color: const Color(0xFF0B1C34),
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 16),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'BUILT FOR BUSINESSES ACROSS AFRICA & THE MIDDLE EAST',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.9),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 14,
-                              runSpacing: 6,
-                              children: const [
-                                Text('Retailers', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
-                                Text('•', style: TextStyle(color: Colors.white38)),
-                                Text('Pharmacies', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
-                                Text('•', style: TextStyle(color: Colors.white38)),
-                                Text('Cafes', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
-                                Text('•', style: TextStyle(color: Colors.white38)),
-                                Text('Water Companies', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
-                                Text('•', style: TextStyle(color: Colors.white38)),
-                                Text('Distributors', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
-                                Text('•', style: TextStyle(color: Colors.white38)),
-                                Text('SACCOs', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
-                                Text('•', style: TextStyle(color: Colors.white38)),
-                                Text('Service Businesses', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // SECTION 1.2: 6 OUTCOME CARDS (SELF-SERVICE TOOLS VS PROFESSIONAL SERVICES)
-                  Container(
-                    color: const Color(0xFFF8FAFC),
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'OUTCOME-DRIVEN BUSINESS LAUNCH MARKETPLACE',
-                              style: TextStyle(
-                                color: TmgColors.statusGreen,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 11.5,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'What Outcome Do You Want to Achieve?',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: TmgColors.primaryNavy,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 25,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Pick any business milestone to generate documents yourself or request done-for-you execution.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.black54, fontSize: 13.5),
-                            ),
-                            const SizedBox(height: 22),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final cols = constraints.maxWidth >= 960
-                                    ? 3
-                                    : (constraints.maxWidth >= 560 ? 2 : 1);
-                                final cardW = cols == 1
-                                    ? constraints.maxWidth
-                                    : (constraints.maxWidth - (16.0 * (cols - 1))) / cols;
-                                return Wrap(
-                                  spacing: 16,
-                                  runSpacing: 16,
-                                  children: kSixOutcomeCards.map((o) {
-                                    return SizedBox(
-                                      width: cardW,
-                                      child: Container(
-                                        padding: const EdgeInsets.all(18),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(14),
-                                          border: Border.all(color: Colors.black12),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                CircleAvatar(
-                                                  backgroundColor: TmgColors.primaryNavy.withValues(alpha: 0.08),
-                                                  child: Icon(o.icon, color: TmgColors.primaryNavy, size: 20),
-                                                ),
-                                                Text(o.badge, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: TmgColors.statusGreen)),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 12),
-                                            Text(o.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)),
-                                            const SizedBox(height: 6),
-Text(o.subtitle, style: const TextStyle(fontSize: 12.5, color: Colors.black87, height: 1.4)),
-const SizedBox(height: 12),
-Align(
-alignment: Alignment.centerRight,
-child: TextButton.icon(
-onPressed: () => showOutcomeActionSheet(
-context: context,
-outcome: o,
-store: widget.store,
-marketConfig: widget.marketConfig,
-onUseTool: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => TmgEcosystemHubScreen(initialSection: 'tools', marketConfig: widget.marketConfig, onBackToGate: () => Navigator.pop(context)))),
-),
-icon: const Icon(Icons.arrow_forward, size: 16),
-label: const Text('Learn More \u2192', style: TextStyle(fontWeight: FontWeight.w800)),
-),
-),
-],
-),
-),
-);
-}).toList(),
-);
-},
-),
-],
-),
-),
-),
-),
-// SECTION 1.4: WHY BUSINESSES CHOOSE TMG (4 TRUST CARDS)
-                  Container(
-                    color: Colors.white,
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'BUILT FOR RELIABILITY & SCALE',
-                              style: TextStyle(
-                                color: TmgColors.statusGreen,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 11.5,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Why Businesses Choose TMG',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: TmgColors.primaryNavy,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 25,
-                              ),
-                            ),
-                            const SizedBox(height: 22),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final cols = constraints.maxWidth >= 960
-                                    ? 4
-                                    : (constraints.maxWidth >= 560 ? 2 : 1);
-                                final cardW = cols == 1
-                                    ? constraints.maxWidth
-                                    : (constraints.maxWidth - (16.0 * (cols - 1))) / cols;
-                                final pillars = [
-                                  (
-                                    Icons.offline_bolt_rounded,
-                                    'Works Offline',
-                                    'Continue operating even without internet access.',
-                                  ),
-                                  (
-                                    Icons.payments_rounded,
-                                    widget.marketConfig.isGlobal ? 'Global Payments Ready' : 'Mobile Money Ready',
-                                    widget.marketConfig.isGlobal ? 'Accept PayPal, Visa/Mastercard, and Mobile Money payments instantly.' : 'Accept MTN MoMo and Airtel Money payments instantly.',
-                                  ),
-                                  (
-                                    Icons.layers_rounded,
-                                    'Multi-Business Platform',
-                                    'Retail, pharmacy, SACCO, rentals, payroll and inventory in one system.',
-                                  ),
-                                  (
-                                    Icons.insights_rounded,
-                                    'AI Business Intelligence',
-                                    'Discover trends, forecasts and performance insights automatically.',
-                                  ),
-                                ];
-                                return Wrap(
-                                  spacing: 16,
-                                  runSpacing: 16,
-                                  children: pillars
-                                      .map(
-                                        (p) => SizedBox(
-                                          width: cardW,
-                                          child: Container(
-                                            padding: const EdgeInsets.all(18),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFF8FAFC),
-                                              borderRadius: BorderRadius.circular(14),
-                                              border: Border.all(color: Colors.blueGrey.shade100),
-                                            ),
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Container(
-                                                  padding: const EdgeInsets.all(10),
-                                                  decoration: BoxDecoration(
-                                                    color: TmgColors.primaryNavy.withValues(alpha: 0.08),
-                                                    borderRadius: BorderRadius.circular(10),
-                                                  ),
-                                                  child: Icon(p.$1, color: TmgColors.primaryNavy, size: 22),
-                                                ),
-                                                const SizedBox(height: 12),
-                                                Text(
-                                                  p.$2,
-                                                  style: const TextStyle(
-                                                    color: TmgColors.primaryNavy,
-                                                    fontWeight: FontWeight.w900,
-                                                    fontSize: 15,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 6),
-                                                Text(
-                                                  p.$3,
-                                                  style: const TextStyle(
-                                                    color: Colors.black87,
-                                                    fontSize: 12.5,
-                                                    height: 1.45,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                      .toList(),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // SECTION 2: THE 6 PROBLEMS -> ONE PLATFORM
-                  Container(
-                    color: const Color(0xFFF8FAFC),
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'Running a business shouldn\'t require:',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 23),
-                            ),
-                            const SizedBox(height: 18),
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 10,
-                              alignment: WrapAlignment.center,
-                              children: [
-                                for (final pain in [
-                                  'Paper Books',
-                                  'Multiple Apps',
-                                  'Excel Sheets',
-                                  'Manual Reporting',
-                                  'Lost Inventory',
-                                  'Untracked Debts',
-                                ])
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                                    decoration: BoxDecoration(
-                                      color: Colors.red.shade50,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(color: Colors.red.shade200),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.cancel, color: TmgColors.statusRed, size: 17),
-                                        const SizedBox(width: 7),
-                                        Text(pain, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 13)),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: TmgColors.primaryNavy,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Text(
-                                ' TMG replaces everything with one platform.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 15),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
-                              onPressed: () => FirstRunOnboardingWizard.show(context, store: widget.store, marketConfig: widget.marketConfig),
-                              icon: const Icon(Icons.flash_on, size: 18),
-                              label: const Text('Launch 3-Minute Setup Wizard', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // SECTION 2.5: HOW IT WORKS IN 60 SECONDS (1. SIGN UP -> 2. ADD PRODUCTS -> 3. START SELLING)
-                  Container(
-                    key: _howItWorksKey,
-                    color: Colors.white,
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 32),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'ZERO COMPLEX SETUP',
-                              style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 11.5, letterSpacing: 1),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'How It Works in 60 Seconds',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
-                            ),
-                            const SizedBox(height: 20),
-                            Wrap(
-                              spacing: 16,
-                              runSpacing: 14,
-                              alignment: WrapAlignment.center,
-                              children: [
-                                for (final step in [
-                                  ('1', 'Sign Up Free', 'Create your business account in seconds — no credit card needed.', Icons.person_add_alt_1),
-                                  ('2', 'Add Products', 'Scan barcodes or enter your stock items and prices quickly.', Icons.qr_code_scanner),
-                                  ('3', 'Start Selling', widget.marketConfig.isGlobal ? 'Issue receipts, track PayPal / Card & monitor profit anywhere.' : 'Issue receipts, track MTN MoMo & monitor profit anywhere.', Icons.point_of_sale),
-                                ])
-                                  Container(
-                                    width: isWide ? 350 : double.infinity,
-                                    padding: const EdgeInsets.all(18),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF5F7FB),
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(color: Colors.blueGrey.shade100),
-                                    ),
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        CircleAvatar(
-                                          radius: 18,
-                                          backgroundColor: TmgColors.primaryNavy,
-                                          child: Text(step.$1, style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900)),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  Icon(step.$4, size: 17, color: TmgColors.statusGreen),
-                                                  const SizedBox(width: 6),
-                                                  Expanded(
-                                                    child: Text(
-                                                      step.$2,
-                                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: TmgColors.primaryNavy),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 5),
-                                              Text(step.$3, style: const TextStyle(fontSize: 12.5, color: Colors.black87, height: 1.35)),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // SECTION 3: 6 CORE FEATURE CARDS
-                  Padding(
+                  KeyedSubtree(
                     key: _featuresKey,
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'ALL-IN-ONE BUSINESS SUITE',
-                              style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 11.5, letterSpacing: 1),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Everything Your Business Needs in One App',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
-                            ),
-                            const SizedBox(height: 22),
-                            LayoutBuilder(
-                              builder: (ctx, box) {
-                                final cols = box.maxWidth >= 900 ? 3 : (box.maxWidth >= 560 ? 2 : 1);
-                                final cardW = (box.maxWidth - (cols - 1) * 14) / cols;
-                                final items = [
-                                  ('Retail POS', Icons.point_of_sale, const Color(0xFF0D1B2A), ['Fast sales', 'Barcode scanning', 'Receipts', 'Returns']),
-                                  ('Inventory', Icons.inventory_2, const Color(0xFF0B5D3B), ['Stock tracking', 'Low inventory alerts', 'Transfers', 'Expiry alerts']),
-                                  ('Customers', Icons.people_alt, const Color(0xFF1D4ED8), ['Customer history', 'Debt tracking', 'Loyalty records', 'Credit limits']),
-                                  ('Finance', Icons.account_balance_wallet, const Color(0xFF7C2D12), ['Expenses', 'Profit & Loss', 'Cash Flow', 'Mobile Money']),
-                                  ('Payroll', Icons.badge, const Color(0xFF4C1D95), ['Attendance', 'Salary management', 'Payslips', 'Advances']),
-                                  ('Analytics', Icons.bar_chart, const Color(0xFF0F766E), ['Live Dashboard', 'Sales Trends', 'Performance Reports', 'AI Insights']),
-                                ];
-                                return Wrap(
-                                  spacing: 14,
-                                  runSpacing: 14,
-                                  children: items.map((f) {
-                                    return Container(
-                                      width: cardW,
-                                      padding: const EdgeInsets.all(18),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: Colors.blueGrey.shade100),
-                                        boxShadow: [
-                                          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4)),
-                                        ],
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Container(
-                                                padding: const EdgeInsets.all(9),
-                                                decoration: BoxDecoration(
-                                                  color: f.$3.withValues(alpha: 0.12),
-                                                  borderRadius: BorderRadius.circular(10),
-                                                ),
-                                                child: Icon(f.$2, color: f.$3, size: 22),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Expanded(
-                                                child: Text(
-                                                  f.$1,
-                                                  style: TextStyle(color: f.$3, fontWeight: FontWeight.w900, fontSize: 16),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 12),
-                                          for (final bullet in f.$4)
-                                            Padding(
-                                              padding: const EdgeInsets.only(bottom: 5),
-                                              child: Row(
-                                                children: [
-                                                  const Icon(Icons.check_circle, size: 15, color: TmgColors.statusGreen),
-                                                  const SizedBox(width: 7),
-                                                  Expanded(child: Text(bullet, style: const TextStyle(fontSize: 12.5, color: Colors.black87))),
-                                                ],
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    );
-                                  }).toList(),
-                                );
-                              },
-                            ),
-                          ],
+                    child: UnifiedOverviewModulesSection(
+                      onTryLiveDemo: _showDemoPickerDialog,
+                      onOpenAiTools: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (ctx) => TmgEcosystemHubScreen(
+                            initialSection: 'tools',
+                            marketConfig: widget.marketConfig,
+                            onBackToGate: () => Navigator.pop(ctx),
+                          ),
                         ),
+                      ),
+                      onBecomePartner: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (ctx) => TmgEcosystemHubScreen(
+                            initialSection: 'partners',
+                            marketConfig: widget.marketConfig,
+                            onBackToGate: () => Navigator.pop(ctx),
+                          ),
+                        ),
+                      ),
+                      onStartFree: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
+                      onBookDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),
+                      onOpenPolicy: (title) => _showPolicyDialog(
+                        title: title,
+                        body: '$title — Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',
                       ),
                     ),
                   ),
-
-                  // SECTION 4: WHO USES TMG? (9 SCROLLING BUSINESS TYPES)
-                  Container(
-                    key: _modulesKey,
-                    color: Colors.white,
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 30),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'ONE APP → MULTIPLE INDUSTRIES',
-                              style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 11.5, letterSpacing: 1),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Who Uses TMG?',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
-                            ),
-                            const SizedBox(height: 16),
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  for (final bizType in [
-                                    ('Retail Stores', Icons.storefront),
-                                    ('Pharmacies', Icons.local_pharmacy),
-                                    ('Supermarkets', Icons.shopping_cart),
-                                    ('Hardware Shops', Icons.hardware),
-                                    ('Restaurants', Icons.restaurant),
-                                    ('SACCOs', Icons.account_balance),
-                                    ('Rental Properties', Icons.apartment),
-                                    ('Schools', Icons.school),
-                                    ('Fuel Stations', Icons.local_gas_station),
-                                  ])
-                                    Container(
-                                      margin: const EdgeInsets.only(right: 12),
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF5F7FB),
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(color: Colors.blueGrey.shade100),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(bizType.$2, color: TmgColors.primaryNavy, size: 20),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            bizType.$1,
-                                            style: const TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.bold, fontSize: 13),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // SECTION 5: SEE TMG IN ACTION (INTERACTIVE 6-TAB GALLERY)
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'INTERACTIVE PRODUCT TOUR',
-                              style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 11.5, letterSpacing: 1),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'See TMG in Action',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
-                            ),
-                            const SizedBox(height: 16),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              alignment: WrapAlignment.center,
-                              children: [
-                                for (final tab in [
-                                  (0, 'Dashboard'),
-                                  (1, 'POS Screen'),
-                                  (2, 'Inventory'),
-                                  (3, 'Payroll'),
-                                  (4, 'Analytics'),
-                                  (5, 'Reports'),
-                                ])
-                                  ChoiceChip(
-                                    label: Text(tab.$2, style: TextStyle(fontWeight: FontWeight.bold, color: _galleryTab == tab.$1 ? Colors.white : TmgColors.primaryNavy)),
-                                    selected: _galleryTab == tab.$1,
-                                    selectedColor: TmgColors.primaryNavy,
-                                    onSelected: (_) => setState(() => _galleryTab = tab.$1),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF13263B),
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: TmgColors.accentGold.withValues(alpha: 0.5)),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    [
-                                      'OWNER DASHBOARD — Live Sales, True Net Profit & Branch Ranking',
-                                      widget.marketConfig.isGlobal ? 'POS TERMINAL — Fast Barcode Scan, Discounts, PayPal / Card & WhatsApp Receipts' : 'POS TERMINAL — Fast Barcode Scan, Discounts, MTN MoMo & WhatsApp Receipts',
-                                      'INVENTORY CONTROL — Real-Time Stock Levels, Reorder & Expiry Alerts',
-                                      'PAYROLL & ATTENDANCE — Staff Clock-In/Out, Advances & Instant Payslips',
-                                      'POWER BI ANALYTICS — Peak Rush Hours, Margin Waterfall & AI Co-Pilot',
-                                      'ACCOUNTING REPORTS — Daily Closing, Cash Flow, Debt & Tax Summaries',
-                                    ][_galleryTab],
-                                    style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 15),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    const [
-                                      'Track every shilling across all branches in real time. Spot cashier anomalies before they become losses.',
-                                      'Ring up customers in seconds even without internet. Print 80mm thermal receipts or share via WhatsApp.',
-                                      'Get instant alerts when fast-moving items like Sugar, Soap, or medicines drop below reorder level.',
-                                      'Workers clock in from POS; salaries and advances auto-calculate and sync straight into your expense ledger.',
-                                      'Ask TMG AI any business question in plain English and get instant insights grounded in your live numbers.',
-                                      'Export audit-ready PDF & CSV statements for partners, banks, or URA compliance in one tap.',
-                                    ][_galleryTab],
-                                    style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.45),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
-                                    onPressed: _showDemoPickerDialog,
-                                    icon: const Icon(Icons.play_arrow_rounded),
-                                    label: const Text('Test This Live in Demo Mode', style: TextStyle(fontWeight: FontWeight.bold)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // SECTION 6: WHY BUSINESSES CHOOSE TMG (6 ADVANTAGES)
-                  Container(
-                    color: const Color(0xFFEEF3FA),
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 32),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'Why Businesses Choose TMG',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
-                            ),
-                            const SizedBox(height: 18),
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              alignment: WrapAlignment.center,
-                              children: [
-                                for (final why in [
-                                  ('Offline First', Icons.wifi_off),
-                                  ('Cloud Backup', Icons.cloud_done),
-                                  ('Multi Branch', Icons.hub),
-                                  ('Fast Setup', Icons.bolt),
-                                  ('Affordable Pricing', Icons.savings),
-                                  ('Made For Africa', Icons.public),
-                                ])
-                                  Container(
-                                    width: isWide ? 180 : 155,
-                                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(color: Colors.blueGrey.shade100),
-                                    ),
-                                    child: Column(
-                                      children: [
-                                        Icon(why.$2, color: TmgColors.statusGreen, size: 26),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          why.$1,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w800, fontSize: 13),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),                  // SECTION 7: UNIFIED SIMPLE 4-TIER UGX PRICING
-                  Container(
+                  KeyedSubtree(
                     key: _pricingKey,
-                    color: Colors.white,
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 36),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            Text(widget.marketConfig.isGlobal ? 'SIMPLE, TRANSPARENT USD PRICING' : 'SIMPLE, TRANSPARENT UGX PRICING',
-                              style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 11.5, letterSpacing: 1),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Start Free — Upgrade Anytime as You Grow',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
-                            ),
-                            const SizedBox(height: 22),
-                            LayoutBuilder(
-                              builder: (ctx, box) {
-                                final cols = box.maxWidth >= 960 ? 4 : (box.maxWidth >= 560 ? 2 : 1);
-                                final cardW = (box.maxWidth - (cols - 1) * 14) / cols;
-                                final tiers = [
-                                  (
-                                    'FREE',
-                                    CurrencyService.pricingLabel(market: widget.marketConfig, plan: 'free'),
-                                    'Forever Free Tier',
-                                    ['1 Business', '100 Products', 'Basic Reports', 'Offline POS'],
-                                    false,
-                                    'Start Free',
-                                    () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
-                                  ),
-                                  (
-                                    'STARTER',
-                                    CurrencyService.pricingLabel(market: widget.marketConfig, plan: 'starter'),
-                                    'per month',
-                                    ['Unlimited Products', 'Customers & Debt Ledger', 'Suppliers & Expenses', 'WhatsApp Receipts'],
-                                    false,
-                                    'Choose Starter',
-                                    () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'STARTER'),
-                                  ),
-                                  (
-                                    'BUSINESS',
-                                    CurrencyService.pricingLabel(market: widget.marketConfig, plan: 'business'),
-                                    'per month • MOST POPULAR',
-                                    ['Everything in Starter', 'Staff Payroll & Attendance', 'Multi-Branch Control', 'Advanced Power BI Reports'],
-                                    true,
-                                    'Choose Business',
-                                    () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'GROWTH'),
-                                  ),
-                                  (
-                                    'ENTERPRISE',
-                                    'Custom',
-                                    'Tailored Deployment',
-                                    ['Everything Included', 'SACCO & Rental Modules', 'School, Pharmacy & Fuel', 'Dedicated HQ Support'],
-                                    false,
-                                    'Contact Sales',
-                                    () => _showBookDemoOrSalesDialog(isEnterpriseSales: true),
-                                  ),
-                                ];
-                                return Wrap(
-                                  spacing: 14,
-                                  runSpacing: 14,
-                                  children: tiers.map((t) {
-                                    final hi = t.$5;
-                                    return Container(
-                                      width: cardW,
-                                      padding: const EdgeInsets.all(20),
-                                      decoration: BoxDecoration(
-                                        color: hi ? TmgColors.primaryNavy : const Color(0xFFF8FAFC),
-                                        borderRadius: BorderRadius.circular(18),
-                                        border: Border.all(
-                                          color: hi ? TmgColors.accentGold : Colors.blueGrey.shade200,
-                                          width: hi ? 2 : 1,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            t.$1,
-                                            style: TextStyle(
-                                              color: hi ? Colors.amberAccent : TmgColors.primaryNavy,
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 13,
-                                              letterSpacing: 0.8,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            t.$2,
-                                            style: TextStyle(
-                                              color: hi ? Colors.white : TmgColors.primaryNavy,
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 24,
-                                            ),
-                                          ),
-                                          Text(
-                                            t.$3,
-                                            style: TextStyle(color: hi ? Colors.lightGreenAccent : Colors.black54, fontSize: 11.5, fontWeight: FontWeight.w600),
-                                          ),
-                                          const Divider(height: 22),
-                                          for (final b in t.$4)
-                                            Padding(
-                                              padding: const EdgeInsets.only(bottom: 7),
-                                              child: Row(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Icon(Icons.check_circle, size: 16, color: hi ? Colors.lightGreenAccent : TmgColors.statusGreen),
-                                                  const SizedBox(width: 7),
-                                                  Expanded(
-                                                    child: Text(b, style: TextStyle(color: hi ? Colors.white : Colors.black87, fontSize: 12)),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          const SizedBox(height: 12),
-                                          SizedBox(
-                                            width: double.infinity,
-                                            child: ElevatedButton(
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: hi ? TmgColors.accentGold : TmgColors.primaryNavy,
-                                                foregroundColor: hi ? TmgColors.primaryNavy : Colors.white,
-                                                padding: const EdgeInsets.symmetric(vertical: 13),
-                                                textStyle: const TextStyle(fontWeight: FontWeight.bold),
-                                              ),
-                                              onPressed: t.$7,
-                                              child: Text(t.$6),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  }).toList(),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
+                    child: UnifiedPricingSection(
+                      displayCurrency: _displayCurrency,
+                      onSelectPlanKey: (planKey) => _openAuthModal(initialMode: 1, preselectedPlanKey: planKey),
+                      onContactSales: () => _showBookDemoOrSalesDialog(isEnterpriseSales: true),
                     ),
                   ),
-                  // SECTION 8: TESTIMONIALS
-                  Padding(
-                    key: _testimonialsKey,
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            Text(
-                              widget.marketConfig.isGlobal ? 'PROVEN ACROSS GLOBAL SMEs' : 'PROVEN ACROSS UGANDA & EAST AFRICA',
-                              style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 11.5, letterSpacing: 1),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'What Business Owners Say About TMG',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
-                            ),
-                            const SizedBox(height: 20),
-                            LayoutBuilder(
-                              builder: (ctx, box) {
-                                final cols = box.maxWidth >= 860 ? 3 : 1;
-                                final cardW = (box.maxWidth - (cols - 1) * 14) / cols;
-                                final reviews = [
-                                  ('"TMG reduced stock losses dramatically."', 'Retail Shop Owner', 'Kampala'),
-                                  ('"Payroll and attendance became easy."', 'Factory Manager', 'Industrial Area'),
-                                  ('"Best offline POS we\'ve used."', 'Pharmacy Owner', 'Entebbe Road'),
-                                ];
-                                return Wrap(
-                                  spacing: 14,
-                                  runSpacing: 14,
-                                  children: reviews.map((r) {
-                                    return Container(
-                                      width: cardW,
-                                      padding: const EdgeInsets.all(20),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: Colors.blueGrey.shade100),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          const Row(
-                                            children: [
-                                              Icon(Icons.star, color: TmgColors.accentGold, size: 18),
-                                              Icon(Icons.star, color: TmgColors.accentGold, size: 18),
-                                              Icon(Icons.star, color: TmgColors.accentGold, size: 18),
-                                              Icon(Icons.star, color: TmgColors.accentGold, size: 18),
-                                              Icon(Icons.star, color: TmgColors.accentGold, size: 18),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Text(
-                                            r.$1,
-                                            style: const TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.35),
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Text(
-                                            '${r.$2} • ${r.$3}',
-                                            style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold, fontSize: 12),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  }).toList(),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),                  // SECTION 8.2: FREQUENTLY ASKED QUESTIONS (5 REQUIRED FAQS)
-                  Container(
-                    color: const Color(0xFFF8FAFC),
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 34),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 960),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'ANSWERS FOR BUSINESS OWNERS',
-                              style: TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 1),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Frequently Asked Questions',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w900, fontSize: 24),
-                            ),
-                            const SizedBox(height: 18),
-                            for (final faq in [
-                              (
-                                'How does offline mode work?',
-                                'Every sale, stock adjustment, receipt, and payroll entry is saved immediately to encrypted local device storage (Hive). You can sell all day with zero internet and sync automatically when connectivity returns.',
-                              ),
-                              (
-                                'Is my data backed up?',
-                                'Yes. In addition to automatic local storage and cloud sync, Owner accounts can create AES-256 encrypted .tmgbackup files with SHA-256 tamper verification under Data Management.',
-                              ),
-                              (
-                                widget.marketConfig.isGlobal ? 'What payment methods are supported?' : 'Can I use Mobile Money?',
-                                'Yes. TMG Business Suite supports MTN MoMo and Airtel Money payment tracking on every POS sale and subscription renewal, alongside Cash, Bank Transfer, PayPal, and Card.',
-                              ),
-                              (
-                                'How many branches can I add?',
-                                'Start with 1 branch on the Free Plan, scale up to 3 branches on the Starter Plan, or manage unlimited branches with consolidated reporting on the Business Plan.',
-                              ),
-                              (
-                                'Can I migrate from Excel?',
-                                'Yes. You can import existing product lists and customer records or export your catalog, sales, payroll, and audit logs to Excel/PDF/JSON anytime.',
-                              ),
-                            ])
-                              Card(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  side: BorderSide(color: Colors.blueGrey.shade100),
-                                ),
-                                child: ExpansionTile(
-                                  tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                                  title: Text(
-                                    faq.$1,
-                                    style: const TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.w800, fontSize: 14),
-                                  ),
-                                  children: [
-                                    Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        faq.$2,
-                                        style: const TextStyle(color: Colors.black87, fontSize: 13, height: 1.45),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // SECTION 8.5: PAYMENT METHODS TRUST STRIP (MTN MoMo • Airtel Money • Cash • Bank)
-                  Container(
-                    key: _paymentsKey,
-                    color: const Color(0xFFEEF3FA),
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 22),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          children: [
-                            Text(
-                              widget.marketConfig.isGlobal ? 'BUILT FOR GLOBAL & LOCAL PAYMENTS' : 'BUILT FOR UGANDA & EAST AFRICA PAYMENTS',
-                              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: TmgColors.primaryNavy, letterSpacing: 0.8),
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 10,
-                              alignment: WrapAlignment.center,
-                              children: [
-                                _paymentBadge(widget.marketConfig.isGlobal ? 'PayPal' : 'MTN MoMo', const Color(0xFFFFCC00), Colors.black),
-                                _paymentBadge(widget.marketConfig.isGlobal ? 'Stripe / Card' : 'Airtel Money', widget.marketConfig.isGlobal ? const Color(0xFF635BFF) : const Color(0xFFE40000), Colors.white),
-                                _paymentBadge('Cash Drawer', TmgColors.statusGreen, Colors.white),
-                                _paymentBadge('Bank & Card', TmgColors.primaryNavy, Colors.white),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // SECTION 9: FINAL CTA SECTION ([Start Free] + [Book Demo])
-                  Container(
-                    color: const Color(0xFF13263B),
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 40),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 860),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'Ready to Grow Your Business?',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 30),
-                            ),
-                            const SizedBox(height: 10),
-                            const Text(
-                              'Start Managing Inventory, Sales, Payroll and Reports Today.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white70, fontSize: 15, height: 1.4),
-                            ),
-                            const SizedBox(height: 22),
-                            Wrap(
-                              spacing: 14,
-                              runSpacing: 12,
-                              alignment: WrapAlignment.center,
-                              children: [
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: TmgColors.accentGold,
-                                    foregroundColor: TmgColors.primaryNavy,
-                                    padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 15),
-                                    textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
-                                  ),
-                                  onPressed: () => _openAuthModal(initialMode: 1),
-                                  icon: const Icon(Icons.rocket_launch, size: 19),
-                                  label: const Text('Start Free'),
-                                ),
-            OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    side: const BorderSide(color: Colors.lightGreenAccent, width: 1.5),
-                                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
-                                    textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                  ),
-                                  onPressed: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),
-                                  icon: const Icon(Icons.calendar_month, color: Colors.lightGreenAccent, size: 19),
-                                  label: const Text('Book Demo'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // FOOTER WITH CLICKABLE WHATSAPP, EMAIL, CALL & APP LINKS
                   Container(
                     key: _contactKey,
-                    color: TmgColors.primaryNavy,
-                    padding: EdgeInsets.symmetric(horizontal: padH, vertical: 30),
+                    color: const Color(0xFF071120),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Wrap(
+                          spacing: 16,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Wrap(
-                              spacing: 32,
-                              runSpacing: 18,
-                              alignment: WrapAlignment.spaceBetween,
-                              children: [
-                                SizedBox(
-                                  width: isWide ? 360 : double.infinity,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      TmgBrandLogo(size: 38, variant: TmgBrandVariant.suiteDark, wordmarkFontSize: 15),
-                                      SizedBox(height: 6),
-                                      Text(
-                                        widget.marketConfig.isGlobal ? 'GLOBAL BUSINESS OPERATING SYSTEM' : 'BUSINESS OPERATING SYSTEM FOR EAST AFRICA',
-                                        style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('CONTACT & SUPPORT', style: TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold, fontSize: 11)),
-                                    const SizedBox(height: 4),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: () => _openWhatsApp(),
-                                      icon: const Icon(Icons.chat, color: Colors.lightGreenAccent, size: 16),
-                                      label: Text('WhatsApp: ${widget.marketConfig.supportPhoneDisplay}', style: TextStyle(color: Colors.white, fontSize: 12)),
-                                    ),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: _openEmail,
-                                      icon: const Icon(Icons.email_outlined, color: Colors.amberAccent, size: 16),
-                                      label: const Text('Email: info@tmgbusinessconsulting.com', style: TextStyle(color: Colors.white, fontSize: 12)),
-                                    ),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: _callPhone,
-                                      icon: const Icon(Icons.phone_in_talk, color: Colors.cyanAccent, size: 16),
-                                      label: Text('Phone: ${widget.marketConfig.supportPhoneDisplay}', style: TextStyle(color: Colors.white, fontSize: 12)),
-                                    ),
-                                  ],
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('APP & LEGAL', style: TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold, fontSize: 11)),
-                                    const SizedBox(height: 4),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: _downloadAndroidApk,
-                                      icon: const Icon(Icons.android, color: Colors.lightGreenAccent, size: 17),
-                                      label: const Text('Download Android App (.apk)', style: TextStyle(color: Colors.lightGreenAccent, fontWeight: FontWeight.bold, fontSize: 12)),
-                                    ),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: _downloadWindowsZip,
-                                      icon: const Icon(Icons.desktop_windows, color: Colors.cyanAccent, size: 17),
-                                      label: const Text('Download Windows PC App (.zip)', style: TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold, fontSize: 12)),
-                                    ),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: _showInstallAppGuideDialog,
-                                      icon: const Icon(Icons.install_mobile, color: Colors.white70, size: 16),
-                                      label: const Text('Download App (Android / iOS / PC)', style: TextStyle(color: Colors.white, fontSize: 12)),
-                                    ),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: () => _showPolicyDialog(
-                                        title: 'Privacy Policy',
-                                        body: 'Every TMG workspace is strictly isolated. You retain 100% ownership of your sales, customer, inventory, and payroll records.',
-                                      ),
-                                      icon: const Icon(Icons.privacy_tip_outlined, color: Colors.white70, size: 16),
-                                      label: const Text('Privacy Policy', style: TextStyle(color: Colors.white, fontSize: 12)),
-                                    ),
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                                      onPressed: () => _showPolicyDialog(
-                                        title: 'Terms of Service',
-                                        body: 'Start free with zero credit card required. Your business records are never deleted when a trial period ends.',
-                                      ),
-                                      icon: const Icon(Icons.gavel_outlined, color: Colors.white70, size: 16),
-                                      label: const Text('Terms', style: TextStyle(color: Colors.white, fontSize: 12)),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                            TextButton.icon(
+                              onPressed: () => _openWhatsApp(),
+                              icon: const Icon(Icons.chat, color: Colors.lightGreenAccent, size: 16),
+                              label: Text('WhatsApp: ${widget.marketConfig.supportPhoneDisplay}', style: const TextStyle(color: Colors.white, fontSize: 12)),
                             ),
-                            const Divider(color: Colors.white12, height: 24),
-                            const Text(
-                              '\u2192 2026 TMG Business Consulting • Kampala, Uganda | Doha, Qatar • tmgbusinessconsulting.com',
-                              style: TextStyle(color: Colors.white54, fontSize: 11),
+                            TextButton.icon(
+                              onPressed: _callPhone, icon: const Icon(Icons.phone_in_talk, color: Colors.lightGreenAccent, size: 16), label: Text(widget.marketConfig.supportPhoneDisplay, style: const TextStyle(color: Colors.white, fontSize: 12))), TextButton.icon(onPressed: _openEmail,
+                              icon: const Icon(Icons.email_outlined, color: Colors.amberAccent, size: 16),
+                              label: const Text('info@tmgbusinessconsulting.com', style: TextStyle(color: Colors.white, fontSize: 12)),
+                            ),
+                            TextButton.icon(
+                              onPressed: _showInstallAppGuideDialog,
+                              icon: const Icon(Icons.install_mobile, color: Colors.cyanAccent, size: 16),
+                              label: const Text('Install App (Android / Windows / iOS)', style: TextStyle(color: Colors.cyanAccent, fontSize: 12, fontWeight: FontWeight.bold)),
                             ),
                           ],
                         ),
@@ -2609,216 +1399,4 @@ label: const Text('Learn More \u2192', style: TextStyle(fontWeight: FontWeight.w
       ),
     );
   }
-  Widget _buildHeroLeftColumn({required bool isWide}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(
-            color: TmgColors.accentGold.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: TmgColors.accentGold.withValues(alpha: 0.65)),
-          ),
-          child: Text(
-            widget.marketConfig.isGlobal ? 'GLOBAL BUSINESS OPERATING SYSTEM' : 'BUSINESS OPERATING SYSTEM FOR EAST AFRICA',
-            style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 10.5, letterSpacing: 0.6),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          widget.marketConfig.heroHeadline,
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w900,
-            fontSize: isWide ? 42 : 28,
-            height: 1.14,
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Sales • Inventory • Payroll • Debt Tracking • Analytics • Multi-Branch • SACCO • Rentals',
-          style: TextStyle(color: Colors.white70, fontSize: 14.5, height: 1.45, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 22),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: isWide ? 24 : 18, vertical: 16),
-                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, letterSpacing: 0.3),
-              ),
-              onPressed: _showDemoPickerDialog,
-              icon: const Icon(Icons.play_circle_filled, size: 21),
-              label: const Text('Live Interactive Demo'),
-            ),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: TmgColors.accentGold,
-                foregroundColor: TmgColors.primaryNavy,
-                padding: EdgeInsets.symmetric(horizontal: isWide ? 24 : 18, vertical: 16),
-                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5),
-              ),
-              onPressed: () => _openAuthModal(initialMode: 1),
-              icon: const Icon(Icons.rocket_launch, size: 19),
-              label: const Text('Start Free'),
-            ),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Colors.white54),
-                padding: EdgeInsets.symmetric(horizontal: isWide ? 18 : 14, vertical: 16),
-              ),
-              onPressed: () => showServiceRequestDialog(
-                context: context,
-                store: widget.store,
-                marketConfig: widget.marketConfig,
-              ),
-              icon: const Icon(Icons.handshake, size: 19),
-              label: const Text('Request Professional Service', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-            TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.greenAccent,
-                padding: EdgeInsets.symmetric(horizontal: isWide ? 14 : 10, vertical: 16),
-              ),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => TmgEcosystemHubScreen(initialSection: 'tools', marketConfig: widget.marketConfig, onBackToGate: () => Navigator.pop(context)))),
-              icon: const Icon(Icons.auto_awesome, size: 18),
-              label: const Text('Use Tools Myself', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        const Text(
-          'Trusted by Retailers, Pharmacies, Cafes and SACCOs',
-          style: TextStyle(color: Colors.lightGreenAccent, fontSize: 12.5, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final badge in ['1 App', '10+ Business Modules', 'Offline First', 'Works Anywhere'])
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: Text(badge, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-  Widget _paymentBadge(String label, Color bg, Color fg) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 2))],
-      ),
-      child: Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w900, fontSize: 12.5)),
-    );
-  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
