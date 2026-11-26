@@ -1,4 +1,5 @@
-﻿import '../../services/security/device_session_service.dart';
+import '../../services/search/global_enterprise_search_service.dart';
+import '../../services/security/device_session_service.dart';
 import '../platform_v2/presentation/executive_quick_hub_card.dart';
 import '../water/water_customer_list_screen.dart';
 import '../../core/utils/currency_service.dart';
@@ -50,14 +51,77 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
           width: double.infinity,
           color: Colors.white,
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-          child: SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 0, icon: Icon(Icons.insights, size: 16), label: Text('Overview & BI', style: TextStyle(fontSize: 11))),
-              ButtonSegment(value: 1, icon: Icon(Icons.groups, size: 16), label: Text('Branches & Team', style: TextStyle(fontSize: 11))),
-              ButtonSegment(value: 2, icon: Icon(Icons.forum, size: 16), label: Text('Chat & Billing', style: TextStyle(fontSize: 11))),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => _openGlobalEnterpriseSearch(context),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.black12),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.search, size: 17, color: TmgColors.primaryNavy),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Global Search: Customers, Stock, Receipts, Ledger...',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, color: Colors.black54),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Stack(
+                    children: [
+                      IconButton.outlined(
+                        onPressed: () => _openNotificationHub(context),
+                        icon: const Icon(Icons.notifications_active_outlined, size: 20, color: TmgColors.primaryNavy),
+                        tooltip: 'Notification Center',
+                      ),
+                      if (widget.store.unreadNotificationCount > 0)
+                        Positioned(
+                          right: 6,
+                          top: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: TmgColors.statusRed,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '',
+                              style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 0, icon: Icon(Icons.insights, size: 16), label: Text('Overview & BI', style: TextStyle(fontSize: 11))),
+                  ButtonSegment(value: 1, icon: Icon(Icons.groups, size: 16), label: Text('Branches & Team', style: TextStyle(fontSize: 11))),
+                  ButtonSegment(value: 2, icon: Icon(Icons.forum, size: 16), label: Text('Chat & Billing', style: TextStyle(fontSize: 11))),
+                ],
+                selected: {_subTab},
+                onSelectionChanged: (s) => setState(() => _subTab = s.first),
+              ),
             ],
-            selected: {_subTab},
-            onSelectionChanged: (s) => setState(() => _subTab = s.first),
           ),
         ),
         Expanded(
@@ -1093,42 +1157,141 @@ void _showAddBranchDialog(BuildContext context) {
           ),
         ),
       );
+
+  void _openGlobalEnterpriseSearch(BuildContext context) {
+    final searchCtrl = TextEditingController();
+    String filter = 'ALL';
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final results = GlobalEnterpriseSearchService.search(
+            store: widget.store,
+            query: searchCtrl.text,
+            categoryFilter: filter,
+          );
+          return Padding(
+            padding: EdgeInsets.fromLTRB(14, 14, 14, MediaQuery.of(ctx).viewInsets.bottom + 14),
+            child: SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.78,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.travel_explore, color: TmgColors.primaryNavy),
+                      const SizedBox(width: 8),
+                      const Expanded(child: Text('Global Enterprise Search', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: searchCtrl,
+                    autofocus: true,
+                    onChanged: (_) => setModalState(() {}),
+                    decoration: const InputDecoration(
+                      hintText: 'Search customer, supplier, staff, SKU, receipt #...',
+                      prefixIcon: Icon(Icons.search),
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final entry in const [('ALL', 'All'), ('ENTITIES', 'People & Branches'), ('PRODUCTS', 'Stock'), ('FINANCE', 'Receipts & Ledger')])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Text(entry.$2, style: const TextStyle(fontSize: 11.5)),
+                              selected: filter == entry.$1,
+                              onSelected: (_) => setModalState(() => filter = entry.$1),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: results.isEmpty
+                        ? const Center(child: Text('No matching records found.', style: TextStyle(color: Colors.black54)))
+                        : ListView.separated(
+                            itemCount: results.length,
+                            separatorBuilder: (context, index) => const Divider(height: 1),
+                            itemBuilder: (context, idx) {
+                              final hit = results[idx];
+                              return ListTile(
+                                dense: true,
+                                leading: CircleAvatar(
+                                  radius: 15,
+                                  backgroundColor: TmgColors.primaryNavy.withValues(alpha: 0.12),
+                                  child: Text(hit.type.code.substring(0, 2), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                                ),
+                                title: Text(hit.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                subtitle: Text("${hit.type.label} • ${hit.subtitle}", style: const TextStyle(fontSize: 11.5)),
+                                trailing: Text(hit.amountOrMeta, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.statusGreen)),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openNotificationHub(BuildContext context) {
+    widget.store.markAllNotificationsOpened();
+    final items = widget.store.notificationOutbox.where((n) => n['businessId'] == widget.store.activeBusinessId).toList();
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.notifications_active, color: TmgColors.primaryNavy),
+                const SizedBox(width: 8),
+                const Expanded(child: Text('Notification Center Outbox', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+              ],
+            ),
+            const Text('Tracks In-App, WhatsApp, SMS & Email delivery statuses.', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+            const SizedBox(height: 10),
+            Flexible(
+              child: items.isEmpty
+                  ? const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: Text('No notifications dispatched yet.', style: TextStyle(color: Colors.black54))))
+                  : ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: items.length,
+                      separatorBuilder: (context, index) => const Divider(height: 1),
+                      itemBuilder: (context, idx) {
+                        final n = items[idx];
+                        return ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.check_circle, color: TmgColors.statusGreen, size: 18),
+                          title: Text("${n['title']} (${n['channel']})", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                          subtitle: Text(n['body']?.toString() ?? '', style: const TextStyle(fontSize: 11.5)),
+                          trailing: Text(n['status']?.toString() ?? 'SENT', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.statusGreen)),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

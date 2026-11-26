@@ -1209,6 +1209,44 @@ List<TmgAlert> get platformAdminAlerts => AlertEngine.evaluatePlatformAdminAlert
 int pendingSyncCount = 2;
   final List<DomainEvent> allDomainEvents = [];
   final List<String> lockedFinancialPeriods = [];
+  final List<Map<String, dynamic>> notificationOutbox = [];
+
+  int get unreadNotificationCount =>
+      notificationOutbox.where((n) => n['businessId'] == activeBusinessId && n['status'] != 'OPENED').length;
+
+  void queueNotificationOutbox({
+    required String channel, // IN_APP | WHATSAPP | SMS | EMAIL
+    required String recipient,
+    required String title,
+    required String body,
+    String status = 'SENT',
+  }) {
+    notificationOutbox.insert(0, {
+      'id': 'ntf_${DateTime.now().microsecondsSinceEpoch}',
+      'businessId': activeBusinessId,
+      'channel': channel,
+      'recipient': recipient,
+      'title': title,
+      'body': body,
+      'status': status,
+      'createdAtUtc': DateTime.now().toUtc().toIso8601String(),
+    });
+    if (notificationOutbox.length > 200) {
+      notificationOutbox.removeRange(200, notificationOutbox.length);
+    }
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void markAllNotificationsOpened() {
+    for (final n in notificationOutbox) {
+      if (n['businessId'] == activeBusinessId) {
+        n['status'] = 'OPENED';
+      }
+    }
+    _saveToDisk();
+    notifyListeners();
+  }
 
   bool isFinancialPeriodLocked(DateTime date) {
     final key = '${date.year}-${date.month.toString().padLeft(2, '0')}';
@@ -3259,7 +3297,7 @@ await _box!.put('pending_sync_count', pendingSyncCount);
       });
     }
 }
-void postSystemNotification({required String businessId, required MessageChannel channel, String branchId = 'ALL', required String text}) { allMessages.add(ChatMessageModel(id: 'sys${DateTime.now().microsecondsSinceEpoch}', businessId: businessId, channel: channel, branchId: branchId, senderRole: 'TMG_SYSTEM', senderName: 'TMG Auto-Alert', text: text, sentAt: DateTime.now())); }
+void postSystemNotification({required String businessId, required MessageChannel channel, String branchId = 'ALL', required String text}) { allMessages.add(ChatMessageModel(id: 'sys${DateTime.now().microsecondsSinceEpoch}', businessId: businessId, channel: channel, branchId: branchId, senderRole: 'TMG_SYSTEM', senderName: 'TMG Auto-Alert', text: text, sentAt: DateTime.now())); queueNotificationOutbox(channel: 'IN_APP', recipient: branchId, title: 'System Alert', body: text, status: 'SENT'); }
   void _postSystemNotification({
     required String businessId,
     required MessageChannel channel,
@@ -4155,6 +4193,7 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
 
 
 

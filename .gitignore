@@ -52,3 +52,6 @@ web/*.apk
 web/*.zip
 
 functions/node_modules/
+android/key.properties
+*.jks
+*.keystore
