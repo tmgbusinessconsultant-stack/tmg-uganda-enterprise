@@ -1,3 +1,4 @@
+import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
 import '../platform_v2/presentation/platform_v2_admin_tab.dart';
 import '../../models/service_request_model.dart';
 import '../../core/utils/country_dial_service.dart';
@@ -114,6 +115,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
           child: ListView(
             padding: const EdgeInsets.all(14),
             children: [
+              AdminExecutiveQuickHubCard(totalClients: clients.length, pendingMoMoCount: allPendingMoMo.length, activeFilter: _filter, onSelectFilter: (f) => setState(() => _filter = f), onSelectTab: (t) => setState(() => _adminTab = t), onCurrencyChanged: () => setState(() {})),
               // SUB-TAB 3: AUDIT & HEALTH CENTER
               if (_adminTab == 3) AdminAuditAndHealthCenter(store: widget.store),
               // SUB-TAB 5: PLATFORM v2.0 PLANS, FEATURE FLAGS & ENTERPRISE WATERMARKS
@@ -927,7 +929,6 @@ child: const Text('REGISTER CLIENT'),
     );
   }
 }
-
 
 
 
