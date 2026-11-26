@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
 import '../../../firebase_options.dart';
 import '../domain/platform_v2_models.dart';
 import 'tmg_platform_v2_service.dart';
@@ -16,51 +18,166 @@ enum PaymentGatewayProvider {
   const PaymentGatewayProvider(this.code, this.label);
 }
 
-class SubscriptionPaymentService {
+class SubscriptionPaymentService extends ChangeNotifier {
   static final SubscriptionPaymentService instance = SubscriptionPaymentService.internal();
   SubscriptionPaymentService.internal();
 
+  static const String _boxName = 'tmg_subscription_payments_v1';
+  final List<Map<String, dynamic>> _intents = <Map<String, dynamic>>[];
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSub;
+  bool _hydrated = false;
 
   bool get _cloudReady => DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
 
-  /// Recommendation #8: Client ONLY creates a PENDING payment intent.
-  /// Plan activation happens exclusively inside verified Cloud Function webhooks.
+  List<Map<String, dynamic>> get pendingIntents =>
+      _intents.where((p) => (p['status'] ?? 'PENDING') == 'PENDING').toList();
+
+  List<Map<String, dynamic>> get allIntents => List.unmodifiable(_intents);
+
+  Future<void> ensureHydrated() async {
+    if (_hydrated) return;
+    _hydrated = true;
+    try {
+      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      final raw = box.get('intents');
+      if (raw is String && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        _intents
+          ..clear()
+          ..addAll(decoded.whereType<Map>().map((m) => Map<String, dynamic>.from(m)));
+      }
+    } on Exception catch (e) {
+      debugPrint('SubscriptionPaymentService hydration warning: $e');
+    }
+  }
+
+  Future<void> _persist() async {
+    try {
+      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      await box.put('intents', jsonEncode(_intents));
+    } on Exception catch (e) {
+      debugPrint('SubscriptionPaymentService persist warning: $e');
+    }
+    notifyListeners();
+  }
+
   Future<({String? error, String? paymentId})> createPendingCheckoutIntent({
     required TmgUserAccount user,
     required TmgSubscriptionPlan targetPlan,
     required PaymentGatewayProvider provider,
-    required String billingCycle, // monthly | yearly
+    required String billingCycle,
     required double displayAmount,
     required String displayCurrency,
+    String externalReference = '',
   }) async {
+    await ensureHydrated();
     final nowUtc = DateTime.now().toUtc();
     final paymentId = '${provider.code}_${user.uid}_${nowUtc.millisecondsSinceEpoch}';
     final payload = <String, dynamic>{
       'paymentId': paymentId,
       'provider': provider.code,
       'uid': user.uid,
+      'userName': user.fullName,
       'businessId': user.linkedBusinessId ?? '',
       'planId': targetPlan.planId,
       'billingCycle': billingCycle,
       'amount': displayAmount,
       'currency': displayCurrency.toUpperCase(),
+      'externalReference': externalReference.trim(),
       'status': 'PENDING',
       'createdAtUtc': nowUtc.toIso8601String(),
     };
+
+    _intents.insert(0, payload);
+    await _persist();
 
     if (_cloudReady) {
       try {
         await FirebaseFirestore.instance.collection('payments').doc(paymentId).set(payload);
         listenForServerSubscriptionActivation(user.uid);
       } on Exception catch (e) {
-        return (error: 'Could not initialize payment intent: $e', paymentId: null);
+        debugPrint('Cloud payment intent queued offline: $e');
       }
     }
     return (error: null, paymentId: paymentId);
   }
 
-  /// Listens to users/{uid} for server-side webhook plan activation
+  /// Spark-Compatible Admin Verification: Approves payment & upgrades user subscriptionPlanId
+  Future<String?> verifyAndActivatePendingPayment({
+    required String paymentId,
+    required String adminName,
+  }) async {
+    await ensureHydrated();
+    final idx = _intents.indexWhere((p) => p['paymentId'] == paymentId);
+    if (idx < 0) return 'Payment intent not found.';
+
+    final item = _intents[idx];
+    if (item['status'] == 'VERIFIED') return 'Payment already verified.';
+
+    final nowUtc = DateTime.now().toUtc();
+    final uid = (item['uid'] ?? '').toString();
+    final targetPlanId = (item['planId'] ?? 'business').toString();
+    final billingCycle = (item['billingCycle'] ?? 'monthly').toString();
+    final days = billingCycle == 'yearly' ? 365 : 30;
+    final expiresAtUtc = nowUtc.add(Duration(days: days));
+
+    item['status'] = 'VERIFIED';
+    item['verifiedBy'] = adminName;
+    item['verifiedAtUtc'] = nowUtc.toIso8601String();
+    item['expiresAtUtc'] = expiresAtUtc.toIso8601String();
+
+    final v2 = TmgPlatformV2Service.instance;
+    for (final u in v2.allUsers) {
+      if (u.uid == uid) {
+        u.subscriptionPlanId = targetPlanId;
+        u.status = 'ACTIVE';
+      }
+    }
+    if (v2.activeUser?.uid == uid) {
+      v2.activeUser!.subscriptionPlanId = targetPlanId;
+    }
+
+    if (_cloudReady) {
+      try {
+        await FirebaseFirestore.instance.collection('payments').doc(paymentId).set(item, SetOptions(merge: true));
+        if (uid.isNotEmpty) {
+          await FirebaseFirestore.instance.collection('users').doc(uid).set({
+            'subscriptionPlanId': targetPlanId,
+            'status': 'ACTIVE',
+            'subscriptionUpdatedAtUtc': nowUtc.toIso8601String(),
+            'subscriptionExpiresAtUtc': expiresAtUtc.toIso8601String(),
+          }, SetOptions(merge: true));
+        }
+        await FirebaseFirestore.instance.collection('audit_logs').add({
+          'action': 'SUBSCRIPTION_VERIFIED_BY_ADMIN',
+          'paymentId': paymentId,
+          'uid': uid,
+          'planId': targetPlanId,
+          'verifiedBy': adminName,
+          'timestampUtc': nowUtc.toIso8601String(),
+        });
+      } on Exception catch (e) {
+        debugPrint('Admin verification cloud sync warning: $e');
+      }
+    }
+
+    await _persist();
+    return null;
+  }
+
+  Future<void> rejectPendingPayment({
+    required String paymentId,
+    required String adminName,
+  }) async {
+    await ensureHydrated();
+    final idx = _intents.indexWhere((p) => p['paymentId'] == paymentId);
+    if (idx < 0) return;
+    _intents[idx]['status'] = 'REJECTED';
+    _intents[idx]['rejectedBy'] = adminName;
+    _intents[idx]['rejectedAtUtc'] = DateTime.now().toUtc().toIso8601String();
+    await _persist();
+  }
+
   void listenForServerSubscriptionActivation(String uid) {
     if (!_cloudReady || uid.isEmpty) return;
     _userSub?.cancel();

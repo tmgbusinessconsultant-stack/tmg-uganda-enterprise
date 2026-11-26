@@ -1,3 +1,4 @@
+import '../services/subscription_payment_service.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/platform_v2_models.dart';
@@ -191,6 +192,58 @@ class _PlatformV2AdminTabState extends State<PlatformV2AdminTab> {
         ),
         const SizedBox(height: 12),
         Card(
+          color: Colors.amber.shade50,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PENDING SUBSCRIPTION PAYMENTS (${SubscriptionPaymentService.instance.pendingIntents.length})',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy),
+                ),
+                const SizedBox(height: 6),
+                if (SubscriptionPaymentService.instance.pendingIntents.isEmpty)
+                  const Text('No pending Stripe / Flutterwave / Mobile Money checkout intents awaiting verification.', style: TextStyle(fontSize: 11.5, color: Colors.black54))
+                else
+                  ...SubscriptionPaymentService.instance.pendingIntents.map((p) => ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('${p["userName"] ?? p["uid"]} -> ${(p["planId"] ?? "").toString().toUpperCase()} (${p["billingCycle"]})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        subtitle: Text('${p["provider"]} • ${p["amount"]} ${p["currency"]} • Ref: ${p["paymentId"]}', style: const TextStyle(fontSize: 11)),
+                        trailing: Wrap(
+                          spacing: 4,
+                          children: [
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+onPressed: () async {
+await SubscriptionPaymentService.instance.verifyAndActivatePendingPayment(
+paymentId: p['paymentId'].toString(),
+adminName: 'Platform Admin',
+);
+if (mounted) setState(() {});
+},
+child: const Text('Verify & Activate', style: TextStyle(fontSize: 11)),
+),
+TextButton(
+onPressed: () async {
+await SubscriptionPaymentService.instance.rejectPendingPayment(
+paymentId: p['paymentId'].toString(),
+adminName: 'Platform Admin',
+);
+if (mounted) setState(() {});
+},
+child: const Text('Reject', style: TextStyle(fontSize: 11, color: TmgColors.statusRed)),
+),
+],
+),
+)),
+],
+),
+),
+),
+const SizedBox(height: 12),
+Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
