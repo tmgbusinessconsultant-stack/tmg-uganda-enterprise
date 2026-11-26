@@ -1,4 +1,4 @@
-﻿import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
+import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
 import '../platform_v2/presentation/platform_v2_admin_tab.dart';
 import '../../models/service_request_model.dart';
 import '../../core/utils/country_dial_service.dart';
@@ -116,6 +116,53 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
             padding: const EdgeInsets.all(14),
             children: [
               AdminExecutiveQuickHubCard(totalClients: clients.length, pendingMoMoCount: allPendingMoMo.length, activeFilter: _filter, onSelectFilter: (f) => setState(() => _filter = f), onSelectTab: (t) => setState(() => _adminTab = t), onCurrencyChanged: () => setState(() {})),
+              const SizedBox(height: 8),
+              Builder(
+                builder: (context) {
+                  final totalMrr = clients.fold<double>(0, (acc, b) => acc + b.monthlyFeeUGX);
+                  final totalArr = totalMrr * 12;
+                  final collected = clients.fold<double>(0, (acc, b) => acc + b.amountPaidUGX);
+                  final activeCount = clients.where((b) => !b.isBlocked).length;
+                  final blockedCount = clients.where((b) => b.isBlocked).length;
+                  final churnPct = clients.isEmpty ? 0.0 : (blockedCount / clients.length) * 100.0;
+                  final collectionPct = totalMrr > 0 ? (collected / totalMrr) * 100.0 : 0.0;
+                  final currency = activeBiz.currencyCode;
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.analytics, color: TmgColors.primaryNavy, size: 18),
+                              const SizedBox(width: 8),
+                              const Expanded(child: Text('TMG HQ PLATFORM ANALYTICS (MRR / ARR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(color: TmgColors.primaryNavy.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                                child: Text(widget.store.isGlobalMarket ? 'REGION: GLOBAL' : 'REGION: AFRICA', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 6,
+                            children: [
+                              Text("MRR: ${CurrencyService.format(totalMrr, currency)}", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                              Text("ARR: ${CurrencyService.format(totalArr, currency)}", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: TmgColors.statusGreen)),
+                              Text("Active: $activeCount / ${clients.length}", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                              Text("Collection: ${collectionPct.toStringAsFixed(1)}%", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                              Text("Churn Risk: ${churnPct.toStringAsFixed(1)}%", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: churnPct > 15 ? TmgColors.statusRed : Colors.black54)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
               // SUB-TAB 3: AUDIT & HEALTH CENTER
               if (_adminTab == 3) AdminAuditAndHealthCenter(store: widget.store),
               // SUB-TAB 5: PLATFORM v2.0 PLANS, FEATURE FLAGS & ENTERPRISE WATERMARKS
