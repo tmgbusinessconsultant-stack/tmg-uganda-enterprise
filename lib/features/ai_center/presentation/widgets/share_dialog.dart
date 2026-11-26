@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import '../../domain/document_permissions.dart';
 import '../../domain/enterprise_document.dart';
 import '../../services/document_sharing_service.dart';
@@ -16,6 +16,7 @@ showDialog(
 context: context,
 builder: (ctx) => StatefulBuilder(
 builder: (ctx, setD) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
 title: const Text('Internal Document Sharing'),
 content: SingleChildScrollView(
 child: Column(

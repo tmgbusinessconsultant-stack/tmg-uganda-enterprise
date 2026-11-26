@@ -295,6 +295,7 @@ void _showQuickRestockDialog(BuildContext context, CatalogItemModel item, Busine
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: Text('Adjust / Restock • ${item.name}'),
         content: SingleChildScrollView(
           child: Column(
@@ -379,6 +380,7 @@ showDialog(
 context: context,
 builder: (ctx) => StatefulBuilder(
 builder: (ctx, setDialogState) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
 title: Text('+ ADD ${config.itemLabel.toUpperCase()}'),
 content: SingleChildScrollView(
 child: Column(
@@ -388,6 +390,7 @@ children: [
 const Text('QUICK SETUP (Only Name & Selling Price required)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
 const SizedBox(height: 8),
 DropdownButtonFormField(
+      isExpanded: true,
 initialValue: targetBranchId,
 decoration: const InputDecoration(labelText: 'Branch', border: OutlineInputBorder(), isDense: true),
 items: [
@@ -408,6 +411,7 @@ Row(
 children: [
 Expanded(
 child: DropdownButtonFormField(
+      isExpanded: true,
 initialValue: selectedCategory,
 decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true),
 items: config.defaultCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
@@ -516,3 +520,5 @@ child: const Text('Save Item'),
 );
 }
 }
+
+

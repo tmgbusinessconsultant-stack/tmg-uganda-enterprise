@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_service.dart';
 import '../services/subscription_payment_service.dart';
@@ -28,6 +28,7 @@ Future<void> showSubscriptionUpgradeDialog({
         final monthlyLocal = CurrencyService.planFeeForCurrency(selectedPlanId, currencyCode); final converted = billingCycle == 'yearly' ? monthlyLocal * 10 : monthlyLocal;
 
         return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: const Text('Upgrade TMG Plan (Webhook Verified)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
           content: SingleChildScrollView(
             child: Column(

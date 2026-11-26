@@ -1,4 +1,4 @@
-import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
+﻿import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
 import '../platform_v2/presentation/platform_v2_admin_tab.dart';
 import '../../models/service_request_model.dart';
 import '../../core/utils/country_dial_service.dart';
@@ -410,6 +410,7 @@ onPressed: () async {
   final confirm = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
       title: Text('Delete Client \u2022 ${b.bossName}?'),
       content: Text('This permanently removes ${b.bossName} (${b.branches.length} branches) and all associated workspace records from this device. Continue?'),
       actions: [
@@ -578,6 +579,7 @@ final dateCtrl = TextEditingController(text: '1st Next Month');
 showDialog(
 context: context,
 builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
 title: Text('30-Day Price Notice • ${targetBiz.bossName}'),
 content: Column(
 mainAxisSize: MainAxisSize.min,
@@ -630,6 +632,7 @@ showDialog(
 context: context,
 builder: (ctx) => StatefulBuilder(
 builder: (ctx, setD) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
 title: const Text('+ REGISTER NEW CLIENT'),
 content: ConstrainedBox(
 constraints: const BoxConstraints(maxWidth: 560),
@@ -838,6 +841,7 @@ child: const Text('REGISTER CLIENT'),
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text('Custom Plan & Fee: ${targetBiz.bossName}'),
         content: Column(
@@ -929,6 +933,7 @@ child: const Text('REGISTER CLIENT'),
     );
   }
 }
+
 
 
 

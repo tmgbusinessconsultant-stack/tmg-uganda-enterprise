@@ -1,4 +1,4 @@
-import 'supplier_audit_export_sheet.dart';
+﻿import 'supplier_audit_export_sheet.dart';
 import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -390,6 +390,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField(
+      isExpanded: true,
                     initialValue: paymentMethod,
                     decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder(), isDense: true),
                     items: const ['COD', 'Credit', 'Paid', 'Mobile Money']
@@ -1039,6 +1040,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     );
   }
 }
+
 
 
 

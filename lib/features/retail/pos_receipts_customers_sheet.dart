@@ -1,4 +1,4 @@
-import '../../widgets/receipt_preview_sheet.dart';
+﻿import '../../widgets/receipt_preview_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
@@ -50,6 +50,7 @@ class _PosReceiptsAndCustomersSheetState extends State<PosReceiptsAndCustomersSh
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: Text('Collect Credit \u2022 ${cust.name}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

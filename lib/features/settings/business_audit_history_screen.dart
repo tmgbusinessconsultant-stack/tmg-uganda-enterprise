@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+﻿import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
@@ -25,6 +25,7 @@ class _BusinessAuditHistoryScreenState extends State<BusinessAuditHistoryScreen>
           final rate = double.tryParse(rateCtrl.text.trim()) ?? 0.0;
           final previews = rate > 0 ? widget.store.previewCatalogPriceConversion(rate).take(5).toList() : [];
           return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
             title: const Text('Optional Product Price Conversion Wizard'),
             content: SingleChildScrollView(
               child: Column(

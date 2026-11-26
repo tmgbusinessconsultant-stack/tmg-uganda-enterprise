@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -283,6 +283,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Text('+ New Patient Prescription'),
         content: Column(
@@ -336,6 +337,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Text('+ Admit Student'),
         content: Column(
@@ -380,6 +382,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text('School Fees: ${student.studentName}'),
         content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Fee Payment Amount () *', border: const OutlineInputBorder(), isDense: true)),
@@ -413,12 +416,14 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Text('+ Send Order to Kitchen'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField(
+      isExpanded: true,
               initialValue: orderType,
               decoration: const InputDecoration(labelText: 'Order Type', border: OutlineInputBorder(), isDense: true),
               items: const ['Dine In', 'Takeaway', 'Delivery']
@@ -459,6 +464,8 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     );
   }
 }
+
+
 
 
 

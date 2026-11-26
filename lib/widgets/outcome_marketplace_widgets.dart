@@ -317,6 +317,7 @@ void showHelpMeDecideWizard({
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) {
         return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: const Row(
             children: [
               Icon(Icons.explore, color: TmgColors.primaryNavy),
@@ -397,4 +398,5 @@ void showHelpMeDecideWizard({
     ),
   );
 }
+
 

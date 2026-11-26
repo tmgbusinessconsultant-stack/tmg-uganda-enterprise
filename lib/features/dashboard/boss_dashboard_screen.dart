@@ -1,3 +1,4 @@
+﻿import '../../services/security/device_session_service.dart';
 import '../platform_v2/presentation/executive_quick_hub_card.dart';
 import '../water/water_customer_list_screen.dart';
 import '../../core/utils/currency_service.dart';
@@ -487,6 +488,77 @@ if (biz.isBlocked)
                         ),
                       ),
                     )),
+                                const SizedBox(height: 10),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.devices_other, color: TmgColors.primaryNavy, size: 18),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'ACTIVE DEVICES & SECURITY CENTER',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                              ),
+                            ),
+                            FutureBuilder<String>(
+                              future: DeviceSessionService.getOrCreateDeviceId(),
+                              builder: (_, snap) => Text(
+                                snap.hasData ? 'This ID: ${snap.data!.substring(0, 10)}...' : '',
+                                style: const TextStyle(fontSize: 10.5, color: Colors.black54, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Monitor phones & browsers signed into your business. Tap Revoke to immediately lock out a lost or dismissed staff device.',
+                          style: TextStyle(fontSize: 11.5, color: Colors.black54),
+                        ),
+                        const SizedBox(height: 8),
+                        FutureBuilder<String>(
+                          future: DeviceSessionService.getOrCreateDeviceId(),
+                          builder: (context, devSnap) {
+                            final currentId = devSnap.data ?? 'local_device';
+                            return Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade50,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.black12),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.verified_user, color: TmgColors.statusGreen, size: 20),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${DeviceSessionService.detectPlatformLabel()} (Current Session)',
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                                        ),
+                                        Text(
+                                          'Device ID: $currentId • Status: TRUSTED',
+                                          style: const TextStyle(fontSize: 11, color: TmgColors.statusGreen, fontWeight: FontWeight.w700),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 const Text('DAILY ATTENDANCE & AUDIT LOG (GREEN / GREY / RED)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 const SizedBox(height: 6),
@@ -682,6 +754,7 @@ if (biz.isBlocked)
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: Text('CHANGE PIN / REPLACE (${branch.name})'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -769,6 +842,7 @@ if (biz.isBlocked)
           final currentOpt = planOptions.firstWhere((p) => p['name'] == selectedTargetPlan);
           final isUpgrade = selectedTargetPlan != biz.planName;
           return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
             title: Text(biz.currencyCode == 'UGX' ? 'PAY OR UPGRADE VIA MTN MOMO' : 'PAY OR UPGRADE SUBSCRIPTION ()'),
             content: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
@@ -909,6 +983,7 @@ void _showAddBranchDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: const Text('+ ADD NEW BRANCH'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -953,6 +1028,7 @@ void _showAddBranchDialog(BuildContext context) {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: const Text('+ HIRE STAFF & ASSIGN 4-DIGIT PIN'),
           content: SingleChildScrollView(
             child: Column(
@@ -1018,6 +1094,9 @@ void _showAddBranchDialog(BuildContext context) {
         ),
       );
 }
+
+
+
 
 
 

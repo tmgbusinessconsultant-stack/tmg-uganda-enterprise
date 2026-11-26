@@ -1,4 +1,4 @@
-import '../../core/utils/country_dial_service.dart';
+﻿import '../../core/utils/country_dial_service.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/market_config.dart';
 import '../../core/constants/business_types.dart';
@@ -168,6 +168,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
       scrollable: true,
       title: Row(
         children: [
@@ -293,5 +294,6 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
     );
   }
 }
+
 
 

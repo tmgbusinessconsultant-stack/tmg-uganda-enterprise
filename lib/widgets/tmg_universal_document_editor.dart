@@ -96,6 +96,7 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: const Text('Rename Document'),
         content: TextField(
           controller: ctrl,
@@ -287,6 +288,7 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
     );
   }
 }
+
 
 
 

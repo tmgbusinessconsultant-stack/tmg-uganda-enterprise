@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+﻿import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
@@ -25,6 +25,7 @@ class _WaterCollectorSheetScreenState extends State<WaterCollectorSheetScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: Text('Collect • ${bill.customerName}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

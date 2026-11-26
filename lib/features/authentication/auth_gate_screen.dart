@@ -1,4 +1,5 @@
-﻿import '../platform_v2/domain/platform_v2_models.dart';
+﻿import '../../services/security/device_session_service.dart';
+import '../platform_v2/domain/platform_v2_models.dart';
 import '../platform_v2/services/tmg_platform_v2_service.dart';
 import '../ecosystem/tmg_ecosystem_hub_screen.dart';
 import '../../widgets/outcome_marketplace_widgets.dart';
@@ -88,6 +89,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text(
           isEnterpriseSales ? 'Contact Enterprise Sales' : 'Book a Live 1-on-1 Demo',
@@ -169,6 +171,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         content: Text(body, style: const TextStyle(fontSize: 12.5, height: 1.45)),
@@ -255,6 +258,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text(isWorker ? 'Reset Forgotten Worker PIN' : 'Reset Forgotten Owner PIN'),
         content: Text(
@@ -291,6 +295,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: const Text('TMG Super Admin Access'),
           content: TextField(
             controller: pinCtrl,
@@ -320,6 +325,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Row(
           children: [
@@ -360,6 +366,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Row(
           children: [
@@ -576,20 +583,37 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                   if (_authMode == 0) ...[
                     const Text('SELECT YOUR ROLE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                     const SizedBox(height: 6),
-                    SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: 'BOSS', icon: Icon(Icons.admin_panel_settings, size: 15), label: Text('Owner', style: TextStyle(fontSize: 12))),
-                        ButtonSegment(value: 'SUPERVISOR', icon: Icon(Icons.verified_user, size: 14), label: Text('Supervisor', style: TextStyle(fontSize: 11))),
-                        ButtonSegment(value: 'WORKER', icon: Icon(Icons.point_of_sale, size: 14), label: Text('Cashier', style: TextStyle(fontSize: 11))),
-                        ButtonSegment(value: 'SUPPLIER', icon: Icon(Icons.local_shipping, size: 15), label: Text('Supplier', style: TextStyle(fontSize: 12))),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final roleEntry in const [
+                          ('BOSS', 'Owner', Icons.admin_panel_settings),
+                          ('SUPERVISOR', 'Supervisor', Icons.verified_user),
+                          ('WORKER', 'Cashier', Icons.point_of_sale),
+                          ('SUPPLIER', 'Supplier', Icons.local_shipping),
+                        ])
+                          ChoiceChip(
+                            avatar: Icon(roleEntry.$3, size: 15, color: _loginRole == roleEntry.$1 ? Colors.white : TmgColors.primaryNavy),
+                            label: Text(
+                              roleEntry.$2,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: _loginRole == roleEntry.$1 ? Colors.white : TmgColors.primaryNavy,
+                              ),
+                            ),
+                            selected: _loginRole == roleEntry.$1,
+                            selectedColor: TmgColors.primaryNavy,
+                            backgroundColor: Colors.grey.shade100,
+                            showCheckmark: false,
+                            onSelected: (_) => setModalState(() {
+                              _loginRole = roleEntry.$1;
+                              _inlineAuthError = null;
+                              _pinCtrl.clear();
+                            }),
+                          ),
                       ],
-                      selected: {_loginRole},
-                      onSelectionChanged: (s) => setModalState(() {
-                        _loginRole = s.first;
-                        _inlineAuthError = null;
-                        _pinCtrl.clear();
-                      }),
                     ),
                     const SizedBox(height: 14),
                     if (_loginRole == 'SUPPLIER')
@@ -662,7 +686,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        onPressed: () async { if (_loginRole == 'SUPPLIER') { showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('Reset Forgotten Supplier PIN'), content: const Text('Suppliers cannot self-reset PINs. Contact the Business Owner to issue a new temporary 6-digit PIN from Operations -> Suppliers.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got It'))])); } else { _showForgotPinDialog(isWorker: _loginRole == 'WORKER'); } },
+                        onPressed: () async { if (_loginRole == 'SUPPLIER') { showDialog(context: context, builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),title: const Text('Reset Forgotten Supplier PIN'), content: const Text('Suppliers cannot self-reset PINs. Contact the Business Owner to issue a new temporary 6-digit PIN from Operations -> Suppliers.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got It'))])); } else { _showForgotPinDialog(isWorker: _loginRole == 'WORKER'); } },
                         icon: const Icon(Icons.lock_reset, size: 16),
                         label: Text(_loginRole == 'SUPPLIER' ? 'Forgot Supplier PIN?' : (_loginRole == 'BOSS' ? 'Forgot Owner PIN?' : 'Forgot Cashier PIN?'), style: const TextStyle(fontSize: 12)),
                       ),
@@ -707,6 +732,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           final ok = widget.store.loginAsBoss(phoneOrName: _bossPhoneCtrl.text, pin: _pinCtrl.text);
                           if (ok) {
                             final biz = widget.store.activeBusiness;
+                            DeviceSessionService.registerCurrentDevice(businessId: biz.id, actorName: biz.bossName, actorRole: 'BOSS', branchId: 'ALL');
                             TmgPlatformV2Service.instance.bindLegacyBusinessUser(
                               businessId: biz.id,
                               fullName: biz.bossName,
@@ -736,7 +762,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           }
                           final branchId = _selectedBranchId ?? matchedBiz.branches.first.id;
                           final ok = widget.store.loginAsWorker(businessId: matchedBiz.id, branchId: branchId, pin: _pinCtrl.text);
-                          if (ok) { Navigator.of(context).maybePop(); return; }
+                          if (ok) { DeviceSessionService.registerCurrentDevice(businessId: matchedBiz.id, actorName: _loginRole, actorRole: _loginRole, branchId: branchId); Navigator.of(context).maybePop(); return; }
                           setModalState(() => _inlineAuthError = 'Invalid Cashier PIN for ${matchedBiz!.bossName}.');
                         }
                       },
@@ -2703,6 +2729,10 @@ label: const Text('Learn More \u2192', style: TextStyle(fontWeight: FontWeight.w
     );
   }
 }
+
+
+
+
 
 
 

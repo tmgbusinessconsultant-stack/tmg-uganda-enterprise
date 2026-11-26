@@ -1,4 +1,4 @@
-import 'supplier_orders_view.dart';
+﻿import 'supplier_orders_view.dart';
 import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../services/exports/voucher_print_service.dart';
@@ -133,6 +133,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                     final newPin = await showDialog<String>(
                                       context: context,
                                       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
                                         title: Text('Reset PIN \u2022 ${sup.supplierCode}'),
                                         content: TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'New Temporary 6-Digit PIN *', border: OutlineInputBorder())),
                                         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), ElevatedButton(onPressed: () => Navigator.pop(ctx, pinCtrl.text.trim()), child: const Text('Save PIN'))],
@@ -343,6 +344,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Text('+ Add Supplier'),
         content: Column(
@@ -393,6 +395,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text('Update Ledger: ${sup.name}'),
         content: Column(
@@ -432,12 +435,14 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Text('+ Log Categorized Expense'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField(
+      isExpanded: true,
               initialValue: selectedCat,
               decoration: const InputDecoration(labelText: 'Expense Category', border: OutlineInputBorder(), isDense: true),
               items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
@@ -451,6 +456,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
             TextField(controller: amountCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount () *', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             DropdownButtonFormField(
+      isExpanded: true,
               initialValue: selectedMethod,
               decoration: const InputDecoration(labelText: 'Paid Via', border: OutlineInputBorder(), isDense: true),
               items: methods.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
@@ -499,12 +505,14 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Text('Generate Staff Payslip'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField(
+      isExpanded: true,
               initialValue: selectedWorker,
               decoration: const InputDecoration(labelText: 'Select Staff Member', border: OutlineInputBorder(), isDense: true),
               items: workers.map((w) => DropdownMenuItem(value: w, child: Text(w.name))).toList(),
@@ -551,6 +559,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     );
   }
 }
+
+
 
 
 

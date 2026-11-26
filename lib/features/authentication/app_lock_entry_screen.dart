@@ -1,4 +1,4 @@
-import '../../core/constants/business_types.dart';
+﻿import '../../core/constants/business_types.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/market_config.dart';
 import '../../core/theme/app_theme.dart';
@@ -191,6 +191,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: const Text('Recover Owner 4-Digit PIN'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),

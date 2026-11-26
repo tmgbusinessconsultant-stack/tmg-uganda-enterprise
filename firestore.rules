@@ -1,4 +1,4 @@
-rules_version = '2';
+﻿rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isSignedIn() {
@@ -124,5 +124,60 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow write: if isPlatformAdmin() || (isSignedIn() && request.auth.token.role == 'BOSS' && request.auth.token.businessId == workspaceId);
     }
-  }
+  // 10. Multi-Tenant Business Workspaces, Immutable Event Outbox & Trusted Devices (Sprint 1)
+function belongsToBusiness(businessId) {
+return isSignedIn() && (
+isPlatformAdmin() ||
+request.auth.token.businessId == businessId
+);
+}
+function isBusinessOwnerOrSupervisor(businessId) {
+return belongsToBusiness(businessId) && (
+isPlatformAdmin() ||
+request.auth.token.role in ['BOSS', 'OWNER', 'SUPERVISOR']
+);
+}
+match /businesses/{businessId} {
+allow read: if belongsToBusiness(businessId);
+allow create: if isSignedIn();
+allow update: if isBusinessOwnerOrSupervisor(businessId);
+allow delete: if isPlatformAdmin();
+// Append-only Immutable Domain Event Outbox
+match /domain_events/{eventId} {
+allow read: if belongsToBusiness(businessId);
+allow create: if belongsToBusiness(businessId)
+&& request.resource.data.businessId == businessId
+&& request.resource.data.eventId == eventId;
+allow update, delete: if false;
+}
+// Trusted Devices & Active Sessions (Owner remote revocation)
+match /trusted_devices/{deviceId} {
+allow read: if belongsToBusiness(businessId);
+allow create: if belongsToBusiness(businessId);
+allow update: if belongsToBusiness(businessId) && (
+isBusinessOwnerOrSupervisor(businessId) ||
+request.resource.data.revoked == resource.data.revoked
+);
+allow delete: if isBusinessOwnerOrSupervisor(businessId);
+}
+// Append-only Security Center Events
+match /security_events/{secEventId} {
+allow read: if isBusinessOwnerOrSupervisor(businessId);
+allow create: if belongsToBusiness(businessId);
+allow update, delete: if false;
+}
+// Financial Periods (Audit-proof month-end locking)
+match /financial_periods/{periodId} {
+allow read: if belongsToBusiness(businessId);
+allow write: if isBusinessOwnerOrSupervisor(businessId)
+&& (!exists(/databases//documents/businesses//financial_periods/$(periodId))
+|| resource.data.status != 'LOCKED');
+}
+// Standard operational subcollections (branches, items, records, receipts, customers, etc.)
+match /{subcollection}/{docId} {
+allow read, write: if belongsToBusiness(businessId)
+&& !(subcollection in ['domain_events', 'trusted_devices', 'security_events', 'financial_periods']);
+}
+}
+}
 }

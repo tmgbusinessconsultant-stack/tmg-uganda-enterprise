@@ -1,4 +1,4 @@
-import '../../widgets/country_phone_field.dart';
+﻿import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../services/exports/voucher_print_service.dart';
 import 'package:intl/intl.dart';
@@ -168,6 +168,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Text('+ Add Rental Property / Unit'),
         content: Column(
@@ -219,6 +220,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           scrollable: true,
           title: Text('Rent: ${unit.propertyName} (${unit.unitNumber})'),
           content: Column(
@@ -229,6 +231,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
               TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount Collected ()', border: const OutlineInputBorder(), isDense: true)),
               const SizedBox(height: 8),
               DropdownButtonFormField(
+      isExpanded: true,
                 initialValue: method,
                 decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder(), isDense: true),
                 items: const ['MTN MoMo', 'Airtel Money', 'Cash', 'Bank']
@@ -273,6 +276,8 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
     );
   }
 }
+
+
 
 
 

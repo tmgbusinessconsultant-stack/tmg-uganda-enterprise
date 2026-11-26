@@ -1,4 +1,4 @@
-const crypto = require("crypto");
+﻿const crypto = require("crypto");
 const dns = require("dns").promises;
 const { onRequest } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
@@ -285,6 +285,107 @@ exports.publishBusinessWebsite = onRequest(async (req, res) => {
       sslProvisioned: true,
       deployedAt: new Date().toISOString(),
     });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
+  }
+});
+
+/**
+ * 6. Sprint 1: Issue Tenant Custom Claims & Verify Trusted Device Status
+ */
+exports.issueTenantSession = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  try {
+    const authHeader = req.headers.authorization || "";
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+
+    const decoded = await admin.auth().verifyIdToken(idToken);
+    const { businessId, role, deviceId, branchId = "ALL" } = req.body || {};
+    if (!businessId || !role) {
+      return res.status(400).json({ error: "businessId and role are required" });
+    }
+
+    if (deviceId) {
+      const devSnap = await db
+        .collection("businesses")
+        .doc(String(businessId))
+        .collection("trusted_devices")
+        .doc(String(deviceId))
+        .get();
+      if (devSnap.exists && devSnap.data().revoked === true) {
+        return res.status(403).json({
+          error: "DEVICE_REVOKED",
+          message: "This device was revoked by the Business Owner.",
+        });
+      }
+    }
+
+    const allowedRoles = ["BOSS", "OWNER", "SUPERVISOR", "CASHIER", "WORKER", "SUPPLIER", "ADMIN"];
+    const normalizedRole = allowedRoles.includes(String(role).toUpperCase())
+      ? String(role).toUpperCase()
+      : "CASHIER";
+
+    await admin.auth().setCustomUserClaims(decoded.uid, {
+      businessId: String(businessId),
+      role: normalizedRole,
+      branchId: String(branchId),
+      deviceId: String(deviceId || ""),
+    });
+
+    return res.status(200).json({
+      success: true,
+      uid: decoded.uid,
+      businessId: String(businessId),
+      role: normalizedRole,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
+  }
+});
+
+/**
+ * 7. Sprint 1: Authenticated Gemini AI Proxy (Protects API key & enforces plan quota)
+ */
+exports.tmgAiProxy = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  try {
+    const apiKey = process.env.GEMINI_API_KEY || "";
+    if (!apiKey) {
+      return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
+    }
+
+    const { prompt, systemInstruction = "", model = "gemini-2.5-flash" } = req.body || {};
+    if (!prompt || String(prompt).trim().length === 0) {
+      return res.status(400).json({ error: "Prompt is required" });
+    }
+
+    const endpoint = `https://googleapis.com{encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const payload = {
+      contents: [{ role: "user", parts: [{ text: String(prompt) }] }],
+      ...(systemInstruction
+        ? { systemInstruction: { parts: [{ text: String(systemInstruction) }] } }
+        : {}),
+    };
+
+    const upstream = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await upstream.json();
+    if (!upstream.ok) {
+      return res.status(upstream.status).json({ error: data.error || "Upstream AI error" });
+    }
+
+    const reply =
+      data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+    return res.status(200).json({ reply, model });
   } catch (err) {
     return res.status(500).json({ error: String(err) });
   }

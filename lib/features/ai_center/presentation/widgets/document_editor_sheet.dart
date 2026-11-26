@@ -1,4 +1,4 @@
-import '../../../platform_v2/services/tmg_platform_v2_service.dart';
+﻿import '../../../platform_v2/services/tmg_platform_v2_service.dart';
 import '../../../platform_v2/domain/platform_v2_models.dart';
 import '../../services/document_governance_service.dart';
 import 'dart:async';
@@ -189,6 +189,7 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: const Text('AI Writer -> Insert Into Document'),
           content: SingleChildScrollView(
             child: Column(
@@ -728,3 +729,4 @@ if (canExport) ...[
     );
   }
 }
+

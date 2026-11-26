@@ -1,4 +1,4 @@
-import '../../widgets/country_phone_field.dart';
+﻿import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/sacco_model.dart';
@@ -191,6 +191,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Text('+ Register SACCO Member'),
         content: Column(
@@ -236,6 +237,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           scrollable: true,
           title: Text('Savings: ${member.fullName}'),
           content: Column(
@@ -287,12 +289,14 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Text('Issue SACCO Loan'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField(
+      isExpanded: true,
               initialValue: selectedMember,
               decoration: const InputDecoration(labelText: 'Borrower Member', border: OutlineInputBorder(), isDense: true),
               items: members.map((m) => DropdownMenuItem(value: m, child: Text('${m.fullName} (${m.memberNumber})'))).toList(),
@@ -337,6 +341,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text('Loan Repayment: ${loan.memberName}'),
         content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Repayment Amount () *', border: const OutlineInputBorder(), isDense: true)),
@@ -363,6 +368,8 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
     );
   }
 }
+
+
 
 
 

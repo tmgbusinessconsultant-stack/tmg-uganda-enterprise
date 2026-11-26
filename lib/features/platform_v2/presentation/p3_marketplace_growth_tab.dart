@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/config/market_config.dart';
 import '../../../core/theme/app_theme.dart';
@@ -56,6 +56,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: const Text('Publish Template to Global Store', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
           content: SingleChildScrollView(
             child: Column(
@@ -121,6 +122,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: const Text('Enterprise White-Label Configuration', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
           content: SingleChildScrollView(
             child: Column(

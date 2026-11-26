@@ -1,4 +1,4 @@
-import '../features/settings/boss_profile_editor_screen.dart';
+﻿import '../features/settings/boss_profile_editor_screen.dart';
 import '../features/settings/business_audit_history_screen.dart';
 import '../core/utils/country_dial_service.dart';
 import '../core/utils/currency_service.dart';
@@ -139,6 +139,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   final ok = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
                       title: const Text('Currency Change'),
                       content: Text(
                         'You have existing completed sales recorded in $oldCur.\n\n'
@@ -643,6 +644,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
     );
   }
 }
+
 
 
 

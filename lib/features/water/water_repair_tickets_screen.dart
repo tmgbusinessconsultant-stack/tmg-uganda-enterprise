@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+﻿import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/water_repair_ticket.dart';
@@ -30,6 +30,7 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: const Text('Log Water Complaint / Repair Ticket'),
           content: SingleChildScrollView(
             child: Column(
@@ -83,6 +84,7 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: Text('Resolve ${ticket.ticketNumber}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,

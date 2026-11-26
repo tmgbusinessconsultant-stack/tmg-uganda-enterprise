@@ -1,4 +1,4 @@
-import '../services/subscription_payment_service.dart';
+﻿import '../services/subscription_payment_service.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/platform_v2_models.dart';
@@ -29,6 +29,7 @@ class _PlatformV2AdminTabState extends State<PlatformV2AdminTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: Text('Edit ${plan.name} Plan (${plan.planId})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
           content: SingleChildScrollView(
             child: Column(

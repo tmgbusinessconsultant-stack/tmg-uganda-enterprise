@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../core/config/market_config.dart';
 import '../../core/theme/app_theme.dart';
@@ -67,6 +67,7 @@ class _WaterCustomerRegistrationScreenState extends State<WaterCustomerRegistrat
   Future<void> _promptAddZone() async {
     final zoneCtrl = TextEditingController();
     final created = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
       title: const Text('Add Service Zone'),
       content: TextField(controller: zoneCtrl, decoration: const InputDecoration(labelText: 'Zone Name (e.g. Zone D - Wakiso)', border: OutlineInputBorder())),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), ElevatedButton(onPressed: () => Navigator.pop(ctx, zoneCtrl.text.trim()), child: const Text('Save Zone'))],
@@ -148,4 +149,5 @@ class _WaterCustomerRegistrationScreenState extends State<WaterCustomerRegistrat
     );
   }
 }
+
 
