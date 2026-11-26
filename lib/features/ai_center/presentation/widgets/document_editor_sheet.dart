@@ -1,3 +1,4 @@
+import '../../../platform_v2/services/tmg_platform_v2_service.dart';
 import '../../../platform_v2/domain/platform_v2_models.dart';
 import '../../services/document_governance_service.dart';
 import 'dart:async';
@@ -230,11 +231,13 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            OutlinedButton.icon(
+            OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
               onPressed: generating
                   ? null
                   : () async {
                       if (promptCtrl.text.trim().isEmpty) return;
+                      final aiQuotaErr = TmgPlatformV2Service.instance.checkAiGenerationQuota();
+                      if (aiQuotaErr != null) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(aiQuotaErr))); return; }
                       setD(() => generating = true);
                       final out = await TmgAiToolsEngine.generate(
                         slug: selectedSlug,
@@ -242,9 +245,10 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                         marketConfig: widget.market,
                         geminiApiKey: widget.store?.geminiApiKey ?? '',
                       );
+                      TmgPlatformV2Service.instance.recordAiGenerated();
                       setD(() {
                         generating = false;
-                        previewText = out;
+                        previewText = out.output;
                       });
                     },
               icon: const Icon(Icons.auto_awesome, size: 15),
@@ -289,15 +293,17 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
     final canExport = user.hasPermission(DocumentPermission.exportDocuments);
     final canDelete = user.hasPermission(DocumentPermission.deleteDocuments);
     final orgName = widget.store?.activeBusiness.bossName ?? 'TMG Enterprise';
+    final mq = MediaQuery.of(context);
+    final availableHeight = (mq.size.height - mq.viewInsets.bottom - 12).clamp(260.0, mq.size.height * 0.94);
     return Padding(
       padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 12,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 14,
+        left: 12,
+        right: 12,
+        top: 8,
+        bottom: mq.viewInsets.bottom + 8,
       ),
       child: SizedBox(
-        height: MediaQuery.of(context).size.height * 0.90,
+        height: availableHeight,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -388,17 +394,17 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                 ),
               ),
             const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
                 if (_hasLock)
-                  OutlinedButton.icon(
+                  OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
                     onPressed: _openAiWriterInsertDialog,
                     icon: const Icon(Icons.auto_awesome, size: 15, color: TmgColors.primaryNavy),
                     label: const Text('AI Writer', style: TextStyle(fontSize: 11.5)),
                   ),
-                OutlinedButton.icon(
+                OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
                   onPressed: () {
                     final err = DocumentGovernanceService.instance.signDocument(
                       user: user,
@@ -418,7 +424,7 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                     style: const TextStyle(fontSize: 11.5),
 ),
 ),
-OutlinedButton.icon(
+OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
 onPressed: () {
 final gov = DocumentGovernanceService.instance;
 final current = gov.recordFor(doc.id).lifecycleState;
@@ -435,7 +441,7 @@ style: const TextStyle(fontSize: 11.5),
 ),
 ),
 if (canExport) ...[
-                  OutlinedButton.icon(
+                  OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
                     onPressed: () async {
                       final deltaJson = jsonEncode(_quillController.document.toDelta().toJson());
                       await QuillPdfExportService.shareOrDownloadPdf(
@@ -454,7 +460,7 @@ if (canExport) ...[
                     icon: const Icon(Icons.picture_as_pdf, size: 15, color: Colors.red),
                     label: const Text('PDF', style: TextStyle(fontSize: 11.5)),
                   ),
-                  OutlinedButton.icon(
+                  OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
                     onPressed: () async {
                       await AiDocumentDocxService.exportDocx(
                         title: doc.title,
@@ -474,7 +480,7 @@ if (canExport) ...[
                   ),
                 ],
                 if (canShare)
-                  OutlinedButton.icon(
+                  OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
                     onPressed: () => showDocumentShareDialog(
                       context: context,
                       user: user,
@@ -506,7 +512,7 @@ if (canExport) ...[
                   ),
                 if (canApprove && doc.documentStatus == DocumentWorkflowStatus.inReview)
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed),
+                    style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)),
                     onPressed: () {
                       _approvalSvc.decideApproval(user: user, documentId: doc.id, approve: false);
                       setState(() {});
@@ -516,7 +522,7 @@ if (canExport) ...[
                   ),
                 if (canDelete && !doc.isDeleted)
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed),
+                    style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)),
                     onPressed: () {
                       _repo.moveToRecycleBin(user: user, documentId: doc.id);
                       Navigator.pop(context);
@@ -524,7 +530,8 @@ if (canExport) ...[
                     icon: const Icon(Icons.delete_outline, size: 14),
                     label: const Text('Trash', style: TextStyle(fontSize: 11.5)),
                   ),
-              ],
+                ],
+              ),
             ),
             if (_autosaveStatus != null)
               Padding(
