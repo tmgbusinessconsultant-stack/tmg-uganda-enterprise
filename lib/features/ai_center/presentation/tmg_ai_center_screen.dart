@@ -1,3 +1,4 @@
+import '../../platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/config/market_config.dart';
 import '../../../core/theme/app_theme.dart';
@@ -19,7 +20,6 @@ class TmgAiCenterScreen extends StatefulWidget {
 class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
   final _repo = DocumentRepository.instance;
   int _activeTab = 0;
-  int _activeTaf = 0;
 
   @override
   void initState() {
@@ -27,7 +27,7 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
     _repo.ensureHydrated();
     final user = TmgUserContext.fromStore(widget.store);
     if (!user.hasPermission(DocumentPermission.createDocuments)) {
-      _activeTaf = 1;
+      _activeTab = 1;
     }
   }
 
@@ -62,28 +62,36 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                   if (canCreate) ...[
                     ChoiceChip(
                       label: const Text('AI Generators'),
-                      selected: _activeTaf == 0,
+                      selected: _activeTab == 0,
                       onSelected: (_) => setState(() => _activeTab = 0),
                     ),
                     const SizedBox(width: 6),
                   ],
                   ChoiceChip(
                     label: Text(canCreate ? 'Document Vault' : 'Assigned Docs'),
-                    selected: _activeTaf == 1,
+                    selected: _activeTab == 1,
                     onSelected: (_) => setState(() => _activeTab = 1),
                   ),
                   const SizedBox(width: 6),
                   ChoiceChip(
                     label: const Text('Knowledge Base'),
-                    selected: _activeTaf == 2,
+                    selected: _activeTab == 2,
                     onSelected: (_) => setState(() => _activeTab = 2),
                   ),
                   if (canAudit) ...[
                     const SizedBox(width: 6),
                     ChoiceChip(
                       label: const Text('Audit Trail'),
-                      selected: _activeTaf == 3,
+                      selected: _activeTab == 3,
                       onSelected: (_) => setState(() => _activeTab = 3),
+                    ),
+                  ],
+                  if (canCreate) ...[
+                    const SizedBox(width: 6),
+                    ChoiceChip(
+                      label: const Text('Marketplace'),
+                      selected: _activeTab == 4,
+                      onSelected: (_) => setState(() => _activeTab = 4),
                     ),
                   ],
                 ],
@@ -99,8 +107,15 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
               )
             else if (_activeTab == 1)
               DocumentVaultTab(user: user, market: _market, knowledgeBaseOnly: false)
-            else if (_activeTaf == 2)
+            else if (_activeTab == 2)
               DocumentVaultTab(user: user, market: _market, knowledgeBaseOnly: true)
+            else if (_activeTab == 4 && canCreate)
+              P3MarketplaceGrowthTab(
+                store: widget.store,
+                user: user,
+                market: _market,
+                onDocumentCloned: () => setState(() => _activeTab = 1),
+              )
             else
               DocumentAuditTab(user: user),
           ],

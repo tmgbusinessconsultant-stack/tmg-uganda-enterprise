@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/ai_center/services/quill_pdf_export_service.dart';
-import 'package:tmg_app/features/platform_v2/domain/platform_v2_models.dart';
 import 'package:tmg_app/features/platform_v2/services/subscription_payment_service.dart';
 import 'package:tmg_app/features/platform_v2/services/tmg_platform_v2_service.dart';
 

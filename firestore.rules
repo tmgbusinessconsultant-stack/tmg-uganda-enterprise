@@ -104,5 +104,25 @@ service cloud.firestore {
       allow create: if isSignedIn();
       allow update, delete: if false;
     }
+    // 7. P3 Public Template Store & Marketplace
+    match /public_templates/{listingId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isPlatformAdmin() || (isSignedIn() && resource.data.authorWorkspaceId == request.auth.token.businessId);
+    }
+
+    // 8. P3 Global Referral & Affiliate Program (Commission balances protected)
+    match /referrals/{referralCode} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.earningsUsd == 0;
+      allow update: if isPlatformAdmin();
+      allow delete: if false;
+    }
+
+    // 9. P3 Enterprise White-Label Configuration
+    match /white_label_configs/{workspaceId} {
+      allow read: if isSignedIn();
+      allow write: if isPlatformAdmin() || (isSignedIn() && request.auth.token.role == 'BOSS' && request.auth.token.businessId == workspaceId);
+    }
   }
 }
