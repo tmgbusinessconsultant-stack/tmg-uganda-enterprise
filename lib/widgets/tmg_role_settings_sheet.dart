@@ -1,4 +1,5 @@
-﻿import '../features/settings/boss_profile_editor_screen.dart';
+﻿import '../services/payments/payment_provider.dart';
+import '../features/settings/boss_profile_editor_screen.dart';
 import '../features/settings/business_audit_history_screen.dart';
 import '../core/utils/country_dial_service.dart';
 import '../core/utils/currency_service.dart';
@@ -267,6 +268,16 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   dense: true,
                   title: Text('Subscription: ${biz.planName}', style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text('Fee: ${widget.store.formatMoneyForCurrency(biz.monthlyFeeUGX, biz.currencyCode)}/mo \u2022 Balance Due: ${widget.store.formatMoneyForCurrency(biz.balanceRemainingUGX, biz.currencyCode)}'),
+                  trailing: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.indigo.shade700,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    ),
+                    onPressed: () => _openGlobalSubscriptionCheckout(context, biz),
+                    icon: const Icon(Icons.rocket_launch, size: 15),
+                    label: const Text('Upgrade / Pay', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  ),
                 ),
               ),
             ],
@@ -643,30 +654,165 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
       ),
     );
   }
+
+  void _openGlobalSubscriptionCheckout(BuildContext context, dynamic biz) {
+    final String currencyCode = (biz.currencyCode as String?) ?? 'UGX';
+    final options = PaymentProviderRouter.optionsForCurrency(currencyCode);
+    GlobalGatewayType selectedGateway = options.first.gateway;
+    String selectedPlan = (biz.planName as String?) ?? 'Growth Plan';
+    final refCtrl = TextEditingController();
+
+    final plans = <Map<String, dynamic>>[
+      {'name': 'Starter Plan', 'ugx': 100000.0},
+      {'name': 'Growth Plan', 'ugx': 200000.0},
+      {'name': 'Boss Plan', 'ugx': 350000.0},
+      {'name': 'Premium Plan', 'ugx': 500000.0},
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) {
+          final currentPlanObj = plans.firstWhere(
+            (p) => p['name'] == selectedPlan,
+            orElse: () => {
+              'name': selectedPlan,
+              'ugx': (biz.monthlyFeeUGX as num?)?.toDouble() ?? 200000.0,
+            },
+          );
+          final double planAmountUGX = (currentPlanObj['ugx'] as num).toDouble();
+
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.verified_user, color: Colors.indigo),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Upgrade / Renew Subscription ($currencyCode)',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                      ),
+                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: plans.any((p) => p['name'] == selectedPlan) ? selectedPlan : 'Growth Plan',
+                    decoration: const InputDecoration(
+                      labelText: 'Select Subscription Tier',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: plans
+                        .map((p) => DropdownMenuItem<String>(
+                              value: p['name'] as String,
+                              child: Text('${p['name']} — ${widget.store.formatMoneyForCurrency((p['ugx'] as num).toDouble(), currencyCode)}/mo'),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setModal(() => selectedPlan = v);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'AVAILABLE PAYMENT GATEWAYS ($currencyCode)',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 6),
+                  ...options.map((opt) => Card(
+                        elevation: selectedGateway == opt.gateway ? 2 : 0,
+                        color: selectedGateway == opt.gateway ? Colors.indigo.shade50 : Colors.grey.shade50,
+                        child: RadioListTile<GlobalGatewayType>(
+                          dense: true,
+                          value: opt.gateway,
+                          groupValue: selectedGateway,
+                          onChanged: (g) {
+                            if (g != null) setModal(() => selectedGateway = g);
+                          },
+                          title: Row(
+                            children: [
+                              Expanded(child: Text(opt.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                              if (opt.isRecommended)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(color: Colors.green.shade700, borderRadius: BorderRadius.circular(6)),
+                                  child: const Text('RECOMMENDED', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                ),
+                            ],
+                          ),
+                          subtitle: Text(opt.subtitle, style: const TextStyle(fontSize: 11)),
+                        ),
+                      )),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: refCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Payment Reference / Transaction ID *',
+                      hintText: selectedGateway == GlobalGatewayType.mobileMoney
+                          ? 'e.g. MP261126.1942.A91827'
+                          : 'e.g. TXN-9843120-GLOBAL',
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green.shade700,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    onPressed: () {
+                      final ref = refCtrl.text.trim().toUpperCase();
+                      if (ref.length < 4) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Please enter a valid payment transaction reference.')),
+                        );
+                        return;
+                      }
+                      final provider = PaymentProviderRouter.byGateway(selectedGateway);
+                      widget.store.submitMoMoPayment(
+                        payerPhone: (biz.phone as String?) ?? '',
+                        transactionRef: '${provider.providerId.toUpperCase()}:$ref',
+                        amountUGX: planAmountUGX,
+                        requestedPlanName: selectedPlan,
+                        requestedPlanFeeUGX: planAmountUGX,
+                        businessId: biz.id as String?,
+                      );
+                      Navigator.pop(ctx);
+                      setState(() {});
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Payment submitted via ${provider.displayName} ($ref)!'),
+                          backgroundColor: Colors.green.shade800,
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.check_circle),
+                    label: Text('Submit Payment (${widget.store.formatMoneyForCurrency(planAmountUGX, currencyCode)})'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

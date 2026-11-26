@@ -1,3 +1,4 @@
+﻿import '../../services/payments/payment_provider.dart';
 import 'landing/unified_landing_sections.dart';
 import '../../services/security/device_session_service.dart';
 import '../platform_v2/domain/platform_v2_models.dart';
@@ -1036,7 +1037,28 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       ),
                       if (_regActivationMode == 1) ...[
                         const SizedBox(height: 8),
-                        TextField(controller: _regMomoRefCtrl, decoration: InputDecoration(labelText: _regCurrencyCode == 'UGX' ? 'MTN MoMo / Airtel Money Transaction ID *' : 'PayPal / Stripe Transaction Reference *', border: const OutlineInputBorder(), isDense: true)),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: PaymentProviderRouter.optionsForCurrency(_regCurrencyCode)
+                              .map((opt) => Chip(
+                                    avatar: Icon(
+                                      opt.gateway == GlobalGatewayType.mobileMoney
+                                          ? Icons.phone_android
+                                          : opt.gateway == GlobalGatewayType.paypal
+                                              ? Icons.account_balance_wallet
+                                              : opt.gateway == GlobalGatewayType.bankTransfer
+                                                  ? Icons.account_balance
+                                                  : Icons.credit_card,
+                                      size: 14,
+                                    ),
+                                    label: Text(opt.title, style: const TextStyle(fontSize: 10)),
+                                    visualDensity: VisualDensity.compact,
+                                  ))
+                              .toList(),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(controller: _regMomoRefCtrl, decoration: InputDecoration(labelText: PaymentProviderRouter.optionsForCurrency(_regCurrencyCode).first.gateway == GlobalGatewayType.mobileMoney ? 'MTN MoMo / Airtel Money Transaction ID *' : 'Stripe / PayPal / Wire Transaction Reference *', border: const OutlineInputBorder(), isDense: true)),
                       ],
                       CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, dense: true, value: _agreedToTerms, onChanged: (v) => setModalState(() => _agreedToTerms = v ?? false), title: const Text('I agree to TMG Terms, View-Only Trial Lock policy & 30-Day Price Notice.', style: TextStyle(fontSize: 11))),
                       Row(children: [
@@ -1413,3 +1435,4 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     );
   }
 }
+
