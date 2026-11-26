@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.tmguganda.tmg_app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = "28.2.13676358"
 
     compileOptions {

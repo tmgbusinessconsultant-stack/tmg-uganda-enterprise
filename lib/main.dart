@@ -1,3 +1,4 @@
+import 'features/platform_v2/presentation/subscription_upgrade_dialog.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
@@ -89,7 +90,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
                   foregroundColor: Colors.white,
                   title: Text('TMG PERSONAL • ${v2.activeUser?.fullName ?? "Workspace"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   actions: [
-                    Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: Chip(backgroundColor: TmgColors.executiveGold, label: Text(v2.activePlan.name.toUpperCase(), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10))))),
+                    Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: ActionChip(backgroundColor: TmgColors.executiveGold, onPressed: () => showSubscriptionUpgradeDialog(context: context, currencyCode: v2.activeUser?.currencyCode ?? _store.currencyCode), label: Text(' \u2022 UPGRADE', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10))))),
                     IconButton(tooltip: 'Logout', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { v2.clearActiveUser(); _store.logout(); }),
                   ],
                 ),

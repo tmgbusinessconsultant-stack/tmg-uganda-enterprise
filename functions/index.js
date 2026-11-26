@@ -1,10 +1,248 @@
+const crypto = require("crypto");
 const dns = require("dns").promises;
+const { onRequest } = require("firebase-functions/v2/https");
+const admin = require("firebase-admin");
+
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
+const db = admin.firestore();
+
+function safeCompare(a, b) {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(String(a), "utf8");
+  const bufB = Buffer.from(String(b), "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 /**
- * Firebase Cloud Function: verifyCustomDomainDns
- * Verifies CNAME -> cname.tmg.africa and TXT -> tmg-site-verification=<siteId>
+ * Atomic Server-Side Subscription Activation (Recommendation #8)
+ * Idempotent via payment_webhooks/{eventId}
  */
-exports.verifyCustomDomainDns = async (req, res) => {
+async function activateVerifiedSubscription({
+  eventId,
+  provider,
+  reference,
+  uid,
+  businessId,
+  planId,
+  billingCycle = "monthly",
+  amount,
+  currency,
+  rawPayload,
+}) {
+  const cleanPlan = String(planId || "business").toLowerCase();
+  const validPlans = ["free", "personal", "business", "enterprise"];
+  const targetPlan = validPlans.includes(cleanPlan) ? cleanPlan : "business";
+  const now = new Date();
+  const days = billingCycle === "yearly" ? 365 : 30;
+  const expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+
+  const webhookRef = db.collection("payment_webhooks").doc(String(eventId));
+  const paymentRef = db.collection("payments").doc(`${provider}_${reference}`);
+  const subRef = db.collection("subscriptions").doc(String(uid));
+  const auditRef = db.collection("audit_logs").doc();
+
+  return db.runTransaction(async (tx) => {
+    const existingWebhook = await tx.get(webhookRef);
+    if (existingWebhook.exists) {
+      return { duplicate: true, eventId };
+    }
+
+    tx.set(webhookRef, {
+      eventId: String(eventId),
+      provider,
+      reference: String(reference),
+      uid: String(uid || ""),
+      businessId: String(businessId || ""),
+      planId: targetPlan,
+      processedAtUtc: now.toISOString(),
+      rawPayload: rawPayload || {},
+    });
+
+    tx.set(paymentRef, {
+      paymentId: `${provider}_${reference}`,
+      provider,
+      reference: String(reference),
+      uid: String(uid || ""),
+      businessId: String(businessId || ""),
+      planId: targetPlan,
+      billingCycle,
+      amount: Number(amount || 0),
+      currency: String(currency || "USD").toUpperCase(),
+      status: "VERIFIED",
+      verifiedAtUtc: now.toISOString(),
+    }, { merge: true });
+
+    if (uid) {
+      const userRef = db.collection("users").doc(String(uid));
+      tx.set(userRef, {
+        subscriptionPlanId: targetPlan,
+        status: "ACTIVE",
+        subscriptionUpdatedAtUtc: now.toISOString(),
+        subscriptionExpiresAtUtc: expiresAt.toISOString(),
+      }, { merge: true });
+    }
+
+    if (businessId) {
+      const bizRef = db.collection("businesses").doc(String(businessId));
+      tx.set(bizRef, {
+        planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1),
+        trialEndsAt: expiresAt.toISOString(),
+        isBlocked: false,
+      }, { merge: true });
+    }
+
+    tx.set(subRef, {
+      uid: String(uid || ""),
+      businessId: String(businessId || ""),
+      planId: targetPlan,
+      billingCycle,
+      provider,
+      status: "ACTIVE",
+      activatedAtUtc: now.toISOString(),
+      expiresAtUtc: expiresAt.toISOString(),
+    }, { merge: true });
+
+    tx.set(auditRef, {
+      action: "SUBSCRIPTION_ACTIVATED_VIA_WEBHOOK",
+      provider,
+      eventId: String(eventId),
+      uid: String(uid || ""),
+      businessId: String(businessId || ""),
+      planId: targetPlan,
+      amount: Number(amount || 0),
+      currency: String(currency || "USD").toUpperCase(),
+      timestampUtc: now.toISOString(),
+    });
+
+    return { duplicate: false, activated: true, planId: targetPlan, expiresAtUtc: expiresAt.toISOString() };
+  });
+}
+/**
+ * 1. Stripe Webhook Verification (HMAC-SHA256 Stripe-Signature t=...,v1=...)
+ */
+exports.stripeWebhook = onRequest(async (req, res) => {
+  try {
+    const secret = process.env.STRIPE_WEBHOOK_SECRET || "";
+    const sigHeader = req.headers["stripe-signature"] || "";
+    if (!secret) return res.status(500).json({ error: "STRIPE_WEBHOOK_SECRET not configured" });
+
+    const parts = Object.fromEntries(
+      String(sigHeader).split(",").map((kv) => kv.split("="))
+    );
+    const timestamp = parts.t;
+    const v1 = parts.v1;
+    const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
+    const expectedSig = crypto
+      .createHmac("sha256", secret)
+      .update(`${timestamp}.${rawBody}`, "utf8")
+      .digest("hex");
+
+    if (!timestamp || !v1 || !safeCompare(v1, expectedSig)) {
+      return res.status(401).json({ error: "Invalid Stripe signature" });
+    }
+
+    const event = req.body || {};
+    if (event.type === "checkout.session.completed" || event.type === "invoice.paid") {
+      const obj = (event.data && event.data.object) || {};
+      const meta = obj.metadata || {};
+      const result = await activateVerifiedSubscription({
+        eventId: event.id || `stripe_${Date.now()}`,
+        provider: "stripe",
+        reference: obj.id || event.id,
+        uid: meta.uid || obj.client_reference_id,
+        businessId: meta.businessId || "",
+        planId: meta.planId || "business",
+        billingCycle: meta.billingCycle || "monthly",
+        amount: (obj.amount_total || obj.amount_paid || 0) / 100,
+        currency: obj.currency || "USD",
+        rawPayload: { type: event.type, id: event.id },
+      });
+      return res.status(200).json({ received: true, ...result });
+    }
+
+    return res.status(200).json({ received: true, ignored: event.type || "unknown" });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
+  }
+});
+
+/**
+ * 2. Flutterwave Webhook Verification (verif-hash header)
+ */
+exports.flutterwaveWebhook = onRequest(async (req, res) => {
+  try {
+    const secretHash = process.env.FLW_SECRET_HASH || "";
+    const signature = req.headers["verif-hash"] || "";
+    if (!secretHash || !safeCompare(signature, secretHash)) {
+      return res.status(401).json({ error: "Invalid Flutterwave verif-hash" });
+    }
+
+    const payload = req.body || {};
+    const data = payload.data || {};
+    if (payload.event === "charge.completed" && String(data.status).toLowerCase() === "successful") {
+      const meta = data.meta || {};
+      const result = await activateVerifiedSubscription({
+        eventId: `flw_${data.id || Date.now()}`,
+        provider: "flutterwave",
+        reference: data.tx_ref || data.id,
+        uid: meta.uid || "",
+        businessId: meta.businessId || "",
+        planId: meta.planId || "business",
+        billingCycle: meta.billingCycle || "monthly",
+        amount: data.amount || 0,
+        currency: data.currency || "USD",
+        rawPayload: { event: payload.event, tx_ref: data.tx_ref },
+      });
+      return res.status(200).json({ received: true, ...result });
+    }
+
+    return res.status(200).json({ received: true, ignored: payload.event || "unknown" });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
+  }
+});
+
+/**
+ * 3. Mobile Money Webhook Verification (MTN MoMo / Airtel / M-Pesa / GCC Gateways)
+ */
+exports.mobileMoneyWebhook = onRequest(async (req, res) => {
+  try {
+    const secret = process.env.MOMO_WEBHOOK_SECRET || "";
+    const sigHeader = req.headers["x-momo-signature"] || "";
+    const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
+    const expectedSig = crypto.createHmac("sha256", secret).update(rawBody, "utf8").digest("hex");
+
+    if (!secret || !safeCompare(sigHeader, expectedSig)) {
+      return res.status(401).json({ error: "Invalid Mobile Money webhook signature" });
+    }
+
+    const body = req.body || {};
+    if (String(body.status).toUpperCase() === "SUCCESSFUL" || String(body.status).toUpperCase() === "COMPLETED") {
+      const result = await activateVerifiedSubscription({
+        eventId: `momo_${body.transactionId || body.reference || Date.now()}`,
+        provider: "mobile_money",
+        reference: body.reference || body.transactionId,
+        uid: body.uid || "",
+        businessId: body.businessId || "",
+        planId: body.planId || "business",
+        billingCycle: body.billingCycle || "monthly",
+        amount: body.amount || 0,
+        currency: body.currency || "UGX",
+        rawPayload: { transactionId: body.transactionId, network: body.network || "MOMO" },
+      });
+      return res.status(200).json({ received: true, ...result });
+    }
+
+    return res.status(200).json({ received: true, ignored: body.status || "PENDING" });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
+  }
+});
+
+exports.verifyCustomDomainDns = onRequest(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
   if (req.method === "OPTIONS") return res.status(204).send("");
   try {
@@ -30,15 +268,9 @@ exports.verifyCustomDomainDns = async (req, res) => {
   } catch (err) {
     return res.status(500).json({ error: String(err) });
   }
-};
+});
 
-/**
- * Firebase Cloud Function: publishBusinessWebsite
- * Stores generated HTML5 site metadata & pushes bundle to Firebase Hosting multi-site target
- * NOTE: Full Hosting deploy via Admin SDK / firebase-tools requires service-account setup.
- * This v1 returns a queued/confirmed record; wire firebase-tools deploy in Sprint 5.5.
- */
-exports.publishBusinessWebsite = async (req, res) => {
+exports.publishBusinessWebsite = onRequest(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
   if (req.method === "OPTIONS") return res.status(204).send("");
   try {
@@ -56,4 +288,4 @@ exports.publishBusinessWebsite = async (req, res) => {
   } catch (err) {
     return res.status(500).json({ error: String(err) });
   }
-};
+});

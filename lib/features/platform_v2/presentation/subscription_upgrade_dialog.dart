@@ -1,0 +1,113 @@
+import 'package:material_ui/material_ui.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/currency_service.dart';
+import '../services/subscription_payment_service.dart';
+import '../services/tmg_platform_v2_service.dart';
+
+Future<void> showSubscriptionUpgradeDialog({
+  required BuildContext context,
+  required String currencyCode,
+}) async {
+  final v2 = TmgPlatformV2Service.instance;
+  final user = v2.activeUser;
+  if (user == null) return;
+
+  final plans = v2.allPlans.where((p) => p.isEnabled && p.monthlyUsd > 0).toList();
+  String selectedPlanId = plans.isNotEmpty ? plans.first.planId : 'personal';
+  String billingCycle = 'monthly';
+  PaymentGatewayProvider provider = PaymentGatewayProvider.stripe;
+  bool submitting = false;
+  String? statusBanner;
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setD) {
+        final plan = v2.planById(selectedPlanId);
+        final usdBase = billingCycle == 'yearly' ? plan.yearlyUsd : plan.monthlyUsd;
+        final monthlyLocal = CurrencyService.planFeeForCurrency(selectedPlanId, currencyCode); final converted = billingCycle == 'yearly' ? monthlyLocal * 10 : monthlyLocal;
+
+        return AlertDialog(
+          title: const Text('Upgrade TMG Plan (Webhook Verified)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Current Plan: ${v2.activePlan.name} • Active Currency: $currencyCode', style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: selectedPlanId,
+                  decoration: const InputDecoration(labelText: 'Select Subscription Plan', border: OutlineInputBorder(), isDense: true),
+                  items: plans
+                      .map((p) => DropdownMenuItem(value: p.planId, child: Text('${p.name} (\$${p.monthlyUsd.toStringAsFixed(0)}/mo)')))
+                      .toList(),
+                  onChanged: (v) { if (v != null) setD(() => selectedPlanId = v); },
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'monthly', label: Text('Monthly')),
+                    ButtonSegment(value: 'yearly', label: Text('Yearly (2 Mo Free)')),
+                  ],
+                  selected: {billingCycle},
+                  onSelectionChanged: (s) => setD(() => billingCycle = s.first),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<PaymentGatewayProvider>(
+                  isExpanded: true,
+                  initialValue: provider,
+                  decoration: const InputDecoration(labelText: 'Payment Gateway', border: OutlineInputBorder(), isDense: true),
+                  items: PaymentGatewayProvider.values
+                      .map((g) => DropdownMenuItem(value: g, child: Text(g.label)))
+                      .toList(),
+                  onChanged: (v) { if (v != null) setD(() => provider = v); },
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: Colors.blueGrey.shade50, borderRadius: BorderRadius.circular(8)),
+                  child: Text(
+                    'Total Due: ${CurrencyService.format(converted, currencyCode)} (\$$usdBase USD)\nPlan activates automatically once ${provider.name.toUpperCase()} webhook confirms payment.',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (statusBanner != null) ...[
+                  const SizedBox(height: 8),
+                  Text(statusBanner!, style: const TextStyle(fontSize: 11.5, color: TmgColors.statusGreen, fontWeight: FontWeight.bold)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      setD(() => submitting = true);
+                      final res = await SubscriptionPaymentService.instance.createPendingCheckoutIntent(
+                        user: user,
+                        targetPlan: plan,
+                        provider: provider,
+                        billingCycle: billingCycle,
+                        displayAmount: converted,
+                        displayCurrency: currencyCode,
+                      );
+                      setD(() {
+                        submitting = false;
+                        statusBanner = res.error ??
+                            'Checkout intent ${res.paymentId} created! Awaiting ${provider.name.toUpperCase()} webhook confirmation.';
+                      });
+                    },
+              icon: const Icon(Icons.verified_user, size: 16),
+              label: Text(submitting ? 'Creating Intent...' : 'Proceed to Checkout'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}

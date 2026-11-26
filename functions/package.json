@@ -1,0 +1,12 @@
+{
+  "name": "tmg-cloud-functions",
+  "description": "TMG Global Platform v2.0 Cloud Functions & Payment Webhooks",
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^5.1.1"
+  }
+}

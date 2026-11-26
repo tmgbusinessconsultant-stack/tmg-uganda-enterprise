@@ -1,27 +1,108 @@
 rules_version = '2';
 service cloud.firestore {
-match /databases/{database}/documents {
-match /enterprise_documents/{docId} {
-allow read: if request.auth != null && (
-request.auth.token.role == 'ADMIN' ||
-resource.data.businessId == request.auth.token.businessId
-);
-allow create: if request.auth != null && (
-request.auth.token.role == 'ADMIN' ||
-(request.auth.token.role in ['BOSS', 'SUPERVISOR'] &&
-request.resource.data.businessId == request.auth.token.businessId)
-);
-allow update: if request.auth != null && (
-request.auth.token.role == 'ADMIN' ||
-(resource.data.businessId == request.auth.token.businessId &&
-request.resource.data.businessId == resource.data.businessId &&
-request.auth.token.role in ['BOSS', 'SUPERVISOR'])
-);
-allow delete: if request.auth != null && (
-request.auth.token.role == 'ADMIN' ||
-(resource.data.businessId == request.auth.token.businessId &&
-request.auth.token.role == 'BOSS')
-);
-}
-}
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPlatformAdmin() {
+      return isSignedIn() && request.auth.token.role == 'ADMIN';
+    }
+
+    // 1. User Master Record (Rec #5 & #8: Client CANNOT self-upgrade subscriptionPlanId)
+    match /users/{uid} {
+      allow read: if isSignedIn() && (isPlatformAdmin() || request.auth.uid == uid);
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.subscriptionPlanId == 'free'
+        && request.resource.data.status == 'ACTIVE';
+      allow update: if isPlatformAdmin() || (
+        isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.subscriptionPlanId == resource.data.subscriptionPlanId
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.accountType == resource.data.accountType
+      );
+      allow delete: if isPlatformAdmin();
+    }
+
+    // 2. Single Source of Truth Plans & Feature Flags (Admin-controlled only)
+    match /tmg_subscription_plans/{planId} {
+      allow read: if isSignedIn();
+      allow write: if isPlatformAdmin();
+    }
+
+    match /tmg_feature_flags/{flagId} {
+      allow read: if isSignedIn();
+      allow write: if isPlatformAdmin();
+    }
+
+    match /tmg_currency_rates/{rateId} {
+      allow read: if isSignedIn();
+      allow write: if isPlatformAdmin();
+    }
+
+    // 3. Compliance Retention Policies (Updated P2)
+    match /retention_policies/{policyId} {
+      allow read: if isSignedIn();
+      allow write: if isPlatformAdmin() || (isSignedIn() && request.auth.token.role == 'BOSS');
+    }
+
+    // 4. Enterprise Documents (RBAC + Legal Hold Delete Protection)
+    match /enterprise_documents/{docId} {
+      allow read: if isSignedIn() && (
+        isPlatformAdmin() ||
+        resource.data.businessId == request.auth.token.businessId
+      );
+      allow create: if isSignedIn() && (
+        isPlatformAdmin() ||
+        (request.auth.token.role in ['BOSS', 'SUPERVISOR'] &&
+          request.resource.data.businessId == request.auth.token.businessId)
+      );
+      allow update: if isSignedIn() && (
+        isPlatformAdmin() ||
+        (resource.data.businessId == request.auth.token.businessId &&
+          request.resource.data.businessId == resource.data.businessId &&
+          request.auth.token.role in ['BOSS', 'SUPERVISOR'])
+      );
+      allow delete: if isSignedIn()
+        && (!('governance' in resource.data) || resource.data.governance.lifecycleState != 'LEGAL_HOLD')
+        && (isPlatformAdmin() ||
+          (resource.data.businessId == request.auth.token.businessId &&
+            request.auth.token.role == 'BOSS'));
+    }
+
+    // 5. Payments, Webhooks & Subscriptions (Rec #8: Never trust client-side payment success)
+    match /payments/{paymentId} {
+      allow read: if isSignedIn() && (
+        isPlatformAdmin() ||
+        resource.data.uid == request.auth.uid ||
+        resource.data.businessId == request.auth.token.businessId
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'PENDING';
+      allow update, delete: if isPlatformAdmin();
+    }
+
+    match /payment_webhooks/{eventId} {
+      allow read: if isPlatformAdmin();
+      allow write: if false; // Cloud Functions Admin SDK only
+    }
+
+    match /subscriptions/{subId} {
+      allow read: if isSignedIn() && (isPlatformAdmin() || request.auth.uid == subId);
+      allow write: if isPlatformAdmin(); // Cloud Functions Admin SDK only
+    }
+
+    // 6. Immutable Audit Logs
+    match /audit_logs/{logId} {
+      allow read: if isSignedIn() && (
+        isPlatformAdmin() ||
+        resource.data.businessId == request.auth.token.businessId
+      );
+      allow create: if isSignedIn();
+      allow update, delete: if false;
+    }
+  }
 }
