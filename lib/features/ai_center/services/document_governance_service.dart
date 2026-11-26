@@ -1,0 +1,193 @@
+import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
+import '../../../firebase_options.dart';
+import '../../platform_v2/domain/platform_v2_models.dart';
+import '../../platform_v2/services/tmg_platform_v2_service.dart';
+import '../domain/document_permissions.dart';
+import '../domain/enterprise_document.dart';
+import 'document_audit_service.dart';
+import 'document_repository.dart';
+
+class DocumentGovernanceRecord {
+  final String documentId;
+  DocumentLifecycleState lifecycleState;
+  bool signatureRequired;
+  String signatureStatus; // pending | signed
+  String customWatermarkText;
+  final List<DocumentSignatureRecord> signatures;
+  final List<DocumentImageAttachment> images;
+
+  DocumentGovernanceRecord({
+    required this.documentId,
+    this.lifecycleState = DocumentLifecycleState.active,
+    this.signatureRequired = false,
+    this.signatureStatus = 'pending',
+    this.customWatermarkText = '',
+    List<DocumentSignatureRecord>? signatures,
+    List<DocumentImageAttachment>? images,
+  })  : signatures = signatures ?? <DocumentSignatureRecord>[],
+        images = images ?? <DocumentImageAttachment>[];
+
+  Map<String, dynamic> toJson() => {
+        'documentId': documentId,
+        'lifecycleState': lifecycleState.code,
+        'signatureRequired': signatureRequired,
+        'signatureStatus': signatureStatus,
+        'customWatermarkText': customWatermarkText,
+        'signatures': signatures.map((s) => s.toJson()).toList(),
+        'images': images.map((i) => i.toJson()).toList(),
+      };
+
+  factory DocumentGovernanceRecord.fromJson(Map<String, dynamic> map) => DocumentGovernanceRecord(
+        documentId: (map['documentId'] ?? '').toString(),
+        lifecycleState: DocumentLifecycleState.fromCode((map['lifecycleState'] ?? 'ACTIVE').toString()),
+        signatureRequired: map['signatureRequired'] == true,
+        signatureStatus: (map['signatureStatus'] ?? 'pending').toString(),
+        customWatermarkText: (map['customWatermarkText'] ?? '').toString(),
+        signatures: (map['signatures'] as List? ?? [])
+            .whereType<Map>()
+            .map((m) => DocumentSignatureRecord.fromJson(Map<String, dynamic>.from(m)))
+            .toList(),
+        images: (map['images'] as List? ?? [])
+            .whereType<Map>()
+            .map((m) => DocumentImageAttachment.fromJson(Map<String, dynamic>.from(m)))
+            .toList(),
+      );
+}
+
+class DocumentGovernanceService extends ChangeNotifier {
+  static final DocumentGovernanceService instance = DocumentGovernanceService.internal();
+  DocumentGovernanceService.internal();
+
+  static const String _boxName = 'tmg_doc_governance_p2_v1';
+  final Map<String, DocumentGovernanceRecord> _records = <String, DocumentGovernanceRecord>{};
+
+  DocumentGovernanceRecord recordFor(String documentId) {
+    return _records.putIfAbsent(documentId, () => DocumentGovernanceRecord(documentId: documentId));
+  }
+
+  Future<void> _save(DocumentGovernanceRecord rec) async {
+    try {
+      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      await box.put(rec.documentId, jsonEncode(rec.toJson()));
+    } on Exception catch (e) {
+      debugPrint('Governance local persist warning: $e');
+    }
+    if (DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('enterprise_documents')
+            .doc(rec.documentId)
+            .set({'governance': rec.toJson()}, SetOptions(merge: true));
+      } on Exception catch (e) {
+        debugPrint('Governance cloud sync queued: $e');
+      }
+    }
+    notifyListeners();
+  }
+
+  String? attachImage({
+    required TmgUserContext user,
+    required EnterpriseDocument document,
+    required String fileName,
+    required int fileSizeBytes,
+    String contentType = 'image/png',
+    String downloadUrl = '',
+  }) {
+    final quotaErr = TmgPlatformV2Service.instance.checkImageStorageQuota(fileSizeBytes);
+    if (quotaErr != null) return quotaErr;
+
+    final nowUtc = DateTime.now().toUtc();
+    final imgId = 'img_${nowUtc.microsecondsSinceEpoch}';
+    final storagePath = 'document_images/${document.businessId}/${document.id}/$fileName';
+    final rec = recordFor(document.id);
+    rec.images.add(
+      DocumentImageAttachment(
+        imageId: imgId,
+        documentId: document.id,
+        storagePath: storagePath,
+        downloadUrl: downloadUrl,
+        uploadedBy: user.userName,
+        uploadedAtUtc: nowUtc,
+        fileSizeBytes: fileSizeBytes,
+        contentType: contentType,
+      ),
+    );
+    TmgPlatformV2Service.instance.recordImageUploaded(fileSizeBytes);
+    DocumentAuditService.instance.record(
+      user: user,
+      document: document,
+      action: 'ImageAttached',
+      details: 'Attached $fileName ($fileSizeBytes bytes) to ${document.title}',
+    );
+    _save(rec);
+    return null;
+  }
+
+  String? signDocument({
+    required TmgUserContext user,
+    required EnterpriseDocument document,
+    required SignatureCaptureType captureType,
+    String typedValue = '',
+  }) {
+    if (!TmgPlatformV2Service.instance.featureFlags.eSignatureEnabled) {
+      return 'E-Signature is disabled by administrator.';
+    }
+    final nowUtc = DateTime.now().toUtc();
+    final sigHash = DocumentSignatureRecord.computeHash(
+      documentId: document.id,
+      signerUserId: user.userId,
+      documentDeltaJson: document.contentDeltaJson,
+      signedAtUtc: nowUtc,
+    );
+    final rec = recordFor(document.id);
+    rec.signatureStatus = 'signed';
+    rec.signatures.add(
+      DocumentSignatureRecord(
+        signatureId: 'sig_${nowUtc.microsecondsSinceEpoch}',
+        captureType: captureType,
+        signerUserId: user.userId,
+        signerName: user.userName,
+        typedValue: typedValue.isEmpty ? user.userName : typedValue,
+        storagePath: captureType == SignatureCaptureType.typed
+            ? ''
+            : 'signatures/${user.userId}/primary_signature.png',
+        signedAtUtc: nowUtc,
+        signatureHash: sigHash,
+      ),
+    );
+    DocumentAuditService.instance.record(
+      user: user,
+      document: document,
+      action: 'Signed',
+      details: 'Signed ${document.title} (${captureType.label}) • Hash: ${sigHash.substring(0, 12)}...',
+    );
+    DocumentRepository.instance.saveAndSync(document);
+    _save(rec);
+    return null;
+  }
+
+  String? setLifecycleState({
+    required TmgUserContext user,
+    required EnterpriseDocument document,
+    required DocumentLifecycleState newState,
+  }) {
+    final rec = recordFor(document.id);
+    if (rec.lifecycleState == DocumentLifecycleState.legalHold &&
+        newState == DocumentLifecycleState.deleted) {
+      return 'Compliance Block: Document is under LEGAL HOLD and cannot be deleted.';
+    }
+    rec.lifecycleState = newState;
+    DocumentAuditService.instance.record(
+      user: user,
+      document: document,
+      action: 'LifecycleChanged',
+      details: 'Set ${document.title} lifecycle state to ${newState.code}',
+    );
+    _save(rec);
+    return null;
+  }
+}

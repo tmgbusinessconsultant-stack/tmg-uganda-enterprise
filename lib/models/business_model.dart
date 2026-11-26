@@ -148,16 +148,16 @@ class BusinessModel {
     int get maxBranchesAllowed {
     final p = planName.toLowerCase();
     if (p.contains('free')) return 1;
-    if (p.contains('starter')) return 1;
-    if (p.contains('business') || p.contains('growth')) return 5;
+    if (p.contains('personal')) return 0;
+    if (p.contains('business') || p.contains('growth') || p.contains('starter')) return 3;
     return 999; // Enterprise / Custom
   }
 
   int get maxWorkersAllowed {
     final p = planName.toLowerCase();
     if (p.contains('free')) return 1;
-    if (p.contains('starter')) return 3;
-    if (p.contains('business') || p.contains('growth')) return 15;
+    if (p.contains('personal')) return 1;
+    if (p.contains('business') || p.contains('growth') || p.contains('starter')) return 5;
     return 999; // Enterprise / Custom
   }
 

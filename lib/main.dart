@@ -1,3 +1,5 @@
+import 'package:flutter_quill/flutter_quill.dart';
+import 'features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
 import 'features/authentication/app_lock_entry_screen.dart';
 import 'package:flutter/foundation.dart';
@@ -60,11 +62,14 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(listenable: _store, builder: (context, _) {
+      final v2 = TmgPlatformV2Service.instance;
+      final isPersonal = v2.isPersonalWorkspace;
       final role = _store.currentUserRole;
       final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
       return MaterialApp(
         title: ' — POS, Inventory, Payroll & AI Consulting',
         debugShowCheckedModeBanner: false,
+        localizationsDelegates: const [FlutterQuillLocalizations.delegate],
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy),
           scaffoldBackgroundColor: TmgColors.bgLight,
@@ -77,7 +82,20 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
           }
           return null;
         },
-        home: role == 'SUPPLIER'
+        home: isPersonal
+            ? Scaffold(
+                appBar: AppBar(
+                  backgroundColor: TmgColors.primaryNavy,
+                  foregroundColor: Colors.white,
+                  title: Text('TMG PERSONAL • ${v2.activeUser?.fullName ?? "Workspace"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  actions: [
+                    Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: Chip(backgroundColor: TmgColors.executiveGold, label: Text(v2.activePlan.name.toUpperCase(), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10))))),
+                    IconButton(tooltip: 'Logout', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { v2.clearActiveUser(); _store.logout(); }),
+                  ],
+                ),
+                body: TmgAiCenterScreen(store: _store),
+              )
+            : role == 'SUPPLIER'
             ? SupplierHomeScreen(store: _store)
             : (role != null
             ? Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role))

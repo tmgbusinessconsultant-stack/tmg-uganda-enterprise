@@ -1,3 +1,5 @@
+import '../platform_v2/domain/platform_v2_models.dart';
+import '../platform_v2/services/tmg_platform_v2_service.dart';
 import '../ecosystem/tmg_ecosystem_hub_screen.dart';
 import '../../widgets/outcome_marketplace_widgets.dart';
 import '../../core/utils/country_dial_service.dart';
@@ -220,8 +222,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     switch (key) {
       case 'FREE':
         return 'Free Plan';
-      case 'STARTER':
-        return 'Starter Plan';
+      case 'PERSONAL':
+        return 'Personal Plan';
       case 'ENTERPRISE':
         return 'Enterprise Plan';
       default:
@@ -233,8 +235,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     switch (key) {
       case 'FREE':
         return '1 Business • Up to 100 Products • Basic Reports';
-      case 'STARTER':
-        return '1 Business • Unlimited Products • Customers & Expenses';
+      case 'PERSONAL':
+        return 'Unlimited Documents • 20 AI Generations/mo • PDF & DOCX Export • Personal Vault';
       case 'ENTERPRISE':
         return 'Unlimited Branches • SACCO • Rentals • School/Pharmacy/Kitchen';
       default:
@@ -542,6 +544,20 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       ),
                     ),
                   ],
+                  const Text('HOW WILL YOU USE TMG?', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                  const SizedBox(height: 6),
+                  SegmentedButton<TmgAccountType>(
+                    segments: const [
+                      ButtonSegment(value: TmgAccountType.business, icon: Icon(Icons.business, size: 15), label: Text('I AM A BUSINESS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                      ButtonSegment(value: TmgAccountType.personal, icon: Icon(Icons.person, size: 15), label: Text('I AM AN INDIVIDUAL', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                    ],
+                    selected: {TmgPlatformV2Service.instance.pendingAccountType},
+                    onSelectionChanged: (s) => setModalState(() {
+                      TmgPlatformV2Service.instance.pendingAccountType = s.first;
+                      _inlineAuthError = null;
+                    }),
+                  ),
+                  const SizedBox(height: 12),
                   SegmentedButton<int>(
                     segments: const [
                       ButtonSegment(value: 0, icon: Icon(Icons.login, size: 16), label: Text('Sign In')),
@@ -646,7 +662,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        onPressed: () { if (_loginRole == 'SUPPLIER') { showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('Reset Forgotten Supplier PIN'), content: const Text('Suppliers cannot self-reset PINs. Contact the Business Owner to issue a new temporary 6-digit PIN from Operations -> Suppliers.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got It'))])); } else { _showForgotPinDialog(isWorker: _loginRole == 'WORKER'); } },
+                        onPressed: () async { if (_loginRole == 'SUPPLIER') { showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('Reset Forgotten Supplier PIN'), content: const Text('Suppliers cannot self-reset PINs. Contact the Business Owner to issue a new temporary 6-digit PIN from Operations -> Suppliers.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got It'))])); } else { _showForgotPinDialog(isWorker: _loginRole == 'WORKER'); } },
                         icon: const Icon(Icons.lock_reset, size: 16),
                         label: Text(_loginRole == 'SUPPLIER' ? 'Forgot Supplier PIN?' : (_loginRole == 'BOSS' ? 'Forgot Owner PIN?' : 'Forgot Cashier PIN?'), style: const TextStyle(fontSize: 12)),
                       ),
@@ -654,7 +670,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     const SizedBox(height: 4),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
-                      onPressed: _isSubmittingAuth ? null : () {
+                      onPressed: _isSubmittingAuth ? null : () async {
                         setModalState(() => _inlineAuthError = null);
                         if (widget.store.isLoginLockedOut) {
                           setModalState(() => _inlineAuthError = 'Too many failed attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.');
@@ -675,12 +691,37 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           return;
                         }
                         if (_loginRole == 'BOSS') {
+                          final v2Res = await TmgPlatformV2Service.instance.signInUser(
+                            identifier: _bossPhoneCtrl.text,
+                            pin: _pinCtrl.text,
+                          );
+                          if (!mounted) return;
+                          if (v2Res.error != null) {
+                            setModalState(() => _inlineAuthError = v2Res.error);
+                            return;
+                          }
+                          if (v2Res.user != null) {
+                            Navigator.of(context).maybePop();
+                            return;
+                          }
                           final ok = widget.store.loginAsBoss(phoneOrName: _bossPhoneCtrl.text, pin: _pinCtrl.text);
-                          if (ok) { Navigator.of(context).maybePop(); return; }
+                          if (ok) {
+                            final biz = widget.store.activeBusiness;
+                            TmgPlatformV2Service.instance.bindLegacyBusinessUser(
+                              businessId: biz.id,
+                              fullName: biz.bossName,
+                              phone: biz.phone,
+                              planName: biz.planName,
+                              currencyCode: biz.currencyCode,
+                              countryCode: biz.countryCode,
+                            );
+                            Navigator.of(context).maybePop();
+                            return;
+                          }
                           setModalState(() {
                             _inlineAuthError = widget.store.isLoginLockedOut
-                                ? '5 failed attempts! Login locked for 60 seconds.'
-                                : 'Phone or PIN not found. Try again or Register.';
+                                ? '5 failed attempts! Login locked for 15 minutes.'
+                                : 'Phone/Email or PIN not found. Try again or Register.';
                           });
                         } else {
                           final cleanQuery = _workerCompanyPhoneCtrl.text.trim().toLowerCase().replaceAll(' ', '');
@@ -708,6 +749,56 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         onPressed: () => setModalState(() { _authMode = 1; _regStep = 0; _inlineAuthError = null; }),
                         child: const Text('New here? Create Workspace \u2192', style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
+                    ),
+                  ]
+                  // TAB 1A: PERSONAL ACCOUNT REGISTRATION (RECOMMENDATION #3)
+                  else if (_authMode == 1 && TmgPlatformV2Service.instance.pendingAccountType == TmgAccountType.personal) ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
+                      child: const Text(
+                        'Personal Workspace: Create CVs, Contracts, Proposals & AI Documents with PDF/DOCX export (No POS/Inventory clutter).',
+                        style: TextStyle(fontSize: 11.5, color: TmgColors.primaryNavy, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _regCompanyCtrl,
+                      decoration: const InputDecoration(labelText: 'Full Name *', prefixIcon: Icon(Icons.person), border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _regPhoneCtrl,
+                      decoration: const InputDecoration(labelText: 'Phone Number or Email *', prefixIcon: Icon(Icons.contact_mail), border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _regBossPinCtrl,
+                      obscureText: true,
+                      maxLength: 6,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Create 4-6 Digit Security PIN *', prefixIcon: Icon(Icons.lock), border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 8),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
+                      onPressed: () async {
+                        final res = await TmgPlatformV2Service.instance.registerPersonalAccount(
+                          fullName: _regCompanyCtrl.text,
+                          phoneOrEmail: _regPhoneCtrl.text,
+                          pin: _regBossPinCtrl.text,
+                          countryCode: (widget.marketConfig.isGlobal ? 'US' : 'UG'),
+                          currencyCode: _regCurrencyCode,
+                        );
+                        if (!mounted) return;
+                        if (res.error != null) {
+                          setModalState(() => _inlineAuthError = res.error);
+                        } else {
+                          Navigator.of(context).maybePop();
+                        }
+                      },
+                      icon: const Icon(Icons.rocket_launch),
+                      label: const Text('CREATE PERSONAL ACCOUNT (FREE)', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ]
                   // SUCCESS SCREEN
@@ -883,7 +974,21 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       const SizedBox(height: 8),
                       const Text('CHOOSE ACTIVATION METHOD', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                       const SizedBox(height: 6),
-                      SegmentedButton<int>(
+                      const Text('HOW WILL YOU USE TMG?', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                  const SizedBox(height: 6),
+                  SegmentedButton<TmgAccountType>(
+                    segments: const [
+                      ButtonSegment(value: TmgAccountType.business, icon: Icon(Icons.business, size: 15), label: Text('I AM A BUSINESS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                      ButtonSegment(value: TmgAccountType.personal, icon: Icon(Icons.person, size: 15), label: Text('I AM AN INDIVIDUAL', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                    ],
+                    selected: {TmgPlatformV2Service.instance.pendingAccountType},
+                    onSelectionChanged: (s) => setModalState(() {
+                      TmgPlatformV2Service.instance.pendingAccountType = s.first;
+                      _inlineAuthError = null;
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<int>(
                         segments: [
                           ButtonSegment(value: 0, icon: const Icon(Icons.timer, size: 16), label: Text(CurrencyService.activationLabelForPlan(planKey: _regPlanKey == 'GROWTH' ? 'business' : _regPlanKey.toLowerCase(), currencyCode: _regCurrencyCode, isPaidNow: false), style: const TextStyle(fontSize: 11))),
                           ButtonSegment(value: 1, icon: const Icon(Icons.payments, size: 16), label: Text(CurrencyService.activationLabelForPlan(planKey: _regPlanKey == 'GROWTH' ? 'business' : _regPlanKey.toLowerCase(), currencyCode: _regCurrencyCode, isPaidNow: true), style: const TextStyle(fontSize: 11))),

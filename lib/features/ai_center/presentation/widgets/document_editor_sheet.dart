@@ -1,3 +1,5 @@
+import '../../../platform_v2/domain/platform_v2_models.dart';
+import '../../services/document_governance_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_quill/flutter_quill.dart';
@@ -396,7 +398,43 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                     icon: const Icon(Icons.auto_awesome, size: 15, color: TmgColors.primaryNavy),
                     label: const Text('AI Writer', style: TextStyle(fontSize: 11.5)),
                   ),
-                if (canExport) ...[
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final err = DocumentGovernanceService.instance.signDocument(
+                      user: user,
+                      document: doc,
+                      captureType: SignatureCaptureType.typed,
+                      typedValue: user.userName,
+                    );
+                    if (err != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+                    } else {
+                      setState(() {});
+                    }
+                  },
+                  icon: const Icon(Icons.draw, size: 15, color: TmgColors.executiveGreen),
+                  label: Text(
+                    DocumentGovernanceService.instance.recordFor(doc.id).signatureStatus == 'signed' ? 'Signed' : 'Sign',
+                    style: const TextStyle(fontSize: 11.5),
+),
+),
+OutlinedButton.icon(
+onPressed: () {
+final gov = DocumentGovernanceService.instance;
+final current = gov.recordFor(doc.id).lifecycleState;
+final next = current == DocumentLifecycleState.legalHold
+? DocumentLifecycleState.active
+: DocumentLifecycleState.legalHold;
+gov.setLifecycleState(user: user, document: doc, newState: next);
+setState(() {});
+},
+icon: const Icon(Icons.gavel, size: 15, color: Colors.deepPurple),
+label: Text(
+DocumentGovernanceService.instance.recordFor(doc.id).lifecycleState == DocumentLifecycleState.legalHold ? 'Legal Hold ON' : 'Legal Hold',
+style: const TextStyle(fontSize: 11.5),
+),
+),
+if (canExport) ...[
                   OutlinedButton.icon(
                     onPressed: () async {
                       final deltaJson = jsonEncode(_quillController.document.toDelta().toJson());
