@@ -1,3 +1,4 @@
+﻿import '../../models/domain_event_model.dart';
 import 'firebase_auth_guard.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -361,6 +362,35 @@ class FirebaseSyncService {
     }
     return BusinessType.retail;
   }
-}
 
+  /// Sprint 2: Idempotent single-write Outbox flush to businesses/{businessId}/domain_events/{eventId}
+  static Future<int> pushDomainEvents({
+    required String businessId,
+    required List<DomainEvent> unsyncedEvents,
+  }) async {
+    if (!isFirebaseReady || businessId.isEmpty || unsyncedEvents.isEmpty) return 0;
+    try {
+      final db = FirebaseFirestore.instance;
+      final eventsCol = db.collection('businesses').doc(businessId).collection('domain_events');
+      final batch = db.batch();
+      int count = 0;
+      for (final ev in unsyncedEvents) {
+        if (!ev.isDoubleEntryBalanced) continue;
+        final docRef = eventsCol.doc(ev.eventId);
+        batch.set(docRef, {
+          ...ev.toJson(),
+          'syncedToCloud': true,
+          'serverSyncedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+        count++;
+      }
+      if (count > 0) {
+        await batch.commit();
+      }
+      return count;
+    } catch (_) {
+      return 0;
+    }
+  }
+}
 

@@ -1,3 +1,5 @@
+﻿import '../../models/domain_event_model.dart';
+import '../security/device_session_service.dart';
 import '../../models/service_request_model.dart';
 import '../security/app_health_service.dart';
 import '../../models/water_repair_ticket.dart';
@@ -1204,6 +1206,67 @@ int get blockedClientsCount => businesses.where((b) => b.isBlocked).length;
 List<TmgAlert> get activeClientAlerts => AlertEngine.evaluateAlerts(business: activeBusiness, records: records, items: catalogItems);
 List<TmgAlert> get platformAdminAlerts => AlertEngine.evaluatePlatformAdminAlerts(businesses);
 int pendingSyncCount = 2;
+  final List<DomainEvent> allDomainEvents = [];
+
+  int get unsyncedDomainEventsCount => allDomainEvents.where((e) => !e.syncedToCloud).length;
+
+  int get ledgerTotalDebitsMinor {
+    int sum = 0;
+    for (final ev in allDomainEvents.where((e) => e.businessId == activeBusinessId)) {
+      for (final line in ev.journalLines) {
+        sum += line.debitMinor;
+      }
+    }
+    return sum;
+  }
+
+  int get ledgerTotalCreditsMinor {
+    int sum = 0;
+    for (final ev in allDomainEvents.where((e) => e.businessId == activeBusinessId)) {
+      for (final line in ev.journalLines) {
+        sum += line.creditMinor;
+      }
+    }
+    return sum;
+  }
+
+  Future<void> recordDomainEvent({
+    required String businessId,
+    required String branchId,
+    required String actorRole,
+    required String eventType,
+    required String currencyCode,
+    required int totalAmountMinor,
+    List<LedgerJournalLine> journalLines = const [],
+    Map<String, dynamic> payload = const {},
+  }) async {
+    final devId = await DeviceSessionService.getOrCreateDeviceId();
+    final now = DateTime.now().toUtc();
+    final evId = 'evt_${now.microsecondsSinceEpoch}_${allDomainEvents.length + 1}';
+    final ev = DomainEvent(
+      eventId: evId,
+      businessId: businessId,
+      branchId: branchId,
+      actorUid: currentUserRole ?? 'BOSS',
+      actorRole: actorRole,
+      deviceId: devId,
+      eventType: eventType,
+      currencyCode: currencyCode,
+      totalAmountMinor: totalAmountMinor,
+      journalLines: journalLines,
+      payload: payload,
+      occurredAtUtc: now,
+      syncedToCloud: false,
+    );
+    if (!ev.isDoubleEntryBalanced) return;
+    allDomainEvents.insert(0, ev);
+    if (allDomainEvents.length > 500) {
+      allDomainEvents.removeRange(500, allDomainEvents.length);
+    }
+    pendingSyncCount++;
+    await _saveToDisk();
+    notifyListeners();
+  }
 final List<CartItemModel> cart = [];
 double get cartTotal => cart.fold<double>(0, (sum, item) => sum + item.total);
   bool get isLoginLockedOut =>
@@ -3108,6 +3171,13 @@ if (savedMessages is String) { final list = jsonDecode(savedMessages) as List; a
       allCustomers..clear()..addAll(list.map((raw) => CustomerModel.fromMap(raw as Map<String, dynamic>)));
     }
     pendingSyncCount = (_box!.get('pending_sync_count') as int?) ?? pendingSyncCount;
+    final savedEvents = _box!.get('domain_events_outbox_v1');
+    if (savedEvents is String) {
+      final list = jsonDecode(savedEvents) as List;
+      allDomainEvents
+        ..clear()
+        ..addAll(list.map((raw) => DomainEvent.fromJson(Map<String, dynamic>.from(raw as Map))));
+    }
     geminiApiKey = (_box!.get('gemini_api_key') as String?) ?? geminiApiKey;
     final rawSup = _box!.get('suppliers_v1') as List<dynamic>?; if (rawSup != null) { allSuppliers..clear()..addAll(rawSup.map((e) => SupplierModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
     final rawExp = _box!.get('expenses_v1') as List?; if (rawExp != null) { allExpenses..clear()..addAll(rawExp.map((e) => ExpenseModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
@@ -3130,6 +3200,7 @@ await _box!.put('catalog_json', jsonEncode(catList));
 final msgList = allMessages.map((m) => {'id': m.id, 'businessId': m.businessId, 'channel': m.channel.index, 'branchId': m.branchId, 'senderRole': m.senderRole, 'senderName': m.senderName, 'text': m.text, 'sentAt': m.sentAt.toIso8601String()}).toList();
 await _box!.put('messages_json', jsonEncode(msgList));
 await _box!.put('pending_sync_count', pendingSyncCount);
+    await _box!.put('domain_events_outbox_v1', jsonEncode(allDomainEvents.map((e) => e.toJson()).toList()));
     await _box!.put('gemini_api_key', geminiApiKey);
     await _box!.put('suppliers_v1', allSuppliers.map((e) => e.toMap()).toList());
     await _box!.put('expenses_v1', allExpenses.map((e) => e.toMap()).toList());
@@ -3518,6 +3589,34 @@ notifyListeners();
       status: ReceiptStatus.completed,
     );
     allReceipts.insert(0, receipt);
+    final amountMinor = (receipt.finalTotalUGX * 100).round();
+    final isCredit = receipt.paymentMethod == PaymentMethod.creditPayLater;
+    recordDomainEvent(
+      businessId: receipt.businessId,
+      branchId: receipt.branchId,
+      actorRole: currentUserRole ?? 'BOSS',
+      eventType: TmgDomainEventType.saleCreated.code,
+      currencyCode: receipt.currencyCode,
+      totalAmountMinor: amountMinor,
+      journalLines: [
+        LedgerJournalLine(
+          accountCode: isCredit ? '1100' : '1000',
+          accountName: isCredit ? 'Accounts Receivable' : 'Cash & Mobile Money Clearing',
+          debitMinor: amountMinor,
+        ),
+        LedgerJournalLine(
+          accountCode: '4000',
+          accountName: 'Operating Sales Revenue',
+          creditMinor: amountMinor,
+        ),
+      ],
+      payload: {
+        'receiptId': receipt.id,
+        'receiptNumber': receipt.receiptNumber,
+        'paymentMethod': receipt.paymentMethod.name,
+        'customerName': receipt.customerName,
+      },
+    );
     lastCreditCollectionReceipt = receipt;
 
     healthAuditTrail.add(
@@ -3672,6 +3771,34 @@ notifyListeners();
     }
     final receipt = PosReceiptModel(id: 'rcpt_${DateTime.now().microsecondsSinceEpoch}', receiptNumber: receiptNo, businessId: activeBusiness.id, branchId: branchId, branchName: branch.name, cashierName: workerName, customerId: customerId, customerName: customer?.name ?? customerName, customerPhone: customerPhone.isEmpty ? null : customerPhone, items: lines, subtotalUGX: subtotal, discountUGX: safeDiscount.toDouble(), discountLabel: safeDiscount > 0 ? (discountLabel ?? 'Promo') : null, finalTotalUGX: finalTotal.toDouble(), paymentMethod: paymentMethod, createdAt: DateTime.now());
     allReceipts.insert(0, receipt);
+    final amountMinor = (receipt.finalTotalUGX * 100).round();
+    final isCredit = receipt.paymentMethod == PaymentMethod.creditPayLater;
+    recordDomainEvent(
+      businessId: receipt.businessId,
+      branchId: receipt.branchId,
+      actorRole: currentUserRole ?? 'BOSS',
+      eventType: TmgDomainEventType.saleCreated.code,
+      currencyCode: receipt.currencyCode,
+      totalAmountMinor: amountMinor,
+      journalLines: [
+        LedgerJournalLine(
+          accountCode: isCredit ? '1100' : '1000',
+          accountName: isCredit ? 'Accounts Receivable' : 'Cash & Mobile Money Clearing',
+          debitMinor: amountMinor,
+        ),
+        LedgerJournalLine(
+          accountCode: '4000',
+          accountName: 'Operating Sales Revenue',
+          creditMinor: amountMinor,
+        ),
+      ],
+      payload: {
+        'receiptId': receipt.id,
+        'receiptNumber': receipt.receiptNumber,
+        'paymentMethod': receipt.paymentMethod.name,
+        'customerName': receipt.customerName,
+      },
+    );
     // Reuse existing stock + daily record logic by calling checkoutCart logic manually
     double salesTotal = 0;
     for (final cartItem in cart) {
@@ -3808,7 +3935,34 @@ int totalRecs = 0;
 int totalItems = 0;
 for (final biz in businesses) { final bizRecords = allRecords.where((r) => r.businessId == biz.id).toList(); final bizItems = allCatalogItems.where((i) => i.businessId == biz.id).toList();
         final bizReceipts = allReceipts.where((r) => r.businessId == biz.id).toList();
-        final bizCustomers = allCustomers.where((c) => c.businessId == biz.id).toList(); final res = await FirebaseSyncService.pushBusinessAndRecords(business: biz, records: bizRecords, items: bizItems,
+        final bizCustomers = allCustomers.where((c) => c.businessId == biz.id).toList();
+        final unsyncedBizEvents = allDomainEvents.where((e) => e.businessId == biz.id && !e.syncedToCloud).toList();
+        if (unsyncedBizEvents.isNotEmpty) {
+          final flushed = await FirebaseSyncService.pushDomainEvents(businessId: biz.id, unsyncedEvents: unsyncedBizEvents);
+          if (flushed > 0) {
+            for (int i = 0; i < allDomainEvents.length; i++) {
+              final ev = allDomainEvents[i];
+              if (ev.businessId == biz.id && !ev.syncedToCloud) {
+                allDomainEvents[i] = DomainEvent(
+                  eventId: ev.eventId,
+                  businessId: ev.businessId,
+                  branchId: ev.branchId,
+                  actorUid: ev.actorUid,
+                  actorRole: ev.actorRole,
+                  deviceId: ev.deviceId,
+                  eventType: ev.eventType,
+                  currencyCode: ev.currencyCode,
+                  totalAmountMinor: ev.totalAmountMinor,
+                  journalLines: ev.journalLines,
+                  payload: ev.payload,
+                  occurredAtUtc: ev.occurredAtUtc,
+                  syncedToCloud: true,
+                );
+              }
+            }
+          }
+        }
+        final res = await FirebaseSyncService.pushBusinessAndRecords(business: biz, records: bizRecords, items: bizItems,
         receipts: bizReceipts,
         customers: bizCustomers); latest = res; if (res.success) { totalBranches += res.branchesSynced; totalRecs += res.recordsSynced; totalItems += res.itemsSynced; } }
 if (latest != null && latest.success) { lastSyncResult = SyncResult(success: true, branchesSynced: totalBranches, recordsSynced: totalRecs, itemsSynced: totalItems, syncedAt: DateTime.now()); pendingSyncCount = 0; } else { lastSyncResult = latest; }
@@ -3968,6 +4122,11 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
+
+
+
+
 
 
 
