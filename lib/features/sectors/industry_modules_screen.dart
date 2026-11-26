@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -385,7 +385,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text('School Fees: ${student.studentName}'),
-        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Fee Payment Amount () *', border: const OutlineInputBorder(), isDense: true)),
+        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Fee Payment Amount (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
@@ -438,7 +438,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
             const SizedBox(height: 8),
             TextField(controller: itemsCtrl, decoration: const InputDecoration(labelText: 'Order Items (e.g. 2x Tilapia + Chips) *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: totalCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Order Total () *', border: const OutlineInputBorder(), isDense: true)),
+            TextField(controller: totalCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Order Total (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true)),
           ],
         ),
         actions: [

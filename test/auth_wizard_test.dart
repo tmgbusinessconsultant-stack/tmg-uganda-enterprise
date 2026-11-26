@@ -15,6 +15,10 @@ void main() {
 
   group('Phase 3 Auth Rebuild: 3-Field Sign-In + 4-Step Register Wizard + Success Screen', () {
     testWidgets('1. Sign-In Role Toggle updates PIN label & button immediately', (tester) async {
+      tester.view.physicalSize = const Size(1366, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final store = TmgStore();
       await tester.pumpWidget(
         MaterialApp(
@@ -24,15 +28,19 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sign In').first);
       await tester.pumpAndSettle();
-      expect(find.text('Secret 4-Digit Boss PIN *'), findsOneWidget);
-      expect(find.text('SIGN IN TO BOSS DASHBOARD'), findsOneWidget);
-      await tester.tap(find.text('Cashier POS').first);
+      expect(find.text('Secret 4-Digit Owner PIN *'), findsOneWidget);
+      expect(find.text('SIGN IN TO EXECUTIVE DASHBOARD'), findsOneWidget);
+      await tester.tap(find.text('Cashier').first);
       await tester.pumpAndSettle();
       expect(find.text('Secret 4-Digit Cashier PIN *'), findsOneWidget);
       expect(find.text('SIGN IN TO CASHIER POS'), findsOneWidget);
     });
 
     testWidgets('2. Register 4-Step Wizard validates Step 1, preserves Back data, reaches Success', (tester) async {
+      tester.view.physicalSize = const Size(1366, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final store = TmgStore();
       await tester.pumpWidget(
         MaterialApp(
@@ -48,10 +56,10 @@ void main() {
       await tester.tap(find.text('Continue → Step 2'));
       await tester.pumpAndSettle();
       expect(find.text('Enter Owner Full Name (at least 3 characters).'), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextField, 'Owner / Boss Full Name *'), 'Kato Musa');
+      await tester.enterText(find.widgetWithText(TextField, 'Owner / Executive Full Name *'), 'Kato Musa');
       await tester.enterText(find.widgetWithText(TextField, 'Owner Phone Number *'), '778991122');
-      await tester.enterText(find.widgetWithText(TextField, 'Boss 4-Digit PIN *'), '4829');
-      await tester.enterText(find.widgetWithText(TextField, 'Confirm Boss PIN *'), '4829');
+      await tester.enterText(find.widgetWithText(TextField, 'Owner 4-Digit PIN *'), '4829');
+      await tester.enterText(find.widgetWithText(TextField, 'Confirm Owner PIN *'), '4829');
       await tester.tap(find.text('Continue → Step 2'));
       await tester.pumpAndSettle();
       expect(find.text('Step 2 of 4 • Business & Currency'), findsOneWidget);

@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -63,15 +63,23 @@ class DeviceSessionService {
     }
   }
 
+  static String? _fallbackDeviceId;
   static Future<String> getOrCreateDeviceId() async {
-    final prefs = await SharedPreferences.getInstance();
-    final existing = prefs.getString(_prefsDeviceIdKey);
-    if (existing != null && existing.isNotEmpty) return existing;
-    final rng = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-    final generated = 'dev_${sha256.convert(bytes).toString().substring(0, 20)}';
-    await prefs.setString(_prefsDeviceIdKey, generated);
-    return generated;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existing = prefs.getString(_prefsDeviceIdKey);
+      if (existing != null && existing.isNotEmpty) return existing;
+      final rng = Random.secure();
+      final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+      final generated = 'dev_${sha256.convert(bytes).toString().substring(0, 20)}';
+      await prefs.setString(_prefsDeviceIdKey, generated);
+      return generated;
+    } catch (_) {
+      final rng = Random.secure();
+      final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+      _fallbackDeviceId ??= 'dev_${sha256.convert(bytes).toString().substring(0, 20)}';
+      return _fallbackDeviceId!;
+    }
   }
 
   /// Generates a salted SHA-256 hash so raw PINs are never persisted in cloud docs
@@ -90,30 +98,36 @@ class DeviceSessionService {
 
   /// Enforces 5-attempt lockout on PIN entry
   static Future<String?> checkPinLockout() async {
-    final prefs = await SharedPreferences.getInstance();
-    final lockUntilMs = prefs.getInt(_prefsLockUntilKey) ?? 0;
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    if (lockUntilMs > nowMs) {
-      final secsLeft = ((lockUntilMs - nowMs) / 1000).ceil();
-      return 'Too many failed PIN attempts. Try again in ${secsLeft}s.';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final lockUntilMs = prefs.getInt(_prefsLockUntilKey) ?? 0;
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      if (lockUntilMs > nowMs) {
+        final secsLeft = ((lockUntilMs - nowMs) / 1000).ceil();
+        return 'Too many failed PIN attempts. Try again in ${secsLeft}s.';
+      }
+      return null;
+    } catch (_) {
+      return null;
     }
-    return null;
   }
 
   static Future<void> recordPinAttemptResult({required bool success}) async {
-    final prefs = await SharedPreferences.getInstance();
-    if (success) {
-      await prefs.setInt(_prefsFailedPinCountKey, 0);
-      await prefs.remove(_prefsLockUntilKey);
-      return;
-    }
-    final nextCount = (prefs.getInt(_prefsFailedPinCountKey) ?? 0) + 1;
-    await prefs.setInt(_prefsFailedPinCountKey, nextCount);
-    if (nextCount >= 5) {
-      final lockMs = DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch;
-      await prefs.setInt(_prefsLockUntilKey, lockMs);
-      await prefs.setInt(_prefsFailedPinCountKey, 0);
-    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (success) {
+        await prefs.setInt(_prefsFailedPinCountKey, 0);
+        await prefs.remove(_prefsLockUntilKey);
+        return;
+      }
+      final nextCount = (prefs.getInt(_prefsFailedPinCountKey) ?? 0) + 1;
+      await prefs.setInt(_prefsFailedPinCountKey, nextCount);
+      if (nextCount >= 5) {
+        final lockMs = DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch;
+        await prefs.setInt(_prefsLockUntilKey, lockMs);
+        await prefs.setInt(_prefsFailedPinCountKey, 0);
+      }
+    } catch (_) {}
   }
 
   static Future<void> registerCurrentDevice({

@@ -1,3 +1,4 @@
+import '../../models/catalog_item_model.dart';
 import '../../services/search/global_enterprise_search_service.dart';
 import '../../services/security/device_session_service.dart';
 import '../platform_v2/presentation/executive_quick_hub_card.dart';
@@ -102,7 +103,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
-                              '',
+                              '${widget.store.unreadNotificationCount}',
                               style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -316,74 +317,54 @@ if (biz.isBlocked)
                   ),
                 ),
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                Row(
                   children: [
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
-                      onPressed: () {
-                        final summary = ConsultingExportService.buildWhatsAppDailySummary(
-                          business: biz,
-                          records: filteredRecords,
-                          items: branchItems,
-                        );
-                        SharePlus.instance.share(ShareParams(text: summary));
-                      },
-                      icon: const Icon(Icons.share, size: 16),
-                      label: const Text('WhatsApp'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => ConsultingExportService.exportConsultingPdf(
-                        business: biz,
-                        records: filteredRecords,
-                        items: branchItems,
+                    Expanded(
+                      child: _execActionTile(
+                        icon: Icons.receipt_long,
+                        title: 'Receipts & Clients',
+                        subtitle: '${widget.store.receiptsForBranch(_selectedBranchId).length} receipts',
+                        color: TmgColors.primaryNavy,
+                        onTap: () => showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => PosReceiptsAndCustomersSheet(store: widget.store, branchId: _selectedBranchId),
+                        ),
                       ),
-                      icon: const Icon(Icons.picture_as_pdf, size: 16),
-                      label: const Text('PDF Report'),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: () => ConsultingExportService.exportConsultingExcel(
-                        business: biz,
-                        records: filteredRecords,
-                        items: branchItems,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _execActionTile(
+                        icon: Icons.business_center,
+                        title: 'Operations & HR',
+                        subtitle: 'Suppliers, Expenses, Payroll',
+                        color: Colors.teal.shade700,
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessOperationsScreen(store: widget.store, branchId: _selectedBranchId))),
                       ),
-                      icon: const Icon(Icons.table_chart, size: 16),
-                      label: const Text('Excel (.xlsx)'),
                     ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                      onPressed: () => showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (_) => PosReceiptsAndCustomersSheet(store: widget.store, branchId: _selectedBranchId),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _execActionTile(
+                        icon: Icons.apps_rounded,
+                        title: 'Industry Modules',
+                        subtitle: 'SACCO, Rentals, Pharmacy...',
+                        color: Colors.indigo.shade700,
+                        onTap: () => _openModulesAndExportsSheet(context, biz, filteredRecords, branchItems),
                       ),
-                      icon: const Icon(Icons.receipt_long, size: 16),
-                      label: Text('Receipts (${widget.store.receiptsForBranch(_selectedBranchId).length}) & Customers'),
                     ),
                     const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessOperationsScreen(store: widget.store, branchId: _selectedBranchId))),
-                      icon: const Icon(Icons.business_center, size: 16),
-                      label: const Text('Suppliers, Expenses & Payroll'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SaccoManagementScreen(store: widget.store))),
-                      icon: const Icon(Icons.account_balance, size: 16),
-                      label: const Text('SACCO'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RentalManagementScreen(store: widget.store))),
-                      icon: const Icon(Icons.apartment, size: 16),
-                      label: const Text('Rentals'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => IndustryModulesScreen(store: widget.store))),
-                      icon: const Icon(Icons.medical_services, size: 16),
-                      label: const Text('Pharmacy / School / Kitchen'),
+                    Expanded(
+                      child: _execActionTile(
+                        icon: Icons.ios_share,
+                        title: 'Export & Share',
+                        subtitle: 'WhatsApp, PDF & Excel',
+                        color: TmgColors.statusGreen,
+                        onTap: () => _openModulesAndExportsSheet(context, biz, filteredRecords, branchItems),
+                      ),
                     ),
                   ],
                 ),
@@ -1290,6 +1271,124 @@ void _showAddBranchDialog(BuildContext context) {
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _execActionTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 4, offset: const Offset(0, 2))],
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 17,
+              backgroundColor: color.withValues(alpha: 0.12),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openModulesAndExportsSheet(BuildContext context, BusinessModel biz, List<DailyRecordModel> filteredRecords, List<CatalogItemModel> branchItems) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('EXECUTIVE MODULES & CONSULTING EXPORTS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: TmgColors.primaryNavy)),
+              const SizedBox(height: 10),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.share, color: TmgColors.statusGreen),
+                title: const Text('Share WhatsApp Daily Executive Summary', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  final summary = ConsultingExportService.buildWhatsAppDailySummary(business: biz, records: filteredRecords, items: branchItems);
+                  SharePlus.instance.share(ShareParams(text: summary));
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.picture_as_pdf, color: Colors.redAccent),
+                title: const Text('Export Consulting PDF Report', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ConsultingExportService.exportConsultingPdf(business: biz, records: filteredRecords, items: branchItems);
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.table_chart, color: Colors.teal),
+                title: const Text('Export Excel Workbook (.xlsx)', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ConsultingExportService.exportConsultingExcel(business: biz, records: filteredRecords, items: branchItems);
+                },
+              ),
+              const Divider(),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.account_balance, color: TmgColors.primaryNavy),
+                title: const Text('SACCO & Microfinance Ledger', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => SaccoManagementScreen(store: widget.store)));
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.apartment, color: Colors.indigo),
+                title: const Text('Real Estate & Property Rentals', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => RentalManagementScreen(store: widget.store)));
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.medical_services, color: Colors.deepOrange),
+                title: const Text('Pharmacy / School / Restaurant Modules', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => IndustryModulesScreen(store: widget.store)));
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

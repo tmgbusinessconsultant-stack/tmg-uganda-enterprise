@@ -19,7 +19,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('SIGN IN TO EXECUTIVE DASHBOARD'), findsOneWidget);
 
-    await tester.tap(find.text('Cashier POS'));
+    await tester.tap(find.text('Cashier'));
     await tester.pumpAndSettle();
     expect(find.text('SIGN IN TO CASHIER POS'), findsOneWidget);
 

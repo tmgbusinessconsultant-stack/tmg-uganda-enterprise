@@ -17,7 +17,7 @@ void main() {
     store.addSupplier(name: 'Gulf Cold Chain', phone: '+97470454451', initialPin: '739164');
     final sup = store.suppliers.last;
     final br = store.activeBusiness.branches.first;
-    final baseTime = DateTime(2026, 11, 24, 10, 0);
+    final baseTime = DateTime.now();
 
     // Order 1: Delivered on time
     store.createSupplierOrder(

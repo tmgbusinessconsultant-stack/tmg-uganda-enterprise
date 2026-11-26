@@ -409,82 +409,33 @@ color: b.balanceRemainingUGX > 0 ? Colors.deepOrange : TmgColors.statusGreen,
 ),
 ),
 const SizedBox(height: 8),
-Wrap(
-spacing: 6,
-runSpacing: 6,
-children: [
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: isSelected ? Colors.blueGrey : TmgColors.primaryNavy,
-foregroundColor: Colors.white,
-),
-onPressed: () {
-widget.store.switchActiveBusiness(b.id);
-ScaffoldMessenger.of(context).showSnackBar(
-SnackBar(content: Text('Switched workspace to ${b.bossName} (${sector.title})')),
-);
-},
-icon: const Icon(Icons.swap_horiz, size: 16),
-label: Text(isSelected ? 'Selected' : 'Switch / Open'),
-),
-OutlinedButton.icon(
-onPressed: () => widget.store.recordMoMoPayment(100000, businessId: b.id),
-icon: const Icon(Icons.add_card, size: 16),
-label: Text(widget.store.isGlobalMarket ? '+50 Credit' : '+100k Credit'),
-),
-OutlinedButton.icon(
-onPressed: () => _showPriceDialog(context, b),
-icon: const Icon(Icons.price_change, size: 16),
-label: const Text('30d Price'),
-),
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: b.isBlocked ? TmgColors.statusGreen : TmgColors.statusRed,
-foregroundColor: Colors.white,
-),
-onPressed: () { widget.store.toggleBlockShop(businessId: b.id); ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: b.isBlocked ? TmgColors.statusRed : TmgColors.statusGreen, content: Text(b.isBlocked ? 'SUSPENDED: ${b.bossName} locked from POS sales!' : 'UNLOCKED: ${b.bossName} restored & notified!'))); },
-icon: Icon(b.isBlocked ? Icons.lock_open : Icons.block, size: 16),
-label: Text(b.isBlocked ? 'Unblock' : 'Block'),
-),
-OutlinedButton.icon(
-onPressed: () => _showCustomPlanFeeDialog(context, b),
-icon: const Icon(Icons.tune, size: 16),
-label: const Text('Custom Plan / Fee'),
-),
-OutlinedButton.icon(
-style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed, side: const BorderSide(color: TmgColors.statusRed)),
-onPressed: () async {
-  final confirm = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-      title: Text('Delete Client \u2022 ${b.bossName}?'),
-      content: Text('This permanently removes ${b.bossName} (${b.branches.length} branches) and all associated workspace records from this device. Continue?'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusRed, foregroundColor: Colors.white),
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Delete Client'),
+Row(
+  children: [
+    Expanded(
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: isSelected ? Colors.blueGrey : TmgColors.primaryNavy,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 11),
         ),
-      ],
+        onPressed: () {
+          widget.store.switchActiveBusiness(b.id);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Switched workspace to ${b.bossName} (${sector.title})')),
+          );
+        },
+        icon: const Icon(Icons.swap_horiz, size: 16),
+        label: Text(isSelected ? 'Active Workspace' : 'Switch / Open', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+      ),
     ),
-  );
-  if (confirm == true) {
-    final err = widget.store.deleteClientBusiness(b.id);
-    if (!context.mounted) return;
-    if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
-    } else {
-      setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusGreen, content: Text('Deleted client workspace: ${b.bossName}')));
-    }
-  }
-},
-icon: const Icon(Icons.delete_forever, size: 16),
-label: const Text('Delete Client'),
-),
-],
+    const SizedBox(width: 8),
+    OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12)),
+      onPressed: () => _openClientControlSheet(context, b),
+      icon: const Icon(Icons.tune_rounded, size: 16),
+      label: const Text('Manage Client', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+    ),
+  ],
 ),
 ],
 ),
@@ -941,7 +892,7 @@ child: const Text('REGISTER CLIENT'),
             TextField(
               controller: feeCtrl,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: 'Custom Monthly Fee () *', border: const OutlineInputBorder(), isDense: true),
+              decoration: InputDecoration(labelText: 'Custom Monthly Fee (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -979,17 +930,101 @@ child: const Text('REGISTER CLIENT'),
       ),
     );
   }
+
+  void _openClientControlSheet(BuildContext context, BusinessModel b) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('MANAGE CLIENT • ${b.bossName.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: TmgColors.primaryNavy)),
+              const SizedBox(height: 10),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.add_card, color: TmgColors.statusGreen),
+                title: Text(widget.store.isGlobalMarket ? 'Apply +50 Credit Payment' : 'Apply +100,000 Credit Payment', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.store.recordMoMoPayment(100000, businessId: b.id);
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.tune, color: TmgColors.primaryNavy),
+                title: const Text('Change Subscription Plan / Custom Fee', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showCustomPlanFeeDialog(context, b);
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.price_change, color: Colors.orange),
+                title: const Text('Send 30-Day Price Adjustment Notice', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showPriceDialog(context, b);
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: Icon(b.isBlocked ? Icons.lock_open : Icons.block, color: b.isBlocked ? TmgColors.statusGreen : TmgColors.statusRed),
+                title: Text(b.isBlocked ? 'Unblock & Restore POS Access' : 'Suspend / Block POS Access', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.store.toggleBlockShop(businessId: b.id);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: b.isBlocked ? TmgColors.statusRed : TmgColors.statusGreen,
+                      content: Text(b.isBlocked ? 'SUSPENDED: ${b.bossName} locked from POS sales!' : 'UNLOCKED: ${b.bossName} restored & notified!'),
+                    ),
+                  );
+                },
+              ),
+              const Divider(),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.delete_forever, color: TmgColors.statusRed),
+                title: const Text('Delete Client Workspace', style: TextStyle(fontWeight: FontWeight.w600, color: TmgColors.statusRed)),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (dCtx) => AlertDialog(
+                      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+                      title: Text('Delete Client • ${b.bossName}?'),
+                      content: Text('This permanently removes ${b.bossName} (${b.branches.length} branches) and all associated workspace records from this device. Continue?'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancel')),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusRed, foregroundColor: Colors.white),
+                          onPressed: () => Navigator.pop(dCtx, true),
+                          child: const Text('Delete Client'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirm == true) {
+                    final err = widget.store.deleteClientBusiness(b.id);
+                    if (!context.mounted) return;
+                    if (err != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+                    } else {
+                      setState(() {});
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusGreen, content: Text('Deleted client workspace: ${b.bossName}')));
+                    }
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

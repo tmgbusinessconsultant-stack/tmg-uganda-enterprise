@@ -1,4 +1,4 @@
-﻿import 'supplier_orders_view.dart';
+import 'supplier_orders_view.dart';
 import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../services/exports/voucher_print_service.dart';
@@ -453,7 +453,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
             const SizedBox(height: 8),
             TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description / Receipt Note', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: amountCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount () *', border: const OutlineInputBorder(), isDense: true)),
+            TextField(controller: amountCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 8),
             DropdownButtonFormField(
       isExpanded: true,

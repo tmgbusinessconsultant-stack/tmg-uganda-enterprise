@@ -1,4 +1,4 @@
-﻿import '../../widgets/country_phone_field.dart';
+import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/sacco_model.dart';
@@ -249,7 +249,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                 value: isDeposit,
                 onChanged: (v) => setDlgState(() => isDeposit = v),
               ),
-              TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount () *', border: const OutlineInputBorder(), isDense: true)),
+              TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Amount (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true)),
             ],
           ),
           actions: [
@@ -344,7 +344,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text('Loan Repayment: ${loan.memberName}'),
-        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Repayment Amount () *', border: const OutlineInputBorder(), isDense: true)),
+        content: TextField(controller: payCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Repayment Amount (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(

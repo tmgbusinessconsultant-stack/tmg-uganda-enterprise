@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,17 +24,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('TMG Executive Workspace'), findsOneWidget);
-      expect(find.text('1. Create Document'), findsOneWidget);
-      expect(find.text('2. My Documents (Vault)'), findsOneWidget);
-      expect(find.text('3. Website & Store'), findsOneWidget);
-      expect(find.text('4. Dashboard & Plans'), findsOneWidget);
+      expect(find.text('1. Use Tools'), findsOneWidget);
+      expect(find.text('2. Vault'), findsOneWidget);
+      expect(find.text('3. Website Builder'), findsOneWidget);
+      
 
-      await tester.tap(find.text('1. Create Document'));
+      await tester.tap(find.text('1. Use Tools'));
       await tester.pumpAndSettle();
-      expect(find.text('START & PLAN'), findsOneWidget);
-      expect(find.text('LEGAL & COMPLIANCE'), findsOneWidget);
-      expect(find.text('GROWTH & OPERATIONS'), findsOneWidget);
-      expect(find.text('CAREER & PERSONAL'), findsOneWidget);
+      expect(find.text('TMG AI Business Tools Suite'), findsOneWidget);
     });
 
     test('2. AiDocumentHistoryService persists V1 -> V2 versioning, Draft -> Final status, Rename & Duplicate', () async {

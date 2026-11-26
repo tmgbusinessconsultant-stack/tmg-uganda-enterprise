@@ -28,7 +28,9 @@ void main() {
       await tester.pumpAndSettle();
 
       if (find.text('Register Business').evaluate().isNotEmpty) {
-        await tester.tap(find.text('Register Business').first);
+        await tester.ensureVisible(find.text('Register Business').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Register Business').first);
         await tester.pumpAndSettle();
       }
 
