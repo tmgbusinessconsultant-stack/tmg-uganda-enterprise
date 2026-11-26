@@ -1,4 +1,5 @@
-﻿import '../../models/domain_event_model.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../models/domain_event_model.dart';
 import '../security/device_session_service.dart';
 import '../../models/service_request_model.dart';
 import '../security/app_health_service.dart';
@@ -1123,7 +1124,7 @@ generateWaterBillForReading(readingId: r.id, branchId: branchId);
     _saveToDisk();
     notifyListeners();
   }
-  double get totalCreditOutstandingUGX => customers.fold<double>(0, (sum, c) => sum + c.creditBalanceUGX);
+  double get totalCreditOutstandingUGX => customers.fold(0, (acc, c) => acc + c.creditBalanceUGX);
   List<PosReceiptModel> receiptsForBranch(String branchId) => branchId == 'ALL' ? receipts : receipts.where((r) => r.branchId == branchId).toList();
   List<PosReceiptModel> receiptsForCustomer(String customerId) => receipts.where((r) => r.customerId == customerId).toList();
 List<DailyRecordModel> get records => allRecords.where((r) => r.businessId == activeBusiness.id).toList();
@@ -1207,6 +1208,37 @@ List<TmgAlert> get activeClientAlerts => AlertEngine.evaluateAlerts(business: ac
 List<TmgAlert> get platformAdminAlerts => AlertEngine.evaluatePlatformAdminAlerts(businesses);
 int pendingSyncCount = 2;
   final List<DomainEvent> allDomainEvents = [];
+  final List<String> lockedFinancialPeriods = [];
+
+  bool isFinancialPeriodLocked(DateTime date) {
+    final key = '${date.year}-${date.month.toString().padLeft(2, '0')}';
+    return lockedFinancialPeriods.contains('${activeBusinessId}_$key');
+  }
+
+  Future<void> lockFinancialPeriod(String yyyyMm) async {
+    final compositeKey = '${activeBusinessId}_$yyyyMm';
+    if (lockedFinancialPeriods.contains(compositeKey)) return;
+    lockedFinancialPeriods.add(compositeKey);
+    pendingSyncCount++;
+    await _saveToDisk();
+    notifyListeners();
+    if (FirebaseSyncService.isFirebaseReady) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('businesses')
+            .doc(activeBusinessId)
+            .collection('financial_periods')
+            .doc(yyyyMm)
+            .set({
+          'periodId': yyyyMm,
+          'businessId': activeBusinessId,
+          'status': 'LOCKED',
+          'lockedByRole': currentUserRole ?? 'BOSS',
+          'lockedAtUtc': DateTime.now().toUtc().toIso8601String(),
+        }, SetOptions(merge: true));
+      } catch (_) {}
+    }
+  }
 
   int get unsyncedDomainEventsCount => allDomainEvents.where((e) => !e.syncedToCloud).length;
 
@@ -1268,7 +1300,7 @@ int pendingSyncCount = 2;
     notifyListeners();
   }
 final List<CartItemModel> cart = [];
-double get cartTotal => cart.fold<double>(0, (sum, item) => sum + item.total);
+double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
   bool get isLoginLockedOut =>
       loginLockedUntil != null && DateTime.now().isBefore(loginLockedUntil!);
 
@@ -2119,7 +2151,7 @@ String? changeCurrentSupplierPin({
 
     if (dropOffLat != null && dropOffLng != null) { final bIdx = activeBusiness.branches.indexWhere((x) => x.id == br.id); if (bIdx != -1) { activeBusiness.branches[bIdx] = BranchModel(id: br.id, name: br.name, openTime: br.openTime, closeTime: br.closeTime, workers: br.workers, latitude: dropOffLat, longitude: dropOffLng); } }
     final cs = companySettings;
-    final total = items.fold<double>(0, (sum, it) => sum + it.lineTotal);
+    final total = items.fold(0, (acc, it) => acc + it.lineTotal);
     final seq = 1040 + allSupplierOrders.length + 1;
     final now = DateTime.now();
     final otp = (1000 + ((now.microsecondsSinceEpoch + seq * 37) % 9000)).toString();
@@ -3200,6 +3232,7 @@ await _box!.put('catalog_json', jsonEncode(catList));
 final msgList = allMessages.map((m) => {'id': m.id, 'businessId': m.businessId, 'channel': m.channel.index, 'branchId': m.branchId, 'senderRole': m.senderRole, 'senderName': m.senderName, 'text': m.text, 'sentAt': m.sentAt.toIso8601String()}).toList();
 await _box!.put('messages_json', jsonEncode(msgList));
 await _box!.put('pending_sync_count', pendingSyncCount);
+    await _box!.put('locked_financial_periods_v1', lockedFinancialPeriods);
     await _box!.put('domain_events_outbox_v1', jsonEncode(allDomainEvents.map((e) => e.toJson()).toList()));
     await _box!.put('gemini_api_key', geminiApiKey);
     await _box!.put('suppliers_v1', allSuppliers.map((e) => e.toMap()).toList());
@@ -3686,7 +3719,7 @@ notifyListeners();
             r.createdAt.year == now.year &&
             r.createdAt.month == now.month &&
             r.createdAt.day == now.day)
-        .fold<double>(0.0, (sum, r) => sum + r.finalTotalUGX);
+        .fold(0.0, (acc, r) => acc + r.finalTotalUGX);
     return todayCashSales;
   }
 
@@ -4122,6 +4155,9 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
+
+
 
 
 

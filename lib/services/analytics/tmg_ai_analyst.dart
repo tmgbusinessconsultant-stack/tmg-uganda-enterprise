@@ -406,6 +406,34 @@ impactLevel: 'OPPORTUNITY',
 ));
 }
 int score = 60;
+final belowCostItems = items.where((i) => i.trackStock && i.costPriceUGX > 0 && i.sellingPriceUGX < i.costPriceUGX).toList();
+if (belowCostItems.isNotEmpty) {
+  insights.insert(
+    0,
+    AiInsightCard(
+      category: 'AI AUDITOR',
+      title: 'Below-Cost Pricing Alert (${belowCostItems.length} item(s))',
+      explanation: 'Items priced below purchase cost: ${belowCostItems.take(3).map((e) => e.name).join(", ")}.',
+      recommendedAction: 'Review unit cost vs. selling price immediately to stop negative gross margin leakage.',
+      impactLevel: 'HIGH',
+    ),
+  );
+  score -= 8;
+}
+final extremeDiscounts = receipts.where((r) => r.subtotalUGX > 0 && (r.discountUGX / r.subtotalUGX) > 0.25).toList();
+if (extremeDiscounts.isNotEmpty) {
+  insights.insert(
+    0,
+    AiInsightCard(
+      category: 'AI AUDITOR',
+      title: 'Unusual Discount Pattern (${extremeDiscounts.length} receipt(s) > 25%)',
+      explanation: 'Detected ${extremeDiscounts.length} POS receipt(s) with discounts exceeding 25% of subtotal.',
+      recommendedAction: 'Audit cashier discount overrides and require Supervisor PIN approval for discounts above 15%.',
+      impactLevel: 'HIGH',
+    ),
+  );
+  score -= 6;
+}
 if (totalSales > 0) score += 10;
 if (netMarginPct >= 20) {
 score += 15;
@@ -474,6 +502,7 @@ impactLevel: 'HIGH',
 return cards;
 }
 }
+
 
 
 
