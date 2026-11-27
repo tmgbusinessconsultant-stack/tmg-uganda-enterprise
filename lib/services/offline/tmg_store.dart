@@ -1,4 +1,4 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/domain_event_model.dart';
 import '../security/device_session_service.dart';
 import '../../models/service_request_model.dart';
@@ -189,6 +189,7 @@ class TmgStore extends ChangeNotifier {
   Future<void> updateCompanyCurrency(String newCurrencyCode) async {
     final clean = newCurrencyCode.trim().toUpperCase();
     if (clean.isEmpty) return;
+    if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
     final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
     if (idx >= 0) {
       businesses[idx] = businesses[idx].copyWith(currencyCode: clean);
@@ -279,8 +280,8 @@ String activeBusinessId = 'biz_001';
   double bossFeeUGX = 350000;
   double enterpriseFeeUGX = 150000;
 final List<BusinessModel> businesses = [
-BusinessModel(id: 'biz_001', bossName: 'Kato Musa', phone: '+256 772 123456', businessType: BusinessType.retail, planName: 'Business Plan', monthlyFeeUGX: 50000, amountPaidUGX: 50000, isBlocked: false, graceDaysRemaining: 3, branches: [BranchModel(id: 'br_1', name: 'Nansana Supermarket', openTime: '07:00', closeTime: '23:00', workers: [WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: '4829')]), BranchModel(id: 'br_2', name: 'Kawempe Supermarket', openTime: '07:30', closeTime: '00:00', workers: [WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: '7391')]), BranchModel(id: 'br_3', name: 'Wandegeya Supermarket', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: '6154')])]),
-BusinessModel(id: 'biz_002', bossName: 'Dr. Namukasa Grace', phone: '+256 701 889900', businessType: BusinessType.pharmacy, planName: 'Enterprise Plan', monthlyFeeUGX: 150000, amountPaidUGX: 150000, isBlocked: false, graceDaysRemaining: 24, branches: [BranchModel(id: 'br_201', name: 'Ntinda LifeCare Pharmacy', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w201', name: 'Peter', branchId: 'br_201', pin: '4829')])]),
+BusinessModel(id: 'biz_001', bossName: 'Kato Musa', phone: '+256 772 123456', businessType: BusinessType.retail, planName: 'Business Plan', monthlyFeeUGX: 50000, amountPaidUGX: 50000, isBlocked: false, graceDaysRemaining: 3, branches: [BranchModel(id: 'br_1', name: 'Nansana Supermarket', openTime: '07:00', closeTime: '23:00', workers: [WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: '')]), BranchModel(id: 'br_2', name: 'Kawempe Supermarket', openTime: '07:30', closeTime: '00:00', workers: [WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: '')]), BranchModel(id: 'br_3', name: 'Wandegeya Supermarket', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: '')])]),
+BusinessModel(id: 'biz_002', bossName: 'Dr. Namukasa Grace', phone: '+256 701 889900', businessType: BusinessType.pharmacy, planName: 'Enterprise Plan', monthlyFeeUGX: 150000, amountPaidUGX: 150000, isBlocked: false, graceDaysRemaining: 24, branches: [BranchModel(id: 'br_201', name: 'Ntinda LifeCare Pharmacy', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w201', name: 'Peter', branchId: 'br_201', pin: '')])]),
 ];
 BusinessModel get activeBusiness => businesses.firstWhere((b) => b.id == activeBusinessId, orElse: () => businesses.first);
 final List<DailyRecordModel> allRecords = [
@@ -321,7 +322,7 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
         businessId: activeBusinessId,
         branchId: activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first.id : 'br_001',
         category: 'Supplier Payment',
-        description: 'Paid ${sup.name} (${sup.supplierCode}) via $method${reference.trim().isNotEmpty ? ' â€¢ Ref: ${reference.trim()}' : ''}',
+        description: 'Paid ${sup.name} (${sup.supplierCode}) via $method${reference.trim().isNotEmpty ? ' ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Ref: ${reference.trim()}' : ''}',
         amountUGX: amount,
         date: DateTime.now(),
         recordedBy: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
@@ -1519,6 +1520,7 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
   bool updateBossPin(String newPin) {
     final clean = newPin.trim();
     if (!isStrongPin(clean)) return false;
+
     final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
     if (idx == -1) return false;
     final b = businesses[idx];
@@ -2468,7 +2470,7 @@ String? changeCurrentSupplierPin({
       bossPhotoUrls: [...current.bossPhotoUrls, ...confirmationPhotos],
       timeline: [
         ...current.timeline,
-        'Confirmed Received by Boss â€¢ Stock +${current.items.fold<int>(0, (s, x) => s + x.qty)} units & Expense Recorded',
+        'Confirmed Received by Boss ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Stock +${current.items.fold<int>(0, (s, x) => s + x.qty)} units & Expense Recorded',
       ],
     );
     pendingSyncCount++;
@@ -3333,6 +3335,7 @@ void postSystemNotification({required String businessId, required MessageChannel
     required String whatsappPhone,
     String? publicWebsiteUrl,
   }) {
+    if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
     final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
     if (idx == -1) return;
     final cleanWeb = (publicWebsiteUrl ?? '').trim();
@@ -3355,6 +3358,7 @@ void postSystemNotification({required String businessId, required MessageChannel
     required bool publish,
     String? imageUrl,
   }) {
+    if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
     final idx = allCatalogItems.indexWhere((i) => i.id == itemId && i.businessId == activeBusiness.id);
     if (idx == -1) return;
     final old = allCatalogItems[idx];
@@ -3383,7 +3387,8 @@ void postSystemNotification({required String businessId, required MessageChannel
     _saveToDisk();
     notifyListeners();
   }
-  void changeBusinessType(BusinessType newType) { final idx = businesses.indexWhere((b) => b.id == activeBusiness.id); if (idx == -1) return; businesses[idx] = businesses[idx].copyWith(businessType: newType); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+  void changeBusinessType(BusinessType newType) { if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+    final idx = businesses.indexWhere((b) => b.id == activeBusiness.id); if (idx == -1) return; businesses[idx] = businesses[idx].copyWith(businessType: newType); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
   void sendMessage({
     required MessageChannel channel,
     required String branchId,
@@ -4259,7 +4264,6 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
-
 
 
 

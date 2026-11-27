@@ -1,4 +1,4 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -25,6 +25,8 @@ class PublicMarketplaceListing {
   final String whatsappPhone;
   final String websiteUrl;
 
+    final String updatedAtUtc;
+
   const PublicMarketplaceListing({
     required this.listingId,
     required this.businessId,
@@ -39,7 +41,66 @@ class PublicMarketplaceListing {
     required this.locationText,
     required this.whatsappPhone,
     this.websiteUrl = '',
+    this.updatedAtUtc = '',
   });
+
+  static String sanitizeWebsiteUrl(String? raw) {
+    final clean = (raw ?? '').trim();
+    if (clean.isEmpty) return '';
+    final uri = Uri.tryParse(clean);
+    if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.contains('.')) {
+      return clean;
+    }
+    if (!clean.contains('://') && clean.contains('.') && !clean.contains(' ')) {
+      final withHttps = Uri.tryParse('https://$clean');
+      if (withHttps != null && withHttps.host.contains('.')) return 'https://$clean';
+    }
+    return '';
+  }
+
+  /// Hardening 9: Single central whitelist mapper — zero private business/stock/cost fields allowed
+  factory PublicMarketplaceListing.fromBusinessAndProduct({
+    required BusinessModel biz,
+    required dynamic item,
+    String? updatedAtUtc,
+  }) {
+    final lid = '${biz.id}_${item.id}';
+    return PublicMarketplaceListing(
+      listingId: lid,
+      businessId: biz.id,
+      productId: item.id as String,
+      productName: (item.name as String).trim(),
+      category: (item.category as String).trim(),
+      price: (item.sellingPriceUGX as num).toDouble(),
+      currency: biz.currencyCode,
+      imageUrl: sanitizeWebsiteUrl(item.imageUrl as String?),
+      isAvailable: !(item.isOutOfStock as bool),
+      businessName: biz.bossName.trim(),
+      locationText: (biz.locationText ?? '').trim().isNotEmpty
+          ? biz.locationText!.trim()
+          : (biz.branches.isNotEmpty ? biz.branches.first.name : ''),
+      whatsappPhone: (biz.whatsappPhone ?? '').trim().isNotEmpty ? biz.whatsappPhone!.trim() : biz.phone.trim(),
+      websiteUrl: sanitizeWebsiteUrl(biz.publicWebsiteUrl),
+      updatedAtUtc: updatedAtUtc ?? DateTime.now().toUtc().toIso8601String(),
+    );
+  }
+
+  Map<String, dynamic> toPublicMap() => {
+        'listingId': listingId,
+        'businessId': businessId,
+        'productId': productId,
+        'productName': productName,
+        'category': category,
+        'price': price,
+        'currency': currency,
+        'imageUrl': imageUrl,
+        'isAvailable': isAvailable,
+        'businessName': businessName,
+        'locationText': locationText,
+        'whatsappPhone': whatsappPhone,
+        'websiteUrl': websiteUrl,
+        'updatedAtUtc': updatedAtUtc,
+      };
 
   factory PublicMarketplaceListing.fromMap(String id, Map<String, dynamic> m) {
     return PublicMarketplaceListing(
@@ -55,7 +116,8 @@ class PublicMarketplaceListing {
       businessName: (m['businessName'] ?? '').toString(),
       locationText: (m['locationText'] ?? '').toString(),
       whatsappPhone: (m['whatsappPhone'] ?? '').toString(),
-      websiteUrl: (m['websiteUrl'] ?? '').toString(),
+      websiteUrl: sanitizeWebsiteUrl((m['websiteUrl'] ?? '').toString()),
+      updatedAtUtc: (m['updatedAtUtc'] ?? m['publishedAt'] ?? '').toString(),
     );
   }
 }
@@ -113,23 +175,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       final bizItems = widget.store.allCatalogItems.where((i) => i.businessId == biz.id).toList();
       for (final item in bizItems) {
         final listingId = '${biz.id}_${item.id}';
-        if (biz.isOnMarketplace && item.isPublishedToMarketplace) {
-          await col.doc(listingId).set({
-            'listingId': listingId,
-            'businessId': biz.id,
-            'productId': item.id,
-            'productName': item.name,
-            'category': item.category,
-            'price': item.sellingPriceUGX,
-            'currency': biz.currencyCode,
-            'imageUrl': item.imageUrl ?? '',
-            'isAvailable': !item.isOutOfStock,
-            'businessName': biz.bossName,
-            'locationText': biz.locationText ?? '',
-            'whatsappPhone': (biz.whatsappPhone ?? '').isNotEmpty ? biz.whatsappPhone! : biz.phone,
-            'websiteUrl': biz.publicWebsiteUrl ?? '',
-            'publishedAt': DateTime.now().toUtc().toIso8601String(),
-          });
+        if (biz.isOnMarketplace && item.isPublishedToMarketplace && item.name.trim().isNotEmpty && item.sellingPriceUGX > 0) {
+          final listing = PublicMarketplaceListing.fromBusinessAndProduct(biz: biz, item: item); await col.doc(listingId).set(listing.toPublicMap());
         } else {
           await col.doc(listingId).delete().catchError((Object e) {});
         }
@@ -148,21 +195,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       for (final it in items) {
         final lid = '${b.id}_${it.id}';
         if (b.isOnMarketplace && it.isPublishedToMarketplace) {
-          map[lid] = PublicMarketplaceListing(
-            listingId: lid,
-            businessId: b.id,
-            productId: it.id,
-            productName: it.name,
-            category: it.category,
-            price: it.sellingPriceUGX,
-            currency: b.currencyCode,
-            imageUrl: it.imageUrl ?? '',
-            isAvailable: !it.isOutOfStock,
-            businessName: b.bossName,
-            locationText: (b.locationText ?? '').isNotEmpty ? b.locationText! : (b.branches.isNotEmpty ? b.branches.first.name : ''),
-            whatsappPhone: (b.whatsappPhone ?? '').isNotEmpty ? b.whatsappPhone! : b.phone,
-            websiteUrl: b.publicWebsiteUrl ?? '',
-          );
+          map[lid] = PublicMarketplaceListing.fromBusinessAndProduct(biz: b, item: it);
         } else if (b.id == widget.store.activeBusiness.id) {
           map.remove(lid);
         }
@@ -208,7 +241,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   Future<void> _openWebsite(String rawUrl) async {
     final clean = rawUrl.trim();
     if (clean.isEmpty) return;
-    final normalized = (clean.startsWith('http://') || clean.startsWith('https://')) ? clean : 'https://$clean';
+    final normalized = PublicMarketplaceListing.sanitizeWebsiteUrl(clean); if (normalized.isEmpty) return;
     final uri = Uri.tryParse(normalized);
     if (uri != null) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
