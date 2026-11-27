@@ -1,4 +1,4 @@
-import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
+﻿import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
 import '../platform_v2/presentation/platform_v2_admin_tab.dart';
 import '../../models/service_request_model.dart';
 import '../../core/utils/country_dial_service.dart';
@@ -28,7 +28,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
   int _adminTab = 0; // 0 = Client Fleet, 1 = MoMo & AI Fleet, 2 = Support Chat
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) { if (widget.store.currentUserRole != 'ADMIN') { return const Center(child: Text('ACCESS DENIED — TMG PLATFORM ADMIN ONLY', style: TextStyle(fontWeight: FontWeight.w900, color: TmgColors.statusRed))); }
     final fmt = NumberFormat('#,##0', 'en_US');
     final clients = widget.store.businesses;
     final activeBiz = widget.store.activeBusiness;
@@ -40,7 +40,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
       final q = _search.toLowerCase();
       return b.bossName.toLowerCase().contains(q) ||
           b.phone.toLowerCase().contains(q) ||
-          BusinessTypeConfig.configs[b.businessType]!.title.toLowerCase().contains(q) ||
+          (BusinessTypeConfig.configs[b.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!).title.toLowerCase().contains(q) ||
           b.branches.any((br) => br.name.toLowerCase().contains(q));
     }).toList();
 
@@ -119,14 +119,15 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
               const SizedBox(height: 8),
               Builder(
                 builder: (context) {
-                  final totalMrr = clients.fold<double>(0, (acc, b) => acc + b.monthlyFeeUGX);
+                   final currency = activeBiz.currencyCode;
+                  final totalMrr = clients.fold<double>(0, (acc, b) => acc + CurrencyService.convert(b.monthlyFeeUGX, b.currencyCode, currency));
                   final totalArr = totalMrr * 12;
-                  final collected = clients.fold<double>(0, (acc, b) => acc + b.amountPaidUGX);
+                  final collected = clients.fold<double>(0, (acc, b) => acc + CurrencyService.convert(b.amountPaidUGX, b.currencyCode, currency));
                   final activeCount = clients.where((b) => !b.isBlocked).length;
                   final blockedCount = clients.where((b) => b.isBlocked).length;
                   final churnPct = clients.isEmpty ? 0.0 : (blockedCount / clients.length) * 100.0;
                   final collectionPct = totalMrr > 0 ? (collected / totalMrr) * 100.0 : 0.0;
-                  final currency = activeBiz.currencyCode;
+                  
                   return Card(
                     child: Padding(
                       padding: const EdgeInsets.all(12),
@@ -196,7 +197,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    '${req.serviceCategory} • ${req.serviceTitle}',
+                                    '${req.serviceCategory} â€¢ ${req.serviceTitle}',
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                   ),
                                 ),
@@ -209,7 +210,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text('Client: ${req.clientName} (${req.clientPhone}) • Est. Quote: ${widget.store.formatMoneyForCurrency(req.quotedAmount, req.currencyCode)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            Text('Client: ${req.clientName} (${req.clientPhone}) â€¢ Est. Quote: ${widget.store.formatMoneyForCurrency(req.quotedAmount, req.currencyCode)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 4),
                             Text('Brief: ${req.businessDetails}', style: const TextStyle(fontSize: 12, color: Colors.black87)),
                             if (req.deliverableUrl.isNotEmpty) ...[
@@ -245,7 +246,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Expanded(
-                      child: Text('TMG SUPER ADMIN • CLIENT FLEET', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      child: Text('TMG SUPER ADMIN â€¢ CLIENT FLEET', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     ),
                     TmgNotificationCenter(store: widget.store),
                   ],
@@ -349,7 +350,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 const SizedBox(height: 10),
                 ...filtered.map((b) {
                   final isSelected = b.id == activeBiz.id;
-                  final sector = BusinessTypeConfig.configs[b.businessType]!;
+                  final sector = (BusinessTypeConfig.configs[b.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!);
                   final pendingCount = b.momoPayments.where((p) => !p.isVerified && p.status != 'REJECTED').length;
                   final badgeColor = b.isBlocked
                       ? TmgColors.statusRed
@@ -388,7 +389,7 @@ child: const Text('ACTIVE VIEW', style: TextStyle(color: Colors.white, fontSize:
 ],
 ],
 ),
-Text('${b.phone} • ${sector.title}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+Text('${b.phone} â€¢ ${sector.title}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
 ],
 ),
 ),
@@ -397,11 +398,11 @@ Flexible(fit: FlexFit.loose, child: FittedBox(fit: BoxFit.scaleDown, child: Chip
 ),
 const SizedBox(height: 6),
 Text(
-'Plan: ${b.planName} (${widget.store.formatMoneyForCurrency(b.monthlyFeeUGX, widget.store.currencyCode)}/mo) • Branches: ${b.branches.length} / ${b.maxBranchesAllowed == 999 ? "∞" : b.maxBranchesAllowed}',
+'Plan: ${b.planName} (${widget.store.formatMoneyForCurrency(b.monthlyFeeUGX, widget.store.currencyCode)}/mo) â€¢ Branches: ${b.branches.length} / ${b.maxBranchesAllowed == 999 ? "âˆž" : b.maxBranchesAllowed}',
 style: const TextStyle(fontSize: 12),
 ),
 Text(
-'Paid: ${widget.store.formatMoneyForCurrency(b.amountPaidUGX, widget.store.currencyCode)} • Balance Due: ${widget.store.formatMoneyForCurrency(b.balanceRemainingUGX, widget.store.currencyCode)}${pendingCount > 0 ? " • $pendingCount MoMo receipt(s) pending!" : ""}',
+'Paid: ${widget.store.formatMoneyForCurrency(b.amountPaidUGX, widget.store.currencyCode)} â€¢ Balance Due: ${widget.store.formatMoneyForCurrency(b.balanceRemainingUGX, widget.store.currencyCode)}${pendingCount > 0 ? " â€¢ $pendingCount MoMo receipt(s) pending!" : ""}',
 style: TextStyle(
 fontSize: 12,
 fontWeight: FontWeight.w600,
@@ -470,12 +471,12 @@ child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
 Text(
-'${b.bossName} • ${widget.store.formatMoneyForCurrency(p.amountUGX, widget.store.currencyCode)} (Ref: ${p.transactionRef})',
+'${b.bossName} â€¢ ${widget.store.formatMoneyForCurrency(p.amountUGX, widget.store.currencyCode)} (Ref: ${p.transactionRef})',
 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
 ),
 const SizedBox(height: 2),
 Text(
-'From: ${p.payerPhone} • Submitted: ${DateFormat('dd MMM HH:mm').format(p.submittedAt)}',
+'From: ${p.payerPhone} â€¢ Submitted: ${DateFormat('dd MMM HH:mm').format(p.submittedAt)}',
 style: const TextStyle(fontSize: 11.5),
 ),
 if (isUpgradeReq)
@@ -484,7 +485,7 @@ padding: const EdgeInsets.only(top: 4),
 child: Chip(
 backgroundColor: TmgColors.primaryNavy,
 label: Text(
-'PLAN UPGRADE REQUEST: ${b.planName} → ${p.requestedPlanName}',
+'PLAN UPGRADE REQUEST: ${b.planName} â†’ ${p.requestedPlanName}',
 style: const TextStyle(color: Colors.amberAccent, fontSize: 10.5, fontWeight: FontWeight.bold),
 ),
 visualDensity: VisualDensity.compact,
@@ -562,7 +563,7 @@ channel: MessageChannel.adminToBoss,
 branchId: 'ALL',
 currentRole: 'TMG_ADMIN',
 currentSenderName: 'TMG Admin',
-title: 'DIRECT SUPPORT CHAT • ${activeBiz.bossName.toUpperCase()}',
+title: 'DIRECT SUPPORT CHAT â€¢ ${activeBiz.bossName.toUpperCase()}',
 ),
 ],
 ],
@@ -578,7 +579,7 @@ showDialog(
 context: context,
 builder: (ctx) => AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-title: Text('30-Day Price Notice • ${targetBiz.bossName}'),
+title: Text('30-Day Price Notice â€¢ ${targetBiz.bossName}'),
 content: Column(
 mainAxisSize: MainAxisSize.min,
 children: [
@@ -874,7 +875,7 @@ child: const Text('REGISTER CLIENT'),
                   },
                 ),
                 ActionChip(
-                  label: const Text('Enterprise (∞)'),
+                  label: const Text('Enterprise (âˆž)'),
                   onPressed: () {
                     planCtrl.text = 'Enterprise Custom';
                     feeCtrl.text = '250000';
@@ -942,7 +943,7 @@ child: const Text('REGISTER CLIENT'),
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('MANAGE CLIENT • ${b.bossName.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: TmgColors.primaryNavy)),
+              Text('MANAGE CLIENT â€¢ ${b.bossName.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: TmgColors.primaryNavy)),
               const SizedBox(height: 10),
               ListTile(
                 dense: true,
@@ -997,7 +998,7 @@ child: const Text('REGISTER CLIENT'),
                     context: context,
                     builder: (dCtx) => AlertDialog(
                       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-                      title: Text('Delete Client • ${b.bossName}?'),
+                      title: Text('Delete Client â€¢ ${b.bossName}?'),
                       content: Text('This permanently removes ${b.bossName} (${b.branches.length} branches) and all associated workspace records from this device. Continue?'),
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancel')),
@@ -1028,3 +1029,5 @@ child: const Text('REGISTER CLIENT'),
     );
   }
 }
+
+

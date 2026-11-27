@@ -1,4 +1,4 @@
-import '../../widgets/tmg_ai_copilot_sheet.dart';
+﻿import '../../widgets/tmg_ai_copilot_sheet.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
@@ -42,7 +42,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
             body: Center(
               child: ElevatedButton(
                 onPressed: widget.store.logout,
-                child: const Text('Session expired — Sign In Again'),
+                child: const Text('Session expired - Sign In Again'),
               ),
             ),
           );
@@ -53,7 +53,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
             appBar: AppBar(
               backgroundColor: TmgColors.primaryNavy,
               foregroundColor: Colors.white,
-              title: const Text('First Login — Set Your Personal PIN'),
+              title: const Text('First Login - Set Your Personal PIN'),
               actions: [
                 IconButton(
                   tooltip: 'Logout',
@@ -151,7 +151,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
             backgroundColor: TmgColors.primaryNavy,
             foregroundColor: Colors.white,
             title: Text(
-              'SUPPLIER PORTAL • ${supplier.name} (${supplier.supplierCode})',
+              'SUPPLIER PORTAL â€¢ ${supplier.name} (${supplier.supplierCode})',
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             actions: [
@@ -236,9 +236,9 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                 final o = filtered[idx];
                                 return Card(
                                   child: ListTile(
-                                    title: Text('${o.id} • ${o.branchName}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    title: Text('${o.id} â€¢ ${o.branchName}', style: const TextStyle(fontWeight: FontWeight.bold)),
                                     subtitle: Text(
-                                      '${SupplierOrderStatus.label(o.status)} • Needed ${DateFormat('dd MMM').format(o.neededBy)} • ${o.items.length} item(s)',
+                                      '${SupplierOrderStatus.label(o.status)} â€¢ Needed ${DateFormat('dd MMM').format(o.neededBy)} â€¢ ${o.items.length} item(s)',
                                     ),
                                     trailing: Column(
                                       mainAxisAlignment: MainAxisAlignment.center,
@@ -305,3 +305,4 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
     );
   }
 }
+

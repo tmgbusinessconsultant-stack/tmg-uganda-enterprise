@@ -1,4 +1,4 @@
-import '../../../services/offline/tmg_store.dart';
+﻿import '../../../services/offline/tmg_store.dart';
 
 enum DocumentPermission {
   viewDocuments,
@@ -36,7 +36,7 @@ class TmgUserContext {
   bool get isPlatformWide => roleCode == 'ADMIN';
 
   factory TmgUserContext.fromStore(TmgStore store) {
-    final role = (store.currentUserRole ?? 'BOSS').toUpperCase();
+    final role = (store.currentUserRole ?? 'WORKER').toUpperCase();
     final biz = store.activeBusiness;
     final actorName = store.loggedInUserName.trim().isNotEmpty
         ? store.loggedInUserName.trim()
@@ -69,7 +69,7 @@ class TmgUserContext {
     };
 
     return TmgUserContext(
-      userId: '_',
+      userId: '${biz.id}_${role}_${actorName.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
       userName: actorName,
       roleCode: role,
       businessId: biz.id,
@@ -78,3 +78,4 @@ class TmgUserContext {
     );
   }
 }
+

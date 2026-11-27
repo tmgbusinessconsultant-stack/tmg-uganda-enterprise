@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+﻿import 'package:intl/intl.dart';
 import '../config/market_config.dart';
 
 class CurrencyOption {
@@ -88,6 +88,8 @@ class CurrencyService {
     'AUD': 1.53,
   };
 
+  static double convert(double amount, String fromCurrency, String toCurrency) { final f = fromCurrency.trim().toUpperCase(); final t = toCurrency.trim().toUpperCase(); if (f == t) return amount; final fromRate = f == 'USD' ? 1.0 : (_usdRates[f] ?? 1.0); final toRate = t == 'USD' ? 1.0 : (_usdRates[t] ?? 1.0); final usd = fromRate == 0 ? amount : (amount / fromRate); return usd * toRate; }
+
   static double planFeeForCurrency(String planKey, String currencyCode) {
     final code = currencyCode.trim().toUpperCase();
     final key = planKey.trim().toLowerCase();
@@ -158,6 +160,7 @@ class CurrencyService {
     }
   }
 }
+
 
 
 

@@ -40,7 +40,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
       );
     }
     final biz = widget.store.activeBusiness;
-    final config = BusinessTypeConfig.configs[biz.businessType]!;
+    final config = (BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!);
     final branchItems = widget.store.itemsForBranch(_selectedBranchId);
     final categorySet = <String>{'ALL', ...config.defaultCategories, ...branchItems.map((i) => i.category)};
     final activeCategory = categorySet.contains(_selectedCategory) ? _selectedCategory : 'ALL';
@@ -520,5 +520,6 @@ child: const Text('Save Item'),
 );
 }
 }
+
 
 

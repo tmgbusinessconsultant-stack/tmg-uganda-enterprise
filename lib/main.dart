@@ -1,4 +1,4 @@
-import 'widgets/demo_workspace_banner.dart';
+﻿import 'widgets/demo_workspace_banner.dart';
 import 'features/platform_v2/presentation/subscription_upgrade_dialog.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'features/platform_v2/services/tmg_platform_v2_service.dart';
@@ -68,7 +68,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
       final role = _store.currentUserRole;
       final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
       return MaterialApp(
-        title: ' — POS, Inventory, Payroll & AI Consulting',
+        title: 'TMG Enterprise — POS, Inventory, Payroll & AI Consulting',
         debugShowCheckedModeBanner: false,
         localizationsDelegates: const [FlutterQuillLocalizations.delegate],
         theme: ThemeData(
@@ -88,7 +88,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
                 appBar: AppBar(
                   backgroundColor: TmgColors.primaryNavy,
                   foregroundColor: Colors.white,
-                  title: Text('TMG PERSONAL • ${v2.activeUser?.fullName ?? "Workspace"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  title: Text('TMG PERSONAL â€¢ ${v2.activeUser?.fullName ?? "Workspace"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   actions: [
                     Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: ActionChip(backgroundColor: TmgColors.executiveGold, onPressed: () => showSubscriptionUpgradeDialog(context: context, currencyCode: v2.activeUser?.currencyCode ?? _store.currencyCode), label: Text(' \u2022 UPGRADE', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10))))),
                     IconButton(tooltip: 'Logout', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { v2.clearActiveUser(); _store.logout(); }),
@@ -107,10 +107,10 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
                     onBackToGate: () => setState(() => _activeEcosystemSection = null),
                   )
                 : (!kIsWeb && _selectedMarket == null
-                    ? TmgAppLockEntryScreen(store: _store, initialMarketConfig: MarketConfig.global())
+                    ? TmgAppLockEntryScreen(store: _store, initialMarketConfig: activeCfg)
                     : TmgAuthGateScreen(
                         store: _store,
-                        marketConfig: MarketConfig.global(),
+                        marketConfig: activeCfg,
                         onOpenEcosystemSection: (sec) => setState(() => _activeEcosystemSection = sec),
                       )))),
       );
@@ -124,7 +124,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store), TmgAiCenterScreen(store: _store)] : isSupervisor ? <Widget>[CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)];
     final navDestinations = isAdmin ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Clients'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isSupervisor ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.folder_shared), label: 'Documents'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isWorker ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS'), NavigationDestination(icon: Icon(Icons.menu_book), label: 'My Docs')] : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
-    final roleTitle = isAdmin ? 'TMG ADMIN • ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} • POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} • ';
+    final roleTitle = isAdmin ? 'TMG ADMIN â€¢ ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} â€¢ POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} â€¢ ';
     return Scaffold(
       appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text(roleTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),         actions: [
           TextButton.icon(
@@ -165,6 +165,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     return TmgColors.statusRed;
   }
 }
+
 
 
 

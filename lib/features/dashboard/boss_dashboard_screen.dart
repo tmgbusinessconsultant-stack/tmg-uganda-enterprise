@@ -38,13 +38,14 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
-    final config = BusinessTypeConfig.configs[biz.businessType]!;
+    final config = (BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!);
     final filteredRecords = _selectedBranchId == 'ALL'
         ? widget.store.records
         : widget.store.records.where((r) => r.branchId == _selectedBranchId).toList();
     final branchItems = widget.store.itemsForBranch(_selectedBranchId);
     final totalSales = filteredRecords.fold<double>(0, (s, r) => s + r.totalSalesUGX);
-    final totalExpenses = filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX);
+    final categorizedExp = (_selectedBranchId == 'ALL' ? widget.store.expenses : widget.store.expenses.where((e) => e.branchId == _selectedBranchId)).fold<double>(0, (s, e) => s + e.amountUGX);
+    final totalExpenses = filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) + categorizedExp;
     final pendingMoMoCount = biz.momoPayments.where((p) => !p.isVerified && p.status != 'REJECTED').length;
 
     return Column(
@@ -177,7 +178,7 @@ title: const Text(
 style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
 ),
 subtitle: Text(
-        'Full POS sales & branch operations have been restored. Thank you for partnering with !',
+        'Full POS sales & branch operations have been restored. Thank you for partnering with TMG!',
 style: TextStyle(color: Colors.white, fontSize: 11),
 ),
 trailing: IconButton(
@@ -203,7 +204,7 @@ if (biz.isBlocked)
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: TmgColors.statusRed),
                           onPressed: () => _showSubmitMoMoDialog(context, biz),
-                          child: Text(widget.store.isGlobalMarket ? 'Pay Billing' : 'Pay MoMo'),
+                          child: Text('Pay / Unlock'),
                         ),
                       ],
                     ),
@@ -1421,5 +1422,7 @@ void _showAddBranchDialog(BuildContext context) {
     );
   }
 }
+
+
 
 
