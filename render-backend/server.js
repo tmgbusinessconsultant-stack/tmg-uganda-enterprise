@@ -97,7 +97,77 @@ app.post("/webhooks/stripe", async (req, res) => {
    return { token: data.access_token, base };
  }
 
- app.post("/webhooks/paypal", async (req, res) => {
+ app.post("/api/paypal/create-order", async (req, res) => {
+  try {
+    const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amountUsd = 10, returnUrl, cancelUrl } = req.body || {};
+    const { token, base } = await getPayPalAccessToken();
+    if (!token) return res.status(500).json({ error: "Failed to authenticate with PayPal" });
+
+    // PayPal custom_id max length is 127 characters
+    const customId = JSON.stringify({ uid, businessId, planId, billingCycle }).slice(0, 127);
+
+    const orderRes = await fetch(`${base}/v2/checkout/orders`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        intent: "CAPTURE",
+        purchase_units: [
+          {
+            custom_id: customId,
+            description: `TMG ${planId.toUpperCase()} (${billingCycle})`,
+            amount: {
+              currency_code: "USD",
+              value: Number(amountUsd || 10).toFixed(2),
+            },
+          },
+        ],
+        application_context: {
+          brand_name: "TMG Enterprise",
+          user_action: "PAY_NOW",
+          return_url: returnUrl || "https://onrender.com",
+          cancel_url: cancelUrl || "https://onrender.com",
+        },
+      }),
+    });
+
+    const orderData = await orderRes.json();
+    if (!orderRes.ok) {
+      return res.status(orderRes.status).json({ error: orderData.message || "PayPal create order failed", details: orderData });
+    }
+
+    const approveLink = (orderData.links || []).find((l) => l.rel === "approve")?.href || "";
+    return res.status(200).json({
+      orderId: orderData.id,
+      approvalUrl: approveLink,
+      customId,
+    });
+  } catch (err) {
+    console.error("PayPal create-order error:", err);
+    return res.status(500).json({ error: String(err) });
+  }
+});
+app.get("/api/paypal/capture-return", async (req, res) => {
+  try {
+    const orderId = String(req.query.token || "");
+    if (!orderId) return res.status(400).send("Missing PayPal order token.");
+    const { token, base } = await getPayPalAccessToken();
+    const capRes = await fetch(`${base}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    });
+    const capData = await capRes.json();
+    if (!capRes.ok && capData.name !== "UNPROCESSABLE_ENTITY") {
+      return res.status(400).send(`Payment capture failed: ${capData.message || "Unknown error"}`);
+    }
+    return res.status(200).send("<h2>✅ Payment Confirmed!</h2><p>You can close this browser tab and return to the TMG app. Your plan will activate automatically.</p>");
+  } catch (err) {
+    return res.status(500).send(`Error: ${String(err)}`);
+  }
+});
+app.post("/webhooks/paypal", async (req, res) => {
    try {
     const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
     const event = (req.body && typeof req.body === "object") ? req.body : JSON.parse(rawBody || "{}");
@@ -209,6 +279,8 @@ app.post("/api/ai-proxy", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
+
+
 
 
 

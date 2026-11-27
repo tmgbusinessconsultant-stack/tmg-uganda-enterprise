@@ -1,3 +1,4 @@
+﻿import 'package:http/http.dart' as http;
 import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -9,6 +10,7 @@ import '../domain/platform_v2_models.dart';
 import 'tmg_platform_v2_service.dart';
 
 enum PaymentGatewayProvider {
+  paypal('paypal', 'PayPal (Global PayPal & International Cards)'),
   stripe('stripe', 'Stripe (Global Cards / Apple Pay / Google Pay)'),
   flutterwave('flutterwave', 'Flutterwave (Africa & International Cards)'),
   mobileMoney('mobile_money', 'Mobile Money (MTN MoMo / Airtel / M-Pesa)');
@@ -61,6 +63,47 @@ class SubscriptionPaymentService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<({String? error, String? paymentId, String? approvalUrl})> createPayPalCheckoutOrder({
+    required TmgUserAccount user,
+    required TmgSubscriptionPlan targetPlan,
+    required String billingCycle,
+    required double usdAmount,
+    required double displayAmount,
+    required String displayCurrency,
+    String backendBaseUrl = 'https://onrender.com',
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$backendBaseUrl/api/paypal/create-order'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'uid': user.uid,
+          'businessId': user.linkedBusinessId ?? '',
+          'planId': targetPlan.planId,
+          'billingCycle': billingCycle,
+          'amountUsd': usdAmount,
+        }),
+      );
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode != 200) {
+        return (error: (data['error'] ?? 'PayPal order creation failed').toString(), paymentId: null, approvalUrl: null);
+      }
+      final orderId = (data['orderId'] ?? '').toString();
+      final approvalUrl = (data['approvalUrl'] ?? '').toString();
+      final intent = await createPendingCheckoutIntent(
+        user: user,
+        targetPlan: targetPlan,
+        provider: PaymentGatewayProvider.paypal,
+        billingCycle: billingCycle,
+        displayAmount: displayAmount,
+        displayCurrency: displayCurrency,
+        externalReference: orderId,
+      );
+      return (error: intent.error, paymentId: orderId, approvalUrl: approvalUrl);
+    } on Exception catch (e) {
+      return (error: 'PayPal connection error: $e', paymentId: null, approvalUrl: null);
+    }
+  }
   Future<({String? error, String? paymentId})> createPendingCheckoutIntent({
     required TmgUserAccount user,
     required TmgSubscriptionPlan targetPlan,

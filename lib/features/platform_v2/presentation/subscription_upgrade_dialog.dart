@@ -1,4 +1,5 @@
-﻿import 'package:material_ui/material_ui.dart';
+﻿import 'package:url_launcher/url_launcher.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_service.dart';
 import '../services/subscription_payment_service.dart';
@@ -15,7 +16,7 @@ Future<void> showSubscriptionUpgradeDialog({
   final plans = v2.allPlans.where((p) => p.isEnabled && p.monthlyUsd > 0).toList();
   String selectedPlanId = plans.isNotEmpty ? plans.first.planId : 'personal';
   String billingCycle = 'monthly';
-  PaymentGatewayProvider provider = PaymentGatewayProvider.stripe;
+  PaymentGatewayProvider provider = PaymentGatewayProvider.paypal;
   bool submitting = false;
   String? statusBanner;
 
@@ -89,6 +90,28 @@ Future<void> showSubscriptionUpgradeDialog({
                   ? null
                   : () async {
                       setD(() => submitting = true);
+                      if (provider == PaymentGatewayProvider.paypal) {
+                        final pp = await SubscriptionPaymentService.instance.createPayPalCheckoutOrder(
+                          user: user,
+                          targetPlan: plan,
+                          billingCycle: billingCycle,
+                          usdAmount: usdBase.toDouble(),
+                          displayAmount: converted,
+                          displayCurrency: currencyCode,
+                        );
+                        setD(() {
+                          submitting = false;
+                          statusBanner = pp.error ??
+                              'PayPal Order ${pp.paymentId} created! Complete payment in browser—plan activates automatically via webhook.';
+                        });
+                        if (pp.error == null && pp.approvalUrl != null && pp.approvalUrl!.isNotEmpty) {
+                          final uri = Uri.tryParse(pp.approvalUrl!);
+                          if (uri != null) {
+                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          }
+                        }
+                        return;
+                      }
                       final res = await SubscriptionPaymentService.instance.createPendingCheckoutIntent(
                         user: user,
                         targetPlan: plan,
@@ -112,3 +135,4 @@ Future<void> showSubscriptionUpgradeDialog({
     ),
   );
 }
+
