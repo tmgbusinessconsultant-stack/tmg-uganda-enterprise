@@ -105,6 +105,67 @@ class SubscriptionPaymentService extends ChangeNotifier {
       return (error: 'PayPal connection error: $e', paymentId: null, approvalUrl: null);
     }
   }
+  Future<({String? error, String? referenceId, String? status})> requestMobileMoneyPayment({
+    required TmgUserAccount user,
+    required TmgSubscriptionPlan targetPlan,
+    required String billingCycle,
+    required String phoneNumber,
+    required double displayAmount,
+    required String displayCurrency,
+    String backendBaseUrl = 'https://onrender.com',
+  }) async {
+    final cleanPhone = phoneNumber.trim();
+    if (cleanPhone.isEmpty) {
+      return (error: 'Please enter your Mobile Money phone number.', referenceId: null, status: null);
+    }
+    try {
+      final res = await http.post(
+        Uri.parse('$backendBaseUrl/api/momo/request-to-pay'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'phone': cleanPhone,
+          'amount': displayAmount.round().toString(),
+          'currency': displayCurrency.toUpperCase(),
+          'uid': user.uid,
+          'businessId': user.linkedBusinessId ?? '',
+          'planId': targetPlan.planId,
+          'billingCycle': billingCycle,
+        }),
+      );
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode != 200 || data['success'] != true) {
+        return (error: (data['error'] ?? 'Mobile Money request failed').toString(), referenceId: null, status: null);
+      }
+      final refId = (data['referenceId'] ?? '').toString();
+      final status = (data['status'] ?? 'PENDING').toString();
+      await createPendingCheckoutIntent(
+        user: user,
+        targetPlan: targetPlan,
+        provider: PaymentGatewayProvider.mobileMoney,
+        billingCycle: billingCycle,
+        displayAmount: displayAmount,
+        displayCurrency: displayCurrency,
+        externalReference: refId,
+      );
+      return (error: null, referenceId: refId, status: status);
+    } on Exception catch (e) {
+      return (error: 'Mobile Money connection error: $e', referenceId: null, status: null);
+    }
+  }
+
+  Future<String> checkMobileMoneyStatus({
+    required String referenceId,
+    String backendBaseUrl = 'https://onrender.com',
+  }) async {
+    try {
+      final res = await http.get(Uri.parse('$backendBaseUrl/api/momo/status/${Uri.encodeComponent(referenceId)}'));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        return (data['status'] ?? 'PENDING').toString().toUpperCase();
+      }
+    } on Exception catch (_) {}
+    return 'PENDING';
+  }
   Future<({String? error, String? paymentId})> createPendingCheckoutIntent({
     required TmgUserAccount user,
     required TmgSubscriptionPlan targetPlan,
@@ -244,4 +305,5 @@ class SubscriptionPaymentService extends ChangeNotifier {
     _userSub = null;
   }
 }
+
 

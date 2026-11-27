@@ -17,6 +17,7 @@ Future<void> showSubscriptionUpgradeDialog({
   String selectedPlanId = plans.isNotEmpty ? plans.first.planId : 'personal';
   String billingCycle = 'monthly';
   PaymentGatewayProvider provider = PaymentGatewayProvider.paypal;
+  final momoPhoneController = TextEditingController();
   bool submitting = false;
   String? statusBanner;
 
@@ -90,6 +91,41 @@ Future<void> showSubscriptionUpgradeDialog({
                   ? null
                   : () async {
                       setD(() => submitting = true);
+                      if (provider == PaymentGatewayProvider.mobileMoney) {
+                        final momoRes = await SubscriptionPaymentService.instance.requestMobileMoneyPayment(
+                          user: user,
+                          targetPlan: plan,
+                          billingCycle: billingCycle,
+                          phoneNumber: momoPhoneController.text,
+                          displayAmount: converted,
+                          displayCurrency: currencyCode,
+                        );
+                        setD(() {
+                          submitting = false;
+                          statusBanner = momoRes.error ??
+                              'MoMo prompt sent (Ref: ${momoRes.referenceId})! Approve on your phone—plan activates automatically.';
+                        });
+                        if (momoRes.error == null && momoRes.referenceId != null) {
+                          for (int i = 0; i < 12; i++) {
+                            await Future<void>.delayed(const Duration(seconds: 5));
+                            final st = await SubscriptionPaymentService.instance.checkMobileMoneyStatus(
+                              referenceId: momoRes.referenceId!,
+                            );
+                            if (st == 'SUCCESSFUL' || st == 'COMPLETED') {
+                              if (ctx.mounted) {
+                                setD(() => statusBanner = '✅ Mobile Money payment confirmed! Your ${plan.name} plan is now ACTIVE.');
+                              }
+                              break;
+                            } else if (st == 'FAILED' || st == 'REJECTED') {
+                              if (ctx.mounted) {
+                                setD(() => statusBanner = '❌ Mobile Money payment was declined or timed out.');
+                              }
+                              break;
+                            }
+                          }
+                        }
+                        return;
+                      }
                       if (provider == PaymentGatewayProvider.paypal) {
                         final pp = await SubscriptionPaymentService.instance.createPayPalCheckoutOrder(
                           user: user,
@@ -135,4 +171,5 @@ Future<void> showSubscriptionUpgradeDialog({
     ),
   );
 }
+
 

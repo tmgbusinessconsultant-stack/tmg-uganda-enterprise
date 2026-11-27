@@ -301,7 +301,7 @@ app.post("/api/momo/request-to-pay", async (req, res) => {
     if (cleanPhone.startsWith("+")) cleanPhone = cleanPhone.slice(1);
     const referenceId = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
     const env = momoEnv();
-    const cur = currency || (env === "mtnuganda" ? "UGX" : "EUR");
+    const cur = env === "mtnuganda" ? (currency || "UGX") : "EUR";
     const token = await getMomoToken();
     const subKey = process.env.MOMO_SUBSCRIPTION_KEY || process.env.MOMO_PRIMARY_KEY || "";
     const callbackHost = process.env.MOMO_CALLBACK_HOST || process.env.RENDER_EXTERNAL_URL || "tmg-render-backend.onrender.com";
@@ -417,6 +417,7 @@ app.post("/api/ai-proxy", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
+
 
 
 
