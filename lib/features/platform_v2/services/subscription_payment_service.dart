@@ -82,6 +82,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
           'planId': targetPlan.planId,
           'billingCycle': billingCycle,
           'amountUsd': usdAmount,
+          if (kIsWeb) 'appUrl': Uri.base.origin,
         }),
       );
       final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -243,3 +244,4 @@ class SubscriptionPaymentService extends ChangeNotifier {
     _userSub = null;
   }
 }
+

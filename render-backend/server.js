@@ -99,7 +99,8 @@ app.post("/webhooks/stripe", async (req, res) => {
 
  app.post("/api/paypal/create-order", async (req, res) => {
   try {
-    const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amountUsd = 10, returnUrl, cancelUrl } = req.body || {};
+    const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amountUsd = 10, returnUrl, cancelUrl, appUrl = "" } = req.body || {};
+    const encodedApp = appUrl ? `&appUrl=${encodeURIComponent(appUrl)}` : "";
     const { token, base } = await getPayPalAccessToken();
     if (!token) return res.status(500).json({ error: "Failed to authenticate with PayPal" });
 
@@ -127,8 +128,8 @@ app.post("/webhooks/stripe", async (req, res) => {
         application_context: {
           brand_name: "TMG Enterprise",
           user_action: "PAY_NOW",
-          return_url: returnUrl || "https://onrender.com",
-          cancel_url: cancelUrl || "https://onrender.com",
+          return_url: returnUrl || `https://onrender.com?source=paypal${encodedApp}`,
+          cancel_url: cancelUrl || `https://onrender.com{encodedApp}`,
         },
       }),
     });
@@ -149,6 +150,17 @@ app.post("/webhooks/stripe", async (req, res) => {
     return res.status(500).json({ error: String(err) });
   }
 });
+app.get("/api/paypal/cancel-return", (req, res) => {
+  const appUrl = String(req.query.appUrl || "").trim();
+  const safeRedirect = appUrl.startsWith("http") ? appUrl : "";
+  const redirectScript = safeRedirect
+    ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1200);</script>`
+    : `<script>setTimeout(() => { window.close(); }, 1500);</script>`;
+  const btnHtml = safeRedirect
+    ? `<a href="${safeRedirect}" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#0A2540;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Return to TMG Platform</a>`
+    : `<button onclick="window.close()" style="margin-top:16px;padding:12px 24px;background:#0A2540;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Return to TMG App</button>`;
+  return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Checkout Cancelled</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>Payment Cancelled</h2><p>No charge was made. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
+});
 app.get("/api/paypal/capture-return", async (req, res) => {
   try {
     const orderId = String(req.query.token || "");
@@ -162,7 +174,15 @@ app.get("/api/paypal/capture-return", async (req, res) => {
     if (!capRes.ok && capData.name !== "UNPROCESSABLE_ENTITY") {
       return res.status(400).send(`Payment capture failed: ${capData.message || "Unknown error"}`);
     }
-    return res.status(200).send("<h2>✅ Payment Confirmed!</h2><p>You can close this browser tab and return to the TMG app. Your plan will activate automatically.</p>");
+        const appUrl = String(req.query.appUrl || "").trim();
+    const safeRedirect = appUrl.startsWith("http") ? appUrl : "";
+    const redirectScript = safeRedirect
+      ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1500);</script>`
+      : `<script>setTimeout(() => { window.close(); }, 2000);</script>`;
+    const btnHtml = safeRedirect
+      ? `<a href="${safeRedirect}" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Return to TMG Platform</a>`
+      : `<button onclick="window.close()" style="margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Return to TMG App</button>`;
+    return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Payment Confirmed</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>✅ Payment Confirmed!</h2><p>Your TMG subscription is activating automatically. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
   } catch (err) {
     return res.status(500).send(`Error: ${String(err)}`);
   }
@@ -286,6 +306,7 @@ app.post("/api/ai-proxy", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
+
 
 
 
