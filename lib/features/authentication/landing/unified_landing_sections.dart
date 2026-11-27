@@ -203,7 +203,7 @@ class UnifiedHeroSection extends StatelessWidget {
             border: Border.all(color: TmgColors.executiveGold.withValues(alpha: 0.5)),
           ),
           child: const Text(
-            'GLOBAL SME OPERATING SYSTEM â€¢ 190+ CURRENCIES',
+            'GLOBAL SME OPERATING SYSTEM Ã¢â‚¬Â¢ 190+ CURRENCIES',
             style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.6),
           ),
         ),
@@ -235,7 +235,7 @@ class UnifiedHeroSection extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: Colors.white12),
                     ),
-                    child: Text('âœ“ $b', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                    child: Text('Ã¢Å“â€œ $b', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
                   ))
               .toList(),
         ),
@@ -322,7 +322,7 @@ class UnifiedHeroSection extends StatelessWidget {
                   border: Border.all(color: Colors.white12),
                 ),
                 child: const Text(
-                  'Trusted by businesses across Africa, the Middle East, and beyond.  â€¢  Retail  â€¢  Restaurants  â€¢  Pharmacies  â€¢  Schools  â€¢  SACCOs  â€¢  Service Companies',
+                  'Trusted by businesses across Africa, the Middle East, and beyond.  Ã¢â‚¬Â¢  Retail  Ã¢â‚¬Â¢  Restaurants  Ã¢â‚¬Â¢  Pharmacies  Ã¢â‚¬Â¢  Schools  Ã¢â‚¬Â¢  SACCOs  Ã¢â‚¬Â¢  Service Companies',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
                 ),
@@ -355,7 +355,7 @@ class UnifiedPricingSection extends StatelessWidget {
         key: 'FREE',
         title: 'FREE',
         price: '${_formatPlanPrice('free')}/month',
-        subtitle: displayCurrency == 'USD' ? 'Canonical USD 0' : 'Base USD 0 â€¢ Auto-converted',
+        subtitle: displayCurrency == 'USD' ? 'Canonical USD 0' : 'Base USD 0 Ã¢â‚¬Â¢ Auto-converted',
         features: const ['POS & Fast Checkout', 'Inventory Tracking', 'Basic Reports', 'Single Business'],
         cta: 'START FREE',
         highlight: false,
@@ -364,7 +364,7 @@ class UnifiedPricingSection extends StatelessWidget {
         key: 'PERSONAL',
         title: 'PERSONAL',
         price: '${_formatPlanPrice('personal')}/month',
-        subtitle: displayCurrency == 'USD' ? 'Canonical USD 9/mo' : 'Base USD 9/mo â€¢ Auto-converted',
+        subtitle: displayCurrency == 'USD' ? 'Canonical USD 9/mo' : 'Base USD 9/mo Ã¢â‚¬Â¢ Auto-converted',
         features: const ['Everything in Free', 'Personal AI Workspace', 'Document Vault', 'PDF & DOCX Export', 'AI Generations'],
         cta: 'START PERSONAL',
         highlight: false,
@@ -373,7 +373,7 @@ class UnifiedPricingSection extends StatelessWidget {
         key: 'BUSINESS',
         title: 'BUSINESS',
         price: '${_formatPlanPrice('business')}/month',
-        subtitle: displayCurrency == 'USD' ? 'Canonical USD 19/mo' : 'Base USD 19/mo â€¢ Auto-converted',
+        subtitle: displayCurrency == 'USD' ? 'Canonical USD 19/mo' : 'Base USD 19/mo Ã¢â‚¬Â¢ Auto-converted',
         features: const ['POS & Inventory', 'Payroll & HR', 'CRM & Loyalty', 'Multi-Branch Control', 'Advanced Power BI Reports', 'AI Automation & Team'],
         cta: 'START BUSINESS',
         highlight: true,
@@ -627,7 +627,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                 children: [
                   const Text('BUILT FOR YOUR INDUSTRY', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 23, color: TmgColors.primaryNavy)),
                   const SizedBox(height: 6),
-                  const Text('Choose your business type and start immediatelyâ€”zero custom development required.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13.5)),
+                  const Text('Choose your business type and start immediatelyÃ¢â‚¬â€zero custom development required.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13.5)),
                   const SizedBox(height: 20),
                   Wrap(
                     spacing: 10,
@@ -676,7 +676,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('â˜… ${item.$1}', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 13.5)),
+                                  Text('Ã¢Ëœâ€¦ ${item.$1}', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 13.5)),
                                   const SizedBox(height: 5),
                                   Text(item.$2, style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
                                 ],
@@ -703,7 +703,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                         const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('EXPERIENCE TMG INSTANTLY â€” 24-HOUR LIVE DEMO', style: TextStyle(color: Colors.lightGreenAccent, fontWeight: FontWeight.w900, fontSize: 15)),
+                            Text('EXPERIENCE TMG INSTANTLY Ã¢â‚¬â€ 24-HOUR LIVE DEMO', style: TextStyle(color: Colors.lightGreenAccent, fontWeight: FontWeight.w900, fontSize: 15)),
                             SizedBox(height: 4),
                             Text('Fully populated workspace: Products, Customers, Employees, Sales Data, Reports & Dashboards. No signup required.', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
                           ],
@@ -766,7 +766,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                           child: const Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('PARTNER PROGRAM â€” EARN WITH TMG', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy)),
+                              Text('PARTNER PROGRAM Ã¢â‚¬â€ EARN WITH TMG', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy)),
                               SizedBox(height: 4),
                               Text('Affiliate: Share link & earn 20% Year 1 + 10% renewal commissions. Reseller: Manage client workspaces. White-Label: Offer TMG under your brand.', style: TextStyle(fontSize: 12.5, color: Colors.black87)),
                             ],
@@ -818,7 +818,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                       children: [
                         const Text('READY TO GROW?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)),
                         const SizedBox(height: 6),
-                        const Text('TMG ENTERPRISE â€” One Platform. Unlimited Possibilities.', style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w700, fontSize: 13)),
+                        const Text('TMG ENTERPRISE Ã¢â‚¬â€ One Platform. Unlimited Possibilities.', style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w700, fontSize: 13)),
                         const SizedBox(height: 16),
                         Wrap(
                           spacing: 10,
@@ -859,7 +859,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text('Â© TMG Enterprise. All Rights Reserved.', style: TextStyle(fontSize: 11.5, color: Colors.black45)),
+                  const Text('Ã‚Â© TMG Enterprise. All Rights Reserved.', style: TextStyle(fontSize: 11.5, color: Colors.black45)),
                 ],
               ),
             ),

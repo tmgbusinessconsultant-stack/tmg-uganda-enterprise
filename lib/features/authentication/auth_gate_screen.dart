@@ -75,7 +75,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
       if (mounted) {
         Clipboard.setData(const ClipboardData(text: '+256 762 491 484'));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('TMG WhatsApp/Phone copied: +256 762 491 484 â€¢ info@tmgbusinessconsulting.com')),
+          const SnackBar(content: Text('TMG WhatsApp/Phone copied: +256 762 491 484 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ info@tmgbusinessconsulting.com')),
         );
       }
     }
@@ -83,6 +83,88 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
 
   Uri buildWhatsAppUri(String message) {
     return Uri.https('wa.me', '/${widget.marketConfig.whatsAppDigits}', {'text': message});
+  }
+
+  void _showPartnerApplicationDialog(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final contactCtrl = TextEditingController();
+    final countryCtrl = TextEditingController(text: widget.marketConfig.isGlobal ? 'Qatar / Global' : 'Uganda');
+    String tier = 'Affiliate (20% Yr 1 + 10% Renewals)';
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          title: const Text('TMG Partner Program Application', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy)),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Earn recurring commissions by referring businesses, managing client workspaces, or offering TMG under your brand.',
+                    style: TextStyle(fontSize: 12, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: tier,
+                    decoration: const InputDecoration(labelText: 'Partner Track *', border: OutlineInputBorder(), isDense: true),
+                    items: const [
+                      DropdownMenuItem(value: 'Affiliate (20% Yr 1 + 10% Renewals)', child: Text('Affiliate (20% Yr 1 + 10% Renewals)')),
+                      DropdownMenuItem(value: 'Reseller (Multi-Client Workspaces)', child: Text('Reseller (Multi-Client Workspaces)')),
+                      DropdownMenuItem(value: 'White-Label (Your Brand & Domain)', child: Text('White-Label (Your Brand & Domain)')),
+                    ],
+                    onChanged: (v) { if (v != null) setD(() => tier = v); },
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Full Name / Agency Name *', border: OutlineInputBorder(), isDense: true),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: contactCtrl,
+                    decoration: const InputDecoration(labelText: 'WhatsApp Number or Email *', border: OutlineInputBorder(), isDense: true),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: countryCtrl,
+                    decoration: const InputDecoration(labelText: 'Country / Region', border: OutlineInputBorder(), isDense: true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+              onPressed: () {
+                if (nameCtrl.text.trim().isEmpty || contactCtrl.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Enter your name and WhatsApp/email to apply.')),
+                  );
+                  return;
+                }
+                Navigator.pop(ctx);
+                _openWhatsApp(
+                  'Hello TMG Partner Team, I want to apply for the TMG Partner Program.\n'
+                  'Track: $tier\n'
+                  'Name/Agency: ${nameCtrl.text.trim()}\n'
+                  'Contact: ${contactCtrl.text.trim()}\n'
+                  'Region: ${countryCtrl.text.trim()}',
+                );
+              },
+              icon: const Icon(Icons.handshake, size: 16),
+              label: const Text('Submit & Connect on WhatsApp'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _openWhatsApp([String message = 'Hello TMG Business Suite, I would like to book a live demo and get started.']) {
@@ -251,13 +333,13 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   String _featuresForPlanKey(String key) {
     switch (key) {
       case 'FREE':
-        return '1 Business â€¢ Up to 100 Products â€¢ Basic Reports';
+        return '1 Business ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Up to 100 Products ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Basic Reports';
       case 'PERSONAL':
-        return 'Unlimited Documents â€¢ 20 AI Generations/mo â€¢ PDF & DOCX Export â€¢ Personal Vault';
+        return 'Unlimited Documents ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ 20 AI Generations/mo ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ PDF & DOCX Export ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Personal Vault';
       case 'ENTERPRISE':
-        return 'Unlimited Branches â€¢ SACCO â€¢ Rentals â€¢ School/Pharmacy/Kitchen';
+        return 'Unlimited Branches ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ SACCO ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Rentals ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ School/Pharmacy/Kitchen';
       default:
-        return 'Multi-Branch (Up to 5) â€¢ Staff Payroll â€¢ Advanced Power BI Reports';
+        return 'Multi-Branch (Up to 5) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Staff Payroll ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Advanced Power BI Reports';
     }
   }
 
@@ -277,7 +359,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
         title: Text(isWorker ? 'Reset Forgotten Worker PIN' : 'Reset Forgotten Owner PIN'),
         content: Text(
           isWorker
-              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard â†’ Branches & Team â†’ "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
+              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Branches & Team ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
               : 'For security, contact TMG Business Suite HQ on WhatsApp () from your registered phone number to verify ownership and reset your 4-digit Owner PIN.',
           style: const TextStyle(fontSize: 12.5, height: 1.4),
         ),
@@ -349,7 +431,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           ],
         ),
         content: Text(
-          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail dataâ€”no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample multi-branch retail dataâ€”no registration required. Choose which workspace you want to preview:',
+          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail dataÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Âno registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample multi-branch retail dataÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Âno registration required. Choose which workspace you want to preview:',
           style: TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [
@@ -399,7 +481,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             SizedBox(height: 10),
             Text('2. Windows Laptops & Desktops (.zip / .exe):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
-            Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe â€” or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
+            Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
             SizedBox(height: 10),
             Text('3. iPhone, iPad & Mac:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
@@ -538,7 +620,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${_regCurrencyCode == 'UGX' ? 'East Africa' : 'Global Region'} â€¢ $_regCurrencyCode ($_regDialCode)',
+                            '${_regCurrencyCode == 'UGX' ? 'East Africa' : 'Global Region'} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ $_regCurrencyCode ($_regDialCode)',
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                           ),
                         ),
@@ -942,7 +1024,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.indigo.shade200)),
-                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} â€¢ Currency: $_regCurrencyCode â€¢ Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Currency: $_regCurrencyCode ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
                       ),
                       const SizedBox(height: 14),
                       Row(
@@ -1110,7 +1192,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                             setModalState(() {
                               _inlineAuthError = null;
                               _showSuccessScreen = true;
-                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName â€¢ Branch: $branchName\nCurrency: $_regCurrencyCode â€¢ Phone: $phone';
+                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Branch: $branchName\nCurrency: $_regCurrencyCode ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Phone: $phone';
                             });
                           },
                           icon: const Icon(Icons.rocket_launch, size: 17),
@@ -1176,7 +1258,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'TMG DEMO SUPERMARKET â€¢ LIVE VIEW',
+                  'TMG DEMO SUPERMARKET ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ LIVE VIEW',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                 ),
@@ -1185,7 +1267,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
-                  child: const Text('â— OFFLINE + CLOUD', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                  child: const Text('ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬ÂÃƒâ€šÃ‚Â OFFLINE + CLOUD', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -1204,7 +1286,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       SizedBox(height: 4),
                       Text(widget.marketConfig.isGlobal ? 'USD 24,500' : 'UGX 2,450,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
                       SizedBox(height: 2),
-                      Text(widget.marketConfig.isGlobal ? 'â–² POS + Card Synced' : 'â–² POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
+                      Text(widget.marketConfig.isGlobal ? 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“Ãƒâ€šÃ‚Â² POS + Card Synced' : 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“Ãƒâ€šÃ‚Â² POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
                     ],
                   ),
                 ),
@@ -1370,58 +1452,8 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                           ),
                         ),
                       ),
-                      onBecomePartner: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (ctx) => TmgEcosystemHubScreen(
-                            initialSection: 'partners',
-                            marketConfig: widget.marketConfig,
-                            onBackToGate: () => Navigator.pop(ctx),
-                          ),
-                        ),
-                      ),
-                      onStartFree: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
-                      onBookDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),
-                      onOpenPolicy: (title) => _showPolicyDialog(
-                        title: title,
-                        body: '$title â€” Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',
-                      ),
-                    ),
-                  ),
-                  KeyedSubtree(
-                    key: _pricingKey,
-                    child: UnifiedPricingSection(
-                      displayCurrency: _displayCurrency,
-                      onSelectPlanKey: (planKey) => _openAuthModal(initialMode: 1, preselectedPlanKey: planKey),
-                      onContactSales: () => _showBookDemoOrSalesDialog(isEnterpriseSales: true),
-                    ),
-                  ),
-                  Container(
-                    key: _contactKey,
-                    color: const Color(0xFF071120),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Wrap(
-                          spacing: 16,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            TextButton.icon(
-                              onPressed: () => _openWhatsApp(),
-                              icon: const Icon(Icons.chat, color: Colors.lightGreenAccent, size: 16),
-                              label: Text('WhatsApp: ${widget.marketConfig.supportPhoneDisplay}', style: const TextStyle(color: Colors.white, fontSize: 12)),
-                            ),
-                            TextButton.icon(
-                              onPressed: _callPhone, icon: const Icon(Icons.phone_in_talk, color: Colors.lightGreenAccent, size: 16), label: Text(widget.marketConfig.supportPhoneDisplay, style: const TextStyle(color: Colors.white, fontSize: 12))), TextButton.icon(onPressed: _openEmail,
-                              icon: const Icon(Icons.email_outlined, color: Colors.amberAccent, size: 16),
-                              label: const Text('info@tmgbusinessconsulting.com', style: TextStyle(color: Colors.white, fontSize: 12)),
-                            ),
-                            TextButton.icon(
-                              onPressed: _showInstallAppGuideDialog,
-                              icon: const Icon(Icons.install_mobile, color: Colors.cyanAccent, size: 16),
+                      onBecomePartner: () => _showPartnerApplicationDialog(context),
+                      onStartFree: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),                       onBookDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),                       onOpenPolicy: (title) => _showPolicyDialog(                         title: title,                         body: '$title ├óΓé¼ΓÇ¥ Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',                       ),                     ),                   ),                   KeyedSubtree(                     key: _pricingKey,                     child: UnifiedPricingSection(                       displayCurrency: _displayCurrency,                       onSelectPlanKey: (planKey) => _openAuthModal(initialMode: 1, preselectedPlanKey: planKey),                       onContactSales: () => _showBookDemoOrSalesDialog(isEnterpriseSales: true),                     ),                   ),                   Container(                     key: _contactKey,                     color: const Color(0xFF071120),                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),                     child: Center(                       child: ConstrainedBox(                         constraints: const BoxConstraints(maxWidth: 1180),                         child: Wrap(                           spacing: 16,                           runSpacing: 8,                           alignment: WrapAlignment.spaceBetween,                           crossAxisAlignment: WrapCrossAlignment.center,                           children: [                             TextButton.icon(                               onPressed: () => _openWhatsApp(),                               icon: const Icon(Icons.chat, color: Colors.lightGreenAccent, size: 16),                               label: Text('WhatsApp: ${widget.marketConfig.supportPhoneDisplay}', style: const TextStyle(color: Colors.white, fontSize: 12)),                             ),                             TextButton.icon(                               onPressed: _callPhone, icon: const Icon(Icons.phone_in_talk, color: Colors.lightGreenAccent, size: 16), label: Text(widget.marketConfig.supportPhoneDisplay, style: const TextStyle(color: Colors.white, fontSize: 12))), TextButton.icon(onPressed: _openEmail,                               icon: const Icon(Icons.email_outlined, color: Colors.amberAccent, size: 16),                               label: const Text('info@tmgbusinessconsulting.com', style: TextStyle(color: Colors.white, fontSize: 12)),                             ),                             TextButton.icon(                               onPressed: _showInstallAppGuideDialog,                               icon: const Icon(Icons.install_mobile, color: Colors.cyanAccent, size: 16),
                               label: const Text('Install App (Android / Windows / iOS)', style: TextStyle(color: Colors.cyanAccent, fontSize: 12, fontWeight: FontWeight.bold)),
                             ),
                           ],
