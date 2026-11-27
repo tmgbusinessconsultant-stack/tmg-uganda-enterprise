@@ -104,7 +104,7 @@ app.post("/webhooks/stripe", async (req, res) => {
     if (!token) return res.status(500).json({ error: "Failed to authenticate with PayPal" });
 
     // PayPal custom_id max length is 127 characters
-    const customId = JSON.stringify({ uid, businessId, planId, billingCycle }).slice(0, 127);
+    const customId = [uid, businessId, planId, billingCycle].join("|").slice(0, 127);
 
     const orderRes = await fetch(`${base}/v2/checkout/orders`, {
       method: "POST",
@@ -194,9 +194,16 @@ app.post("/webhooks/paypal", async (req, res) => {
      const eventType = String(event.event_type || "");
      if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.COMPLETED" || eventType === "PAYMENT.SALE.COMPLETED") {
        const resource = event.resource || {};
-       const amountObj = resource.amount || {};
+       const pu = (Array.isArray(resource.purchase_units) && resource.purchase_units[0]) || {};
+       const amountObj = resource.amount || pu.amount || {};
+       const rawCustom = String(resource.custom_id || pu.custom_id || "");
        let meta = {};
-       try { if (resource.custom_id) meta = JSON.parse(String(resource.custom_id)); } catch (_) {}
+       if (rawCustom.startsWith("{")) {
+         try { meta = JSON.parse(rawCustom); } catch (_) {}
+       } else if (rawCustom.includes("|")) {
+         const [uid, businessId, planId, billingCycle] = rawCustom.split("|");
+         meta = { uid, businessId, planId, billingCycle };
+       }
        const result = await activateVerifiedSubscription({
          eventId: event.id || `paypal_${Date.now()}`,
          provider: "paypal",
@@ -279,6 +286,7 @@ app.post("/api/ai-proxy", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
+
 
 
 
