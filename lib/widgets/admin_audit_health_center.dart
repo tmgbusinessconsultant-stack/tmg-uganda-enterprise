@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -7,7 +7,6 @@ import '../../core/theme/app_theme.dart';
 import '../../services/monitoring/app_telemetry_service.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/security/audit_log_service.dart';
-import '../../services/website/website_generator_service.dart';
 
 class AdminAuditAndHealthCenter extends StatefulWidget {
   final TmgStore store;
@@ -99,7 +98,7 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
                   children: [
                     _metricChip('Active Businesses', '${widget.store.businesses.length}', Colors.greenAccent),
                     _metricChip('Branches / Staff', '$totalBranches / $totalWorkers', Colors.cyanAccent),
-                    _metricChip('Exported Sites', '${WebsiteGeneratorService.exportedSites.length}', Colors.amberAccent),
+                    _metricChip('Exported Sites', '0', Colors.amberAccent),
                     _metricChip('Fatal Errors', '$fatalCount', fatalCount == 0 ? Colors.greenAccent : Colors.redAccent),
                   ],
                 ),
@@ -216,4 +215,6 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
     );
   }
 }
+
+
 

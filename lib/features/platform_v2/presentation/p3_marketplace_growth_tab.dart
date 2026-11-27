@@ -1,15 +1,64 @@
-﻿import 'package:flutter/services.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/config/market_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_service.dart';
+import '../../../firebase_options.dart';
+import '../../../models/business_model.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../../ai_center/domain/document_permissions.dart';
-import '../../ai_center/presentation/widgets/document_editor_sheet.dart';
-import '../domain/p3_ecosystem_models.dart';
-import '../domain/platform_v2_models.dart';
-import '../services/tmg_p3_ecosystem_service.dart';
-import '../services/tmg_platform_v2_service.dart';
+
+class PublicMarketplaceListing {
+  final String listingId;
+  final String businessId;
+  final String productId;
+  final String productName;
+  final String category;
+  final double price;
+  final String currency;
+  final String imageUrl;
+  final bool isAvailable;
+  final String businessName;
+  final String locationText;
+  final String whatsappPhone;
+  final String websiteUrl;
+
+  const PublicMarketplaceListing({
+    required this.listingId,
+    required this.businessId,
+    required this.productId,
+    required this.productName,
+    required this.category,
+    required this.price,
+    required this.currency,
+    this.imageUrl = '',
+    this.isAvailable = true,
+    required this.businessName,
+    required this.locationText,
+    required this.whatsappPhone,
+    this.websiteUrl = '',
+  });
+
+  factory PublicMarketplaceListing.fromMap(String id, Map<String, dynamic> m) {
+    return PublicMarketplaceListing(
+      listingId: id,
+      businessId: (m['businessId'] ?? '').toString(),
+      productId: (m['productId'] ?? '').toString(),
+      productName: (m['productName'] ?? '').toString(),
+      category: (m['category'] ?? 'General').toString(),
+      price: (m['price'] as num?)?.toDouble() ?? 0,
+      currency: (m['currency'] ?? 'UGX').toString(),
+      imageUrl: (m['imageUrl'] ?? '').toString(),
+      isAvailable: m['isAvailable'] != false,
+      businessName: (m['businessName'] ?? '').toString(),
+      locationText: (m['locationText'] ?? '').toString(),
+      whatsappPhone: (m['whatsappPhone'] ?? '').toString(),
+      websiteUrl: (m['websiteUrl'] ?? '').toString(),
+    );
+  }
+}
 
 class P3MarketplaceGrowthTab extends StatefulWidget {
   final TmgStore store;
@@ -30,311 +79,567 @@ class P3MarketplaceGrowthTab extends StatefulWidget {
 }
 
 class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
-  final _p3 = TmgP3EcosystemService.instance;
-  final _v2 = TmgPlatformV2Service.instance;
   String _query = '';
-  String _category = 'ALL';
+  String _selectedCat = 'ALL';
+  bool _nearbyOnly = false;
+  List<PublicMarketplaceListing> _remoteListings = [];
 
-  String get _activeCurrency =>
-      (_v2.activeUser?.currencyCode.isNotEmpty == true ? _v2.activeUser!.currencyCode : widget.store.currencyCode).toUpperCase();
-
-  double _localizeUsd(double usd) {
-    if (usd <= 0) return 0;
-    final ref29Local = CurrencyService.planFeeForCurrency('business', _activeCurrency);
-    final rate = ref29Local > 0 ? (ref29Local / 29.0) : 1.0;
-    return usd * rate;
-  }
-
-  Future<void> _openPublishDialog() async {
-    final titleCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    final bodyCtrl = TextEditingController();
-    final priceCtrl = TextEditingController(text: '0');
-    String cat = 'Legal';
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-          title: const Text('Publish Template to Global Store', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Template Title *', border: OutlineInputBorder(), isDense: true)),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: cat,
-                  decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true),
-                  items: const ['Legal', 'HR', 'Finance', 'Operations', 'Executive']
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
-                  onChanged: (v) { if (v != null) setD(() => cat = v); },
-                ),
-                const SizedBox(height: 8),
-                TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Short Summary *', border: OutlineInputBorder(), isDense: true)),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: priceCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Canonical Price in USD (0 = Free)', border: OutlineInputBorder(), isDense: true),
-                ),
-                const SizedBox(height: 8),
-                TextField(controller: bodyCtrl, maxLines: 4, decoration: const InputDecoration(labelText: 'Template Content *', border: OutlineInputBorder())),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-              onPressed: () async {
-                if (titleCtrl.text.trim().isEmpty || bodyCtrl.text.trim().isEmpty) return;
-                await _p3.publishMarketplaceTemplate(
-                  author: widget.user,
-                  title: titleCtrl.text,
-                  category: cat,
-                  description: descCtrl.text.trim().isEmpty ? 'Community published $cat template' : descCtrl.text,
-                  plainText: bodyCtrl.text,
-                  priceUsd: double.tryParse(priceCtrl.text.trim()) ?? 0.0,
-                );
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (mounted) setState(() {});
-              },
-              child: const Text('Publish Globally'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-  Future<void> _openWhiteLabelDialog() async {
-    final wsId = widget.user.businessId;
-    final current = _p3.whiteLabelFor(wsId);
-    final brandCtrl = TextEditingController(text: current.brandName);
-    final domainCtrl = TextEditingController(text: current.customDomain);
-    final watermarkCtrl = TextEditingController(text: current.customPdfWatermark);
-    bool hideTmg = current.hideTmgBranding;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-          title: const Text('Enterprise White-Label Configuration', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(controller: brandCtrl, decoration: const InputDecoration(labelText: 'White-Label Brand Name', border: OutlineInputBorder(), isDense: true)),
-                const SizedBox(height: 8),
-                TextField(controller: domainCtrl, decoration: const InputDecoration(labelText: 'Custom Domain (e.g. ://yourcompany.com)', border: OutlineInputBorder(), isDense: true)),
-                const SizedBox(height: 8),
-                TextField(controller: watermarkCtrl, decoration: const InputDecoration(labelText: 'Enterprise PDF Watermark', border: OutlineInputBorder(), isDense: true)),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Hide TMG Co-Branding (Enterprise Only)'),
-                  value: hideTmg,
-                  onChanged: (v) => setD(() => hideTmg = v),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-              onPressed: () async {
-                final err = await _p3.saveWhiteLabelConfig(
-                  workspaceId: wsId,
-                  config: EnterpriseWhiteLabelConfig(
-                    workspaceId: wsId,
-                    brandName: brandCtrl.text.trim(),
-                    customDomain: domainCtrl.text.trim(),
-                    customPdfWatermark: watermarkCtrl.text.trim(),
-                    hideTmgBranding: hideTmg,
-                  ),
-                );
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                if (err != null && mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
-                } else if (mounted) {
-                  setState(() {});
-                }
-              },
-              child: const Text('Save White-Label'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  bool get _cloudReady => DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
 
   @override
-  Widget build(BuildContext context) {
-    final listings = _p3.searchListings(query: _query, category: _category);
-    final refAcc = _p3.referralAccountFor(
-      uid: _v2.activeUser?.uid ?? widget.user.userId,
-      payoutCurrencyCode: _activeCurrency,
-    );
-    final localEarnings = CurrencyService.format(_localizeUsd(refAcc.earningsUsd), _activeCurrency);
-    final wl = _p3.whiteLabelFor(widget.user.businessId);
+  void initState() {
+    super.initState();
+    _loadCloudListings();
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 1. GLOBAL REFERRAL & AFFILIATE PROGRAM CARD (CURRENCY-NEUTRAL)
-        Card(
-          color: Colors.indigo.shade50,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'GLOBAL REFERRAL & AFFILIATE PARTNER PROGRAM (20% COMMISSION)',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _openWhiteLabelDialog,
-                      icon: const Icon(Icons.branding_watermark, size: 15),
-                      label: const Text('White-Label', style: TextStyle(fontSize: 11)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    Chip(label: Text('Code: ${refAcc.referralCode}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                    Chip(label: Text('Signups: ${refAcc.referredSignups} • Paid: ${refAcc.paidConversions}', style: const TextStyle(fontSize: 11))),
-                    Chip(label: Text('Earnings: $localEarnings (\$${refAcc.earningsUsd.toStringAsFixed(2)} USD)', style: const TextStyle(fontSize: 11))),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: 'https://tmgbusinessconsulting.com{refAcc.referralCode}'));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Copied referral link for ${refAcc.referralCode}!')),
-                        );
-                      },
-                      icon: const Icon(Icons.copy, size: 15),
-                      label: const Text('Copy Global Referral Link', style: TextStyle(fontSize: 11.5)),
-                    ),
-                    const SizedBox(width: 8),
-                    if (_v2.activePlan.tier == TmgPlanTier.enterprise)
-                      Expanded(
-                        child: Text(
-                          'Brand: ${wl.brandName}',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
+  Future<void> _loadCloudListings() async {
+    if (!_cloudReady) return;
+    try {
+      final snap = await FirebaseFirestore.instance.collection('marketplace_goods').limit(150).get();
+      if (!mounted) return;
+      setState(() {
+        _remoteListings = snap.docs
+            .map((d) => PublicMarketplaceListing.fromMap(d.id, d.data()))
+            .where((x) => x.productName.isNotEmpty)
+            .toList();
+      });
+    } catch (_) {}
+  }
 
-        // 2. PUBLIC TEMPLATE STORE & MARKETPLACE HEADER
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Future<void> _syncBusinessListingsToCloud(BusinessModel biz) async {
+    if (!_cloudReady) return;
+    try {
+      final col = FirebaseFirestore.instance.collection('marketplace_goods');
+      final bizItems = widget.store.allCatalogItems.where((i) => i.businessId == biz.id).toList();
+      for (final item in bizItems) {
+        final listingId = '${biz.id}_${item.id}';
+        if (biz.isOnMarketplace && item.isPublishedToMarketplace) {
+          await col.doc(listingId).set({
+            'listingId': listingId,
+            'businessId': biz.id,
+            'productId': item.id,
+            'productName': item.name,
+            'category': item.category,
+            'price': item.sellingPriceUGX,
+            'currency': biz.currencyCode,
+            'imageUrl': item.imageUrl ?? '',
+            'isAvailable': !item.isOutOfStock,
+            'businessName': biz.bossName,
+            'locationText': biz.locationText ?? '',
+            'whatsappPhone': (biz.whatsappPhone ?? '').isNotEmpty ? biz.whatsappPhone! : biz.phone,
+            'websiteUrl': biz.publicWebsiteUrl ?? '',
+            'publishedAt': DateTime.now().toUtc().toIso8601String(),
+          });
+        } else {
+          await col.doc(listingId).delete().catchError((Object e) {});
+        }
+      }
+      await _loadCloudListings();
+    } catch (_) {}
+  }
+
+  List<PublicMarketplaceListing> _combinedListings() {
+    final map = <String, PublicMarketplaceListing>{};
+    for (final r in _remoteListings) {
+      map[r.listingId] = r;
+    }
+    for (final b in widget.store.businesses) {
+      final items = widget.store.allCatalogItems.where((i) => i.businessId == b.id);
+      for (final it in items) {
+        final lid = '${b.id}_${it.id}';
+        if (b.isOnMarketplace && it.isPublishedToMarketplace) {
+          map[lid] = PublicMarketplaceListing(
+            listingId: lid,
+            businessId: b.id,
+            productId: it.id,
+            productName: it.name,
+            category: it.category,
+            price: it.sellingPriceUGX,
+            currency: b.currencyCode,
+            imageUrl: it.imageUrl ?? '',
+            isAvailable: !it.isOutOfStock,
+            businessName: b.bossName,
+            locationText: (b.locationText ?? '').isNotEmpty ? b.locationText! : (b.branches.isNotEmpty ? b.branches.first.name : ''),
+            whatsappPhone: (b.whatsappPhone ?? '').isNotEmpty ? b.whatsappPhone! : b.phone,
+            websiteUrl: b.publicWebsiteUrl ?? '',
+          );
+        } else if (b.id == widget.store.activeBusiness.id) {
+          map.remove(lid);
+        }
+      }
+    }
+
+    final myLoc = (widget.store.activeBusiness.locationText ?? '').trim().toLowerCase();
+    final myTokens = myLoc.split(RegExp(r'[,\s]+')).where((t) => t.length >= 3).toSet();
+    final q = _query.trim().toLowerCase();
+
+    return map.values.where((item) {
+      if (_selectedCat != 'ALL' && item.category.toLowerCase() != _selectedCat.toLowerCase()) {
+        return false;
+      }
+      if (_nearbyOnly && myTokens.isNotEmpty) {
+        final itemLoc = item.locationText.toLowerCase();
+        final matchesNearby = myTokens.any((tok) => itemLoc.contains(tok));
+        if (!matchesNearby) return false;
+      }
+      if (q.isNotEmpty) {
+        final hay = '${item.productName} ${item.businessName} ${item.category} ${item.locationText}'.toLowerCase();
+        if (!hay.contains(q)) return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  Future<void> _orderOnWhatsApp(PublicMarketplaceListing item) async {
+    final digits = item.whatsappPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Seller has not added a WhatsApp number yet.')),
+      );
+      return;
+    }
+    final priceText = CurrencyService.format(item.price, item.currency);
+    final rawText = 'Hello ${item.businessName}, I would like to order:\nProduct: ${item.productName}\nPrice: $priceText\nPlease advise availability.';
+    final uri = Uri.https('wa.me', '/$digits', {'text': rawText});
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _openWebsite(String rawUrl) async {
+    final clean = rawUrl.trim();
+    if (clean.isEmpty) return;
+    final normalized = (clean.startsWith('http://') || clean.startsWith('https://')) ? clean : 'https://$clean';
+    final uri = Uri.tryParse(normalized);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  void _openStorefrontModal(PublicMarketplaceListing seller, List<PublicMarketplaceListing> allListings) {
+    final sellerProducts = allListings.where((x) => x.businessId == seller.businessId).toList();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.78,
+        maxChildSize: 0.92,
+        builder: (sheetCtx, scrollCtrl) => ListView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              'PUBLIC TEMPLATE STORE (${listings.length} • $_activeCurrency)',
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy),
-            ),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGold, foregroundColor: Colors.black),
-              onPressed: _openPublishDialog,
-              icon: const Icon(Icons.publish, size: 15),
-              label: const Text('Publish Template', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          decoration: const InputDecoration(
-            hintText: 'Search global templates (MSA, CV, Budget, SOP, Contract)...',
-            prefixIcon: Icon(Icons.search),
-            border: OutlineInputBorder(),
-            isDense: true,
-          ),
-          onChanged: (v) => setState(() => _query = v),
-        ),
-        const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: ['ALL', 'Legal', 'HR', 'Finance', 'Operations']
-                .map((cat) => Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
-                        label: Text(cat, style: const TextStyle(fontSize: 11.5)),
-                        selected: _category == cat,
-                        onSelected: (_) => setState(() => _category = cat),
-                      ),
-                    ))
-                .toList(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        ...listings.map((item) {
-          final priceLabel = item.isFree
-              ? 'FREE'
-              : '${CurrencyService.format(_localizeUsd(item.priceUsd), _activeCurrency)} (\$${item.priceUsd.toStringAsFixed(0)} USD)';
-          return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-              subtitle: Text(
-                '${item.category} • By ${item.authorName} • ${item.downloadsCount} uses • $priceLabel\n${item.description}',
-                style: const TextStyle(fontSize: 11.5),
-              ),
-              isThreeLine: true,
-              trailing: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                onPressed: () {
-                  final res = _p3.cloneMarketplaceTemplateToWorkspace(
-                    user: widget.user,
-                    listing: item,
-                    activeCurrencyCode: _activeCurrency,
-                  );
-                  if (res.error != null) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(res.error!)));
-                  } else if (res.document != null) {
-widget.onDocumentCloned();
-showEnterpriseDocumentSheet(
-context: context,
-user: widget.user,
-document: res.document!,
-market: widget.market,
-store: widget.store,
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+backgroundColor: TmgColors.primaryNavy,
+child: Text(
+seller.businessName.isNotEmpty ? seller.businessName[0].toUpperCase() : 'T',
+style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
+),
+),
+const SizedBox(width: 12),
+Expanded(
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(seller.businessName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy)),
+if (seller.locationText.isNotEmpty)
+Row(
+children: [
+const Icon(Icons.location_on, size: 14, color: Colors.black54),
+const SizedBox(width: 3),
+Expanded(child: Text(seller.locationText, style: const TextStyle(fontSize: 12, color: Colors.black54))),
+],
+),
+],
+),
+),
+],
+),
+const SizedBox(height: 12),
+Wrap(
+spacing: 8,
+runSpacing: 8,
+children: [
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+onPressed: () => _orderOnWhatsApp(seller),
+icon: const Icon(Icons.chat, size: 16),
+label: Text('WhatsApp (${seller.whatsappPhone})'),
+),
+if (seller.websiteUrl.trim().isNotEmpty)
+OutlinedButton.icon(
+onPressed: () => _openWebsite(seller.websiteUrl),
+icon: const Icon(Icons.language, size: 16),
+label: const Text('Visit Website'),
+),
+],
+),
+const Divider(height: 24),
+Text('PUBLISHED PRODUCTS (${sellerProducts.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
+const SizedBox(height: 8),
+...sellerProducts.map((p) => Card(
+child: ListTile(
+leading: _productThumb(p.imageUrl, size: 46),
+title: Text(p.productName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+subtitle: Text('${CurrencyService.format(p.price, p.currency)} • ${p.isAvailable ? "Available" : "Out of Stock"}'),
+trailing: IconButton(
+icon: const Icon(Icons.send, color: TmgColors.statusGreen),
+tooltip: 'Order on WhatsApp',
+onPressed: () => _orderOnWhatsApp(p),
+),
+),
+)),
+],
+),
+),
 );
 }
+Future _openMyStorefrontDialog() async {
+final biz = widget.store.activeBusiness;
+bool isPublic = biz.isOnMarketplace;
+final locCtrl = TextEditingController(text: biz.locationText ?? '');
+final waCtrl = TextEditingController(text: (biz.whatsappPhone ?? '').isNotEmpty ? biz.whatsappPhone! : biz.phone);
+final webCtrl = TextEditingController(text: biz.publicWebsiteUrl ?? '');
+await showDialog(
+context: context,
+builder: (ctx) => StatefulBuilder(
+builder: (ctx, setD) {
+final myItems = widget.store.allCatalogItems.where((i) => i.businessId == biz.id).toList();
+return AlertDialog(
+insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+title: const Text('My Storefront & Privacy Settings', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
+content: SizedBox(
+width: 460,
+child: SingleChildScrollView(
+child: Column(
+mainAxisSize: MainAxisSize.min,
+crossAxisAlignment: CrossAxisAlignment.stretch,
+children: [
+Container(
+padding: const EdgeInsets.all(10),
+decoration: BoxDecoration(color: Colors.blueGrey.shade50, borderRadius: BorderRadius.circular(8)),
+child: const Text(
+'Privacy Guarantee: Your daily sales, stock quantities, cost prices, staff PINs, and customer ledgers remain 100% PRIVATE. Only selected products and your storefront card become public.',
+style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
+),
+),
+const SizedBox(height: 8),
+SwitchListTile(
+contentPadding: EdgeInsets.zero,
+title: const Text('Publish Storefront to Marketplace', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+subtitle: Text(isPublic ? 'PUBLIC — Buyers can discover your published items' : 'PRIVATE — Completely hidden from Marketplace'),
+value: isPublic,
+onChanged: (v) => setD(() => isPublic = v),
+),
+TextField(
+controller: locCtrl,
+decoration: const InputDecoration(
+labelText: 'Business Location (City, Country) *',
+hintText: 'e.g. Kawempe, Kampala or Doha, Qatar',
+prefixIcon: Icon(Icons.location_on_outlined),
+border: OutlineInputBorder(),
+isDense: true,
+),
+),
+const SizedBox(height: 8),
+TextField(
+controller: waCtrl,
+keyboardType: TextInputType.phone,
+decoration: const InputDecoration(
+labelText: 'WhatsApp Order Number *',
+hintText: 'e.g. +256772123456 or +97455123456',
+prefixIcon: Icon(Icons.chat_outlined),
+border: OutlineInputBorder(),
+isDense: true,
+),
+),
+const SizedBox(height: 8),
+TextField(
+controller: webCtrl,
+keyboardType: TextInputType.url,
+decoration: const InputDecoration(
+labelText: 'Public Website Link (Optional)',
+hintText: 'e.g. https://myshop.com',
+prefixIcon: Icon(Icons.language),
+border: OutlineInputBorder(),
+isDense: true,
+),
+),
+const Divider(height: 20),
+const Text('SELECT PRODUCTS TO PUBLISH (OPT-IN):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
+const SizedBox(height: 6),
+if (myItems.isEmpty)
+const Text('No catalog products yet. Add items in Stock/Inventory first.', style: TextStyle(fontSize: 12, color: Colors.black54))
+else
+...myItems.map((it) => CheckboxListTile(
+dense: true,
+contentPadding: EdgeInsets.zero,
+value: it.isPublishedToMarketplace,
+title: Text(it.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+subtitle: Text('${CurrencyService.format(it.sellingPriceUGX, biz.currencyCode)} • ${it.category}'),
+onChanged: (val) {
+widget.store.toggleProductMarketplace(itemId: it.id, publish: val == true);
+setD(() {});
 },
-child: const Text('Use', style: TextStyle(fontSize: 11.5)),
+)),
+],
+),
+),
+),
+actions: [
+TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+onPressed: () async {
+if (isPublic && (locCtrl.text.trim().isEmpty || waCtrl.text.trim().isEmpty)) {
+ScaffoldMessenger.of(ctx).showSnackBar(
+const SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Enter Location and WhatsApp number before publishing.')),
+);
+return;
+}
+widget.store.updateMarketplaceStorefront(
+isOnMarketplace: isPublic,
+locationText: locCtrl.text,
+whatsappPhone: waCtrl.text,
+publicWebsiteUrl: webCtrl.text,
+);
+await _syncBusinessListingsToCloud(widget.store.activeBusiness);
+if (ctx.mounted) Navigator.pop(ctx);
+if (mounted) setState(() {});
+},
+icon: const Icon(Icons.check_circle, size: 16),
+label: const Text('Save & Sync'),
+),
+],
+);
+},
+),
+);
+}
+Widget _productThumb(String url, {double size = 64}) {
+final clean = url.trim();
+if (clean.startsWith('http://') || clean.startsWith('https://')) {
+return ClipRRect(
+borderRadius: BorderRadius.circular(8),
+child: Image.network(
+clean,
+width: size,
+height: size,
+fit: BoxFit.cover,
+errorBuilder: (imgCtx, err, stack) => _placeholderThumb(size),
+),
+);
+}
+return _placeholderThumb(size);
+}
+Widget _placeholderThumb(double size) {
+return Container(
+width: size,
+height: size,
+decoration: BoxDecoration(
+color: TmgColors.primaryNavy.withValues(alpha: 0.08),
+borderRadius: BorderRadius.circular(8),
+),
+child: const Icon(Icons.storefront, color: TmgColors.primaryNavy),
+);
+}
+@override
+Widget build(BuildContext context) {
+final listings = _combinedListings();
+final biz = widget.store.activeBusiness;
+final categories = {'ALL', 'Food', 'Fashion', 'Electronics', 'Pharmacy', 'Services', 'General', ...listings.map((l) => l.category)};
+return Column(
+children: [
+Container(
+color: Colors.white,
+padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+child: Column(
+children: [
+Row(
+children: [
+Expanded(
+child: TextField(
+decoration: const InputDecoration(
+hintText: 'Search rice, pharmacy, kampala, electronics...',
+prefixIcon: Icon(Icons.search),
+border: OutlineInputBorder(),
+isDense: true,
+),
+onChanged: (v) => setState(() => _query = v),
+),
+),
+const SizedBox(width: 8),
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+onPressed: _openMyStorefrontDialog,
+icon: Icon(biz.isOnMarketplace ? Icons.public : Icons.lock_outline, size: 16),
+label: const Text('My Storefront', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+),
+],
+),
+const SizedBox(height: 8),
+Row(
+children: [
+SegmentedButton(
+segments: const [
+ButtonSegment(value: false, icon: Icon(Icons.public, size: 15), label: Text('Global', style: TextStyle(fontSize: 11.5))),
+ButtonSegment(value: true, icon: Icon(Icons.near_me, size: 15), label: Text('Nearby', style: TextStyle(fontSize: 11.5))),
+],
+selected: {_nearbyOnly},
+onSelectionChanged: (s) => setState(() => _nearbyOnly = s.first),
+),
+const SizedBox(width: 8),
+Expanded(
+child: Text(
+biz.isOnMarketplace
+? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})'
+: 'Storefront: PRIVATE (Only you see your business)',
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: TextStyle(
+fontSize: 11,
+fontWeight: FontWeight.bold,
+color: biz.isOnMarketplace ? TmgColors.statusGreen : Colors.black54,
+),
+),
+),
+],
+),
+const SizedBox(height: 6),
+SingleChildScrollView(
+scrollDirection: Axis.horizontal,
+child: Row(
+children: categories
+.map((catItem) => Padding(
+padding: const EdgeInsets.only(right: 6),
+child: ChoiceChip(
+label: Text(catItem, style: const TextStyle(fontSize: 11)),
+selected: _selectedCat == catItem,
+onSelected: (isSel) => setState(() => _selectedCat = catItem),
+),
+))
+.toList(),
+),
+),
+],
+),
+),
+Expanded(
+child: listings.isEmpty
+? Center(
+child: Padding(
+padding: const EdgeInsets.all(24),
+child: Column(
+mainAxisSize: MainAxisSize.min,
+children: [
+const Icon(Icons.store_mall_directory_outlined, size: 48, color: Colors.black38),
+const SizedBox(height: 10),
+const Text('No public marketplace listings match your filter.', style: TextStyle(fontWeight: FontWeight.bold)),
+const SizedBox(height: 4),
+const Text('Businesses stay private by default. Tap "My Storefront" to publish selected items.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+],
+),
+),
+)
+: ListView.builder(
+padding: const EdgeInsets.all(12),
+itemCount: listings.length,
+itemBuilder: (listCtx, idx) {
+final item = listings[idx];
+return Card(
+margin: const EdgeInsets.only(bottom: 10),
+child: InkWell(
+onTap: () => _openStorefrontModal(item, listings),
+borderRadius: BorderRadius.circular(12),
+child: Padding(
+padding: const EdgeInsets.all(12),
+child: Row(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+_productThumb(item.imageUrl, size: 74),
+const SizedBox(width: 12),
+Expanded(
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+children: [
+Expanded(
+child: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+),
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+decoration: BoxDecoration(
+color: item.isAvailable ? Colors.green.shade50 : Colors.red.shade50,
+borderRadius: BorderRadius.circular(6),
+),
+child: Text(
+item.isAvailable ? 'Available' : 'Out of Stock',
+style: TextStyle(
+fontSize: 10.5,
+fontWeight: FontWeight.bold,
+color: item.isAvailable ? TmgColors.statusGreen : TmgColors.statusRed,
+),
+),
+),
+],
+),
+const SizedBox(height: 3),
+Text(
+CurrencyService.format(item.price, item.currency),
+style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: TmgColors.primaryNavy),
+),
+const SizedBox(height: 4),
+Text(
+'${item.businessName}${item.locationText.isNotEmpty ? " • ${item.locationText}" : ""}',
+style: const TextStyle(fontSize: 12, color: Colors.black54, fontWeight: FontWeight.w600),
+),
+const SizedBox(height: 8),
+Wrap(
+spacing: 8,
+runSpacing: 6,
+children: [
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(
+backgroundColor: TmgColors.statusGreen,
+foregroundColor: Colors.white,
+padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+minimumSize: Size.zero,
+tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+),
+onPressed: () => _orderOnWhatsApp(item),
+icon: const Icon(Icons.chat, size: 14),
+label: const Text('Order on WhatsApp', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+),
+if (item.websiteUrl.trim().isNotEmpty)
+OutlinedButton.icon(
+style: OutlinedButton.styleFrom(
+padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+minimumSize: Size.zero,
+tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+),
+onPressed: () => _openWebsite(item.websiteUrl),
+icon: const Icon(Icons.language, size: 14),
+label: const Text('Website', style: TextStyle(fontSize: 11.5)),
+),
+],
+),
+],
+),
+),
+],
+),
 ),
 ),
 );
-}),
+},
+),
+),
 ],
 );
 }
 }
+
+

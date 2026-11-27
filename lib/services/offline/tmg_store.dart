@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/domain_event_model.dart';
 import '../security/device_session_service.dart';
 import '../../models/service_request_model.dart';
@@ -321,7 +321,7 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
         businessId: activeBusinessId,
         branchId: activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first.id : 'br_001',
         category: 'Supplier Payment',
-        description: 'Paid ${sup.name} (${sup.supplierCode}) via $method${reference.trim().isNotEmpty ? ' • Ref: ${reference.trim()}' : ''}',
+        description: 'Paid ${sup.name} (${sup.supplierCode}) via $method${reference.trim().isNotEmpty ? ' â€¢ Ref: ${reference.trim()}' : ''}',
         amountUGX: amount,
         date: DateTime.now(),
         recordedBy: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
@@ -2468,7 +2468,7 @@ String? changeCurrentSupplierPin({
       bossPhotoUrls: [...current.bossPhotoUrls, ...confirmationPhotos],
       timeline: [
         ...current.timeline,
-        'Confirmed Received by Boss • Stock +${current.items.fold<int>(0, (s, x) => s + x.qty)} units & Expense Recorded',
+        'Confirmed Received by Boss â€¢ Stock +${current.items.fold<int>(0, (s, x) => s + x.qty)} units & Expense Recorded',
       ],
     );
     pendingSyncCount++;
@@ -3327,7 +3327,63 @@ void postSystemNotification({required String businessId, required MessageChannel
       ),
     );
   }
-  void changeBusinessType(BusinessType newType) { final idx = businesses.indexWhere((b) => b.id == activeBusiness.id); if (idx == -1) return; final old = businesses[idx]; businesses[idx] = BusinessModel(id: old.id, bossName: old.bossName, phone: old.phone, businessType: newType, planName: old.planName, monthlyFeeUGX: old.monthlyFeeUGX, amountPaidUGX: old.amountPaidUGX, isBlocked: old.isBlocked, graceDaysRemaining: old.graceDaysRemaining, pendingPriceNotice: old.pendingPriceNotice, branches: old.branches, momoPayments: old.momoPayments); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+  void updateMarketplaceStorefront({
+    required bool isOnMarketplace,
+    required String locationText,
+    required String whatsappPhone,
+    String? publicWebsiteUrl,
+  }) {
+    final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
+    if (idx == -1) return;
+    final cleanWeb = (publicWebsiteUrl ?? '').trim();
+    final normalizedWeb = cleanWeb.isEmpty
+        ? ''
+        : (cleanWeb.startsWith('http://') || cleanWeb.startsWith('https://') ? cleanWeb : 'https://$cleanWeb');
+    businesses[idx] = businesses[idx].copyWith(
+      isOnMarketplace: isOnMarketplace,
+      locationText: locationText.trim(),
+      whatsappPhone: whatsappPhone.trim(),
+      publicWebsiteUrl: normalizedWeb,
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void toggleProductMarketplace({
+    required String itemId,
+    required bool publish,
+    String? imageUrl,
+  }) {
+    final idx = allCatalogItems.indexWhere((i) => i.id == itemId && i.businessId == activeBusiness.id);
+    if (idx == -1) return;
+    final old = allCatalogItems[idx];
+    allCatalogItems[idx] = CatalogItemModel(
+      id: old.id,
+      businessId: old.businessId,
+      branchId: old.branchId,
+      name: old.name,
+      category: old.category,
+      costPriceUGX: old.costPriceUGX,
+      sellingPriceUGX: old.sellingPriceUGX,
+      currencyCode: old.currencyCode,
+      trackStock: old.trackStock,
+      stockQty: old.stockQty,
+      reorderLevel: old.reorderLevel,
+      unitsSold: old.unitsSold,
+      supplierName: old.supplierName,
+      supplierPhone: old.supplierPhone,
+      barcode: old.barcode,
+      batchNumber: old.batchNumber,
+      expiryDate: old.expiryDate,
+      imageUrl: imageUrl != null ? imageUrl.trim() : old.imageUrl,
+      isPublishedToMarketplace: publish,
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+  void changeBusinessType(BusinessType newType) { final idx = businesses.indexWhere((b) => b.id == activeBusiness.id); if (idx == -1) return; businesses[idx] = businesses[idx].copyWith(businessType: newType); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
   void sendMessage({
     required MessageChannel channel,
     required String branchId,
@@ -4203,6 +4259,8 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     await box.delete(_authDraftKey);
   }
 }
+
+
 
 
 

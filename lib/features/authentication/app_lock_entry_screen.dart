@@ -41,6 +41,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   final _regPhoneCtrl = TextEditingController();
   String _fullRegPhone = '';
   final _regBranchCtrl = TextEditingController(text: 'Main Branch');
+  final _regLocationCtrl = TextEditingController();
   final _regOwnerPinCtrl = TextEditingController();
   final _regCashierPinCtrl = TextEditingController();
   late String _regCurrency = widget.initialMarketConfig.currencyCode;
@@ -176,9 +177,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       payNowWithMoMo: false,
       deferAutoLogin: false,
     );
-    if (err != null) {
-      setState(() => _errorMsg = err);
-    }
+    if (err != null) { setState(() => _errorMsg = err); } else { widget.store.updateMarketplaceStorefront(isOnMarketplace: false, locationText: _regLocationCtrl.text.trim(), whatsappPhone: phone); }
   }
 
   void _openForgotPinDialog() {
@@ -396,9 +395,29 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           decoration: const InputDecoration(labelText: 'Business / Company Name *', border: OutlineInputBorder(), isDense: true),
                         ),
                         const SizedBox(height: 10),
-                        TextField(
+                                                TextField(
                           controller: _regOwnerCtrl,
                           decoration: const InputDecoration(labelText: 'Owner Full Name *', border: OutlineInputBorder(), isDense: true),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _regLocationCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Business Location (City, Country)',
+                            hintText: 'e.g. Doha, Qatar / Kawempe, Kampala',
+                            prefixIcon: Icon(Icons.location_on_outlined),
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(color: Colors.blueGrey.shade50, borderRadius: BorderRadius.circular(8)),
+                          child: const Text(
+                            'Publish your products to the TMG Marketplace so customers can discover your business. Your sales, stock, employees, costs, and business records remain private.',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
+                          ),
                         ),
                         const SizedBox(height: 10),
                         CountryPhoneField(
@@ -481,3 +500,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     );
   }
 }
+
+
+
+
+
+
+

@@ -1,4 +1,6 @@
-﻿import 'widgets/demo_workspace_banner.dart';
+﻿import 'features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
+import 'features/ai_center/domain/document_permissions.dart';
+import 'widgets/demo_workspace_banner.dart';
 import 'features/platform_v2/presentation/subscription_upgrade_dialog.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'features/platform_v2/services/tmg_platform_v2_service.dart';
@@ -6,7 +8,6 @@ import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
 import 'features/authentication/app_lock_entry_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'features/supplier/supplier_home_screen.dart';
-import 'services/website/website_generator_service.dart';
 import 'services/monitoring/app_telemetry_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -41,7 +42,6 @@ Future<void> main() async {
   }
   final store = TmgStore();
   await store.initOfflineStorage();
-  await WebsiteGeneratorService.loadFromDisk();
   if (!Hive.isAdapterRegistered(40)) { Hive.registerAdapter(AiHistoryItemAdapter()); }
   await Hive.openBox<AiHistoryItem>('ai_documents');
   runApp(TmgUgandaApp(store: store));
@@ -121,7 +121,8 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     final isAdmin = role == 'ADMIN';
     final isWorker = role == 'WORKER';
     final isSupervisor = role == 'SUPERVISOR';
-    final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store), TmgAiCenterScreen(store: _store)] : isSupervisor ? <Widget>[CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)];
+    final marketTab = P3MarketplaceGrowthTab(store: _store, user: TmgUserContext.fromStore(_store), market: _store.isGlobalMarket ? MarketConfig.globalConfig : MarketConfig.ugandaConfig, onDocumentCloned: () {});
+    final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store), TmgAiCenterScreen(store: _store)] : isSupervisor ? <Widget>[CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)];
     final navDestinations = isAdmin ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Clients'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isSupervisor ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.folder_shared), label: 'Documents'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isWorker ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS'), NavigationDestination(icon: Icon(Icons.menu_book), label: 'My Docs')] : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
     final roleTitle = isAdmin ? 'TMG ADMIN â€¢ ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} â€¢ POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} â€¢ ';
@@ -165,6 +166,9 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     return TmgColors.statusRed;
   }
 }
+
+
+
 
 
 

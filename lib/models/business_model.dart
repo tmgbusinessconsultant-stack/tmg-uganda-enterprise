@@ -1,4 +1,4 @@
-import '../core/constants/business_types.dart';
+﻿import '../core/constants/business_types.dart';
 
 class BranchModel {
   final String id;
@@ -84,6 +84,12 @@ class BusinessModel {
   final String vatNumber;
   final String fiscalYearStart;
   final String accountingMethod;
+  final String? locationText;
+  final double? locationLat;
+  final double? locationLng;
+  final String? whatsappPhone;
+  final bool isOnMarketplace;
+  final String? publicWebsiteUrl;
 
   BusinessModel({
     required this.id,
@@ -104,6 +110,12 @@ class BusinessModel {
     this.vatNumber = '',
     this.fiscalYearStart = 'January',
     this.accountingMethod = 'Accrual',
+    this.locationText,
+    this.locationLat,
+    this.locationLng,
+    this.whatsappPhone,
+    this.isOnMarketplace = false,
+    this.publicWebsiteUrl,
     required this.monthlyFeeUGX,
     required this.amountPaidUGX,
     this.isBlocked = false,
@@ -300,14 +312,6 @@ class BusinessModel {
   }
 
   BusinessModel copyWith({
-    String? email,
-    String? address,
-    String? website,
-    String? taxNumber,
-    String? registrationNumber,
-    String? vatNumber,
-    String? fiscalYearStart,
-    String? accountingMethod,
     String? id,
     String? bossName,
     String? phone,
@@ -318,6 +322,14 @@ class BusinessModel {
     String? currencyCode,
     String? countryCode,
     String? dialCode,
+    String? email,
+    String? address,
+    String? website,
+    String? taxNumber,
+    String? registrationNumber,
+    String? vatNumber,
+    String? fiscalYearStart,
+    String? accountingMethod,
     double? monthlyFeeUGX,
     double? amountPaidUGX,
     bool? isBlocked,
@@ -328,6 +340,12 @@ class BusinessModel {
     DateTime? trialEndsAt,
     List<BranchModel>? branches,
     List<MoMoPaymentModel>? momoPayments,
+    String? locationText,
+    double? locationLat,
+    double? locationLng,
+    String? whatsappPhone,
+    bool? isOnMarketplace,
+    String? publicWebsiteUrl,
   }) {
     return BusinessModel(
       id: id ?? this.id,
@@ -358,8 +376,12 @@ class BusinessModel {
       trialEndsAt: trialEndsAt ?? this.trialEndsAt,
       branches: branches ?? this.branches,
       momoPayments: momoPayments ?? this.momoPayments,
+      locationText: locationText ?? this.locationText,
+      locationLat: locationLat ?? this.locationLat,
+      locationLng: locationLng ?? this.locationLng,
+      whatsappPhone: whatsappPhone ?? this.whatsappPhone,
+      isOnMarketplace: isOnMarketplace ?? this.isOnMarketplace,
+      publicWebsiteUrl: publicWebsiteUrl ?? this.publicWebsiteUrl,
     );
   }
 }
-
-

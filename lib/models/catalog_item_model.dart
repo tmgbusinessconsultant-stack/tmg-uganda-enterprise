@@ -1,4 +1,4 @@
-enum ExpiryStatus { expired, within7Days, within30Days, within60Days, within90Days, safe }
+﻿enum ExpiryStatus { expired, within7Days, within30Days, within60Days, within90Days, safe }
 class CatalogItemModel {
   final String id;
   final String businessId;
@@ -17,6 +17,8 @@ class CatalogItemModel {
   final String? barcode;
   final String? batchNumber;
   final DateTime? expiryDate;
+  final String? imageUrl;
+  final bool isPublishedToMarketplace;
 
   CatalogItemModel({
     required this.id,
@@ -36,6 +38,8 @@ class CatalogItemModel {
     this.barcode,
     this.batchNumber,
     this.expiryDate,
+    this.imageUrl,
+    this.isPublishedToMarketplace = false,
   });
 
   double get unitProfitUGX => sellingPriceUGX - costPriceUGX;
@@ -112,6 +116,8 @@ class CatalogItemModel {
         'barcode': barcode,
         'batchNumber': batchNumber,
         'expiryDate': expiryDate?.toIso8601String(),
+        'imageUrl': imageUrl,
+        'isPublishedToMarketplace': isPublishedToMarketplace,
       };
 
   factory CatalogItemModel.fromMap(Map<String, dynamic> m) => CatalogItemModel(
@@ -132,5 +138,8 @@ class CatalogItemModel {
         barcode: m['barcode'] as String?,
         batchNumber: m['batchNumber'] as String?,
         expiryDate: m['expiryDate'] != null ? DateTime.tryParse(m['expiryDate'] as String) : null,
+        imageUrl: m['imageUrl'] as String?,
+        isPublishedToMarketplace: (m['isPublishedToMarketplace'] as bool?) ?? false,
       );
 }
+

@@ -273,19 +273,93 @@ child: ListTile(
 leading: Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor),
 title: Text('${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)}', style: const TextStyle(fontWeight: FontWeight.w600)),
 subtitle: Text('[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${widget.store.canViewWholesaleCosts && item.costPriceUGX > 0 ? " \u2022 Cost: ${widget.store.formatMoney(item.costPriceUGX)} \u2022 Margin: ${widget.store.formatMoney(item.unitProfitUGX)}" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " \u2022 Batch: ${item.batchNumber}" : ""}${days != null ? " \u2022 Expires in $days day(s)" : ""}'),
-trailing: item.trackStock
-? OutlinedButton.icon(
-onPressed: () => _showQuickRestockDialog(context, item, config),
-icon: const Icon(Icons.add_box_outlined, size: 15),
-label: const Text('Restock', style: TextStyle(fontSize: 11)),
-)
-: null,
+trailing: Wrap(
+  spacing: 4,
+  children: [
+    IconButton(
+      tooltip: item.isPublishedToMarketplace ? 'Published on Marketplace (Tap to Edit/Unpublish)' : 'Publish to Public Marketplace',
+      icon: Icon(
+        item.isPublishedToMarketplace ? Icons.storefront : Icons.storefront_outlined,
+        color: item.isPublishedToMarketplace ? TmgColors.statusGreen : Colors.black45,
+        size: 20,
+      ),
+      onPressed: () => _showMarketplacePublishDialog(context, item),
+    ),
+    if (item.trackStock)
+      OutlinedButton.icon(
+        onPressed: () => _showQuickRestockDialog(context, item, config),
+        icon: const Icon(Icons.add_box_outlined, size: 15),
+        label: const Text('Restock', style: TextStyle(fontSize: 11)),
+      ),
+  ],
+),
 ),
 );
 }),
 ],
 );
 }
+void _showMarketplacePublishDialog(BuildContext context, CatalogItemModel item) {
+  bool publish = item.isPublishedToMarketplace;
+  final imgCtrl = TextEditingController(text: item.imageUrl ?? '');
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setD) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        title: Text('Marketplace Listing • ${item.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Private by default: Stock counts, wholesale costs, and daily sales are NEVER shown publicly.',
+                style: TextStyle(fontSize: 11.5, color: Colors.black54),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('List on Public Marketplace', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                subtitle: Text(publish ? 'VISIBLE to buyers (if Storefront is ON)' : 'PRIVATE — Hidden from Marketplace'),
+                value: publish,
+                onChanged: (v) => setD(() => publish = v),
+              ),
+              TextField(
+                controller: imgCtrl,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  labelText: 'Product Photo URL (Optional)',
+                  hintText: 'https://...',
+                  prefixIcon: Icon(Icons.image_outlined),
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: () {
+              widget.store.toggleProductMarketplace(
+                itemId: item.id,
+                publish: publish,
+                imageUrl: imgCtrl.text,
+              );
+              Navigator.pop(ctx);
+              setState(() {});
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 void _showQuickRestockDialog(BuildContext context, CatalogItemModel item, BusinessTypeConfig config) {
   final deltaQtyCtrl = TextEditingController(text: '10');
   final noteCtrl = TextEditingController();
@@ -520,6 +594,7 @@ child: const Text('Save Item'),
 );
 }
 }
+
 
 
 
