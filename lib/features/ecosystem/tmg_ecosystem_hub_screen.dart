@@ -1,9 +1,6 @@
 import '../../models/ai_history_item.dart';
 import '../../widgets/tmg_universal_document_editor.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/config/market_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/analytics/tmg_ai_tools_engine.dart';
@@ -12,7 +9,7 @@ import '../../widgets/tmg_brand_logo.dart';
 import '../vault/tmg_document_vault_screen.dart';
 
 class TmgEcosystemHubScreen extends StatefulWidget {
-  final String initialSection; // 'tools', 'website-builder', or 'shop'
+  final String initialSection; // 'tools', 'workspace', or 'shop'
   final MarketConfig marketConfig;
   final VoidCallback onBackToGate;
 
@@ -33,27 +30,6 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
   _AiToolSpec? _focusedTool;
   AiHistoryItem? _focusedGeneratedDoc;
   late String _activeTab = (widget.initialSection == 'tools' || widget.initialSection == 'shop') ? 'create' : widget.initialSection;
-  String _selectedIndustry = 'Corporate Consulting';
-  String _selectedTone = 'Professional';
-  final TextEditingController _companyCtrl = TextEditingController(text: 'Acme Enterprises');
-  final TextEditingController _customDomainCtrl = TextEditingController();
-  bool _useCustomDomain = false;
-
-  static const String _portalHost = 'portal.tmgbusinessconsulting.com';
-
-  String get _siteSlug {
-    final raw = _companyCtrl.text.trim().toLowerCase();
-    final cleaned = raw.replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-    return cleaned.isEmpty ? 'my-business' : cleaned;
-  }
-
-  String get _liveSiteUrl {
-    if (_useCustomDomain && _customDomainCtrl.text.trim().isNotEmpty) {
-      final host = _customDomainCtrl.text.trim().toLowerCase().replaceAll(RegExp(r'^https?://'), '');
-      return Uri.https(host, '/').toString();
-    }
-    return Uri.https(_portalHost, '/s/$_siteSlug').toString();
-  }
 
   static const List<_AiToolSpec> _allElevenAiTools = [
     _AiToolSpec(
@@ -157,64 +133,6 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
     ),
   ];
 
-  static const Map<String, Map<String, dynamic>> _industryTemplates = {
-    'Corporate Consulting': {
-      'title': 'Transforming Risk Into Strategic Scale',
-      'subtitle': 'Operational engineering, Power BI analytics & market entry frameworks.',
-      'cards': ['Market Feasibility', 'Digital Automation', 'Corporate Structuring'],
-      'stats': ['QR 450M+ Capital', '140+ Deployments', '99.4% SLA'],
-    },
-    'Construction': {
-      'title': 'Engineering Structural Milestones',
-      'subtitle': 'Precision civil contracting, MEP frameworks & project lifecycle control.',
-      'cards': ['Civil Contracting', 'MEP Frameworks', 'Project Management'],
-      'stats': ['85+ Projects', '100% Safety', '98.2% On-Time'],
-    },
-    'Technology': {
-      'title': 'The Compute Layer for Modern SaaS',
-      'subtitle': 'Scalable cloud architectures, AI pipelines & global edge deployments.',
-      'cards': ['Global CDN Edge', 'Type-Safe Systems', 'Real-Time Telemetry'],
-      'stats': ['99.99% Uptime', '320+ Nodes', '<45ms Latency'],
-    },
-    'Real Estate': {
-      'title': 'Redefining Skyline Luxury & Commercial Assets',
-      'subtitle': 'Waterfront residences, Grade-A towers & high-yield property portfolios.',
-      'cards': ['Marina Towers', 'Waterfront Villas', 'Commercial Suites'],
-      'stats': ['94.8% Occupancy', '1,200+ Units', '8.4% Avg ROI'],
-    },
-    'Logistics': {
-      'title': 'The Connectivity Layer for Regional Logistics',
-      'subtitle': 'Port clearing corridors, cold-chain hubs & automated last-mile dispatch.',
-      'cards': ['Port Fast-Track', 'Cold-Chain Hubs', 'Last-Mile Routing'],
-      'stats': ['15,000T Daily', '99.92% Accuracy', '250K mÃ‚² Hub'],
-    },
-  };
-
-  static const Map<String, Color> _toneColors = {
-    'Professional': Color(0xFF0F172A),
-    'Luxury': Color(0xFF1C1917),
-    'Bold': Color(0xFF4C1D95),
-    'Friendly': Color(0xFF064E3B),
-  };
-
-  @override
-  void dispose() {
-    _companyCtrl.dispose();
-    _customDomainCtrl.dispose();
-    super.dispose();
-  }
-
-
-  void _launchOrderOrPortal(String title, String price, {String? portalPath}) {
-    final uri = Uri.https('wa.me', '/97470454450', {
-      'text': 'Hello TMG Business Consulting, I would like to order: $title ($price).',
-    });
-    launchUrl(
-      uri,
-      mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
-      webOnlyWindowName: '_blank',
-    );
-  }
 
   void _openInteractiveAiTool(_AiToolSpec tool) {
     setState(() {
@@ -365,14 +283,13 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                     _tabButton('create', 'Use Tools', Icons.auto_awesome, isPrimaryCta: true),
                     _tabButton('workspace', 'My Workplace', Icons.dashboard_customize),
                     _tabButton('vault', 'Vault', Icons.folder_special),
-                    _tabButton('website-builder', 'Website Builder', Icons.web),
                   ],
                 ),
                 const SizedBox(height: 24),
                 if (_activeTab == 'workspace') ...[
                   const Text('TMG Executive Workspace', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 26)),
                   const SizedBox(height: 6),
-                  const Text('One calm command center: create executive documents, edit drafts in your Vault, launch websites, or access Power BI kits.', style: TextStyle(color: Colors.white70, fontSize: 13.5)),
+                  const Text('One calm command center: create executive documents, edit drafts in your Vault, publish to the Marketplace, or access Power BI kits.', style: TextStyle(color: Colors.white70, fontSize: 13.5)),
                   const SizedBox(height: 20),
                   LayoutBuilder(builder: (context, constraints) {
                     final cols = constraints.maxWidth >= 760 ? 2 : 1;
@@ -380,7 +297,6 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                     final doors = [
                       ('1. Use Tools', 'Generate & edit Bank-Ready Business Plans, Contracts, SOPs, Proposals & CVs in focus mode.', Icons.auto_awesome, 'create'),
                       ('2. Vault', 'Open, edit, rename, duplicate, and export all saved Draft & Final documents to PDF or DOCX.', Icons.folder_special, 'vault'),
-                      ('3. Website Builder', 'Build and publish responsive HTML5 corporate websites with custom domains & free SSL.', Icons.language, 'website-builder'),
                     ];
                     return Wrap(
                       spacing: 16,
@@ -541,196 +457,6 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                 if (_activeTab == 'vault') ...[
                   TmgDocumentVaultScreen(marketConfig: widget.marketConfig, embedded: true, onOpenTools: () => setState(() => _activeTab = 'create')),
                 ],
-                if (_activeTab == 'website-builder') ...[
-const Text(
-'TMG Website Builder & Hosting Studio',
-style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24),
-),
-const SizedBox(height: 6),
-const Text(
-'Generate a complete, responsive HTML5 business website with 5 industry templates, 4 executive palettes & exportable HTML package.',
-style: TextStyle(color: Colors.white70, fontSize: 13.5),
-),
-const SizedBox(height: 16),
-Wrap(
-spacing: 10,
-runSpacing: 10,
-crossAxisAlignment: WrapCrossAlignment.center,
-children: [
-SizedBox(
-width: 240,
-child: TextField(
-controller: _companyCtrl,
-onChanged: (_) => setState(() {}),
-style: const TextStyle(color: Colors.white, fontSize: 13),
-decoration: InputDecoration(
-labelText: 'Your Business Name',
-labelStyle: const TextStyle(color: Colors.white70, fontSize: 12),
-filled: true,
-fillColor: const Color(0xFF0F1E36),
-border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-),
-),
-),
-DropdownButton(
-dropdownColor: const Color(0xFF0F1E36),
-value: _selectedIndustry,
-style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-items: _industryTemplates.keys
-.map((ind) => DropdownMenuItem(value: ind, child: Text(ind)))
-.toList(),
-onChanged: (v) {
-if (v != null) setState(() => _selectedIndustry = v);
-},
-),
-DropdownButton(
-dropdownColor: const Color(0xFF0F1E36),
-value: _selectedTone,
-style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold),
-items: _toneColors.keys
-.map((t) => DropdownMenuItem(value: t, child: Text('Tone: $t')))
-.toList(),
-onChanged: (v) {
-if (v != null) setState(() => _selectedTone = v);
-},
-),
-],
-),
-const SizedBox(height: 16),
-Builder(
-builder: (_) {
-final tpl = _industryTemplates[_selectedIndustry]!;
-final bg = _toneColors[_selectedTone]!;
-final company = _companyCtrl.text.trim().isEmpty ? 'Your Company' : _companyCtrl.text.trim();
-final liveUrl = _liveSiteUrl;
-final cards = (tpl['cards'] as List);
-final stats = (tpl['stats'] as List);
-return Container(
-width: double.infinity,
-padding: const EdgeInsets.all(22),
-decoration: BoxDecoration(
-color: bg,
-borderRadius: BorderRadius.circular(16),
-border: Border.all(color: const Color(0xFFD4AF37), width: 1.5),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Container(
-padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-decoration: BoxDecoration(
-color: Colors.black38,
-borderRadius: BorderRadius.circular(8),
-border: Border.all(color: Colors.white24),
-),
-child: Row(
-children: [
-const Icon(Icons.lock, color: Colors.greenAccent, size: 14),
-const SizedBox(width: 6),
-Expanded(
-child: Text(
-liveUrl,
-overflow: TextOverflow.ellipsis,
-style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12),
-),
-),
-IconButton(
-tooltip: 'Copy Live Website URL',
-padding: EdgeInsets.zero,
-constraints: const BoxConstraints(),
-icon: const Icon(Icons.copy, color: Colors.white70, size: 15),
-onPressed: () {
-Clipboard.setData(ClipboardData(text: liveUrl));
-ScaffoldMessenger.of(context).showSnackBar(
-SnackBar(content: Text('Copied website URL: $liveUrl')),
-);
-},
-),
-],
-),
-),
-const SizedBox(height: 10),
-Row(
-                              children: [
-                                const Expanded(
-                                  child: Text(
-                                    'Connect My Own Custom Domain (Optional \u2014 Free Subdomain Included)',
-                                    style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-                                  ),
-                                ),
-                                Switch.adaptive(
-                                  activeTrackColor: const Color(0xFFD4AF37),
-                                  value: _useCustomDomain,
-                                  onChanged: (v) => setState(() => _useCustomDomain = v),
-                                ),
-                              ],
-                            ),
-if (_useCustomDomain) ...[
-TextField(
-controller: _customDomainCtrl,
-onChanged: (_) => setState(() {}),
-style: const TextStyle(color: Colors.white, fontSize: 12.5),
-decoration: InputDecoration(
-hintText: 'e.g. yourcompany.com (Add CNAME -> $_portalHost)',
-hintStyle: const TextStyle(color: Colors.white54, fontSize: 11.5),
-filled: true,
-fillColor: Colors.black26,
-isDense: true,
-border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-),
-),
-const SizedBox(height: 10),
-],
-Text(
-'LIVE TEMPLATE PREVIEW \u2022 $company ($_selectedIndustry)',
-style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.w800, fontSize: 11),
-),
-const SizedBox(height: 10),
-Text(
-tpl['title'] as String,
-style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22),
-),
-const SizedBox(height: 6),
-Text(
-tpl['subtitle'] as String,
-style: const TextStyle(color: Colors.white70, fontSize: 13),
-),
-const SizedBox(height: 14),
-Wrap(
-spacing: 8,
-runSpacing: 8,
-children: cards
-.map((c) => Chip(
-backgroundColor: Colors.white.withValues(alpha: 0.12),
-label: Text(c, style: const TextStyle(color: Colors.white, fontSize: 11.5)),
-))
-.toList(),
-),
-const SizedBox(height: 10),
-Text(
-'Key Metrics: ${stats.join("  \u2022  ")}',
-style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12),
-),
-const SizedBox(height: 16),
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: const Color(0xFFD4AF37),
-foregroundColor: const Color(0xFF0A192F),
-),
-onPressed: () => _launchOrderOrPortal(
-'Website Build: $company ($liveUrl \u2022 $_selectedIndustry \u2022 $_selectedTone)',
-'${widget.marketConfig.formatPrice(widget.marketConfig.isGlobal ? 99 : 350000)} Launch Package (Free SSL & Subdomain)',
-portalPath: '/sites',
-),
-icon: const Icon(Icons.rocket_launch, size: 17),
-label: const Text('Publish Live (*.tmg.africa)', style: TextStyle(fontWeight: FontWeight.w900)),
-),
-],
-),
-);
-},
-),
-],
 
 ],
 ),

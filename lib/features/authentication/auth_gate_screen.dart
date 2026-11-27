@@ -1,4 +1,4 @@
-﻿import '../../services/payments/payment_provider.dart';
+import '../../services/payments/payment_provider.dart';
 import 'landing/unified_landing_sections.dart';
 import '../../services/security/device_session_service.dart';
 import '../platform_v2/domain/platform_v2_models.dart';
@@ -75,7 +75,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
       if (mounted) {
         Clipboard.setData(const ClipboardData(text: '+256 762 491 484'));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('TMG WhatsApp/Phone copied: +256 762 491 484 • info@tmgbusinessconsulting.com')),
+          const SnackBar(content: Text('TMG WhatsApp/Phone copied: +256 762 491 484 â€¢ info@tmgbusinessconsulting.com')),
         );
       }
     }
@@ -226,6 +226,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   final _regPhoneCtrl = TextEditingController();
   final _regBossPinCtrl = TextEditingController();
   final _regBranchCtrl = TextEditingController(text: 'Main Branch');
+  final _regLocationCtrl = TextEditingController();
   final _regOpenCtrl = TextEditingController(text: '08:00');
   final _regCloseCtrl = TextEditingController(text: '21:00');
   final _regWorkerNameCtrl = TextEditingController();
@@ -250,13 +251,13 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   String _featuresForPlanKey(String key) {
     switch (key) {
       case 'FREE':
-        return '1 Business • Up to 100 Products • Basic Reports';
+        return '1 Business â€¢ Up to 100 Products â€¢ Basic Reports';
       case 'PERSONAL':
-        return 'Unlimited Documents • 20 AI Generations/mo • PDF & DOCX Export • Personal Vault';
+        return 'Unlimited Documents â€¢ 20 AI Generations/mo â€¢ PDF & DOCX Export â€¢ Personal Vault';
       case 'ENTERPRISE':
-        return 'Unlimited Branches • SACCO • Rentals • School/Pharmacy/Kitchen';
+        return 'Unlimited Branches â€¢ SACCO â€¢ Rentals â€¢ School/Pharmacy/Kitchen';
       default:
-        return 'Multi-Branch (Up to 5) • Staff Payroll • Advanced Power BI Reports';
+        return 'Multi-Branch (Up to 5) â€¢ Staff Payroll â€¢ Advanced Power BI Reports';
     }
   }
 
@@ -276,7 +277,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
         title: Text(isWorker ? 'Reset Forgotten Worker PIN' : 'Reset Forgotten Owner PIN'),
         content: Text(
           isWorker
-              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard → Branches & Team → "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
+              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard â†’ Branches & Team â†’ "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
               : 'For security, contact TMG Business Suite HQ on WhatsApp () from your registered phone number to verify ownership and reset your 4-digit Owner PIN.',
           style: const TextStyle(fontSize: 12.5, height: 1.4),
         ),
@@ -348,7 +349,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           ],
         ),
         content: Text(
-          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail data—no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample multi-branch retail data—no registration required. Choose which workspace you want to preview:',
+          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail dataâ€”no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample multi-branch retail dataâ€”no registration required. Choose which workspace you want to preview:',
           style: TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [
@@ -398,7 +399,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             SizedBox(height: 10),
             Text('2. Windows Laptops & Desktops (.zip / .exe):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
-            Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe — or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
+            Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe â€” or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
             SizedBox(height: 10),
             Text('3. iPhone, iPad & Mac:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
@@ -537,7 +538,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${_regCurrencyCode == 'UGX' ? 'East Africa' : 'Global Region'} • $_regCurrencyCode ($_regDialCode)',
+                            '${_regCurrencyCode == 'UGX' ? 'East Africa' : 'Global Region'} â€¢ $_regCurrencyCode ($_regDialCode)',
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                           ),
                         ),
@@ -941,7 +942,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.indigo.shade200)),
-                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} • Currency: $_regCurrencyCode • Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} â€¢ Currency: $_regCurrencyCode â€¢ Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
                       ),
                       const SizedBox(height: 14),
                       Row(
@@ -952,6 +953,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                             style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
                             onPressed: () {
                               if (_regCompanyCtrl.text.trim().isEmpty) { setModalState(() => _inlineAuthError = 'Enter your Business / Company Name.'); return; }
+                              widget.store.updateMarketplaceStorefront(isOnMarketplace: false, locationText: _regLocationCtrl.text.trim(), whatsappPhone: _regPhoneCtrl.text.trim());
                               setModalState(() { _inlineAuthError = null; _regStep = 2; });
                             },
                             icon: const Icon(Icons.arrow_forward, size: 18),
@@ -1103,11 +1105,12 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                               deferAutoLogin: true,
                             );
                             if (err != null) { setModalState(() => _inlineAuthError = err); return; }
+                            widget.store.updateMarketplaceStorefront(isOnMarketplace: false, locationText: _regLocationCtrl.text.trim(), whatsappPhone: phone);
                             widget.store.clearAuthDraft();
                             setModalState(() {
                               _inlineAuthError = null;
                               _showSuccessScreen = true;
-                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName • Branch: $branchName\nCurrency: $_regCurrencyCode • Phone: $phone';
+                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName â€¢ Branch: $branchName\nCurrency: $_regCurrencyCode â€¢ Phone: $phone';
                             });
                           },
                           icon: const Icon(Icons.rocket_launch, size: 17),
@@ -1173,7 +1176,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'TMG DEMO SUPERMARKET • LIVE VIEW',
+                  'TMG DEMO SUPERMARKET â€¢ LIVE VIEW',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                 ),
@@ -1182,7 +1185,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
-                  child: const Text('● OFFLINE + CLOUD', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                  child: const Text('â— OFFLINE + CLOUD', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -1201,7 +1204,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       SizedBox(height: 4),
                       Text(widget.marketConfig.isGlobal ? 'USD 24,500' : 'UGX 2,450,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
                       SizedBox(height: 2),
-                      Text(widget.marketConfig.isGlobal ? '▲ POS + Card Synced' : '▲ POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
+                      Text(widget.marketConfig.isGlobal ? 'â–² POS + Card Synced' : 'â–² POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
                     ],
                   ),
                 ),
@@ -1381,7 +1384,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       onBookDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),
                       onOpenPolicy: (title) => _showPolicyDialog(
                         title: title,
-                        body: '$title — Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',
+                        body: '$title â€” Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',
                       ),
                     ),
                   ),
