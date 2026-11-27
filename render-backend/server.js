@@ -261,6 +261,117 @@ app.post("/webhooks/flutterwave", async (req, res) => {
   } catch (err) { return res.status(500).json({ error: String(err) }); }
 });
 
+// ===== TMG MTN MoMo Collections - Request-to-Pay + Status =====
+async function getMomoToken() {
+  const subKey = process.env.MOMO_SUBSCRIPTION_KEY || process.env.MOMO_PRIMARY_KEY || "";
+  const apiUser = process.env.MOMO_API_USER || "";
+  const apiKey = process.env.MOMO_API_KEY || "";
+  if (!subKey || !apiUser || !apiKey) throw new Error("Missing MOMO_SUBSCRIPTION_KEY / MOMO_API_USER / MOMO_API_KEY in Render env");
+  const basic = Buffer.from(`${apiUser}:${apiKey}`).toString("base64");
+  const r = await fetch("https://sandbox.momodeveloper.mtn.com/collection/token/", {
+    method: "POST",
+    headers: { "Authorization": `Basic ${basic}`, "Ocp-Apim-Subscription-Key": subKey },
+  });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`MoMo token failed ${r.status}: ${t}`);
+  return JSON.parse(t).access_token;
+}
+function momoEnv() {
+  const e = (process.env.MOMO_TARGET_ENVIRONMENT || process.env.MOMO_ENVIRONMENT || process.env.MOMO_MODE || "sandbox").toLowerCase();
+  if (e === "mtnuganda" || e === "mtn-uganda" || e === "production" || e === "live") return "mtnuganda";
+  return "sandbox";
+}
+function momoBase() {
+  return momoEnv() === "mtnuganda" ? "https://momodeveloper.mtn.com/collection" : "https://sandbox.momodeveloper.mtn.com/collection";
+}
+async function saveMomoPending(ref, data) {
+  try {
+    if (typeof db !== "undefined" && db && db.collection) {
+      await db.collection("momo_pending").doc(ref).set({ ...data, createdAt: new Date().toISOString(), status: "PENDING" }, { merge: true });
+    }
+  } catch (e) { console.log("saveMomoPending warn:", e.message); }
+}
+
+app.post("/api/momo/request-to-pay", async (req, res) => {
+  try {
+    const { phone, amount, currency, uid, businessId, planId, billingCycle } = req.body || {};
+    if (!phone || !amount) return res.status(400).json({ error: "Missing phone or amount" });
+    let cleanPhone = String(phone).replace(/[^0-9]/g, "");
+    if (cleanPhone.startsWith("0")) cleanPhone = "256" + cleanPhone.slice(1);
+    if (cleanPhone.startsWith("+")) cleanPhone = cleanPhone.slice(1);
+    const referenceId = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    const env = momoEnv();
+    const cur = currency || (env === "mtnuganda" ? "UGX" : "EUR");
+    const token = await getMomoToken();
+    const subKey = process.env.MOMO_SUBSCRIPTION_KEY || process.env.MOMO_PRIMARY_KEY || "";
+    const callbackHost = process.env.MOMO_CALLBACK_HOST || process.env.RENDER_EXTERNAL_URL || "tmg-render-backend.onrender.com";
+    const r = await fetch(`${momoBase()}/v1_0/requesttopay`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "X-Reference-Id": referenceId,
+        "X-Target-Environment": env,
+        "Ocp-Apim-Subscription-Key": subKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        amount: String(amount),
+        currency: cur,
+        externalId: referenceId,
+        payer: { partyIdType: "MSISDN", partyId: cleanPhone },
+        payerMessage: "TMG Subscription Payment",
+        payeeNote: `TMG ${planId || "business"} ${billingCycle || "monthly"}`,
+      }),
+    });
+    const txt = await r.text();
+    if (!r.ok && r.status !== 202) return res.status(r.status).json({ error: `MoMo request-to-pay failed: ${txt}` });
+    await saveMomoPending(referenceId, { uid: uid || "", businessId: businessId || "", planId: planId || "business", billingCycle: billingCycle || "monthly", amount: Number(amount), currency: cur, phone: cleanPhone, referenceId });
+    return res.json({ success: true, referenceId, status: "PENDING", message: "Check your phone and approve the MoMo prompt" });
+  } catch (err) { console.log("momo rtp error", err); return res.status(500).json({ error: String(err.message || err) }); }
+});
+
+app.get("/api/momo/status/:referenceId", async (req, res) => {
+  try {
+    const referenceId = req.params.referenceId;
+    const token = await getMomoToken();
+    const subKey = process.env.MOMO_SUBSCRIPTION_KEY || process.env.MOMO_PRIMARY_KEY || "";
+    const env = momoEnv();
+    const r = await fetch(`${momoBase()}/v1_0/requesttopay/${referenceId}`, {
+      headers: { "Authorization": `Bearer ${token}`, "X-Target-Environment": env, "Ocp-Apim-Subscription-Key": subKey },
+    });
+    const data = await r.json().catch(() => ({}));
+    const status = String(data.status || "PENDING").toUpperCase();
+    if (status === "SUCCESSFUL") {
+      let pending = null;
+      try {
+        if (typeof db !== "undefined" && db && db.collection) {
+          const snap = await db.collection("momo_pending").doc(referenceId).get();
+          if (snap.exists) pending = snap.data();
+        }
+      } catch (_) {}
+      if (pending && typeof activateVerifiedSubscription === "function") {
+        const result = await activateVerifiedSubscription({
+          eventId: `momo_${referenceId}`,
+          provider: "mobile_money",
+          reference: referenceId,
+          uid: pending.uid || "",
+          businessId: pending.businessId || "",
+          planId: pending.planId || "business",
+          billingCycle: pending.billingCycle || "monthly",
+          amount: pending.amount || Number(data.amount || 0),
+          currency: pending.currency || data.currency || "UGX",
+          rawPayload: { transactionId: referenceId, network: "MOMO", momoStatus: data },
+        });
+        try { if (typeof db !== "undefined" && db.collection) await db.collection("momo_pending").doc(referenceId).set({ status: "SUCCESSFUL", activatedAt: new Date().toISOString() }, { merge: true }); } catch (_) {}
+        return res.json({ success: true, status: "SUCCESSFUL", ...result });
+      }
+      return res.json({ success: true, status: "SUCCESSFUL", momo: data });
+    }
+    return res.json({ success: true, status, momo: data });
+  } catch (err) { return res.status(500).json({ error: String(err.message || err) }); }
+});
+// ===== END TMG MoMo =====
+
 app.post("/webhooks/momo", async (req, res) => {
   try {
     const secret = process.env.MOMO_WEBHOOK_SECRET || "";
@@ -306,6 +417,7 @@ app.post("/api/ai-proxy", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
+
 
 
 
