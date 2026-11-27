@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -55,7 +55,7 @@ class TmgPlatformV2Service extends ChangeNotifier {
     );
     _plans['personal'] = const TmgSubscriptionPlan(
       planId: 'personal', tier: TmgPlanTier.personal, name: 'Personal', targetAccountType: TmgAccountType.personal,
-      monthlyUsd: 5, yearlyUsd: 50, maxDocumentsPerMonth: -1, maxAiGenerationsPerMonth: 20,
+      monthlyUsd: 9, yearlyUsd: 90, maxDocumentsPerMonth: -1, maxAiGenerationsPerMonth: 20,
       maxStorageBytes: 50 * 1024 * 1024, maxBranches: 0, maxStaff: 1,
       allowPos: false, allowInventory: false, allowPayroll: false, allowPdf: true, allowDocx: true,
       allowAuditLogs: false, allowRetentionPolicies: false,
@@ -63,7 +63,7 @@ class TmgPlatformV2Service extends ChangeNotifier {
     );
     _plans['business'] = const TmgSubscriptionPlan(
       planId: 'business', tier: TmgPlanTier.business, name: 'Business', targetAccountType: TmgAccountType.business,
-      monthlyUsd: 29, yearlyUsd: 290, maxDocumentsPerMonth: -1, maxAiGenerationsPerMonth: -1,
+      monthlyUsd: 19, yearlyUsd: 190, maxDocumentsPerMonth: -1, maxAiGenerationsPerMonth: -1,
       maxStorageBytes: 5 * 1024 * 1024 * 1024, maxBranches: 3, maxStaff: 5,
       allowPos: true, allowInventory: true, allowPayroll: true, allowPdf: true, allowDocx: true,
       allowAuditLogs: true, allowRetentionPolicies: false,
@@ -71,7 +71,7 @@ class TmgPlatformV2Service extends ChangeNotifier {
     );
     _plans['enterprise'] = const TmgSubscriptionPlan(
       planId: 'enterprise', tier: TmgPlanTier.enterprise, name: 'Enterprise', targetAccountType: TmgAccountType.business,
-      monthlyUsd: 99, yearlyUsd: 990, maxDocumentsPerMonth: -1, maxAiGenerationsPerMonth: -1,
+      monthlyUsd: 49, yearlyUsd: 490, maxDocumentsPerMonth: -1, maxAiGenerationsPerMonth: -1,
       maxStorageBytes: -1, maxBranches: -1, maxStaff: -1,
       allowPos: true, allowInventory: true, allowPayroll: true, allowPdf: true, allowDocx: true,
       allowAuditLogs: true, allowRetentionPolicies: true,

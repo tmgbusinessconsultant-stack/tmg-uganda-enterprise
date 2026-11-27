@@ -26,7 +26,8 @@ Future<void> showSubscriptionUpgradeDialog({
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) {
         final plan = v2.planById(selectedPlanId);
-        final usdBase = billingCycle == 'yearly' ? plan.yearlyUsd : plan.monthlyUsd;
+        final usdMonthly = CurrencyService.planFeeForCurrency(selectedPlanId, 'USD');
+        final usdBase = billingCycle == 'yearly' ? usdMonthly * 10 : usdMonthly;
         final monthlyLocal = CurrencyService.planFeeForCurrency(selectedPlanId, currencyCode); final converted = billingCycle == 'yearly' ? monthlyLocal * 10 : monthlyLocal;
 
         return AlertDialog(
@@ -171,5 +172,6 @@ Future<void> showSubscriptionUpgradeDialog({
     ),
   );
 }
+
 
 

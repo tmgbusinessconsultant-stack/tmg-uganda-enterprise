@@ -1,3 +1,4 @@
+﻿import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
 import '../../models/catalog_item_model.dart';
 import '../../services/search/global_enterprise_search_service.dart';
 import '../../services/security/device_session_service.dart';
@@ -589,7 +590,7 @@ if (biz.isBlocked)
                                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
                                         ),
                                         Text(
-                                          'Device ID: $currentId • Status: TRUSTED',
+                                          'Device ID: $currentId â€¢ Status: TRUSTED',
                                           style: const TextStyle(fontSize: 11, color: TmgColors.statusGreen, fontWeight: FontWeight.w700),
                                         ),
                                       ],
@@ -888,7 +889,7 @@ if (biz.isBlocked)
           final isUpgrade = selectedTargetPlan != biz.planName;
           return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-            title: Text(biz.currencyCode == 'UGX' ? 'PAY OR UPGRADE VIA MTN MOMO' : 'PAY OR UPGRADE SUBSCRIPTION ()'),
+            title: Text('PAY OR UPGRADE SUBSCRIPTION (${biz.currencyCode})'),
             content: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: SingleChildScrollView(
@@ -899,6 +900,19 @@ if (biz.isBlocked)
                     const Text(
                       '1. Choose your plan (keep current or upgrade).\n2. Send Mobile Money to TMG Merchant Code.\n3. Enter your MTN Transaction ID below for verification & auto-promotion:',
                       style: TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          showSubscriptionUpgradeDialog(context: context, currencyCode: biz.currencyCode);
+                        },
+                        icon: const Icon(Icons.flash_on, size: 16),
+                        label: const Text('Instant Checkout (PayPal / MTN MoMo)'),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
@@ -959,7 +973,7 @@ TextField(
 controller: amountCtrl,
 keyboardType: TextInputType.number,
 decoration: InputDecoration(
-          labelText: 'Amount Sent () *',
+          labelText: 'Amount Sent (${biz.currencyCode}) *',
 border: OutlineInputBorder(),
 isDense: true,
 ),
@@ -1089,8 +1103,21 @@ void _showAddBranchDialog(BuildContext context) {
                     if (v != null) setD(() => branchId = v);
                   },
                 ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          showSubscriptionUpgradeDialog(context: context, currencyCode: biz.currencyCode);
+                        },
+                        icon: const Icon(Icons.flash_on, size: 16),
+                        label: const Text('Instant Checkout (PayPal / MTN MoMo)'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: selectedRole,
                   decoration: const InputDecoration(labelText: 'Staff Role & Permissions', border: OutlineInputBorder(), isDense: true),
@@ -1214,7 +1241,7 @@ void _showAddBranchDialog(BuildContext context) {
                                   child: Text(hit.type.code.substring(0, 2), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
                                 ),
                                 title: Text(hit.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                subtitle: Text("${hit.type.label} • ${hit.subtitle}", style: const TextStyle(fontSize: 11.5)),
+                                subtitle: Text("${hit.type.label} â€¢ ${hit.subtitle}", style: const TextStyle(fontSize: 11.5)),
                                 trailing: Text(hit.amountOrMeta, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.statusGreen)),
                               );
                             },
@@ -1394,3 +1421,5 @@ void _showAddBranchDialog(BuildContext context) {
     );
   }
 }
+
+
