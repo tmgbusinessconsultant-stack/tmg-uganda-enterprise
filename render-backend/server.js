@@ -128,8 +128,8 @@ app.post("/webhooks/stripe", async (req, res) => {
         application_context: {
           brand_name: "TMG Enterprise",
           user_action: "PAY_NOW",
-          return_url: returnUrl || `https://onrender.com?source=paypal${encodedApp}`,
-          cancel_url: cancelUrl || `https://onrender.com{encodedApp}`,
+          return_url: returnUrl || `https://tmg-render-backend.onrender.com/api/paypal/capture-return?source=paypal${encodedApp}`,
+          cancel_url: cancelUrl || `https://tmg-render-backend.onrender.com/api/paypal/cancel-return?source=paypal${encodedApp}`,
         },
       }),
     });
@@ -152,7 +152,7 @@ app.post("/webhooks/stripe", async (req, res) => {
 });
 app.get("/api/paypal/cancel-return", (req, res) => {
   const appUrl = String(req.query.appUrl || "").trim();
-  const safeRedirect = appUrl.startsWith("http") ? appUrl : "";
+  const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://tmgbusinessconsulting.com";
   const redirectScript = safeRedirect
     ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1200);</script>`
     : `<script>setTimeout(() => { window.close(); }, 1500);</script>`;
@@ -175,7 +175,7 @@ app.get("/api/paypal/capture-return", async (req, res) => {
       return res.status(400).send(`Payment capture failed: ${capData.message || "Unknown error"}`);
     }
         const appUrl = String(req.query.appUrl || "").trim();
-    const safeRedirect = appUrl.startsWith("http") ? appUrl : "";
+    const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://tmgbusinessconsulting.com";
     const redirectScript = safeRedirect
       ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1500);</script>`
       : `<script>setTimeout(() => { window.close(); }, 2000);</script>`;
@@ -306,6 +306,7 @@ app.post("/api/ai-proxy", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
+
 
 
 
