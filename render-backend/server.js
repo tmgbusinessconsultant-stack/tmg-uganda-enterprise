@@ -17,7 +17,7 @@ const app = express();
 
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, stripe-signature, verif-hash, x-momo-signature, x-paypal-webhook-secret");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, stripe-signature, verif-hash, x-momo-signature");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   if (req.method === "OPTIONS") return res.status(204).send("");
   next();
@@ -79,24 +79,74 @@ app.post("/webhooks/stripe", async (req, res) => {
   } catch (err) { return res.status(500).json({ error: String(err) }); }
 });
 
-app.post("/webhooks/paypal", async (req, res) => {
-  try {
-    const secret = process.env.PAYPAL_WEBHOOK_SECRET || "";
-    const sigHeader = req.headers["x-paypal-webhook-secret"] || req.headers["paypal-transmission-sig"] || "";
-    if (!secret || !safeCompare(sigHeader, secret)) return res.status(401).json({ error: "Invalid PayPal webhook signature" });
-    const event = req.body || {};
-    const eventType = String(event.event_type || "");
-    if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.APPROVED") {
-      const resource = event.resource || {};
-      const amountObj = resource.amount || {};
-      let meta = {};
-      try { if (resource.custom_id) meta = JSON.parse(String(resource.custom_id)); } catch (_) {}
-      const result = await activateVerifiedSubscription({ eventId: event.id || `paypal_${Date.now()}`, provider: "paypal", reference: resource.id || event.id, uid: meta.uid || "", businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: Number(amountObj.value || 0), currency: amountObj.currency_code || "USD", rawPayload: { event_type: eventType, id: event.id } });
-      return res.status(200).json({ received: true, ...result });
-    }
-    return res.status(200).json({ received: true, ignored: eventType || "unknown" });
-  } catch (err) { return res.status(500).json({ error: String(err) }); }
-});
+ // ===== PAYPAL WEBHOOK - REAL / LIVE =====
+ // Webhook URL to put in PayPal Dashboard:
+ // https://tmg-render-backend.onrender.com/webhooks/paypal
+
+ async function getPayPalAccessToken() {
+   const base = process.env.PAYPAL_MODE === "live"
+     ? "https://api-m.paypal.com"
+     : "https://api-m.sandbox.paypal.com";
+   const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString("base64");
+   const res = await fetch(`${base}/v1/oauth2/token`, {
+     method: "POST",
+     headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/x-www-form-urlencoded" },
+     body: "grant_type=client_credentials",
+   });
+   const data = await res.json();
+   return { token: data.access_token, base };
+ }
+
+ app.post("/webhooks/paypal", async (req, res) => {
+   try {
+    const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
+    const event = (req.body && typeof req.body === "object") ? req.body : JSON.parse(rawBody || "{}");
+     const { token, base } = await getPayPalAccessToken();
+     const verifyRes = await fetch(`${base}/v1/notifications/verify-webhook-signature`, {
+       method: "POST",
+       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+       body: JSON.stringify({
+         auth_algo: req.headers["paypal-auth-algo"],
+         cert_url: req.headers["paypal-cert-url"],
+         transmission_id: req.headers["paypal-transmission-id"],
+         transmission_sig: req.headers["paypal-transmission-sig"],
+         transmission_time: req.headers["paypal-transmission-time"],
+         webhook_id: process.env.PAYPAL_WEBHOOK_ID,
+         webhook_event: event,
+       }),
+     });
+     const verifyData = await verifyRes.json();
+     if (verifyData.verification_status !== "SUCCESS") {
+       console.log("❌ PayPal webhook FAILED verification", verifyData);
+       return res.status(401).json({ error: "Invalid PayPal signature" });
+     }
+     console.log("✅ PayPal VERIFIED:", event.event_type, event.id);
+     const eventType = String(event.event_type || "");
+     if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.COMPLETED" || eventType === "PAYMENT.SALE.COMPLETED") {
+       const resource = event.resource || {};
+       const amountObj = resource.amount || {};
+       let meta = {};
+       try { if (resource.custom_id) meta = JSON.parse(String(resource.custom_id)); } catch (_) {}
+       const result = await activateVerifiedSubscription({
+         eventId: event.id || `paypal_${Date.now()}`,
+         provider: "paypal",
+         reference: resource.id || event.id,
+         uid: meta.uid || "",
+         businessId: meta.businessId || "",
+         planId: meta.planId || "business",
+         billingCycle: meta.billingCycle || "monthly",
+         amount: Number(amountObj.value || 0),
+         currency: amountObj.currency_code || "USD",
+         rawPayload: { event_type: eventType, id: event.id },
+       });
+       return res.status(200).json({ received: true, ...result });
+     }
+     return res.status(200).json({ received: true, ignored: eventType });
+   } catch (err) {
+     console.error("PayPal webhook error:", err);
+     return res.status(500).json({ error: String(err) });
+   }
+ });
 
 app.post("/webhooks/flutterwave", async (req, res) => {
   try {
@@ -159,3 +209,6 @@ app.post("/api/ai-proxy", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
+
+
+
