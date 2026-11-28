@@ -4203,7 +4203,106 @@ pendingSyncCount++;
 _saveToDisk();
 notifyListeners();
 }
-void recordSale({required String branchId, required double salesUGX, required double expensesUGX, required String workerName}) { if (activeBusiness.isBlocked) return; allRecords.insert(0, DailyRecordModel(id: 'rec_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: salesUGX, totalExpensesUGX: expensesUGX, recordedByWorkerName: workerName)); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+  PosReceiptModel? convertMarketplaceRfqToSale({
+    required String rfqId,
+    required String buyerName,
+    String? buyerPhone,
+    required List<Map<String, dynamic>> rawItems,
+    required double fallbackTotal,
+    String? currencyCodeOverride,
+  }) {
+    if (isWorkerRole || currentUserRole == 'SUPPLIER' || activeBusiness.isBlocked) return null;
+    final branch = activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first : null;
+    final branchId = branch?.id ?? 'br_1';
+    final branchName = branch?.name ?? 'Main Branch';
+    final ccy = (currencyCodeOverride ?? activeBusiness.currencyCode).trim().isEmpty
+        ? activeBusiness.currencyCode
+        : currencyCodeOverride!.trim();
+
+    final receiptLines = <ReceiptLineItem>[];
+    double computedTotal = 0;
+
+    for (final raw in rawItems) {
+      final pid = (raw['productId'] ?? '').toString();
+      final pname = (raw['productName'] ?? 'Marketplace Item').toString();
+      final qty = ((raw['quantity'] as num?)?.toInt() ?? 1).clamp(1, 100000);
+      final unitPrice = (raw['unitPrice'] as num?)?.toDouble() ?? 0;
+
+      final catIdx = allCatalogItems.indexWhere((i) => i.id == pid && i.businessId == activeBusiness.id);
+      if (catIdx != -1) {
+        final catItem = allCatalogItems[catIdx];
+        catItem.reduceStock(qty);
+        if (catItem.isPublishedToMarketplace) {
+          unawaited(syncMarketplaceItemToCloud(catItem));
+        }
+        final effectivePrice = unitPrice > 0 ? unitPrice : catItem.sellingPriceUGX;
+        receiptLines.add(
+          ReceiptLineItem(
+            itemId: catItem.id,
+            name: catItem.name,
+            category: catItem.category,
+            quantity: qty,
+            unitPriceUGX: effectivePrice,
+            batchNumber: catItem.batchNumber,
+            expiryDate: catItem.expiryDate,
+          ),
+        );
+        computedTotal += effectivePrice * qty;
+      } else {
+        receiptLines.add(
+          ReceiptLineItem(
+            itemId: pid.isEmpty ? 'mkt_item' : pid,
+            name: pname,
+            category: 'Marketplace',
+            quantity: qty,
+            unitPriceUGX: unitPrice,
+          ),
+        );
+        computedTotal += unitPrice * qty;
+      }
+    }
+
+    final finalTotal = computedTotal > 0 ? computedTotal : fallbackTotal;
+    if (finalTotal <= 0) return null;
+
+    final now = DateTime.now();
+    final receiptNum = 'MKT-${now.millisecondsSinceEpoch.toString().substring(7)}';
+    final receipt = PosReceiptModel(
+      id: 'rcpt_${now.microsecondsSinceEpoch}',
+      receiptNumber: receiptNum,
+      businessId: activeBusiness.id,
+      branchId: branchId,
+      branchName: branchName,
+      cashierName: loggedInUserName.trim().isEmpty ? activeBusiness.bossName : loggedInUserName.trim(),
+      customerName: buyerName.trim().isEmpty ? 'Marketplace Buyer' : buyerName.trim(),
+      customerPhone: buyerPhone,
+      items: receiptLines,
+      subtotalUGX: finalTotal,
+      finalTotalUGX: finalTotal,
+      currencyCode: ccy,
+      createdAt: now,
+    );
+
+    allReceipts.insert(0, receipt);
+    allRecords.insert(
+      0,
+      DailyRecordModel(
+        id: 'rec_${now.microsecondsSinceEpoch}',
+        businessId: activeBusiness.id,
+        branchId: branchId,
+        date: now,
+        totalSalesUGX: finalTotal,
+        totalExpensesUGX: 0,
+        recordedByWorkerName: 'Marketplace ($rfqId)',
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return receipt;
+  }
+
+  void recordSale({required String branchId, required double salesUGX, required double expensesUGX, required String workerName}) { if (activeBusiness.isBlocked) return; allRecords.insert(0, DailyRecordModel(id: 'rec_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: salesUGX, totalExpensesUGX: expensesUGX, recordedByWorkerName: workerName)); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void recordClosedDay({required String branchId, required String reason, required String workerName}) { if (activeBusiness.isBlocked) return; allRecords.insert(0, DailyRecordModel(id: 'rec_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: 0, totalExpensesUGX: 0, isClosedDay: true, closedReason: reason.trim(), closedPressedAt: DateTime.now(), recordedByWorkerName: workerName)); _postSystemNotification(businessId: activeBusiness.id, channel: MessageChannel.bossToWorker, branchId: branchId, text: 'SHIFT CLOSED (GREY): $workerName closed branch with reason: "${reason.trim()}".'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void submitMoMoPayment({
     required String payerPhone,

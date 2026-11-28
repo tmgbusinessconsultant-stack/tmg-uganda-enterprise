@@ -176,20 +176,28 @@ class MarketplaceRfqRecord {
   final String rfqId;
   final String sellerBusinessId;
   final String sellerName;
+  final String buyerName;
+  final String buyerNote;
   final String currency;
   final double totalAmount;
   final int itemCount;
   final String summaryText;
+  final List<Map<String, dynamic>> rawItems;
+  String status;
   final DateTime createdAt;
 
-  const MarketplaceRfqRecord({
+  MarketplaceRfqRecord({
     required this.rfqId,
     required this.sellerBusinessId,
     required this.sellerName,
+    this.buyerName = 'Marketplace Buyer',
+    this.buyerNote = '',
     required this.currency,
     required this.totalAmount,
     required this.itemCount,
     required this.summaryText,
+    this.rawItems = const [],
+    this.status = 'NEW',
     required this.createdAt,
   });
 }
@@ -451,6 +459,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         debugPrint('Cloud RFQ log skipped: $e');
       }
     }
+    final serializedItems = sellerLines.map((l) => <String, dynamic>{'productId': l.listing.productId, 'productName': l.listing.productName, 'quantity': l.quantity, 'unitPrice': l.listing.price, 'lineTotal': l.lineTotal}).toList();
     setState(() {
       _sentRfqs.insert(
         0,
@@ -458,10 +467,14 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           rfqId: rfqId,
           sellerBusinessId: seller.businessId,
           sellerName: seller.businessName,
+          buyerName: _store.activeBusiness.bossName,
+          buyerNote: buyerNote.trim(),
           currency: seller.currency,
           totalAmount: total,
           itemCount: sellerLines.length,
           summaryText: linesText,
+          rawItems: serializedItems,
+          status: 'NEW',
           createdAt: DateTime.now(),
         ),
       );
@@ -743,134 +756,380 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     );
   }
 
+  Future<List<MarketplaceRfqRecord>> _fetchIncomingSellerRfqs(String businessId) async {
+    final merged = <String, MarketplaceRfqRecord>{};
+    for (final local in _sentRfqs.where((r) => r.sellerBusinessId == businessId)) {
+      merged[local.rfqId] = local;
+    }
+    if (_cloudReady) {
+      try {
+        final snap = await FirebaseFirestore.instance
+            .collection('marketplace_rfqs')
+            .where('sellerBusinessId', isEqualTo: businessId)
+            .limit(50)
+            .get();
+        for (final doc in snap.docs) {
+          final d = doc.data();
+          final rawList = (d['items'] as List<dynamic>? ?? [])
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+          final ccy = (d['currency'] ?? 'UGX').toString();
+          final summary = rawList
+              .map((it) =>
+                  '- ${it['quantity'] ?? 1} x ${it['productName'] ?? 'Item'} (${CurrencyService.format((it['lineTotal'] as num?)?.toDouble() ?? 0, ccy)})')
+              .join('\n');
+          merged[doc.id] = MarketplaceRfqRecord(
+            rfqId: doc.id,
+            sellerBusinessId: businessId,
+            sellerName: (d['sellerName'] ?? '').toString(),
+            buyerName: (d['buyerName'] ?? 'Marketplace Buyer').toString(),
+            buyerNote: (d['buyerNote'] ?? '').toString(),
+            currency: ccy,
+            totalAmount: (d['totalAmount'] as num?)?.toDouble() ?? 0,
+            itemCount: rawList.length,
+            summaryText: summary,
+            rawItems: rawList,
+            status: (d['status'] ?? 'NEW').toString(),
+            createdAt: DateTime.tryParse((d['createdAtUtc'] ?? '').toString()) ?? DateTime.now(),
+          );
+        }
+      } catch (e) {
+        debugPrint('Incoming RFQs fetch skipped: $e');
+      }
+    }
+    final list = merged.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
+  Future<void> _updateRfqStatus(MarketplaceRfqRecord rfq, String newStatus) async {
+    rfq.status = newStatus;
+    if (_cloudReady) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('marketplace_rfqs')
+            .doc(rfq.rfqId)
+            .set({'status': newStatus}, SetOptions(merge: true));
+      } catch (e) {
+        debugPrint('RFQ status cloud update skipped: $e');
+      }
+    }
+  }
+
   Future<void> _openMyStorefrontDialog() async {
     final biz = _store.activeBusiness;
     bool isPublic = biz.isOnMarketplace;
+    int dialogTab = 0;
+    final incomingRfqs = await _fetchIncomingSellerRfqs(biz.id);
+    if (!mounted) return;
     final locCtrl = TextEditingController(text: biz.locationText ?? '');
     final waCtrl = TextEditingController(text: (biz.whatsappPhone ?? '').isNotEmpty ? biz.whatsappPhone! : biz.phone);
     final webCtrl = TextEditingController(text: biz.publicWebsiteUrl ?? '');
-    final shareLink = 'tmgbusinessconsulting.com${biz.id}';
-    await showDialog(
+    final shareLink = 'https://tmgbusinessconsulting.com{biz.id}';
+
+    await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) {
           final myItems = _store.allCatalogItems.where((i) => i.businessId == biz.id).toList();
+          final newCount = incomingRfqs.where((r) => r.status == 'NEW').length;
           return AlertDialog(
             insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-            title: const Text('My Storefront & Privacy Settings', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
+            title: const Text(
+              'My Storefront & Incoming RFQs',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy),
+            ),
             content: SizedBox(
-              width: 460,
+              width: 480,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: Colors.blueGrey.shade50, borderRadius: BorderRadius.circular(8)),
-                      child: const Text(
-                        'Privacy Guarantee: Your daily sales, stock quantities, cost prices, staff PINs, and customer ledgers remain 100% PRIVATE. Only selected products and your storefront card become public.',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Publish Storefront to Marketplace', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                      subtitle: Text(isPublic ? 'PUBLIC \u2014 Buyers can discover your published items' : 'PRIVATE \u2014 Completely hidden from Marketplace'),
-                      value: isPublic,
-                      onChanged: (v) => setD(() => isPublic = v),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => _copyStorefrontLink(shareLink, feedbackCtx: ctx),
-                      icon: const Icon(Icons.link, size: 16),
-                      label: const Text('Copy Shareable Storefront Link', style: TextStyle(fontSize: 12)),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: locCtrl,
-                      decoration: const InputDecoration(labelText: 'Business Location (City, Country) *', hintText: 'e.g. Kawempe, Kampala or Doha, Qatar', prefixIcon: Icon(Icons.location_on_outlined), border: OutlineInputBorder(), isDense: true),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: waCtrl,
-                      keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(labelText: 'WhatsApp Order Number *', hintText: 'e.g. +256772123456 or +97455123456', prefixIcon: Icon(Icons.chat_outlined), border: OutlineInputBorder(), isDense: true),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: webCtrl,
-                      keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(labelText: 'Public Website Link (Optional)', hintText: 'e.g. https://myshop.com', prefixIcon: Icon(Icons.language), border: OutlineInputBorder(), isDense: true),
-                    ),
-                    const Divider(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Expanded(
-                          child: Text('SELECT PRODUCTS TO PUBLISH (OPT-IN):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
+                    SegmentedButton<int>(
+                      segments: [
+                        const ButtonSegment(
+                          value: 0,
+                          icon: Icon(Icons.storefront, size: 15),
+                          label: Text('Storefront', style: TextStyle(fontSize: 11.5)),
                         ),
-                        TextButton.icon(
-                          onPressed: () async {
-                            final nameCtrl = TextEditingController();
-                            final priceCtrl = TextEditingController();
-                            final imgCtrl = TextEditingController();
-                            String cat = 'General';
-                            await showDialog<void>(
-                              context: ctx,
-                              builder: (addCtx) => AlertDialog(
-                                title: const Text('Add Quick Marketplace Item', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-                                content: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Item or Service Name *', border: OutlineInputBorder(), isDense: true)),
-                                    const SizedBox(height: 8),
-                                    TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Price (${biz.currencyCode}) *', border: OutlineInputBorder(), isDense: true)),
-                                    const SizedBox(height: 8),
-                                    TextField(controller: imgCtrl, decoration: const InputDecoration(labelText: 'Photo URL (Optional)', border: OutlineInputBorder(), isDense: true)),
-                                  ],
-                                ),
-                                actions: [
-                                  TextButton(onPressed: () => Navigator.pop(addCtx), child: const Text('Cancel')),
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      final p = double.tryParse(priceCtrl.text.trim()) ?? 0;
-                                      if (nameCtrl.text.trim().isEmpty || p <= 0) return;
-                                      final newId = 'mp_${DateTime.now().millisecondsSinceEpoch}';
-                                      final branchId = biz.branches.isNotEmpty ? biz.branches.first.id : 'br_1';
-                                      _store.addCatalogItem(CatalogItemModel(id: newId, businessId: biz.id, branchId: branchId, name: nameCtrl.text.trim(), category: cat, costPriceUGX: 0, sellingPriceUGX: p, currencyCode: biz.currencyCode, trackStock: false, stockQty: 1, imageUrl: imgCtrl.text.trim(), isPublishedToMarketplace: true));
-                                      _store.toggleProductMarketplace(itemId: newId, publish: true);
-                                      Navigator.pop(addCtx);
-                                    },
-                                    child: const Text('Add & Publish'),
-                                  ),
-                                ],
-                              ),
-                            );
-                            setD(() {});
-                          },
-                          icon: const Icon(Icons.add_circle_outline, size: 15),
-                          label: const Text('+ Quick Item', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                        ButtonSegment(
+                          value: 1,
+                          icon: const Icon(Icons.inbox, size: 15),
+                          label: Text(
+                            'Incoming RFQs (${incomingRfqs.length}${newCount > 0 ? " \u2022 $newCount NEW" : ""})',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
                         ),
                       ],
+                      selected: {dialogTab},
+                      onSelectionChanged: (s) => setD(() => dialogTab = s.first),
                     ),
-                    const SizedBox(height: 6),
-                    if (myItems.isEmpty)
-                      const Text('No catalog products yet. Add items in Stock/Inventory first.', style: TextStyle(fontSize: 12, color: Colors.black54))
-                    else
-                      ...myItems.map(
-                        (it) => CheckboxListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          value: it.isPublishedToMarketplace,
-                          title: Text(it.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                          subtitle: Text('${CurrencyService.format(it.sellingPriceUGX, biz.currencyCode)} \u2022 ${it.category} \u2022 ${it.isOutOfStock ? "Out of Stock" : "In Stock"}'),
-                          onChanged: (val) {
-                            _store.toggleProductMarketplace(itemId: it.id, publish: val == true);
-                            setD(() {});
-                          },
+                    const SizedBox(height: 10),
+                    if (dialogTab == 1) ...[
+                      if (incomingRfqs.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Text(
+                            'No incoming buyer RFQ orders yet. Share your storefront link on WhatsApp or social media to start receiving orders!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                          ),
+                        )
+                      else
+                        ...incomingRfqs.map((rfq) {
+                          final isConverted = rfq.status == 'CONVERTED TO SALE';
+                          final isConfirmed = rfq.status == 'CONFIRMED';
+                          final badgeColor = isConverted
+                              ? TmgColors.statusGreen
+                              : (isConfirmed ? Colors.blue.shade700 : TmgColors.accentGold);
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          '${rfq.buyerName} (${rfq.rfqId})',
+                                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: badgeColor.withValues(alpha: 0.14),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          rfq.status,
+                                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: badgeColor),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(rfq.summaryText, style: const TextStyle(fontSize: 11.5, color: Colors.black87)),
+                                  if (rfq.buyerNote.isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    Text('Note: ${rfq.buyerNote}', style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.black54)),
+                                  ],
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Total: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}',
+                                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy),
+                                  ),
+                                  if (!isConverted) ...[
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: [
+                                        if (!isConfirmed)
+                                          OutlinedButton.icon(
+                                            onPressed: () async {
+                                              await _updateRfqStatus(rfq, 'CONFIRMED');
+                                              setD(() {});
+                                            },
+                                            icon: const Icon(Icons.check, size: 15),
+                                            label: const Text('Confirm Quote', style: TextStyle(fontSize: 11.5)),
+                                          ),
+                                        ElevatedButton.icon(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: TmgColors.statusGreen,
+                                            foregroundColor: Colors.white,
+                                          ),
+                                          onPressed: () async {
+                                            final receipt = _store.convertMarketplaceRfqToSale(
+                                              rfqId: rfq.rfqId,
+                                              buyerName: rfq.buyerName,
+                                              rawItems: rfq.rawItems,
+                                              fallbackTotal: rfq.totalAmount,
+                                              currencyCodeOverride: rfq.currency,
+                                            );
+                                            await _updateRfqStatus(rfq, 'CONVERTED TO SALE');
+                                            setD(() {});
+                                            if (ctx.mounted && receipt != null) {
+                                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                                SnackBar(
+                                                  backgroundColor: TmgColors.statusGreen,
+                                                  content: Text('Converted to Sale! Receipt ${receipt.receiptNumber} recorded & stock updated.'),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          icon: const Icon(Icons.point_of_sale, size: 15),
+                                          label: const Text('Convert to Sale & Receipt', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                    ] else ...[
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.blueGrey.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Privacy Guarantee: Your daily sales, stock quantities, cost prices, staff PINs, and customer ledgers remain 100% PRIVATE. Only selected products and your storefront card become public.',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
                         ),
                       ),
+                      const SizedBox(height: 8),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Publish Storefront to Marketplace',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                        subtitle: Text(
+                          isPublic
+                              ? 'PUBLIC \u2014 Buyers can discover your published items'
+                              : 'PRIVATE \u2014 Completely hidden from Marketplace',
+                        ),
+                        value: isPublic,
+                        onChanged: (v) => setD(() => isPublic = v),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _copyStorefrontLink(shareLink, feedbackCtx: ctx),
+                        icon: const Icon(Icons.link, size: 16),
+                        label: const Text('Copy Shareable Storefront Link', style: TextStyle(fontSize: 12)),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: locCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Business Location (City, Country) *',
+                          hintText: 'e.g. Kawempe, Kampala or Doha, Qatar',
+                          prefixIcon: Icon(Icons.location_on_outlined),
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: waCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          labelText: 'WhatsApp Order Number *',
+                          hintText: 'e.g. +256772123456 or +97455123456',
+                          prefixIcon: Icon(Icons.chat_outlined),
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: webCtrl,
+                        keyboardType: TextInputType.url,
+                        decoration: const InputDecoration(
+                          labelText: 'Public Website Link (Optional)',
+                          hintText: 'e.g. https://myshop.com',
+                          prefixIcon: Icon(Icons.language),
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                      const Divider(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'SELECT PRODUCTS TO PUBLISH (OPT-IN):',
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () async {
+                              final nameCtrl = TextEditingController();
+                              final priceCtrl = TextEditingController();
+                              final descCtrl = TextEditingController();
+                              final imgCtrl = TextEditingController();
+                              String cat = 'General';
+                              const catOptions = ['General', 'Food', 'Fashion', 'Electronics', 'Pharmacy', 'Services', 'Hardware', 'Rentals'];
+                              await showDialog(
+                                context: ctx,
+                                builder: (addCtx) => StatefulBuilder(builder: (addCtx, setAdd) => AlertDialog(
+                                  title: const Text('Add Quick Marketplace Item', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                                  content: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextField(
+                                          controller: nameCtrl,
+                                          decoration: const InputDecoration(labelText: 'Item or Service Name *', border: OutlineInputBorder(), isDense: true),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        TextField(
+                                          controller: priceCtrl,
+                                          keyboardType: TextInputType.number,
+                                          decoration: InputDecoration(labelText: 'Price (${biz.currencyCode}) *', border: OutlineInputBorder(), isDense: true),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        DropdownButtonFormField(initialValue: cat, decoration: const InputDecoration(labelText: 'Category *', border: OutlineInputBorder(), isDense: true), items: catOptions.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) => setAdd(() => cat = v ?? 'General')),
+                                        const SizedBox(height: 8),
+                                        TextField(controller: descCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Description (Specs, condition, delivery)', border: OutlineInputBorder(), isDense: true)),
+                                        const SizedBox(height: 8),
+                                        Row(children: [ProductPhotoHelper.buildThumbnail(imgCtrl.text, size: 46), const SizedBox(width: 8), Expanded(child: OutlinedButton.icon(onPressed: () async { final d = await ProductPhotoHelper.pickCompressedPhoto(); if (d != null) { imgCtrl.text = d; setAdd(() {}); } }, icon: const Icon(Icons.add_a_photo_outlined, size: 16), label: const Text('Upload Photo', style: TextStyle(fontSize: 12))))]),
+                                      ],
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.pop(addCtx), child: const Text('Cancel')),
+                                    ElevatedButton(
+                                      onPressed: () {
+                                        final p = double.tryParse(priceCtrl.text.trim()) ?? 0;
+                                        if (nameCtrl.text.trim().isEmpty || p <= 0) return;
+                                        final newId = 'mp_${DateTime.now().millisecondsSinceEpoch}';
+                                        final branchId = biz.branches.isNotEmpty ? biz.branches.first.id : 'br_1';
+                                        _store.addCatalogItem(CatalogItemModel(id: newId, businessId: biz.id, branchId: branchId, name: nameCtrl.text.trim(), category: cat, costPriceUGX: 0, sellingPriceUGX: p, currencyCode: biz.currencyCode, trackStock: false, stockQty: 1, description: descCtrl.text.trim(), imageUrl: imgCtrl.text.trim(), isPublishedToMarketplace: true));
+                                        Navigator.pop(addCtx);
+                                      },
+                                      child: const Text('Add & Publish'),
+                                    ),
+                                  ],
+                                )),
+                              );
+                              setD(() {});
+                            },
+                            icon: const Icon(Icons.add_circle_outline, size: 15),
+                            label: const Text('+ Quick Item', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      if (myItems.isEmpty)
+                        const Text(
+                          'No catalog products yet. Add items in Stock/Inventory first.',
+                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                        )
+                      else
+                        ...myItems.map(
+                          (it) => CheckboxListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            value: it.isPublishedToMarketplace,
+                            title: Text(it.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                            subtitle: Text(
+                              '${CurrencyService.format(it.sellingPriceUGX, biz.currencyCode)} \u2022 ${it.category} \u2022 ${it.isOutOfStock ? "Out of Stock" : "In Stock"}',
+                            ),
+                            onChanged: (val) {
+                              _store.toggleProductMarketplace(itemId: it.id, publish: val == true);
+                              setD(() {});
+                            },
+                          ),
+                        ),
+                    ],
                   ],
                 ),
               ),
@@ -878,11 +1137,17 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: TmgColors.primaryNavy,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: () async {
                   if (isPublic && (locCtrl.text.trim().isEmpty || waCtrl.text.trim().isEmpty)) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
-                      const SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Enter Location and WhatsApp number before publishing.')),
+                      const SnackBar(
+                        backgroundColor: TmgColors.statusRed,
+                        content: Text('Enter Location and WhatsApp number before publishing.'),
+                      ),
                     );
                     return;
                   }
