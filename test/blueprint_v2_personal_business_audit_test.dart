@@ -13,6 +13,13 @@ import 'package:tmg_app/models/pos_receipt_model.dart';
 import 'package:tmg_app/services/exports/receipt_print_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.dragUntilVisible(finder, find.byType(SingleChildScrollView).first, const Offset(0, -180));
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUpAll(() async {
     await Hive.close();
@@ -31,6 +38,10 @@ void main() {
 
     await tester.tap(find.text('PERSONAL'));
     await tester.pumpAndSettle();
+    expect(find.text('Personal Free'), findsOneWidget);
+    expect(find.text('Personal Premium'), findsOneWidget);
+
+    await _tapVisible(tester, find.text('CONTINUE TO PROFILE & SECURITY'));
 
     expect(find.text('Business / Company Name *'), findsNothing);
     expect(find.text('Business Sector *'), findsNothing);
@@ -43,29 +54,27 @@ void main() {
     await tester.enterText(fields.at(2), '4829');
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Personal Workspace'), findsOneWidget);
-    expect(find.textContaining('My Wallet'), findsOneWidget);
+    await _tapVisible(tester, find.text('REVIEW & LAUNCH'));
 
-    final createBtn = find.text('CREATE WORKSPACE');
-    await tester.ensureVisible(createBtn);
-    await tester.tap(createBtn);
-    await tester.pumpAndSettle();
+    expect(find.textContaining('Personal Workspace'), findsOneWidget);
+    expect(find.textContaining('Personal Wallet'), findsOneWidget);
+
+    await _tapVisible(tester, find.text('CREATE WORKSPACE'));
 
     expect(store.currentUserRole, isNull);
     expect(find.text('Personal Workspace Created'), findsOneWidget);
-    expect(find.text('START: SET FIRST SAVINGS GOAL'), findsOneWidget);
+    expect(find.text('START: CREATE FIRST SAVINGS GOAL'), findsOneWidget);
 
-    await tester.tap(find.text('START: SET FIRST SAVINGS GOAL'));
+    await tester.tap(find.text('START: CREATE FIRST SAVINGS GOAL'));
     await tester.pumpAndSettle();
     expect(store.currentUserRole, 'BOSS');
     expect(store.activeBusiness.isPersonal, isTrue);
-    expect(store.activeBusiness.branches.first.id, 'wallet_001');
-    expect(store.activeBusiness.branches.first.name, 'My Wallet');
+    expect(store.activeBusiness.branches, isEmpty);
 
     await tester.binding.setSurfaceSize(null);
   });
 
-  testWidgets('2. Business registration shows all required fields, Free Trial vs Pay Now banner, and First Product CTA', (tester) async {
+  testWidgets('2. Business registration shows all 4 Business plans, Free Trial vs Pay Now banner, and First Product CTA', (tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 932));
     final store = TmgStore();
     await tester.pumpWidget(MaterialApp(home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig)));
@@ -74,10 +83,16 @@ void main() {
     await tester.tap(find.text('Create Workspace'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Free'), findsOneWidget);
+    expect(find.text('Starter'), findsOneWidget);
+    expect(find.text('Business'), findsOneWidget);
+    expect(find.text('Enterprise'), findsOneWidget);
+
+    await _tapVisible(tester, find.text('CONTINUE TO PROFILE & SECURITY'));
+
     expect(find.text('Business / Company Name *'), findsOneWidget);
     expect(find.text('Main Branch Name *'), findsOneWidget);
     expect(find.text('Cashier PIN (4-Digit) *'), findsOneWidget);
-    expect(find.text('Free Trial (30d)'), findsOneWidget);
 
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Sarah Connor');
@@ -88,12 +103,11 @@ void main() {
     await tester.enterText(fields.at(7), '7364');
     await tester.pumpAndSettle();
 
+    await _tapVisible(tester, find.text('REVIEW & LAUNCH'));
+
     expect(find.textContaining('TMG Electronics'), findsWidgets);
 
-    final createBtn = find.text('CREATE WORKSPACE');
-    await tester.ensureVisible(createBtn);
-    await tester.tap(createBtn);
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, find.text('CREATE WORKSPACE'));
 
     expect(find.text('Business Workspace Ready'), findsOneWidget);
     expect(find.text('START SETUP & ADD FIRST PRODUCT'), findsOneWidget);
@@ -111,11 +125,11 @@ void main() {
       type: BusinessType.retail,
       planName: 'Personal Free',
       feeUGX: 0,
-      branchName: 'My Wallet',
+      branchName: '',
       openTime: '08:00',
       closeTime: '21:00',
       workerName: '',
-      workerPin: '8391',
+      workerPin: '',
       payNowWithMoMo: true,
     );
     expect(err, isNull);
@@ -139,11 +153,11 @@ void main() {
       type: BusinessType.retail,
       planName: 'Personal Free',
       feeUGX: 0,
-      branchName: 'My Wallet',
+      branchName: '',
       openTime: '08:00',
       closeTime: '21:00',
       workerName: '',
-      workerPin: '8391',
+      workerPin: '',
       payNowWithMoMo: true,
     );
     expect(err, isNull);
@@ -161,7 +175,6 @@ void main() {
         recordedByWorkerName: 'Maya',
       ),
     );
-
     final upErr = store.upgradePersonalToBusiness(
       businessName: 'Maya Studio',
       sector: BusinessType.service,
@@ -174,7 +187,6 @@ void main() {
     expect(store.activeBusiness.branches.first.name, 'Downtown Studio');
     expect(store.activeBusiness.branches.first.workers.first.pin, '7382');
     expect(store.allRecords.any((r) => r.id == 'rec_personal_1' && r.totalSalesUGX == 2500), isTrue);
-
     expect(store.downgradeBusinessToPersonal(), isNotNull);
     expect(store.activeBusiness.isBusiness, isTrue);
   });
@@ -189,11 +201,11 @@ void main() {
       type: BusinessType.retail,
       planName: 'Personal Free',
       feeUGX: 0,
-      branchName: 'My Wallet',
+      branchName: '',
       openTime: '08:00',
       closeTime: '21:00',
       workerName: '',
-      workerPin: '8391',
+      workerPin: '',
       payNowWithMoMo: true,
     );
     final receipt = PosReceiptModel(
@@ -213,7 +225,6 @@ void main() {
     );
     final personalText = ReceiptPrintService.buildWhatsAppReceiptText(business: store.activeBusiness, receipt: receipt, isGlobal: true);
     expect(personalText, contains('PERSONAL STATEMENT'));
-
     store.upgradePersonalToBusiness(
       businessName: 'Liam Trading',
       sector: BusinessType.retail,
@@ -235,17 +246,15 @@ void main() {
       type: BusinessType.retail,
       planName: 'Personal Free',
       feeUGX: 0,
-      branchName: 'My Wallet',
+      branchName: '',
       openTime: '08:00',
       closeTime: '21:00',
       workerName: '',
-      workerPin: '8391',
+      workerPin: '',
       payNowWithMoMo: true,
     );
-
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: BossDashboardScreen(store: store))));
     await tester.pumpAndSettle();
-
     expect(find.text('Branches & Team'), findsNothing);
     expect(find.textContaining('Personal Workspace'), findsOneWidget);
     expect(find.textContaining('Score:'), findsOneWidget);
