@@ -85,28 +85,6 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
           return null;
         },
         home: _buildRemoteControlledHome(isPersonal: isPersonal, v2: v2, role: role, activeCfg: activeCfg),
-                    IconButton(tooltip: 'Logout', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { v2.clearActiveUser(); _store.logout(); }),
-                  ],
-                ),
-                body: TmgAiCenterScreen(store: _store),
-              )
-            : role == 'SUPPLIER'
-            ? SupplierHomeScreen(store: _store)
-            : (role != null
-            ? Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role))
-            : (_activeEcosystemSection != null
-                ? TmgEcosystemHubScreen(
-                    initialSection: _activeEcosystemSection!,
-                    marketConfig: activeCfg,
-                    onBackToGate: () => setState(() => _activeEcosystemSection = null),
-                  )
-                : (!kIsWeb && _selectedMarket == null
-                    ? TmgAppLockEntryScreen(store: _store, initialMarketConfig: activeCfg)
-                    : TmgAuthGateScreen(
-                        store: _store,
-                        marketConfig: activeCfg,
-                        onOpenEcosystemSection: (sec) => setState(() => _activeEcosystemSection = sec),
-                      )))),
       );
     });
   }
