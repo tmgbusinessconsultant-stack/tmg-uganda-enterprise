@@ -158,9 +158,7 @@ class PaymentVerificationService extends ChangeNotifier {
     }
 
     final daysPastExpiry = now.difference(workspace.trialEndsAt).inDays;
-    final graceWindow = workspace.graceDaysRemaining > 0
-        ? workspace.graceDaysRemaining
-        : defaultGraceDays;
+    const graceWindow = defaultGraceDays;
 
     if (daysPastExpiry <= graceWindow) {
       return WorkspaceLifecycleState.expired;
