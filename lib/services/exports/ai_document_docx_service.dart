@@ -166,7 +166,7 @@ class AiDocumentDocxService {
         continue;
       }
 
-      if (trimmed.startsWith('• ') || trimmed.startsWith('- ')) {
+      if (trimmed.startsWith('\u2022 ') || trimmed.startsWith('- ')) {
         final itemText = trimmed.substring(2).trim();
         final indent = 720 + (leadingSpaces * 120);
         body.writeln('''
@@ -174,7 +174,7 @@ class AiDocumentDocxService {
             <w:pPr><w:ind w:left="$indent"/></w:pPr>
             <w:r>
               <w:rPr><w:sz w:val="22"/></w:rPr>
-              <w:t xml:space="preserve">• ${_escape(itemText)}</w:t>
+              <w:t xml:space="preserve">\u2022 ${_escape(itemText)}</w:t>
             </w:r>
           </w:p>
         ''');

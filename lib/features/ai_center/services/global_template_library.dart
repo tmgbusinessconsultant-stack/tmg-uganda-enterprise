@@ -132,7 +132,7 @@ class GlobalTemplateLibrary {
           'Issue Date: ${_formattedUtcDate(loc)}\n'
           'Billing Currency: ${loc.currencyCode}\n'
           '## Line Items\n'
-          '- Item / Service Description — Qty: 1 — Unit Price: 0.00 ${loc.currencyCode}\n'
+          '- Item / Service Description \u2014 Qty: 1 \u2014 Unit Price: 0.00 ${loc.currencyCode}\n'
           '## Totals\n'
           '- Subtotal: 0.00 ${loc.currencyCode}\n'
           '- ${loc.taxLabel} (${loc.taxRatePercent.toStringAsFixed(1)}%): 0.00 ${loc.currencyCode}\n'

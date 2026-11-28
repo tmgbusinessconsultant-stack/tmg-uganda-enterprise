@@ -9,7 +9,7 @@ class TmgNotificationCenter extends StatelessWidget {
     final alerts = [...store.platformAdminAlerts, ...store.activeClientAlerts.where((a) => a.severity != 'INFO')];
     return OutlinedButton.icon(
       onPressed: () {
-        showModalBottomSheet(context: context, isScrollControlled: true, builder: (ctx) => Padding(padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        showModalBottomSheet(context: context, isScrollControlled: true, builder: (ctx) => Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('TMG SMART NOTIFICATIONS & ALERTS (${alerts.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)), IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx))]),
           const Divider(),
           if (alerts.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Text('All clients, stock levels, and payments are healthy!'))

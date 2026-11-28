@@ -49,7 +49,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Step 1 of 4 • Owner'), findsOneWidget);
+    expect(find.text('Step 1 of 4 \u2022 Owner'), findsOneWidget);
     expect(store.openRegisterOnExitDemo, isFalse);
     await tester.binding.setSurfaceSize(null);
   });

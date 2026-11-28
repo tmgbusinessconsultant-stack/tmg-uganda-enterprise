@@ -213,7 +213,7 @@ class PaymentProviderRouter {
           gateway: GlobalGatewayType.mobileMoney,
           id: 'mobile_money_ea',
           title: 'Mobile Money (MTN / Airtel / M-Pesa)',
-          subtitle: 'Instant STK Push • Recommended for East Africa',
+          subtitle: 'Instant STK Push \u2022 Recommended for East Africa',
           isRecommended: true,
         ),
       PaymentMethodOption(

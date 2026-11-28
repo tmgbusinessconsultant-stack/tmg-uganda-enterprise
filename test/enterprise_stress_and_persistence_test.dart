@@ -5,7 +5,7 @@ import 'package:tmg_app/models/daily_record_model.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
 void main() {
-  group('Enterprise Release Gate — Large Data Stress & Offline Persistence', () {
+  group('Enterprise Release Gate \u2014 Large Data Stress & Offline Persistence', () {
     test('4. Large Data Stress Test: 1,000 Products + 10,000 Sales + 100 Workers', () {
       final store = TmgStore();
       final err = store.tryRegisterAndLoginBoss(

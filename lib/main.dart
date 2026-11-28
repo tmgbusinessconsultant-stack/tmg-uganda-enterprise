@@ -68,7 +68,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
       final role = _store.currentUserRole;
       final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
       return MaterialApp(
-        title: 'TMG Enterprise — POS, Inventory, Payroll & AI Consulting',
+        title: 'TMG Enterprise \u2014 POS, Inventory, Payroll & AI Consulting',
         debugShowCheckedModeBanner: false,
         localizationsDelegates: const [FlutterQuillLocalizations.delegate],
         theme: ThemeData(
@@ -88,7 +88,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
                 appBar: AppBar(
                   backgroundColor: TmgColors.primaryNavy,
                   foregroundColor: Colors.white,
-                  title: Text('TMG PERSONAL â€¢ ${v2.activeUser?.fullName ?? "Workspace"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  title: Text('TMG PERSONAL \u00E2\u20AC\u00A2 ${v2.activeUser?.fullName ?? "Workspace"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   actions: [
                     Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: ActionChip(backgroundColor: TmgColors.executiveGold, onPressed: () => showSubscriptionUpgradeDialog(context: context, currencyCode: v2.activeUser?.currencyCode ?? _store.currencyCode), label: Text(' \u2022 UPGRADE', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10))))),
                     IconButton(tooltip: 'Logout', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { v2.clearActiveUser(); _store.logout(); }),

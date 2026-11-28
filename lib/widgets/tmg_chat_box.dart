@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
@@ -290,8 +290,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
     final fmt = NumberFormat('#,##0', 'en_US');
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,8 +315,8 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                     return ListTile(
                       dense: true,
                       leading: const Icon(Icons.receipt_long, color: TmgColors.primaryNavy),
-                      title: Text('${r.receiptNumber} • ${fmt.format(r.finalTotalUGX)} UGX'),
-                      subtitle: Text('${r.customerName} • ${DateFormat('dd MMM HH:mm').format(r.createdAt)}'),
+                      title: Text('${r.receiptNumber} \u2022 ${fmt.format(r.finalTotalUGX)} UGX'),
+                      subtitle: Text('${r.customerName} \u2022 ${DateFormat('dd MMM HH:mm').format(r.createdAt)}'),
                       onTap: () {
                         final receiptText = ReceiptPrintService.buildWhatsAppReceiptText(
                           business: widget.store.activeBusiness,
@@ -391,7 +392,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                   ),
                 ),
                 const Chip(
-                  label: Text('Photo • File • Voice', style: TextStyle(fontSize: 10)),
+                  label: Text('Photo \u2022 File \u2022 Voice', style: TextStyle(fontSize: 10)),
                   visualDensity: VisualDensity.compact,
                 ),
               ],
@@ -426,7 +427,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${m.senderName} • ${DateFormat('HH:mm').format(m.sentAt)}',
+                                '${m.senderName} \u2022 ${DateFormat('HH:mm').format(m.sentAt)}',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -496,7 +497,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                       ),
                                       Expanded(
                                         child: Text(
-                                          'Voice Note • 0:${(m.audioDurationSec ?? 1).toString().padLeft(2, '0')}',
+                                          'Voice Note \u2022 0:${(m.audioDurationSec ?? 1).toString().padLeft(2, '0')}',
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.bold,

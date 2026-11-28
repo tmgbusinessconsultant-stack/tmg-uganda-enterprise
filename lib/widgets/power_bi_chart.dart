@@ -1,4 +1,4 @@
-﻿import '../core/utils/currency_service.dart';
+import '../core/utils/currency_service.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -223,7 +223,7 @@ borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
 const SizedBox(height: 8.0),
 Text(
 hasLiveSales
-? 'PEAK (${labels[peakIdx]}): ${CurrencyService.format(salesVals[peakIdx], currencyCode)} • LOWEST (${labels[lowIdx]}): ${CurrencyService.format(salesVals[lowIdx], currencyCode)}'
+? 'PEAK (${labels[peakIdx]}): ${CurrencyService.format(salesVals[peakIdx], currencyCode)} \u2022 LOWEST (${labels[lowIdx]}): ${CurrencyService.format(salesVals[lowIdx], currencyCode)}'
 : 'Complete a POS checkout to visualize live Sales vs. Expenses bars.',
 style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.bold, fontSize: 12),
 ),
@@ -399,7 +399,7 @@ title: Text(
 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
 ),
 subtitle: Text(
-'Avg Basket: ${CurrencyService.format(c.avgBasketUGX, currencyCode)} • Discounts: ${CurrencyService.format(c.totalDiscountsUGX, currencyCode)} (${c.discountRatePercent.toStringAsFixed(1)}%)',
+'Avg Basket: ${CurrencyService.format(c.avgBasketUGX, currencyCode)} \u2022 Discounts: ${CurrencyService.format(c.totalDiscountsUGX, currencyCode)} (${c.discountRatePercent.toStringAsFixed(1)}%)',
 style: TextStyle(fontSize: 11, color: isHighDiscount ? TmgColors.statusRed : Colors.black54),
 ),
 trailing: Text(
@@ -517,7 +517,7 @@ return ListTile(
 dense: true,
 contentPadding: EdgeInsets.zero,
 title: Text('${item.name} (${item.category})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-subtitle: Text('${item.unitsSold} ${config.unitLabel} sold • Margin: ${CurrencyService.format(item.unitProfitUGX, currencyCode)}/unit', style: const TextStyle(fontSize: 11)),
+subtitle: Text('${item.unitsSold} ${config.unitLabel} sold \u2022 Margin: ${CurrencyService.format(item.unitProfitUGX, currencyCode)}/unit', style: const TextStyle(fontSize: 11)),
 trailing: Text(
 CurrencyService.format(rev, currencyCode),
 style: const TextStyle(fontWeight: FontWeight.bold, color: TmgColors.primaryNavy, fontSize: 12),
@@ -559,7 +559,7 @@ const SizedBox(height: 4),
 Text(report.executiveSummary, style: const TextStyle(fontSize: 12)),
 const SizedBox(height: 4),
 Text(
-'30-Day Forecast Run-Rate: ${CurrencyService.format(report.projectedMonthlySalesUGX, currencyCode)} • Peak: ${report.peakHourLabel}',
+'30-Day Forecast Run-Rate: ${CurrencyService.format(report.projectedMonthlySalesUGX, currencyCode)} \u2022 Peak: ${report.peakHourLabel}',
 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.primaryNavy),
 ),
 ],

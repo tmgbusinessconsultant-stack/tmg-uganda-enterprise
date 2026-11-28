@@ -89,6 +89,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
+    store.currentUserRole = 'ADMIN';
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

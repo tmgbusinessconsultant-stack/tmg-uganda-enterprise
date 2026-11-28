@@ -35,7 +35,7 @@ void main() {
   });
   testWidgets('Admin Service Requests Pipeline tab displays client orders & advances across 6 states', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1440, 900));
-    final store = TmgStore();
+    final store = TmgStore()..currentUserRole = 'ADMIN';
     store.submitServiceRequest(
       serviceCategory: 'Branding',
       serviceTitle: 'Complete Brand Identity & Profile Design',

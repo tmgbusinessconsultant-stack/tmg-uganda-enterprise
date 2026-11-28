@@ -145,7 +145,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text('Deliver To: ${order.branchName}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text('Needed By: $neededStr  •  Payment: ${order.paymentMethod}', style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+                      Text('Needed By: $neededStr  \u2022  Payment: ${order.paymentMethod}', style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
                       if (order.note.trim().isNotEmpty) ...[
                         const SizedBox(height: 6),
                         Text('Owner Note: ${order.note}', style: const TextStyle(fontSize: 12.5)),
@@ -219,7 +219,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'DELIVERY LOCATION SHARE (MANUAL TAP ONLY • ON_THE_WAY)',
+                          'DELIVERY LOCATION SHARE (MANUAL TAP ONLY \u2022 ON_THE_WAY)',
                           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.executiveGreen),
                         ),
                         const SizedBox(height: 6),
@@ -236,7 +236,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                               mode: LaunchMode.externalApplication,
                             ),
                             icon: const Icon(Icons.map, size: 16),
-                            label: Text('Open Map Pin • ${_distanceLabel(order)}'),
+                            label: Text('Open Map Pin \u2022 ${_distanceLabel(order)}'),
                           ),
                         const SizedBox(height: 8),
                         ElevatedButton.icon(
@@ -255,7 +255,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                                       messenger.showSnackBar(
                                         const SnackBar(
                                           backgroundColor: TmgColors.statusRed,
-                                          content: Text('GPS permission denied — enter coordinates manually below.'),
+                                          content: Text('GPS permission denied \u2014 enter coordinates manually below.'),
                                         ),
                                       );
                                     } else {
@@ -273,7 +273,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                                     }
                                   } catch (_) {
                                     messenger.showSnackBar(
-                                      const SnackBar(content: Text('GPS unavailable — enter coordinates manually below.')),
+                                      const SnackBar(content: Text('GPS unavailable \u2014 enter coordinates manually below.')),
                                     );
                                   } finally {
                                     if (mounted) setState(() => _fetchingGps = false);
@@ -378,7 +378,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                 OutlinedButton.icon(
                   onPressed: _pickDeliveryPhoto,
                   icon: const Icon(Icons.add_a_photo),
-                  label: Text('Attach Delivery Photo (JPG/PNG only • ${_deliveryPhotos.length}/5)'),
+                  label: Text('Attach Delivery Photo (JPG/PNG only \u2022 ${_deliveryPhotos.length}/5)'),
                 ),
                 const SizedBox(height: 8),
                 ElevatedButton.icon(

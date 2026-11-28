@@ -63,6 +63,7 @@ void main() {
     );
     expect(QuillPdfExportService.resolveEffectiveWatermark(), 'CONFIDENTIAL - Internal Use Only');
 
+    store.currentUserRole = 'BOSS';
     final bossUser = TmgUserContext.fromStore(store);
     final created = DocumentRepository.instance.createDocument(
       user: bossUser,

@@ -1,4 +1,4 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/water_repair_ticket.dart';
@@ -146,8 +146,8 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('${t.ticketNumber} • ${t.category.label}', style: const TextStyle(fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)), Chip(label: Text(t.status.label, style: const TextStyle(fontSize: 11)))]),
-                                  Text('${t.customerName} (${t.meterNumber}) • ${t.zoneName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('${t.ticketNumber} \u2022 ${t.category.label}', style: const TextStyle(fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)), Chip(label: Text(t.status.label, style: const TextStyle(fontSize: 11)))]),
+                                  Text('${t.customerName} (${t.meterNumber}) \u2022 ${t.zoneName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
                                   Text(t.description, style: const TextStyle(fontSize: 12.5)),
                                   Text('Logged: ${DateFormat('dd MMM HH:mm').format(t.createdAt)}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
                                   const SizedBox(height: 6),

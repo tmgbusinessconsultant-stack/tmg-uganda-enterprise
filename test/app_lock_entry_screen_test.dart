@@ -1,3 +1,4 @@
+import 'package:tmg_app/models/business_model.dart';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -47,9 +48,9 @@ void main() {
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Kampala Fresh Mart');
     await tester.enterText(fields.at(1), 'Grace Namukasa');
-    await tester.enterText(fields.at(2), '772555111');
-    await tester.enterText(fields.at(4), '4829');
-    await tester.enterText(fields.at(5), '7391');
+    await tester.enterText(fields.at(3), '772555111');
+    await tester.enterText(fields.at(5), '4829');
+    await tester.enterText(fields.at(6), '7391');
     final createBtn = find.text('CREATE WORKSPACE & ENTER DASHBOARD');
     await tester.ensureVisible(createBtn);
     await tester.tap(createBtn);
@@ -79,6 +80,8 @@ void main() {
     final store = TmgStore();
     store.currentUserRole = null;
     final biz = store.activeBusiness;
+    final w0 = biz.branches.first.workers.first;
+    biz.branches.first.workers[0] = WorkerModel(id: w0.id, name: w0.name, branchId: w0.branchId, pin: '4829', role: w0.role);
     final workerPin = biz.branches.first.workers.first.pin;
     await tester.pumpWidget(MaterialApp(home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.ugandaConfig)));
     await tester.pumpAndSettle();

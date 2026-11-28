@@ -37,7 +37,7 @@ void main() {
         question: 'Give me the sector guide and how to use features for my business',
       );
       expect(bossReply.text.trim().length, greaterThan(40), reason: 'Empty BOSS reply for $sector');
-      expect(bossReply.text.contains('â€¢'), isFalse);
+      expect(bossReply.text.contains('\u2022'), isFalse);
 
       store.currentUserRole = 'WORKER';
       final workerReply = await TmgLiveAiService.askCoPilot(

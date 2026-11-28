@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 void main() {
-  group('TMG Business Suite v3.0 — SACCO Savings/Loans & Rental Properties', () {
+  group('TMG Business Suite v3.0 \u2014 SACCO Savings/Loans & Rental Properties', () {
     test('1. SACCO Member Onboarding, Savings Deposits/Withdrawals & Loan Interest Math', () {
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');

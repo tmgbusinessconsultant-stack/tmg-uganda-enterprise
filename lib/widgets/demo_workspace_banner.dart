@@ -35,7 +35,7 @@ class DemoWorkspaceBanner extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  'LIVE DEMO WORKSPACE • ${store.demoRemainingFormatted}',
+                  'LIVE DEMO WORKSPACE \u2022 ${store.demoRemainingFormatted}',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,

@@ -63,13 +63,13 @@ class MarketConfig {
   static const MarketConfig ugandaConfig = MarketConfig(
     market: TmgMarket.uganda,
     routePrefix: '/ug',
-    brandTitle: 'TMG Business Suite — Uganda',
+    brandTitle: 'TMG Business Suite \u2014 Uganda',
     regionLabel: 'Uganda & East Africa',
     currencyCode: 'UGX',
-    paymentMethodsLabel: 'MTN MoMo • Airtel Money • Cash • Bank',
+    paymentMethodsLabel: 'MTN MoMo \u2022 Airtel Money \u2022 Cash \u2022 Bank',
     supportPhoneDisplay: '+256 762 491 484',
     whatsAppDigits: '256762491484',
-    hqLocationLabel: 'Kampala, Uganda • East Africa',
+    hqLocationLabel: 'Kampala, Uganda \u2022 East Africa',
     heroHeadline: 'Run Your Entire Business From One Platform',
     heroSubheadline:
         'Manage sales, inventory, payroll, customer accounts, and business operations from one system. Built for East African businesses with offline-first technology and Mobile Money integration.',
@@ -84,13 +84,13 @@ class MarketConfig {
   static const MarketConfig globalConfig = MarketConfig(
     market: TmgMarket.global,
     routePrefix: '/global',
-    brandTitle: 'TMG Business Suite — Global',
+    brandTitle: 'TMG Business Suite \u2014 Global',
     regionLabel: 'International / Worldwide',
     currencyCode: 'USD',
-    paymentMethodsLabel: 'PayPal • Visa / Mastercard • Bank Wire',
+    paymentMethodsLabel: 'PayPal \u2022 Visa / Mastercard \u2022 Bank Wire',
     supportPhoneDisplay: '+974 7045 4450',
     whatsAppDigits: '97470454450',
-    hqLocationLabel: 'Doha, Qatar • Serving Worldwide',
+    hqLocationLabel: 'Doha, Qatar \u2022 Serving Worldwide',
     heroHeadline: 'Run Your Entire Business From One Platform',
     heroSubheadline:
         'Manage sales, operations, customers, payroll, and business intelligence from anywhere in the world. Cloud-enabled, AI-powered, and built for growing businesses.',

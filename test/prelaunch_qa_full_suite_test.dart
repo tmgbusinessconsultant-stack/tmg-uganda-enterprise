@@ -16,7 +16,7 @@ void main() {
     Hive.init(dir.path);
   });
 
-  group('TMG Enterprise RC — Pre-Launch QA Checklist Verification (Sections 2-20)', () {
+  group('TMG Enterprise RC \u2014 Pre-Launch QA Checklist Verification (Sections 2-20)', () {
     test('QA Section 3: All 9 Target Countries, Currencies & Dial Codes Auto-Sync', () {
       final expected = <String, List<String>>{
         'UG': ['UGX', '+256'],

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 void main() {
-  group('TMG Business Suite v4.0 — Pharmacy, School & Restaurant Modules', () {
+  group('TMG Business Suite v4.0 \u2014 Pharmacy, School & Restaurant Modules', () {
     test('1. Pharmacy Prescriptions & Dispensing Flow', () {
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');

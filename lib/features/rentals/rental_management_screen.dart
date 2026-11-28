@@ -1,4 +1,4 @@
-﻿import '../../widgets/country_phone_field.dart';
+import '../../widgets/country_phone_field.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../services/exports/voucher_print_service.dart';
 import 'package:intl/intl.dart';
@@ -57,7 +57,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                 const Text('RENT COLLECTED / ARREARS DUE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Paid: ${fmt.format(widget.store.totalRentCollectedUGX)} • Due: ${widget.store.formatMoney(widget.store.totalRentalArrearsUGX)}',
+                                  'Paid: ${fmt.format(widget.store.totalRentCollectedUGX)} \u2022 Due: ${widget.store.formatMoney(widget.store.totalRentalArrearsUGX)}',
                                   style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
                                 ),
                               ],
@@ -89,10 +89,10 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                               backgroundColor: u.isOccupied ? TmgColors.statusGreen : Colors.grey,
                               child: Icon(u.isOccupied ? Icons.person : Icons.door_front_door, color: Colors.white),
                             ),
-                            title: Text('${u.propertyName} • ${u.unitNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                            title: Text('${u.propertyName} \u2022 ${u.unitNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
                             subtitle: Text(
                               'Tenant: ${u.isOccupied ? "${u.tenantName} (${u.tenantPhone})" : "VACANT"}\n'
-                              'Monthly Rent: ${widget.store.formatMoney(u.monthlyRentUGX)} • Arrears: ${widget.store.formatMoney(u.arrearsUGX)}',
+                              'Monthly Rent: ${widget.store.formatMoney(u.monthlyRentUGX)} \u2022 Arrears: ${widget.store.formatMoney(u.arrearsUGX)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: u.arrearsUGX > 0 ? TmgColors.statusRed : Colors.black87,
@@ -120,8 +120,8 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                     ...payments.map((p) => Card(
                           child: ListTile(
                             leading: const Icon(Icons.verified, color: TmgColors.statusGreen),
-                            title: Text('${p.unitLabel} • ${p.tenantName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                            subtitle: Text('${p.periodLabel} • ${p.paymentMethod} • ${DateFormat('dd MMM yyyy').format(p.paidAt)}', style: const TextStyle(fontSize: 11)),
+                            title: Text('${p.unitLabel} \u2022 ${p.tenantName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            subtitle: Text('${p.periodLabel} \u2022 ${p.paymentMethod} \u2022 ${DateFormat('dd MMM yyyy').format(p.paidAt)}', style: const TextStyle(fontSize: 11)),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [

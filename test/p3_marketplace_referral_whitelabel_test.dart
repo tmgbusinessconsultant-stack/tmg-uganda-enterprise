@@ -21,7 +21,7 @@ void main() {
   test('P3 Global Ecosystem: Currency-Neutral Template Marketplace, Referral/Affiliate Commissions & Enterprise White-Label', () async {
     final p3 = TmgP3EcosystemService.instance;
     final v2 = TmgPlatformV2Service.instance;
-    final store = TmgStore();
+    final store = TmgStore()..currentUserRole = 'BOSS';
     final biz = store.activeBusiness;
     final bossUser = TmgUserContext.fromStore(store);
 

@@ -1,4 +1,4 @@
-﻿import '../services/subscription_payment_service.dart';
+import '../services/subscription_payment_service.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/platform_v2_models.dart';
@@ -178,7 +178,7 @@ class _PlatformV2AdminTabState extends State<PlatformV2AdminTab> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'PLATFORM v2.0 • SINGLE SOURCE OF TRUTH (PLANS & FEATURE FLAGS)',
+          'PLATFORM v2.0 \u2022 SINGLE SOURCE OF TRUTH (PLANS & FEATURE FLAGS)',
           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: TmgColors.primaryNavy),
         ),
         const SizedBox(height: 8),
@@ -211,7 +211,7 @@ class _PlatformV2AdminTabState extends State<PlatformV2AdminTab> {
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text('${p["userName"] ?? p["uid"]} -> ${(p["planId"] ?? "").toString().toUpperCase()} (${p["billingCycle"]})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        subtitle: Text('${p["provider"]} • ${p["amount"]} ${p["currency"]} • Ref: ${p["paymentId"]}', style: const TextStyle(fontSize: 11)),
+                        subtitle: Text('${p["provider"]} \u2022 ${p["amount"]} ${p["currency"]} \u2022 Ref: ${p["paymentId"]}', style: const TextStyle(fontSize: 11)),
                         trailing: Wrap(
                           spacing: 4,
                           children: [
@@ -320,9 +320,9 @@ Card(
                   backgroundColor: p.isEnabled ? TmgColors.primaryNavy : Colors.grey,
                   child: Text(p.name.substring(0, 1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
-                title: Text('${p.name} • \$${p.monthlyUsd.toStringAsFixed(0)}/mo (\$${p.yearlyUsd.toStringAsFixed(0)}/yr)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                title: Text('${p.name} \u2022 \$${p.monthlyUsd.toStringAsFixed(0)}/mo (\$${p.yearlyUsd.toStringAsFixed(0)}/yr)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 subtitle: Text(
-                  'Docs: ${p.maxDocumentsPerMonth < 0 ? "Unlimited" : p.maxDocumentsPerMonth}/mo • AI: ${p.maxAiGenerationsPerMonth < 0 ? "Unlimited" : p.maxAiGenerationsPerMonth}/mo • Watermark: ${p.watermarkMode.code}${p.defaultWatermarkText.isEmpty ? "" : " (${p.defaultWatermarkText})"}',
+                  'Docs: ${p.maxDocumentsPerMonth < 0 ? "Unlimited" : p.maxDocumentsPerMonth}/mo \u2022 AI: ${p.maxAiGenerationsPerMonth < 0 ? "Unlimited" : p.maxAiGenerationsPerMonth}/mo \u2022 Watermark: ${p.watermarkMode.code}${p.defaultWatermarkText.isEmpty ? "" : " (${p.defaultWatermarkText})"}',
                   style: const TextStyle(fontSize: 11.5),
                 ),
                 trailing: IconButton(

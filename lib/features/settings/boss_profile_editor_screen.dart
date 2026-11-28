@@ -105,7 +105,7 @@ class _BossProfileEditorScreenState extends State<BossProfileEditorScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('GROUP A • COSMETIC BUSINESS DETAILS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
+          const Text('GROUP A \u2022 COSMETIC BUSINESS DETAILS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
           const SizedBox(height: 8),
           TextField(
             controller: _nameCtrl,
@@ -134,7 +134,7 @@ class _BossProfileEditorScreenState extends State<BossProfileEditorScreen> {
             decoration: const InputDecoration(labelText: 'Website', border: OutlineInputBorder()),
           ),
           const SizedBox(height: 16),
-          const Text('GROUP B • TAX & COMPLIANCE IDENTITY (AUDITED)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
+          const Text('GROUP B \u2022 TAX & COMPLIANCE IDENTITY (AUDITED)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
           const SizedBox(height: 8),
           TextField(
             controller: _taxCtrl,
@@ -151,7 +151,7 @@ class _BossProfileEditorScreenState extends State<BossProfileEditorScreen> {
             decoration: const InputDecoration(labelText: 'VAT Number', border: OutlineInputBorder()),
           ),
           const SizedBox(height: 16),
-          const Text('GROUP C • FINANCIAL CONTROLS (STRICTLY AUDITED)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.statusRed)),
+          const Text('GROUP C \u2022 FINANCIAL CONTROLS (STRICTLY AUDITED)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.statusRed)),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
                           isExpanded: true,

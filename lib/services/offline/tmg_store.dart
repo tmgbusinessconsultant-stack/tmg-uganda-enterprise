@@ -240,6 +240,7 @@ String activeBusinessId = 'biz_001';
   DateTime? loginLockedUntil;
   final Set<String> recentlyUnlockedBusinessIds = {};
   String geminiApiKey = '';
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _aiKeySubscription;
   bool autoShowReceiptAfterSale = true;
   bool thermal80mmDefault = true;
   int defaultTrialDays = 30;
@@ -322,7 +323,7 @@ CatalogItemModel(id: 'itm_201', businessId: 'biz_002', branchId: 'br_201', name:
         businessId: activeBusinessId,
         branchId: activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first.id : 'br_001',
         category: 'Supplier Payment',
-        description: 'Paid ${sup.name} (${sup.supplierCode}) via $method${reference.trim().isNotEmpty ? ' ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Ref: ${reference.trim()}' : ''}',
+        description: 'Paid ${sup.name} (${sup.supplierCode}) via $method${reference.trim().isNotEmpty ? ' \u2022 Ref: ${reference.trim()}' : ''}',
         amountUGX: amount,
         date: DateTime.now(),
         recordedBy: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
@@ -2470,7 +2471,7 @@ String? changeCurrentSupplierPin({
       bossPhotoUrls: [...current.bossPhotoUrls, ...confirmationPhotos],
       timeline: [
         ...current.timeline,
-        'Confirmed Received by Boss ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Stock +${current.items.fold<int>(0, (s, x) => s + x.qty)} units & Expense Recorded',
+        'Confirmed Received by Boss \u2022 Stock +${current.items.fold<int>(0, (s, x) => s + x.qty)} units & Expense Recorded',
       ],
     );
     pendingSyncCount++;
@@ -3132,7 +3133,31 @@ void restoreSale(Map<String, dynamic> m) {
 List<CatalogItemModel> itemsForBranch(String branchId) { final scoped = catalogItems; if (branchId == 'ALL') return scoped; return scoped.where((i) => i.branchId == branchId || i.branchId == 'ALL').toList(); }
 CatalogItemModel? findByBarcodeForBranch(String barcode, String branchId) { final clean = barcode.trim(); if (clean.isEmpty) return null; for (final item in itemsForBranch(branchId)) { if (item.barcode != null && item.barcode!.trim() == clean) return item; } return null; }
 CatalogItemModel? findByBarcode(String barcode) => findByBarcodeForBranch(barcode, 'ALL');
-Future<void> initOfflineStorage() async { await Hive.initFlutter(); _box = await Hive.openBox(_boxName); _loadFromDisk(); final cloudKey = await FirebaseSyncService.pullGlobalAiKey(); if (cloudKey != null && cloudKey.isNotEmpty && cloudKey != geminiApiKey) { geminiApiKey = cloudKey; await _box?.put('gemini_api_key', geminiApiKey); notifyListeners(); } }
+Future<void> initOfflineStorage() async {
+    await Hive.initFlutter();
+    _box = await Hive.openBox(_boxName);
+    _loadFromDisk();
+    final cloudKey = await FirebaseSyncService.pullGlobalAiKey();
+    if (cloudKey != null && cloudKey.isNotEmpty && cloudKey != geminiApiKey) {
+      geminiApiKey = cloudKey;
+      await _box?.put('gemini_api_key', geminiApiKey);
+      notifyListeners();
+    }
+    _aiKeySubscription?.cancel();
+    _aiKeySubscription = FirebaseSyncService.watchGlobalAiKey((liveKey) async {
+      if (liveKey != geminiApiKey) {
+        geminiApiKey = liveKey;
+        await _box?.put('gemini_api_key', geminiApiKey);
+        notifyListeners();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _aiKeySubscription?.cancel();
+    super.dispose();
+  }
 BusinessModel _businessFromMap(Map<String, dynamic> map) => BusinessModel.fromJson(
       map,
       fallbackCurrency: isGlobalMarket ? 'USD' : 'UGX',

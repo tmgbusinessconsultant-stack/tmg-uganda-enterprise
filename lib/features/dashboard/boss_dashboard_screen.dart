@@ -1,4 +1,4 @@
-﻿import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
+import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
 import '../../models/catalog_item_model.dart';
 import '../../services/search/global_enterprise_search_service.dart';
 import '../../services/security/device_session_service.dart';
@@ -591,7 +591,7 @@ if (biz.isBlocked)
                                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
                                         ),
                                         Text(
-                                          'Device ID: $currentId â€¢ Status: TRUSTED',
+                                          'Device ID: $currentId \u2022 Status: TRUSTED',
                                           style: const TextStyle(fontSize: 11, color: TmgColors.statusGreen, fontWeight: FontWeight.w700),
                                         ),
                                       ],
@@ -1242,7 +1242,7 @@ void _showAddBranchDialog(BuildContext context) {
                                   child: Text(hit.type.code.substring(0, 2), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
                                 ),
                                 title: Text(hit.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                subtitle: Text("${hit.type.label} â€¢ ${hit.subtitle}", style: const TextStyle(fontSize: 11.5)),
+                                subtitle: Text("${hit.type.label} \u2022 ${hit.subtitle}", style: const TextStyle(fontSize: 11.5)),
                                 trailing: Text(hit.amountOrMeta, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.statusGreen)),
                               );
                             },

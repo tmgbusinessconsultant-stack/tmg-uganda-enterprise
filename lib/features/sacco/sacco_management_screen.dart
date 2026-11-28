@@ -93,8 +93,8 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                             ),
                             title: Text('${m.fullName} (${m.memberNumber})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
                             subtitle: Text(
-                              'Phone: ${m.phone.isEmpty ? "N/A" : m.phone} • NIN: ${m.nin.isEmpty ? "N/A" : m.nin}\n'
-                              'Shares: ${widget.store.formatMoney(m.shareCapitalUGX)} • Savings: ${widget.store.formatMoney(m.savingsBalanceUGX)}',
+                              'Phone: ${m.phone.isEmpty ? "N/A" : m.phone} \u2022 NIN: ${m.nin.isEmpty ? "N/A" : m.nin}\n'
+                              'Shares: ${widget.store.formatMoney(m.shareCapitalUGX)} \u2022 Savings: ${widget.store.formatMoney(m.savingsBalanceUGX)}',
                               style: const TextStyle(fontSize: 11.5),
                             ),
                             isThreeLine: true,
@@ -153,10 +153,10 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                               l.isFullyPaid ? Icons.check_circle : (l.isOverdue ? Icons.warning : Icons.pending_actions),
                               color: l.isFullyPaid ? TmgColors.statusGreen : (l.isOverdue ? TmgColors.statusRed : Colors.orange),
                             ),
-                            title: Text('${l.memberName} • Principal: ${widget.store.formatMoney(l.principalUGX)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            title: Text('${l.memberName} \u2022 Principal: ${widget.store.formatMoney(l.principalUGX)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text(
-                              'Rate: ${l.interestRatePercent.toStringAsFixed(1)}% (${l.durationMonths}m) • Total Due: ${widget.store.formatMoney(l.totalPayableUGX)}\n'
-                              'Repaid: ${widget.store.formatMoney(l.amountRepaidUGX)} • Balance: ${widget.store.formatMoney(l.balanceRemainingUGX)}',
+                              'Rate: ${l.interestRatePercent.toStringAsFixed(1)}% (${l.durationMonths}m) \u2022 Total Due: ${widget.store.formatMoney(l.totalPayableUGX)}\n'
+                              'Repaid: ${widget.store.formatMoney(l.amountRepaidUGX)} \u2022 Balance: ${widget.store.formatMoney(l.balanceRemainingUGX)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: l.isFullyPaid ? FontWeight.normal : FontWeight.bold,

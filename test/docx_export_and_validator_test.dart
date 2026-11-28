@@ -13,9 +13,9 @@ void main() {
 
 Revenue increasing across Doha & Kampala.
 
-• Revenue Growth
-  • Child Bullet
-    • Grandchild Bullet
+\u2022 Revenue Growth
+  \u2022 Child Bullet
+    \u2022 Grandchild Bullet
 
 1. Market Expansion
 2. New Locations

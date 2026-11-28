@@ -51,28 +51,28 @@ class _WaterMeterScannerScreenState extends State<WaterMeterScannerScreen> {
         foregroundColor: Colors.white,
         title: const Text('Scan Water Meter QR / Barcode', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
       ),
-      body: Column(
-        children: [
-          Expanded(
-            flex: 3,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-              child: MobileScanner(
-                onDetect: (capture) {
-                  for (final barcode in capture.barcodes) {
-                    final val = barcode.rawValue;
-                    if (val != null && val.trim().isNotEmpty) {
-                      _lookupAndOpen(val);
-                      break;
+      body: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom + 16),
+        child: Column(
+          children: [
+            SizedBox(
+              height: MediaQuery.of(context).size.height * 0.45,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+                child: MobileScanner(
+                  onDetect: (capture) {
+                    for (final barcode in capture.barcodes) {
+                      final val = barcode.rawValue;
+                      if (val != null && val.trim().isNotEmpty) {
+                        _lookupAndOpen(val);
+                        break;
+                      }
                     }
-                  }
-                },
+                  },
+                ),
               ),
             ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Padding(
+            Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,8 +107,8 @@ class _WaterMeterScannerScreenState extends State<WaterMeterScannerScreen> {
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

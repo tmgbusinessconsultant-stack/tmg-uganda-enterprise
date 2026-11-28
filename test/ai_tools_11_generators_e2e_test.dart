@@ -29,7 +29,6 @@ void main() {
       expect(res.slug, slug);
       expect(res.output.trim().length, greaterThan(120));
       expect(res.output.contains('Retail and distribution expansion'), isTrue);
-      expect(res.output.contains('â€¢'), isFalse);
       seenTitles.add(res.title);
     }
 

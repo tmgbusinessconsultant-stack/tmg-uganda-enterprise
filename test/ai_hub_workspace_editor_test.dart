@@ -26,7 +26,7 @@ void main() {
       expect(find.text('TMG Executive Workspace'), findsOneWidget);
       expect(find.text('1. Use Tools'), findsOneWidget);
       expect(find.text('2. Vault'), findsOneWidget);
-      expect(find.text('3. Website Builder'), findsOneWidget);
+      expect(find.text('3. Website Builder'), findsNothing);
       
 
       await tester.tap(find.text('1. Use Tools'));

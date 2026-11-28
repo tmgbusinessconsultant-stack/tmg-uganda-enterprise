@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
@@ -31,7 +31,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
             children: const [
               Icon(Icons.lock_person, color: TmgColors.statusRed, size: 48),
               SizedBox(height: 12),
-              Text('ACCESS DENIED — INVENTORY RESTRICTED', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.statusRed)),
+              Text('ACCESS DENIED \u2014 INVENTORY RESTRICTED', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.statusRed)),
               SizedBox(height: 6),
               Text('Cashiers cannot view or modify stock counts or wholesale costs. Ask your Supervisor or Owner.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: Colors.black54)),
             ],
@@ -307,7 +307,7 @@ void _showMarketplacePublishDialog(BuildContext context, CatalogItemModel item) 
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) => AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        title: Text('Marketplace Listing • ${item.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
+        title: Text('Marketplace Listing \u2022 ${item.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -321,7 +321,7 @@ void _showMarketplacePublishDialog(BuildContext context, CatalogItemModel item) 
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('List on Public Marketplace', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                subtitle: Text(publish ? 'VISIBLE to buyers (if Storefront is ON)' : 'PRIVATE — Hidden from Marketplace'),
+                subtitle: Text(publish ? 'VISIBLE to buyers (if Storefront is ON)' : 'PRIVATE \u2014 Hidden from Marketplace'),
                 value: publish,
                 onChanged: (v) => setD(() => publish = v),
               ),
@@ -370,7 +370,7 @@ void _showQuickRestockDialog(BuildContext context, CatalogItemModel item, Busine
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) => AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        title: Text('Adjust / Restock • ${item.name}'),
+        title: Text('Adjust / Restock \u2022 ${item.name}'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -427,7 +427,7 @@ void _showQuickRestockDialog(BuildContext context, CatalogItemModel item, Busine
               setState(() {});
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(backgroundColor: TmgColors.executiveGreen, content: Text('Updated ${item.name} (${delta > 0 ? "+$delta" : "$delta"}) • Reason: $selectedReason')),
+                SnackBar(backgroundColor: TmgColors.executiveGreen, content: Text('Updated ${item.name} (${delta > 0 ? "+$delta" : "$delta"}) \u2022 Reason: $selectedReason')),
               );
             },
             child: const Text('Save Stock Audit'),

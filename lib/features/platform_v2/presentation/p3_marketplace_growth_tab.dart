@@ -58,7 +58,7 @@ class PublicMarketplaceListing {
     return '';
   }
 
-  /// Hardening 9: Single central whitelist mapper — zero private business/stock/cost fields allowed
+  /// Hardening 9: Single central whitelist mapper \u2014 zero private business/stock/cost fields allowed
   factory PublicMarketplaceListing.fromBusinessAndProduct({
     required BusinessModel biz,
     required dynamic item,
@@ -316,7 +316,7 @@ const SizedBox(height: 8),
 child: ListTile(
 leading: _productThumb(p.imageUrl, size: 46),
 title: Text(p.productName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-subtitle: Text('${CurrencyService.format(p.price, p.currency)} • ${p.isAvailable ? "Available" : "Out of Stock"}'),
+subtitle: Text('${CurrencyService.format(p.price, p.currency)} \u2022 ${p.isAvailable ? "Available" : "Out of Stock"}'),
 trailing: IconButton(
 icon: const Icon(Icons.send, color: TmgColors.statusGreen),
 tooltip: 'Order on WhatsApp',
@@ -362,7 +362,7 @@ const SizedBox(height: 8),
 SwitchListTile(
 contentPadding: EdgeInsets.zero,
 title: const Text('Publish Storefront to Marketplace', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-subtitle: Text(isPublic ? 'PUBLIC — Buyers can discover your published items' : 'PRIVATE — Completely hidden from Marketplace'),
+subtitle: Text(isPublic ? 'PUBLIC \u2014 Buyers can discover your published items' : 'PRIVATE \u2014 Completely hidden from Marketplace'),
 value: isPublic,
 onChanged: (v) => setD(() => isPublic = v),
 ),
@@ -411,7 +411,7 @@ dense: true,
 contentPadding: EdgeInsets.zero,
 value: it.isPublishedToMarketplace,
 title: Text(it.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-subtitle: Text('${CurrencyService.format(it.sellingPriceUGX, biz.currencyCode)} • ${it.category}'),
+subtitle: Text('${CurrencyService.format(it.sellingPriceUGX, biz.currencyCode)} \u2022 ${it.category}'),
 onChanged: (val) {
 widget.store.toggleProductMarketplace(itemId: it.id, publish: val == true);
 setD(() {});
@@ -626,7 +626,7 @@ style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: TmgColo
 ),
 const SizedBox(height: 4),
 Text(
-'${item.businessName}${item.locationText.isNotEmpty ? " • ${item.locationText}" : ""}',
+'${item.businessName}${item.locationText.isNotEmpty ? " \u2022 ${item.locationText}" : ""}',
 style: const TextStyle(fontSize: 12, color: Colors.black54, fontWeight: FontWeight.w600),
 ),
 const SizedBox(height: 8),

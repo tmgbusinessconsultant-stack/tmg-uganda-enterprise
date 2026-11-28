@@ -14,6 +14,8 @@ void main() {
   testWidgets('AC-001, AC-002, AC-003 & EC-006: Strict Role Separation (Owner vs Supervisor vs Worker) & Branch Isolation', (tester) async {
     final store = TmgStore();
     final biz = store.activeBusiness;
+    final w0 = biz.branches.first.workers.first;
+    biz.branches.first.workers[0] = WorkerModel(id: w0.id, name: w0.name, branchId: w0.branchId, pin: '4829', role: w0.role);
     biz.branches.first.workers.add(
       WorkerModel(id: 'sup_1', name: 'Grace Supervisor', branchId: 'br_1', pin: '9514', role: 'SUPERVISOR'),
     );
@@ -27,7 +29,7 @@ void main() {
     expect(workerItems.any((i) => i.branchId == 'br_2'), isFalse);
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: CatalogInventoryScreen(store: store))));
     await tester.pumpAndSettle();
-    expect(find.text('ACCESS DENIED — INVENTORY RESTRICTED'), findsOneWidget);
+    expect(find.text('ACCESS DENIED \u2014 INVENTORY RESTRICTED'), findsOneWidget);
     final supOk = store.loginAsWorker(businessId: biz.id, branchId: 'br_1', pin: '9514');
     expect(supOk, isTrue);
     expect(store.currentUserRole, 'SUPERVISOR');

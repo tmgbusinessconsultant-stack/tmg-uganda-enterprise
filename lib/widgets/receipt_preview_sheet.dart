@@ -19,11 +19,11 @@ void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptMod
       padding: const EdgeInsets.all(16),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('RECEIPT • ${receipt.receiptNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text('RECEIPT \u2022 ${receipt.receiptNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
         ]),
-        Text('${biz.bossName} (${receipt.branchName}) • Cashier: ${receipt.cashierName}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-        Text('Customer: ${receipt.customerName}${receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty ? " (${receipt.customerPhone})" : ""} • ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        Text('${biz.bossName} (${receipt.branchName}) \u2022 Cashier: ${receipt.cashierName}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        Text('Customer: ${receipt.customerName}${receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty ? " (${receipt.customerPhone})" : ""} \u2022 ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
         const Divider(),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 220),

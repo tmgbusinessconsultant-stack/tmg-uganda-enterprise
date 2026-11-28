@@ -1,4 +1,4 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
@@ -51,7 +51,7 @@ class _BusinessAuditHistoryScreenState extends State<BusinessAuditHistoryScreen>
                     const Text('Live Preview:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     for (final p in previews)
                       Text(
-                        '• ${p.name}: ${p.oldPrice.toStringAsFixed(2)} -> ${p.newPrice.toStringAsFixed(2)}',
+                        '\u2022 ${p.name}: ${p.oldPrice.toStringAsFixed(2)} -> ${p.newPrice.toStringAsFixed(2)}',
                         style: const TextStyle(fontSize: 12),
                       ),
                   ],
@@ -182,7 +182,7 @@ class _BusinessAuditHistoryScreenState extends State<BusinessAuditHistoryScreen>
                                 child: const Icon(Icons.history, size: 18),
                               ),
                               title: Text(
-                                '${DateFormat('dd MMM yyyy').format(l.changedAt)} • ${l.fieldName}',
+                                '${DateFormat('dd MMM yyyy').format(l.changedAt)} \u2022 ${l.fieldName}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                               ),
                               subtitle: Text(

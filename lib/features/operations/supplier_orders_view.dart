@@ -1,4 +1,4 @@
-﻿import 'supplier_audit_export_sheet.dart';
+import 'supplier_audit_export_sheet.dart';
 import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -373,7 +373,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         child: OutlinedButton.icon(
                           onPressed: () => _pickPhotoOnly(bossPhotos, setModalState),
                           icon: const Icon(Icons.photo_camera, size: 17),
-                          label: Text('Attach Photo (${bossPhotos.length}/5 • JPG/PNG)'),
+                          label: Text('Attach Photo (${bossPhotos.length}/5 \u2022 JPG/PNG)'),
                         ),
                       ),
                     ],
@@ -485,7 +485,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${current.id} • ${current.supplierName}',
+                        '${current.id} \u2022 ${current.supplierName}',
                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
                       ),
                       Container(
@@ -503,7 +503,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Deliver To: ${current.branchName} • Total: ${CurrencyService.format(current.totalAmount, current.currencyCode)} (${current.paymentMethod})',
+                    'Deliver To: ${current.branchName} \u2022 Total: ${CurrencyService.format(current.totalAmount, current.currencyCode)} (${current.paymentMethod})',
                     style: const TextStyle(fontSize: 12.5, color: Colors.black87, fontWeight: FontWeight.w600),
                   ),
                   const Divider(height: 18),
@@ -514,7 +514,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('• ${it.name} (${it.qty} ${it.unit})'),
+                          Text('\u2022 ${it.name} (${it.qty} ${it.unit})'),
                           Text(CurrencyService.format(it.lineTotal, current.currencyCode)),
                         ],
                       ),
@@ -547,7 +547,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           const SizedBox(height: 4),
                           Text(
                             current.lastLat != null && current.lastLng != null
-                                ? 'Last Pin: ${current.lastLat!.toStringAsFixed(4)}, ${current.lastLng!.toStringAsFixed(4)} • Updated ${DateFormat('HH:mm').format(current.lastLocationAt!)} • ${_formatDistanceLabel(current)}'
+                                ? 'Last Pin: ${current.lastLat!.toStringAsFixed(4)}, ${current.lastLng!.toStringAsFixed(4)} \u2022 Updated ${DateFormat('HH:mm').format(current.lastLocationAt!)} \u2022 ${_formatDistanceLabel(current)}'
                                 : 'Awaiting Supplier location pin share...',
                             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                           ),
@@ -555,7 +555,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             TextButton.icon(
                               onPressed: () => _openGoogleMapPin(current.lastLat!, current.lastLng!),
                               icon: const Icon(Icons.map, size: 17),
-                              label: Text('Open Map Pin • ${_formatDistanceLabel(current)}'),
+                              label: Text('Open Map Pin \u2022 ${_formatDistanceLabel(current)}'),
                             ),
                           if (_supplierPortalMode) ...[
                             const SizedBox(height: 8),
@@ -576,7 +576,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                             ScaffoldMessenger.of(context).showSnackBar(
                                               const SnackBar(
                                                 backgroundColor: TmgColors.statusRed,
-                                                content: Text('GPS permission denied — enter coordinates manually below.'),
+                                                content: Text('GPS permission denied \u2014 enter coordinates manually below.'),
                                               ),
                                             );
                                           }
@@ -600,7 +600,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                         if (!mounted) return;
                                           if (mounted) {
                                           ScaffoldMessenger.of(context).showSnackBar(
-                                            const SnackBar(content: Text('GPS unavailable — use manual coordinates below.')),
+                                            const SnackBar(content: Text('GPS unavailable \u2014 use manual coordinates below.')),
                                           );
                                         }
                                       } finally {
@@ -670,7 +670,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   OutlinedButton.icon(
                     onPressed: () => _pickPhotoOnly(extraPhotos, setModalState),
                     icon: const Icon(Icons.photo_camera, size: 17),
-                    label: Text('Add Photo Proof (${extraPhotos.length} • JPG/PNG only)'),
+                    label: Text('Add Photo Proof (${extraPhotos.length} \u2022 JPG/PNG only)'),
                   ),
                   const SizedBox(height: 12),
                   // Role-specific Actions
@@ -976,7 +976,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${order.id} • ${order.supplierName}',
+                        '${order.id} \u2022 ${order.supplierName}',
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
                       ),
                     ),
@@ -997,7 +997,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 4),
-                    Text('Deliver To: ${order.branchName} • ${order.items.length} item(s) • ${CurrencyService.format(order.totalAmount, order.currencyCode)}'),
+                    Text('Deliver To: ${order.branchName} \u2022 ${order.items.length} item(s) \u2022 ${CurrencyService.format(order.totalAmount, order.currencyCode)}'),
                     if (order.isTrackingAllowed && order.lastLat != null)
                       Text(
                         'Pin: ${order.lastLat!.toStringAsFixed(4)}, ${order.lastLng!.toStringAsFixed(4)} (${DateFormat('HH:mm').format(order.lastLocationAt!)})',
@@ -1016,8 +1016,8 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(phone.trim().isEmpty
-                                  ? 'No phone for this supplier — sharing PO PDF instead.'
-                                  : 'WhatsApp unavailable — sharing PO PDF instead.'),
+                                  ? 'No phone for this supplier \u2014 sharing PO PDF instead.'
+                                  : 'WhatsApp unavailable \u2014 sharing PO PDF instead.'),
                             ),
                           );
                           await VoucherPrintService.sharePurchaseOrderPdf(

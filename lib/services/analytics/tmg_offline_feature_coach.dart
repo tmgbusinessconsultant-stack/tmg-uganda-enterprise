@@ -58,7 +58,7 @@ class TmgOfflineFeatureCoach {
     final config = BusinessTypeConfig.configs[biz.businessType]!;
 
     // =========================================================================
-    // 1. WORKER / CASHIER ROLE (Strictly branch-scoped — zero profit/cost leaks)
+    // 1. WORKER / CASHIER ROLE (Strictly branch-scoped \u2014 zero profit/cost leaks)
     // =========================================================================
     if (role == 'WORKER') {
       final branchId = store.loggedInBranchId ?? biz.branches.first.id;
@@ -81,14 +81,14 @@ class TmgOfflineFeatureCoach {
 
       if (q.contains('receipt') || q.contains('print') || q.contains('whatsapp') || q.contains('voice') || q.contains('photo') || q.contains('chat')) {
         return 'HOW TO PRINT RECEIPTS & MESSAGE OWNER:\n'
-            '• Print / Share Receipt: Tap "COMPLETE SALE & GENERATE RECEIPT" to open the receipt preview, then tap "Print Receipt" (80mm Thermal or A4 PDF) or "WhatsApp". Tap the Receipt icon in the top bar anytime to reprint past receipts.\n'
-            '• Multimedia Boss Chat: Scroll to "MESSAGE OWNER" at the bottom of Worker POS. You can send text, Camera/Gallery photos (e.g. damaged stock), PDFs, POS receipts, or 30-second Voice Notes.';
+            '\u2022 Print / Share Receipt: Tap "COMPLETE SALE & GENERATE RECEIPT" to open the receipt preview, then tap "Print Receipt" (80mm Thermal or A4 PDF) or "WhatsApp". Tap the Receipt icon in the top bar anytime to reprint past receipts.\n'
+            '\u2022 Multimedia Boss Chat: Scroll to "MESSAGE OWNER" at the bottom of Worker POS. You can send text, Camera/Gallery photos (e.g. damaged stock), PDFs, POS receipts, or 30-second Voice Notes.';
       }
 
       if (q.contains('close') || q.contains('24h') || q.contains('sunday') || q.contains('holiday') || q.contains('grey') || q.contains('red')) {
         return '24-HOUR SHOP CLOSED RULE (AVOID RED AUDIT ALERTS):\n'
-            '• If ${branch.name} is closed today (Sunday, Holiday, Stock Count, etc.), scroll to the bottom of Worker POS and tap "SHOP CLOSED TODAY (MUST TYPE REASON)".\n'
-            '• Pick a reason and confirm within 24 hours so the day is marked GREY (Valid Closed) instead of RED (Missing / Unexplained).';
+            '\u2022 If ${branch.name} is closed today (Sunday, Holiday, Stock Count, etc.), scroll to the bottom of Worker POS and tap "SHOP CLOSED TODAY (MUST TYPE REASON)".\n'
+            '\u2022 Pick a reason and confirm within 24 hours so the day is marked GREY (Valid Closed) instead of RED (Missing / Unexplained).';
       }
 
       if (q.contains('low') || q.contains('stock') || q.contains('out')) {
@@ -96,8 +96,8 @@ class TmgOfflineFeatureCoach {
         if (low.isEmpty) {
           return 'All tracked ${config.itemLabel.toLowerCase()}s in ${branch.name} have healthy stock levels right now!';
         }
-        final list = low.map((i) => '• ${i.name}: ${i.stockQty} ${config.unitLabel} left').join('\n');
-        return 'LOW STOCK IN ${branch.name.toUpperCase()}:\n$list\n\nAction: Send a photo or message to Owner in Owner ↔ Worker Chat so they can restock.';
+        final list = low.map((i) => '\u2022 ${i.name}: ${i.stockQty} ${config.unitLabel} left').join('\n');
+        return 'LOW STOCK IN ${branch.name.toUpperCase()}:\n$list\n\nAction: Send a photo or message to Owner in Owner \u2194 Worker Chat so they can restock.';
       }
 
       if (q.contains('sold') || q.contains('top') || q.contains('best')) {
@@ -106,7 +106,7 @@ class TmgOfflineFeatureCoach {
         if (sold.isEmpty) {
           return 'No ${config.itemLabel.toLowerCase()} sales recorded yet in ${branch.name} today.';
         }
-        final top = sold.take(4).map((i) => '• ${i.name}: ${i.unitsSold} ${config.unitLabel} sold').join('\n');
+        final top = sold.take(4).map((i) => '\u2022 ${i.name}: ${i.unitsSold} ${config.unitLabel} sold').join('\n');
         return 'TOP-SELLING ${config.itemLabel.toUpperCase()}S IN ${branch.name.toUpperCase()}:\n$top';
       }
 
@@ -114,11 +114,11 @@ class TmgOfflineFeatureCoach {
         return _sectorWorkerGuide(biz.businessType, branch.name);
       }
 
-      return 'WORKER POS QUICK GUIDE (${branch.name} • ${config.title}):\n'
-          '• Sell Items: Tap items, scan barcodes, or use "+ Quick Custom Sale".\n'
-          '• Checkout: Set Discounts (${store.currencyCode}/%), choose Payment Method (${store.isGlobalMarket ? "Cash, PayPal, Stripe/Card, Bank, Invoice" : "Cash, MTN MoMo, Airtel, Card, Credit"}), and print/share receipts.\n'
-          '• End of Day: Enter Shift Expenses if any, or press "SHOP CLOSED TODAY" if closed.\n'
-          '• Need Boss Help? Use "MESSAGE OWNER" for text, photos, files, or 30s voice notes.';
+      return 'WORKER POS QUICK GUIDE (${branch.name} \u2022 ${config.title}):\n'
+          '\u2022 Sell Items: Tap items, scan barcodes, or use "+ Quick Custom Sale".\n'
+          '\u2022 Checkout: Set Discounts (${store.currencyCode}/%), choose Payment Method (${store.isGlobalMarket ? "Cash, PayPal, Stripe/Card, Bank, Invoice" : "Cash, MTN MoMo, Airtel, Card, Credit"}), and print/share receipts.\n'
+          '\u2022 End of Day: Enter Shift Expenses if any, or press "SHOP CLOSED TODAY" if closed.\n'
+          '\u2022 Need Boss Help? Use "MESSAGE OWNER" for text, photos, files, or 30s voice notes.';
     }
 
     // =========================================================================
@@ -166,22 +166,22 @@ class TmgOfflineFeatureCoach {
 
       if (q.contains('register') || q.contains('onboard') || q.contains('new client') || q.contains('add')) {
         return 'HOW TO ONBOARD A NEW CLIENT BUSINESS:\n'
-            '1. In TMG Admin → "Client Fleet", tap "+ Register New Client".\n'
+            '1. In TMG Admin \u2192 "Client Fleet", tap "+ Register New Client".\n'
             '2. Enter the Owner Name, Phone, Business Sector (Retail, Pharmacy, Restaurant, Hardware, Service, or Custom), Subscription Package, and First Branch details.\n'
-            '3. Tap "Create Client" — their isolated workspace is ready immediately, and they can sign in using their Phone + PIN (strong 4-digit PIN set during onboarding).';
+            '3. Tap "Create Client" \u2014 their isolated workspace is ready immediately, and they can sign in using their Phone + PIN (strong 4-digit PIN set during onboarding).';
       }
 
       if (q.contains('momo') || q.contains('verify') || q.contains('block') || q.contains('unlock') || q.contains('credit')) {
         return 'HOW TO VERIFY MOMO RECEIPTS & MANAGE SUSPENSIONS:\n'
-            '1. Open TMG Admin → "MoMo & AI Fleet" to view the Global MoMo Receipts Queue.\n'
-            '2. Match the MTN Transaction ID against your Merchant Mobile Money SMS, then tap "VERIFY" — the client\'s balance updates and any blocked shop unlocks automatically.\n'
+            '1. Open TMG Admin \u2192 "MoMo & AI Fleet" to view the Global MoMo Receipts Queue.\n'
+            '2. Match the MTN Transaction ID against your Merchant Mobile Money SMS, then tap "VERIFY" \u2014 the client\'s balance updates and any blocked shop unlocks automatically.\n'
             '3. You can also use "+100k Credit" or "Block / Unblock" directly on any client card in "Client Fleet".';
       }
 
       if (q.contains('price') || q.contains('30') || q.contains('gemini') || q.contains('setting') || q.contains('key')) {
         return 'HOW TO SEND 30-DAY PRICE NOTICES & CONFIGURE LIVE AI:\n'
-            '• 30-Day Price Notice: Tap "30d Price" on a client card in "Client Fleet" to post a mandatory 30-day advance subscription notice on their Executive Dashboard.\n'
-            '• Live Gemini AI: Tap the Settings Gear (top right) → paste your Google Gemini API Key and tap "Save Key" to activate live conversational AI across all devices.';
+            '\u2022 30-Day Price Notice: Tap "30d Price" on a client card in "Client Fleet" to post a mandatory 30-day advance subscription notice on their Executive Dashboard.\n'
+            '\u2022 Live Gemini AI: Tap the Settings Gear (top right) \u2192 paste your Google Gemini API Key and tap "Save Key" to activate live conversational AI across all devices.';
       }
 
       if (q.contains('overdue') || q.contains('due') || q.contains('balance')) {
@@ -190,7 +190,7 @@ class TmgOfflineFeatureCoach {
           return 'Zero overdue balances! All ${clients.length} registered clients are 100% paid up.';
         }
         final lines = dueClients
-            .map((b) => '• ${b.bossName} (${b.phone}): ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)} due (${b.graceDaysRemaining}d grace)')
+            .map((b) => '\u2022 ${b.bossName} (${b.phone}): ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)} due (${b.graceDaysRemaining}d grace)')
             .join('\n');
         return 'CLIENTS WITH BALANCE DUE (${store.formatMoney(store.totalBalanceDueUGX)} total):\n$lines';
       }
@@ -204,7 +204,7 @@ class TmgOfflineFeatureCoach {
           final statusNote = b.amountPaidUGX == 0
               ? 'Trial (${b.trialDaysLeft}d left)'
               : 'Balance Due: ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)}';
-          return 'TO: ${b.bossName} (${b.phone}) • ${b.planName} [$statusNote]\n'
+          return 'TO: ${b.bossName} (${b.phone}) \u2022 ${b.planName} [$statusNote]\n'
               '"Hello ${b.bossName}, your TMG Uganda ${b.planName} has a balance of ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)}. Please pay via MTN MoMo and submit your Transaction ID inside the app to keep your business active. Thank you for choosing TMG Uganda!"';
         }).join('\n\n');
         return 'PERSONALIZED MOMO REMINDERS (${dueClients.length} CLIENT(S) DUE):\n\n$drafts';
@@ -212,11 +212,11 @@ class TmgOfflineFeatureCoach {
 
       final fleetInsights = TmgAiAnalyst.analyzePlatformFleet(clients);
       return 'TMG PLATFORM FLEET SUMMARY:\n'
-          '• Active Clients: ${clients.length}\n'
-          '• Total Collected: ${store.formatMoney(store.totalCollectedUGX)}\n'
-          '• Total Balance Due: ${store.formatMoney(store.totalBalanceDueUGX)}\n'
-          '• Pending MoMo Receipts: ${store.totalPendingMoMoCount}\n\n'
-          '${fleetInsights.map((i) => "• ${i.title}: ${i.recommendedAction}").join("\n")}';
+          '\u2022 Active Clients: ${clients.length}\n'
+          '\u2022 Total Collected: ${store.formatMoney(store.totalCollectedUGX)}\n'
+          '\u2022 Total Balance Due: ${store.formatMoney(store.totalBalanceDueUGX)}\n'
+          '\u2022 Pending MoMo Receipts: ${store.totalPendingMoMoCount}\n\n'
+          '${fleetInsights.map((i) => "\u2022 ${i.title}: ${i.recommendedAction}").join("\n")}';
     }
 
     // =========================================================================
@@ -228,12 +228,12 @@ class TmgOfflineFeatureCoach {
 
     if (q.contains('power bi') || q.contains('chart') || q.contains('export') || q.contains('pdf') || q.contains('excel') || q.contains('report')) {
       return 'HOW TO USE POWER BI & CONSULTING REPORTS:\n'
-          '1. In Dashboard → "Overview & BI", switch between 5 live views inside Power BI:\n'
-          '   • Sales vs Expenses (DAY/WEEK/MONTH/YEAR double bars)\n'
-          '   • Payment Channels (Cash, MTN MoMo, Airtel Money, Card, Credit %)\n'
-          '   • Branch Ranking (compares net profit across all branches)\n'
-          '   • Top ${config.itemLabel}s (highest revenue & unit margin)\n'
-          '   • AI Advisor (0-100 Business Health Score & 30-day forecast)\n'
+          '1. In Dashboard \u2192 "Overview & BI", switch between 5 live views inside Power BI:\n'
+          '   \u2022 Sales vs Expenses (DAY/WEEK/MONTH/YEAR double bars)\n'
+          '   \u2022 Payment Channels (Cash, MTN MoMo, Airtel Money, Card, Credit %)\n'
+          '   \u2022 Branch Ranking (compares net profit across all branches)\n'
+          '   \u2022 Top ${config.itemLabel}s (highest revenue & unit margin)\n'
+          '   \u2022 AI Advisor (0-100 Business Health Score & 30-day forecast)\n'
           '2. Tap "WhatsApp", "PDF Report", or "Excel (.xlsx)" below the chart to share or download audited reports anytime.';
     }
 
@@ -243,24 +243,24 @@ class TmgOfflineFeatureCoach {
           final sales = store.records
               .where((r) => r.branchId == br.id && !r.isClosedDay)
               .fold<double>(0.0, (s, r) => s + r.totalSalesUGX);
-          return '• ${br.name}: ${store.formatMoney(sales)} sales';
+          return '\u2022 ${br.name}: ${store.formatMoney(sales)} sales';
         }).join('\n');
         return 'BRANCH PERFORMANCE BREAKDOWN:\n$lines\n\nTip: Tap "Branch Ranking" inside Power BI to compare Net Profit after expenses.';
       }
       return 'HOW TO MANAGE BRANCHES & STAFF PIN SECURITY (OWNER ONLY):\n'
-          '• Hire Worker: Open Dashboard → "Branches & Team" → tap "+ Hire Worker", pick their branch, and assign a 4-digit PIN.\n'
-          '• Change PIN / Replace Dismissed Worker: Tap "Change PIN / Replace" next to any worker to enter a new name and 4-digit PIN. Their old PIN stops working immediately.\n'
-          '• Fire / Revoke Access: Tap the red person-remove icon next to a worker to revoke their POS access instantly.\n'
-          '• Change Your Owner PIN: Tap the Settings Gear (top right) → enter a new 4-digit Boss PIN.';
+          '\u2022 Hire Worker: Open Dashboard \u2192 "Branches & Team" \u2192 tap "+ Hire Worker", pick their branch, and assign a 4-digit PIN.\n'
+          '\u2022 Change PIN / Replace Dismissed Worker: Tap "Change PIN / Replace" next to any worker to enter a new name and 4-digit PIN. Their old PIN stops working immediately.\n'
+          '\u2022 Fire / Revoke Access: Tap the red person-remove icon next to a worker to revoke their POS access instantly.\n'
+          '\u2022 Change Your Owner PIN: Tap the Settings Gear (top right) \u2192 enter a new 4-digit Boss PIN.';
     }
 
     if (q.contains('expir') || q.contains('stock') || q.contains('dead')) {
       final low = store.catalogItems.where((i) => i.trackStock && i.isLowStock).toList();
       final exp = store.catalogItems.where((i) => (i.daysUntilExpiry ?? 999) <= 30).toList();
       return 'INVENTORY & EXPIRY AUDIT (${config.title}):\n'
-          '• Low/Out-of-Stock ${config.itemLabel}s: ${low.length} (${low.map((e) => e.name).join(", ")})\n'
-          '• Expiring Within 30 Days: ${exp.length} (${exp.map((e) => "${e.name} [${e.daysUntilExpiry}d]").join(", ")})\n'
-          '• Outstanding Customer Credit: ${store.formatMoney(store.totalCreditOutstandingUGX)}\n\n'
+          '\u2022 Low/Out-of-Stock ${config.itemLabel}s: ${low.length} (${low.map((e) => e.name).join(", ")})\n'
+          '\u2022 Expiring Within 30 Days: ${exp.length} (${exp.map((e) => "${e.name} [${e.daysUntilExpiry}d]").join(", ")})\n'
+          '\u2022 Outstanding Customer Credit: ${store.formatMoney(store.totalCreditOutstandingUGX)}\n\n'
           'Tip: Open the "Stock & Expiry" bottom tab to add items, scan new barcodes, or restock.';
     }
 
@@ -274,68 +274,68 @@ class TmgOfflineFeatureCoach {
     return 'AI HEALTH SCORE: ${report.healthScore}/100 (${report.healthLabel})\n'
         '${report.executiveSummary}\n\n'
         'TOP AI RECOMMENDATIONS:\n'
-        '${report.insights.map((i) => "• ${i.title}: ${i.recommendedAction}").join("\n")}';
+        '${report.insights.map((i) => "\u2022 ${i.title}: ${i.recommendedAction}").join("\n")}';
   }
 
   static String _sectorWorkerGuide(BusinessType type, String branchName) {
     return switch (type) {
       BusinessType.pharmacy =>
         'PHARMACY & CLINIC POS TIPS ($branchName):\n'
-        '• Always check expiry dates on strips/bottles and dispense nearest-expiry stock first (FEFO).\n'
-        '• Reconcile controlled medicines daily at shift handover.\n'
-        '• Use Barcode Scan for boxed drugs or tap medicine cards directly.\n'
-        '• If a patient or clinic takes medicine on credit, select "Credit / Pay Later" and record their full name & phone.',
+        '\u2022 Always check expiry dates on strips/bottles and dispense nearest-expiry stock first (FEFO).\n'
+        '\u2022 Reconcile controlled medicines daily at shift handover.\n'
+        '\u2022 Use Barcode Scan for boxed drugs or tap medicine cards directly.\n'
+        '\u2022 If a patient or clinic takes medicine on credit, select "Credit / Pay Later" and record their full name & phone.',
       BusinessType.restaurant =>
         'RESTAURANT, CAFE & BAR POS TIPS ($branchName):\n'
-        '• Menu items and drinks ring up rapidly during peak lunch/dinner rush without stock-blocking delays.\n'
-        '• Monitor food waste and voided orders daily to prevent kitchen/bar profit leakage.\n'
-        '• Use "+ Quick Custom Sale" for special kitchen platters or event catering.\n'
-        '• Record kitchen/bar daily expenses (charcoal, ice, gas) in "Shift Expenses" at checkout.',
+        '\u2022 Menu items and drinks ring up rapidly during peak lunch/dinner rush without stock-blocking delays.\n'
+        '\u2022 Monitor food waste and voided orders daily to prevent kitchen/bar profit leakage.\n'
+        '\u2022 Use "+ Quick Custom Sale" for special kitchen platters or event catering.\n'
+        '\u2022 Record kitchen/bar daily expenses (charcoal, ice, gas) in "Shift Expenses" at checkout.',
       BusinessType.hardware =>
         'HARDWARE & WHOLESALE POS TIPS ($branchName):\n'
-        '• Use the quantity + button for bulk bags of cement, pipes, or timber.\n'
-        '• Track contractor projects separately when recording "Credit / Pay Later" accounts.\n'
-        '• Print or WhatsApp itemized receipts immediately for gate verification.',
+        '\u2022 Use the quantity + button for bulk bags of cement, pipes, or timber.\n'
+        '\u2022 Track contractor projects separately when recording "Credit / Pay Later" accounts.\n'
+        '\u2022 Print or WhatsApp itemized receipts immediately for gate verification.',
       BusinessType.service =>
         'SERVICE (SALON, GARAGE, STUDIO) POS TIPS ($branchName):\n'
-        '• Select services directly from your branch menu or use "+ Quick Custom Sale" for custom repair/styling jobs.\n'
-        '• Always enter the client\'s Name & Phone at checkout to build your repeat-client loyalty list.',
+        '\u2022 Select services directly from your branch menu or use "+ Quick Custom Sale" for custom repair/styling jobs.\n'
+        '\u2022 Always enter the client\'s Name & Phone at checkout to build your repeat-client loyalty list.',
       BusinessType.water =>
         'WATER UTILITY & FIELD COLLECTOR GUIDE ($branchName):\n'
-        '• Open Water Operations → "Meter Readings" to enter current customer meter readings; TMG computes consumption & arrears automatically.\n'
-        '• Record field payments via Cash, MTN MoMo, Airtel Money, or Card and send instant WhatsApp/SMS receipts.\n'
-        '• Log burst pipes or meter faults in "Repair Tickets" with GPS coordinates.',
+        '\u2022 Open Water Operations \u2192 "Meter Readings" to enter current customer meter readings; TMG computes consumption & arrears automatically.\n'
+        '\u2022 Record field payments via Cash, MTN MoMo, Airtel Money, or Card and send instant WhatsApp/SMS receipts.\n'
+        '\u2022 Log burst pipes or meter faults in "Repair Tickets" with GPS coordinates.',
       BusinessType.sacco =>
         'SACCO & MICROFINANCE TELLER GUIDE ($branchName):\n'
-        '• Verify member ID/phone before logging savings deposits, share purchases, or loan repayments.\n'
-        '• Issue official printed or WhatsApp receipts for every member transaction.\n'
-        '• Reconcile teller cash drawer against MoMo/Bank collections before shift close.',
+        '\u2022 Verify member ID/phone before logging savings deposits, share purchases, or loan repayments.\n'
+        '\u2022 Issue official printed or WhatsApp receipts for every member transaction.\n'
+        '\u2022 Reconcile teller cash drawer against MoMo/Bank collections before shift close.',
       BusinessType.school =>
         'SCHOOL & ACADEMY BURSAR POS GUIDE ($branchName):\n'
-        '• Select student term fees, uniform, or transport items and capture student/parent name & phone.\n'
-        '• Partial fee payments automatically update remaining term balance.\n'
-        '• Print or share official stamped fee receipts via WhatsApp.',
+        '\u2022 Select student term fees, uniform, or transport items and capture student/parent name & phone.\n'
+        '\u2022 Partial fee payments automatically update remaining term balance.\n'
+        '\u2022 Print or share official stamped fee receipts via WhatsApp.',
       BusinessType.rentals =>
         'PROPERTY & RENTALS COLLECTOR GUIDE ($branchName):\n'
-        '• Select tenant unit/stall, log monthly rent or utility payment, and issue instant digital receipts.\n'
-        '• Record partial payments under Credit/Balance so arrears stay tracked automatically.',
+        '\u2022 Select tenant unit/stall, log monthly rent or utility payment, and issue instant digital receipts.\n'
+        '\u2022 Record partial payments under Credit/Balance so arrears stay tracked automatically.',
       BusinessType.fuel =>
         'FUEL STATION & LUBRICANTS POS GUIDE ($branchName):\n'
-        '• Verify opening and closing pump meter readings every shift.\n'
-        '• Log lubricants and fleet credit vouchers accurately per shift.\n'
-        '• Reconcile Cash, Mobile Money, and Fleet Card totals before handing over shift.',
+        '\u2022 Verify opening and closing pump meter readings every shift.\n'
+        '\u2022 Log lubricants and fleet credit vouchers accurately per shift.\n'
+        '\u2022 Reconcile Cash, Mobile Money, and Fleet Card totals before handing over shift.',
       BusinessType.agriculture =>
         'AGRO-INPUTS & PRODUCE POS GUIDE ($branchName):\n'
-        '• Weigh/count bags of seed, fertilizer, or produce and capture farmer/buyer phone numbers.\n'
-        '• Track seasonal credit advances and issue clear itemized receipts.',
+        '\u2022 Weigh/count bags of seed, fertilizer, or produce and capture farmer/buyer phone numbers.\n'
+        '\u2022 Track seasonal credit advances and issue clear itemized receipts.',
       BusinessType.retail =>
         'RETAIL & SUPERMARKET POS TIPS ($branchName):\n'
-        '• Scan barcodes for fast queue checkout and watch Low-Stock alerts so shelves never stay empty.\n'
-        '• Encourage Mobile Money / Card payments to reduce cash-drawer errors.',
+        '\u2022 Scan barcodes for fast queue checkout and watch Low-Stock alerts so shelves never stay empty.\n'
+        '\u2022 Encourage Mobile Money / Card payments to reduce cash-drawer errors.',
       BusinessType.custom =>
         'CUSTOM ENTERPRISE POS TIPS ($branchName):\n'
-        '• Scan barcodes or tap configured items for fast checkout and watch Low-Stock alerts.\n'
-        '• Capture customer details on credit orders and issue digital/printed receipts.',
+        '\u2022 Scan barcodes or tap configured items for fast checkout and watch Low-Stock alerts.\n'
+        '\u2022 Capture customer details on credit orders and issue digital/printed receipts.',
     };
   }
 
@@ -344,13 +344,13 @@ class TmgOfflineFeatureCoach {
       BusinessType.pharmacy =>
         'HOW TO MASTER TMG FOR PHARMACY / CLINIC:\n'
         '1. Batch, Expiry & Controlled Stock: Log Batch Numbers and Expiry Dates in "Stock & Expiry" and reconcile controlled medicines daily.\n'
-        '2. FEFO Dispensing: Message cashiers via Owner ↔ Worker Chat to push near-expiry strips first.\n'
-        '3. Net Margin Control: Track wholesale cost vs. dispensing price in Power BI → Top Medicine / Items.',
+        '2. FEFO Dispensing: Message cashiers via Owner \u2194 Worker Chat to push near-expiry strips first.\n'
+        '3. Net Margin Control: Track wholesale cost vs. dispensing price in Power BI \u2192 Top Medicine / Items.',
       BusinessType.restaurant =>
         'HOW TO MASTER TMG FOR RESTAURANT / CAFE / BAR:\n'
         '1. Fast Menu & Bar POS: Add meals and drinks in "Stock & Expiry" (leave Track Stock OFF for cooked meals, ON for bottled bar drinks).\n'
         '2. Food-Cost & Waste Control: Monitor food waste, voided orders, and daily kitchen purchases in "Shift Expenses" so AI Advisor tracks food costs.\n'
-        '3. Peak Hour Staffing: Use Power BI → DAY view to schedule staff for peak meal/bar hours.',
+        '3. Peak Hour Staffing: Use Power BI \u2192 DAY view to schedule staff for peak meal/bar hours.',
       BusinessType.hardware =>
         'HOW TO MASTER TMG FOR HARDWARE / WHOLESALE:\n'
         '1. Bulk Units & Margins: Track bags, meters, and pieces with exact wholesale cost prices in "Stock & Expiry".\n'
@@ -360,7 +360,7 @@ class TmgOfflineFeatureCoach {
         'HOW TO MASTER TMG FOR SERVICE (SALON, GARAGE, STUDIO):\n'
         '1. Service Menu: Add your services in "Stock & Expiry" with Track Stock OFF.\n'
         '2. Repeat Client Retention: Require staff to capture customer phone numbers at checkout, then view repeat visits in "Receipts & Customers".\n'
-        '3. Peak Days: Check Power BI → WEEK view to schedule extra staff on your busiest days.',
+        '3. Peak Days: Check Power BI \u2192 WEEK view to schedule extra staff on your busiest days.',
       BusinessType.water =>
         'HOW TO MASTER TMG FOR WATER UTILITY COMPANY:\n'
         '1. Zone & Meter Management: Register customers by Zone with initial meter readings in Water Operations.\n'
@@ -390,7 +390,7 @@ class TmgOfflineFeatureCoach {
         'HOW TO MASTER TMG FOR AGRIBUSINESS & AGRO-DEALER:\n'
         '1. Input & Produce Inventory: Track seeds, fertilizers, veterinary inputs, and harvested produce bags.\n'
         '2. Farmer Credit & Offtake: Record seasonal input credit and buyer settlements in "Receipts & Customers".\n'
-        '3. Seasonal Cashflow: Use Power BI → MONTH/YEAR views to plan stocking ahead of planting and harvest seasons.',
+        '3. Seasonal Cashflow: Use Power BI \u2192 MONTH/YEAR views to plan stocking ahead of planting and harvest seasons.',
       BusinessType.retail =>
         'HOW TO MASTER TMG FOR RETAIL & SUPERMARKET:\n'
         '1. Catalog & Barcodes: Add products in "Stock & Expiry" with cost price, selling price, and reorder levels.\n'

@@ -1,4 +1,4 @@
-﻿import '../offline/tmg_store.dart';
+import '../offline/tmg_store.dart';
 
 enum GlobalSearchEntityType {
   customer('CUSTOMER', 'Customer'),
@@ -56,7 +56,7 @@ class GlobalEnterpriseSearchService {
             id: br.id,
             type: GlobalSearchEntityType.branch,
             title: br.name,
-            subtitle: 'Hours: ${br.openTime} - ${br.closeTime} • ${br.workers.length} staff',
+            subtitle: 'Hours: ${br.openTime} - ${br.closeTime} \u2022 ${br.workers.length} staff',
             amountOrMeta: 'BRANCH',
           ));
         }
@@ -67,7 +67,7 @@ class GlobalEnterpriseSearchService {
               id: w.id,
               type: GlobalSearchEntityType.employee,
               title: w.name,
-              subtitle: '${w.role} • ${br.name}',
+              subtitle: '${w.role} \u2022 ${br.name}',
               amountOrMeta: 'ACTIVE',
             ));
           }
@@ -81,7 +81,7 @@ class GlobalEnterpriseSearchService {
             id: c.id,
             type: GlobalSearchEntityType.customer,
             title: c.name,
-            subtitle: 'Phone: ${c.phone.isEmpty ? "N/A" : c.phone} • Spent: ${store.formatMoney(c.totalSpentUGX)}',
+            subtitle: 'Phone: ${c.phone.isEmpty ? "N/A" : c.phone} \u2022 Spent: ${store.formatMoney(c.totalSpentUGX)}',
             amountOrMeta: c.creditBalanceUGX > 0 ? 'Credit: ${store.formatMoney(c.creditBalanceUGX)}' : 'VIP / CRM',
           ));
         }
@@ -94,7 +94,7 @@ class GlobalEnterpriseSearchService {
             id: s.id,
             type: GlobalSearchEntityType.supplier,
             title: s.name,
-            subtitle: '${s.category} • ${s.phone}',
+            subtitle: '${s.category} \u2022 ${s.phone}',
             amountOrMeta: 'SUPPLIER',
           ));
         }
@@ -108,7 +108,7 @@ class GlobalEnterpriseSearchService {
             id: item.id,
             type: GlobalSearchEntityType.product,
             title: item.name,
-            subtitle: '${item.category} • Stock: ${item.stockQty} units',
+            subtitle: '${item.category} \u2022 Stock: ${item.stockQty} units',
             amountOrMeta: store.formatMoney(item.sellingPriceUGX),
           ));
         }
@@ -122,7 +122,7 @@ class GlobalEnterpriseSearchService {
             id: r.id,
             type: GlobalSearchEntityType.receipt,
             title: r.receiptNumber,
-            subtitle: '${r.customerName} • ${r.branchName} (${r.paymentMethod.name})',
+            subtitle: '${r.customerName} \u2022 ${r.branchName} (${r.paymentMethod.name})',
             amountOrMeta: store.formatMoney(r.finalTotalUGX),
           ));
         }
@@ -134,8 +134,8 @@ class GlobalEnterpriseSearchService {
           hits.add(GlobalSearchHit(
             id: ev.eventId,
             type: GlobalSearchEntityType.ledgerEvent,
-            title: '${ev.eventType} • $ref',
-            subtitle: 'Actor: ${ev.actorRole} • ${ev.syncedToCloud ? "Cloud Synced" : "Pending Outbox"}',
+            title: '${ev.eventType} \u2022 $ref',
+            subtitle: 'Actor: ${ev.actorRole} \u2022 ${ev.syncedToCloud ? "Cloud Synced" : "Pending Outbox"}',
             amountOrMeta: store.formatMoney(ev.totalAmountMinor / 100.0),
           ));
         }

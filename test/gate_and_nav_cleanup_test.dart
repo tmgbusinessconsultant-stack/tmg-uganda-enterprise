@@ -46,7 +46,7 @@ void main() {
     expect(find.text('Use Tools'), findsOneWidget);
     expect(find.text('My Workplace'), findsOneWidget);
     expect(find.text('Vault'), findsOneWidget);
-    expect(find.text('Website Builder'), findsOneWidget);
+    expect(find.text('Website Builder'), findsNothing);
     expect(find.textContaining('Digital Store'), findsNothing);
     expect(find.textContaining('/shop'), findsNothing);
     expect(tester.takeException(), isNull);

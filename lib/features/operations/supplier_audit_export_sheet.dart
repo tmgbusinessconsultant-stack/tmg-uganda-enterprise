@@ -161,8 +161,8 @@ class _SupplierAuditExportSheetState extends State<SupplierAuditExportSheet> {
                         final e = filtered[idx];
                         return ListTile(
                           dense: true,
-                          title: Text('${e.eventType} • ${e.supplierName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                          subtitle: Text('${e.details}\n${DateFormat('dd MMM HH:mm:ss').format(e.timestamp)} • Device: ${e.deviceId}'),
+                          title: Text('${e.eventType} \u2022 ${e.supplierName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                          subtitle: Text('${e.details}\n${DateFormat('dd MMM HH:mm:ss').format(e.timestamp)} \u2022 Device: ${e.deviceId}'),
                         );
                       },
                     ),

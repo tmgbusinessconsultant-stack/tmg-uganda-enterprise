@@ -142,7 +142,7 @@ class ReceiptPrintService {
                 ),
               ),
               pw.Center(
-                child: pw.Text('TMG Business Suite • by TMG Business Consulting', style: const pw.TextStyle(fontSize: 7)),
+                child: pw.Text('TMG Business Suite \u2022 by TMG Business Consulting', style: const pw.TextStyle(fontSize: 7)),
               ),
             ],
           );

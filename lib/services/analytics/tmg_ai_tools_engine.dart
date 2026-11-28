@@ -257,30 +257,30 @@ switch (tool.slug) {
 case 'business-plan':
 return '''
 
-EXECUTIVE BUSINESS PLAN ($region • $ccy)
+EXECUTIVE BUSINESS PLAN ($region \u2022 $ccy)
 
 Prepared by TMG Business Consulting (${marketConfig.hqLocationLabel})
 
 1. VENTURE CONCEPT & VALUE PROPOSITION
 
-• Client Brief: $input
-• Strategic Positioning: Fast-execution, digitally controlled enterprise delivering measurable quality and transparent pricing across $region.
+\u2022 Client Brief: $input
+\u2022 Strategic Positioning: Fast-execution, digitally controlled enterprise delivering measurable quality and transparent pricing across $region.
 
 2. TARGET MARKET & MONETIZATION ($ccy)
 
-• Primary Buyers: Direct retail consumers and recurring B2B corporate accounts.
-• Payment Channels: ${marketConfig.paymentMethodsLabel} ($ccy).
+\u2022 Primary Buyers: Direct retail consumers and recurring B2B corporate accounts.
+\u2022 Payment Channels: ${marketConfig.paymentMethodsLabel} ($ccy).
 
 3. 3-YEAR FINANCIAL PROJECTIONS ($ccy)
 
-• Year 1 Target Run-Rate: $revSample Revenue | $costSample Direct Cost & OpEx | ~52% Gross Margin.
-• Year 2 Scale-Up: +60% top-line growth through multi-branch replication and B2B retainers.
-• Year 3 Enterprise Maturity: Automated inventory replenishment, Power BI analytics & regional expansion.
+\u2022 Year 1 Target Run-Rate: $revSample Revenue | $costSample Direct Cost & OpEx | ~52% Gross Margin.
+\u2022 Year 2 Scale-Up: +60% top-line growth through multi-branch replication and B2B retainers.
+\u2022 Year 3 Enterprise Maturity: Automated inventory replenishment, Power BI analytics & regional expansion.
 
 4. SWOT & GOVERNANCE CONTROLS
 
-• Strengths: Lean digital operations, real-time POS & stock visibility, rapid fulfillment.
-• Risk Controls: Daily shift reconciliation, reorder-point alerts, and dual-approval expense thresholds.
+\u2022 Strengths: Lean digital operations, real-time POS & stock visibility, rapid fulfillment.
+\u2022 Risk Controls: Daily shift reconciliation, reorder-point alerts, and dual-approval expense thresholds.
 ''';
 case 'proposal-packs':
 return '''
@@ -295,14 +295,14 @@ Scope Brief: $input
 
 2. PHASED DELIVERY ROADMAP
 
-• Phase 1 (Week 1): Discovery Audit, Stakeholder Alignment & Baseline KPI Definition.
-• Phase 2 (Weeks 2-3): Solution Engineering, Configuration & Quality Assurance Testing.
-• Phase 3 (Week 4): Team Training, Production Go-Live & 30-Day Executive Support.
+\u2022 Phase 1 (Week 1): Discovery Audit, Stakeholder Alignment & Baseline KPI Definition.
+\u2022 Phase 2 (Weeks 2-3): Solution Engineering, Configuration & Quality Assurance Testing.
+\u2022 Phase 3 (Week 4): Team Training, Production Go-Live & 30-Day Executive Support.
 
 3. COMMERCIAL TERMS ($ccy)
 
-• Currency & Settlement: $ccy via ${marketConfig.paymentMethodsLabel}.
-• Milestone Schedule: 50% Upon Mobilization • 50% Upon Final Deliverable Acceptance.
+\u2022 Currency & Settlement: $ccy via ${marketConfig.paymentMethodsLabel}.
+\u2022 Milestone Schedule: 50% Upon Mobilization \u2022 50% Upon Final Deliverable Acceptance.
 ''';
 case 'productivity-planner':
 return '''
@@ -317,9 +317,9 @@ Focus: $input
 
 30 / 60 / 90-DAY MILESTONES
 
-• Days 1-30 (Foundation): Eliminate operational bottlenecks, establish weekly KPI scorecard in $ccy, and standardize daily SOPs.
-• Days 31-60 (Acceleration): Delegate recurring tasks to branch/team leads and run weekly Friday performance reviews.
-• Days 61-90 (Optimization): Scale top-performing revenue channels and lock next-quarter expansion targets.
+\u2022 Days 1-30 (Foundation): Eliminate operational bottlenecks, establish weekly KPI scorecard in $ccy, and standardize daily SOPs.
+\u2022 Days 31-60 (Acceleration): Delegate recurring tasks to branch/team leads and run weekly Friday performance reviews.
+\u2022 Days 61-90 (Optimization): Scale top-performing revenue channels and lock next-quarter expansion targets.
 ''';
 case 'sop-builder':
 return '''
@@ -334,8 +334,8 @@ Process: $input
 
 2. ACCOUNTABILITY
 
-• Branch / Department Supervisor: Verifies checklist completion and approves exceptions.
-• Operator / Staff Member: Executes steps 1-5 accurately and logs every transaction in real time.
+\u2022 Branch / Department Supervisor: Verifies checklist completion and approves exceptions.
+\u2022 Operator / Staff Member: Executes steps 1-5 accurately and logs every transaction in real time.
 
 3. MANDATORY EXECUTION CHECKLIST
 
@@ -350,7 +350,7 @@ return '''
 
 COMMERCIAL SERVICE & CONFIDENTIALITY AGREEMENT ($ccy)
 
-Drafted by TMG Commercial Ops • Subject to Final Legal Counsel Review
+Drafted by TMG Commercial Ops \u2022 Subject to Final Legal Counsel Review
 1. PARTIES & PURPOSE
 This Agreement governs the commercial engagement described as: "$input".
 2. SCOPE OF SERVICES & DELIVERABLES
@@ -389,10 +389,10 @@ Prepared by TMG Risk & Internal Controls Practice
 \u2022 Reporting Currency: $ccy
 
 2. PRIORITIZED RISK & CONTROL MATRIX
-\u2022 Risk 1 — Cash & Inventory Shrinkage [Severity: HIGH]: Enforced via role-separated POS PINs, daily shift reconciliation in $ccy, and weekly stock counts.
-\u2022 Risk 2 — Supplier Delivery Delays [Severity: MEDIUM]: Mitigated via pre-approved backup vendors and automated low-stock reorder alerts.
-\u2022 Risk 3 — Regulatory & Tax Non-Compliance [Severity: MEDIUM]: Controlled via monthly statutory filing checklists aligned with $region regulations.
-\u2022 Risk 4 — Key-Staff Dependency [Severity: MEDIUM]: Eliminated through documented SOP checklists and cross-trained branch backups.
+\u2022 Risk 1 \u2014 Cash & Inventory Shrinkage [Severity: HIGH]: Enforced via role-separated POS PINs, daily shift reconciliation in $ccy, and weekly stock counts.
+\u2022 Risk 2 \u2014 Supplier Delivery Delays [Severity: MEDIUM]: Mitigated via pre-approved backup vendors and automated low-stock reorder alerts.
+\u2022 Risk 3 \u2014 Regulatory & Tax Non-Compliance [Severity: MEDIUM]: Controlled via monthly statutory filing checklists aligned with $region regulations.
+\u2022 Risk 4 \u2014 Key-Staff Dependency [Severity: MEDIUM]: Eliminated through documented SOP checklists and cross-trained branch backups.
 ''';
       case 'business-assistant':
         return '''
@@ -420,8 +420,8 @@ TMG Governance, Risk & Compliance Desk
 PART A: BINDING COMPANY POLICY
 
 Policy Focus: $input
-• Standard of Conduct: All staff and managers must log transactions accurately, protect company credentials, and adhere to documented approval limits in $ccy.
-• Enforcement: Non-compliance must be reported within 24 hours and is subject to formal disciplinary review.
+\u2022 Standard of Conduct: All staff and managers must log transactions accurately, protect company credentials, and adhere to documented approval limits in $ccy.
+\u2022 Enforcement: Non-compliance must be reported within 24 hours and is subject to formal disciplinary review.
 
 PART B: ENTERPRISE RISK MATRIX
 
@@ -442,14 +442,14 @@ Accomplished professional with demonstrated expertise in "$input". Proven record
 
 CORE COMPETENCIES
 
-• Strategic Operations, Budgeting & P&L Management ($ccy)
-• Stakeholder Reporting, Process Engineering & Vendor Governance
-• Analytics & Enterprise Tools: Microsoft Excel, Power BI, Cloud ERP/POS
+\u2022 Strategic Operations, Budgeting & P&L Management ($ccy)
+\u2022 Stakeholder Reporting, Process Engineering & Vendor Governance
+\u2022 Analytics & Enterprise Tools: Microsoft Excel, Power BI, Cloud ERP/POS
 
 QUANTIFIED CAREER IMPACT
 
-• Delivered 25%+ improvement in workflow turnaround speed through standardized SOPs and KPI tracking.
-• Managed budgets, commercial negotiations, and multi-team deliverables with 99% on-time execution.
+\u2022 Delivered 25%+ improvement in workflow turnaround speed through standardized SOPs and KPI tracking.
+\u2022 Managed budgets, commercial negotiations, and multi-team deliverables with 99% on-time execution.
 ''';
 case 'cover-letter':
 return '''
@@ -477,9 +477,9 @@ TMG Quality & Risk Review Desk
 
 2. DIAGNOSTIC SCORECARD & RECOMMENDATIONS
 
-• Executive Clarity Score: 82 / 100
-• Key Strengths: Clear core intent and commercial relevance.
-• Recommended Upgrades:
+\u2022 Executive Clarity Score: 82 / 100
+\u2022 Key Strengths: Clear core intent and commercial relevance.
+\u2022 Recommended Upgrades:
 1. Specify exact deliverable acceptance criteria and calendar deadlines.
 2. State exact currency ($ccy), payment milestones, and late-payment terms explicitly.
 3. Add a formal sign-off block with named authorized signatories.

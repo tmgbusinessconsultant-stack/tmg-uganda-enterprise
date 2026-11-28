@@ -1,133 +1,323 @@
-import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../core/constants/business_types.dart';
+import '../firebase/firebase_sync_service.dart';
 import '../offline/tmg_store.dart';
 import 'tmg_ai_analyst.dart';
 import 'tmg_offline_feature_coach.dart';
 
+class AiModels {
+  static const String primary = 'gemini-2.5-flash';
+  static const String fallback = 'gemini-2.0-flash';
+  static const List<String> productionChain = [primary, fallback];
+}
+
+class AiChatTurn {
+  final bool isUser;
+  final String text;
+  const AiChatTurn({required this.isUser, required this.text});
+}
+
 class AiCoPilotReply {
   final String text;
   final bool isLiveOnline;
-  const AiCoPilotReply({required this.text, required this.isLiveOnline});
+  final bool fromCache;
+  final String? diagnosticNote;
+  const AiCoPilotReply({
+    required this.text,
+    required this.isLiveOnline,
+    this.fromCache = false,
+    this.diagnosticNote,
+  });
 }
 
 class TmgLiveAiService {
-  static const List<String> _productionModels = [
-    'gemini-2.5-flash',
-    'gemini-2.0-flash',
-  ];
+  static const int _maxHistoryTurns = 20;
+  static const Duration _minRequestInterval = Duration(milliseconds: 1500);
+  static DateTime? _lastRequestAt;
+
+  static final Map<String, String> _responseCache = <String, String>{};
+  static String _rollingSummary = '';
+
+  static void clearSessionMemory() {
+    _rollingSummary = '';
+  }
 
   static Future<AiCoPilotReply> askCoPilot({
     required TmgStore store,
     required String question,
+    List<AiChatTurn> history = const [],
   }) async {
-    final apiKey = store.geminiApiKey.trim();
-    if (apiKey.isEmpty) {
-      return AiCoPilotReply(
-        text: TmgOfflineFeatureCoach.answerQuestion(store, question),
+    final cleanQuestion = question.trim();
+    if (cleanQuestion.isEmpty) {
+      return const AiCoPilotReply(
+        text: 'Please type a question or tap one of the quick guides below.',
         isLiveOnline: false,
       );
     }
 
-    final systemInstruction = _buildRoleScopedContext(store);
-    final host = ['generativelanguage', 'googleapis', 'com'].join('.');
-    String lastReason = 'Unable to reach Gemini';
+    final role = store.currentUserRole ?? 'BOSS';
+    final sector = store.activeBusiness.businessType.name;
+    final cacheKey = '$role|$sector|${cleanQuestion.toLowerCase()}';
 
-    for (final model in _productionModels) {
-      try {
-        final uri = Uri.https(
-          host,
-          '/v1beta/models/$model:generateContent',
-          {'key': apiKey},
-        );
-        final response = await http
-            .post(
-              uri,
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey,
-              },
-              body: jsonEncode({
-                'systemInstruction': {
-                  'parts': [
-                    {'text': systemInstruction}
-                  ]
-                },
-                'contents': [
-                  {
-                    'role': 'user',
-                    'parts': [
-                      {'text': question}
-                    ],
-                  }
-                ],
-                'generationConfig': {
-                  'temperature': 0.5,
-                  'maxOutputTokens': 900,
-                },
-              }),
-            )
-            .timeout(const Duration(seconds: 20));
+    if (history.isEmpty && _responseCache.containsKey(cacheKey)) {
+      return AiCoPilotReply(
+        text: _responseCache[cacheKey]!,
+        isLiveOnline: true,
+        fromCache: true,
+      );
+    }
 
-        if (response.statusCode == 200) {
-          final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-          final candidates = decoded['candidates'] as List?;
-          if (candidates != null && candidates.isNotEmpty) {
-            final content = candidates.first['content'] as Map<String, dynamic>?;
-            final parts = content?['parts'] as List?;
-            if (parts != null && parts.isNotEmpty) {
-              final replyText = (parts.first['text'] as String?)?.trim() ?? '';
-              if (replyText.isNotEmpty) {
-                return AiCoPilotReply(text: replyText, isLiveOnline: true);
-              }
-            }
-          }
-          lastReason = '$model returned empty response';
-        } else {
-          try {
-            final errJson = jsonDecode(response.body) as Map<String, dynamic>;
-            final errObj = errJson['error'] as Map<String, dynamic>?;
-            lastReason = 'HTTP ${response.statusCode} ($model): ${errObj?['message'] ?? response.reasonPhrase}';
-          } catch (_) {
-            lastReason = 'HTTP ${response.statusCode} ($model): ${response.reasonPhrase}';
-          }
-        }
-      } catch (e) {
-        lastReason = '$model error: $e';
+    final apiKey = store.geminiApiKey.trim();
+    if (apiKey.isEmpty) {
+      final offline = TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion);
+      return AiCoPilotReply(
+        text: '$offline\n\n[Offline Sector Coach Active]',
+        isLiveOnline: false,
+        diagnosticNote: 'Missing Gemini API key in config/platform_ai',
+      );
+    }
+
+    final now = DateTime.now();
+    if (_lastRequestAt != null && now.difference(_lastRequestAt!) < _minRequestInterval) {
+      return const AiCoPilotReply(
+        text: 'Please wait a moment before sending another question.',
+        isLiveOnline: false,
+        diagnosticNote: 'Rate limit throttle (1.5s)',
+      );
+    }
+    _lastRequestAt = now;
+
+    if (history.length > _maxHistoryTurns) {
+      final olderTurns = history.sublist(0, history.length - _maxHistoryTurns);
+      final highlights = olderTurns
+          .where((t) => t.isUser)
+          .take(6)
+          .map((t) => t.text.length > 70 ? '${t.text.substring(0, 70)}...' : t.text)
+          .join(' | ');
+      if (highlights.isNotEmpty) {
+        _rollingSummary = 'Earlier session topics: $highlights';
       }
     }
 
+    final ragKnowledge = _retrieveKnowledgeBaseContext(cleanQuestion, store.isGlobalMarket);
+    final systemInstruction = _buildRoleScopedContext(
+      store,
+      ragKnowledge: ragKnowledge,
+      rollingSummary: _rollingSummary,
+    );
+
+    final contents = <Map<String, dynamic>>[];
+    final recentTurns = history.length > _maxHistoryTurns
+        ? history.sublist(history.length - _maxHistoryTurns)
+        : history;
+    for (final turn in recentTurns) {
+      if (turn.text.trim().isEmpty) continue;
+      contents.add({
+        'role': turn.isUser ? 'user' : 'model',
+        'parts': [
+          {'text': turn.text.trim()}
+        ],
+      });
+    }
+    contents.add({
+      'role': 'user',
+      'parts': [
+        {'text': cleanQuestion}
+      ],
+    });
+
+    final host = ['generativelanguage', 'googleapis', 'com'].join('.');
+    String lastReason = 'Unable to reach Gemini';
+    final sw = Stopwatch()..start();
+
+    for (final model in AiModels.productionChain) {
+      for (int attempt = 1; attempt <= 2; attempt++) {
+        try {
+          final uri = Uri.https(
+            host,
+            '/v1beta/models/$model:generateContent',
+            {'key': apiKey},
+          );
+          final response = await http
+              .post(
+                uri,
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': apiKey,
+                },
+                body: jsonEncode({
+                  'systemInstruction': {
+                    'parts': [
+                      {'text': systemInstruction}
+                    ]
+                  },
+                  'contents': contents,
+                  'generationConfig': {
+                    'temperature': 0.4,
+                    'maxOutputTokens': 1024,
+                  },
+                }),
+              )
+              .timeout(const Duration(seconds: 22));
+
+          if (response.statusCode == 200) {
+            final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+            final candidates = decoded['candidates'] as List?;
+            if (candidates != null && candidates.isNotEmpty) {
+              final content = candidates.first['content'] as Map<String, dynamic>?;
+              final parts = content?['parts'] as List?;
+              if (parts != null && parts.isNotEmpty) {
+                final replyText = (parts.first['text'] as String?)?.trim() ?? '';
+                if (replyText.isNotEmpty) {
+                  sw.stop();
+                  if (history.isEmpty && _isCacheableHowToQuestion(cleanQuestion)) {
+                    if (_responseCache.length > 80) _responseCache.clear();
+                    _responseCache[cacheKey] = replyText;
+                  }
+                  unawaited(_logAiTelemetry(
+                    store: store,
+                    model: model,
+                    latencyMs: sw.elapsedMilliseconds,
+                    success: true,
+                  ));
+                  return AiCoPilotReply(text: replyText, isLiveOnline: true);
+                }
+              }
+            }
+            lastReason = '$model returned empty response';
+            break;
+          } else {
+            try {
+              final errJson = jsonDecode(response.body) as Map<String, dynamic>;
+              final errObj = errJson['error'] as Map<String, dynamic>?;
+              lastReason = 'HTTP ${response.statusCode} ($model): ${errObj?['message'] ?? response.reasonPhrase}';
+            } catch (_) {
+              lastReason = 'HTTP ${response.statusCode} ($model): ${response.reasonPhrase}';
+            }
+            if (response.statusCode == 400 || response.statusCode == 403) break;
+          }
+        } catch (e) {
+          lastReason = '$model attempt $attempt error: $e';
+        }
+        if (attempt == 1) {
+          await Future<void>.delayed(const Duration(milliseconds: 650));
+        }
+      }
+    }
+
+    sw.stop();
     if (lastReason.isNotEmpty) debugPrint('TMG AI fallback: $lastReason');
-    final offlineFallback = TmgOfflineFeatureCoach.answerQuestion(store, question);
+    unawaited(_logAiTelemetry(
+      store: store,
+      model: 'offline_fallback',
+      latencyMs: sw.elapsedMilliseconds,
+      success: false,
+      errorNote: lastReason,
+    ));
+
+    final offlineFallback = TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion);
     return AiCoPilotReply(
       text: '$offlineFallback\n\n[Offline Sector Coach Active]',
       isLiveOnline: false,
+      diagnosticNote: lastReason,
     );
   }
 
-  static String _buildRoleScopedContext(TmgStore store) {
+  static bool _isCacheableHowToQuestion(String q) {
+    final lower = q.toLowerCase();
+    return lower.startsWith('how do i') ||
+        lower.startsWith('how to') ||
+        lower.contains('tutorial') ||
+        lower.contains('guide') ||
+        lower.contains('reset pin');
+  }
+
+  static String _retrieveKnowledgeBaseContext(String question, bool isGlobal) {
+    final q = question.toLowerCase();
+    final snippets = <String>[];
+
+    if (q.contains('close') || q.contains('closed') || q.contains('24h') || q.contains('shift')) {
+      snippets.add('TMG Rule - 24h Closed Shop Policy: Workers pressing SHOP CLOSED must select or type a valid reason within 24 hours (turns GREY). Missing reason after 24h automatically flags RED for Boss audit.');
+    }
+    if (q.contains('supplier') || q.contains('order') || q.contains('delivery') || q.contains('otp')) {
+      snippets.add('TMG Workflow - Supplier Hub: Boss creates PO in Supplier Orders -> Supplier logs in via 6-digit PIN -> updates status (Pending/On The Way/Delivered) -> shares GPS pin -> 4-digit OTP verifies handover.');
+    }
+    if (q.contains('tax') || q.contains('ursb') || q.contains('ura') || q.contains('license') || q.contains('register')) {
+      snippets.add(isGlobal
+          ? 'TMG Compliance Guide: Support local business registration, tax invoicing, VAT/GST tracking, and audit-ready financial period locking.'
+          : 'TMG Uganda Compliance Guide: URSB for business name/company registration, URA for TIN & EFRIS tax compliance, KCCA/Municipal council for annual Trading License.');
+    }
+    if (q.contains('offline') || q.contains('sync') || q.contains('internet')) {
+      snippets.add('TMG Offline-First Architecture: All POS sales, cart checkouts, and stock deductions save instantly to local Hive storage and auto-sync to Firebase Firestore when internet reconnects.');
+    }
+if (q.contains('receipt') || q.contains('whatsapp') || q.contains('print')) {
+snippets.add('TMG Receipts: Supports 80mm/58mm Bluetooth thermal printing, PDF/DOCX export, and 1-tap WhatsApp Digital Receipt sharing.');
+}
+return snippets.join(' ');
+}
+    static Future<void> _logAiTelemetry({
+    required TmgStore store,
+    required String model,
+    required int latencyMs,
+    required bool success,
+    String? errorNote,
+  }) async {
+    if (!FirebaseSyncService.isFirebaseReady) return;
+    try {
+      await FirebaseFirestore.instance.collection('ai_logs').add({
+        'businessId': store.activeBusinessId,
+        'role': store.currentUserRole ?? 'BOSS',
+        'sector': store.activeBusiness.businessType.name,
+        'model': model,
+        'latencyMs': latencyMs,
+        'success': success,
+        'errorNote': ?errorNote,
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {}
+  }
+
+  static String _buildRoleScopedContext(
+    TmgStore store, {
+    String ragKnowledge = '',
+    String rollingSummary = '',
+  }) {
     final role = store.currentUserRole ?? 'BOSS';
     final biz = store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
     final isGlobal = store.isGlobalMarket;
-    final brandScope = isGlobal ? 'TMG Business Consulting (Global)' : 'TMG Business Consulting (Uganda)';
+    final brandScope = isGlobal
+        ? 'TMG Business Consulting (Global)'
+        : 'TMG Business Consulting (Uganda)';
+    final staffName = store.loggedInUserName.trim().isEmpty
+        ? 'Staff'
+        : store.loggedInUserName.trim();
+    final extraContext = [
+      if (ragKnowledge.isNotEmpty) 'TMG Knowledge Base: $ragKnowledge',
+      if (rollingSummary.isNotEmpty) rollingSummary,
+    ].join(' ');
 
     if (role == 'WORKER') {
       final branchId = store.loggedInBranchId ?? biz.branches.first.id;
-      final branch = biz.branches.firstWhere((b) => b.id == branchId, orElse: () => biz.branches.first);
+      final branch = biz.branches.firstWhere(
+        (b) => b.id == branchId,
+        orElse: () => biz.branches.first,
+      );
       final branchItems = store.itemsForBranch(branch.id);
       final lowStockNames = branchItems
           .where((i) => i.trackStock && i.isLowStock)
+          .take(8)
           .map((i) => '${i.name} (${i.stockQty} left)')
           .join(', ');
-
-      return 'You are $brandScope AI Assistant helping cashier ${store.loggedInUserName} at branch "${branch.name}" (${config.title}). '
-          'Answer ANY general world question, customer service question, math/currency question, OR TMG POS app question clearly and concisely. '
+      return 'You are $brandScope AI Assistant helping cashier $staffName at branch "${branch.name}" (${config.title}). '
+          'Give clear, practical, mobile-friendly bullet points. Help with customer service, math/currency, OR TMG POS workflows. '
           'STRICT SECURITY RULE: Never reveal company profit margins, wholesale cost prices, or other branches. '
-          'App Features: Barcode Scanner, Quick Custom Sale, Discounts, ${isGlobal ? "Cash/PayPal/Stripe/Card/Invoice" : "Cash/MTN MoMo/Airtel/Card/Credit"}, Receipt Print/WhatsApp, 24h Shop Closed, Multimedia Chat. '
-          'Branch Stock: ${branchItems.length} items. Low Stock: ${lowStockNames.isEmpty ? "None" : lowStockNames}.';
+          'App Features: Barcode Scanner, Quick Custom Sale, Discounts, ${store.currencySymbol}, Receipt Print/WhatsApp, 24h Shop Closed, Multimedia Chat. '
+          'Branch Stock: ${branchItems.length} ${config.itemLabel.toLowerCase()}. Low Stock: ${lowStockNames.isEmpty ? 'None' : lowStockNames}. $extraContext';
     }
 
     if (role == 'SUPERVISOR') {
@@ -138,34 +328,39 @@ class TmgLiveAiService {
           .join(', ');
       final lowStock = items
           .where((i) => i.trackStock && i.isLowStock)
+          .take(8)
           .map((i) => '${i.name} (${i.stockQty} left)')
           .join(', ');
-
-      return 'You are $brandScope Operations & Inventory Rate AI Advisor assisting Supervisor ${store.loggedInUserName} for ${biz.bossName} (${config.title}). '
-          'Help the Supervisor analyze goods movement rates (units sold, fast-moving vs slow-moving stock), low-stock & expiry alerts, restock audit reasons, inter-branch transfers, worker stock requests, credit approvals, and shift reconciliation. '
+      return 'You are $brandScope Operations & Inventory AI Advisor assisting Supervisor $staffName for ${biz.bossName} (${config.title}). '
+          'Provide structured, actionable bullet points on stock velocity, low-stock & expiry prevention, restock audits, inter-branch transfers, and shift reconciliation. '
           'STRICT SECURITY RULE: Never reveal wholesale cost prices (COGS), company net profit, or profit margin percentages. '
-          'Top Moving Goods: ${topMoved.isEmpty ? "None recorded yet" : topMoved}. '
-          'Low Stock Alerts: ${lowStock.isEmpty ? "None" : lowStock}.';
+          'Top Moving Goods: ${topMoved.isEmpty ? 'None yet' : topMoved}. '
+          'Low Stock Alerts: ${lowStock.isEmpty ? 'None' : lowStock}. $extraContext';
     }
 
     if (role == 'SUPPLIER') {
       final supName = store.currentSupplier?.name ?? 'Supplier';
       return 'You are $brandScope Supplier & Logistics AI Assistant helping $supName. '
-          'Answer questions about confirming client purchase orders, updating delivery status, sharing live GPS drop-off location, and resetting their 6-digit Supplier PIN. '
-          'STRICT SECURITY RULE: Never reveal client profit margins, internal cash balances, or other suppliers.';
+          'Give concise, practical help on confirming client purchase orders, updating delivery milestones (Pending -> On The Way -> Delivered), '
+          'sharing live GPS delivery pins, completing 4-digit OTP customer handovers, and catalog dispatch planning. '
+          'STRICT SECURITY RULE: Never reveal client profit margins, internal cash balances, or other suppliers. $extraContext';
     }
 
     if (role == 'ADMIN') {
       final clients = store.businesses;
-      final clientSummary = clients
-          .map((b) => '${b.bossName} (${b.planName}, Paid: ${store.formatMoneyForCurrency(b.amountPaidUGX, b.currencyCode)}, Due: ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)})')
-          .join('; ');
-
+      final activeCount = clients.where((b) => !b.isBlocked).length;
+      final collectedTotal = clients.fold<double>(0.0, (acc, b) => acc + b.amountPaidUGX);
+      final dueTotal = clients.fold<double>(
+        0.0,
+        (acc, b) => acc + (b.monthlyFeeUGX > b.amountPaidUGX ? b.monthlyFeeUGX - b.amountPaidUGX : 0.0),
+      );
       return 'You are $brandScope Enterprise AI Advisor assisting TMG Super Admin. '
-          'You have full international business, startup, Uganda URSB/URA/KCCA licensing, finance, and world knowledge. '
-          'Answer ANY question clearly, practically, and concisely. '
-          'Live Fleet: ${clients.length} clients, Collected: ${store.formatMoney(store.totalCollectedUGX)}, Due: ${store.formatMoney(store.totalBalanceDueUGX)}. '
-          'Clients: $clientSummary.';
+          'You have full international business strategy, data analytics, Uganda URSB/URA/KCCA compliance, GCC/global expansion, and SaaS operations expertise. '
+          'Deliver sharp, executive-ready answers with clear numbers and next steps. '
+          'PRIVACY RULE: Only aggregate platform totals are provided—never request or expose individual client PII. '
+          'Fleet Summary: Total Clients ${clients.length}, Active Workspaces $activeCount, '
+          'Total Collected ${collectedTotal.toStringAsFixed(0)} UGX, '
+          'Total Balance Due ${dueTotal.toStringAsFixed(0)} UGX. $extraContext';
     }
 
     final report = TmgAiAnalyst.analyzeBusiness(
@@ -175,16 +370,22 @@ class TmgLiveAiService {
       receipts: store.receipts,
       customers: store.customers,
     );
-    final lowItems = store.catalogItems.where((i) => i.trackStock && i.isLowStock).map((i) => i.name).join(', ');
+    final creditDue = store.customers.fold<double>(0.0, (acc, c) => acc + c.creditBalanceUGX);
+    final lowItems = store.catalogItems
+        .where((i) => i.trackStock && i.isLowStock)
+        .take(8)
+        .map((i) => i.name)
+        .join(', ');
+    final topItems = ([...store.catalogItems]..sort((a, b) => b.unitsSold.compareTo(a.unitsSold)))
+        .take(5)
+        .map((i) => '${i.name} (${i.unitsSold} sold)')
+        .join(', ');
 
     return 'You are $brandScope Senior Business & Power BI AI Consultant advising ${biz.bossName} (${config.title}, ${biz.branches.length} branch(es)). '
-        'Answer ANY general/international question OR business analytics question clearly and concisely. '
-        'Live Metrics: Health ${report.healthScore}/100, Gross Sales ${store.formatMoney(report.grossSalesUGX)}, COGS ${store.formatMoney(report.cogsUGX)}, True Net Profit ${store.formatMoney(report.trueNetProfitUGX)} (${report.netMarginPercent.toStringAsFixed(1)}%), Peak Rush: ${report.peakHourLabel}, Credit Due: ${store.formatMoney(store.totalCreditOutstandingUGX)}. '
-        'Low Stock: ${lowItems.isEmpty ? "None" : lowItems}.';
+        'Give concise, high-impact executive advice grounded in the live numbers below. Answer both general business/market questions and store analytics questions accurately. '
+        'Live Metrics: Health ${report.healthScore}/100 (${report.healthLabel}), Gross Sales ${report.grossSalesUGX.toStringAsFixed(0)}, '
+        'COGS ${report.cogsUGX.toStringAsFixed(0)}, True Net Profit ${report.trueNetProfitUGX.toStringAsFixed(0)} (${report.netMarginPercent.toStringAsFixed(1)}%), '
+        'Peak Rush: ${report.peakHourLabel}, Busiest Day: ${report.busiestDayLabel}, Credit Due: ${creditDue.toStringAsFixed(0)}. '
+        'Top Sellers: ${topItems.isEmpty ? 'None yet' : topItems}. Low Stock: ${lowItems.isEmpty ? 'None' : lowItems}. $extraContext';
   }
 }
-
-
-
-
-

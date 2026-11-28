@@ -1,4 +1,4 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
@@ -26,11 +26,11 @@ class _WaterCollectorSheetScreenState extends State<WaterCollectorSheetScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-          title: Text('Collect • ${bill.customerName}'),
+          title: Text('Collect \u2022 ${bill.customerName}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Bill ${bill.billNumber} (${bill.billingPeriod}) • Due: ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(0)}'),
+              Text('Bill ${bill.billNumber} (${bill.billingPeriod}) \u2022 Due: ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(0)}'),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                           isExpanded: true,
@@ -146,7 +146,7 @@ class _WaterCollectorSheetScreenState extends State<WaterCollectorSheetScreen> {
                           return Card(
                             child: ListTile(
                               title: Text('${b.customerName} (${b.meterNumber})', style: const TextStyle(fontWeight: FontWeight.bold)),
-                              subtitle: Text('${b.billNumber} • Period ${b.billingPeriod} • Due: ${b.currencyCode} ${b.balanceDue.toStringAsFixed(0)}'),
+                              subtitle: Text('${b.billNumber} \u2022 Period ${b.billingPeriod} \u2022 Due: ${b.currencyCode} ${b.balanceDue.toStringAsFixed(0)}'),
                               trailing: ElevatedButton(
                                 style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
                                 onPressed: () => _collectDialog(b),

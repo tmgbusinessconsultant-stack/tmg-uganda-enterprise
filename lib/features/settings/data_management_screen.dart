@@ -1,4 +1,4 @@
-﻿import 'business_audit_history_screen.dart';
+import 'business_audit_history_screen.dart';
 import '../../services/security/update_service.dart';
 import 'dart:typed_data';
 import 'dart:convert';
@@ -96,7 +96,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
       builder: (ctx) => AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: const Text('Confirm Workspace Restore'),
-        content: Text('Restore "${report.businessName}" from $fileName?\n\n• Products: ${report.productCount}\n• Workers: ${report.workerCount}\n• Sales Records: ${report.saleCount}\n\nThis replaces current workspace data with the verified backup snapshot.'),
+        content: Text('Restore "${report.businessName}" from $fileName?\n\n\u2022 Products: ${report.productCount}\n\u2022 Workers: ${report.workerCount}\n\u2022 Sales Records: ${report.saleCount}\n\nThis replaces current workspace data with the verified backup snapshot.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
           ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white), onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Confirm & Restore')),
@@ -122,7 +122,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        title: const Text('Emergency Recovery — Clear Workspace'),
+        title: const Text('Emergency Recovery \u2014 Clear Workspace'),
         content: const Text('This will clear local products, sales, and logs for the active workspace so you can restore from a clean backup. Continue?'),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),

@@ -163,7 +163,7 @@ class DocumentGovernanceService extends ChangeNotifier {
       user: user,
       document: document,
       action: 'Signed',
-      details: 'Signed ${document.title} (${captureType.label}) • Hash: ${sigHash.substring(0, 12)}...',
+      details: 'Signed ${document.title} (${captureType.label}) \u2022 Hash: ${sigHash.substring(0, 12)}...',
     );
     DocumentRepository.instance.saveAndSync(document);
     _save(rec);

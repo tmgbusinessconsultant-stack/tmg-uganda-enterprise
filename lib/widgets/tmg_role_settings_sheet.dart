@@ -1,4 +1,4 @@
-﻿import '../services/payments/payment_provider.dart';
+import '../services/payments/payment_provider.dart';
 import '../features/settings/boss_profile_editor_screen.dart';
 import '../features/settings/business_audit_history_screen.dart';
 import '../core/utils/country_dial_service.dart';
@@ -722,7 +722,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                     items: plans
                         .map((p) => DropdownMenuItem<String>(
                               value: p['name'] as String,
-                              child: Text('${p['name']} — ${widget.store.formatMoneyForCurrency((p['ugx'] as num).toDouble(), currencyCode)}/mo'),
+                              child: Text('${p['name']} \u2014 ${widget.store.formatMoneyForCurrency((p['ugx'] as num).toDouble(), currencyCode)}/mo'),
                             ))
                         .toList(),
                     onChanged: (v) {

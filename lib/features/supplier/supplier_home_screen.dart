@@ -1,4 +1,4 @@
-﻿import '../../widgets/tmg_ai_copilot_sheet.dart';
+import '../../widgets/tmg_ai_copilot_sheet.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
@@ -151,7 +151,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
             backgroundColor: TmgColors.primaryNavy,
             foregroundColor: Colors.white,
             title: Text(
-              'SUPPLIER PORTAL â€¢ ${supplier.name} (${supplier.supplierCode})',
+              'SUPPLIER PORTAL \u2022 ${supplier.name} (${supplier.supplierCode})',
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             actions: [
@@ -236,9 +236,9 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                 final o = filtered[idx];
                                 return Card(
                                   child: ListTile(
-                                    title: Text('${o.id} â€¢ ${o.branchName}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    title: Text('${o.id} \u2022 ${o.branchName}', style: const TextStyle(fontWeight: FontWeight.bold)),
                                     subtitle: Text(
-                                      '${SupplierOrderStatus.label(o.status)} â€¢ Needed ${DateFormat('dd MMM').format(o.neededBy)} â€¢ ${o.items.length} item(s)',
+                                      '${SupplierOrderStatus.label(o.status)} \u2022 Needed ${DateFormat('dd MMM').format(o.neededBy)} \u2022 ${o.items.length} item(s)',
                                     ),
                                     trailing: Column(
                                       mainAxisAlignment: MainAxisAlignment.center,

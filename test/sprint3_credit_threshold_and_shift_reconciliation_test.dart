@@ -13,6 +13,8 @@ void main() {
   test('AC-007, AC-008, EC-007 & EC-008: Credit Threshold Approval, Missing Phone Block & Shift Cash Variance Audit', () {
     final store = TmgStore();
     final biz = store.activeBusiness;
+    final w0 = biz.branches.first.workers.first;
+    biz.branches.first.workers[0] = WorkerModel(id: w0.id, name: w0.name, branchId: w0.branchId, pin: '4829', role: w0.role);
     biz.branches.first.workers.add(
       WorkerModel(id: 'sup_br1', name: 'Sarah Supervisor', branchId: 'br_1', pin: '8264', role: 'SUPERVISOR'),
     );

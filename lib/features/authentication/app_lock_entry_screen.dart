@@ -1,4 +1,4 @@
-﻿import '../../core/constants/business_types.dart';
+import '../../core/constants/business_types.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/market_config.dart';
 import '../../core/theme/app_theme.dart';
@@ -288,7 +288,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  '${_marketCfg.isGlobal ? 'Global / International' : 'East Africa'} • ${_marketCfg.currencyCode} (${_marketCfg.isGlobal ? '+974' : '+256'})',
+                                  '${_marketCfg.isGlobal ? 'Global / International' : 'East Africa'} \u2022 ${_marketCfg.currencyCode} (${_marketCfg.isGlobal ? '+974' : '+256'})',
                                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                                 ),
                               ),
@@ -387,7 +387,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                         const SizedBox(height: 8),
                         TextButton(
                           onPressed: () => setState(() { _tab = 1; _errorMsg = null; }),
-                          child: const Text('New here? Create Workspace →', style: TextStyle(fontWeight: FontWeight.bold)),
+                          child: const Text('New here? Create Workspace \u2192', style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ] else ...[
                         TextField(

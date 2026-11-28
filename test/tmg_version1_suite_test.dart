@@ -6,7 +6,7 @@ import 'package:tmg_app/services/analytics/tmg_offline_feature_coach.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
 void main() {
-  group('TMG Business Suite v1.0 — End-to-End Verification', () {
+  group('TMG Business Suite v1.0 \u2014 End-to-End Verification', () {
     test('1. Multi-Tenant Registration, Role Privacy & PIN Security', () {
       final store = TmgStore();
       expect(TmgStore.isStrongPin('1234'), isFalse);

@@ -285,7 +285,7 @@ void main() {
 expect(pdfBytes.length, greaterThan(500));
 final docxBytes = AiDocumentDocxService.buildDocxBytes(
 title: 'AI Business Plan Generator',
-content: '# EXECUTIVE SUMMARY\n• Strong growth in Doha & Kampala.',
+content: '# EXECUTIVE SUMMARY\n\u2022 Strong growth in Doha & Kampala.',
 );
 expect(docxBytes.length, greaterThan(500));
 final tmpDir = await Directory.systemTemp.createTemp('tmg_vault_test_');
@@ -400,10 +400,10 @@ onBackToGate: () => backed = true,
 );
 await tester.pumpAndSettle();
 expect(find.text('TMG AI Business Tools Suite'), findsOneWidget);
-await tester.ensureVisible(find.text('Website Builder'));
-      await tester.tap(find.text('Website Builder'));
+await tester.ensureVisible(find.text('Vault'));
+      await tester.tap(find.text('Vault'));
 await tester.pumpAndSettle();
-expect(find.text('TMG Website Builder & Hosting Studio'), findsOneWidget);
+expect(find.text('Website Builder'), findsNothing);
 await tester.tap(find.text('Switch App / Market'));
 await tester.pumpAndSettle();
 expect(backed, isTrue);

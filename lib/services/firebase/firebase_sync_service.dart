@@ -1,4 +1,4 @@
-﻿import '../../models/domain_event_model.dart';
+import '../../models/domain_event_model.dart';
 import 'firebase_auth_guard.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -351,6 +351,27 @@ class FirebaseSyncService {
       return null;
     }
   }
+  static StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? watchGlobalAiKey(
+    void Function(String newKey) onKeyUpdated,
+  ) {
+    if (!isFirebaseReady) return null;
+    try {
+      return FirebaseFirestore.instance
+          .collection('config')
+          .doc('platform_ai')
+          .snapshots()
+          .listen((doc) {
+        if (!doc.exists) return;
+        final key = (doc.data()?['geminiApiKey'] as String?)?.trim() ?? '';
+        if (key.isNotEmpty) {
+          onKeyUpdated(key);
+        }
+      }, onError: (_) {});
+    } catch (_) {
+      return null;
+    }
+  }
+
   static BusinessType parseBusinessType(String? rawName, int? rawIndex) {
     if (rawName != null) {
       for (final v in BusinessType.values) {

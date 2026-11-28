@@ -1,4 +1,4 @@
-﻿import 'package:url_launcher/url_launcher.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_service.dart';
@@ -38,7 +38,7 @@ Future<void> showSubscriptionUpgradeDialog({
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Current Plan: ${v2.activePlan.name} • Active Currency: $currencyCode', style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                Text('Current Plan: ${v2.activePlan.name} \u2022 Active Currency: $currencyCode', style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
@@ -104,7 +104,7 @@ Future<void> showSubscriptionUpgradeDialog({
                         setD(() {
                           submitting = false;
                           statusBanner = momoRes.error ??
-                              'MoMo prompt sent (Ref: ${momoRes.referenceId})! Approve on your phone—plan activates automatically.';
+                              'MoMo prompt sent (Ref: ${momoRes.referenceId})! Approve on your phone\u2014plan activates automatically.';
                         });
                         if (momoRes.error == null && momoRes.referenceId != null) {
                           for (int i = 0; i < 12; i++) {
@@ -114,12 +114,12 @@ Future<void> showSubscriptionUpgradeDialog({
                             );
                             if (st == 'SUCCESSFUL' || st == 'COMPLETED') {
                               if (ctx.mounted) {
-                                setD(() => statusBanner = '✅ Mobile Money payment confirmed! Your ${plan.name} plan is now ACTIVE.');
+                                setD(() => statusBanner = '\u2705 Mobile Money payment confirmed! Your ${plan.name} plan is now ACTIVE.');
                               }
                               break;
                             } else if (st == 'FAILED' || st == 'REJECTED') {
                               if (ctx.mounted) {
-                                setD(() => statusBanner = '❌ Mobile Money payment was declined or timed out.');
+                                setD(() => statusBanner = '\u274C Mobile Money payment was declined or timed out.');
                               }
                               break;
                             }
@@ -139,7 +139,7 @@ Future<void> showSubscriptionUpgradeDialog({
                         setD(() {
                           submitting = false;
                           statusBanner = pp.error ??
-                              'PayPal Order ${pp.paymentId} created! Complete payment in browser—plan activates automatically via webhook.';
+                              'PayPal Order ${pp.paymentId} created! Complete payment in browser\u2014plan activates automatically via webhook.';
                         });
                         if (pp.error == null && pp.approvalUrl != null && pp.approvalUrl!.isNotEmpty) {
                           final uri = Uri.tryParse(pp.approvalUrl!);

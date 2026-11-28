@@ -179,7 +179,21 @@ allow read, write: if belongsToBusiness(businessId)
 && !(subcollection in ['domain_events', 'trusted_devices', 'security_events', 'financial_periods']);
 }
 }
-}
-}
+    // 11. Global Platform AI Configuration & Public Marketplace Goods
+    match /config/platform_ai {
+      allow read: if true;
+      allow write: if isPlatformAdmin();
+    }
 
-
+    match /marketplace_goods/{goodId} {
+      allow read: if true;
+      allow write: if isPlatformAdmin();
+    }
+    // 12. Enterprise AI Observability Logs
+    match /ai_logs/{logId} {
+      allow create: if isSignedIn();
+      allow read: if isPlatformAdmin();
+      allow update, delete: if false;
+    }
+  }
+}
