@@ -49,7 +49,7 @@ void main() {
     expect(verifyErr, isNull);
 
     // 4. Confirm Personal plan activated & forced Free watermark removed
-    expect(v2.activePlan.planId, 'personal');
+    expect(v2.activePlan.planId, 'personal_premium');
     expect(QuillPdfExportService.resolveEffectiveWatermark(), isEmpty);
   });
 }

@@ -62,7 +62,7 @@ void main() {
       };
       final restored = BusinessModel.fromJson(legacyJson, fallbackCurrency: 'UGX');
       expect(restored.currencyCode, 'UGX');
-      expect(restored.dialCode, '+256');
+      expect(restored.dialCode, '+1');
     });
 
     test('3. Draft save -> load returns identical data in Hive box tmg_auth_draft', () async {

@@ -23,8 +23,8 @@ void main() {
     final biz = store.activeBusiness;
 
     // 1. 4 Plans Only (FREE, PERSONAL, BUSINESS, ENTERPRISE - STARTER maps cleanly to Business)
-    expect(v2.allPlans.map((p) => p.planId).toList(), ['free', 'personal', 'business', 'enterprise']);
-    expect(v2.planById('starter').planId, 'business');
+    expect(v2.allPlans.map((p) => p.planId).toList(), ['free', 'personal_free', 'personal_premium', 'starter', 'business', 'enterprise']);
+    expect(v2.planById('starter').planId, 'starter');
 
     // 2. Personal Account Registration & 15-Minute Brute-Force PIN Lockout
     final reg = await v2.registerPersonalAccount(

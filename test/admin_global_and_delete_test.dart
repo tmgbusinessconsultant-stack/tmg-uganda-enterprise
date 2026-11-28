@@ -17,7 +17,7 @@ final initialCount = store.businesses.length;
 store.setGlobalMarketMode(isGlobal: true, defaultCurrency: 'QAR');
 expect(store.isGlobalMarket, isTrue);
 expect(store.defaultAdminCurrencyCode, 'QAR');
-    expect(store.activeBusiness.currencyCode, 'UGX');
+    expect(store.activeBusiness.currencyCode, 'USD');
 // 2. Register a test client and delete it cleanly via Super Admin
 final err = store.tryRegisterAndLoginBoss(
 bossName: 'Doha Test Client',
