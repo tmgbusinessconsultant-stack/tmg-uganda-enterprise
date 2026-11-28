@@ -1154,8 +1154,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             );
           },
         ),
-      );
-    }
+      ),
+    );
+  }
 
   String _buildRfqContractText(MarketplaceRfqRecord rfq) {
     final buyerBoss = _store.activeBusiness.bossName;
