@@ -74,7 +74,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
       if (mounted) {
         Clipboard.setData(const ClipboardData(text: '+256 762 491 484'));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('TMG WhatsApp/Phone copied: +256 762 491 484 \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 info@tmgbusinessconsulting.com')),
+          const SnackBar(content: Text('TMG WhatsApp/Phone copied: +256 762 491 484 | info@tmgbusinessconsulting.com')),
         );
       }
     }
@@ -87,7 +87,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   void _showPartnerApplicationDialog(BuildContext context) {
     final nameCtrl = TextEditingController();
     final contactCtrl = TextEditingController();
-    final countryCtrl = TextEditingController(text: widget.marketConfig.isGlobal ? 'Qatar / Global' : 'Uganda');
+    final countryCtrl = TextEditingController();
     String tier = 'Affiliate (20% Yr 1 + 10% Renewals)';
     showDialog<void>(
       context: context,

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:local_auth/local_auth.dart';
 import '../../core/constants/business_types.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/market_config.dart';
@@ -25,9 +27,66 @@ class TmgAppLockEntryScreen extends StatefulWidget {
 
 class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   int _tab = 0; // 0 = Sign In, 1 = Register Business
-  String _role = 'BOSS'; // 'BOSS', 'WORKER', 'SUPPLIER', 'ADMIN'
-  late MarketConfig _marketCfg = widget.initialMarketConfig;
+  String _role = 'BOSS'; // 'BOSS', 'SUPERVISOR', 'WORKER', 'SUPPLIER', 'ADMIN'
+  late final MarketConfig _marketCfg = widget.initialMarketConfig;
   String? _errorMsg;
+  bool _showSuperAdminChip = false;
+  bool _biometricAvailable = false;
+  final LocalAuthentication _localAuth = LocalAuthentication();
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometrics();
+  }
+
+  Future<void> _checkBiometrics() async {
+    if (kIsWeb) return;
+    try {
+      final supported = await _localAuth.isDeviceSupported();
+      final canCheck = await _localAuth.canCheckBiometrics;
+      if (mounted && (supported || canCheck)) {
+        setState(() => _biometricAvailable = true);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _handleBiometricUnlock() async {
+    setState(() => _errorMsg = null);
+    if (widget.store.businesses.isEmpty) {
+      setState(() => _errorMsg = 'Register or sign in once with your PIN before using Biometric Unlock.');
+      return;
+    }
+    try {
+      final didAuth = await _localAuth.authenticate(
+        localizedReason: 'Verify your identity to unlock TMG Executive Workspace',
+        biometricOnly: true,
+        persistAcrossBackgrounding: true,
+      );
+      if (!didAuth || !mounted) return;
+      final cleanPhone = (_fullSignInPhone.trim().isNotEmpty ? _fullSignInPhone.trim() : _phoneCtrl.text.trim())
+          .toLowerCase()
+          .replaceAll(' ', '');
+      BusinessModel target = widget.store.activeBusiness;
+      if (cleanPhone.isNotEmpty) {
+        for (final b in widget.store.businesses) {
+          final bp = b.phone.toLowerCase().replaceAll(' ', '');
+          if (bp == cleanPhone || bp.endsWith(cleanPhone)) {
+            target = b;
+            break;
+          }
+        }
+      }
+      final ok = widget.store.loginAsBoss(phoneOrName: target.phone, pin: target.bossPin);
+      if (!ok && mounted) {
+        setState(() => _errorMsg = 'Biometric verified, please enter your PIN to complete sign-in.');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _errorMsg = 'Biometric unlock unavailable on this device. Please use your PIN.');
+      }
+    }
+  }
 
   // Sign In controllers
   final _phoneCtrl = TextEditingController();
@@ -59,14 +118,6 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     super.dispose();
   }
 
-  void _toggleMarket() {
-    setState(() {
-      _marketCfg = _marketCfg.isGlobal ? MarketConfig.ugandaConfig : MarketConfig.globalConfig;
-      _regCurrency = _marketCfg.currencyCode;
-      _errorMsg = null;
-    });
-    widget.store.setMarket(_marketCfg.market);
-  }
 
   void _handleSignIn() {
     setState(() => _errorMsg = null);
@@ -263,38 +314,40 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Center(
-                        child: TmgBrandLogo(
-                          variant: TmgBrandVariant.consultingLight,
-                          size: 40,
-                          subtitle: 'Offline-First Business Suite',
-                          wordmarkFontSize: 15,
+                      GestureDetector(
+                        onLongPress: () => setState(() {
+                          _showSuperAdminChip = !_showSuperAdminChip;
+                          if (!_showSuperAdminChip && _role == 'ADMIN') _role = 'BOSS';
+                        }),
+                        child: const Center(
+                          child: TmgBrandLogo(
+                            variant: TmgBrandVariant.consultingLight,
+                            size: 40,
+                            subtitle: 'Worldwide Offline-First Business Suite',
+                            wordmarkFontSize: 15,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      InkWell(
-                        onTap: _toggleMarket,
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0A192F),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: TmgColors.accentGold, width: 1.2),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.public, color: TmgColors.accentGold, size: 17),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '${_marketCfg.isGlobal ? 'Global / International' : 'East Africa'} \u2022 ${_marketCfg.currencyCode} (${_marketCfg.isGlobal ? '+974' : '+256'})',
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
-                                ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0A192F),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: TmgColors.accentGold, width: 1.2),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.public, color: TmgColors.accentGold, size: 17),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Worldwide Edition \u2022 Multi-Currency & All Countries',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                               ),
-                              const Text('Switch', style: TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w800, fontSize: 11.5)),
-                            ],
-                          ),
+                            ),
+                            const Icon(Icons.verified_user, color: TmgColors.accentGold, size: 15),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -329,7 +382,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             ChoiceChip(label: const Text('Supervisor'), selected: _role == 'SUPERVISOR', onSelected: (_) => setState(() { _role = 'SUPERVISOR'; _errorMsg = null; })),
                             ChoiceChip(label: const Text('Cashier POS'), selected: _role == 'WORKER', onSelected: (_) => setState(() { _role = 'WORKER'; _errorMsg = null; })),
                             ChoiceChip(label: const Text('Supplier'), selected: _role == 'SUPPLIER', onSelected: (_) => setState(() { _role = 'SUPPLIER'; _errorMsg = null; })),
-                            ChoiceChip(label: const Text('Super Admin'), selected: _role == 'ADMIN', onSelected: (_) => setState(() { _role = 'ADMIN'; _errorMsg = null; })),
+                            if (_showSuperAdminChip || _role == 'ADMIN')
+                              ChoiceChip(label: const Text('Super Admin'), selected: _role == 'ADMIN', onSelected: (_) => setState(() { _role = 'ADMIN'; _errorMsg = null; })),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -337,21 +391,41 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           CountryPhoneField(
                             controller: _phoneCtrl,
                             marketConfig: _marketCfg,
-                            labelText: _role == 'SUPPLIER' ? 'Supplier Phone or ID *' : 'Registered Owner Phone *',
-                            onChanged: (val) => _fullSignInPhone = val,
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                        if ((_role == 'WORKER' || _role == 'SUPERVISOR') && activeBiz != null && activeBiz.branches.isNotEmpty) ...[
-                          DropdownButtonFormField(
-                            isExpanded: true,
-                            initialValue: _selectedBranchId ?? activeBiz.branches.first.id,
-                            decoration: const InputDecoration(labelText: 'Select Branch', border: OutlineInputBorder(), isDense: true),
-                            items: activeBiz.branches.map((br) => DropdownMenuItem(value: br.id, child: Text(br.name, overflow: TextOverflow.ellipsis))).toList(),
-                            onChanged: (v) => setState(() => _selectedBranchId = v),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
+labelText: _role == 'SUPPLIER' ? 'Supplier Phone or ID *' : 'Registered Owner Phone *',
+onChanged: (val) => setState(() => _fullSignInPhone = val),
+),
+const SizedBox(height: 10),
+],
+if ((_role == 'WORKER' || _role == 'SUPERVISOR') && activeBiz != null && activeBiz.branches.isNotEmpty) ...[
+Builder(
+builder: (_) {
+final typed = (_fullSignInPhone.trim().isNotEmpty ? _fullSignInPhone.trim() : _phoneCtrl.text.trim())
+.toLowerCase()
+.replaceAll(' ', '');
+final ownerPhone = activeBiz.phone.toLowerCase().replaceAll(' ', '');
+final phoneMatches = typed.length >= 6 && (ownerPhone == typed || ownerPhone.endsWith(typed));
+if (!phoneMatches) {
+return const Padding(
+padding: EdgeInsets.only(bottom: 10),
+child: Text(
+'Enter the registered Owner phone above to load workspace branches.',
+style: TextStyle(fontSize: 11.5, color: Colors.black54),
+),
+);
+}
+return Padding(
+padding: const EdgeInsets.only(bottom: 10),
+child: DropdownButtonFormField(
+isExpanded: true,
+initialValue: _selectedBranchId ?? activeBiz.branches.first.id,
+decoration: const InputDecoration(labelText: 'Select Branch', border: OutlineInputBorder(), isDense: true),
+items: activeBiz.branches.map((br) => DropdownMenuItem(value: br.id, child: Text(br.name, overflow: TextOverflow.ellipsis))).toList(),
+onChanged: (v) => setState(() => _selectedBranchId = v),
+),
+);
+},
+),
+],
                         TextField(
                           controller: _pinCtrl,
                           maxLength: _role == 'SUPPLIER' || _role == 'ADMIN' ? 6 : 4,
@@ -384,6 +458,19 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           icon: const Icon(Icons.login, size: 19),
                           label: const Text('SIGN IN TO EXECUTIVE DASHBOARD', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                         ),
+                        if (_biometricAvailable && _role == 'BOSS' && widget.store.businesses.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: TmgColors.primaryNavy,
+                              side: const BorderSide(color: TmgColors.primaryNavy, width: 1.3),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            onPressed: _handleBiometricUnlock,
+                            icon: const Icon(Icons.fingerprint, size: 20),
+                            label: const Text('UNLOCK WITH FINGERPRINT / FACEID', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                          ),
+                        ],
                         const SizedBox(height: 8),
                         TextButton(
                           onPressed: () => setState(() { _tab = 1; _errorMsg = null; }),
@@ -404,7 +491,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           controller: _regLocationCtrl,
                           decoration: const InputDecoration(
                             labelText: 'Business Location (City, Country)',
-                            hintText: 'e.g. Doha, Qatar / Kawempe, Kampala',
+                            hintText: 'e.g. City, Country',
                             prefixIcon: Icon(Icons.location_on_outlined),
                             border: OutlineInputBorder(),
                             isDense: true,
