@@ -21,6 +21,8 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
+import '../../features/platform_v2/domain/platform_v2_models.dart';
+import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import '../../models/business_model.dart';
 import '../../models/cart_item_model.dart';
 import '../../models/catalog_item_model.dart';
@@ -1667,9 +1669,11 @@ String? tryRegisterAndLoginBoss({
     String? countryCode,
     String? dialCode,
     bool deferAutoLogin = false,
+    TmgAccountType accountType = TmgAccountType.business,
   }) {
     const weakPins = {'0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321'};
-    if (weakPins.contains(bossPin.trim()) || weakPins.contains(workerPin.trim())) {
+    final isPersonal = accountType == TmgAccountType.personal;
+    if (weakPins.contains(bossPin.trim()) || (!isPersonal && weakPins.contains(workerPin.trim()))) {
       return 'Weak PINs like 1234 or 0000 are blocked for security. Choose a unique 4-digit PIN.';
     }
     final cleanPhone = phone.trim().replaceAll(' ', '');
@@ -1684,10 +1688,22 @@ String? tryRegisterAndLoginBoss({
     final trialDays = computeTrialDaysForPlan(planName);
     final now = DateTime.now();
     final newBizId = 'biz_${now.microsecondsSinceEpoch}';
-    final branchId = 'br_${now.microsecondsSinceEpoch}';
+    final branchId = isPersonal ? 'wallet_001' : 'br_${now.microsecondsSinceEpoch}';
+    final resolvedBranchName = isPersonal ? 'My Wallet' : branchName.trim();
+    final resolvedWorkers = isPersonal
+        ? <WorkerModel>[]
+        : <WorkerModel>[
+            WorkerModel(
+              id: 'w_${now.microsecondsSinceEpoch}',
+              name: workerName.trim(),
+              branchId: branchId,
+              pin: workerPin.trim(),
+            ),
+          ];
 
     final newBiz = BusinessModel(
       id: newBizId,
+      accountType: accountType,
       bossName: bossName.trim(),
       currencyCode: currencyCode ?? (isGlobalMarket ? 'USD' : 'UGX'),
       countryCode: countryCode ?? (isGlobalMarket ? 'US' : 'UG'),
@@ -1695,8 +1711,8 @@ String? tryRegisterAndLoginBoss({
       phone: phone.trim(),
       bossPin: bossPin.trim(),
       businessType: type,
-      planName: planName,
-      monthlyFeeUGX: feeUGX,
+      planName: isPersonal ? 'Personal Free' : planName,
+      monthlyFeeUGX: isPersonal ? 0 : feeUGX,
       amountPaidUGX: 0,
       graceDaysRemaining: trialDays,
       createdAt: now,
@@ -1704,21 +1720,15 @@ String? tryRegisterAndLoginBoss({
       branches: [
         BranchModel(
           id: branchId,
-          name: branchName.trim(),
+          name: resolvedBranchName,
           openTime: openTime.trim(),
           closeTime: closeTime.trim(),
-          workers: [
-            WorkerModel(
-              id: 'w_${now.microsecondsSinceEpoch}',
-              name: workerName.trim(),
-              branchId: branchId,
-              pin: workerPin.trim(),
-            ),
-          ],
+          workers: resolvedWorkers,
         ),
       ],
       momoPayments: [],
     );
+    TmgPlatformV2Service.instance.pendingAccountType = accountType;
 
     businesses.insert(0, newBiz);
     if (!deferAutoLogin) {
@@ -1747,6 +1757,111 @@ _saveToDisk();
 notifyListeners();
 return null; // null means success
 }
+
+  bool get isPersonalWorkspace => activeBusiness.isPersonal;
+
+  void guardBusinessOnly([String featureName = 'Enterprise Business Operations']) {
+    if (activeBusiness.isPersonal) {
+      throw StateError('$featureName requires a Business Workspace. Upgrade from Personal to Business first.');
+    }
+  }
+
+  String? downgradeBusinessToPersonal() {
+    return 'Downgrading a Business workspace to Personal is blocked for data integrity. Contact TMG Support for manual review.';
+  }
+
+  /// Zero-loss Personal -> Business 4-Field Upgrade Wizard
+  String? upgradePersonalToBusiness({
+    required String businessName,
+    required BusinessType sector,
+    required String mainBranchName,
+    required String cashierPin,
+  }) {
+    final biz = activeBusiness;
+    if (!biz.isPersonal) {
+      return 'Workspace is already a Business account.';
+    }
+    if (businessName.trim().length < 2) {
+      return 'Enter your Business Name.';
+    }
+    if (mainBranchName.trim().length < 2) {
+      return 'Enter your Main Branch Name.';
+    }
+    const weakPins = {'0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321'};
+    if (weakPins.contains(cashierPin.trim()) || cashierPin.trim().length != 4) {
+      return 'Choose a strong 4-digit Cashier PIN.';
+    }
+    if (cashierPin.trim() == biz.bossPin.trim()) {
+      return 'Cashier PIN must be different from your Owner PIN.';
+    }
+
+    final idx = businesses.indexWhere((b) => b.id == biz.id);
+    if (idx < 0) return 'Workspace not found.';
+
+    final now = DateTime.now();
+    final updatedBranches = biz.branches.isEmpty
+        ? <BranchModel>[
+            BranchModel(
+              id: 'wallet_001',
+              name: mainBranchName.trim(),
+              openTime: '08:00',
+              closeTime: '22:00',
+              workers: [
+                WorkerModel(
+                  id: 'w_${now.microsecondsSinceEpoch}',
+                  name: 'Cashier 1',
+                  branchId: 'wallet_001',
+                  pin: cashierPin.trim(),
+                ),
+              ],
+            ),
+          ]
+        : biz.branches.map((br) {
+            if (br.id == 'wallet_001' || br == biz.branches.first) {
+              return BranchModel(
+                id: br.id,
+                name: mainBranchName.trim(),
+                openTime: br.openTime,
+                closeTime: br.closeTime,
+                workers: [
+                  ...br.workers,
+                  WorkerModel(
+                    id: 'w_${now.microsecondsSinceEpoch}',
+                    name: 'Cashier 1',
+                    branchId: br.id,
+                    pin: cashierPin.trim(),
+                  ),
+                ],
+                latitude: br.latitude,
+                longitude: br.longitude,
+              );
+            }
+            return br;
+          }).toList();
+
+    final cleanOwnerName = biz.bossName.replaceAll(' Personal', '').trim();
+    final upgraded = biz.copyWith(
+      accountType: TmgAccountType.business,
+      bossName: '${businessName.trim()} ($cleanOwnerName)',
+      businessType: sector,
+      planName: 'Business Trial',
+      branches: updatedBranches,
+    );
+
+    businesses[idx] = upgraded;
+    TmgPlatformV2Service.instance.pendingAccountType = TmgAccountType.business;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: upgraded.bossName,
+      businessId: upgraded.id,
+      action: AuditEvents.businessUpdated,
+      details: 'Workspace upgraded from PERSONAL to BUSINESS (${businessName.trim()}). All Personal ledger records preserved.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
 void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     geminiApiKey = key.trim();
     _saveToDisk();
@@ -3668,6 +3783,7 @@ void clearCart() { cart.clear(); notifyListeners(); }
   }
 
 String? addCatalogItem(CatalogItemModel item) {
+    guardBusinessOnly('Inventory & Product Catalog');
     final cleanBarcode = (item.barcode ?? '').trim();
     if (cleanBarcode.isNotEmpty) {
       final dup = allCatalogItems.where(
@@ -4190,8 +4306,10 @@ await _saveToDisk();
 notifyListeners();
 }
 void addWorkerToBranch(String branchId, String workerName, String pin, {String role = 'WORKER'}) {
+    guardBusinessOnly('Staff & Cashier Management');
     if (activeBusiness.totalWorkerCount >= activeBusiness.maxWorkersAllowed) return; final branch = activeBusiness.branches.firstWhere((b) => b.id == branchId); branch.workers.add(WorkerModel(id: 'w_${DateTime.now().microsecondsSinceEpoch}', name: workerName, branchId: branchId, pin: pin)); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void addBranch(String name, String openTime, String closeTime) {
+    guardBusinessOnly('Multi-Branch Management');
     if (activeBusiness.branches.length >= activeBusiness.maxBranchesAllowed) return; final newId = 'br_${DateTime.now().microsecondsSinceEpoch}'; activeBusiness.branches.add(BranchModel(id: newId, name: name, openTime: openTime, closeTime: closeTime, workers: [])); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void checkoutCart({required String branchId, required String workerName, double expensesUGX = 0}) {
 if (activeBusiness.isBlocked || cart.isEmpty) return;
@@ -4211,6 +4329,7 @@ notifyListeners();
     required double fallbackTotal,
     String? currencyCodeOverride,
   }) {
+    guardBusinessOnly('Marketplace Seller RFQ Conversion');
     if (isWorkerRole || currentUserRole == 'SUPPLIER' || activeBusiness.isBlocked) return null;
     final branch = activeBusiness.branches.isNotEmpty ? activeBusiness.branches.first : null;
     final branchId = branch?.id ?? 'br_1';

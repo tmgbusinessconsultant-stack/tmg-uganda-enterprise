@@ -249,7 +249,7 @@ class TmgLiveAiService {
     if (q.contains('tax') || q.contains('ursb') || q.contains('ura') || q.contains('license') || q.contains('register')) {
       snippets.add(isGlobal
           ? 'TMG Compliance Guide: Support local business registration, tax invoicing, VAT/GST tracking, and audit-ready financial period locking.'
-          : 'TMG Uganda Compliance Guide: URSB for business name/company registration, URA for TIN & EFRIS tax compliance, KCCA/Municipal council for annual Trading License.');
+          : 'TMG Compliance Guide: Support local business registration, tax invoicing, VAT/GST tracking, and audit-ready financial period locking.');
     }
     if (q.contains('offline') || q.contains('sync') || q.contains('internet')) {
       snippets.add('TMG Offline-First Architecture: All POS sales, cart checkouts, and stock deductions save instantly to local Hive storage and auto-sync to Firebase Firestore when internet reconnects.');
@@ -292,7 +292,7 @@ return snippets.join(' ');
     final isGlobal = store.isGlobalMarket;
     final brandScope = isGlobal
         ? 'TMG Business Consulting (Global)'
-        : 'TMG Business Consulting (Uganda)';
+        : 'TMG Business Consulting (Worldwide)';
     final staffName = store.loggedInUserName.trim().isEmpty
         ? 'Staff'
         : store.loggedInUserName.trim();
@@ -355,7 +355,7 @@ return snippets.join(' ');
         (acc, b) => acc + (b.monthlyFeeUGX > b.amountPaidUGX ? b.monthlyFeeUGX - b.amountPaidUGX : 0.0),
       );
       return 'You are $brandScope Enterprise AI Advisor assisting TMG Super Admin. '
-          'You have full international business strategy, data analytics, Uganda URSB/URA/KCCA compliance, GCC/global expansion, and SaaS operations expertise. '
+          'You have full international business strategy, data analytics, local and international tax/regulatory compliance, multi-currency expansion, and SaaS operations expertise. '
           'Deliver sharp, executive-ready answers with clear numbers and next steps. '
           'PRIVACY RULE: Only aggregate platform totals are provided\u2014never request or expose individual client PII. '
           'Fleet Summary: Total Clients ${clients.length}, Active Workspaces $activeCount, '

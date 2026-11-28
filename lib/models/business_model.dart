@@ -1,4 +1,5 @@
-﻿import '../core/constants/business_types.dart';
+import '../core/constants/business_types.dart';
+import '../features/platform_v2/domain/platform_v2_models.dart';
 
 class BranchModel {
   final String id;
@@ -59,6 +60,7 @@ class BusinessModel {
   final String bossName;
   final String phone;
   final String bossPin;
+  final TmgAccountType accountType;
   final BusinessType businessType;
   String planName;
   String? ownerUid;
@@ -96,6 +98,7 @@ class BusinessModel {
     required this.bossName,
     required this.phone,
     this.bossPin = '1234',
+    this.accountType = TmgAccountType.business,
     required this.businessType,
     required this.planName,
     this.ownerUid,
@@ -143,6 +146,9 @@ class BusinessModel {
 
   bool get hasPendingMoMo =>
       momoPayments.any((p) => !p.isVerified && p.status != 'REJECTED');
+
+  bool get isPersonal => accountType == TmgAccountType.personal;
+  bool get isBusiness => accountType == TmgAccountType.business;
 
   bool get isPaidActive =>
       !isBlocked &&
@@ -195,6 +201,7 @@ class BusinessModel {
         'bossName': bossName,
         'phone': phone,
         'bossPin': bossPin,
+        'accountType': accountType.name,
         'businessType': businessType.index,
         'planName': planName,
         'ownerUid': ownerUid,
@@ -290,6 +297,7 @@ class BusinessModel {
       bossName: (json['bossName'] ?? '').toString(),
       phone: (json['phone'] ?? '').toString(),
       bossPin: (json['bossPin'] ?? '7492').toString(),
+      accountType: TmgAccountType.fromName((json['accountType'] ?? 'business').toString()),
       businessType: BusinessType.values[typeIdx.clamp(0, BusinessType.values.length - 1)],
       planName: (json['planName'] ?? 'Free Plan').toString(),
       ownerUid: json['ownerUid'] as String?,
@@ -316,6 +324,7 @@ class BusinessModel {
     String? bossName,
     String? phone,
     String? bossPin,
+    TmgAccountType? accountType,
     BusinessType? businessType,
     String? planName,
     String? ownerUid,
@@ -352,6 +361,7 @@ class BusinessModel {
       bossName: bossName ?? this.bossName,
       phone: phone ?? this.phone,
       bossPin: bossPin ?? this.bossPin,
+      accountType: accountType ?? this.accountType,
       businessType: businessType ?? this.businessType,
       planName: planName ?? this.planName,
       ownerUid: ownerUid ?? this.ownerUid,

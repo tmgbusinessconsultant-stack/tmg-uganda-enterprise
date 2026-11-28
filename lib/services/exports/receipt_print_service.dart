@@ -21,7 +21,7 @@ class ReceiptPrintService {
     bool isGlobal = false,
   }) {
     final buf = StringBuffer();
-    buf.writeln('*${business.bossName.toUpperCase()} - ${receipt.branchName}*');
+    buf.writeln(business.isPersonal ? '*PERSONAL STATEMENT - ${business.bossName.toUpperCase()}*' : '*BUSINESS RECEIPT - ${business.bossName.toUpperCase()} (${receipt.branchName})*');
     buf.writeln('Receipt #: ${receipt.receiptNumber}');
     buf.writeln('Date: ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}');
     buf.writeln('Cashier: ${receipt.cashierName}');
@@ -66,12 +66,12 @@ class ReceiptPrintService {
             children: [
               pw.Center(
                 child: pw.Text(
-                  business.bossName.toUpperCase(),
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
+                  business.isPersonal ? 'PERSONAL STATEMENT - ${business.bossName.toUpperCase()}' : 'BUSINESS RECEIPT - ${business.bossName.toUpperCase()}',
+                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
                 ),
               ),
               pw.Center(
-                child: pw.Text(receipt.branchName, style: const pw.TextStyle(fontSize: 9)),
+                child: pw.Text(business.isPersonal ? 'My Wallet (Personal Ledger)' : receipt.branchName, style: const pw.TextStyle(fontSize: 9)),
               ),
               pw.Center(
                 child: pw.Text('${config.title} | ${business.phone}', style: const pw.TextStyle(fontSize: 8)),

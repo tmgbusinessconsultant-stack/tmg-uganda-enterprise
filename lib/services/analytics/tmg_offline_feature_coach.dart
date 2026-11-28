@@ -205,7 +205,7 @@ class TmgOfflineFeatureCoach {
               ? 'Trial (${b.trialDaysLeft}d left)'
               : 'Balance Due: ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)}';
           return 'TO: ${b.bossName} (${b.phone}) \u2022 ${b.planName} [$statusNote]\n'
-              '"Hello ${b.bossName}, your TMG Uganda ${b.planName} has a balance of ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)}. Please pay via MTN MoMo and submit your Transaction ID inside the app to keep your business active. Thank you for choosing TMG Uganda!"';
+              '"Hello ${b.bossName}, your TMG ${b.planName} has a balance of ${store.formatMoneyForCurrency(b.balanceRemainingUGX, b.currencyCode)}. Please pay via MTN MoMo and submit your Transaction ID inside the app to keep your business active. Thank you for choosing TMG Business Suite!"';
         }).join('\n\n');
         return 'PERSONALIZED MOMO REMINDERS (${dueClients.length} CLIENT(S) DUE):\n\n$drafts';
       }

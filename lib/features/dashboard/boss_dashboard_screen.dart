@@ -116,12 +116,17 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               ),
               const SizedBox(height: 8),
               SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(value: 0, icon: Icon(Icons.insights, size: 16), label: Text('Overview & BI', style: TextStyle(fontSize: 11))),
-                  ButtonSegment(value: 1, icon: Icon(Icons.groups, size: 16), label: Text('Branches & Team', style: TextStyle(fontSize: 11))),
-                  ButtonSegment(value: 2, icon: Icon(Icons.forum, size: 16), label: Text('Chat & Billing', style: TextStyle(fontSize: 11))),
-                ],
-                selected: {_subTab},
+                segments: biz.isPersonal
+                    ? const [
+                        ButtonSegment(value: 0, icon: Icon(Icons.account_balance_wallet, size: 16), label: Text('My Wallet', style: TextStyle(fontSize: 11))),
+                        ButtonSegment(value: 2, icon: Icon(Icons.auto_awesome, size: 16), label: Text('Coach & Plan', style: TextStyle(fontSize: 11))),
+                      ]
+                    : const [
+                        ButtonSegment(value: 0, icon: Icon(Icons.insights, size: 16), label: Text('Overview & BI', style: TextStyle(fontSize: 11))),
+                        ButtonSegment(value: 1, icon: Icon(Icons.groups, size: 16), label: Text('Branches & Team', style: TextStyle(fontSize: 11))),
+                        ButtonSegment(value: 2, icon: Icon(Icons.forum, size: 16), label: Text('Chat & Billing', style: TextStyle(fontSize: 11))),
+                      ],
+                selected: {biz.isPersonal && _subTab == 1 ? 0 : _subTab},
                 onSelectionChanged: (s) => setState(() => _subTab = s.first),
               ),
             ],
@@ -131,7 +136,11 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
           child: ListView(
             padding: const EdgeInsets.all(14),
             children: [
-              ExecutiveQuickHubCard(store: widget.store, selectedBranchId: _selectedBranchId, onSelectBranch: (id) => setState(() => _selectedBranchId = id), onOpenBranchesTab: () => setState(() => _subTab = 1), onCurrencyChanged: () => setState(() {})),
+              if (biz.isPersonal) ...[
+                _buildPersonalWorkspaceHub(context, biz, totalSales, totalExpenses),
+                const SizedBox(height: 10),
+              ] else
+                ExecutiveQuickHubCard(store: widget.store, selectedBranchId: _selectedBranchId, onSelectBranch: (id) => setState(() => _selectedBranchId = id), onOpenBranchesTab: () => setState(() => _subTab = 1), onCurrencyChanged: () => setState(() {})),
 if (widget.store.shouldShowBroadcastAdFor(biz.id))
 Card(
 color: Colors.indigo.shade900,
@@ -139,7 +148,7 @@ child: ListTile(
 dense: true,
 leading: const Icon(Icons.campaign, color: TmgColors.accentGold),
 title: Text(
-widget.store.isGlobalMarket ? 'TMG GLOBAL ANNOUNCEMENT' : 'TMG UGANDA ANNOUNCEMENT',
+'TMG PLATFORM ANNOUNCEMENT',
 style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 11),
 ),
 subtitle: Text(
@@ -1421,8 +1430,189 @@ void _showAddBranchDialog(BuildContext context) {
       ),
     );
   }
+
+  Widget _buildPersonalWorkspaceHub(BuildContext context, BusinessModel biz, double income, double expenses) {
+    final netSavings = (income - expenses).clamp(0.0, double.infinity);
+    final score = income <= 0 ? 78 : ((netSavings / income) * 100).clamp(40, 98).round();
+    final ccy = biz.currencyCode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A192F),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: TmgColors.accentGold, width: 1.2),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.account_balance_wallet, color: TmgColors.accentGold, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Personal Workspace \u2022 My Wallet ($ccy)',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF24A148),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Score: $score/100',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Income: ${CurrencyService.format(income, ccy)}  \u2022  Expenses: ${CurrencyService.format(expenses, ccy)}  \u2022  Net Saved: ${CurrencyService.format(netSavings, ccy)}',
+                style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFF0F62FE).withValues(alpha: 0.4)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.lock_outline, color: Color(0xFF0F62FE), size: 19),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Business Operations Locked (Personal Mode)',
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'POS Terminal, Barcode Inventory, Staff & Cashier PINs, Multi-Branch, and Marketplace Seller are locked on Personal accounts. Upgrade anytime without losing any of your data.',
+                style: TextStyle(fontSize: 11.5, color: Colors.black54, height: 1.3),
+              ),
+              const SizedBox(height: 10),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F62FE),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () => _openUpgradeToBusinessDialog(context),
+                icon: const Icon(Icons.upgrade, size: 18),
+                label: const Text('Upgrade to Business \u2014 Keep All Your Data', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openUpgradeToBusinessDialog(BuildContext context) {
+    final bizNameCtrl = TextEditingController();
+    final branchCtrl = TextEditingController(text: 'Main Branch');
+    final cashierPinCtrl = TextEditingController();
+    BusinessType selectedSector = BusinessType.retail;
+    String? err;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          title: const Text('Upgrade Personal to Business Workspace', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'All existing income, expenses, savings, and receipts stay intact on your exact same account ID and Owner PIN.',
+                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 10),
+                  if (err != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(err!, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12)),
+                    ),
+                  TextField(
+                    controller: bizNameCtrl,
+                    decoration: const InputDecoration(labelText: '1. Business / Company Name *', border: OutlineInputBorder(), isDense: true),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField(
+                    isExpanded: true,
+                    initialValue: selectedSector,
+                    decoration: const InputDecoration(labelText: '2. Business Sector *', border: OutlineInputBorder(), isDense: true),
+                    items: BusinessType.values
+                        .map((bt) => DropdownMenuItem(value: bt, child: Text(bt.name.toUpperCase())))
+                        .toList(),
+                    onChanged: (v) { if (v != null) setD(() => selectedSector = v); },
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: branchCtrl,
+                    decoration: const InputDecoration(labelText: '3. Main Branch Name *', border: OutlineInputBorder(), isDense: true),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: cashierPinCtrl,
+                    maxLength: 4,
+                    keyboardType: TextInputType.number,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: '4. Cashier POS 4-Digit PIN *', border: OutlineInputBorder(), isDense: true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F62FE), foregroundColor: Colors.white),
+              onPressed: () {
+                final res = widget.store.upgradePersonalToBusiness(
+                  businessName: bizNameCtrl.text.trim(),
+                  sector: selectedSector,
+                  mainBranchName: branchCtrl.text.trim(),
+                  cashierPin: cashierPinCtrl.text.trim(),
+                );
+                if (res != null) {
+                  setD(() => err = res);
+                } else {
+                  Navigator.pop(ctx);
+                  setState(() {});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(backgroundColor: Color(0xFF24A148), content: Text('Upgraded to Business Workspace! All your previous data was preserved.')),
+                  );
+                }
+              },
+              child: const Text('Activate Business'),
+            ),
+          ],
+        ),
+      ),
+    );
+
 }
-
-
-
-
+}
