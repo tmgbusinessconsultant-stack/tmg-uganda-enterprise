@@ -5,6 +5,7 @@ import 'package:tmg_app/features/ai_center/domain/document_permissions.dart';
 import 'package:tmg_app/features/ai_center/services/document_repository.dart';
 import 'package:tmg_app/features/ai_center/services/quill_pdf_export_service.dart';
 import 'package:tmg_app/features/platform_v2/domain/p3_ecosystem_models.dart';
+import 'package:tmg_app/features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import 'package:tmg_app/features/platform_v2/services/tmg_p3_ecosystem_service.dart';
 import 'package:tmg_app/features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
@@ -73,5 +74,46 @@ void main() {
     );
     expect(wlErr, isNull);
     expect(QuillPdfExportService.resolveEffectiveWatermark(), 'AL-NOOR CONFIDENTIAL');
+  });
+
+  test('Buyer My Sent RFQs: Live Status Mapping (PENDING, ACCEPTED, CONVERTED) & Direct Seller Contact Parsing', () {
+    final pendingRfq = MarketplaceRfqRecord.fromFirestore('RFQ-1001', {
+      'rfqId': 'RFQ-1001',
+      'sellerBusinessId': 'biz_seller_01',
+      'sellerName': 'Kampala Wholesale Hub',
+      'sellerWhatsappPhone': '+256700123456',
+      'currency': 'UGX',
+      'totalAmount': 450000,
+      'status': 'NEW',
+      'items': [
+        {'productId': 'p1', 'productName': 'Cooking Oil 20L', 'quantity': 3, 'unitPrice': 150000, 'lineTotal': 450000},
+      ],
+      'createdAtUtc': '2026-11-28T06:00:00Z',
+    });
+    expect(pendingRfq.buyerDisplayStatus, 'PENDING');
+    expect(pendingRfq.sellerWhatsappPhone, '+256700123456');
+    expect(pendingRfq.itemCount, 1);
+
+    final acceptedRfq = MarketplaceRfqRecord.fromFirestore('RFQ-1002', {
+      'rfqId': 'RFQ-1002',
+      'sellerBusinessId': 'biz_seller_01',
+      'sellerName': 'Kampala Wholesale Hub',
+      'currency': 'UGX',
+      'totalAmount': 450000,
+      'status': 'CONFIRMED',
+    });
+    expect(acceptedRfq.buyerDisplayStatus, 'ACCEPTED');
+
+    final convertedRfq = MarketplaceRfqRecord.fromFirestore('RFQ-1003', {
+      'rfqId': 'RFQ-1003',
+      'sellerBusinessId': 'biz_seller_01',
+      'sellerName': 'Kampala Wholesale Hub',
+      'currency': 'UGX',
+      'totalAmount': 450000,
+      'status': 'CONVERTED',
+      'convertedReceiptId': 'REC-9981',
+    });
+    expect(convertedRfq.buyerDisplayStatus, 'CONVERTED');
+    expect(convertedRfq.convertedReceiptId, 'REC-9981');
   });
 }

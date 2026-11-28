@@ -176,6 +176,7 @@ class MarketplaceRfqRecord {
   final String rfqId;
   final String sellerBusinessId;
   final String sellerName;
+  final String sellerWhatsappPhone;
   final String buyerName;
   final String buyerNote;
   final String currency;
@@ -183,6 +184,7 @@ class MarketplaceRfqRecord {
   final int itemCount;
   final String summaryText;
   final List<Map<String, dynamic>> rawItems;
+  final String convertedReceiptId;
   String status;
   final DateTime createdAt;
 
@@ -190,6 +192,7 @@ class MarketplaceRfqRecord {
     required this.rfqId,
     required this.sellerBusinessId,
     required this.sellerName,
+    this.sellerWhatsappPhone = '',
     this.buyerName = 'Marketplace Buyer',
     this.buyerNote = '',
     required this.currency,
@@ -197,9 +200,49 @@ class MarketplaceRfqRecord {
     required this.itemCount,
     required this.summaryText,
     this.rawItems = const [],
-    this.status = 'NEW',
+    this.convertedReceiptId = '',
+    this.status = 'PENDING',
     required this.createdAt,
   });
+
+  String get buyerDisplayStatus {
+    final s = status.trim().toUpperCase();
+    if (s == 'CONVERTED' || s == 'CONVERTED TO SALE') return 'CONVERTED';
+    if (s == 'ACCEPTED' || s == 'CONFIRMED') return 'ACCEPTED';
+    return 'PENDING';
+  }
+
+  factory MarketplaceRfqRecord.fromFirestore(String id, Map<String, dynamic> m) {
+    final rawList = (m['items'] is List)
+        ? (m['items'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList()
+        : <Map<String, dynamic>>[];
+    final cur = (m['currency'] ?? 'USD').toString();
+    final linesText = rawList.isNotEmpty
+        ? rawList
+            .map((it) =>
+                '- ${it['quantity'] ?? 1} x ${it['productName'] ?? 'Item'} (${CurrencyService.format(((it['lineTotal'] as num?) ?? 0).toDouble(), cur)})')
+            .join('\n')
+        : (m['summaryText'] ?? '').toString();
+    return MarketplaceRfqRecord(
+      rfqId: (m['rfqId'] ?? id).toString(),
+      sellerBusinessId: (m['sellerBusinessId'] ?? '').toString(),
+      sellerName: (m['sellerName'] ?? 'Verified Seller').toString(),
+      sellerWhatsappPhone: (m['sellerWhatsappPhone'] ?? '').toString(),
+      buyerName: (m['buyerName'] ?? 'Marketplace Buyer').toString(),
+      buyerNote: (m['buyerNote'] ?? '').toString(),
+      currency: cur,
+      totalAmount: ((m['totalAmount'] as num?) ?? 0).toDouble(),
+      itemCount: rawList.isNotEmpty ? rawList.length : ((m['itemCount'] as num?)?.toInt() ?? 1),
+      summaryText: linesText,
+      rawItems: rawList,
+      convertedReceiptId: (m['convertedReceiptId'] ?? m['saleId'] ?? '').toString(),
+      status: (m['status'] ?? 'PENDING').toString(),
+      createdAt: DateTime.tryParse((m['createdAtUtc'] ?? '').toString()) ?? DateTime.now(),
+    );
+  }
 }
 
 class P3MarketplaceGrowthTab extends StatefulWidget {
@@ -439,8 +482,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           'rfqId': rfqId,
           'sellerBusinessId': seller.businessId,
           'sellerName': seller.businessName,
+          'sellerWhatsappPhone': seller.whatsappPhone,
           'buyerBusinessId': _store.activeBusinessId,
           'buyerName': _store.activeBusiness.bossName,
+          'status': 'PENDING',
           'currency': seller.currency,
           'totalAmount': total,
           'buyerNote': buyerNote.trim(),
@@ -467,6 +512,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           rfqId: rfqId,
           sellerBusinessId: seller.businessId,
           sellerName: seller.businessName,
+          sellerWhatsappPhone: seller.whatsappPhone,
           buyerName: _store.activeBusiness.bossName,
           buyerNote: buyerNote.trim(),
           currency: seller.currency,
@@ -474,7 +520,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           itemCount: sellerLines.length,
           summaryText: linesText,
           rawItems: serializedItems,
-          status: 'NEW',
+          status: 'PENDING',
           createdAt: DateTime.now(),
         ),
       );
@@ -632,25 +678,221 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     );
                   }),
                 ],
-                if (_sentRfqs.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  const Text('SENT INQUIRIES & ORDERS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy)),
-                  const SizedBox(height: 6),
-                  ..._sentRfqs.map(
-                    (r) => Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.receipt_long, color: TmgColors.statusGreen),
-                        title: Text('${r.sellerName} (${r.itemCount} item(s))', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: Text('${r.rfqId} \u2022 ${CurrencyService.format(r.totalAmount, r.currency)}'),
-                      ),
-                    ),
-                  ),
-                ],
+                const SizedBox(height: 10),
+                _buildMySentRfqsTracker(),
               ],
             ),
           );
         },
       ),
+    );
+  }
+
+  Future<void> _messageSellerAboutRfq(MarketplaceRfqRecord rfq) async {
+    var rawPhone = rfq.sellerWhatsappPhone.trim();
+    if (rawPhone.isEmpty) {
+      for (final item in _remoteListings) {
+        if (item.businessId == rfq.sellerBusinessId && item.whatsappPhone.trim().isNotEmpty) {
+          rawPhone = item.whatsappPhone.trim();
+          break;
+        }
+      }
+    }
+    final digits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      await Clipboard.setData(ClipboardData(text: '${rfq.rfqId} (${rfq.buyerDisplayStatus})'));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: TmgColors.primaryNavy,
+          content: Text('Seller WhatsApp not listed. Copied RFQ ref ${rfq.rfqId} to clipboard.'),
+        ),
+      );
+      return;
+    }
+    final statusLabel = rfq.buyerDisplayStatus;
+    final msg =
+        'Hello ${rfq.sellerName}, following up on my TMG Marketplace RFQ:\n'
+        'Ref: ${rfq.rfqId}\n'
+        'Status: $statusLabel\n'
+        '${rfq.summaryText.isNotEmpty ? "${rfq.summaryText}\n" : ""}'
+        'Total: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}\n'
+        'Please share an update.';
+    final uri = Uri.https('wa.me', '/$digits', {'text': msg});
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Widget _buildRfqStatusBadge(String displayStatus) {
+    Color bg;
+    Color fg;
+    IconData icon;
+    switch (displayStatus) {
+      case 'CONVERTED':
+        bg = TmgColors.statusGreen.withValues(alpha: 0.14);
+        fg = TmgColors.statusGreen;
+        icon = Icons.verified;
+        break;
+      case 'ACCEPTED':
+        bg = Colors.blue.withValues(alpha: 0.14);
+        fg = Colors.blue.shade800;
+        icon = Icons.thumb_up_alt_outlined;
+        break;
+      default:
+        bg = Colors.orange.withValues(alpha: 0.16);
+        fg = Colors.orange.shade900;
+        icon = Icons.hourglass_top;
+        break;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: fg.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            displayStatus,
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: fg),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMySentRfqsTracker() {
+    Widget renderCards(List<MarketplaceRfqRecord> records, {required bool isLive}) {
+      if (records.isEmpty) {
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: TmgColors.primaryNavy.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Text(
+            'No sent RFQs yet. Submit an RFQ above to track live seller status (PENDING, ACCEPTED, CONVERTED) and message sellers directly.',
+            style: TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.track_changes, size: 16, color: TmgColors.primaryNavy),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'MY SENT RFQS (${records.length})',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy),
+                ),
+              ),
+              if (isLive)
+                const Text(
+                  'LIVE SYNC',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: TmgColors.statusGreen),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ...records.map((r) {
+            final badge = _buildRfqStatusBadge(r.buyerDisplayStatus);
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: TmgColors.primaryNavy.withValues(alpha: 0.14)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(11),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${r.sellerName} (${r.itemCount} item(s))',
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: TmgColors.primaryNavy),
+                          ),
+                        ),
+                        badge,
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${r.rfqId} \u2022 ${CurrencyService.format(r.totalAmount, r.currency)}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black87),
+                    ),
+                    if (r.summaryText.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        r.summaryText,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                      ),
+                    ],
+                    if (r.convertedReceiptId.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Receipt / Sale Ref: ${r.convertedReceiptId}',
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: TmgColors.statusGreen),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: TmgColors.statusGreen,
+                            side: const BorderSide(color: TmgColors.statusGreen),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => _messageSellerAboutRfq(r),
+                          icon: const Icon(Icons.chat, size: 15),
+                          label: const Text('Message Seller', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      );
+    }
+
+    if (!_cloudReady) {
+      return renderCards(_sentRfqs, isLive: false);
+    }
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('marketplace_rfqs')
+          .where('buyerBusinessId', isEqualTo: _store.activeBusinessId)
+          .snapshots(),
+      builder: (context, snap) {
+        final merged = <String, MarketplaceRfqRecord>{
+          for (final local in _sentRfqs) local.rfqId: local,
+        };
+        if (snap.hasData) {
+          for (final doc in snap.data!.docs) {
+            final remote = MarketplaceRfqRecord.fromFirestore(doc.id, doc.data());
+            merged[remote.rfqId] = remote;
+          }
+        }
+        final list = merged.values.toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        return renderCards(list, isLive: snap.hasData);
+      },
     );
   }
 
