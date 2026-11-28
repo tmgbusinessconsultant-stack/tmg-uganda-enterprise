@@ -1,3 +1,4 @@
+import '../../core/utils/product_photo_helper.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -302,6 +303,7 @@ trailing: Wrap(
 void _showMarketplacePublishDialog(BuildContext context, CatalogItemModel item) {
   bool publish = item.isPublishedToMarketplace;
   final imgCtrl = TextEditingController(text: item.imageUrl ?? '');
+  final descCtrl = TextEditingController(text: item.description ?? '');
   showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -325,6 +327,10 @@ void _showMarketplacePublishDialog(BuildContext context, CatalogItemModel item) 
                 value: publish,
                 onChanged: (v) => setD(() => publish = v),
               ),
+              Row(children: [ProductPhotoHelper.buildThumbnail(imgCtrl.text, size: 52), const SizedBox(width: 8), Expanded(child: OutlinedButton.icon(onPressed: () async { final d = await ProductPhotoHelper.pickCompressedPhoto(); if (d != null) { imgCtrl.text = d; setD(() {}); } }, icon: const Icon(Icons.add_a_photo_outlined, size: 16), label: const Text('Upload Product Photo', style: TextStyle(fontSize: 12))))]),
+              const SizedBox(height: 8),
+              TextField(controller: descCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Product Description (Specs, size, delivery)', border: OutlineInputBorder(), isDense: true)),
+              const SizedBox(height: 8),
               TextField(
                 controller: imgCtrl,
                 keyboardType: TextInputType.url,
@@ -348,6 +354,7 @@ void _showMarketplacePublishDialog(BuildContext context, CatalogItemModel item) 
                 itemId: item.id,
                 publish: publish,
                 imageUrl: imgCtrl.text,
+                description: descCtrl.text,
               );
               Navigator.pop(ctx);
               setState(() {});
@@ -445,6 +452,9 @@ final costCtrl = TextEditingController();
 final qtyCtrl = TextEditingController(text: '10');
 final batchCtrl = TextEditingController();
 final expiryDaysCtrl = TextEditingController();
+final addDescCtrl = TextEditingController();
+final addPhotoCtrl = TextEditingController();
+bool publishOnCreate = false;
 String targetBranchId = _selectedBranchId == 'ALL' ? biz.branches.first.id : _selectedBranchId;
 String selectedCategory = config.defaultCategories.first;
 bool useCustomCategory = false;
@@ -582,6 +592,9 @@ trackStock: trackStock,
 stockQty: trackStock ? qty : 0,
 batchNumber: config.trackBatchNumber && batchCtrl.text.trim().isNotEmpty ? batchCtrl.text.trim() : null,
 expiryDate: config.trackExpiry && expDays != null ? DateTime.now().add(Duration(days: expDays)) : null,
+description: addDescCtrl.text.trim().isEmpty ? null : addDescCtrl.text.trim(),
+imageUrl: addPhotoCtrl.text.trim().isEmpty ? null : addPhotoCtrl.text.trim(),
+isPublishedToMarketplace: publishOnCreate,
 ),
 );
 Navigator.pop(ctx);

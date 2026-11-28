@@ -187,7 +187,37 @@ allow read, write: if belongsToBusiness(businessId)
 
     match /marketplace_goods/{goodId} {
       allow read: if true;
-      allow write: if isPlatformAdmin();
+      allow create, update: if isPlatformAdmin() || (
+        isSignedIn()
+        && request.resource.data.businessId is string
+        && isBusinessOwnerOrSupervisor(request.resource.data.businessId)
+        && request.resource.data.productName is string
+        && request.resource.data.productName.size() > 0
+        && request.resource.data.productName.size() <= 140
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && (!('description' in request.resource.data) || request.resource.data.description.size() <= 600)
+        && (!('imageUrl' in request.resource.data) || request.resource.data.imageUrl.size() <= 450000)
+      );
+      allow delete: if isPlatformAdmin() || (
+        isSignedIn() && isBusinessOwnerOrSupervisor(resource.data.businessId)
+      );
+    }
+
+    match /marketplace_rfqs/{rfqId} {
+      allow read: if isSignedIn() && (
+        isPlatformAdmin()
+        || resource.data.buyerBusinessId == request.auth.token.businessId
+        || resource.data.sellerBusinessId == request.auth.token.businessId
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.sellerBusinessId is string
+        && request.resource.data.totalAmount is number
+        && request.resource.data.totalAmount > 0;
+      allow update: if isPlatformAdmin() || (
+        isSignedIn() && isBusinessOwnerOrSupervisor(resource.data.sellerBusinessId)
+      );
+      allow delete: if isPlatformAdmin();
     }
     // 12. Enterprise AI Observability Logs
     match /ai_logs/{logId} {

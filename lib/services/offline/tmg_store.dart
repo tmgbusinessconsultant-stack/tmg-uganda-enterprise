@@ -3382,6 +3382,7 @@ void postSystemNotification({required String businessId, required MessageChannel
           'productId': item.id,
           'productName': item.name.trim(),
           'category': item.category.trim(),
+          'description': (item.description ?? '').trim(),
           'price': item.sellingPriceUGX,
           'currency': biz.currencyCode,
           'imageUrl': (item.imageUrl ?? '').trim(),
@@ -3430,6 +3431,7 @@ void postSystemNotification({required String businessId, required MessageChannel
     required String itemId,
     required bool publish,
     String? imageUrl,
+    String? description,
   }) {
     if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
     final idx = allCatalogItems.indexWhere((i) => i.id == itemId && i.businessId == activeBusiness.id);
@@ -3453,6 +3455,7 @@ void postSystemNotification({required String businessId, required MessageChannel
       barcode: old.barcode,
       batchNumber: old.batchNumber,
       expiryDate: old.expiryDate,
+      description: description != null ? description.trim() : old.description,
       imageUrl: imageUrl != null ? imageUrl.trim() : old.imageUrl,
       isPublishedToMarketplace: publish,
     );

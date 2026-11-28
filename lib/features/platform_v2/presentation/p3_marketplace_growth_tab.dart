@@ -1,3 +1,4 @@
+import '../../../core/utils/product_photo_helper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ class PublicMarketplaceListing {
   final String productId;
   final String productName;
   final String category;
+  final String description;
   final double price;
   final String currency;
   final String imageUrl;
@@ -39,6 +41,7 @@ class PublicMarketplaceListing {
     required this.productId,
     required this.productName,
     required this.category,
+    this.description = '',
     required this.price,
     required this.currency,
     this.imageUrl = '',
@@ -90,9 +93,10 @@ class PublicMarketplaceListing {
       productId: item.id as String,
       productName: (item.name as String).trim(),
       category: (item.category as String).trim(),
+      description: ((item.description as String?) ?? '').trim(),
       price: (item.sellingPriceUGX as num).toDouble(),
       currency: biz.currencyCode,
-      imageUrl: sanitizeWebsiteUrl(item.imageUrl as String?),
+      imageUrl: ProductPhotoHelper.sanitizeImageSource(item.imageUrl as String?),
       isAvailable: !(item.isOutOfStock as bool),
       businessName: biz.bossName.trim(),
       locationText: loc,
@@ -112,6 +116,7 @@ class PublicMarketplaceListing {
         'productId': productId,
         'productName': productName,
         'category': category,
+        'description': description,
         'price': price,
         'currency': currency,
         'imageUrl': imageUrl,
@@ -142,9 +147,10 @@ class PublicMarketplaceListing {
       productId: (m['productId'] ?? '').toString(),
       productName: (m['productName'] ?? '').toString(),
       category: (m['category'] ?? 'General').toString(),
+      description: (m['description'] ?? '').toString(),
       price: (m['price'] as num?)?.toDouble() ?? 0,
       currency: (m['currency'] ?? 'UGX').toString(),
-      imageUrl: (m['imageUrl'] ?? '').toString(),
+      imageUrl: ProductPhotoHelper.sanitizeImageSource((m['imageUrl'] ?? '').toString()),
       isAvailable: m['isAvailable'] != false,
       businessName: (m['businessName'] ?? '').toString(),
       locationText: loc,
@@ -900,25 +906,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     );
   }
 
-  Widget _productThumb(String url, {double size = 64}) {
-    final clean = url.trim();
-    if (clean.startsWith('http://') || clean.startsWith('https://')) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Image.network(clean, width: size, height: size, fit: BoxFit.cover, errorBuilder: (imgCtx, err, stack) => _placeholderThumb(size)),
-      );
-    }
-    return _placeholderThumb(size);
-  }
-
-  Widget _placeholderThumb(double size) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: TmgColors.primaryNavy.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
-      child: const Icon(Icons.storefront, color: TmgColors.primaryNavy),
-    );
-  }
+  Widget _productThumb(String url, {double size = 64}) => ProductPhotoHelper.buildThumbnail(url, size: size);
 
   @override
   Widget build(BuildContext context) {
@@ -1112,6 +1100,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                     ),
                                     const SizedBox(height: 3),
                                     Text('${CurrencyService.format(item.price, item.currency)} / ${item.unitLabel}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: TmgColors.primaryNavy)),
+                                    if (item.description.trim().isNotEmpty) ...[
+                                      const SizedBox(height: 3),
+                                      Text(item.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.black87)),
+                                    ],
                                     const SizedBox(height: 4),
                                     Row(
                                       children: [
