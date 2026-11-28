@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../core/constants/business_types.dart';
 import '../core/theme/app_theme.dart';
@@ -52,7 +52,7 @@ final welcome = switch (role) {
 'Ask me about client purchase orders, delivery status updates, or GPS drop-off navigation.',
 'ADMIN' =>
 'Welcome TMG Super Admin! I am your Enterprise Strategy & SaaS Operations AI Advisor.\n'
-'Ask me about fleet growth, pricing strategy, Uganda URSB/URA/KCCA compliance, or GCC/global expansion.',
+'Ask me about fleet growth, multi-branch pricing strategy, tax & regulatory compliance, or GCC & international expansion.',
 _ =>
 'Hello ${biz.bossName}! I am your TMG Senior Business & Power BI AI Consultant for ${config.title}.\n'
 'Ask me to analyze today\'s sales, net profit, low stock, peak rush hours, or draft supplier/staff messages.',

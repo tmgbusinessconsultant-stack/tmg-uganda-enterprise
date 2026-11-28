@@ -315,7 +315,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                     return ListTile(
                       dense: true,
                       leading: const Icon(Icons.receipt_long, color: TmgColors.primaryNavy),
-                      title: Text('${r.receiptNumber} \u2022 ${fmt.format(r.finalTotalUGX)} UGX'),
+                      title: Text('${r.receiptNumber} \u2022 ${fmt.format(r.finalTotalUGX)} ${r.currencyCode}'),
                       subtitle: Text('${r.customerName} \u2022 ${DateFormat('dd MMM HH:mm').format(r.createdAt)}'),
                       onTap: () {
                         final receiptText = ReceiptPrintService.buildWhatsAppReceiptText(

@@ -307,7 +307,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                           isExpanded: true,
-                      initialValue: CurrencyService.allCurrencies.any((c) => c.code == widget.store.defaultAdminCurrencyCode) ? widget.store.defaultAdminCurrencyCode : 'UGX',
+                      initialValue: CurrencyService.allCurrencies.any((c) => c.code == widget.store.defaultAdminCurrencyCode) ? widget.store.defaultAdminCurrencyCode : 'USD',
                       decoration: const InputDecoration(labelText: 'Default Currency', border: OutlineInputBorder(), isDense: true),
                       items: CurrencyService.allCurrencies
                           .map((c) => DropdownMenuItem(value: c.code, child: Text(c.dropdownLabel, overflow: TextOverflow.ellipsis)))
@@ -324,7 +324,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                           isExpanded: true,
-                initialValue: CurrencyService.allCurrencies.any((c) => c.code == biz.currencyCode) ? biz.currencyCode : 'UGX',
+                initialValue: CurrencyService.allCurrencies.any((c) => c.code == biz.currencyCode) ? biz.currencyCode : 'USD',
                 decoration: InputDecoration(labelText: 'Per-Client Override (${biz.bossName} Currency)', border: const OutlineInputBorder(), isDense: true),
                 items: CurrencyService.allCurrencies
                     .map((c) => DropdownMenuItem(value: c.code, child: Text(c.dropdownLabel)))
@@ -341,7 +341,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 },
               ),
               const SizedBox(height: 14),
-              Text(widget.store.isGlobalMarket ? 'TMG GLOBAL HQ MASTER SECURITY' : 'TMG UGANDA HQ MASTER SECURITY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
+              Text('TMG GLOBAL HQ MASTER SECURITY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 14),
               Row(
                 children: [
@@ -656,7 +656,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
   }
 
   void _openGlobalSubscriptionCheckout(BuildContext context, dynamic biz) {
-    final String currencyCode = (biz.currencyCode as String?) ?? 'UGX';
+    final String currencyCode = (biz.currencyCode as String?) ?? 'USD';
     final options = PaymentProviderRouter.optionsForCurrency(currencyCode);
     GlobalGatewayType selectedGateway = options.first.gateway;
     String selectedPlan = (biz.planName as String?) ?? 'Growth Plan';

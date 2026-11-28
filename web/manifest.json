@@ -1,11 +1,11 @@
 {
-    "name": "TMG Uganda Enterprise POS & BI",
-    "short_name": "TMG Uganda",
+    "name": "TMG Enterprise — POS, B2B Marketplace & Power BI",
+    "short_name": "TMG Enterprise",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0D1B2A",
     "theme_color": "#0D1B2A",
-    "description": "Enterprise Multi-Branch POS, Power BI Analytics & AI Business Advisor for Uganda SMEs.",
+    "description": "Global Multi-Sector POS, B2B Marketplace, Supply Chain, Power BI Analytics & AI Business Suite.",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
