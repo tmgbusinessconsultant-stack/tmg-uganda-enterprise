@@ -1424,8 +1424,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         builder: (_) {
                           Widget renderSellerRfqs(List<MarketplaceRfqRecord> liveList, {required bool isLive}) {
                             if (liveList.isEmpty) {
-                              retu
- const Padding(
+                              return const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 20),
                                 child: Text(
                                   'No incoming buyer RFQ orders yet. Share your storefront link on WhatsApp or social media to start receiving orders!',
@@ -1434,8 +1433,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 ),
                               );
                             }
-                            retu
- Column(
+                            return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 if (isLive)
@@ -1453,8 +1451,7 @@ final isConfirmed = rfq.buyerDisplayStatus == 'ACCEPTED';
 final badgeColor = isConverted
 ? TmgColors.statusGreen
 : (isConfirmed ? Colors.blue.shade700 : TmgColors.accentGold);
-retu
- Card(
+return Card(
 margin: const EdgeInsets.only(bottom: 10),
 child: Padding(
 padding: const EdgeInsets.all(10),
@@ -1583,11 +1580,9 @@ label: const Text('Convert to Sale & Receipt', style: TextStyle(fontSize: 11.5, 
 );
 }
 if (!_cloudReady) {
-retu
- renderSellerRfqs(incomingRfqs, isLive: false);
+return renderSellerRfqs(incomingRfqs, isLive: false);
 }
-retu
- StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
 stream: FirebaseFirestore.instance
 .collection('marketplace_rfqs')
 .where('sellerBusinessId', isEqualTo: biz.id)
@@ -1604,8 +1599,7 @@ merged[remote.rfqId] = remote;
 }
 final sorted = merged.values.toList()
 ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-retu
- renderSellerRfqs(sorted, isLive: snap.hasData);
+return renderSellerRfqs(sorted, isLive: snap.hasData);
 },
 );
 },
