@@ -357,7 +357,7 @@ return snippets.join(' ');
       return 'You are $brandScope Enterprise AI Advisor assisting TMG Super Admin. '
           'You have full international business strategy, data analytics, Uganda URSB/URA/KCCA compliance, GCC/global expansion, and SaaS operations expertise. '
           'Deliver sharp, executive-ready answers with clear numbers and next steps. '
-          'PRIVACY RULE: Only aggregate platform totals are provided—never request or expose individual client PII. '
+          'PRIVACY RULE: Only aggregate platform totals are provided\u2014never request or expose individual client PII. '
           'Fleet Summary: Total Clients ${clients.length}, Active Workspaces $activeCount, '
           'Total Collected ${collectedTotal.toStringAsFixed(0)} UGX, '
           'Total Balance Due ${dueTotal.toStringAsFixed(0)} UGX. $extraContext';

@@ -3354,6 +3354,54 @@ void postSystemNotification({required String businessId, required MessageChannel
       ),
     );
   }
+  /// Auto-syncs a single catalog item's public availability/price to Firestore marketplace_goods
+  /// without exposing private stock counts, wholesale costs, or sales figures.
+  Future<void> syncMarketplaceItemToCloud(CatalogItemModel item) async {
+    if (!FirebaseSyncService.isFirebaseReady) return;
+    final bizIdx = businesses.indexWhere((b) => b.id == item.businessId);
+    if (bizIdx == -1) return;
+    final biz = businesses[bizIdx];
+    final listingId = '${biz.id}_${item.id}';
+    try {
+      final col = FirebaseFirestore.instance.collection('marketplace_goods');
+      if (biz.isOnMarketplace &&
+          item.isPublishedToMarketplace &&
+          item.name.trim().isNotEmpty &&
+          item.sellingPriceUGX > 0) {
+        final config = BusinessTypeConfig.configs[biz.businessType] ??
+            BusinessTypeConfig.configs[BusinessType.retail]!;
+        final wa = (biz.whatsappPhone ?? '').trim().isNotEmpty
+            ? biz.whatsappPhone!.trim()
+            : biz.phone.trim();
+        final loc = (biz.locationText ?? '').trim().isNotEmpty
+            ? biz.locationText!.trim()
+            : (biz.branches.isNotEmpty ? biz.branches.first.name : '');
+        await col.doc(listingId).set({
+          'listingId': listingId,
+          'businessId': biz.id,
+          'productId': item.id,
+          'productName': item.name.trim(),
+          'category': item.category.trim(),
+          'price': item.sellingPriceUGX,
+          'currency': biz.currencyCode,
+          'imageUrl': (item.imageUrl ?? '').trim(),
+          'isAvailable': !item.isOutOfStock,
+          'businessName': biz.bossName.trim(),
+          'locationText': loc,
+          'whatsappPhone': wa,
+          'websiteUrl': (biz.publicWebsiteUrl ?? '').trim(),
+          'sectorType': biz.businessType.name,
+          'sectorLabel': config.title,
+          'unitLabel': config.unitLabel,
+          'isVerifiedSeller': loc.isNotEmpty && wa.isNotEmpty,
+          'updatedAtUtc': DateTime.now().toUtc().toIso8601String(),
+        }, SetOptions(merge: true));
+      } else {
+        await col.doc(listingId).delete().catchError((Object _) {});
+      }
+    } catch (_) {}
+  }
+
   void updateMarketplaceStorefront({
     required bool isOnMarketplace,
     required String locationText,
@@ -3409,6 +3457,7 @@ void postSystemNotification({required String businessId, required MessageChannel
       isPublishedToMarketplace: publish,
     );
     pendingSyncCount++;
+    unawaited(syncMarketplaceItemToCloud(allCatalogItems[idx]));
     _saveToDisk();
     notifyListeners();
   }
