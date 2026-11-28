@@ -22,7 +22,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('One System. Two Worlds.'), findsNothing);
     expect(find.text('Sign In'), findsOneWidget);
-    expect(find.text('Register Business'), findsOneWidget);
+    expect(find.text('Create Workspace'), findsOneWidget);
     expect(find.text('Owner'), findsOneWidget);
     expect(find.text('Cashier POS'), findsOneWidget);
     expect(find.text('Supplier'), findsOneWidget);
@@ -43,12 +43,12 @@ void main() {
     await tester.binding.setSurfaceSize(null);
   });
 
-  testWidgets('3. Register Business creates workspace offline and logs Owner in', (tester) async {
+  testWidgets('3. Create Workspace creates workspace offline and logs Owner in', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     final store = TmgStore();
     await tester.pumpWidget(MaterialApp(home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Register Business'));
+    await tester.tap(find.text('Create Workspace'));
     await tester.pumpAndSettle();
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Global Fresh Mart');

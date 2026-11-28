@@ -23,14 +23,14 @@ void main() {
 
       final store = TmgStore();
 
-      // 1. Auth Gate & Landing Showcase (Sign In & Register Business tabs)
+      // 1. Auth Gate & Landing Showcase (Sign In & Create Workspace tabs)
       await tester.pumpWidget(MaterialApp(home: TmgAuthGateScreen(store: store)));
       await tester.pumpAndSettle();
 
-      if (find.text('Register Business').evaluate().isNotEmpty) {
-        await tester.ensureVisible(find.text('Register Business').first);
+      if (find.text('Create Workspace').evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.text('Create Workspace').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Register Business').first);
+    await tester.tap(find.text('Create Workspace').first);
         await tester.pumpAndSettle();
       }
 

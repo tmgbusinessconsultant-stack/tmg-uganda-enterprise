@@ -33,7 +33,7 @@ void main() {
       await tester.binding.setSurfaceSize(entry.value);
       final store = TmgStore();
 
-      // 1. Installed App Entry Gate (Sign In & Register Business tabs)
+      // 1. Installed App Entry Gate (Sign In & Create Workspace tabs)
       await tester.pumpWidget(
         MaterialApp(
           home: TmgAppLockEntryScreen(
@@ -45,7 +45,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Overflow on Entry Sign-In for ${entry.key}');
 
-      await tester.tap(find.text('Register Business'));
+      await tester.tap(find.text('Create Workspace'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Overflow on Entry Register for ${entry.key}');
 

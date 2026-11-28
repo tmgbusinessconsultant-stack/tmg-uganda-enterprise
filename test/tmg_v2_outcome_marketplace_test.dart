@@ -15,7 +15,7 @@ Hive.init(dir.path);
 test('ServiceRequestModel & TmgStore manage all 6 service pipeline statuses cleanly', () {
 final store = TmgStore();
 final created = store.submitServiceRequest(
-serviceCategory: 'Register Business',
+serviceCategory: 'Create Workspace',
 serviceTitle: 'Full Company Registration & Tax Setup',
 clientName: 'Amina Hassan',
 clientPhone: '+97455123456',
