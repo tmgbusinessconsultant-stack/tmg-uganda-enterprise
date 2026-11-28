@@ -1,6 +1,84 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
+enum WorkspaceLifecycleState {
+  draft('Draft'),
+  pendingActivation('Pending Activation'),
+  trial('Trial'),
+  active('Active'),
+  suspended('Suspended'),
+  expired('Expired'),
+  archived('Archived');
+
+  final String label;
+  const WorkspaceLifecycleState(this.label);
+
+  static WorkspaceLifecycleState fromName(String raw) {
+    final clean = raw.trim().toLowerCase().replaceAll('_', '');
+    for (final v in WorkspaceLifecycleState.values) {
+      if (v.name.toLowerCase() == clean) return v;
+    }
+    return WorkspaceLifecycleState.trial;
+  }
+}
+
+enum WorkspaceMemberRole {
+  owner('Owner'),
+  manager('Manager'),
+  accountant('Accountant'),
+  cashier('Cashier'),
+  auditor('Auditor');
+
+  final String label;
+  const WorkspaceMemberRole(this.label);
+
+  static WorkspaceMemberRole fromName(String raw) {
+    final clean = raw.trim().toLowerCase();
+    for (final v in WorkspaceMemberRole.values) {
+      if (v.name.toLowerCase() == clean) return v;
+    }
+    return WorkspaceMemberRole.cashier;
+  }
+}
+
+class WorkspaceMember {
+  final String memberId;
+  final String userId;
+  final String displayName;
+  final WorkspaceMemberRole role;
+  final List<String> branchIds;
+  final DateTime joinedAt;
+
+  const WorkspaceMember({
+    required this.memberId,
+    required this.userId,
+    required this.displayName,
+    required this.role,
+    this.branchIds = const [],
+    required this.joinedAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'memberId': memberId,
+        'userId': userId,
+        'displayName': displayName,
+        'role': role.name,
+        'branchIds': branchIds,
+        'joinedAt': joinedAt.toIso8601String(),
+      };
+
+  factory WorkspaceMember.fromJson(Map<String, dynamic> json) {
+    return WorkspaceMember(
+      memberId: (json['memberId'] ?? '').toString(),
+      userId: (json['userId'] ?? '').toString(),
+      displayName: (json['displayName'] ?? '').toString(),
+      role: WorkspaceMemberRole.fromName((json['role'] ?? 'cashier').toString()),
+      branchIds: (json['branchIds'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
+      joinedAt: DateTime.tryParse((json['joinedAt'] ?? '').toString()) ?? DateTime.now(),
+    );
+  }
+}
+
 enum TmgAccountType {
   personal('Personal'),
   business('Business');

@@ -24,6 +24,7 @@ import '../../core/constants/business_types.dart';
 import '../../features/platform_v2/domain/platform_v2_models.dart';
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import '../../models/business_model.dart';
+import '../security/pin_security_service.dart';
 import '../../models/cart_item_model.dart';
 import '../../models/catalog_item_model.dart';
 import '../../models/daily_record_model.dart';
@@ -1390,7 +1391,7 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
     for (final b in businesses) {
       final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
       final bName = b.bossName.toLowerCase().replaceAll(' ', '');
-      if ((bPhone == query || bPhone.endsWith(query) || bName == query) && b.bossPin == cleanPin) {
+      if ((bPhone == query || bPhone.endsWith(query) || bName == query) && b.verifyBossPin(cleanPin)) {
         _clearFailedAttempts();
         activeBusinessId = b.id;
         currentUserRole = 'BOSS';
@@ -1422,7 +1423,7 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
 
     final cleanPin = pin.trim();
     for (final w in branch.workers) {
-      if (w.pin == cleanPin) {
+      if (w.verifyPin(cleanPin)) {
         _clearFailedAttempts();
         activeBusinessId = biz.id;
         currentUserRole = w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'WORKER';
@@ -1456,32 +1457,24 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
     final idx = businesses.indexWhere((b) {
       final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
       final matchesPhone = bPhone == cleanPhone || bPhone.endsWith(cleanPhone);
-      final matchesBranch = b.branches.any((br) => br.name.trim().toLowerCase() == cleanBranch);
+      final matchesBranch = b.isPersonal
+          ? (cleanBranch == 'my wallet' || cleanBranch == 'personal' || cleanBranch.isEmpty)
+          : b.branches.any((br) => br.name.trim().toLowerCase() == cleanBranch);
       return matchesPhone && matchesBranch;
     });
 
     if (idx == -1) {
-      return 'Phone number and Branch Name did not match any registered business.';
+      return 'Phone number and Branch Name did not match any registered workspace.';
     }
 
     final b = businesses[idx];
-    businesses[idx] = BusinessModel(
-      id: b.id,
-      bossName: b.bossName,
-      phone: b.phone,
+    final newCred = PinSecurityService.createCredential(cleanNewPin);
+    businesses[idx] = b.copyWith(
       bossPin: cleanNewPin,
-      businessType: b.businessType,
-      planName: b.planName,
-      monthlyFeeUGX: b.monthlyFeeUGX,
-      amountPaidUGX: b.amountPaidUGX,
-      isBlocked: b.isBlocked,
-      graceDaysRemaining: b.graceDaysRemaining,
-      pendingPriceNotice: b.pendingPriceNotice,
-      priceNoticeExpiresAt: b.priceNoticeExpiresAt,
-      createdAt: b.createdAt,
-      trialEndsAt: b.trialEndsAt,
-      branches: b.branches,
-      momoPayments: b.momoPayments,
+      bossPinHash: newCred.hash,
+      bossPinSalt: newCred.salt,
+      bossPinIterations: newCred.iterations,
+      bossPinAlgorithm: newCred.algorithm,
     );
 
     _clearFailedAttempts();
@@ -1688,18 +1681,15 @@ String? tryRegisterAndLoginBoss({
     final trialDays = computeTrialDaysForPlan(planName);
     final now = DateTime.now();
     final newBizId = 'biz_${now.microsecondsSinceEpoch}';
-    final branchId = isPersonal ? 'wallet_001' : 'br_${now.microsecondsSinceEpoch}';
-    final resolvedBranchName = isPersonal ? 'My Wallet' : branchName.trim();
-    final resolvedWorkers = isPersonal
-        ? <WorkerModel>[]
-        : <WorkerModel>[
-            WorkerModel(
-              id: 'w_${now.microsecondsSinceEpoch}',
-              name: workerName.trim(),
-              branchId: branchId,
-              pin: workerPin.trim(),
-            ),
-          ];
+    final branchId = 'br_${now.microsecondsSinceEpoch}';
+    final bossCred = PinSecurityService.createCredential(bossPin.trim());
+    final resolvedPlanId = BusinessModel.inferPlanIdFromName(
+      isPersonal ? 'Personal Free' : planName,
+      accountType: accountType,
+    );
+    final resolvedLifecycle = isPersonal
+        ? WorkspaceLifecycleState.active
+        : (payNowWithMoMo ? WorkspaceLifecycleState.pendingActivation : WorkspaceLifecycleState.trial);
 
     final newBiz = BusinessModel(
       id: newBizId,
@@ -1710,22 +1700,38 @@ String? tryRegisterAndLoginBoss({
       dialCode: dialCode ?? (isGlobalMarket ? '+1' : '+256'),
       phone: phone.trim(),
       bossPin: bossPin.trim(),
+      bossPinHash: bossCred.hash,
+      bossPinSalt: bossCred.salt,
+      bossPinIterations: bossCred.iterations,
+      bossPinAlgorithm: bossCred.algorithm,
       businessType: type,
       planName: isPersonal ? 'Personal Free' : planName,
+      planId: resolvedPlanId,
+      lifecycleState: resolvedLifecycle,
+      onboardingVersion: 'v2',
       monthlyFeeUGX: isPersonal ? 0 : feeUGX,
       amountPaidUGX: 0,
       graceDaysRemaining: trialDays,
       createdAt: now,
       trialEndsAt: now.add(Duration(days: trialDays)),
-      branches: [
-        BranchModel(
-          id: branchId,
-          name: resolvedBranchName,
-          openTime: openTime.trim(),
-          closeTime: closeTime.trim(),
-          workers: resolvedWorkers,
-        ),
-      ],
+      branches: isPersonal
+          ? <BranchModel>[]
+          : <BranchModel>[
+              BranchModel(
+                id: branchId,
+                name: branchName.trim(),
+                openTime: openTime.trim(),
+                closeTime: closeTime.trim(),
+                workers: [
+                  WorkerModel.withSaltedPin(
+                    id: 'w_${now.microsecondsSinceEpoch}',
+                    name: workerName.trim(),
+                    branchId: branchId,
+                    plainPin: workerPin.trim(),
+                  ),
+                ],
+              ),
+            ],
       momoPayments: [],
     );
     TmgPlatformV2Service.instance.pendingAccountType = accountType;
