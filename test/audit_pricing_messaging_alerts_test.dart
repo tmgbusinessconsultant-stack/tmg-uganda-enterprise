@@ -211,7 +211,9 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: TmgAuthGateScreen(store: freshStore, marketConfig: MarketConfig.ugandaConfig)));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Start Free').first);
+      final startFreeBtn = find.text('Start Free').first;
+      await tester.ensureVisible(startFreeBtn);
+      await tester.tap(startFreeBtn);
       await tester.pumpAndSettle();
 
       // Default Business Plan description & 50,000 UGX price
