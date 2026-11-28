@@ -351,39 +351,57 @@ class UnifiedPricingSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final plans = [
       (
-        key: 'FREE',
-        title: 'FREE',
+        key: 'personal_free',
+        title: 'PERSONAL FREE',
+        price: '${_formatPlanPrice('personal_free')}/month',
+        subtitle: displayCurrency == 'USD' ? 'Personal \u2022 Canonical USD 0' : 'Personal \u2022 Base USD 0',
+        features: const ['Personal Income & Expense Wallet', 'Savings & Debt Goals', 'AI Finance Coach (5/mo)', 'PDF Statements (No POS Clutter)'],
+        cta: 'START PERSONAL FREE',
+        highlight: false,
+      ),
+      (
+        key: 'personal_premium',
+        title: 'PERSONAL PREMIUM',
+        price: '${_formatPlanPrice('personal_premium')}/month',
+        subtitle: displayCurrency == 'USD' ? 'Personal \u2022 Canonical USD 9/mo' : 'Personal \u2022 Base USD 9/mo',
+        features: const ['Everything in Personal Free', 'AI Financial Forecasting & Debt Plan', '50 AI Coach Insights/mo', 'PDF & DOCX Export + Vault'],
+        cta: 'START PERSONAL PREMIUM',
+        highlight: false,
+      ),
+      (
+        key: 'free',
+        title: 'BUSINESS FREE',
         price: '${_formatPlanPrice('free')}/month',
-        subtitle: displayCurrency == 'USD' ? 'Canonical USD 0' : 'Base USD 0 \u2022 Auto-converted',
-        features: const ['POS & Fast Checkout', 'Inventory Tracking', 'Basic Reports', 'Single Business'],
-        cta: 'START FREE',
+        subtitle: displayCurrency == 'USD' ? 'Business \u2022 Canonical USD 0' : 'Business \u2022 Base USD 0',
+        features: const ['1 Branch & 1 Cashier', 'Up to 100 Products', 'POS & Offline Receipts', 'Basic Sales Reports'],
+        cta: 'START BUSINESS FREE',
         highlight: false,
       ),
       (
-        key: 'PERSONAL',
-        title: 'PERSONAL',
-        price: '${_formatPlanPrice('personal')}/month',
-        subtitle: displayCurrency == 'USD' ? 'Canonical USD 9/mo' : 'Base USD 9/mo \u2022 Auto-converted',
-        features: const ['Everything in Free', 'Personal AI Workspace', 'Document Vault', 'PDF & DOCX Export', 'AI Generations'],
-        cta: 'START PERSONAL',
+        key: 'starter',
+        title: 'STARTER',
+        price: '${_formatPlanPrice('starter')}/month',
+        subtitle: displayCurrency == 'USD' ? 'Business \u2022 Canonical USD 9/mo' : 'Business \u2022 Base USD 9/mo',
+        features: const ['1 Branch & 3 Staff', 'Unlimited Products & Inventory', 'POS & WhatsApp Receipts', '25 AI Generations/mo'],
+        cta: 'START STARTER',
         highlight: false,
       ),
       (
-        key: 'BUSINESS',
+        key: 'business',
         title: 'BUSINESS',
         price: '${_formatPlanPrice('business')}/month',
-        subtitle: displayCurrency == 'USD' ? 'Canonical USD 19/mo' : 'Base USD 19/mo \u2022 Auto-converted',
-        features: const ['POS & Inventory', 'Payroll & HR', 'CRM & Loyalty', 'Multi-Branch Control', 'Advanced Power BI Reports', 'AI Automation & Team'],
+        subtitle: displayCurrency == 'USD' ? 'Most Popular \u2022 USD 19/mo' : 'Most Popular \u2022 Base USD 19/mo',
+        features: const ['Up to 3 Branches & 5 Staff', 'POS, Inventory & Staff Payroll', 'Supplier Hub & Marketplace Seller', 'Advanced Power BI & Audit Logs'],
         cta: 'START BUSINESS',
         highlight: true,
       ),
       (
-        key: 'ENTERPRISE',
+        key: 'enterprise',
         title: 'ENTERPRISE',
-        price: 'Custom',
-        subtitle: 'Tailored Global Deployment',
-        features: const ['Unlimited Locations', 'Advanced Security & Audit', 'Enterprise Support', 'Custom Integrations', 'Dedicated Success Manager'],
-        cta: 'CONTACT SALES',
+        price: '${_formatPlanPrice('enterprise')}/month',
+        subtitle: displayCurrency == 'USD' ? 'Enterprise \u2022 USD 49/mo' : 'Enterprise \u2022 Base USD 49/mo',
+        features: const ['Unlimited Branches & Staff', 'Compliance Vault & Legal Hold', 'Custom Retention Policies', 'Dedicated Enterprise Support'],
+        cta: 'START ENTERPRISE',
         highlight: false,
       ),
     ];
@@ -409,7 +427,7 @@ class UnifiedPricingSection extends StatelessWidget {
               const SizedBox(height: 22),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final cols = constraints.maxWidth >= 1020 ? 4 : (constraints.maxWidth >= 620 ? 2 : 1);
+                  final cols = constraints.maxWidth >= 1020 ? 3 : (constraints.maxWidth >= 620 ? 2 : 1);
                   final cardWidth = (constraints.maxWidth - ((cols - 1) * 14)) / cols;
                   return Wrap(
                     spacing: 14,

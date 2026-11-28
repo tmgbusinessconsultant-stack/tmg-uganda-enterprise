@@ -1,4 +1,5 @@
 import '../../services/payments/payment_provider.dart';
+import 'app_lock_entry_screen.dart';
 import 'landing/unified_landing_sections.dart';
 import '../../services/security/device_session_service.dart';
 import '../platform_v2/domain/platform_v2_models.dart';
@@ -511,6 +512,24 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     );
   }
   void _openAuthModal({required int initialMode, String? preselectedPlanKey}) {
+    final cleanKey = (preselectedPlanKey ?? '').trim().toLowerCase();
+    final isPersonalPlan = cleanKey.startsWith('personal');
+    final mappedPlanId = cleanKey.isEmpty
+        ? null
+        : (cleanKey == 'personal' ? 'personal_premium' : (cleanKey == 'growth' ? 'business' : cleanKey));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: () => TmgAppLockEntryScreen(
+          store: widget.store,
+          initialMarketConfig: widget.marketConfig,
+          initialTab: initialMode,
+          initialAccountType: mappedPlanId == null ? null : (isPersonalPlan ? TmgAccountType.personal : TmgAccountType.business),
+          initialPlanId: mappedPlanId,
+          initialCurrencyCode: _displayCurrency,
+        ),
+      ),
+    );
+    return;
     _authMode = initialMode;
     if (preselectedPlanKey != null) {
       _regPlanKey = preselectedPlanKey;

@@ -17,11 +17,19 @@ import '../platform_v2/services/tmg_platform_v2_service.dart';
 class TmgAppLockEntryScreen extends StatefulWidget {
   final TmgStore store;
   final MarketConfig initialMarketConfig;
+  final int initialTab;
+  final TmgAccountType? initialAccountType;
+  final String? initialPlanId;
+  final String? initialCurrencyCode;
 
   const TmgAppLockEntryScreen({
     super.key,
     required this.store,
     required this.initialMarketConfig,
+    this.initialTab = 0,
+    this.initialAccountType,
+    this.initialPlanId,
+    this.initialCurrencyCode,
   });
 
   @override
@@ -125,6 +133,17 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   @override
   void initState() {
     super.initState();
+    _tab = widget.initialTab;
+    if (widget.initialAccountType != null) {
+      _regAccountType = widget.initialAccountType!;
+      _selectedPlanId = _regAccountType == TmgAccountType.personal ? 'personal_free' : 'business';
+    }
+    if (widget.initialPlanId != null && widget.initialPlanId!.isNotEmpty) {
+      _selectedPlanId = widget.initialPlanId!;
+    }
+    if (widget.initialCurrencyCode != null && widget.initialCurrencyCode!.isNotEmpty) {
+      _regCurrency = widget.initialCurrencyCode!;
+    }
     _checkBiometrics();
     _checkSavedDraft();
   }
