@@ -30,7 +30,7 @@ void main() {
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS', market: TmgMarket.uganda);
       final branch = store.activeBusiness.branches.first;
-      final soap = store.itemsForBranch(branch.id).first => i.name.contains('Soap'));
+      final soap = store.itemsForBranch(branch.id).first;
       final startStock = soap.stockQty;
       // Sell 3 units on Credit
       store.addToCart(soap, 3);
