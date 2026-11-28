@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/models/pos_receipt_model.dart';
+import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 void main() {
   group('TMG Business Suite v2.0 \u2014 Inter-Branch Stock Transfers & Returns', () {
     test('1. Inter-Branch Stock Transfer deducts source & creates/updates destination SKU', () {
       final store = TmgStore();
-      store.enterDemoWorkspace(role: 'BOSS');
+      store.enterDemoWorkspace(role: 'BOSS', market: TmgMarket.uganda);
       final srcBranch = store.activeBusiness.branches.first;
       // Add a second branch
       store.addBranch('Entebbe Road Branch', '08:00', '21:00');
@@ -27,7 +28,7 @@ void main() {
     });
     test('2. Receipt Returns handle Restockable vs Damaged items & Credit deductions', () {
       final store = TmgStore();
-      store.enterDemoWorkspace(role: 'BOSS');
+      store.enterDemoWorkspace(role: 'BOSS', market: TmgMarket.uganda);
       final branch = store.activeBusiness.branches.first;
       final soap = store.itemsForBranch(branch.id).firstWhere((i) => i.name.contains('Soap'));
       final startStock = soap.stockQty;
