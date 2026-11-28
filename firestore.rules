@@ -218,6 +218,24 @@ allow read, write: if belongsToBusiness(businessId)
         isSignedIn() && isBusinessOwnerOrSupervisor(resource.data.sellerBusinessId)
       );
       allow delete: if isPlatformAdmin();
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn() && (
+          isPlatformAdmin()
+          || get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId == request.auth.token.businessId
+          || get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.sellerBusinessId == request.auth.token.businessId
+        );
+        allow create: if isSignedIn()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && (
+            isPlatformAdmin()
+            || get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId == request.auth.token.businessId
+            || get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.sellerBusinessId == request.auth.token.businessId
+          );
+        allow update, delete: if false;
+      }
     }
     // 12. Enterprise AI Observability Logs
     match /ai_logs/{logId} {

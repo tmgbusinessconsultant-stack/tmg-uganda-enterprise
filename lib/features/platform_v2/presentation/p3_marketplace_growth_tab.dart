@@ -11,6 +11,7 @@ import '../../../core/utils/currency_service.dart';
 import '../../../firebase_options.dart';
 import '../../../models/business_model.dart';
 import '../../../models/catalog_item_model.dart';
+import '../../../services/exports/ai_document_pdf_service.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../../ai_center/domain/document_permissions.dart';
 
@@ -172,6 +173,35 @@ class MarketplaceRfqItem {
   double get lineTotal => listing.price * quantity;
 }
 
+class MarketplaceRfqMessage {
+  final String messageId;
+  final String senderBusinessId;
+  final String senderName;
+  final String senderRole;
+  final String text;
+  final DateTime sentAt;
+
+  const MarketplaceRfqMessage({
+    required this.messageId,
+    required this.senderBusinessId,
+    required this.senderName,
+    this.senderRole = 'BUYER',
+    required this.text,
+    required this.sentAt,
+  });
+
+  factory MarketplaceRfqMessage.fromFirestore(String id, Map<String, dynamic> m) {
+    return MarketplaceRfqMessage(
+      messageId: id,
+      senderBusinessId: (m['senderBusinessId'] ?? '').toString(),
+      senderName: (m['senderName'] ?? 'Participant').toString(),
+      senderRole: (m['senderRole'] ?? 'BUYER').toString(),
+      text: (m['text'] ?? '').toString(),
+      sentAt: DateTime.tryParse((m['sentAtUtc'] ?? '').toString()) ?? DateTime.now(),
+    );
+  }
+}
+
 class MarketplaceRfqRecord {
   final String rfqId;
   final String sellerBusinessId;
@@ -280,6 +310,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   final Set<String> _savedListingIds = <String>{};
   final Map<String, MarketplaceRfqItem> _rfqCart = <String, MarketplaceRfqItem>{};
   final List<MarketplaceRfqRecord> _sentRfqs = <MarketplaceRfqRecord>[];
+  final Map<String, List<MarketplaceRfqMessage>> _localRfqChats = <String, List<MarketplaceRfqMessage>>{};
 
   TmgStore get _store => widget.store;
   bool get _cloudReady => DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
@@ -846,9 +877,32 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       ),
                     ],
                     const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.end,
                       children: [
+                        if (r.buyerDisplayStatus == 'ACCEPTED' || r.buyerDisplayStatus == 'CONVERTED')
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: TmgColors.statusGreen,
+                              foregroundColor: Colors.white,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            onPressed: () => _exportRfqContractPdf(r),
+                            icon: const Icon(Icons.picture_as_pdf, size: 15),
+                            label: const Text('Contract / Proforma PDF', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                          ),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: Colors.white,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => _openRfqChatModal(r),
+                          icon: const Icon(Icons.forum_outlined, size: 15),
+                          label: const Text('In-App Chat', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                        ),
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: TmgColors.statusGreen,
@@ -857,7 +911,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           ),
                           onPressed: () => _messageSellerAboutRfq(r),
                           icon: const Icon(Icons.chat, size: 15),
-                          label: const Text('Message Seller', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                          label: const Text('WhatsApp', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                         ),
                       ],
                     ),
@@ -893,6 +947,254 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return renderCards(list, isLive: snap.hasData);
       },
+    );
+  }
+
+  Future<void> _sendRfqChatMessage(MarketplaceRfqRecord rfq, String rawText) async {
+    final text = rawText.trim();
+    if (text.isEmpty) {
+      return;
+    }
+    final msgId = 'MSG-${DateTime.now().millisecondsSinceEpoch}';
+    final now = DateTime.now().toUtc();
+    final isSeller = _store.activeBusinessId == rfq.sellerBusinessId;
+    final senderName = _store.activeBusiness.bossName;
+    final msgObj = MarketplaceRfqMessage(
+      messageId: msgId,
+      senderBusinessId: _store.activeBusinessId,
+      senderName: senderName,
+      senderRole: isSeller ? 'SELLER' : 'BUYER',
+      text: text,
+      sentAt: now,
+    );
+    setState(() {
+      _localRfqChats.putIfAbsent(rfq.rfqId, () => <MarketplaceRfqMessage>[]).add(msgObj);
+    });
+    if (_cloudReady) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('marketplace_rfqs')
+            .doc(rfq.rfqId)
+            .collection('messages')
+            .doc(msgId)
+            .set({
+          'messageId': msgId,
+          'senderBusinessId': _store.activeBusinessId,
+          'senderName': senderName,
+          'senderRole': isSeller ? 'SELLER' : 'BUYER',
+          'text': text,
+          'sentAtUtc': now.toIso8601String(),
+        });
+      } catch (e) {
+        debugPrint('Cloud RFQ chat send skipped: $e');
+      }
+    }
+  }
+
+  void _openRfqChatModal(MarketplaceRfqRecord rfq) {
+    final msgCtrl = TextEditingController();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: StatefulBuilder(
+          builder: (sheetCtx, setSheet) {
+            Widget buildThread(List<MarketplaceRfqMessage> messages) {
+              if (messages.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'Start negotiating ${rfq.rfqId} directly inside TMG.\nConfirm unit prices, delivery city, or payment terms.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+                    ),
+                  ),
+                );
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                itemCount: messages.length,
+                itemBuilder: (_, idx) {
+                  final m = messages[idx];
+                  final isMine = m.senderBusinessId == _store.activeBusinessId;
+                  return Align(
+                    alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      decoration: BoxDecoration(
+                        color: isMine ? TmgColors.primaryNavy : Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${m.senderName} (${m.senderRole})',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: isMine ? Colors.white70 : Colors.black54,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            m.text,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: isMine ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            }
+
+            return SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.68,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.forum, color: TmgColors.primaryNavy),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${rfq.sellerName} \u2022 ${rfq.rfqId}',
+                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: TmgColors.primaryNavy),
+                              ),
+                              Text(
+                                'Status: ${rfq.buyerDisplayStatus} \u2022 ${CurrencyService.format(rfq.totalAmount, rfq.currency)}',
+                                style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: !_cloudReady
+                        ? buildThread(_localRfqChats[rfq.rfqId] ?? const <MarketplaceRfqMessage>[])
+                        : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                            stream: FirebaseFirestore.instance
+                                .collection('marketplace_rfqs')
+                                .doc(rfq.rfqId)
+                                .collection('messages')
+                                .orderBy('sentAtUtc', descending: false)
+                                .snapshots(),
+                            builder: (_, snap) {
+                              final merged = <String, MarketplaceRfqMessage>{
+                                for (final local in (_localRfqChats[rfq.rfqId] ?? const <MarketplaceRfqMessage>[]))
+                                  local.messageId: local,
+                              };
+                              if (snap.hasData) {
+                                for (final d in snap.data!.docs) {
+                                  final remote = MarketplaceRfqMessage.fromFirestore(d.id, d.data());
+                                  merged[remote.messageId] = remote;
+                                }
+                              }
+                              final sorted = merged.values.toList()
+                                ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
+                              return buildThread(sorted);
+                            },
+                          ),
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: msgCtrl,
+                            decoration: const InputDecoration(
+                              hintText: 'Write message to seller (terms, delivery city, price)...',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () async {
+                            final txt = msgCtrl.text;
+                            if (txt.trim().isEmpty) {
+                              return;
+                            }
+                            msgCtrl.clear();
+                            await _sendRfqChatMessage(rfq, txt);
+                            setSheet(() {});
+                          },
+                          icon: const Icon(Icons.send, size: 16),
+                          label: const Text('Send'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+  String _buildRfqContractText(MarketplaceRfqRecord rfq) {
+    final buyerBoss = _store.activeBusiness.bossName;
+    final itemsBlock = rfq.summaryText.trim().isNotEmpty
+        ? rfq.summaryText.trim()
+        : '- ${rfq.itemCount} approved line item(s)';
+    final receiptLine = rfq.convertedReceiptId.trim().isNotEmpty
+        ? 'Converted Sale / Receipt Ref: ${rfq.convertedReceiptId}\n'
+        : '';
+    final noteLine = rfq.buyerNote.trim().isNotEmpty
+        ? 'Delivery & Terms Note: ${rfq.buyerNote.trim()}\n'
+        : '';
+    return 'BUSINESS SUPPLY AGREEMENT & PROFORMA INVOICE\n\n'
+        'RFQ Reference: ${rfq.rfqId}\n'
+        'Deal Status: ${rfq.buyerDisplayStatus}\n'
+        'Issued Date (UTC): ${DateTime.now().toUtc().toIso8601String()}\n'
+        '$receiptLine'
+        '\n1. PARTIES\n'
+        '- Seller (Supplier): ${rfq.sellerName} (ID: ${rfq.sellerBusinessId})\n'
+        '- Buyer (Client): ${rfq.buyerName.trim().isNotEmpty ? rfq.buyerName.trim() : buyerBoss} (ID: ${_store.activeBusinessId})\n'
+        '$noteLine'
+        '\n2. AGREED GOODS & PRICING\n'
+        '$itemsBlock\n'
+        'Total Contract Value: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}\n'
+        '\n3. COMMERCIAL TERMS\n'
+        '- Supplier confirms stock availability, quality specifications, and dispatch timeline.\n'
+        '- Buyer confirms acceptance of quoted unit prices and settlement terms.\n'
+        '\n4. AUTHORIZED SIGNATURES\n'
+        'Seller Authorized Signature: _____________________   Date: ___________\n\n'
+        'Buyer Authorized Signature:  _______________________   Date: ___________\n';
+  }
+
+  Future<void> _exportRfqContractPdf(MarketplaceRfqRecord rfq) async {
+    final content = _buildRfqContractText(rfq);
+    await AiDocumentPdfService.shareOrDownloadPdf(
+      slug: 'contract_${rfq.rfqId}',
+      toolTitle: 'Supply Agreement & Proforma - ${rfq.rfqId}',
+      content: content,
+      marketConfig: widget.market,
     );
   }
 

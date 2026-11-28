@@ -115,5 +115,16 @@ void main() {
     });
     expect(convertedRfq.buyerDisplayStatus, 'CONVERTED');
     expect(convertedRfq.convertedReceiptId, 'REC-9981');
+
+    // Verify In-App Real-Time RFQ Chat message deserialization
+    final chatMsg = MarketplaceRfqMessage.fromFirestore('MSG-5001', {
+      'senderBusinessId': 'biz_seller_01',
+      'senderName': 'Kampala Wholesale Hub',
+      'senderRole': 'SELLER',
+      'text': 'Confirmed stock. Delivery to Doha or Kampala ready within 48 hours.',
+      'sentAtUtc': '2026-11-28T07:15:00Z',
+    });
+    expect(chatMsg.senderRole, 'SELLER');
+    expect(chatMsg.text, contains('Confirmed stock'));
   });
 }
