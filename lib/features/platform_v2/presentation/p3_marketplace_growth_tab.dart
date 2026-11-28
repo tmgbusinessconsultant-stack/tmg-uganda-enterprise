@@ -1347,14 +1347,22 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     return list;
   }
 
-  Future<void> _updateRfqStatus(MarketplaceRfqRecord rfq, String newStatus) async {
+  Future<void> _updateRfqStatus(
+    MarketplaceRfqRecord rfq,
+    String newStatus, {
+    String convertedReceiptId = '',
+  }) async {
     rfq.status = newStatus;
     if (_cloudReady) {
       try {
+        final payload = <String, dynamic>{'status': newStatus};
+        if (convertedReceiptId.trim().isNotEmpty) {
+          payload['convertedReceiptId'] = convertedReceiptId.trim();
+        }
         await FirebaseFirestore.instance
             .collection('marketplace_rfqs')
             .doc(rfq.rfqId)
-            .set({'status': newStatus}, SetOptions(merge: true));
+            .set(payload, SetOptions(merge: true));
       } catch (e) {
         debugPrint('RFQ status cloud update skipped: $e');
       }
@@ -1412,112 +1420,197 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     ),
                     const SizedBox(height: 10),
                     if (dialogTab == 1) ...[
-                      if (incomingRfqs.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 20),
-                          child: Text(
-                            'No incoming buyer RFQ orders yet. Share your storefront link on WhatsApp or social media to start receiving orders!',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12.5, color: Colors.black54),
-                          ),
-                        )
-                      else
-                        ...incomingRfqs.map((rfq) {
-                          final isConverted = rfq.status == 'CONVERTED TO SALE';
-                          final isConfirmed = rfq.status == 'CONFIRMED';
-                          final badgeColor = isConverted
-                              ? TmgColors.statusGreen
-                              : (isConfirmed ? Colors.blue.shade700 : TmgColors.accentGold);
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            child: Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          '${rfq.buyerName} (${rfq.rfqId})',
-                                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: badgeColor.withValues(alpha: 0.14),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          rfq.status,
-                                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: badgeColor),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(rfq.summaryText, style: const TextStyle(fontSize: 11.5, color: Colors.black87)),
-                                  if (rfq.buyerNote.isNotEmpty) ...[
-                                    const SizedBox(height: 3),
-                                    Text('Note: ${rfq.buyerNote}', style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.black54)),
-                                  ],
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Total: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}',
-                                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy),
-                                  ),
-                                  if (!isConverted) ...[
-                                    const SizedBox(height: 8),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 6,
-                                      children: [
-                                        if (!isConfirmed)
-                                          OutlinedButton.icon(
-                                            onPressed: () async {
-                                              await _updateRfqStatus(rfq, 'CONFIRMED');
-                                              setD(() {});
-                                            },
-                                            icon: const Icon(Icons.check, size: 15),
-                                            label: const Text('Confirm Quote', style: TextStyle(fontSize: 11.5)),
-                                          ),
-                                        ElevatedButton.icon(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: TmgColors.statusGreen,
-                                            foregroundColor: Colors.white,
-                                          ),
-                                          onPressed: () async {
-                                            final receipt = _store.convertMarketplaceRfqToSale(
-                                              rfqId: rfq.rfqId,
-                                              buyerName: rfq.buyerName,
-                                              rawItems: rfq.rawItems,
-                                              fallbackTotal: rfq.totalAmount,
-                                              currencyCodeOverride: rfq.currency,
-                                            );
-                                            await _updateRfqStatus(rfq, 'CONVERTED TO SALE');
-                                            setD(() {});
-                                            if (ctx.mounted && receipt != null) {
-                                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                                SnackBar(
-                                                  backgroundColor: TmgColors.statusGreen,
-                                                  content: Text('Converted to Sale! Receipt ${receipt.receiptNumber} recorded & stock updated.'),
-                                                ),
-                                              );
-                                            }
-                                          },
-                                          icon: const Icon(Icons.point_of_sale, size: 15),
-                                          label: const Text('Convert to Sale & Receipt', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          );
-                        }),
-                    ] else ...[
+                      Builder(
+                        builder: (_) {
+                          Widget renderSellerRfqs(List<MarketplaceRfqRecord> liveList, {required bool isLive}) {
+                            if (liveList.isEmpty) {
+                              retu
+ const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 20),
+                                child: Text(
+                                  'No incoming buyer RFQ orders yet. Share your storefront link on WhatsApp or social media to start receiving orders!',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                                ),
+                              );
+                            }
+                            retu
+ Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (isLive)
+                                  const Padding(
+                                    padding: EdgeInsets.only(bottom: 6),
+                                    child: Text(
+'LIVE REAL-TIME SELLER INBOX',
+textAlign: TextAlign.right,
+style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: TmgColors.statusGreen),
+),
+),
+...liveList.map((rfq) {
+final isConverted = rfq.buyerDisplayStatus == 'CONVERTED';
+final isConfirmed = rfq.buyerDisplayStatus == 'ACCEPTED';
+final badgeColor = isConverted
+? TmgColors.statusGreen
+: (isConfirmed ? Colors.blue.shade700 : TmgColors.accentGold);
+retu
+ Card(
+margin: const EdgeInsets.only(bottom: 10),
+child: Padding(
+padding: const EdgeInsets.all(10),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+children: [
+Expanded(
+child: Text(
+'${rfq.buyerName} (${rfq.rfqId})',
+style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+),
+),
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+decoration: BoxDecoration(
+color: badgeColor.withValues(alpha: 0.14),
+borderRadius: BorderRadius.circular(6),
+),
+child: Text(
+rfq.buyerDisplayStatus,
+style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: badgeColor),
+),
+),
+],
+),
+const SizedBox(height: 4),
+Text(rfq.summaryText, style: const TextStyle(fontSize: 11.5, color: Colors.black87)),
+if (rfq.buyerNote.isNotEmpty) ...[
+const SizedBox(height: 3),
+Text('Note: ${rfq.buyerNote}', style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.black54)),
+],
+if (rfq.convertedReceiptId.isNotEmpty) ...[
+const SizedBox(height: 3),
+Text(
+'Receipt / Sale Ref: ${rfq.convertedReceiptId}',
+style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: TmgColors.statusGreen),
+),
+],
+const SizedBox(height: 6),
+Text(
+'Total: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}',
+style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy),
+),
+const SizedBox(height: 8),
+Wrap(
+spacing: 8,
+runSpacing: 6,
+children: [
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(
+backgroundColor: TmgColors.primaryNavy,
+foregroundColor: Colors.white,
+visualDensity: VisualDensity.compact,
+),
+onPressed: () => _openRfqChatModal(rfq),
+icon: const Icon(Icons.forum_outlined, size: 15),
+label: const Text('In-App Chat', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+),
+if (isConfirmed || isConverted)
+OutlinedButton.icon(
+style: OutlinedButton.styleFrom(
+foregroundColor: TmgColors.primaryNavy,
+side: const BorderSide(color: TmgColors.primaryNavy),
+visualDensity: VisualDensity.compact,
+),
+onPressed: () => _exportRfqContractPdf(rfq),
+icon: const Icon(Icons.picture_as_pdf, size: 15),
+label: const Text('Contract / Proforma PDF', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+),
+if (!isConverted && !isConfirmed)
+OutlinedButton.icon(
+style: OutlinedButton.styleFrom(
+visualDensity: VisualDensity.compact,
+),
+onPressed: () async {
+await _updateRfqStatus(rfq, 'CONFIRMED');
+setD(() {});
+},
+icon: const Icon(Icons.check, size: 15),
+label: const Text('Confirm Quote', style: TextStyle(fontSize: 11.5)),
+),
+if (!isConverted)
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(
+backgroundColor: TmgColors.statusGreen,
+foregroundColor: Colors.white,
+visualDensity: VisualDensity.compact,
+),
+onPressed: () async {
+final receipt = _store.convertMarketplaceRfqToSale(
+rfqId: rfq.rfqId,
+buyerName: rfq.buyerName,
+rawItems: rfq.rawItems,
+fallbackTotal: rfq.totalAmount,
+currencyCodeOverride: rfq.currency,
+);
+final recNo = receipt?.receiptNumber ?? '';
+await _updateRfqStatus(
+rfq,
+'CONVERTED TO SALE',
+convertedReceiptId: recNo,
+);
+setD(() {});
+if (ctx.mounted && receipt != null) {
+ScaffoldMessenger.of(ctx).showSnackBar(
+SnackBar(
+backgroundColor: TmgColors.statusGreen,
+content: Text('Converted to Sale! Receipt ${receipt.receiptNumber} recorded & stock updated.'),
+),
+);
+}
+},
+icon: const Icon(Icons.point_of_sale, size: 15),
+label: const Text('Convert to Sale & Receipt', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+),
+],
+),
+],
+),
+),
+);
+}),
+],
+);
+}
+if (!_cloudReady) {
+retu
+ renderSellerRfqs(incomingRfqs, isLive: false);
+}
+retu
+ StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+stream: FirebaseFirestore.instance
+.collection('marketplace_rfqs')
+.where('sellerBusinessId', isEqualTo: biz.id)
+.snapshots(),
+builder: (_, snap) {
+final merged = <String, MarketplaceRfqRecord>{
+for (final item in incomingRfqs) item.rfqId: item,
+};
+if (snap.hasData) {
+for (final doc in snap.data!.docs) {
+final remote = MarketplaceRfqRecord.fromFirestore(doc.id, doc.data());
+merged[remote.rfqId] = remote;
+}
+}
+final sorted = merged.values.toList()
+..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+retu
+ renderSellerRfqs(sorted, isLive: snap.hasData);
+},
+);
+},
+),
+] else ...[
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
