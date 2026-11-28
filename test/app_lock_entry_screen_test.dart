@@ -80,8 +80,6 @@ void main() {
     await tester.enterText(fields.at(1), '5913');
     await tester.tap(find.text('SIGN IN TO EXECUTIVE DASHBOARD'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('START SETUP & ADD FIRST PRODUCT'));
-    await tester.pumpAndSettle();
     expect(store.currentUserRole, 'BOSS');
     await tester.binding.setSurfaceSize(null);
   });
