@@ -185,6 +185,11 @@ allow read, write: if belongsToBusiness(businessId)
       allow write: if isPlatformAdmin();
     }
 
+    match /config/platform_control {
+      allow read: if true;
+      allow write: if isPlatformAdmin();
+    }
+
     match /marketplace_goods/{goodId} {
       allow read: if true;
       allow create, update: if isPlatformAdmin() || (

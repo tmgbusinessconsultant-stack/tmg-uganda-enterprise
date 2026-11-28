@@ -9,6 +9,7 @@ import 'features/authentication/app_lock_entry_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'features/supplier/supplier_home_screen.dart';
 import 'services/monitoring/app_telemetry_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'models/ai_history_item.dart';
@@ -68,7 +69,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
       final role = _store.currentUserRole;
       final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
       return MaterialApp(
-        title: 'TMG Enterprise \u2014 POS, Inventory, Payroll & AI Consulting',
+        title: 'TMG Enterprise TMG ENTERPRISEu2014 POS, Inventory, Payroll & AI Consulting',
         debugShowCheckedModeBanner: false,
         localizationsDelegates: const [FlutterQuillLocalizations.delegate],
         theme: ThemeData(
@@ -83,14 +84,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
           }
           return null;
         },
-        home: isPersonal
-            ? Scaffold(
-                appBar: AppBar(
-                  backgroundColor: TmgColors.primaryNavy,
-                  foregroundColor: Colors.white,
-                  title: Text('TMG PERSONAL \u00E2\u20AC\u00A2 ${v2.activeUser?.fullName ?? "Workspace"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  actions: [
-                    Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: ActionChip(backgroundColor: TmgColors.executiveGold, onPressed: () => showSubscriptionUpgradeDialog(context: context, currencyCode: v2.activeUser?.currencyCode ?? _store.currencyCode), label: Text(' \u2022 UPGRADE', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10))))),
+        home: _buildRemoteControlledHome(isPersonal: isPersonal, v2: v2, role: role, activeCfg: activeCfg),
                     IconButton(tooltip: 'Logout', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { v2.clearActiveUser(); _store.logout(); }),
                   ],
                 ),
@@ -117,6 +111,111 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     });
   }
 
+  static const int _kCurrentAppBuild = 1;
+
+  Widget _buildRemoteControlledHome({
+    required bool isPersonal,
+    required TmgPlatformV2Service v2,
+    required String? role,
+    required MarketConfig activeCfg,
+  }) {
+    final coreScreen = isPersonal
+        ? Scaffold(
+            appBar: AppBar(
+              backgroundColor: TmgColors.primaryNavy,
+              foregroundColor: Colors.white,
+              title: Text('TMG PERSONAL \u2022 ${v2.activeUser?.fullName ?? "Workspace"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              actions: [
+                Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: ActionChip(backgroundColor: TmgColors.executiveGold, onPressed: () => showSubscriptionUpgradeDialog(context: context, currencyCode: v2.activeUser?.currencyCode ?? _store.currencyCode), label: Text(' \u2022 UPGRADE', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10))))),
+                IconButton(tooltip: 'Logout', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { v2.clearActiveUser(); _store.logout(); }),
+              ],
+            ),
+            body: TmgAiCenterScreen(store: _store),
+          )
+        : role == 'SUPPLIER'
+        ? SupplierHomeScreen(store: _store)
+        : (role != null
+        ? Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role))
+        : (_activeEcosystemSection != null
+            ? TmgEcosystemHubScreen(
+                initialSection: _activeEcosystemSection!,
+                marketConfig: activeCfg,
+                onBackToGate: () => setState(() => _activeEcosystemSection = null),
+              )
+            : (!kIsWeb && _selectedMarket == null
+                ? TmgAppLockEntryScreen(store: _store, initialMarketConfig: activeCfg)
+                : TmgAuthGateScreen(
+                    store: _store,
+                    marketConfig: activeCfg,
+                    onOpenEcosystemSection: (sec) => setState(() => _activeEcosystemSection = sec),
+                  ))));
+
+    if (!DefaultFirebaseOptions.isConfigured || Firebase.apps.isEmpty || role == 'ADMIN') {
+      return coreScreen;
+    }
+
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('config').doc('platform_control').snapshots(),
+      builder: (context, snap) {
+        if (!snap.hasData || !snap.data!.exists) {
+          return coreScreen;
+        }
+        final data = snap.data!.data() ?? const <String, dynamic>{};
+        final maintenanceMode = data['maintenanceMode'] == true;
+        final minBuild = (data['minBuildNumber'] as num?)?.toInt() ?? 1;
+        final suspendedIds = (data['suspendedBusinessIds'] is List)
+            ? (data['suspendedBusinessIds'] as List).map((e) => e.toString()).toSet()
+            : const <String>{};
+        final activeBizId = _store.activeBusinessId;
+        final isWorkspaceSuspended = role != null && suspendedIds.contains(activeBizId);
+
+        if (maintenanceMode || _kCurrentAppBuild < minBuild || isWorkspaceSuspended) {
+          final title = isWorkspaceSuspended
+              ? 'Workspace Access Suspended'
+              : (_kCurrentAppBuild < minBuild ? 'App Update Required' : 'Scheduled Platform Upgrade');
+          final message = isWorkspaceSuspended
+              ? 'This workspace has been paused by TMG Global Platform Administration. Contact support@tmgbusinessconsulting.com.'
+              : (data['maintenanceMessage']?.toString().trim().isNotEmpty == true
+                  ? data['maintenanceMessage'].toString().trim()
+                  : 'TMG Enterprise is applying a global security and performance update. Please check back shortly.');
+          return Scaffold(
+            backgroundColor: TmgColors.primaryNavy,
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Card(
+                  margin: const EdgeInsets.all(20),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.admin_panel_settings, size: 48, color: TmgColors.primaryNavy),
+                        const SizedBox(height: 12),
+                        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)),
+                        const SizedBox(height: 8),
+                        Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Colors.black87)),
+                        if (isWorkspaceSuspended) ...[
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: () => _store.logout(),
+                            child: const Text('Sign Out'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+        return coreScreen;
+      },
+    );
+  }
+
   Widget _buildRoleWorkspace(BuildContext context, String role) {
     final isAdmin = role == 'ADMIN';
     final isWorker = role == 'WORKER';
@@ -125,7 +224,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store), TmgAiCenterScreen(store: _store)] : isSupervisor ? <Widget>[CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)];
     final navDestinations = isAdmin ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Clients'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isSupervisor ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.folder_shared), label: 'Documents'), NavigationDestination(icon: Icon(Icons.storefront), label: 'Market'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isWorker ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS'), NavigationDestination(icon: Icon(Icons.menu_book), label: 'My Docs')] : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.storefront), label: 'Market'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
-    final roleTitle = isAdmin ? 'TMG ADMIN \u2022 ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} \u2022 ${_store.activeBusiness.bossName.toUpperCase()}';
+    final roleTitle = isAdmin ? 'TMG ADMIN TMG ENTERPRISEu2022 ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} TMG ENTERPRISEu2022 POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} TMG ENTERPRISEu2022 ${_store.activeBusiness.bossName.toUpperCase()}';
     return Scaffold(
       appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text(roleTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),         actions: [
           TextButton.icon(
