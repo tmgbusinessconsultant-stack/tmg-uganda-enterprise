@@ -11,7 +11,7 @@ void main() {
       // Add a second branch
       store.addBranch('Entebbe Road Branch', '08:00', '21:00');
       final destBranch = store.activeBusiness.branches.last;
-      final sugar = store.itemsForBranch(srcBranch.id).firstWhere((i) => i.name.contains('Sugar'));
+      final sugar = store.itemsForBranch(srcBranch.id).first;
       final initialQty = sugar.stockQty;
       final err = store.transferStockBetweenBranches(
         fromBranchId: srcBranch.id,
