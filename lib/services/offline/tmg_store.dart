@@ -24,6 +24,7 @@ import '../../core/constants/business_types.dart';
 import '../../features/platform_v2/domain/platform_v2_models.dart';
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import '../../models/business_model.dart';
+import '../payments/payment_verification_service.dart';
 import '../security/pin_security_service.dart';
 import '../../models/cart_item_model.dart';
 import '../../models/catalog_item_model.dart';
@@ -1763,6 +1764,25 @@ _saveToDisk();
 notifyListeners();
 return null; // null means success
 }
+
+  void refreshStoreListeners() {
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void sweepWorkspaceLifecycles({DateTime? atTime}) {
+    for (var i = 0; i < businesses.length; i++) {
+      final b = businesses[i];
+      final nextState = PaymentVerificationService.instance.evaluateWorkspaceLifecycle(b, atTime: atTime);
+      if (nextState != b.lifecycleState) {
+        businesses[i] = b.copyWith(
+          lifecycleState: nextState,
+          isBlocked: nextState == WorkspaceLifecycleState.suspended || nextState == WorkspaceLifecycleState.archived,
+        );
+      }
+    }
+  }
 
   bool get isPersonalWorkspace => activeBusiness.isPersonal;
 
