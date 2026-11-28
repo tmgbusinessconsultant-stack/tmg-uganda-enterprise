@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'pdf_unicode_theme_service.dart';
 import 'package:printing/printing.dart';
 import '../../core/constants/business_types.dart';
 import '../../models/business_model.dart';
@@ -53,7 +54,8 @@ class ReceiptPrintService {
     required PosReceiptModel receipt,
     bool isGlobal = false,
   }) async {
-    final pdf = pw.Document();
+    final pdfTheme = await PdfUnicodeThemeService.loadTheme();
+    final pdf = pw.Document(theme: pdfTheme);
     final config = BusinessTypeConfig.configs[business.businessType]!;
 
     pdf.addPage(

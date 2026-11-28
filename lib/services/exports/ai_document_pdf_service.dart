@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'pdf_unicode_theme_service.dart';
 import 'package:printing/printing.dart';
 import '../../core/config/market_config.dart';
 
@@ -21,7 +22,8 @@ class AiDocumentPdfService {
     required String content,
     required MarketConfig marketConfig,
   }) async {
-    final pdf = pw.Document();
+    final pdfTheme = await PdfUnicodeThemeService.loadTheme();
+    final pdf = pw.Document(theme: pdfTheme);
     final dateStr = DateFormat('dd MMM yyyy \u2022 HH:mm').format(DateTime.now());
     final lines = _asciiSafe(content).split('\n');
 

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'pdf_unicode_theme_service.dart';
 import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
@@ -32,7 +33,8 @@ class VoucherPrintService {
     required double totalAmountUGX,
     String? footerNote,
   }) async {
-    final pdf = pw.Document();
+    final pdfTheme = await PdfUnicodeThemeService.loadTheme();
+    final pdf = pw.Document(theme: pdfTheme);
 
     pdf.addPage(
       pw.Page(
@@ -308,7 +310,8 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
     required SupplierOrder order,
     String supplierPhone = '',
   }) async {
-    final pdf = pw.Document();
+    final pdfTheme = await PdfUnicodeThemeService.loadTheme();
+    final pdf = pw.Document(theme: pdfTheme);
     final dateStr = DateFormat('dd MMM yyyy').format(order.createdAt);
     final neededStr = DateFormat('dd MMM yyyy').format(order.neededBy);
 
@@ -395,7 +398,8 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
     required WaterCustomerModel customer,
     required WaterBillModel bill,
   }) async {
-    final doc = pw.Document();
+    final pdfTheme = await PdfUnicodeThemeService.loadTheme();
+    final doc = pw.Document(theme: pdfTheme);
     final df = DateFormat('dd MMM yyyy');
     doc.addPage(
       pw.Page(
@@ -472,7 +476,8 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
     required BusinessModel business,
     required WaterCustomerModel customer,
   }) async {
-    final doc = pw.Document();
+    final pdfTheme = await PdfUnicodeThemeService.loadTheme();
+    final doc = pw.Document(theme: pdfTheme);
     final qrPayload = 'TMG-METER:${customer.meterNumber}';
     doc.addPage(
       pw.Page(

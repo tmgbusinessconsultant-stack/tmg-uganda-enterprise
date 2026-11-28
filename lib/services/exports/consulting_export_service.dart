@@ -4,6 +4,7 @@ import 'package:excel/excel.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'pdf_unicode_theme_service.dart';
 import 'package:printing/printing.dart';
 import '../../core/constants/business_types.dart';
 import '../../models/business_model.dart';
@@ -57,7 +58,8 @@ class ConsultingExportService {
     required List<DailyRecordModel> records,
     List<CatalogItemModel> items = const [],
   }) async {
-    final pdf = pw.Document();
+    final pdfTheme = await PdfUnicodeThemeService.loadTheme();
+    final pdf = pw.Document(theme: pdfTheme);
     final curr = business.currencyCode.toUpperCase() == 'USD' ? 'USD' : 'UGX';
     String money(double amount) => CurrencyService.format(amount, curr);
     final config = BusinessTypeConfig.configs[business.businessType]!;
