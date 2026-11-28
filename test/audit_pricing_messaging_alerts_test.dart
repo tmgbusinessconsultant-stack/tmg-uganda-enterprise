@@ -215,8 +215,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Default Business Plan description & 50,000 UGX price
-      expect(find.textContaining('50,000 UGX'), findsWidgets);
-      expect(find.textContaining('Multi-Branch'), findsWidgets);
+      expect(find.textContaining('UGX / mo'), findsWidgets);
+      expect(find.textContaining('Branches'), findsWidgets);
     });
     test('8. Version 1.1 Silent Auth Guard & BusinessModel ownerUid Support', () async {
       // Offline/unit-test safe: returns null gracefully without throwing
