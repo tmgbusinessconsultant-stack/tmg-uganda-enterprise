@@ -464,6 +464,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   }
 
   Widget _buildAccountTypeCard({
+    bool expandInRow = true,
     required TmgAccountType type,
     required IconData icon,
     required String title,
@@ -471,8 +472,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     required List highlights,
   }) {
     final selected = _regAccountType == type;
-    return Expanded(
-      child: InkWell(
+    final card = InkWell(
         onTap: () {
           setState(() {
             _regAccountType = type;
@@ -519,8 +519,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             ],
           ),
         ),
-      ),
-    );
+      );
+    return expandInRow ? Expanded(child: card) : card;
   }
 
   Widget _buildWizardStepHeader() {
@@ -886,25 +886,44 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             const Text('Choose Account Type', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: TmgColors.primaryNavy)),
                             const Text('Upgrade from Personal to Business anytime without losing data.', style: TextStyle(fontSize: 11, color: Colors.black54)),
                             const SizedBox(height: 8),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildAccountTypeCard(
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final isNarrow = constraints.maxWidth < 360;
+                                final personalCard = _buildAccountTypeCard(
                                   type: TmgAccountType.personal,
                                   icon: Icons.person,
                                   title: 'PERSONAL',
                                   subtitle: 'Personal Finance',
                                   highlights: const ['Income & Expenses', 'Savings & Debt Goals', 'AI Finance Coach'],
-                                ),
-                                const SizedBox(width: 8),
-                                _buildAccountTypeCard(
+                                  expandInRow: !isNarrow,
+                                );
+                                final businessCard = _buildAccountTypeCard(
                                   type: TmgAccountType.business,
                                   icon: Icons.business,
                                   title: 'BUSINESS',
                                   subtitle: 'Commerce & Operations',
                                   highlights: const ['POS & Inventory', 'Staff & Multi-Branch', 'Marketplace & Analytics'],
-                                ),
-                              ],
+                                  expandInRow: !isNarrow,
+                                );
+                                if (isNarrow) {
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      personalCard,
+                                      const SizedBox(height: 8),
+                                      businessCard,
+                                    ],
+                                  );
+                                }
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    personalCard,
+                                    const SizedBox(width: 8),
+                                    businessCard,
+                                  ],
+                                );
+                              },
                             ),
                             const SizedBox(height: 12),
                             Row(
@@ -956,36 +975,31 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Row(
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          crossAxisAlignment: WrapCrossAlignment.center,
                                           children: [
                                             Icon(
                                               _selectedPlanId == plan.planId ? Icons.radio_button_checked : Icons.radio_button_off,
                                               size: 17,
                                               color: _selectedPlanId == plan.planId ? const Color(0xFF0F62FE) : Colors.black45,
                                             ),
-                                            const SizedBox(width: 6),
-                                            Flexible(
-                                              child: Text(
-                                                plan.name,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy),
-                                              ),
+                                            Text(
+                                              plan.name,
+                                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy),
                                             ),
-                                            if (plan.planId == 'business') ...[
-                                              const SizedBox(width: 5),
+                                            if (plan.planId == 'business')
                                               Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                                 decoration: BoxDecoration(color: const Color(0xFF0F62FE), borderRadius: BorderRadius.circular(8)),
                                                 child: const Text('POPULAR', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900)),
                                               ),
-                                            ],
-                                            const SizedBox(width: 6),
                                             Text(
                                               plan.monthlyUsd <= 0
                                                   ? '${CurrencyService.format(0, _regCurrency)} / mo'
                                                   : '${CurrencyService.format(_planPriceInSelectedCurrency(plan), _regCurrency)} / mo',
-                                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF24A148)),
+                                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: Color(0xFF24A148)),
                                             ),
                                           ],
                                         ),
