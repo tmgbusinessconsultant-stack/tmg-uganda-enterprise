@@ -285,7 +285,7 @@ String activeBusinessId = 'biz_001';
   double bossFeeUGX = 350000;
   double enterpriseFeeUGX = 150000;
 final List<BusinessModel> businesses = [
-BusinessModel(id: 'biz_001', bossName: 'Kato Musa', phone: '+256 772 123456', businessType: BusinessType.retail, planName: 'Business Plan', monthlyFeeUGX: 50000, amountPaidUGX: 50000, isBlocked: false, graceDaysRemaining: 3, branches: [BranchModel(id: 'br_1', name: 'Nansana Supermarket', openTime: '07:00', closeTime: '23:00', workers: [WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: '')]), BranchModel(id: 'br_2', name: 'Kawempe Supermarket', openTime: '07:30', closeTime: '00:00', workers: [WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: '')]), BranchModel(id: 'br_3', name: 'Wandegeya Supermarket', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: '')])]),
+BusinessModel(id: 'biz_001', bossName: 'Kato Musa', phone: '+256 772 123456', businessType: BusinessType.retail, planName: 'Enterprise Demo', monthlyFeeUGX: 50000, amountPaidUGX: 50000, isBlocked: false, graceDaysRemaining: 3, branches: [BranchModel(id: 'br_1', name: 'Nansana Supermarket', openTime: '07:00', closeTime: '23:00', workers: [WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: '')]), BranchModel(id: 'br_2', name: 'Kawempe Supermarket', openTime: '07:30', closeTime: '00:00', workers: [WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: '')]), BranchModel(id: 'br_3', name: 'Wandegeya Supermarket', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: '')])]),
 BusinessModel(id: 'biz_002', bossName: 'Dr. Namukasa Grace', phone: '+256 701 889900', businessType: BusinessType.pharmacy, planName: 'Enterprise Plan', monthlyFeeUGX: 150000, amountPaidUGX: 150000, isBlocked: false, graceDaysRemaining: 24, branches: [BranchModel(id: 'br_201', name: 'Ntinda LifeCare Pharmacy', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w201', name: 'Peter', branchId: 'br_201', pin: '')])]),
 ];
 BusinessModel get activeBusiness => businesses.firstWhere((b) => b.id == activeBusinessId, orElse: () => businesses.first);
@@ -1989,7 +1989,7 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
         phone: isGlobalMarket ? '+97470000999' : '+256700000999',
         bossPin: '0000',
         businessType: BusinessType.retail,
-        planName: 'Business Plan',
+        planName: 'Enterprise Demo',
         currencyCode: demoIsGlobal ? 'USD' : 'UGX',
         countryCode: demoIsGlobal ? 'QA' : 'UG',
         dialCode: demoIsGlobal ? '+974' : '+256',
@@ -3142,7 +3142,9 @@ String? changeCurrentSupplierPin({
     final idx = businesses.indexWhere((b) => b.id == businessId);
     if (idx == -1) return;
     businesses[idx].planName = newPlanName.trim();
+    businesses[idx].planId = BusinessModel.inferPlanIdFromName(newPlanName.trim(), accountType: businesses[idx].accountType);
     businesses[idx].monthlyFeeUGX = newMonthlyFeeUGX < 0 ? 0 : newMonthlyFeeUGX;
+    if (customMaxBranches != null) businesses[idx].customMaxBranches = customMaxBranches;
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();

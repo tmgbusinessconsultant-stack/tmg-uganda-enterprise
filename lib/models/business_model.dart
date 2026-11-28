@@ -141,6 +141,7 @@ class BusinessModel {
   double amountPaidUGX;
   bool isBlocked;
   int graceDaysRemaining;
+  int? customMaxBranches;
   String? pendingPriceNotice;
   DateTime? priceNoticeExpiresAt;
   final DateTime createdAt;
@@ -331,6 +332,7 @@ class BusinessModel {
 
   int get maxBranchesAllowed {
     if (isPersonal) return 0;
+    if (customMaxBranches != null) return customMaxBranches!;
     final ent = resolvedPlan.maxBranches;
     if (ent < 0) return 999;
     return ent;
