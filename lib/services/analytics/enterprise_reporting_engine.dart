@@ -249,12 +249,12 @@ class EnterpriseReportingEngine {
     buf.writeln('Report,Business,GeneratedAt');
     buf.writeln(
         '${_csvEscape(doc.pack.title)},${_csvEscape(doc.businessName)},${_csvEscape(doc.generatedAt.toIso8601String())}');
-    buf.writeln('');
+    buf.writeln();
     buf.writeln('KPI,Value');
     doc.summaryKpis.forEach((k, v) {
       buf.writeln('${_csvEscape(k)},${_csvEscape(v)}');
     });
-    buf.writeln('');
+    buf.writeln();
     buf.writeln('Item,Metric 1,Metric 2,Status');
     for (final r in doc.rows) {
       buf.writeln([
@@ -292,7 +292,7 @@ class EnterpriseReportingEngine {
     for (final r in doc.rows) {
       buf.writeln('${r.label}\t${r.metric1}\t${r.metric2}\t${r.status}');
     }
-    buf.writeln('');
+    buf.writeln();
     return buf.toString();
   }
   static Future<void> exportReportPdf(EnterpriseReportDocument doc) async {
@@ -356,3 +356,4 @@ class EnterpriseReportingEngine {
     );
   }
 }
+

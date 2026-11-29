@@ -447,6 +447,21 @@ Row(
         ),
       ),
     ),
+    const SizedBox(width: 8),
+    Expanded(
+      child: _execActionTile(
+        icon: Icons.analytics_outlined,
+        title: 'Enterprise Reporting Hub',
+        subtitle: 'Board PDF, CSV, JSON & DOCX',
+        color: Colors.indigo.shade800,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => EnterpriseReportingHubScreen(store: widget.store),
+          ),
+        ),
+      ),
+    ),
   ],
 ),
                 const SizedBox(height: 12),
@@ -1827,6 +1842,7 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
 
 
 

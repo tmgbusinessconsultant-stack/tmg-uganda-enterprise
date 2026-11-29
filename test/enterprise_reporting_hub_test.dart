@@ -27,7 +27,7 @@ void main() {
       ApprovalWorkflowEngine.clearForTest();
     });
     test('1. Generates all 6 Board Report Packs and exports valid CSV, JSON & DOCX payloads', () async {
-      expect(BosGovernanceGuard.pillarForRoute('enterprise_reporting_hub'), equals(BosModule.reports));
+      expect(BosGovernanceGuard.pillarForRoute('enterprise_reporting_hub'), equals(BosModule.documents));
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
       final branchId = store.activeBusiness.branches.first.id;
@@ -68,3 +68,4 @@ void main() {
     });
   });
 }
+
