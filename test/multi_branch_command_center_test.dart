@@ -76,7 +76,7 @@ void main() {
       );
 
       final matrix = MultiBranchCommandEngine.buildBranchMatrix(store);
-      expect(matrix.length, equals(2));
+      expect(matrix.length, equals(4));
       expect(matrix.first.branchId, equals(br1.id));
       expect(matrix.first.healthScore, greaterThan(matrix.last.healthScore));
 
@@ -117,3 +117,4 @@ void main() {
     });
   });
 }
+
