@@ -1,4 +1,5 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import '../persistence/enterprise_persistence_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/domain_event_model.dart';
 import '../security/device_session_service.dart';
 import '../../models/service_request_model.dart';
@@ -3280,6 +3281,7 @@ Future<void> initOfflineStorage() async {
     await Hive.initFlutter();
     _box = await Hive.openBox(_boxName);
     _loadFromDisk();
+    await EnterprisePersistenceService.initializeAndHydrate();
     final cloudKey = await FirebaseSyncService.pullGlobalAiKey();
     if (cloudKey != null && cloudKey.isNotEmpty && cloudKey != geminiApiKey) {
       geminiApiKey = cloudKey;
@@ -4601,6 +4603,7 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     } catch (_) {}
   }
 }
+
 
 
 

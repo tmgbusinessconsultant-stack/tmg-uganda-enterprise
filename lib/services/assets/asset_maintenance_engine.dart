@@ -1,9 +1,9 @@
-﻿import '../../core/utils/id_generator.dart';
-import '../../core/utils/currency_service.dart';
+﻿import '../../core/utils/currency_service.dart';
+import '../../core/utils/id_generator.dart';
 import '../../models/expense_model.dart';
 import '../offline/tmg_store.dart';
+import '../persistence/enterprise_persistence_service.dart';
 import '../security/audit_log_service.dart';
-
 enum AssetCategory {
   vehicle,
   generator,
@@ -12,14 +12,12 @@ enum AssetCategory {
   computerOrPrinter,
   machinery,
 }
-
 enum AssetOperationalStatus {
   operational,
   underMaintenance,
   outOfService,
   retired,
 }
-
 enum MaintenanceTicketStatus {
   open,
   assigned,
@@ -27,7 +25,6 @@ enum MaintenanceTicketStatus {
   completed,
   cancelled,
 }
-
 class EnterpriseAsset {
   final String id;
   final String assetCode;
@@ -42,7 +39,6 @@ class EnterpriseAsset {
   AssetOperationalStatus status;
   final DateTime acquiredAt;
   DateTime? nextServiceDue;
-
   EnterpriseAsset({
     required this.id,
     required this.assetCode,
@@ -59,11 +55,45 @@ class EnterpriseAsset {
     this.nextServiceDue,
   })  : currentBookValue = currentBookValue ?? purchaseCost,
         acquiredAt = acquiredAt ?? DateTime.now();
-
   bool get isServiceOverdue =>
       nextServiceDue != null && DateTime.now().isAfter(nextServiceDue!);
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'assetCode': assetCode,
+        'businessId': businessId,
+        'branchId': branchId,
+        'name': name,
+        'category': category.name,
+        'serialOrPlate': serialOrPlate,
+        'purchaseCost': purchaseCost,
+        'currentBookValue': currentBookValue,
+        'totalMaintenanceCost': totalMaintenanceCost,
+        'status': status.name,
+        'acquiredAt': acquiredAt.toIso8601String(),
+        'nextServiceDue': nextServiceDue?.toIso8601String(),
+      };
+  factory EnterpriseAsset.fromMap(Map<String, dynamic> m) => EnterpriseAsset(
+        id: m['id'] as String,
+        assetCode: (m['assetCode'] as String?) ?? 'AST-001',
+        businessId: m['businessId'] as String,
+        branchId: m['branchId'] as String,
+        name: (m['name'] as String?) ?? 'Asset',
+        category: AssetCategory.values.firstWhere(
+          (e) => e.name == m['category'],
+          orElse: () => AssetCategory.machinery,
+        ),
+        serialOrPlate: (m['serialOrPlate'] as String?) ?? '',
+        purchaseCost: (m['purchaseCost'] as num?)?.toDouble() ?? 0,
+        currentBookValue: (m['currentBookValue'] as num?)?.toDouble(),
+        totalMaintenanceCost: (m['totalMaintenanceCost'] as num?)?.toDouble() ?? 0,
+        status: AssetOperationalStatus.values.firstWhere(
+          (e) => e.name == m['status'],
+          orElse: () => AssetOperationalStatus.operational,
+        ),
+        acquiredAt: m['acquiredAt'] != null ? DateTime.tryParse(m['acquiredAt'] as String) : null,
+        nextServiceDue: m['nextServiceDue'] != null ? DateTime.tryParse(m['nextServiceDue'] as String) : null,
+      );
 }
-
 class MaintenanceTicket {
   final String id;
   final String businessId;
@@ -80,7 +110,6 @@ class MaintenanceTicket {
   String resolutionNotes;
   final DateTime createdAt;
   DateTime? completedAt;
-
   MaintenanceTicket({
     required this.id,
     required this.businessId,
@@ -98,25 +127,68 @@ class MaintenanceTicket {
     DateTime? createdAt,
     this.completedAt,
   }) : createdAt = createdAt ?? DateTime.now();
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'businessId': businessId,
+        'branchId': branchId,
+        'assetId': assetId,
+        'assetName': assetName,
+        'issueDescription': issueDescription,
+        'isPreventive': isPreventive,
+        'priority': priority,
+        'assignedTechnician': assignedTechnician,
+        'technicianPhone': technicianPhone,
+        'status': status.name,
+        'repairCost': repairCost,
+        'resolutionNotes': resolutionNotes,
+        'createdAt': createdAt.toIso8601String(),
+        'completedAt': completedAt?.toIso8601String(),
+      };
+  factory MaintenanceTicket.fromMap(Map<String, dynamic> m) => MaintenanceTicket(
+        id: m['id'] as String,
+        businessId: m['businessId'] as String,
+        branchId: m['branchId'] as String,
+        assetId: m['assetId'] as String,
+        assetName: (m['assetName'] as String?) ?? 'Asset',
+        issueDescription: (m['issueDescription'] as String?) ?? '',
+        isPreventive: (m['isPreventive'] as bool?) ?? false,
+        priority: (m['priority'] as String?) ?? 'MEDIUM',
+        assignedTechnician: (m['assignedTechnician'] as String?) ?? '',
+        technicianPhone: (m['technicianPhone'] as String?) ?? '',
+        status: MaintenanceTicketStatus.values.firstWhere(
+          (e) => e.name == m['status'],
+          orElse: () => MaintenanceTicketStatus.open,
+        ),
+        repairCost: (m['repairCost'] as num?)?.toDouble() ?? 0,
+        resolutionNotes: (m['resolutionNotes'] as String?) ?? '',
+        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
+        completedAt: m['completedAt'] != null ? DateTime.tryParse(m['completedAt'] as String) : null,
+      );
 }
-
 class AssetMaintenanceEngine {
-  static final List<EnterpriseAsset> _assets = [];
-  static final List<MaintenanceTicket> _tickets = [];
-
-  static List<EnterpriseAsset> assetsForBusiness(String businessId) =>
+  static final List _assets = [];
+  static final List _tickets = [];
+  static List assetsForBusiness(String businessId) =>
       _assets.where((a) => a.businessId == businessId).toList()
         ..sort((a, b) => b.acquiredAt.compareTo(a.acquiredAt));
-
-  static List<MaintenanceTicket> ticketsForBusiness(String businessId) =>
+  static List ticketsForBusiness(String businessId) =>
       _tickets.where((t) => t.businessId == businessId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
   static void clearForTest() {
     _assets.clear();
     _tickets.clear();
   }
-
+  static void hydrateFromDisk({
+    required List assets,
+    required List tickets,
+  }) {
+    _assets
+      ..clear()
+      ..addAll(assets);
+    _tickets
+      ..clear()
+      ..addAll(tickets);
+  }
   static EnterpriseAsset registerAsset({
     required TmgStore store,
     required String branchId,
@@ -141,7 +213,7 @@ class AssetMaintenanceEngine {
       nextServiceDue: DateTime.now().add(Duration(days: serviceIntervalDays)),
     );
     _assets.insert(0, asset);
-
+    EnterprisePersistenceService.saveAsset(asset);
     AuditLogService.record(
       businessId: biz.id,
       actorRole: store.currentUserRole ?? 'BOSS',
@@ -151,7 +223,6 @@ class AssetMaintenanceEngine {
     );
     return asset;
   }
-
   static MaintenanceTicket? openMaintenanceTicket({
     required TmgStore store,
     required String assetId,
@@ -163,11 +234,9 @@ class AssetMaintenanceEngine {
     if (assetIdx == -1) return null;
     final asset = _assets[assetIdx];
     final biz = store.activeBusiness;
-
     if (!isPreventive) {
       asset.status = AssetOperationalStatus.underMaintenance;
     }
-
     final ticket = MaintenanceTicket(
       id: IdGenerator.next('MNT'),
       businessId: biz.id,
@@ -179,7 +248,8 @@ class AssetMaintenanceEngine {
       priority: priority,
     );
     _tickets.insert(0, ticket);
-
+    EnterprisePersistenceService.saveAsset(asset);
+    EnterprisePersistenceService.saveMaintenanceTicket(ticket);
     store.queueNotificationOutbox(
       channel: 'IN_APP',
       recipient: biz.phone,
@@ -188,7 +258,6 @@ class AssetMaintenanceEngine {
     );
     return ticket;
   }
-
   static String? assignTechnician({
     required String ticketId,
     required String technicianName,
@@ -200,9 +269,9 @@ class AssetMaintenanceEngine {
     ticket.assignedTechnician = technicianName.trim();
     ticket.technicianPhone = technicianPhone.trim();
     ticket.status = MaintenanceTicketStatus.assigned;
+    EnterprisePersistenceService.saveMaintenanceTicket(ticket);
     return null;
   }
-
   static String? completeWorkOrder({
     required TmgStore store,
     required String ticketId,
@@ -216,21 +285,20 @@ class AssetMaintenanceEngine {
     if (ticket.status == MaintenanceTicketStatus.completed) {
       return 'Work order is already completed.';
     }
-
     final biz = store.activeBusiness;
     ticket.status = MaintenanceTicketStatus.completed;
     ticket.repairCost = repairCost;
     ticket.resolutionNotes = resolutionNotes.trim();
     ticket.completedAt = DateTime.now();
-
     final assetIdx = _assets.indexWhere((a) => a.id == ticket.assetId);
     if (assetIdx != -1) {
       final asset = _assets[assetIdx];
       asset.status = AssetOperationalStatus.operational;
       asset.totalMaintenanceCost += repairCost;
       asset.nextServiceDue = DateTime.now().add(Duration(days: nextServiceInDays));
+      EnterprisePersistenceService.saveAsset(asset);
     }
-
+    EnterprisePersistenceService.saveMaintenanceTicket(ticket);
     if (repairCost > 0) {
       store.allExpenses.add(
         ExpenseModel(
@@ -245,7 +313,6 @@ class AssetMaintenanceEngine {
         ),
       );
     }
-
     AuditLogService.record(
       businessId: biz.id,
       actorRole: store.currentUserRole ?? 'BOSS',
@@ -256,4 +323,3 @@ class AssetMaintenanceEngine {
     return null;
   }
 }
-

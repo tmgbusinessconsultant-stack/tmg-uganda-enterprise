@@ -1,10 +1,11 @@
-﻿import '../../core/utils/id_generator.dart';
-import '../../core/constants/bos_architecture.dart';
+﻿import '../../core/constants/bos_architecture.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/utils/currency_service.dart';
+import '../../core/utils/id_generator.dart';
 import '../../models/catalog_item_model.dart';
 import '../../models/supplier_order.dart';
 import '../offline/tmg_store.dart';
+import '../persistence/enterprise_persistence_service.dart';
 import '../security/audit_log_service.dart';
 
 enum ProcurementStage {
@@ -57,6 +58,51 @@ class ProcurementRequisition {
 
   double get totalAmount => items.fold<double>(0, (sum, item) => sum + item.lineTotal);
   double get balanceDue => (totalAmount - amountPaid).clamp(0, double.infinity);
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'businessId': businessId,
+        'branchId': branchId,
+        'requestedBy': requestedBy,
+        'supplierId': supplierId,
+        'supplierName': supplierName,
+        'currencyCode': currencyCode,
+        'items': items.map((i) => i.toMap()).toList(),
+        'notes': notes,
+        'createdAt': createdAt.toIso8601String(),
+        'stage': stage.name,
+        'approvedBy': approvedBy,
+        'approvedAt': approvedAt?.toIso8601String(),
+        'linkedOrderId': linkedOrderId,
+        'supplierInvoiceRef': supplierInvoiceRef,
+        'amountPaid': amountPaid,
+        'rejectionReason': rejectionReason,
+      };
+
+  factory ProcurementRequisition.fromMap(Map<String, dynamic> m) => ProcurementRequisition(
+        id: m['id'] as String,
+        businessId: m['businessId'] as String,
+        branchId: m['branchId'] as String,
+        requestedBy: (m['requestedBy'] as String?) ?? 'Staff',
+        supplierId: (m['supplierId'] as String?) ?? '',
+        supplierName: (m['supplierName'] as String?) ?? 'Supplier',
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+        items: (m['items'] as List<dynamic>? ?? [])
+            .map((e) => OrderItem.fromMap(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        notes: (m['notes'] as String?) ?? '',
+        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
+        stage: ProcurementStage.values.firstWhere(
+          (e) => e.name == m['stage'],
+          orElse: () => ProcurementStage.pendingApproval,
+        ),
+        approvedBy: m['approvedBy'] as String?,
+        approvedAt: m['approvedAt'] != null ? DateTime.tryParse(m['approvedAt'] as String) : null,
+        linkedOrderId: m['linkedOrderId'] as String?,
+        supplierInvoiceRef: m['supplierInvoiceRef'] as String?,
+        amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+        rejectionReason: m['rejectionReason'] as String?,
+      );
 }
 
 class ProcurementEngine {
@@ -67,6 +113,12 @@ class ProcurementEngine {
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   static void clearForTest() => _requisitions.clear();
+
+  static void hydrateFromDisk(List<ProcurementRequisition> items) {
+    _requisitions
+      ..clear()
+      ..addAll(items);
+  }
 
   static ProcurementRequisition createPurchaseRequest({
     required TmgStore store,
@@ -99,6 +151,8 @@ class ProcurementEngine {
     );
 
     _requisitions.insert(0, req);
+    EnterprisePersistenceService.saveProcurement(req);
+
     store.queueNotificationOutbox(
       channel: 'IN_APP',
       recipient: biz.phone,
@@ -128,6 +182,7 @@ class ProcurementEngine {
         ? store.loggedInUserName
         : store.activeBusiness.bossName;
     req.approvedAt = DateTime.now();
+    EnterprisePersistenceService.saveProcurement(req);
     return null;
   }
 
@@ -174,6 +229,7 @@ class ProcurementEngine {
     store.allSupplierOrders.insert(0, order);
     req.stage = ProcurementStage.poIssued;
     req.linkedOrderId = poId;
+    EnterprisePersistenceService.saveProcurement(req);
 
     final supIdx = store.allSuppliers.indexWhere((s) => s.id == req.supplierId);
     if (supIdx != -1) {
@@ -231,7 +287,6 @@ class ProcurementEngine {
         );
       }
     }
-
     if (req.linkedOrderId != null) {
       final orderIdx = store.allSupplierOrders.indexWhere((o) => o.id == req.linkedOrderId);
       if (orderIdx != -1) {
@@ -243,10 +298,9 @@ class ProcurementEngine {
         );
       }
     }
-
     req.stage = ProcurementStage.delivered;
     req.supplierInvoiceRef = supplierInvoiceRef.trim();
-
+    EnterprisePersistenceService.saveProcurement(req);
     AuditLogService.record(
       businessId: biz.id,
       actorRole: store.currentUserRole ?? 'BOSS',
@@ -256,7 +310,6 @@ class ProcurementEngine {
     );
     return null;
   }
-
   static String? settleSupplierInvoice({
     required TmgStore store,
     required String requisitionId,
@@ -275,8 +328,7 @@ class ProcurementEngine {
     if (req.balanceDue <= 0) {
       req.stage = ProcurementStage.invoicedAndPaid;
     }
+    EnterprisePersistenceService.saveProcurement(req);
     return null;
   }
 }
-
-
