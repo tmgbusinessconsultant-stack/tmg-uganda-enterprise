@@ -16,6 +16,7 @@ import '../enterprise/multi_branch_command_center_screen.dart';
 import '../enterprise/enterprise_reporting_hub_screen.dart';
 import '../enterprise/ai_executive_copilot_screen.dart';
 import '../enterprise/scheduled_executive_digests_screen.dart';
+import '../enterprise/external_api_webhooks_screen.dart';
 import '../../services/procurement/procurement_engine.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
 import '../../services/customers/crm_pipeline_engine.dart';
@@ -479,6 +480,36 @@ Row(
           context,
           MaterialPageRoute(
             builder: (_) => AiExecutiveCopilotScreen(store: widget.store),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(width: 8),
+    Expanded(
+      child: _execActionTile(
+        icon: Icons.schedule_send_outlined,
+        title: 'Scheduled Executive Digests',
+        subtitle: 'Daily/Weekly WhatsApp & Email Briefs',
+        color: Colors.teal.shade900,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ScheduledExecutiveDigestsScreen(store: widget.store),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(width: 8),
+    Expanded(
+      child: _execActionTile(
+        icon: Icons.webhook_outlined,
+        title: 'External API & Webhooks',
+        subtitle: 'REST API Keys & HMAC-SHA256 Streams',
+        color: Colors.blueGrey.shade800,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ExternalApiWebhooksScreen(store: widget.store),
           ),
         ),
       ),
@@ -1863,6 +1894,7 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
 
 
 
