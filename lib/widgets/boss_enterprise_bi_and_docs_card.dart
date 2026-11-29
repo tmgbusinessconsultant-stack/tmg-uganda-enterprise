@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
+import '../core/utils/currency_service.dart';
 import '../services/enterprise/enterprise_p2_engine.dart';
 import '../services/offline/tmg_store.dart';
 
@@ -27,24 +28,27 @@ class BossEnterpriseBiAndDocsCard extends StatefulWidget {
 }
 
 class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCard> {
+  String? _reportingCurrency;
+
   void _openVersionDiffAndCommentsDialog(EnterpriseDocumentRecord doc) {
     final commentCtrl = TextEditingController();
+    final mentionCtrl = TextEditingController(text: doc.assignedReviewer);
+    bool escalateFlag = doc.escalated;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          final freshDoc = EnterpriseP2Engine.documentsForBusiness(widget.businessId)
-              .firstWhere((d) => d.docId == doc.docId, orElse: () => doc);
+          final freshDoc = EnterpriseP2Engine.documentsForBusiness(widget.businessId).firstWhere((d) => d.docId == doc.docId, orElse: () => doc);
           return AlertDialog(
-            title: Text('${freshDoc.title} • v${freshDoc.version} Diff & Collaboration'),
+            title: Text('${freshDoc.title} • v${freshDoc.version} Collaboration & SLA'),
             content: SizedBox(
-              width: 460,
+              width: 470,
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Approval Chain: ${freshDoc.approvalChain.join(' -> ')} (Step ${freshDoc.currentApproverStep}/${freshDoc.approvalChain.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                    Text('Chain: ${freshDoc.approvalChain.join(' -> ')} • Owner: ${freshDoc.assignedReviewer} (${freshDoc.slaBadgeLabel})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
                     const SizedBox(height: 8),
                     const Text('VERSION DIFF HISTORY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 4),
@@ -55,19 +59,25 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
                       child: Text('v${v.version} (${v.author}): ${v.summaryOfChanges}', style: const TextStyle(fontSize: 11.5)),
                     )),
                     const Divider(),
-                    const Text('COLLABORATION COMMENTS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                    const Text('COLLABORATION & @MENTION TASK ASSIGNMENT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 4),
                     if (freshDoc.comments.isEmpty)
-                      const Text('No comments yet.', style: TextStyle(fontSize: 11.5, color: Colors.black54))
+                      const Text('No review notes yet.', style: TextStyle(fontSize: 11.5, color: Colors.black54))
                     else
                       ...freshDoc.comments.map((c) => Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text('• ${c.authorName} (${c.authorRole}): ${c.message}', style: const TextStyle(fontSize: 11.5)),
                       )),
                     const SizedBox(height: 8),
-                    TextField(
-                      controller: commentCtrl,
-                      decoration: const InputDecoration(hintText: 'Add review note or approval comment...', border: OutlineInputBorder(), isDense: true),
+                    TextField(controller: mentionCtrl, decoration: const InputDecoration(labelText: 'Assign Reviewer (@Mention)', border: OutlineInputBorder(), isDense: true)),
+                    const SizedBox(height: 6),
+                    TextField(controller: commentCtrl, decoration: const InputDecoration(hintText: 'Add review note (e.g. @FinanceLead please verify tax)...', border: OutlineInputBorder(), isDense: true)),
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Escalate Approval SLA Priority', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      value: escalateFlag,
+                      onChanged: (v) => setDialogState(() => escalateFlag = v ?? false),
                     ),
                   ],
                 ),
@@ -79,13 +89,13 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
                 style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy),
                 onPressed: () {
                   final text = commentCtrl.text.trim();
-                  if (text.isEmpty) return;
-                  EnterpriseP2Engine.addDocumentComment(docId: freshDoc.docId, authorName: widget.businessName, authorRole: 'BOSS', message: text);
+                  if (text.isEmpty && !escalateFlag) return;
+                  EnterpriseP2Engine.addDocumentComment(docId: freshDoc.docId, authorName: widget.businessName, authorRole: 'BOSS', message: text.isEmpty ? 'Escalated SLA review priority' : text, assignReviewer: mentionCtrl.text.trim().isEmpty ? null : mentionCtrl.text.trim(), escalateNow: escalateFlag);
                   commentCtrl.clear();
                   setDialogState(() {});
                   setState(() {});
                 },
-                child: const Text('Post Comment'),
+                child: const Text('Update & Notify'),
               ),
             ],
           );
@@ -136,7 +146,12 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
 
   @override
   Widget build(BuildContext context) {
-    final forecast = EnterpriseP2Engine.buildForecast(totalSales: widget.totalSales, totalExpenses: widget.totalExpenses, recordCount: widget.recordCount, workerCount: widget.workerCount);
+    final matchingBiz = widget.store.businesses.where((b) => b.id == widget.businessId).toList();
+    final activeBiz = matchingBiz.isNotEmpty ? matchingBiz.first : widget.store.activeBusiness;
+    final activeCurrency = _reportingCurrency ?? activeBiz.currencyCode;
+    final bi = matchingBiz.isNotEmpty
+        ? EnterpriseP2Engine.buildExecutiveBi(business: activeBiz, allRecords: widget.store.allRecords, reportingCurrency: activeCurrency, peerBusinesses: widget.store.businesses)
+        : EnterpriseP2Engine.buildForecast(totalSales: widget.totalSales, totalExpenses: widget.totalExpenses, recordCount: widget.recordCount, workerCount: widget.workerCount);
     final docs = EnterpriseP2Engine.documentsForBusiness(widget.businessId);
     final pendingDocs = docs.where((d) => d.status == 'PENDING_APPROVAL').toList();
     return Card(
@@ -150,22 +165,50 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
                 const Icon(Icons.auto_graph, color: TmgColors.primaryNavy, size: 18),
                 const SizedBox(width: 8),
                 const Expanded(child: Text('EXECUTIVE BI FORECASTING & DOCUMENT APPROVALS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy))),
-                Chip(label: Text('${pendingDocs.length} Pending Sign-Off', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)), visualDensity: VisualDensity.compact),
+                DropdownButton<String>(
+                  value: EnterpriseP2Engine.supportedReportingCurrencies.contains(activeCurrency) ? activeCurrency : 'UGX',
+                  underline: const SizedBox.shrink(),
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy),
+                  items: EnterpriseP2Engine.supportedReportingCurrencies.map((c) => DropdownMenuItem(value: c, child: Text('FX: $c'))).toList(),
+                  onChanged: (val) {
+                    if (val == null) return;
+                    setState(() => _reportingCurrency = val);
+                  },
+                ),
               ],
             ),
             const SizedBox(height: 8),
             Wrap(
-              spacing: 10,
+              spacing: 8,
               runSpacing: 8,
               children: [
-                _statPill('30-Day Sales Forecast', widget.store.formatMoney(forecast.projected30DaySales), TmgColors.statusGreen),
-                _statPill('30-Day Profit Forecast', widget.store.formatMoney(forecast.projected30DayProfit), TmgColors.primaryNavy),
-                _statPill('Net Margin', '${forecast.profitMarginPercent.toStringAsFixed(1)}%', Colors.teal),
-                _statPill('Rev / Staff', widget.store.formatMoney(forecast.avgRevenuePerWorker), Colors.indigo),
+                _statPill('30-Day Sales Forecast', CurrencyService.format(bi.projected30DaySales, activeCurrency), TmgColors.statusGreen),
+                _statPill('30-Day Profit Forecast', CurrencyService.format(bi.projected30DayProfit, activeCurrency), TmgColors.primaryNavy),
+                _statPill('Forecast Confidence', '${bi.confidencePercent}%', Colors.deepPurple),
+                _statPill('FX Gain/Loss', CurrencyService.format(bi.fxSnapshot.fxGainLoss, activeCurrency), Colors.teal),
+                _statPill('Rev / Staff', CurrencyService.format(bi.avgRevenuePerWorker, activeCurrency), Colors.indigo),
               ],
             ),
+            const SizedBox(height: 6),
+            Text('Confidence Drivers: ${bi.confidenceDrivers.join(' • ')}', style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+            if (bi.countryComparison.isNotEmpty || bi.branchRankings.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ...bi.countryComparison.take(3).map((c) => Chip(visualDensity: VisualDensity.compact, label: Text('${c.countryName}: ${CurrencyService.format(c.revenue, activeCurrency)} (${c.marginPercent.toStringAsFixed(0)}% margin)', style: const TextStyle(fontSize: 10.5)))),
+                  ...bi.branchRankings.take(3).map((b) => Chip(visualDensity: VisualDensity.compact, label: Text('#${b.rank} ${b.branchName}: ${CurrencyService.format(b.revenue, activeCurrency)}', style: const TextStyle(fontSize: 10.5)))),
+                ],
+              ),
+            ],
             const Divider(height: 18),
-            const Text('ENTERPRISE DOCUMENT WORKSPACE (APPROVAL CHAINS, DIFFS, SIGNATURES & GUEST PORTAL)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black54)),
+            Row(
+              children: [
+                const Expanded(child: Text('ENTERPRISE DOCUMENT WORKSPACE (@MENTIONS, SLA, DIFFS & GUEST PORTAL)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black54))),
+                Text('${pendingDocs.length} Pending', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+              ],
+            ),
             const SizedBox(height: 6),
             ...docs.map((doc) => Container(
               margin: const EdgeInsets.only(bottom: 6),
@@ -179,11 +222,15 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
                       Icon(doc.status == 'APPROVED' ? Icons.verified : Icons.pending_actions, size: 16, color: doc.status == 'APPROVED' ? TmgColors.statusGreen : Colors.orange.shade800),
                       const SizedBox(width: 6),
                       Expanded(child: Text('${doc.title} (v${doc.version})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                      Text(doc.status, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: doc.status == 'APPROVED' ? TmgColors.statusGreen : Colors.orange.shade800)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(color: doc.escalated ? TmgColors.statusRed.withValues(alpha: 0.12) : TmgColors.primaryNavy.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(6)),
+                        child: Text(doc.slaBadgeLabel, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: doc.escalated ? TmgColors.statusRed : TmgColors.primaryNavy)),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text('${doc.category} • Chain: ${doc.approvalChain.join(' -> ')} • Retention: ${(doc.retentionDays / 365).round()} yrs', style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+                  Text('${doc.category} • Owner: ${doc.assignedReviewer} • Chain: ${doc.approvalChain.join(' -> ')}', style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
                   if (doc.workerSignature != null) Text(doc.workerSignature!, style: const TextStyle(fontSize: 10.5, color: Colors.indigo)),
                   if (doc.signedBy != null) Text('Digitally Signed by ${doc.signedBy}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: TmgColors.statusGreen)),
                   const SizedBox(height: 6),
@@ -206,7 +253,7 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
                         style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), minimumSize: const Size(0, 30)),
                         onPressed: () => _openVersionDiffAndCommentsDialog(doc),
                         icon: const Icon(Icons.difference, size: 14),
-                        label: Text('Diff & Notes (${doc.comments.length})', style: const TextStyle(fontSize: 11)),
+                        label: Text('Diff & @Notes (${doc.comments.length})', style: const TextStyle(fontSize: 11)),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), minimumSize: const Size(0, 30)),
