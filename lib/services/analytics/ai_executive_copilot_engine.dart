@@ -341,7 +341,6 @@ class AiExecutiveCopilotEngine {
                 .map((i) => OrderItem(
                       name: i.name,
                       qty: (i.reorderLevel * 2).clamp(5, 100),
-                      unit: i.unit,
                       expectedPrice: i.costPriceUGX > 0 ? i.costPriceUGX : 10000,
                     ))
                 .toList()
@@ -551,3 +550,4 @@ class AiExecutiveCopilotEngine {
     );
   }
 }
+
