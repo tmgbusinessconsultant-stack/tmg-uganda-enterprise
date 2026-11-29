@@ -1,6 +1,8 @@
-﻿import 'dart:convert';
+﻿import 'dart:async';
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
@@ -23,10 +25,39 @@ class EnterpriseSyncReport {
   });
 }
 
+class EnterpriseRealtimeSyncEvent {
+  final String businessId;
+  final String domain;
+  final int mergedCount;
+  final DateTime receivedAt;
+
+  const EnterpriseRealtimeSyncEvent({
+    required this.businessId,
+    required this.domain,
+    required this.mergedCount,
+    required this.receivedAt,
+  });
+}
+
 class EnterpriseCloudSyncService {
   static const String queueBoxName = 'enterprise_sync_queue';
   static Box<String>? _queueBox;
   static final Map<String, Map<String, dynamic>> _memoryQueue = {};
+
+  static final List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
+      _subscriptions = [];
+  static String? _listeningBusinessId;
+  static int _realtimeMergeEventsCount = 0;
+
+  static final StreamController<EnterpriseRealtimeSyncEvent> _realtimeCtrl =
+      StreamController<EnterpriseRealtimeSyncEvent>.broadcast();
+
+  static Stream<EnterpriseRealtimeSyncEvent> get realtimeUpdatesStream =>
+      _realtimeCtrl.stream;
+
+  static int get activeListenerCount => _subscriptions.length;
+  static String? get listeningBusinessId => _listeningBusinessId;
+  static int get realtimeMergeEventsCount => _realtimeMergeEventsCount;
 
   static bool get isCloudAvailable => Firebase.apps.isNotEmpty;
 
@@ -44,6 +75,101 @@ class EnterpriseCloudSyncService {
         } catch (_) {}
       }
     }
+  }
+
+  static Future<void> startRealtimeListeners({
+    required String businessId,
+    VoidCallback? onMerged,
+  }) async {
+    if (_listeningBusinessId == businessId && _subscriptions.isNotEmpty) {
+      return;
+    }
+    await stopRealtimeListeners();
+    _listeningBusinessId = businessId;
+
+    if (!isCloudAvailable || businessId.isEmpty) {
+      return;
+    }
+
+    final db = FirebaseFirestore.instance;
+    final domains = [
+      'procurement',
+      'assets',
+      'maintenance',
+      'crm',
+      'approvals',
+    ];
+
+    for (final domain in domains) {
+      final sub = db
+          .collection('businesses')
+          .doc(businessId)
+          .collection('enterprise_$domain')
+          .snapshots()
+          .listen((snap) {
+        if (snap.docChanges.isEmpty) return;
+        final changedMaps = snap.docChanges
+            .where((c) => c.type != DocumentChangeType.removed)
+            .map((c) => c.doc.data())
+            .whereType<Map<String, dynamic>>()
+            .toList();
+        if (changedMaps.isEmpty) return;
+
+        processIncomingRealtimeDomainBatch(
+          businessId: businessId,
+          domain: domain,
+          records: changedMaps,
+          onMerged: onMerged,
+        );
+      });
+      _subscriptions.add(sub);
+    }
+  }
+
+  static int processIncomingRealtimeDomainBatch({
+    required String businessId,
+    required String domain,
+    required List<Map<String, dynamic>> records,
+    VoidCallback? onMerged,
+  }) {
+    if (records.isEmpty) return 0;
+    final merged = mergeRemoteEnterpriseSnapshot(
+      businessId: businessId,
+      procurement: domain == 'procurement' ? records : const [],
+      assets: domain == 'assets' ? records : const [],
+      maintenance: domain == 'maintenance' ? records : const [],
+      crm: domain == 'crm' ? records : const [],
+      approvals: domain == 'approvals' ? records : const [],
+    );
+
+    if (merged > 0) {
+      _realtimeMergeEventsCount++;
+      _realtimeCtrl.add(
+        EnterpriseRealtimeSyncEvent(
+          businessId: businessId,
+          domain: domain,
+          mergedCount: merged,
+          receivedAt: DateTime.now(),
+        ),
+      );
+      AuditLogService.record(
+        actorRole: 'SYSTEM',
+        actorName: 'Realtime Cloud Sync',
+        businessId: businessId,
+        action: 'ENTERPRISE_REALTIME_MERGED',
+        details: 'Auto-merged $merged live $domain record(s) from Firestore.',
+      );
+      onMerged?.call();
+    }
+    return merged;
+  }
+
+  static Future<void> stopRealtimeListeners() async {
+    for (final sub in _subscriptions) {
+      await sub.cancel();
+    }
+    _subscriptions.clear();
+    _listeningBusinessId = null;
   }
 
   static void enqueueMutation({
@@ -201,7 +327,6 @@ class EnterpriseCloudSyncService {
         tickets: ticketMap.values.toList(),
       );
     }
-
     if (crm.isNotEmpty) {
       final map = {
         for (final o in CrmPipelineEngine.opportunitiesForBusiness(businessId)) o.id: o
@@ -216,7 +341,6 @@ class EnterpriseCloudSyncService {
       }
       CrmPipelineEngine.hydrateFromDisk(map.values.toList());
     }
-
     if (approvals.isNotEmpty) {
       final map = {
         for (final a in ApprovalWorkflowEngine.requestsForBusiness(businessId)) a.id: a
@@ -231,12 +355,12 @@ class EnterpriseCloudSyncService {
       }
       ApprovalWorkflowEngine.hydrateFromDisk(map.values.toList());
     }
-
     return mergedCount;
   }
-
   static Future<void> clearQueueForTest() async {
     _memoryQueue.clear();
+    _realtimeMergeEventsCount = 0;
+    await stopRealtimeListeners();
     if (_queueBox != null && _queueBox!.isOpen) {
       await _queueBox!.clear();
     }

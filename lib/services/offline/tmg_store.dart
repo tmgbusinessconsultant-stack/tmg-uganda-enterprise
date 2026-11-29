@@ -1,4 +1,5 @@
-﻿import '../persistence/enterprise_persistence_service.dart';
+﻿import '../firebase/enterprise_cloud_sync_service.dart';
+import '../persistence/enterprise_persistence_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/domain_event_model.dart';
 import '../security/device_session_service.dart';
@@ -3282,6 +3283,7 @@ Future<void> initOfflineStorage() async {
     _box = await Hive.openBox(_boxName);
     _loadFromDisk();
     await EnterprisePersistenceService.initializeAndHydrate();
+    await EnterpriseCloudSyncService.startRealtimeListeners(businessId: activeBusinessId, onMerged: notifyListeners);
     final cloudKey = await FirebaseSyncService.pullGlobalAiKey();
     if (cloudKey != null && cloudKey.isNotEmpty && cloudKey != geminiApiKey) {
       geminiApiKey = cloudKey;
@@ -3301,6 +3303,7 @@ Future<void> initOfflineStorage() async {
   @override
   void dispose() {
     _aiKeySubscription?.cancel();
+    EnterpriseCloudSyncService.stopRealtimeListeners();
     super.dispose();
   }
 BusinessModel _businessFromMap(Map<String, dynamic> map) => BusinessModel.fromJson(
@@ -4603,6 +4606,7 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     } catch (_) {}
   }
 }
+
 
 
 

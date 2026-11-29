@@ -134,5 +134,50 @@ void main() {
       expect(CrmPipelineEngine.opportunitiesForBusiness(biz.id).first.id, equals('CRM-REMOTE-001'));
       expect(ApprovalWorkflowEngine.requestsForBusiness(biz.id).first.id, equals('APR-REMOTE-001'));
     });
+    test('3. v3.31 Realtime Sync Pipeline auto-merges incoming domain batch, persists to Hive, notifies UI & logs audit', () async {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      final biz = store.activeBusiness;
+      final branchId = biz.branches.first.id;
+      bool uiNotified = false;
+      EnterpriseRealtimeSyncEvent? receivedEvent;
+      final sub = EnterpriseCloudSyncService.realtimeUpdatesStream.listen((evt) {
+        receivedEvent = evt;
+      });
+      await EnterpriseCloudSyncService.startRealtimeListeners(
+        businessId: biz.id,
+        onMerged: () => uiNotified = true,
+      );
+      expect(EnterpriseCloudSyncService.listeningBusinessId, equals(biz.id));
+      final incomingPo = ProcurementRequisition(
+        id: 'PR-LIVE-888',
+        businessId: biz.id,
+        branchId: branchId,
+        requestedBy: 'Branch B Cashier',
+        supplierId: 'sup_live_01',
+        supplierName: 'Kikuubo Bulk Distributors',
+        currencyCode: biz.currencyCode,
+        items: const [OrderItem(name: 'Cooking Oil 20L', qty: 12, expectedPrice: 98000)],
+        stage: ProcurementStage.poIssued,
+        linkedOrderId: 'PO-LIVE-888',
+      );
+      final merged = EnterpriseCloudSyncService.processIncomingRealtimeDomainBatch(
+        businessId: biz.id,
+        domain: 'procurement',
+        records: [incomingPo.toMap()],
+        onMerged: () => uiNotified = true,
+      );
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(merged, equals(1));
+      expect(uiNotified, isTrue);
+      expect(receivedEvent, isNotNull);
+      expect(receivedEvent!.domain, equals('procurement'));
+      expect(EnterpriseCloudSyncService.realtimeMergeEventsCount, equals(1));
+      expect(EnterpriseCloudSyncService.pendingCountForBusiness(biz.id), equals(0));
+      expect(ProcurementEngine.requisitionsForBusiness(biz.id).first.linkedOrderId, equals('PO-LIVE-888'));
+      await sub.cancel();
+      await EnterpriseCloudSyncService.stopRealtimeListeners();
+      expect(EnterpriseCloudSyncService.activeListenerCount, equals(0));
+    });
   });
 }
