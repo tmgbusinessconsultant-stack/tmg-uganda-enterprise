@@ -465,6 +465,25 @@ Row(
     ),
   ],
 ),
+const SizedBox(height: 8),
+Row(
+  children: [
+    Expanded(
+      child: _execActionTile(
+        icon: Icons.psychology_outlined,
+        title: 'AI Executive Co-Pilot',
+        subtitle: 'Board Briefings, Risk Alerts & Action Recommendations',
+        color: Colors.deepPurple.shade800,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AiExecutiveCopilotScreen(store: widget.store),
+          ),
+        ),
+      ),
+    ),
+  ],
+),
                 const SizedBox(height: 12),
                 Builder(
                   builder: (ctx) {
@@ -1843,6 +1862,7 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
 
 
 

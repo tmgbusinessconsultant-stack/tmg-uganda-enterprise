@@ -140,7 +140,7 @@ class AiExecutiveCopilotEngine {
         sortedBranches.isNotEmpty ? sortedBranches.first : null;
 
     final pendingApprovals =
-        aprs.where((a) => a.status == ApprovalStatus.pending).length;
+        aprs.where((a) => a.status == ApprovalDecisionStatus.pending).length;
     final overdueAssets = assets
         .where((a) =>
             a.status != AssetOperationalStatus.operational || a.isServiceOverdue)
@@ -351,3 +351,4 @@ class AiExecutiveCopilotEngine {
     );
   }
 }
+
