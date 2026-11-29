@@ -13,6 +13,7 @@ import '../operations/business_operations_screen.dart';
 import '../enterprise/bos_enterprise_workspace_screen.dart';
 import '../enterprise/executive_governance_center_screen.dart';
 import '../enterprise/multi_branch_command_center_screen.dart';
+import '../enterprise/enterprise_reporting_hub_screen.dart';
 import '../../services/procurement/procurement_engine.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
 import '../../services/customers/crm_pipeline_engine.dart';
@@ -1826,6 +1827,7 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
 
 
 
