@@ -1,4 +1,5 @@
-﻿import '../firebase/enterprise_cloud_sync_service.dart';
+﻿import '../monitoring/app_telemetry_service.dart';
+import '../firebase/enterprise_cloud_sync_service.dart';
 import '../persistence/enterprise_persistence_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/domain_event_model.dart';
@@ -4454,7 +4455,7 @@ notifyListeners();
     return receipt;
   }
 
-  void recordSale({required String branchId, required double salesUGX, required double expensesUGX, required String workerName}) { if (activeBusiness.isBlocked) return; allRecords.insert(0, DailyRecordModel(id: 'rec_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: salesUGX, totalExpensesUGX: expensesUGX, recordedByWorkerName: workerName)); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+  void recordSale({required String branchId, required double salesUGX, required double expensesUGX, required String workerName}) { if (activeBusiness.isBlocked) return; AppTelemetryService.traceSync('checkout_transaction', () { allRecords.insert(0, DailyRecordModel(id: 'rec_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: salesUGX, totalExpensesUGX: expensesUGX, recordedByWorkerName: workerName)); pendingSyncCount++; AuditLogService.record(actorRole: 'WORKER', actorName: workerName, businessId: activeBusiness.id, action: AuditEvents.saleCreated, details: 'Recorded sale $salesUGX UGX on branch $branchId'); _saveToDisk(); notifyListeners(); }); }
 void recordClosedDay({required String branchId, required String reason, required String workerName}) { if (activeBusiness.isBlocked) return; allRecords.insert(0, DailyRecordModel(id: 'rec_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, date: DateTime.now(), totalSalesUGX: 0, totalExpensesUGX: 0, isClosedDay: true, closedReason: reason.trim(), closedPressedAt: DateTime.now(), recordedByWorkerName: workerName)); _postSystemNotification(businessId: activeBusiness.id, channel: MessageChannel.bossToWorker, branchId: branchId, text: 'SHIFT CLOSED (GREY): $workerName closed branch with reason: "${reason.trim()}".'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 void submitMoMoPayment({
     required String payerPhone,
@@ -4557,8 +4558,8 @@ void submitMoMoPayment({
   }
 
   void recordMoMoPayment(double amountUGX, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final fmt = NumberFormat('#,##0', 'en_US'); target.amountPaidUGX += amountUGX; if (target.balanceRemainingUGX <= 0) { target.isBlocked = false; target.graceDaysRemaining = 30; target.trialEndsAt = DateTime.now().add(const Duration(days: 30)); } _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: 'DIRECT CREDIT POSTED: ${fmt.format(amountUGX)} UGX recorded by TMG Admin. Remaining balance: ${fmt.format(target.balanceRemainingUGX)} UGX.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
-void toggleBlockShop({String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; target.isBlocked = !target.isBlocked; if (!target.isBlocked) { recentlyUnlockedBusinessIds.add(target.id); } else { recentlyUnlockedBusinessIds.remove(target.id); } _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: target.isBlocked ? 'ACCOUNT SUSPENDED: TMG Admin locked POS sales entry until subscription balance is cleared.' : 'ACCOUNT UNLOCKED: TMG Admin restored full POS & branch operations.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
-void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final oldPrice = target.monthlyFeeUGX.toStringAsFixed(0); final newPrice = newPriceUGX.toStringAsFixed(0); target.priceNoticeExpiresAt = DateTime.now().add(const Duration(days: 30)); target.pendingPriceNotice = 'Hello Boss, TMG Price Update: Your Price is $oldPrice UGX until $startDateLabel. From $startDateLabel: $newPrice UGX. You have 30 days warning. Thank you for staying with TMG.'; target.monthlyFeeUGX = newPriceUGX; _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: '30-DAY PRICE NOTICE SENT: Monthly fee updated from $oldPrice UGX to $newPrice UGX effective $startDateLabel.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+void toggleBlockShop({String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; target.isBlocked = !target.isBlocked; if (!target.isBlocked) { recentlyUnlockedBusinessIds.add(target.id); } else { recentlyUnlockedBusinessIds.remove(target.id); } AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: 'TMG Admin', businessId: target.id, action: target.isBlocked ? 'USER_SUSPENDED' : 'USER_RESTORED', details: target.isBlocked ? 'Suspended business {target.id}' : 'Restored business {target.id}'); _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: target.isBlocked ? 'ACCOUNT SUSPENDED: TMG Admin locked POS sales entry until subscription balance is cleared.' : 'ACCOUNT UNLOCKED: TMG Admin restored full POS & branch operations.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
+void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? businessId}) { final target = businessId != null ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness) : activeBusiness; final oldPrice = target.monthlyFeeUGX.toStringAsFixed(0); final newPrice = newPriceUGX.toStringAsFixed(0); target.priceNoticeExpiresAt = DateTime.now().add(const Duration(days: 30)); target.pendingPriceNotice = 'Hello Boss, TMG Price Update: Your Price is $oldPrice UGX until $startDateLabel. From $startDateLabel: $newPrice UGX. You have 30 days warning. Thank you for staying with TMG.'; target.monthlyFeeUGX = newPriceUGX; AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: 'TMG Admin', businessId: target.id, action: AuditEvents.priceChanged, details: 'Monthly fee updated from $oldPrice UGX to $newPrice UGX effective $startDateLabel'); _postSystemNotification(businessId: target.id, channel: MessageChannel.adminToBoss, text: '30-DAY PRICE NOTICE SENT: Monthly fee updated from $oldPrice UGX to $newPrice UGX effective $startDateLabel.'); pendingSyncCount++; _saveToDisk(); notifyListeners(); }
 
   // --- PHASE 2: Auth Draft - Hive Option A (Dedicated Box) ---
   static const String authDraftBoxName = 'tmg_auth_draft';
@@ -4606,6 +4607,8 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     } catch (_) {}
   }
 }
+
+
 
 
 

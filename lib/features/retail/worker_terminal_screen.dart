@@ -1,3 +1,4 @@
+﻿import '../../services/enterprise/enterprise_p2_engine.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -61,7 +62,48 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     final discountUGX = widget.store.calculateDiscountForCart(type: _discountType, value: rawDiscountVal);
     final finalPayable = (subtotal - discountUGX).clamp(0.0, double.infinity);
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${branch.name} \u2022 $_workerName', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)), Text('${config.title} (${branch.openTime} - ${branch.closeTime})', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.black54))])), IconButton(icon: const Icon(Icons.receipt_long, color: TmgColors.primaryNavy), tooltip: 'Receipts & Customer History', onPressed: () => showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => PosReceiptsAndCustomersSheet(store: widget.store, branchId: branch.id))), IconButton(icon: const Icon(Icons.tune_rounded, color: TmgColors.primaryNavy), tooltip: 'Shift & Store Tools', onPressed: () => _openPosShiftMenu(context, branch, biz)), TextButton.icon(onPressed: () { widget.store.clearCart(); setState(() { _unlocked = false; _workerName = ''; }); }, icon: const Icon(Icons.lock, size: 16), label: const Text('Lock'))]),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${branch.name} \u2022 $_workerName', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)), Text('${config.title} (${branch.openTime} - ${branch.closeTime})', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.black54))])), IconButton(icon: const Icon(Icons.receipt_long, color: TmgColors.primaryNavy), tooltip: 'Receipts & Customer History', onPressed: () => showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => PosReceiptsAndCustomersSheet(store: widget.store, branchId: branch.id))), IconButton(
+  icon: const Icon(Icons.draw_outlined, color: TmgColors.primaryNavy),
+  tooltip: 'Sign & Submit Document for Approval',
+  onPressed: () {
+    final titleCtrl = TextEditingController(text: 'Shift Handover & Cash Reconciliation');
+    final sigCtrl = TextEditingController(text: _workerName);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Worker Digital Signature & Approval Routing'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Document Title', border: OutlineInputBorder())),
+            const SizedBox(height: 8),
+            TextField(controller: sigCtrl, decoration: const InputDecoration(labelText: 'Digital Signature / Full Name', border: OutlineInputBorder())),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              EnterpriseP2Engine.submitSignedDocumentFromWorker(
+                businessId: biz.id,
+                title: titleCtrl.text.trim().isEmpty ? 'Branch Shift Report' : titleCtrl.text.trim(),
+                category: 'Branch Operations',
+                workerName: _workerName.isEmpty ? 'Branch Worker' : _workerName,
+                signatureText: sigCtrl.text.trim().isEmpty ? 'PIN-Verified' : sigCtrl.text.trim(),
+              );
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Signed document routed to Business Owner approval queue!')),
+              );
+            },
+            child: const Text('Sign & Route'),
+          ),
+        ],
+      ),
+    );
+  },
+),
+IconButton(icon: const Icon(Icons.tune_rounded, color: TmgColors.primaryNavy), tooltip: 'Shift & Store Tools', onPressed: () => _openPosShiftMenu(context, branch, biz)), TextButton.icon(onPressed: () { widget.store.clearCart(); setState(() { _unlocked = false; _workerName = ''; }); }, icon: const Icon(Icons.lock, size: 16), label: const Text('Lock'))]),
       const SizedBox(height: 10),
       Row(children: [Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () async { final scanned = await showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => const BarcodeScannerSheet()); if (scanned == null || scanned.isEmpty || !context.mounted) return; final found = widget.store.findByBarcodeForBranch(scanned, branch.id); if (found == null) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Barcode "$scanned" not found in ${branch.name}. Use Quick Custom Sale below!'))); return; } if (found.isOutOfStock) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text('${found.name} is OUT OF STOCK!'))); return; } widget.store.addToCart(found, 1); }, icon: const Icon(Icons.qr_code_scanner, size: 18), label: const Text('SCAN BARCODE'))), const SizedBox(width: 8), Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () => _showQuickCustomSaleDialog(context, branch, config), icon: const Icon(Icons.edit_note, size: 18), label: const Text('+ Quick Custom Sale')))]),
       const SizedBox(height: 10),
@@ -248,3 +290,4 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     );
   }
 }
+

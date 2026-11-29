@@ -1,5 +1,5 @@
-﻿import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
 import '../services/enterprise/enterprise_p2_engine.dart';
 import '../services/offline/tmg_store.dart';
@@ -27,14 +27,116 @@ class BossEnterpriseBiAndDocsCard extends StatefulWidget {
 }
 
 class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCard> {
+  void _openVersionDiffAndCommentsDialog(EnterpriseDocumentRecord doc) {
+    final commentCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final freshDoc = EnterpriseP2Engine.documentsForBusiness(widget.businessId)
+              .firstWhere((d) => d.docId == doc.docId, orElse: () => doc);
+          return AlertDialog(
+            title: Text('${freshDoc.title} • v${freshDoc.version} Diff & Collaboration'),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Approval Chain: ${freshDoc.approvalChain.join(' -> ')} (Step ${freshDoc.currentApproverStep}/${freshDoc.approvalChain.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                    const SizedBox(height: 8),
+                    const Text('VERSION DIFF HISTORY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 4),
+                    ...freshDoc.versionHistory.map((v) => Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(color: Colors.blueGrey.shade50, borderRadius: BorderRadius.circular(6)),
+                      child: Text('v${v.version} (${v.author}): ${v.summaryOfChanges}', style: const TextStyle(fontSize: 11.5)),
+                    )),
+                    const Divider(),
+                    const Text('COLLABORATION COMMENTS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 4),
+                    if (freshDoc.comments.isEmpty)
+                      const Text('No comments yet.', style: TextStyle(fontSize: 11.5, color: Colors.black54))
+                    else
+                      ...freshDoc.comments.map((c) => Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text('• ${c.authorName} (${c.authorRole}): ${c.message}', style: const TextStyle(fontSize: 11.5)),
+                      )),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: commentCtrl,
+                      decoration: const InputDecoration(hintText: 'Add review note or approval comment...', border: OutlineInputBorder(), isDense: true),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy),
+                onPressed: () {
+                  final text = commentCtrl.text.trim();
+                  if (text.isEmpty) return;
+                  EnterpriseP2Engine.addDocumentComment(docId: freshDoc.docId, authorName: widget.businessName, authorRole: 'BOSS', message: text);
+                  commentCtrl.clear();
+                  setDialogState(() {});
+                  setState(() {});
+                },
+                child: const Text('Post Comment'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _openExternalGuestPortalPreview(EnterpriseDocumentRecord doc) {
+    EnterpriseP2Engine.recordExternalGuestShare(businessId: widget.businessId, actorName: widget.businessName, docTitle: doc.title, guestUrl: doc.guestShareToken);
+    Clipboard.setData(ClipboardData(text: doc.guestShareToken));
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('External Client Guest Portal Preview'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: TmgColors.primaryNavy.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(8), border: Border.all(color: TmgColors.primaryNavy.withValues(alpha: 0.25))),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(doc.watermarkText, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: TmgColors.statusRed)),
+                  const SizedBox(height: 4),
+                  Text(doc.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  Text('Status: ${doc.status} • Version v${doc.version}', style: const TextStyle(fontSize: 11.5)),
+                  if (doc.workerSignature != null) Text(doc.workerSignature!, style: const TextStyle(fontSize: 11)),
+                  if (doc.signedBy != null) Text('Executive Sign-Off: ${doc.signedBy}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text('Read-only guest link copied to clipboard & logged in Compliance Audit Trail:', style: TextStyle(fontSize: 11, color: Colors.black54)),
+            const SizedBox(height: 4),
+            SelectableText(doc.guestShareToken, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+          ],
+        ),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final forecast = EnterpriseP2Engine.buildForecast(
-      totalSales: widget.totalSales,
-      totalExpenses: widget.totalExpenses,
-      recordCount: widget.recordCount,
-      workerCount: widget.workerCount,
-    );
+    final forecast = EnterpriseP2Engine.buildForecast(totalSales: widget.totalSales, totalExpenses: widget.totalExpenses, recordCount: widget.recordCount, workerCount: widget.workerCount);
     final docs = EnterpriseP2Engine.documentsForBusiness(widget.businessId);
     final pendingDocs = docs.where((d) => d.status == 'PENDING_APPROVAL').toList();
     return Card(
@@ -47,9 +149,7 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
               children: [
                 const Icon(Icons.auto_graph, color: TmgColors.primaryNavy, size: 18),
                 const SizedBox(width: 8),
-                const Expanded(
-                  child: Text('EXECUTIVE BI FORECASTING & DOCUMENT APPROVALS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
-                ),
+                const Expanded(child: Text('EXECUTIVE BI FORECASTING & DOCUMENT APPROVALS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy))),
                 Chip(label: Text('${pendingDocs.length} Pending Sign-Off', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)), visualDensity: VisualDensity.compact),
               ],
             ),
@@ -65,7 +165,7 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
               ],
             ),
             const Divider(height: 18),
-            const Text('ENTERPRISE DOCUMENT WORKSPACE (WATERMARKS, SIGNATURES & GUEST LINKS)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black54)),
+            const Text('ENTERPRISE DOCUMENT WORKSPACE (APPROVAL CHAINS, DIFFS, SIGNATURES & GUEST PORTAL)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black54)),
             const SizedBox(height: 6),
             ...docs.map((doc) => Container(
               margin: const EdgeInsets.only(bottom: 6),
@@ -83,32 +183,36 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text('${doc.category} • ${doc.watermarkText} • Retention: ${(doc.retentionDays / 365).round()} yrs', style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
-                  if (doc.signedBy != null)
-                    Text('Digitally Signed by ${doc.signedBy}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: TmgColors.statusGreen)),
+                  Text('${doc.category} • Chain: ${doc.approvalChain.join(' -> ')} • Retention: ${(doc.retentionDays / 365).round()} yrs', style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+                  if (doc.workerSignature != null) Text(doc.workerSignature!, style: const TextStyle(fontSize: 10.5, color: Colors.indigo)),
+                  if (doc.signedBy != null) Text('Digitally Signed by ${doc.signedBy}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: TmgColors.statusGreen)),
                   const SizedBox(height: 6),
-                  Row(
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
                     children: [
                       if (doc.status != 'APPROVED')
                         FilledButton.icon(
                           style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), minimumSize: const Size(0, 30)),
                           onPressed: () {
                             setState(() {
-                              EnterpriseP2Engine.approveAndSignDocument(docId: doc.docId, signerName: '${widget.businessName} Owner');
+                              EnterpriseP2Engine.approveAndSignDocument(docId: doc.docId, signerName: widget.businessName);
                             });
                           },
                           icon: const Icon(Icons.draw, size: 14),
                           label: const Text('Approve & Sign', style: TextStyle(fontSize: 11)),
                         ),
-                      const SizedBox(width: 8),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), minimumSize: const Size(0, 30)),
-                        onPressed: () {
-                          Clipboard.setData(ClipboardData(text: doc.guestShareToken));
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Watermarked external guest link copied!')));
-                        },
-                        icon: const Icon(Icons.link, size: 14),
-                        label: const Text('Copy Guest Link', style: TextStyle(fontSize: 11)),
+                        onPressed: () => _openVersionDiffAndCommentsDialog(doc),
+                        icon: const Icon(Icons.difference, size: 14),
+                        label: Text('Diff & Notes (${doc.comments.length})', style: const TextStyle(fontSize: 11)),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), minimumSize: const Size(0, 30)),
+                        onPressed: () => _openExternalGuestPortalPreview(doc),
+                        icon: const Icon(Icons.open_in_new, size: 14),
+                        label: const Text('Guest Portal', style: TextStyle(fontSize: 11)),
                       ),
                     ],
                   ),
@@ -135,5 +239,3 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
     );
   }
 }
-
-
