@@ -301,6 +301,7 @@ class BosGovernanceGuard {
     'executive_governance': BosModule.settings,
     'audit_compliance': BosModule.settings,
     'enterprise_reporting_hub': BosModule.documents,
+    'ai_executive_copilot': BosModule.inspectorAi,
   };
 
   static BosModule pillarForRoute(String routeKey) =>
@@ -354,6 +355,7 @@ class BosGovernanceGuard {
     ).contains(moduleKey);
   }
 }
+
 
 
 
