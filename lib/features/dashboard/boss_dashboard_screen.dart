@@ -31,6 +31,7 @@ import '../../core/constants/bos_architecture.dart';
 import '../../services/analytics/performance_inspector_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/boss_enterprise_bi_and_docs_card.dart';
 import '../../models/business_model.dart';
 import '../../models/daily_record_model.dart';
 import '../../models/message_model.dart';
@@ -340,6 +341,16 @@ if (biz.isBlocked)
                         ),
                         const SizedBox(height: 8),
                         PowerBiSuite(store: widget.store, branchId: _selectedBranchId),
+            const SizedBox(height: 10),
+            BossEnterpriseBiAndDocsCard(
+              store: widget.store,
+              businessId: biz.id,
+              businessName: biz.bossName,
+              totalSales: totalSales,
+              totalExpenses: totalExpenses,
+              recordCount: filteredRecords.length,
+              workerCount: biz.branches.fold<int>(0, (s, br) => s + br.workers.length),
+            ),
                       ],
                     ),
                   ),
@@ -1946,6 +1957,12 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
+
+
+
+
+
 
 
 

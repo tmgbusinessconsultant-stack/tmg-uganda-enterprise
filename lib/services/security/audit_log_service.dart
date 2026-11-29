@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class AuditEvents {
@@ -8,12 +8,23 @@ class AuditEvents {
   static const String workerCreated = 'WORKER_CREATED';
   static const String firstProductCreated = 'FIRST_PRODUCT_CREATED';
   static const String firstLogin = 'FIRST_LOGIN';
+  static const String userLogin = 'USER_LOGIN';
+  static const String ssoLogin = 'SSO_LOGIN';
+  static const String passwordChange = 'PASSWORD_CHANGE';
+  static const String roleChange = 'ROLE_CHANGE';
+  static const String mfaPolicyUpdated = 'MFA_POLICY_UPDATED';
+  static const String sessionRevoked = 'SESSION_REVOKED';
+  static const String deviceTrusted = 'DEVICE_TRUSTED';
   static const String pinChanged = 'PIN_CHANGED';
   static const String businessUpdated = 'BUSINESS_UPDATED';
   static const String currencyChanged = 'CURRENCY_CHANGED';
   static const String businessProfileChanged = 'BUSINESS_PROFILE_CHANGED';
   static const String saleCompleted = 'SALE_COMPLETED';
   static const String saleCreated = 'SALE_CREATED';
+  static const String invoiceDeleted = 'INVOICE_DELETED';
+  static const String receiptEdited = 'RECEIPT_EDITED';
+  static const String documentExported = 'DOCUMENT_EXPORTED';
+  static const String documentApproved = 'DOCUMENT_APPROVED';
   static const String paymentVerified = 'PAYMENT_VERIFIED';
   static const String workerAdded = 'WORKER_ADDED';
   static const String workerRemoved = 'WORKER_REMOVED';
@@ -32,7 +43,7 @@ class AuditEvents {
   static const String paymentSubmitted = 'PAYMENT_SUBMITTED';
   static const String paymentRejected = 'PAYMENT_REJECTED';
   static const String planUpgraded = 'PLAN_UPGRADED';
-  static const String saleRefunded = 'SALE_REFUNDED';
+  static const String saleRefunded = 'SALE_REFUNDed';
   static const String backupCreated = 'BACKUP_CREATED';
   static const String backupVerified = 'BACKUP_VERIFIED';
   static const String backupRestoreStarted = 'BACKUP_RESTORE_STARTED';
@@ -88,10 +99,10 @@ class AuditLogService {
   static final List<AuditLogEntry> _memoryFallback = [];
   static int _seq = 0;
 
-  static Future<Box<String>?> _openBox() async {
+  static Future<Box?> openBox() async {
     try {
-      if (Hive.isBoxOpen(boxName)) return Hive.box<String>(boxName);
-      return await Hive.openBox<String>(boxName);
+      if (Hive.isBoxOpen(boxName)) return Hive.box(boxName);
+      return await Hive.openBox(boxName);
     } catch (_) {
       return null;
     }
@@ -106,7 +117,7 @@ class AuditLogService {
   }) async {
     _seq++;
     final entry = AuditLogEntry(
-      id: 'aud_${DateTime.now().microsecondsSinceEpoch}_$_seq',
+      id: 'aud${DateTime.now().microsecondsSinceEpoch}_$_seq',
       timestamp: DateTime.now(),
       actorRole: actorRole,
       actorName: actorName,
@@ -116,7 +127,7 @@ class AuditLogService {
     );
     _memoryFallback.insert(0, entry);
     if (_memoryFallback.length > 1000) _memoryFallback.removeLast();
-    final box = await _openBox();
+    final box = await openBox();
     if (box != null && !box.containsKey(entry.id)) {
       await box.put(entry.id, jsonEncode(entry.toJson()));
     }
@@ -124,7 +135,7 @@ class AuditLogService {
   }
 
   static Future<List<AuditLogEntry>> all({String? businessId}) async {
-    final box = await _openBox();
+    final box = await openBox();
     List<AuditLogEntry> items;
     if (box != null && box.isNotEmpty) {
       items = box.values
@@ -152,12 +163,14 @@ class AuditLogService {
     return const JsonEncoder.withIndent('  ').convert(list.map((e) => e.toJson()).toList());
   }
 
-  static Future<List<AuditLogEntry>> recentLogs({int limit = 150}) async {
+  static Future<String> exportLogsJson({String? businessId}) => exportAuditJson(businessId: businessId);
+
+  static Future<List<AuditLogEntry>> recentLogs({int limit = 150, String? businessId}) async {
     final map = <String, AuditLogEntry>{};
     for (final e in _memoryFallback) {
       map[e.id] = e;
     }
-    final box = await _openBox();
+    final box = await openBox();
     if (box != null) {
       for (final raw in box.values) {
         try {
@@ -169,15 +182,13 @@ class AuditLogService {
         } catch (_) {}
       }
     }
-    final list = map.values.toList()
-      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    return list.take(limit).toList();
-  }
-
-  static Future<String> exportLogsJson() async {
-    final logs = await recentLogs(limit: 500);
-    return const JsonEncoder.withIndent('  ')
-        .convert(logs.map((e) => e.toJson()).toList());
+    final sorted = map.values.toList()..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    final scoped = (businessId != null && businessId.isNotEmpty)
+        ? sorted.where((e) => e.businessId == businessId).toList()
+        : sorted;
+    return scoped.take(limit).toList();
   }
 }
+
+
 

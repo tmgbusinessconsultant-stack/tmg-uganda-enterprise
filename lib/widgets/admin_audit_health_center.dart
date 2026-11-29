@@ -3,10 +3,11 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../core/theme/app_theme.dart';
-import '../../services/monitoring/app_telemetry_service.dart';
-import '../../services/offline/tmg_store.dart';
-import '../../services/security/audit_log_service.dart';
+import '../core/theme/app_theme.dart';
+import '../services/enterprise/enterprise_p2_engine.dart';
+import '../services/monitoring/app_telemetry_service.dart';
+import '../services/offline/tmg_store.dart';
+import '../services/security/audit_log_service.dart';
 
 class AdminAuditAndHealthCenter extends StatefulWidget {
   final TmgStore store;
@@ -19,7 +20,7 @@ class AdminAuditAndHealthCenter extends StatefulWidget {
 class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
   String _roleFilter = 'ALL';
   String _search = '';
-  List<dynamic> _logs = [];
+  List<AuditLogEntry> _logs = [];
   bool _loading = true;
 
   @override
@@ -38,41 +39,44 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
   }
 
   Future<void> exportJson() async {
-    final jsonStr = await AuditLogService.exportLogsJson();
+    final jsonStr = await AppTelemetryService.traceAsync(
+      'report_export',
+      () => AuditLogService.exportLogsJson(),
+    );
     final bytes = Uint8List.fromList(utf8.encode(jsonStr));
     final fileName = 'TMG_ADMIN_AUDIT_${DateTime.now().millisecondsSinceEpoch}.json';
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile.fromData(bytes, mimeType: 'application/json', name: fileName)],
-        subject: 'TMG Enterprise Audit & Telemetry Report',
+        subject: 'TMG Enterprise Admin Audit & Crashlytics Report',
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final totalBranches = widget.store.businesses.fold<int>(
+    final totalBranches = widget.store.businesses.fold(
       0,
       (sum, b) => sum + b.branches.length,
     );
-    final totalWorkers = widget.store.businesses.fold<int>(
+    final totalWorkers = widget.store.businesses.fold(
       0,
-      (sum, b) => sum + b.branches.fold<int>(0, (s, br) => s + br.workers.length),
+      (sum, b) => sum + b.branches.fold(0, (s, br) => s + br.workers.length),
     );
     final telemetryEvents = AppTelemetryService.recentEvents;
-    final fatalCount =
-        telemetryEvents.where((e) => e.level == 'FATAL').length;
+    final fatalCount = telemetryEvents.where((e) => e.level == 'FATAL').length;
+    final traces = AppTelemetryService.traces.values.toList();
+    final sessions = EnterpriseP2Engine.activeSessions;
     final filteredLogs = _logs.where((l) {
-      if (_roleFilter != 'ALL' && l.actorRole.toString().toUpperCase() != _roleFilter) {
+      if (_roleFilter != 'ALL' && l.actorRole.toUpperCase() != _roleFilter) {
         return false;
       }
       if (_search.trim().isEmpty) return true;
       final q = _search.toLowerCase();
-      return l.actorName.toString().toLowerCase().contains(q) ||
-          l.action.toString().toLowerCase().contains(q) ||
-          l.details.toString().toLowerCase().contains(q);
+      return l.actorName.toLowerCase().contains(q) ||
+          l.action.toLowerCase().contains(q) ||
+          l.details.toLowerCase().contains(q);
     }).toList();
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -83,25 +87,125 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'PLATFORM HEALTH, TELEMETRY & AUDIT CENTER',
-                  style: TextStyle(
-                    color: TmgColors.accentGold,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13,
-                  ),
+                const Row(
+                  children: [
+                    Icon(Icons.monitor_heart, color: TmgColors.accentGold, size: 18),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'ADMIN CRASHLYTICS, PERFORMANCE & OBSERVABILITY',
+                        style: TextStyle(
+                          color: TmgColors.accentGold,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Wrap(
-                  spacing: 10,
+                  spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _metricChip('Active Businesses', '${widget.store.businesses.length}', Colors.greenAccent),
-                    _metricChip('Branches / Staff', '$totalBranches / $totalWorkers', Colors.cyanAccent),
-                    _metricChip('Exported Sites', '0', Colors.amberAccent),
-                    _metricChip('Fatal Errors', '$fatalCount', fatalCount == 0 ? Colors.greenAccent : Colors.redAccent),
+                    _metricChip('Crash-Free Users', '${AppTelemetryService.crashFreeUsersPercent.toStringAsFixed(1)}%', Colors.greenAccent),
+                    _metricChip('Crash-Free Sessions', '${AppTelemetryService.crashFreeSessionsPercent.toStringAsFixed(1)}%', Colors.greenAccent),
+                    _metricChip('Avg Startup', '${AppTelemetryService.avgStartupMs} ms', Colors.cyanAccent),
+                    _metricChip('Failed Syncs', '${AppTelemetryService.failedSyncOps}', AppTelemetryService.failedSyncOps == 0 ? Colors.greenAccent : Colors.orangeAccent),
+                    _metricChip('Failed Exports', '${AppTelemetryService.failedDocumentExports}', AppTelemetryService.failedDocumentExports == 0 ? Colors.greenAccent : Colors.orangeAccent),
+                    _metricChip('Fatal Crashes', '$fatalCount', fatalCount == 0 ? Colors.greenAccent : Colors.redAccent),
+                    _metricChip('Fleet (Biz/Branch/Staff)', '${widget.store.businesses.length}/$totalBranches/$totalWorkers', Colors.amberAccent),
                   ],
                 ),
+                const SizedBox(height: 10),
+                const Text('CUSTOM PERFORMANCE TRACES (AVG LATENCY)', style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: traces.map((t) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+                    child: Text('${t.name}: ${t.avgMs.toStringAsFixed(0)}ms (${t.count}x)', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                  )).toList(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.admin_panel_settings, color: TmgColors.primaryNavy, size: 18),
+                    SizedBox(width: 8),
+                    Text('PLATFORM SECURITY POLICIES & ACTIVE SESSIONS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                SwitchListTile.adaptive(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Enforce Global MFA for Admin & Boss Roles', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  value: EnterpriseP2Engine.enforceGlobalMfa,
+                  onChanged: (v) async {
+                    EnterpriseP2Engine.updateGlobalSecurityPolicy(mfaRequired: v);
+                    await _reload();
+                  },
+                ),
+                SwitchListTile.adaptive(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Require Registered / Trusted Device Fingerprints', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  value: EnterpriseP2Engine.requireTrustedDevice,
+                  onChanged: (v) async {
+                    EnterpriseP2Engine.updateGlobalSecurityPolicy(trustedDeviceOnly: v);
+                    await _reload();
+                  },
+                ),
+                Row(
+                  children: [
+                    const Text('Session Timeout Policy:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 10),
+                    DropdownButton<int>(
+                      value: EnterpriseP2Engine.sessionTimeoutMinutes,
+                      items: const [
+                        DropdownMenuItem(value: 15, child: Text('15 mins')),
+                        DropdownMenuItem(value: 30, child: Text('30 mins')),
+                        DropdownMenuItem(value: 60, child: Text('60 mins')),
+                      ],
+                      onChanged: (mins) async {
+                        if (mins == null) return;
+                        EnterpriseP2Engine.updateGlobalSecurityPolicy(timeoutMinutes: mins);
+                        await _reload();
+                      },
+                    ),
+                    const Spacer(),
+                    Text('${sessions.length} Active Sessions', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.statusGreen)),
+                  ],
+                ),
+                const Divider(),
+                ...sessions.map((s) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(s.trustedDevice ? Icons.verified_user : Icons.device_unknown, color: s.trustedDevice ? TmgColors.statusGreen : Colors.orange, size: 18),
+                  title: Text('${s.userName} (${s.role})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  subtitle: Text(s.deviceLabel, style: const TextStyle(fontSize: 11)),
+                  trailing: s.role == 'TMG_ADMIN'
+                      ? const Chip(label: Text('Current', style: TextStyle(fontSize: 10)), visualDensity: VisualDensity.compact)
+                      : TextButton(
+                          onPressed: () async {
+                            EnterpriseP2Engine.revokeSession(s.sessionId);
+                            await _reload();
+                          },
+                          child: const Text('Revoke', style: TextStyle(color: TmgColors.statusRed, fontSize: 11)),
+                        ),
+                )),
               ],
             ),
           ),
@@ -111,12 +215,7 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
           children: [
             Expanded(
               child: TextField(
-                decoration: const InputDecoration(
-                  hintText: 'Filter audit logs by worker, action, or details...',
-                  prefixIcon: Icon(Icons.search, size: 18),
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
+                decoration: const InputDecoration(hintText: 'Filter security audit logs by actor, action, or details...', prefixIcon: Icon(Icons.search, size: 18), border: OutlineInputBorder(), isDense: true),
                 onChanged: (v) => setState(() => _search = v),
               ),
             ),
@@ -139,60 +238,35 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: ['ALL', 'BOSS', 'WORKER', 'TMG_ADMIN', 'SYSTEM']
-                .map(
-                  (role) => Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(role, style: const TextStyle(fontSize: 11)),
-                      selected: _roleFilter == role,
-                      onSelected: (_) => setState(() => _roleFilter = role),
-                    ),
-                  ),
-                )
-                .toList(),
+            children: ['ALL', 'BOSS', 'WORKER', 'TMG_ADMIN', 'SYSTEM'].map((role) => Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ChoiceChip(
+                label: Text(role, style: const TextStyle(fontSize: 11)),
+                selected: _roleFilter == role,
+                onSelected: (_) => setState(() => _roleFilter = role),
+              ),
+            )).toList(),
           ),
         ),
         const SizedBox(height: 10),
         if (_loading)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: CircularProgressIndicator(),
-            ),
-          )
+          const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
         else if (filteredLogs.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('No audit log entries match the selected filter.'),
-            ),
-          )
+          const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('No security audit log entries match the selected filter.')))
         else
-          ...filteredLogs.take(40).map(
-            (entry) => Card(
-              child: ListTile(
-                dense: true,
-                leading: CircleAvatar(
-                  radius: 15,
-                  backgroundColor: entry.action.toString().contains('ERROR') ||
-                          entry.action.toString().contains('FAILED')
-                      ? TmgColors.statusRed
-                      : TmgColors.primaryNavy,
-                  child: const Icon(Icons.history, color: Colors.white, size: 15),
-                ),
-                title: Text(
-                  '${entry.action} - ${entry.actorName} (${entry.actorRole})',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                ),
-                subtitle: Text(
-                  '${entry.details}\n${DateFormat('dd MMM yyyy HH:mm:ss').format(entry.timestamp)}',
-                  style: const TextStyle(fontSize: 11),
-                ),
-                isThreeLine: true,
+          ...filteredLogs.take(40).map((entry) => Card(
+            child: ListTile(
+              dense: true,
+              leading: CircleAvatar(
+                radius: 15,
+                backgroundColor: entry.action.contains('ERROR') || entry.action.contains('FAILED') || entry.action.contains('DELETED') ? TmgColors.statusRed : TmgColors.primaryNavy,
+                child: const Icon(Icons.history, color: Colors.white, size: 15),
               ),
+              title: Text('${entry.action} - ${entry.actorName} (${entry.actorRole})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              subtitle: Text('${entry.details}\n${DateFormat('dd MMM yyyy HH:mm:ss').format(entry.timestamp)}', style: const TextStyle(fontSize: 11)),
+              isThreeLine: true,
             ),
-          ),
+          )),
       ],
     );
   }
@@ -200,21 +274,14 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
   Widget _metricChip(String label, String value, Color accent) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white24),
-      ),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white24)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10)),
-          Text(value, style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 14)),
+          Text(value, style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 13.5)),
         ],
       ),
     );
   }
 }
-
-
-
