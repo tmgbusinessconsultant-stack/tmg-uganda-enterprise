@@ -307,6 +307,7 @@ class BosGovernanceGuard {
     'advanced_role_delegation': BosModule.staff,
     'enterprise_forecasting': BosModule.finance,
     'release_packaging': BosModule.settings,
+    'enterprise_sso': BosModule.settings,
   };
 
   static BosModule pillarForRoute(String routeKey) =>

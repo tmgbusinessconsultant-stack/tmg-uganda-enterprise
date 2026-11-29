@@ -1,0 +1,283 @@
+﻿import 'package:material_ui/material_ui.dart';
+import '../../core/theme/app_theme.dart';
+import '../../services/offline/tmg_store.dart';
+import '../../services/security/enterprise_sso_engine.dart';
+
+class EnterpriseSsoScreen extends StatefulWidget {
+  final TmgStore store;
+
+  const EnterpriseSsoScreen({super.key, required this.store});
+
+  @override
+  State<EnterpriseSsoScreen> createState() => _EnterpriseSsoScreenState();
+}
+
+class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
+  final _domainCtrl = TextEditingController();
+  final _tenantCtrl = TextEditingController();
+  final _probeEmailCtrl = TextEditingController();
+  SsoIdentityProvider _provider = SsoIdentityProvider.microsoftEntraId;
+  String _defaultRole = 'WORKER';
+  String? _banner;
+
+  @override
+  void dispose() {
+    _domainCtrl.dispose();
+    _tenantCtrl.dispose();
+    _probeEmailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _savePolicy() async {
+    final domain = _domainCtrl.text.trim().isEmpty
+        ? 'enterprise-group.com'
+        : _domainCtrl.text.trim();
+    final tenant = _tenantCtrl.text.trim().isEmpty
+        ? 'tenant-ent-001'
+        : _tenantCtrl.text.trim();
+
+    final policy = await EnterpriseSsoEngine.registerDomainPolicy(
+      store: widget.store,
+      domain: domain,
+      provider: _provider,
+      tenantId: tenant,
+      defaultRole: _defaultRole,
+    );
+    _domainCtrl.clear();
+    _tenantCtrl.clear();
+    if (!mounted) return;
+    setState(() {
+      _banner =
+          'Configured ${policy.provider.label} SSO for @${policy.domain}.';
+    });
+  }
+
+  Future<void> _testSsoSignIn() async {
+    final email = _probeEmailCtrl.text.trim().isEmpty
+        ? 'manager@enterprise-group.com'
+        : _probeEmailCtrl.text.trim();
+    final session = await EnterpriseSsoEngine.authenticateCorporateEmail(
+      store: widget.store,
+      corporateEmail: email,
+    );
+    if (!mounted) return;
+    setState(() {
+      _banner = session.message;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bizId = widget.store.activeBusiness.id;
+    final policies = EnterpriseSsoEngine.policiesForBusiness(bizId);
+    final sessions = EnterpriseSsoEngine.recentSessions;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: Colors.white,
+        title: const Text(
+          'Enterprise SSO & Domain Governance',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          if (_banner != null) ...[
+            Card(
+              color: Colors.blue.shade50,
+              child: ListTile(
+                dense: true,
+                leading: const Icon(Icons.verified_user, color: Colors.indigo),
+                title: Text(_banner!,
+                    style: const TextStyle(
+                        fontSize: 11.5, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'CONFIGURE CORPORATE IDENTITY FEDERATION',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black54),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField(
+                    initialValue: _provider,
+                    decoration: const InputDecoration(
+                      labelText: 'Identity Provider (IdP)',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    items: SsoIdentityProvider.values
+                        .map((p) => DropdownMenuItem(
+                              value: p,
+                              child: Text(p.label,
+                                  style: const TextStyle(fontSize: 11.5)),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setState(() => _provider = v);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _domainCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Verified Corporate Domain (e.g. company.com)',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _tenantCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Tenant / Client ID',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField(
+                          initialValue: _defaultRole,
+                          decoration: const InputDecoration(
+                            labelText: 'Default Provisioned Role',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                                value: 'WORKER',
+                                child: Text('WORKER',
+                                    style: TextStyle(fontSize: 11))),
+                            DropdownMenuItem(
+                                value: 'SUPERVISOR',
+                                child: Text('SUPERVISOR',
+                                    style: TextStyle(fontSize: 11))),
+                            DropdownMenuItem(
+                                value: 'BOSS',
+                                child: Text('BOSS',
+                                    style: TextStyle(fontSize: 11))),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) setState(() => _defaultRole = v);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: TmgColors.primaryNavy,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: _savePolicy,
+                    icon: const Icon(Icons.security, size: 15),
+                    label: const Text('Bind Corporate SSO Domain',
+                        style: TextStyle(fontSize: 11.5)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'TEST CORPORATE SSO & AUTO ROLE PROVISIONING',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black54),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _probeEmailCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Corporate Email (e.g. director@company.com)',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: TmgColors.statusGreen,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: _testSsoSignIn,
+                    icon: const Icon(Icons.login, size: 15),
+                    label: const Text('Simulate Corporate SSO Login',
+                        style: TextStyle(fontSize: 11.5)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'ACTIVE DOMAIN POLICIES (${policies.length}) & SSO SESSIONS (${sessions.length})',
+            style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: Colors.black54),
+          ),
+          const SizedBox(height: 6),
+          ...policies.map(
+            (p) => Card(
+              child: ListTile(
+                dense: true,
+                title: Text('@${p.domain} • ${p.provider.label}',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 12)),
+                subtitle: Text(
+                    'Tenant: ${p.tenantId} • Default Role: ${p.defaultRole} • MFA Required: ${p.requireMfa}',
+                    style: const TextStyle(fontSize: 10.5)),
+                trailing: const Chip(
+                  label: Text('ENFORCED', style: TextStyle(fontSize: 9.5)),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
+          ),
+          ...sessions.map(
+            (s) => Card(
+              child: ListTile(
+                dense: true,
+                leading: Icon(
+                  s.allowed ? Icons.check_circle : Icons.block,
+                  color: s.allowed ? TmgColors.statusGreen : Colors.red,
+                ),
+                title: Text('${s.email} -> ${s.provisionedRole}',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 11.5)),
+                subtitle:
+                    Text(s.message, style: const TextStyle(fontSize: 10.5)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
