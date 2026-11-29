@@ -5,12 +5,15 @@ import '../offline/tmg_store.dart';
 import '../persistence/enterprise_persistence_service.dart';
 import 'customer_service_hub_engine.dart';
 enum CrmLeadStage {
-  lead,
-  prospect,
-  quoteSent,
-  customer,
-  repeatCustomer,
-  lost,
+  lead('Lead'),
+  prospect('Prospect'),
+  quoteSent('Quote Sent'),
+  customer('Customer'),
+  repeatCustomer('Repeat Customer'),
+  lost('Lost');
+
+  final String label;
+  const CrmLeadStage(this.label);
 }
 class CrmOpportunity {
   final String id;
@@ -181,3 +184,4 @@ class CrmPipelineEngine {
     return customer;
   }
 }
+

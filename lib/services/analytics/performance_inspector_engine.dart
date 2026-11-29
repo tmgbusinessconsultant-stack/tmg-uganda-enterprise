@@ -152,7 +152,7 @@ class PerformanceInspectorEngine {
           severity: InspectorSeverity.opportunity,
           headline: '${openLeads.length} open CRM lead(s) ready for follow-up',
           diagnosis:
-              'Top prospect ${topLead.contactName} (${CurrencyService.format(topLead.estimatedValue, curr)}) is in ${topLead.stage.name} stage.',
+              'Top prospect ${topLead.contactName} (${CurrencyService.format(topLead.estimatedValue, curr)}) is in ${topLead.stage.label} stage.',
           recommendation:
               'Send a WhatsApp quotation or convert ${topLead.contactName} into a paying customer.',
           financialImpactLabel:
@@ -272,4 +272,5 @@ class PerformanceInspectorEngine {
     return verdicts;
   }
 }
+
 
