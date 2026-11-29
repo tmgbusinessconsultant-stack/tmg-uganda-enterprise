@@ -1,4 +1,5 @@
-﻿import '../../core/constants/bos_architecture.dart';
+﻿import '../../core/utils/id_generator.dart';
+import '../../core/constants/bos_architecture.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/catalog_item_model.dart';
@@ -83,7 +84,7 @@ class ProcurementEngine {
     final needsApproval = !isBoss || estTotal >= approvalThreshold;
 
     final req = ProcurementRequisition(
-      id: 'PR-${DateTime.now().microsecondsSinceEpoch % 1000000}',
+      id: IdGenerator.next('PR'),
       businessId: biz.id,
       branchId: branchId,
       requestedBy: store.loggedInUserName.isNotEmpty ? store.loggedInUserName : biz.bossName,
@@ -148,7 +149,7 @@ class ProcurementEngine {
             .firstOrNull ??
         'Main Branch';
     final now = DateTime.now();
-    final poId = 'PO-${now.microsecondsSinceEpoch % 1000000}';
+    final poId = IdGenerator.next('PO');
     final symbol = req.currencyCode == 'USD' ? '\$' : req.currencyCode;
 
     final order = SupplierOrder(
@@ -216,7 +217,7 @@ class ProcurementEngine {
       } else {
         store.addCatalogItem(
           CatalogItemModel(
-            id: 'cat_${DateTime.now().microsecondsSinceEpoch}_${line.name.hashCode.abs()}',
+            id: IdGenerator.next('cat'),
             businessId: biz.id,
             branchId: req.branchId,
             name: line.name,
@@ -277,4 +278,5 @@ class ProcurementEngine {
     return null;
   }
 }
+
 

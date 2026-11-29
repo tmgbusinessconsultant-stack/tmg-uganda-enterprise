@@ -1,4 +1,5 @@
-﻿import '../../core/utils/currency_service.dart';
+﻿import '../../core/utils/id_generator.dart';
+import '../../core/utils/currency_service.dart';
 import '../../models/pos_receipt_model.dart';
 import '../offline/tmg_store.dart';
 import 'customer_service_hub_engine.dart';
@@ -47,7 +48,6 @@ class CrmOpportunity {
 
 class CrmPipelineEngine {
   static final List<CrmOpportunity> _opportunities = [];
-  static int _seq = 0;
 
   static List<CrmOpportunity> opportunitiesForBusiness(String businessId) =>
       _opportunities.where((o) => o.businessId == businessId).toList()
@@ -73,7 +73,7 @@ class CrmPipelineEngine {
   }) {
     final biz = store.activeBusiness;
     final opp = CrmOpportunity(
-      id: 'CRM-${++_seq}-${DateTime.now().microsecondsSinceEpoch % 100000}',
+      id: IdGenerator.next('CRM'),
       businessId: biz.id,
       branchId: branchId,
       contactName: contactName.trim(),
@@ -144,7 +144,7 @@ class CrmPipelineEngine {
     }
 
     final customer = CustomerModel(
-      id: 'cust_crm_${++_seq}_${DateTime.now().microsecondsSinceEpoch}',
+      id: IdGenerator.next('cust_crm'),
       businessId: biz.id,
       name: opp.contactName,
       phone: opp.phone,
@@ -156,4 +156,6 @@ class CrmPipelineEngine {
     return customer;
   }
 }
+
+
 

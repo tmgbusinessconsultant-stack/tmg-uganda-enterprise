@@ -1,4 +1,5 @@
-﻿import '../../core/utils/currency_service.dart';
+﻿import '../../core/utils/id_generator.dart';
+import '../../core/utils/currency_service.dart';
 import '../offline/tmg_store.dart';
 import '../security/audit_log_service.dart';
 
@@ -148,7 +149,7 @@ class ApprovalWorkflowEngine {
   }) {
     final biz = store.activeBusiness;
     final req = GovernanceApprovalRequest(
-      id: 'APR-${DateTime.now().microsecondsSinceEpoch % 1000000}',
+      id: IdGenerator.next('APR'),
       businessId: biz.id,
       branchId: branchId,
       domain: domain,
@@ -199,3 +200,4 @@ class ApprovalWorkflowEngine {
     return null;
   }
 }
+

@@ -10,6 +10,7 @@ import '../sectors/industry_modules_screen.dart';
 import '../sacco/sacco_management_screen.dart';
 import '../rentals/rental_management_screen.dart';
 import '../operations/business_operations_screen.dart';
+import '../enterprise/bos_enterprise_workspace_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/business_types.dart';
@@ -378,6 +379,28 @@ if (biz.isBlocked)
                         subtitle: 'WhatsApp, PDF & Excel',
                         color: TmgColors.statusGreen,
                         onTap: () => _openModulesAndExportsSheet(context, biz, filteredRecords, branchItems),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _execActionTile(
+                        icon: Icons.account_tree_rounded,
+                        title: 'Enterprise BOS Suite',
+                        subtitle: 'Procurement, Assets, CRM & Approvals',
+                        color: Colors.deepPurple.shade700,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => BosEnterpriseWorkspaceScreen(
+                              store: widget.store,
+                              branchId: _selectedBranchId,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1713,5 +1736,7 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
+
 
 

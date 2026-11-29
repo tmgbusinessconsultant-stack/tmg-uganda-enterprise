@@ -1,4 +1,5 @@
-﻿import '../../core/utils/currency_service.dart';
+﻿import '../../core/utils/id_generator.dart';
+import '../../core/utils/currency_service.dart';
 import '../../models/expense_model.dart';
 import '../offline/tmg_store.dart';
 import '../security/audit_log_service.dart';
@@ -129,7 +130,7 @@ class AssetMaintenanceEngine {
     final seq = _assets.where((a) => a.businessId == biz.id).length + 1;
     final code = 'AST-${seq.toString().padLeft(3, '0')}';
     final asset = EnterpriseAsset(
-      id: 'ast_${DateTime.now().microsecondsSinceEpoch}',
+      id: IdGenerator.next('ast'),
       assetCode: code,
       businessId: biz.id,
       branchId: branchId,
@@ -168,7 +169,7 @@ class AssetMaintenanceEngine {
     }
 
     final ticket = MaintenanceTicket(
-      id: 'MNT-${DateTime.now().microsecondsSinceEpoch % 1000000}',
+      id: IdGenerator.next('MNT'),
       businessId: biz.id,
       branchId: asset.branchId,
       assetId: asset.id,
@@ -233,7 +234,7 @@ class AssetMaintenanceEngine {
     if (repairCost > 0) {
       store.allExpenses.add(
         ExpenseModel(
-          id: 'exp_mnt_${DateTime.now().microsecondsSinceEpoch}',
+          id: IdGenerator.next('exp_mnt'),
           businessId: biz.id,
           branchId: ticket.branchId,
           category: 'Asset Maintenance',
@@ -255,3 +256,4 @@ class AssetMaintenanceEngine {
     return null;
   }
 }
+
