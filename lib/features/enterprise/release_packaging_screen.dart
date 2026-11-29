@@ -1,0 +1,140 @@
+﻿import 'package:material_ui/material_ui.dart';
+import '../../core/theme/app_theme.dart';
+import '../../services/governance/release_packaging_service.dart';
+import '../../services/offline/tmg_store.dart';
+
+class ReleasePackagingScreen extends StatefulWidget {
+  final TmgStore store;
+
+  const ReleasePackagingScreen({super.key, required this.store});
+
+  @override
+  State<ReleasePackagingScreen> createState() => _ReleasePackagingScreenState();
+}
+
+class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
+  String? _banner;
+
+  @override
+  Widget build(BuildContext context) {
+    final channel = ReleasePackagingService.activeChannel;
+    final crumbs = ReleasePackagingService.recentBreadcrumbs;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: Colors.white,
+        title: const Text(
+          'Multi-Platform Release & Packaging',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          if (_banner != null) ...[
+            Card(
+              color: Colors.green.shade50,
+              child: ListTile(
+                dense: true,
+                leading: Icon(Icons.check_circle, color: TmgColors.statusGreen),
+                title: Text(_banner!,
+                    style: const TextStyle(
+                        fontSize: 11.5, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          Card(
+            color: TmgColors.primaryNavy,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'TMG ENTERPRISE RELEASE MANIFEST',
+                    style: TextStyle(
+                        color: Colors.amberAccent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Version: v${ReleasePackagingService.semanticVersion}+${ReleasePackagingService.buildNumber} • Channel: ${channel.label}',
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Crash Guard Active • Captured Diagnostics: ${crumbs.length}',
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'RELEASE CHANNEL GOVERNANCE',
+            style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: Colors.black54),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            children: ReleaseChannel.values
+                .map(
+                  (c) => ChoiceChip(
+                    label: Text(c.label, style: const TextStyle(fontSize: 11)),
+                    selected: channel == c,
+                    onSelected: (_) async {
+                      await ReleasePackagingService.switchChannel(
+                        store: widget.store,
+                        channel: c,
+                      );
+                      if (!mounted) return;
+                      setState(() {
+                        _banner = 'Active release channel switched to ${c.label}.';
+                      });
+                    },
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'PLATFORM DISTRIBUTION ARTIFACTS (WEB, ANDROID, WINDOWS)',
+            style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: Colors.black54),
+          ),
+          const SizedBox(height: 6),
+          ...ReleasePackagingService.enterpriseArtifacts.map(
+            (a) => Card(
+              child: ListTile(
+                dense: true,
+                leading: const Icon(Icons.install_desktop),
+                title: Text('${a.platform} (${a.format})',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 12)),
+                subtitle: Text('Artifact: ${a.outputPath}',
+                    style: const TextStyle(fontSize: 10.5)),
+                trailing: const Chip(
+                  label: Text('READY', style: TextStyle(fontSize: 9.5)),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

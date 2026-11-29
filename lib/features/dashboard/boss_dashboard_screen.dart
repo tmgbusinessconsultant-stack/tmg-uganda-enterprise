@@ -19,6 +19,7 @@ import '../enterprise/scheduled_executive_digests_screen.dart';
 import '../enterprise/external_api_webhooks_screen.dart';
 import '../enterprise/role_delegation_screen.dart';
 import '../enterprise/enterprise_forecasting_screen.dart';
+import '../enterprise/release_packaging_screen.dart';
 import '../../services/procurement/procurement_engine.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
 import '../../services/customers/crm_pipeline_engine.dart';
@@ -546,6 +547,21 @@ Row(
           context,
           MaterialPageRoute(
             builder: (_) => EnterpriseForecastingScreen(store: widget.store),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(width: 8),
+    Expanded(
+      child: _execActionTile(
+        icon: Icons.install_mobile_outlined,
+        title: 'Android & Windows Releases',
+        subtitle: 'APK, Play AAB, Windows EXE & Channels',
+        color: Colors.brown.shade800,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ReleasePackagingScreen(store: widget.store),
           ),
         ),
       ),
@@ -1930,6 +1946,7 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
 
 
 
