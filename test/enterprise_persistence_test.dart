@@ -6,6 +6,8 @@ import 'package:tmg_app/models/supplier_order.dart';
 import 'package:tmg_app/services/assets/asset_maintenance_engine.dart';
 import 'package:tmg_app/services/customers/crm_pipeline_engine.dart';
 import 'package:tmg_app/services/governance/approval_workflow_engine.dart';
+import 'package:tmg_app/services/backup/backup_service.dart';
+import 'package:tmg_app/services/backup/restore_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/persistence/enterprise_persistence_service.dart';
 import 'package:tmg_app/services/procurement/procurement_engine.dart';
@@ -110,6 +112,77 @@ void main() {
       expect(restoredAprs.length, equals(1));
       expect(restoredAprs.first.id, equals(apr.id));
       expect(restoredAprs.first.title, equals('Warehouse Solar Inverter Upgrade'));
+    });
+    test('2. v3.25 Disaster Recovery: Encrypted Backup -> Total Wipe (Memory + Hive) -> Restore -> 100% Recovery', () async {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      final biz = store.activeBusiness;
+      final branchId = biz.branches.first.id;
+      store.allSuppliers.add(
+        SupplierModel(
+          id: 'sup_dr_01',
+          businessId: biz.id,
+          name: 'East Africa Hardware Supply',
+          phone: '+256772777888',
+        ),
+      );
+      final pr = ProcurementEngine.createPurchaseRequest(
+        store: store,
+        branchId: branchId,
+        supplierId: 'sup_dr_01',
+        items: const [
+          OrderItem(name: 'Galvanized Pipes 2-inch', qty: 15, unit: 'pcs', expectedPrice: 55000),
+        ],
+      );
+      ProcurementEngine.approveRequisition(store: store, requisitionId: pr.id);
+      final po = ProcurementEngine.issuePurchaseOrder(store: store, requisitionId: pr.id);
+      final asset = AssetMaintenanceEngine.registerAsset(
+        store: store,
+        branchId: branchId,
+        name: 'Solar Water Pump Station B',
+        category: AssetCategory.pumpOrBorehole,
+        purchaseCost: 12000000,
+      );
+      final ticket = AssetMaintenanceEngine.openMaintenanceTicket(
+        store: store,
+        assetId: asset.id,
+        issueDescription: 'Pressure valve calibration',
+      );
+      final lead = CrmPipelineEngine.createLead(
+        store: store,
+        branchId: branchId,
+        contactName: 'Mukono Municipal Water',
+        phone: '0701555666',
+        estimatedValue: 18500000,
+      );
+      final apr = ApprovalWorkflowEngine.submitApprovalRequest(
+        store: store,
+        branchId: branchId,
+        domain: ApprovalDomain.purchaseOrder,
+        title: 'Bulk Pipe Procurement Sign-Off',
+        amount: 825000,
+      );
+      final sealedBackup = await BackupService.createEncryptedBackupFileContent(store);
+      expect(sealedBackup, contains('checksum'));
+      await EnterprisePersistenceService.clearAllBoxesForTest();
+      ProcurementEngine.clearForTest();
+      AssetMaintenanceEngine.clearForTest();
+      CrmPipelineEngine.clearForTest();
+      ApprovalWorkflowEngine.clearForTest();
+      expect(ProcurementEngine.requisitionsForBusiness(biz.id), isEmpty);
+      expect(AssetMaintenanceEngine.assetsForBusiness(biz.id), isEmpty);
+      expect(CrmPipelineEngine.opportunitiesForBusiness(biz.id), isEmpty);
+      expect(ApprovalWorkflowEngine.requestsForBusiness(biz.id), isEmpty);
+      final restoreErr = await RestoreService.restoreFromBackup(
+        store: store,
+        rawBackupContent: sealedBackup,
+      );
+      expect(restoreErr, isNull);
+      expect(ProcurementEngine.requisitionsForBusiness(biz.id).first.linkedOrderId, equals(po!.id));
+      expect(AssetMaintenanceEngine.assetsForBusiness(biz.id).first.id, equals(asset.id));
+      expect(AssetMaintenanceEngine.ticketsForBusiness(biz.id).first.id, equals(ticket!.id));
+      expect(CrmPipelineEngine.opportunitiesForBusiness(biz.id).first.id, equals(lead.id));
+      expect(ApprovalWorkflowEngine.requestsForBusiness(biz.id).first.id, equals(apr.id));
     });
   });
 }
