@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -104,6 +104,7 @@ void main() {
   });
 
   test('4. Live Gemini 2.5 Flash E2E Probe (runs automatically when GEMINI_API_KEY env var is set)', () async {
+    await Future.delayed(const Duration(milliseconds: 1600));
     final liveKey = Platform.environment['GEMINI_API_KEY']?.trim() ?? '';
     if (liveKey.isEmpty) {
       markTestSkipped('Set GEMINI_API_KEY in PowerShell to run live Gemini 2.5 network check.');
@@ -122,3 +123,4 @@ void main() {
     expect(reply.text.trim().length, greaterThan(60));
   });
 }
+

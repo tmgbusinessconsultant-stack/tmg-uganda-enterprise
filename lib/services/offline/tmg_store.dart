@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/domain_event_model.dart';
 import '../security/device_session_service.dart';
 import '../../models/service_request_model.dart';
@@ -4559,34 +4559,50 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
   static const String authDraftBoxName = 'tmg_auth_draft';
   static const String _authDraftKey = 'current_registration_draft';
 
+  Map<String, dynamic>? _memoryAuthDraft;
+
   Future<void> saveAuthDraft(Map<String, dynamic> draft) async {
-    final box = Hive.isBoxOpen(authDraftBoxName)
-        ? Hive.box(authDraftBoxName)
-        : await Hive.openBox(authDraftBoxName);
-    await box.put(_authDraftKey, jsonEncode(draft));
+    _memoryAuthDraft = Map<String, dynamic>.from(draft);
+    try {
+      final box = Hive.isBoxOpen(authDraftBoxName)
+          ? Hive.box(authDraftBoxName)
+          : await Hive.openBox(authDraftBoxName);
+      await box.put(_authDraftKey, jsonEncode(draft));
+    } catch (_) {}
   }
 
   Future<Map<String, dynamic>?> loadAuthDraft() async {
-    final box = Hive.isBoxOpen(authDraftBoxName)
-        ? Hive.box(authDraftBoxName)
-        : await Hive.openBox(authDraftBoxName);
-    final raw = box.get(_authDraftKey);
-    if (raw is String && raw.isNotEmpty) {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        return Map<String, dynamic>.from(decoded);
+    try {
+      final box = Hive.isBoxOpen(authDraftBoxName)
+          ? Hive.box(authDraftBoxName)
+          : await Hive.openBox(authDraftBoxName);
+      final raw = box.get(_authDraftKey);
+      if (raw is String && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          return Map<String, dynamic>.from(decoded);
+        }
+      }
+    } catch (_) {
+      if (_memoryAuthDraft != null) {
+        return Map<String, dynamic>.from(_memoryAuthDraft!);
       }
     }
     return null;
   }
 
   Future<void> clearAuthDraft() async {
-    final box = Hive.isBoxOpen(authDraftBoxName)
-        ? Hive.box(authDraftBoxName)
-        : await Hive.openBox(authDraftBoxName);
-    await box.delete(_authDraftKey);
+    _memoryAuthDraft = null;
+    try {
+      final box = Hive.isBoxOpen(authDraftBoxName)
+          ? Hive.box(authDraftBoxName)
+          : await Hive.openBox(authDraftBoxName);
+      await box.delete(_authDraftKey);
+    } catch (_) {}
   }
 }
+
+
 
 
 

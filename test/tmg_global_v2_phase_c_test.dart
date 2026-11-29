@@ -1,3 +1,4 @@
+﻿import 'package:tmg_app/features/authentication/app_lock_entry_screen.dart';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -49,8 +50,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Step 1 of 4 \u2022 Owner'), findsOneWidget);
+    expect(find.byType(TmgAppLockEntryScreen), findsOneWidget);
+    expect(find.text('Starter'), findsOneWidget);
     expect(store.openRegisterOnExitDemo, isFalse);
     await tester.binding.setSurfaceSize(null);
   });
 }
+

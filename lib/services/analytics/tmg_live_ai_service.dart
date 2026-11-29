@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -10,8 +10,8 @@ import 'tmg_ai_analyst.dart';
 import 'tmg_offline_feature_coach.dart';
 
 class AiModels {
-  static const String primary = 'gemini-2.5-flash';
-  static const String fallback = 'gemini-2.0-flash';
+  static const String primary = 'gemini-4-hydrogen';
+  static const String fallback = 'gemini-3.8-flash';
   static const List<String> productionChain = [primary, fallback];
 }
 
@@ -158,11 +158,12 @@ class TmgLiveAiService {
                   'contents': contents,
                   'generationConfig': {
                     'temperature': 0.4,
-                    'maxOutputTokens': 1024,
+                    'maxOutputTokens': 2048,
+                    'thinkingConfig': {'thinkingBudget': 0},
                   },
                 }),
               )
-              .timeout(const Duration(seconds: 22));
+              .timeout(const Duration(seconds: 35));
 
           if (response.statusCode == 200) {
             final decoded = jsonDecode(response.body) as Map<String, dynamic>;
@@ -389,3 +390,5 @@ return snippets.join(' ');
         'Top Sellers: ${topItems.isEmpty ? 'None yet' : topItems}. Low Stock: ${lowItems.isEmpty ? 'None' : lowItems}. $extraContext';
   }
 }
+
+

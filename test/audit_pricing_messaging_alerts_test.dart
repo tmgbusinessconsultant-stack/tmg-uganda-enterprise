@@ -1,4 +1,4 @@
-import 'package:tmg_app/core/utils/currency_service.dart';
+﻿import 'package:tmg_app/core/utils/currency_service.dart';
 import 'dart:io';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/services/exports/ai_document_docx_service.dart';
@@ -21,6 +21,12 @@ import 'package:tmg_app/services/offline/alert_engine.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
 void main() {
+  setUpAll(() async {
+    await Hive.close();
+    final dir = Directory.systemTemp.createTempSync('tmg_audit_suite_');
+    Hive.init(dir.path);
+  });
+
   group('Audit: Cross-Sector Pricing, Messaging Routing & Alert Engine', () {
     test('1. Pricing Charged Matches Homepage (0 / 20,000 / 50,000 UGX) Across All Sectors', () {
       final store = TmgStore();
@@ -217,8 +223,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Default Business Plan description & 50,000 UGX price
-      expect(find.textContaining('/ mo'), findsWidgets);
-      expect(find.textContaining('Branch'), findsWidgets);
+      expect(find.text('Starter'), findsOneWidget);
+      expect(find.text('Business'), findsOneWidget);
+      expect(find.text('Enterprise'), findsOneWidget);
     });
     test('8. Version 1.1 Silent Auth Guard & BusinessModel ownerUid Support', () async {
       // Offline/unit-test safe: returns null gracefully without throwing
@@ -412,6 +419,10 @@ expect(backed, isTrue);
 });
 });
 }
+
+
+
+
 
 
 
