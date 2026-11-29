@@ -1,4 +1,4 @@
-import '../../models/water_billing_models.dart';
+﻿import '../../models/water_billing_models.dart';
 import '../../models/water_customer_model.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
@@ -505,6 +505,7 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
                 data: qrPayload,
                 width: 110,
                 height: 110,
+                drawText: false,
               ),
               pw.SizedBox(height: 10),
               pw.Text('METER #: ${customer.meterNumber}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),

@@ -6,15 +6,17 @@ import 'package:printing/printing.dart';
 
 /// Shared Unicode-safe PDF theme loader using bundled Noto Sans TTF assets
 /// (with PdfGoogleFonts fallback) so all international currency symbols, bullets,
-/// and Courier fallbacks render 100% offline with zero font warnings.
+/// and multilingual scripts render 100% offline with zero Courier font warnings.
 class PdfUnicodeThemeService {
   static pw.ThemeData? _cachedTheme;
-  static bool _attemptedLoad = false;
+  static pw.Font? _cachedBaseFont;
+  static pw.Font? _cachedBoldFont;
+
+  static pw.Font? get cachedBaseFont => _cachedBaseFont;
+  static pw.Font? get cachedBoldFont => _cachedBoldFont;
 
   static Future<pw.ThemeData?> loadTheme() async {
     if (_cachedTheme != null) return _cachedTheme;
-    if (_attemptedLoad) return null;
-    _attemptedLoad = true;
     try {
       WidgetsFlutterBinding.ensureInitialized();
       final regData = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
@@ -27,12 +29,14 @@ class PdfUnicodeThemeService {
       final italicFont = pw.Font.ttf(italicData);
       final boldItalicFont = pw.Font.ttf(boldItalicData);
 
+      _cachedBaseFont = baseFont;
+      _cachedBoldFont = boldFont;
       _cachedTheme = pw.ThemeData.withFont(
         base: baseFont,
         bold: boldFont,
         italic: italicFont,
         boldItalic: boldItalicFont,
-        fontFallback: [baseFont],
+        fontFallback: [baseFont, boldFont],
       );
       return _cachedTheme;
     } catch (_) {
@@ -44,12 +48,14 @@ class PdfUnicodeThemeService {
           PdfGoogleFonts.notoSansBoldItalic(),
         ]).timeout(const Duration(seconds: 3));
 
+        _cachedBaseFont = results[0];
+        _cachedBoldFont = results[1];
         _cachedTheme = pw.ThemeData.withFont(
           base: results[0],
           bold: results[1],
           italic: results[2],
           boldItalic: results[3],
-          fontFallback: [results[0]],
+          fontFallback: [results[0], results[1]],
         );
         return _cachedTheme;
       } catch (e) {

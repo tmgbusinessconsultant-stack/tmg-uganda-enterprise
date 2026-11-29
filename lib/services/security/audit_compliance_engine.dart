@@ -1,5 +1,5 @@
 ﻿import 'dart:convert';
-import 'package:flutter/services.dart' show rootBundle;
+import '../exports/pdf_font_service.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -222,20 +222,7 @@ class AuditComplianceEngine {
     required BusinessModel business,
     required List<AuditLogEntry> entries,
   }) async {
-    pw.Font? regularFont;
-    pw.Font? boldFont;
-    try {
-      final regData = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
-      final boldData = await rootBundle.load('assets/fonts/NotoSans-Bold.ttf');
-      regularFont = pw.Font.ttf(regData);
-      boldFont = pw.Font.ttf(boldData);
-    } catch (_) {}
-
-    final doc = pw.Document(
-      theme: (regularFont != null && boldFont != null)
-          ? pw.ThemeData.withFont(base: regularFont, bold: boldFont)
-          : null,
-    );
+    final doc = await PdfFontService.createUnicodeDocument();
 
     final metrics = computeMetrics(entries);
     final fmt = DateFormat('dd MMM yyyy HH:mm');
@@ -278,3 +265,4 @@ class AuditComplianceEngine {
     );
   }
 }
+
