@@ -18,6 +18,7 @@ import '../enterprise/ai_executive_copilot_screen.dart';
 import '../enterprise/scheduled_executive_digests_screen.dart';
 import '../enterprise/external_api_webhooks_screen.dart';
 import '../enterprise/role_delegation_screen.dart';
+import '../enterprise/enterprise_forecasting_screen.dart';
 import '../../services/procurement/procurement_engine.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
 import '../../services/customers/crm_pipeline_engine.dart';
@@ -526,6 +527,25 @@ Row(
           context,
           MaterialPageRoute(
             builder: (_) => RoleDelegationScreen(store: widget.store),
+          ),
+        ),
+      ),
+    ),
+  ],
+),
+const SizedBox(height: 8),
+Row(
+  children: [
+    Expanded(
+      child: _execActionTile(
+        icon: Icons.trending_up_outlined,
+        title: 'Enterprise Forecasting',
+        subtitle: '30/60/90-Day Cashflow & Scenario Modeling',
+        color: Colors.cyan.shade900,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => EnterpriseForecastingScreen(store: widget.store),
           ),
         ),
       ),
@@ -1910,6 +1930,7 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
 
 
 

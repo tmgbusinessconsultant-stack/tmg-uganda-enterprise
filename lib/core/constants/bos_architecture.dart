@@ -305,6 +305,7 @@ class BosGovernanceGuard {
     'scheduled_executive_digests': BosModule.documents,
     'external_api_webhooks': BosModule.settings,
     'advanced_role_delegation': BosModule.staff,
+    'enterprise_forecasting': BosModule.finance,
   };
 
   static BosModule pillarForRoute(String routeKey) =>
