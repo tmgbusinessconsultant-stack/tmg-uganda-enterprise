@@ -3,8 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import '../../core/models/supplier_order_model.dart';
 import '../../core/utils/currency_service.dart';
+import '../../models/supplier_order.dart';
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
 import '../governance/approval_workflow_engine.dart';
@@ -328,9 +328,11 @@ class AiExecutiveCopilotEngine {
     final branchId = biz.branches.isNotEmpty ? biz.branches.first.id : 'main';
     final actor =
         store.loggedInUserName.isNotEmpty ? store.loggedInUserName : 'Executive Co-Pilot';
+    final role = store.activeRole;
     switch (insight.actionType) {
       case ExecutiveActionType.createReplenishmentPo:
-        final lowStockItems = store.currentBranchItems
+        final lowStockItems = store
+            .itemsForBranch(branchId)
             .where((i) => i.stockQty <= i.lowStockAlert)
             .toList();
         final orderItems = lowStockItems.isNotEmpty
@@ -362,11 +364,10 @@ class AiExecutiveCopilotEngine {
           notes: 'Auto-generated via AI Executive Co-Pilot (${insight.title})',
         );
         await AuditLogService.record(
-          businessId: biz.id,
+          actorRole: role,
           actorName: actor,
-          actorRole: store.currentRole,
-          category: 'AI_COPILOT_ACTION',
-          action: 'Created Replenishment PO ${pr.id}',
+          businessId: biz.id,
+          action: 'AI_COPILOT_ACTION: Created Replenishment PO ${pr.id}',
           details: 'Items: ${orderItems.length} • Total: ${CurrencyService.format(pr.totalAmount, biz.currencyCode)}',
         );
         return ActionExecutionOutcome(
@@ -390,11 +391,10 @@ class AiExecutiveCopilotEngine {
           if (err == null) approvedCount++;
         }
         await AuditLogService.record(
-          businessId: biz.id,
+          actorRole: role,
           actorName: actor,
-          actorRole: store.currentRole,
-          category: 'AI_COPILOT_ACTION',
-          action: 'Batch Approved Governance Queue ($approvedCount item(s))',
+          businessId: biz.id,
+          action: 'AI_COPILOT_ACTION: Approved Governance Queue ($approvedCount)',
           details: insight.title,
         );
         return ActionExecutionOutcome(
@@ -411,7 +411,7 @@ class AiExecutiveCopilotEngine {
             store: store,
             branchId: branchId,
             name: 'Primary Branch Power & POS Unit',
-            category: 'Infrastructure',
+            category: AssetCategory.generator,
             purchaseCost: 2500000,
           );
           final ticket = AssetMaintenanceEngine.openMaintenanceTicket(
@@ -422,11 +422,10 @@ class AiExecutiveCopilotEngine {
           );
           final ticketId = ticket?.id ?? 'MNT-INIT';
           await AuditLogService.record(
-            businessId: biz.id,
+            actorRole: role,
             actorName: actor,
-            actorRole: store.currentRole,
-            category: 'AI_COPILOT_ACTION',
-            action: 'Opened Preventive Maintenance Ticket $ticketId',
+            businessId: biz.id,
+            action: 'AI_COPILOT_ACTION: Opened Maintenance Ticket $ticketId',
             details: reg.name,
           );
           return ActionExecutionOutcome(
@@ -447,11 +446,10 @@ class AiExecutiveCopilotEngine {
         );
         final ticketId = ticket?.id ?? 'MNT-EXEC';
         await AuditLogService.record(
-          businessId: biz.id,
+          actorRole: role,
           actorName: actor,
-          actorRole: store.currentRole,
-          category: 'AI_COPILOT_ACTION',
-          action: 'Opened Maintenance Ticket $ticketId',
+          businessId: biz.id,
+          action: 'AI_COPILOT_ACTION: Opened Maintenance Ticket $ticketId',
           details: 'Asset: ${targetAsset.name}',
         );
         return ActionExecutionOutcome(
@@ -473,11 +471,10 @@ class AiExecutiveCopilotEngine {
           );
         }
         await AuditLogService.record(
-          businessId: biz.id,
+          actorRole: role,
           actorName: actor,
-          actorRole: store.currentRole,
-          category: 'AI_COPILOT_ACTION',
-          action: 'Scheduled CRM Follow-Ups (${openLeads.length} lead(s))',
+          businessId: biz.id,
+          action: 'AI_COPILOT_ACTION: Scheduled CRM Follow-Ups (${openLeads.length})',
           details: insight.title,
         );
         return ActionExecutionOutcome(
