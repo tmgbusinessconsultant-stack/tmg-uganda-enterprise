@@ -14,7 +14,7 @@ setUpAll(() {
 final dir = Directory.systemTemp.createTempSync('tmg_p2_hive_');
 Hive.init(dir.path);
 });
-group('Phase 4 Executive BI, Cross-Currency Reporting & Phase 4B Collaboration', () {
+group('Phase 4 & Phase 5 Enterprise Expansion — BI, Collaboration, Client/Supplier Portals & Board Packs', () {
 test('1. Live CurrencyService.convert & TmgStore.recordSale emit real telemetry traces & audit logs', () async {
 final beforeFxCount = AppTelemetryService.traces['currency_convert']?.count ?? 0;
 final usd = CurrencyService.convert(3700, 'UGX', 'USD');
@@ -32,42 +32,40 @@ expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue);
 expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue);
 expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
 });
-test('2. Phase 4 Cross-Currency Executive BI & Phase 4B @Mention SLA Escalation work end-to-end', () {
+test('2. Phase 5 Client Portal Sign-Off, Supplier PO Verification & Executive Pack Generator work end-to-end', () async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
-final biUsd = EnterpriseP2Engine.buildExecutiveBi(
+final bizId = store.activeBusiness.id;
+final docs = EnterpriseP2Engine.documentsForBusiness(bizId);
+final signed = EnterpriseP2Engine.recordExternalClientSignOff(
+docId: docs.first.docId,
+clientName: 'Qatar Hospitality Group',
+paymentReference: 'QAR-WIRE-99412',
+);
+expect(signed.clientSignedBy, 'Qatar Hospitality Group');
+expect(signed.clientPaymentRef, 'QAR-WIRE-99412');
+final pos = EnterpriseP2Engine.supplierOrdersForBusiness(bizId, currencyCode: 'QAR');
+expect(pos.isNotEmpty, isTrue);
+final verifiedPo = EnterpriseP2Engine.confirmSupplierDelivery(
+poId: pos.first.poId,
+supplierName: pos.first.supplierName,
+);
+expect(verifiedPo.status, 'VERIFIED');
+final pack = EnterpriseP2Engine.generateExecutivePack(
 business: store.activeBusiness,
 allRecords: store.allRecords,
+packType: 'PDF Board Report',
+scheduleCadence: 'Monthly',
 reportingCurrency: 'USD',
 peerBusinesses: store.businesses,
 );
-expect(biUsd.fxSnapshot.reportingCurrency, 'USD');
-expect(biUsd.confidencePercent, inInclusiveRange(55, 97));
-expect(biUsd.confidenceDrivers.length, 3);
-expect(biUsd.branchRankings.isNotEmpty, isTrue);
-final submitted = EnterpriseP2Engine.submitSignedDocumentFromWorker(
-businessId: 'biz_phase4_collab',
-title: 'Cross-Border Supplier Contract',
-category: 'Procurement',
-workerName: 'Supervisor Sam',
-signatureText: 'SAM-PIN-OK',
-);
-final escalated = EnterpriseP2Engine.addDocumentComment(
-docId: submitted.docId,
-authorName: 'Managing Director',
-authorRole: 'BOSS',
-message: '@Sarah please verify QAR exchange clause',
-escalateNow: true,
-);
-expect(escalated.assignedReviewer, '@Sarah');
-expect(escalated.escalated, isTrue);
-expect(escalated.slaBadgeLabel, contains('ESCALATED'));
-final approved = EnterpriseP2Engine.approveAndSignDocument(
-docId: submitted.docId,
-signerName: 'Jane Director',
-);
-expect(approved.status, 'APPROVED');
-expect(approved.escalated, isFalse);
+expect(pack.packType, 'PDF Board Report');
+expect(pack.scheduleCadence, 'Monthly');
+expect(pack.generatedSummary, contains('PDF Board Report'));
+final logs = await AuditLogService.recentLogs(limit: 15);
+expect(logs.any((l) => l.action == 'EXTERNAL_CLIENT_SIGNED'), isTrue);
+expect(logs.any((l) => l.action == 'SUPPLIER_DELIVERY_VERIFIED'), isTrue);
+expect(logs.any((l) => l.action == 'EXECUTIVE_PACK_GENERATED'), isTrue);
 });
 testWidgets('3. AdminAuditAndHealthCenter renders Crashlytics, Live Traces & Security Policies strictly on Admin side', (tester) async {
 final store = TmgStore();
@@ -87,7 +85,7 @@ expect(find.textContaining('ADMIN CRASHLYTICS, PERFORMANCE & OBSERVABILITY'), fi
 expect(find.textContaining('PLATFORM SECURITY POLICIES & ACTIVE SESSIONS'), findsOneWidget);
 expect(find.text('Crash-Free Users'), findsOneWidget);
 });
-testWidgets('4. BossEnterpriseBiAndDocsCard renders Cross-Currency Switcher, Forecast Confidence & SLA Collaboration without Admin Crashlytics', (tester) async {
+testWidgets('4. BossEnterpriseBiAndDocsCard opens External Stakeholder Portals & Executive Pack Generator', (tester) async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
 await tester.pumpWidget(
@@ -109,10 +107,13 @@ workerCount: 4,
 );
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
-expect(find.textContaining('EXECUTIVE BI FORECASTING & DOCUMENT APPROVALS'), findsOneWidget);
-expect(find.text('Forecast Confidence'), findsOneWidget);
-expect(find.text('FX Gain/Loss'), findsOneWidget);
-expect(find.text('Guest Portal'), findsWidgets);
+expect(find.text('Portals & Board Packs'), findsOneWidget);
+await tester.tap(find.text('Portals & Board Packs'));
+await tester.pump();
+await tester.pump(const Duration(milliseconds: 250));
+expect(find.text('Client Portal'), findsOneWidget);
+expect(find.text('Supplier Portal'), findsOneWidget);
+expect(find.text('Executive Packs'), findsOneWidget);
 expect(find.textContaining('ADMIN CRASHLYTICS'), findsNothing);
 });
 });
