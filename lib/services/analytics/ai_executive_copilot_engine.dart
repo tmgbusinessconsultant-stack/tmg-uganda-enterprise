@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../../core/models/supplier_order_model.dart';
 import '../../core/utils/currency_service.dart';
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
@@ -16,6 +17,25 @@ import 'multi_branch_command_engine.dart';
 
 enum InsightSeverity { critical, warning, opportunity }
 
+enum ExecutiveActionType {
+  createReplenishmentPo,
+  approvePendingQueue,
+  scheduleAssetMaintenance,
+  expediteCrmFollowUps,
+}
+
+class ActionExecutionOutcome {
+  final bool success;
+  final String referenceId;
+  final String summary;
+
+  const ActionExecutionOutcome({
+    required this.success,
+    required this.referenceId,
+    required this.summary,
+  });
+}
+
 class ExecutiveInsight {
   final String category;
   final InsightSeverity severity;
@@ -23,6 +43,8 @@ class ExecutiveInsight {
   final String finding;
   final String recommendedAction;
   final String estimatedImpact;
+  final ExecutiveActionType actionType;
+  final String actionLabel;
 
   const ExecutiveInsight({
     required this.category,
@@ -31,6 +53,8 @@ class ExecutiveInsight {
     required this.finding,
     required this.recommendedAction,
     required this.estimatedImpact,
+    required this.actionType,
+    required this.actionLabel,
   });
 }
 
@@ -136,8 +160,7 @@ class AiExecutiveCopilotEngine {
 
     final sortedBranches = [...matrix]
       ..sort((a, b) => b.netProfit.compareTo(a.netProfit));
-    final topBranch =
-        sortedBranches.isNotEmpty ? sortedBranches.first : null;
+    final topBranch = sortedBranches.isNotEmpty ? sortedBranches.first : null;
 
     final pendingApprovals =
         aprs.where((a) => a.status == ApprovalDecisionStatus.pending).length;
@@ -145,8 +168,7 @@ class AiExecutiveCopilotEngine {
         .where((a) =>
             a.status != AssetOperationalStatus.operational || a.isServiceOverdue)
         .length;
-    final totalLowStock =
-        matrix.fold<int>(0, (s, b) => s + b.lowStockCount);
+    final totalLowStock = matrix.fold<int>(0, (s, b) => s + b.lowStockCount);
     final convRate = CrmPipelineEngine.conversionRatePercent(biz.id);
     final pipelineVal = leads
         .where((l) => !l.isWon && l.stage != CrmLeadStage.lost)
@@ -166,11 +188,13 @@ class AiExecutiveCopilotEngine {
           finding:
               '$totalLowStock item(s) across ${matrix.length} branch(es) are below reorder threshold.',
           recommendedAction:
-              'Issue replenishment Purchase Order or execute an Inter-Branch Stock Transfer immediately.',
+              'Issue replenishment Purchase Request & route to Executive Approvals.',
           estimatedImpact: 'Prevent stockouts within 72 hours and protect daily revenue.',
+          actionType: ExecutiveActionType.createReplenishmentPo,
+          actionLabel: 'Create Replenishment PO',
         ),
       );
-      decisions.add('Authorize emergency stock replenishment or inter-branch transfer for $totalLowStock low-stock item(s).');
+      decisions.add('Authorize emergency stock replenishment for $totalLowStock low-stock item(s).');
     } else {
       insights.add(
         const ExecutiveInsight(
@@ -178,8 +202,10 @@ class AiExecutiveCopilotEngine {
           severity: InsightSeverity.opportunity,
           title: 'Healthy Stock Coverage Across Branches',
           finding: 'All active inventory SKUs are above minimum safety stock thresholds.',
-          recommendedAction: 'Maintain automated reorder levels and lock bulk supplier pricing.',
+          recommendedAction: 'Create a proactive bulk restock PR to lock supplier pricing.',
           estimatedImpact: 'Zero lost sales from stockouts across active branches.',
+          actionType: ExecutiveActionType.createReplenishmentPo,
+          actionLabel: 'Create Bulk Restock PO',
         ),
       );
     }
@@ -195,14 +221,15 @@ class AiExecutiveCopilotEngine {
           finding:
               '$pendingApprovals governance approval(s) pending and ${gov.delayedDeliveries} delayed supplier delivery(s).',
           recommendedAction:
-              'Clear pending executive approvals in Governance Center and escalate delayed POs.',
+              'Approve pending governance queue and unblock purchase orders immediately.',
           estimatedImpact: 'Unblock operational spend and eliminate fulfillment delays.',
+          actionType: ExecutiveActionType.approvePendingQueue,
+          actionLabel: 'Approve Pending Queue ($pendingApprovals)',
         ),
       );
       decisions.add('Review and sign off on $pendingApprovals pending governance approval request(s).');
     } else {
-      final committedSpend =
-          prs.fold<double>(0, (s, p) => s + p.totalAmount);
+      final committedSpend = prs.fold<double>(0, (s, p) => s + p.totalAmount);
       insights.add(
         ExecutiveInsight(
           category: 'Procurement & Governance',
@@ -210,12 +237,13 @@ class AiExecutiveCopilotEngine {
           title: 'Procurement Pipeline Clear',
           finding:
               '${prs.length} requisition(s) tracked (${CurrencyService.format(committedSpend, curr)} total spend) with zero overdue approvals.',
-          recommendedAction: 'Consolidate recurring supplier orders for volume rebates.',
+          recommendedAction: 'Verify governance queue status and supplier SLA compliance.',
           estimatedImpact: '3%–5% procurement cost savings on repeat orders.',
+          actionType: ExecutiveActionType.approvePendingQueue,
+          actionLabel: 'Verify Governance Queue',
         ),
       );
     }
-
     if (overdueAssets > 0) {
       insights.add(
         ExecutiveInsight(
@@ -225,11 +253,13 @@ class AiExecutiveCopilotEngine {
           finding:
               '$overdueAssets registered asset(s) require preventive maintenance or repair.',
           recommendedAction:
-              'Schedule preventive maintenance work orders before peak operating hours.',
+              'Create preventive maintenance work orders before peak operating hours.',
           estimatedImpact: 'Avoid unplanned equipment downtime and extend asset lifespan.',
+          actionType: ExecutiveActionType.scheduleAssetMaintenance,
+          actionLabel: 'Create Maintenance Ticket',
         ),
       );
-      decisions.add('Approve maintenance budget for $overdueAssets asset(s) due for service.');
+      decisions.add('Approve maintenance work orders for $overdueAssets asset(s) due for service.');
     } else {
       insights.add(
         ExecutiveInsight(
@@ -238,8 +268,10 @@ class AiExecutiveCopilotEngine {
           title: '100% Fleet & Equipment Availability',
           finding:
               'All ${assets.length} registered enterprise asset(s) are operational and within service intervals.',
-          recommendedAction: 'Continue scheduled preventive maintenance cadence.',
+          recommendedAction: 'Log a preventive inspection work order for proactive upkeep.',
           estimatedImpact: 'Maximum operational uptime across all branches.',
+          actionType: ExecutiveActionType.scheduleAssetMaintenance,
+          actionLabel: 'Schedule Inspection Ticket',
         ),
       );
     }
@@ -253,8 +285,10 @@ class AiExecutiveCopilotEngine {
         finding:
             '${leads.length} active opportunity(s) with ${CurrencyService.format(pipelineVal, curr)} open pipeline value.',
         recommendedAction:
-            'Prioritize follow-ups on high-value proposal-stage leads within 24 hours.',
+            'Trigger priority follow-up alerts on high-value pipeline leads within 24 hours.',
         estimatedImpact: 'Accelerate deal closure and lift quarterly revenue conversion.',
+        actionType: ExecutiveActionType.expediteCrmFollowUps,
+        actionLabel: 'Schedule CRM Follow-Ups',
       ),
     );
     if (decisions.isEmpty) {
@@ -285,6 +319,175 @@ class AiExecutiveCopilotEngine {
       requiredDecisions: decisions,
       managementCommentary: managementCommentary,
     );
+  }
+  static Future<ActionExecutionOutcome> executeInsightAction({
+    required TmgStore store,
+    required ExecutiveInsight insight,
+  }) async {
+    final biz = store.activeBusiness;
+    final branchId = biz.branches.isNotEmpty ? biz.branches.first.id : 'main';
+    final actor =
+        store.loggedInUserName.isNotEmpty ? store.loggedInUserName : 'Executive Co-Pilot';
+    switch (insight.actionType) {
+      case ExecutiveActionType.createReplenishmentPo:
+        final lowStockItems = store.currentBranchItems
+            .where((i) => i.stockQty <= i.lowStockAlert)
+            .toList();
+        final orderItems = lowStockItems.isNotEmpty
+            ? lowStockItems
+                .take(5)
+                .map((i) => OrderItem(
+                      itemId: i.id,
+                      itemName: i.name,
+                      qtyOrdered: (i.lowStockAlert * 2).clamp(5, 100),
+                      unitCostUGX: i.costPriceUGX > 0 ? i.costPriceUGX : 10000,
+                    ))
+                .toList()
+            : [
+                OrderItem(
+                  itemId: 'ai_restock_bundle',
+                  itemName: 'Priority Replenishment Bundle',
+                  qtyOrdered: 10,
+                  unitCostUGX: 25000,
+                ),
+              ];
+        final supplierId = store.allSuppliers.isNotEmpty
+            ? store.allSuppliers.first.id
+            : 'sup_default';
+        final pr = ProcurementEngine.createPurchaseRequest(
+          store: store,
+          branchId: branchId,
+          supplierId: supplierId,
+          items: orderItems,
+          notes: 'Auto-generated via AI Executive Co-Pilot (${insight.title})',
+        );
+        await AuditLogService.record(
+          businessId: biz.id,
+          actorName: actor,
+          actorRole: store.currentRole,
+          category: 'AI_COPILOT_ACTION',
+          action: 'Created Replenishment PO ${pr.id}',
+          details: 'Items: ${orderItems.length} • Total: ${CurrencyService.format(pr.totalAmount, biz.currencyCode)}',
+        );
+        return ActionExecutionOutcome(
+          success: true,
+          referenceId: pr.id,
+          summary:
+              'Created Purchase Request ${pr.id} (${orderItems.length} item(s), ${CurrencyService.format(pr.totalAmount, biz.currencyCode)}).',
+        );
+      case ExecutiveActionType.approvePendingQueue:
+        final pending = ApprovalWorkflowEngine.requestsForBusiness(biz.id)
+            .where((r) => r.status == ApprovalDecisionStatus.pending)
+            .toList();
+        int approvedCount = 0;
+        for (final req in pending) {
+          final err = ApprovalWorkflowEngine.decideRequest(
+            store: store,
+            requestId: req.id,
+            approve: true,
+            note: 'Approved via AI Executive Co-Pilot 1-Click Action',
+          );
+          if (err == null) approvedCount++;
+        }
+        await AuditLogService.record(
+          businessId: biz.id,
+          actorName: actor,
+          actorRole: store.currentRole,
+          category: 'AI_COPILOT_ACTION',
+          action: 'Batch Approved Governance Queue ($approvedCount item(s))',
+          details: insight.title,
+        );
+        return ActionExecutionOutcome(
+          success: true,
+          referenceId: 'APR-BATCH-$approvedCount',
+          summary: approvedCount > 0
+              ? 'Approved $approvedCount pending governance request(s) and updated audit trail.'
+              : 'Governance approval queue verified — 0 pending requests remaining.',
+        );
+      case ExecutiveActionType.scheduleAssetMaintenance:
+        final assets = AssetMaintenanceEngine.assetsForBusiness(biz.id);
+        if (assets.isEmpty) {
+          final reg = AssetMaintenanceEngine.registerAsset(
+            store: store,
+            branchId: branchId,
+            name: 'Primary Branch Power & POS Unit',
+            category: 'Infrastructure',
+            purchaseCost: 2500000,
+          );
+          final ticket = AssetMaintenanceEngine.openMaintenanceTicket(
+            store: store,
+            assetId: reg.id,
+            issueDescription: 'Scheduled preventive inspection via AI Executive Co-Pilot',
+            isPreventive: true,
+          );
+          final ticketId = ticket?.id ?? 'MNT-INIT';
+          await AuditLogService.record(
+            businessId: biz.id,
+            actorName: actor,
+            actorRole: store.currentRole,
+            category: 'AI_COPILOT_ACTION',
+            action: 'Opened Preventive Maintenance Ticket $ticketId',
+            details: reg.name,
+          );
+          return ActionExecutionOutcome(
+            success: true,
+            referenceId: ticketId,
+            summary: 'Registered baseline asset and opened maintenance ticket $ticketId.',
+          );
+        }
+        final targetAsset = assets.firstWhere(
+          (a) => a.status != AssetOperationalStatus.operational || a.isServiceOverdue,
+          orElse: () => assets.first,
+        );
+        final ticket = AssetMaintenanceEngine.openMaintenanceTicket(
+          store: store,
+          assetId: targetAsset.id,
+          issueDescription: 'AI Co-Pilot triggered preventive service for ${targetAsset.name}',
+          isPreventive: true,
+        );
+        final ticketId = ticket?.id ?? 'MNT-EXEC';
+        await AuditLogService.record(
+          businessId: biz.id,
+          actorName: actor,
+          actorRole: store.currentRole,
+          category: 'AI_COPILOT_ACTION',
+          action: 'Opened Maintenance Ticket $ticketId',
+          details: 'Asset: ${targetAsset.name}',
+        );
+        return ActionExecutionOutcome(
+          success: true,
+          referenceId: ticketId,
+          summary: 'Created maintenance work order $ticketId for ${targetAsset.name}.',
+        );
+      case ExecutiveActionType.expediteCrmFollowUps:
+        final openLeads = CrmPipelineEngine.opportunitiesForBusiness(biz.id)
+            .where((l) => !l.isWon && l.stage != CrmLeadStage.lost)
+            .toList();
+        for (final lead in openLeads.take(5)) {
+          store.queueNotificationOutbox(
+            channel: 'WHATSAPP',
+            recipient: lead.phone,
+            title: 'Priority Follow-Up: ${lead.contactName}',
+            body:
+                'Executive follow-up scheduled for ${lead.contactName} (${CurrencyService.format(lead.estimatedValue, biz.currencyCode)}).',
+          );
+        }
+        await AuditLogService.record(
+          businessId: biz.id,
+          actorName: actor,
+          actorRole: store.currentRole,
+          category: 'AI_COPILOT_ACTION',
+          action: 'Scheduled CRM Follow-Ups (${openLeads.length} lead(s))',
+          details: insight.title,
+        );
+        return ActionExecutionOutcome(
+          success: true,
+          referenceId: 'CRM-FU-${openLeads.length}',
+          summary: openLeads.isNotEmpty
+              ? 'Queued priority follow-up alerts for ${openLeads.length} active CRM opportunity(s).'
+              : 'CRM pipeline checked — no stalled open opportunities found.',
+        );
+    }
   }
   static Future<void> exportNarrativePdf(ExecutiveBriefingReport report) async {
     pw.Font? regularFont;
@@ -351,4 +554,3 @@ class AiExecutiveCopilotEngine {
     );
   }
 }
-

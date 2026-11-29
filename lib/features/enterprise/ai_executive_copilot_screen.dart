@@ -13,8 +13,21 @@ class AiExecutiveCopilotScreen extends StatefulWidget {
 class _AiExecutiveCopilotScreenState extends State<AiExecutiveCopilotScreen> {
   late Future<ExecutiveBriefingReport> _briefingFuture =
       AiExecutiveCopilotEngine.generateBriefing(store: widget.store);
+  ActionExecutionOutcome? _lastOutcome;
   void _refresh() {
     setState(() {
+      _briefingFuture =
+          AiExecutiveCopilotEngine.generateBriefing(store: widget.store);
+    });
+  }
+  Future<void> _executeAction(ExecutiveInsight insight) async {
+    final outcome = await AiExecutiveCopilotEngine.executeInsightAction(
+      store: widget.store,
+      insight: insight,
+    );
+    if (!mounted) return;
+    setState(() {
+      _lastOutcome = outcome;
       _briefingFuture =
           AiExecutiveCopilotEngine.generateBriefing(store: widget.store);
     });
@@ -57,6 +70,29 @@ class _AiExecutiveCopilotScreenState extends State<AiExecutiveCopilotScreen> {
           return ListView(
             padding: const EdgeInsets.all(14),
             children: [
+              if (_lastOutcome != null) ...[
+                Card(
+                  color: Colors.green.shade50,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: BorderSide(color: TmgColors.statusGreen),
+                  ),
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(Icons.check_circle, color: TmgColors.statusGreen),
+                    title: Text(
+                      'Executed (${_lastOutcome!.referenceId})',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
+                    subtitle: Text(
+                      _lastOutcome!.summary,
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               Card(
                 color: TmgColors.primaryNavy,
                 child: Padding(
@@ -136,7 +172,7 @@ class _AiExecutiveCopilotScreenState extends State<AiExecutiveCopilotScreen> {
               ),
               const SizedBox(height: 14),
               const Text(
-                'AUTOMATED INSIGHTS, RISKS & RECOMMENDED ACTIONS',
+                'AUTOMATED INSIGHTS, RISKS & 1-CLICK EXECUTION',
                 style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
@@ -193,6 +229,20 @@ class _AiExecutiveCopilotScreenState extends State<AiExecutiveCopilotScreen> {
                           'Estimated Impact: ${i.estimatedImpact}',
                           style: const TextStyle(
                               fontSize: 11, color: Colors.black54),
+                        ),
+                        const SizedBox(height: 8),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.indigo.shade800,
+                            foregroundColor: Colors.white,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => _executeAction(i),
+                          icon: const Icon(Icons.bolt, size: 15),
+                          label: Text(
+                            i.actionLabel,
+                            style: const TextStyle(fontSize: 11),
+                          ),
                         ),
                       ],
                     ),
