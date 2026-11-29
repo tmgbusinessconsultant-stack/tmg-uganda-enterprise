@@ -328,29 +328,29 @@ class AiExecutiveCopilotEngine {
     final branchId = biz.branches.isNotEmpty ? biz.branches.first.id : 'main';
     final actor =
         store.loggedInUserName.isNotEmpty ? store.loggedInUserName : 'Executive Co-Pilot';
-    final role = store.activeRole;
+    final role = store.currentUserRole ?? 'BOSS';
     switch (insight.actionType) {
       case ExecutiveActionType.createReplenishmentPo:
         final lowStockItems = store
             .itemsForBranch(branchId)
-            .where((i) => i.stockQty <= i.lowStockAlert)
+            .where((i) => i.isLowStock)
             .toList();
         final orderItems = lowStockItems.isNotEmpty
             ? lowStockItems
                 .take(5)
                 .map((i) => OrderItem(
-                      itemId: i.id,
-                      itemName: i.name,
-                      qtyOrdered: (i.lowStockAlert * 2).clamp(5, 100),
-                      unitCostUGX: i.costPriceUGX > 0 ? i.costPriceUGX : 10000,
+                      name: i.name,
+                      qty: (i.reorderLevel * 2).clamp(5, 100),
+                      unit: i.unit,
+                      expectedPrice: i.costPriceUGX > 0 ? i.costPriceUGX : 10000,
                     ))
                 .toList()
             : [
-                OrderItem(
-                  itemId: 'ai_restock_bundle',
-                  itemName: 'Priority Replenishment Bundle',
-                  qtyOrdered: 10,
-                  unitCostUGX: 25000,
+                const OrderItem(
+                  name: 'Priority Replenishment Bundle',
+                  qty: 10,
+                  unit: 'pcs',
+                  expectedPrice: 25000,
                 ),
               ];
         final supplierId = store.allSuppliers.isNotEmpty
