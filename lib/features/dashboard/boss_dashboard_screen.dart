@@ -11,6 +11,10 @@ import '../sacco/sacco_management_screen.dart';
 import '../rentals/rental_management_screen.dart';
 import '../operations/business_operations_screen.dart';
 import '../enterprise/bos_enterprise_workspace_screen.dart';
+import '../../services/procurement/procurement_engine.dart';
+import '../../services/assets/asset_maintenance_engine.dart';
+import '../../services/customers/crm_pipeline_engine.dart';
+import '../../services/governance/approval_workflow_engine.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/business_types.dart';
@@ -406,6 +410,53 @@ if (biz.isBlocked)
                   ],
                 ),
                 const SizedBox(height: 12),
+                Builder(
+                  builder: (ctx) {
+                    final pendingPos = ProcurementEngine.requisitionsForBusiness(biz.id)
+                        .where((r) => r.stage != ProcurementStage.invoicedAndPaid && r.stage != ProcurementStage.rejected)
+                        .length;
+                    final dueAssets = AssetMaintenanceEngine.assetsForBusiness(biz.id)
+                        .where((a) => a.status != AssetOperationalStatus.operational || a.isServiceOverdue)
+                        .length;
+                    final openLeads = CrmPipelineEngine.opportunitiesForBusiness(biz.id)
+                        .where((l) => !l.isWon && l.stage != CrmLeadStage.lost)
+                        .length;
+                    final waitingApprovals = ApprovalWorkflowEngine.requestsForBusiness(biz.id)
+                        .where((a) => a.status == ApprovalDecisionStatus.pending)
+                        .length;
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          ActionChip(
+                            avatar: const Icon(Icons.shopping_bag, size: 15, color: TmgColors.primaryNavy),
+                            label: Text('Pending POs: $pendingPos', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BosEnterpriseWorkspaceScreen(store: widget.store, branchId: _selectedBranchId, initialTab: BosEnterpriseTab.procurement))),
+                          ),
+                          const SizedBox(width: 6),
+                          ActionChip(
+                            avatar: const Icon(Icons.build_circle, size: 15, color: Colors.deepOrange),
+                            label: Text('Assets Due: $dueAssets', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BosEnterpriseWorkspaceScreen(store: widget.store, branchId: _selectedBranchId, initialTab: BosEnterpriseTab.assets))),
+                          ),
+                          const SizedBox(width: 6),
+                          ActionChip(
+                            avatar: const Icon(Icons.filter_alt, size: 15, color: TmgColors.statusGreen),
+                            label: Text('Open Leads: $openLeads', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BosEnterpriseWorkspaceScreen(store: widget.store, branchId: _selectedBranchId, initialTab: BosEnterpriseTab.crm))),
+                          ),
+                          const SizedBox(width: 6),
+                          ActionChip(
+                            avatar: const Icon(Icons.verified_user, size: 15, color: Colors.purple),
+                            label: Text('Approvals Waiting: $waitingApprovals', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BosEnterpriseWorkspaceScreen(store: widget.store, branchId: _selectedBranchId, initialTab: BosEnterpriseTab.approvals))),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
                 const Text('PERFORMANCE INSPECTOR: CLOSED-LOOP ACTIONS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 const SizedBox(height: 6),
                 ...PerformanceInspectorEngine.inspect(widget.store).take(2).map(
@@ -1736,6 +1787,8 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
+
 
 
 

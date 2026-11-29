@@ -9,16 +9,33 @@ import '../../services/governance/approval_workflow_engine.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/procurement/procurement_engine.dart';
 
+enum BosEnterpriseTab {
+  procurement,
+  assets,
+  crm,
+  approvals,
+}
+
 class BosEnterpriseWorkspaceScreen extends StatefulWidget {
   final TmgStore store;
   final String branchId;
-  final int initialTab;
+  final BosEnterpriseTab initialTab;
+  final String? prefillItemName;
+  final int? prefillQty;
+  final double? prefillUnitCost;
+  final String? prefillAssetId;
+  final String? prefillLeadId;
 
   const BosEnterpriseWorkspaceScreen({
     super.key,
     required this.store,
     required this.branchId,
-    this.initialTab = 0,
+    this.initialTab = BosEnterpriseTab.procurement,
+    this.prefillItemName,
+    this.prefillQty,
+    this.prefillUnitCost,
+    this.prefillAssetId,
+    this.prefillLeadId,
   });
 
   @override
@@ -28,7 +45,8 @@ class BosEnterpriseWorkspaceScreen extends StatefulWidget {
 
 class _BosEnterpriseWorkspaceScreenState
     extends State<BosEnterpriseWorkspaceScreen> {
-  late int _tab = widget.initialTab;
+  late BosEnterpriseTab _tab = widget.initialTab;
+  bool _handledPrefill = false;
 
   String get _resolvedBranchId {
     final biz = widget.store.activeBusiness;
@@ -37,6 +55,24 @@ class _BosEnterpriseWorkspaceScreenState
       return widget.branchId;
     }
     return biz.branches.isNotEmpty ? biz.branches.first.id : 'br_001';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_handledPrefill || !mounted) return;
+      _handledPrefill = true;
+      if (_tab == BosEnterpriseTab.procurement &&
+          widget.prefillItemName != null &&
+          widget.prefillItemName!.trim().isNotEmpty) {
+        _showCreatePrDialog(
+          initialItemName: widget.prefillItemName!,
+          initialQty: widget.prefillQty ?? 15,
+          initialUnitCost: widget.prefillUnitCost ?? 25000,
+        );
+      }
+    });
   }
 
   @override
@@ -67,28 +103,28 @@ class _BosEnterpriseWorkspaceScreenState
             padding: const EdgeInsets.all(10),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: SegmentedButton<int>(
+              child: SegmentedButton<BosEnterpriseTab>(
                 segments: [
                   ButtonSegment(
-                    value: 0,
+                    value: BosEnterpriseTab.procurement,
                     icon: const Icon(Icons.shopping_bag, size: 15),
                     label: Text('Procurement (${reqs.length})',
                         style: const TextStyle(fontSize: 11)),
                   ),
                   ButtonSegment(
-                    value: 1,
+                    value: BosEnterpriseTab.assets,
                     icon: const Icon(Icons.precision_manufacturing, size: 15),
                     label: Text('Assets (${assets.length})',
                         style: const TextStyle(fontSize: 11)),
                   ),
                   ButtonSegment(
-                    value: 2,
+                    value: BosEnterpriseTab.crm,
                     icon: const Icon(Icons.filter_alt, size: 15),
                     label: Text('CRM (${leads.length})',
                         style: const TextStyle(fontSize: 11)),
                   ),
                   ButtonSegment(
-                    value: 3,
+                    value: BosEnterpriseTab.approvals,
                     icon: const Icon(Icons.verified_user, size: 15),
                     label: Text('Approvals ($pendingApprovals)',
                         style: const TextStyle(fontSize: 11)),
@@ -103,10 +139,13 @@ class _BosEnterpriseWorkspaceScreenState
             child: ListView(
               padding: const EdgeInsets.all(14),
               children: [
-                if (_tab == 0) _buildProcurementTab(reqs),
-                if (_tab == 1) _buildAssetsTab(assets, tickets),
-                if (_tab == 2) _buildCrmTab(leads),
-                if (_tab == 3) _buildApprovalsTab(approvals),
+                if (_tab == BosEnterpriseTab.procurement)
+                  _buildProcurementTab(reqs),
+                if (_tab == BosEnterpriseTab.assets)
+                  _buildAssetsTab(assets, tickets),
+                if (_tab == BosEnterpriseTab.crm) _buildCrmTab(leads),
+                if (_tab == BosEnterpriseTab.approvals)
+                  _buildApprovalsTab(approvals),
               ],
             ),
           ),
@@ -135,7 +174,7 @@ class _BosEnterpriseWorkspaceScreenState
                 backgroundColor: TmgColors.primaryNavy,
                 foregroundColor: Colors.white,
               ),
-              onPressed: _showCreatePrDialog,
+              onPressed: () => _showCreatePrDialog(),
               icon: const Icon(Icons.add, size: 16),
               label: const Text('New Purchase Request',
                   style: TextStyle(fontSize: 11.5)),
@@ -214,7 +253,8 @@ class _BosEnterpriseWorkspaceScreenState
                             ProcurementEngine.receiveDeliveryAndRestock(
                               store: widget.store,
                               requisitionId: r.id,
-                              supplierInvoiceRef: 'INV-${biz.id.hashCode.abs() % 9999}',
+                              supplierInvoiceRef:
+                                  'INV-${biz.id.hashCode.abs() % 9999}',
                             );
                             setState(() {});
                           },
@@ -283,6 +323,7 @@ class _BosEnterpriseWorkspaceScreenState
           ),
         ...assets.map(
           (a) => Card(
+            color: widget.prefillAssetId == a.id ? Colors.amber.shade50 : null,
             child: ListTile(
               title: Text('${a.assetCode} • ${a.name}',
                   style: const TextStyle(
@@ -391,6 +432,7 @@ class _BosEnterpriseWorkspaceScreenState
           ),
         ...leads.map(
           (l) => Card(
+            color: widget.prefillLeadId == l.id ? Colors.amber.shade50 : null,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -525,10 +567,14 @@ class _BosEnterpriseWorkspaceScreenState
       ],
     );
   }
-  void _showCreatePrDialog() {
-    final itemCtrl = TextEditingController();
-    final qtyCtrl = TextEditingController(text: '10');
-    final priceCtrl = TextEditingController(text: '25000');
+  void _showCreatePrDialog({
+    String initialItemName = '',
+    int initialQty = 10,
+    double initialUnitCost = 25000,
+  }) {
+    final itemCtrl = TextEditingController(text: initialItemName);
+    final qtyCtrl = TextEditingController(text: '$initialQty');
+    final priceCtrl = TextEditingController(text: initialUnitCost.toStringAsFixed(0));
     showDialog(
       context: context,
       builder: (dCtx) => AlertDialog(
