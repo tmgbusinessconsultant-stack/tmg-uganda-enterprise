@@ -1,4 +1,5 @@
-﻿import 'dart:convert';
+﻿import '../analytics/multi_branch_command_engine.dart';
+import 'dart:convert';
 import 'package:hive/hive.dart';
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
@@ -31,6 +32,7 @@ class EnterprisePersistenceService {
     _crmBox = await _ensureBox(boxCrm, _crmBox);
     _aprBox = await _ensureBox(boxApprovals, _aprBox);
     await EnterpriseCloudSyncService.initializeQueue();
+    await MultiBranchCommandEngine.initializeTransfers();
 
     final prs = <ProcurementRequisition>[];
     for (final raw in _prBox!.values) {
@@ -150,3 +152,4 @@ class EnterprisePersistenceService {
     await EnterpriseCloudSyncService.clearQueueForTest();
   }
 }
+

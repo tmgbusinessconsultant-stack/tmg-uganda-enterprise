@@ -290,6 +290,7 @@ class BosGovernanceGuard {
     'receipts_and_clients': BosModule.customers,
     'power_bi_finance': BosModule.finance,
     'staff_and_branches': BosModule.staff,
+    'multi_branch_command': BosModule.staff,
     'tmg_marketplace': BosModule.marketplace,
     'procurement_engine': BosModule.marketplace,
     'consulting_exports': BosModule.documents,
@@ -352,6 +353,7 @@ class BosGovernanceGuard {
     ).contains(moduleKey);
   }
 }
+
 
 
 

@@ -12,6 +12,7 @@ import '../rentals/rental_management_screen.dart';
 import '../operations/business_operations_screen.dart';
 import '../enterprise/bos_enterprise_workspace_screen.dart';
 import '../enterprise/executive_governance_center_screen.dart';
+import '../enterprise/multi_branch_command_center_screen.dart';
 import '../../services/procurement/procurement_engine.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
 import '../../services/customers/crm_pipeline_engine.dart';
@@ -428,6 +429,25 @@ if (biz.isBlocked)
                     ),
                   ],
                 ),
+const SizedBox(height: 8),
+Row(
+  children: [
+    Expanded(
+      child: _execActionTile(
+        icon: Icons.hub_outlined,
+        title: 'Multi-Branch Command Center',
+        subtitle: 'Branch Health Matrix, Leaderboard & Stock Transfers',
+        color: Colors.teal.shade800,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MultiBranchCommandCenterScreen(store: widget.store),
+          ),
+        ),
+      ),
+    ),
+  ],
+),
                 const SizedBox(height: 12),
                 Builder(
                   builder: (ctx) {
@@ -1806,6 +1826,8 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
+
 
 
 
