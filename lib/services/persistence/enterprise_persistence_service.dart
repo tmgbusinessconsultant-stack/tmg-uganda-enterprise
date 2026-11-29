@@ -2,6 +2,7 @@
 import 'package:hive/hive.dart';
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
+import '../firebase/enterprise_cloud_sync_service.dart';
 import '../governance/approval_workflow_engine.dart';
 import '../procurement/procurement_engine.dart';
 
@@ -29,6 +30,7 @@ class EnterprisePersistenceService {
     _maintBox = await _ensureBox(boxMaintenance, _maintBox);
     _crmBox = await _ensureBox(boxCrm, _crmBox);
     _aprBox = await _ensureBox(boxApprovals, _aprBox);
+    await EnterpriseCloudSyncService.initializeQueue();
 
     final prs = <ProcurementRequisition>[];
     for (final raw in _prBox!.values) {
@@ -36,7 +38,6 @@ class EnterprisePersistenceService {
       prs.add(ProcurementRequisition.fromMap(map));
     }
     ProcurementEngine.hydrateFromDisk(prs);
-
     final assets = <EnterpriseAsset>[];
     for (final raw in _assetBox!.values) {
       final map = jsonDecode(raw) as Map<String, dynamic>;
@@ -48,14 +49,12 @@ class EnterprisePersistenceService {
       tickets.add(MaintenanceTicket.fromMap(map));
     }
     AssetMaintenanceEngine.hydrateFromDisk(assets: assets, tickets: tickets);
-
     final opps = <CrmOpportunity>[];
     for (final raw in _crmBox!.values) {
       final map = jsonDecode(raw) as Map<String, dynamic>;
       opps.add(CrmOpportunity.fromMap(map));
     }
     CrmPipelineEngine.hydrateFromDisk(opps);
-
     final aprs = <GovernanceApprovalRequest>[];
     for (final raw in _aprBox!.values) {
       final map = jsonDecode(raw) as Map<String, dynamic>;
@@ -63,37 +62,76 @@ class EnterprisePersistenceService {
     }
     ApprovalWorkflowEngine.hydrateFromDisk(aprs);
   }
-
-  static void saveProcurement(ProcurementRequisition req) {
+  static void saveProcurement(ProcurementRequisition req, {bool enqueueSync = true}) {
+    final map = req.toMap();
     if (_prBox != null && _prBox!.isOpen) {
-      _prBox!.put(req.id, jsonEncode(req.toMap()));
+      _prBox!.put(req.id, jsonEncode(map));
+    }
+    if (enqueueSync) {
+      EnterpriseCloudSyncService.enqueueMutation(
+        domain: 'procurement',
+        businessId: req.businessId,
+        recordId: req.id,
+        payload: map,
+      );
     }
   }
-
-  static void saveAsset(EnterpriseAsset asset) {
+  static void saveAsset(EnterpriseAsset asset, {bool enqueueSync = true}) {
+    final map = asset.toMap();
     if (_assetBox != null && _assetBox!.isOpen) {
-      _assetBox!.put(asset.id, jsonEncode(asset.toMap()));
+      _assetBox!.put(asset.id, jsonEncode(map));
+    }
+    if (enqueueSync) {
+      EnterpriseCloudSyncService.enqueueMutation(
+        domain: 'assets',
+        businessId: asset.businessId,
+        recordId: asset.id,
+        payload: map,
+      );
     }
   }
-
-  static void saveMaintenanceTicket(MaintenanceTicket ticket) {
+  static void saveMaintenanceTicket(MaintenanceTicket ticket, {bool enqueueSync = true}) {
+    final map = ticket.toMap();
     if (_maintBox != null && _maintBox!.isOpen) {
-      _maintBox!.put(ticket.id, jsonEncode(ticket.toMap()));
+      _maintBox!.put(ticket.id, jsonEncode(map));
+    }
+    if (enqueueSync) {
+      EnterpriseCloudSyncService.enqueueMutation(
+        domain: 'maintenance',
+        businessId: ticket.businessId,
+        recordId: ticket.id,
+        payload: map,
+      );
     }
   }
-
-  static void saveCrmOpportunity(CrmOpportunity opp) {
+  static void saveCrmOpportunity(CrmOpportunity opp, {bool enqueueSync = true}) {
+    final map = opp.toMap();
     if (_crmBox != null && _crmBox!.isOpen) {
-      _crmBox!.put(opp.id, jsonEncode(opp.toMap()));
+      _crmBox!.put(opp.id, jsonEncode(map));
+    }
+    if (enqueueSync) {
+      EnterpriseCloudSyncService.enqueueMutation(
+        domain: 'crm',
+        businessId: opp.businessId,
+        recordId: opp.id,
+        payload: map,
+      );
     }
   }
-
-  static void saveApprovalRequest(GovernanceApprovalRequest req) {
+  static void saveApprovalRequest(GovernanceApprovalRequest req, {bool enqueueSync = true}) {
+    final map = req.toMap();
     if (_aprBox != null && _aprBox!.isOpen) {
-      _aprBox!.put(req.id, jsonEncode(req.toMap()));
+      _aprBox!.put(req.id, jsonEncode(map));
+    }
+    if (enqueueSync) {
+      EnterpriseCloudSyncService.enqueueMutation(
+        domain: 'approvals',
+        businessId: req.businessId,
+        recordId: req.id,
+        payload: map,
+      );
     }
   }
-
   static Map<String, dynamic> exportEnterpriseBackup() {
     return {
       'procurement_requests': _prBox?.values.toList() ?? const <String>[],
@@ -103,12 +141,12 @@ class EnterprisePersistenceService {
       'approval_queue': _aprBox?.values.toList() ?? const <String>[],
     };
   }
-
   static Future<void> clearAllBoxesForTest() async {
     if (_prBox != null && _prBox!.isOpen) await _prBox!.clear();
     if (_assetBox != null && _assetBox!.isOpen) await _assetBox!.clear();
     if (_maintBox != null && _maintBox!.isOpen) await _maintBox!.clear();
     if (_crmBox != null && _crmBox!.isOpen) await _crmBox!.clear();
     if (_aprBox != null && _aprBox!.isOpen) await _aprBox!.clear();
+    await EnterpriseCloudSyncService.clearQueueForTest();
   }
 }

@@ -1,4 +1,5 @@
-﻿import 'package:intl/intl.dart';
+﻿import '../../services/firebase/enterprise_cloud_sync_service.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/backup/backup_service.dart';
@@ -301,6 +302,23 @@ class _ExecutiveGovernanceCenterScreenState
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w600),
                       ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final biz = widget.store.activeBusiness;
+                          final report = await EnterpriseCloudSyncService.pushPendingForBusiness(
+                            businessId: biz.id,
+                            actorName: biz.bossName,
+                          );
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(report.statusMessage)),
+                          );
+                          _reload();
+                        },
+                        icon: const Icon(Icons.cloud_sync, size: 16),
+                        label: const Text('Sync Enterprise Cloud Now', style: TextStyle(fontSize: 11.5)),
+                      ),
                       const Divider(),
                       if (data.recentAuditEntries.isEmpty)
                         const Text('No audit trail records logged yet.',
@@ -368,4 +386,5 @@ class _ExecutiveGovernanceCenterScreenState
     );
   }
 }
+
 

@@ -1,4 +1,5 @@
-﻿import '../assets/asset_maintenance_engine.dart';
+﻿import '../firebase/enterprise_cloud_sync_service.dart';
+import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
 import '../offline/tmg_store.dart';
 import '../procurement/procurement_engine.dart';
@@ -147,9 +148,10 @@ class ExecutiveGovernanceEngine {
       decidedApprovals: decidedApr,
       lastBackupAt: lastBackup,
       lastRestoreAt: lastRestore,
-      pendingSyncCount: store.pendingSyncCount,
+      pendingSyncCount: store.pendingSyncCount + EnterpriseCloudSyncService.pendingCountForBusiness(biz.id),
       storageHealthy: true,
       recentAuditEntries: auditEntries.take(8).toList(),
     );
   }
 }
+
