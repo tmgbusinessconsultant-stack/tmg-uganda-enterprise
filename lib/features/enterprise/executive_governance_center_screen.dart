@@ -1,4 +1,5 @@
-﻿import '../../services/firebase/enterprise_cloud_sync_service.dart';
+﻿import 'audit_compliance_dashboard_screen.dart';
+import '../../services/firebase/enterprise_cloud_sync_service.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
@@ -319,6 +320,21 @@ class _ExecutiveGovernanceCenterScreenState
                         icon: const Icon(Icons.cloud_sync, size: 16),
                         label: const Text('Sync Enterprise Cloud Now', style: TextStyle(fontSize: 11.5)),
                       ),
+                      const SizedBox(height: 6),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => AuditComplianceDashboardScreen(store: widget.store),
+                          ),
+                        ).then((_) => _reload()),
+                        icon: const Icon(Icons.policy, size: 16),
+                        label: const Text('Open Full Audit & Compliance Center', style: TextStyle(fontSize: 11.5)),
+                      ),
                       const Divider(),
                       if (data.recentAuditEntries.isEmpty)
                         const Text('No audit trail records logged yet.',
@@ -386,5 +402,7 @@ class _ExecutiveGovernanceCenterScreenState
     );
   }
 }
+
+
 
 

@@ -298,6 +298,7 @@ class BosGovernanceGuard {
     'admin_settings': BosModule.settings,
     'approval_workflow': BosModule.settings,
     'executive_governance': BosModule.settings,
+    'audit_compliance': BosModule.settings,
   };
 
   static BosModule pillarForRoute(String routeKey) =>
@@ -351,6 +352,7 @@ class BosGovernanceGuard {
     ).contains(moduleKey);
   }
 }
+
 
 
 
