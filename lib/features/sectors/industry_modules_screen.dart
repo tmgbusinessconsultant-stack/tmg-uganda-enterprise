@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -27,6 +27,8 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat('#,##0', 'en_US');
+    final activeSector = widget.store.activeBusiness.businessType;
+    final isCustomMulti = activeSector == BusinessType.custom;
     final rxList = widget.store.prescriptions;
     final students = widget.store.schoolStudents;
     final orders = widget.store.restaurantOrders;
@@ -35,14 +37,15 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
         foregroundColor: Colors.white,
-        title: const Text('Sector Modules: Pharmacy, School & Kitchen', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
+        title: Text(activeSector == BusinessType.pharmacy ? 'Pharmacy & Clinic Operations' : activeSector == BusinessType.school ? 'School Fees & Admissions' : activeSector == BusinessType.restaurant ? 'Restaurant & Kitchen Operations' : 'Sector Modules: Pharmacy, School & Kitchen', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
       ),
       body: Column(
         children: [
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.all(10),
-            child: SegmentedButton<int>(
+          if (isCustomMulti)
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(10),
+              child: SegmentedButton<int>(
               segments: [
                 ButtonSegment(value: 0, icon: const Icon(Icons.local_pharmacy, size: 16), label: Text('Pharmacy (${rxList.length})')),
                 ButtonSegment(value: 1, icon: const Icon(Icons.school, size: 16), label: Text('School (${students.length})')),
@@ -464,6 +467,8 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     );
   }
 }
+
+
 
 
 

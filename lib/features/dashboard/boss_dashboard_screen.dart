@@ -1,4 +1,4 @@
-import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
+﻿import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
 import '../../models/catalog_item_model.dart';
 import '../../services/search/global_enterprise_search_service.dart';
 import '../../services/security/device_session_service.dart';
@@ -13,6 +13,9 @@ import '../operations/business_operations_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/business_types.dart';
+import '../../core/constants/bos_architecture.dart';
+import '../../services/analytics/performance_inspector_engine.dart';
+import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
 import '../../models/daily_record_model.dart';
@@ -361,10 +364,10 @@ if (biz.isBlocked)
                     Expanded(
                       child: _execActionTile(
                         icon: Icons.apps_rounded,
-                        title: 'Industry Modules',
-                        subtitle: 'SACCO, Rentals, Pharmacy...',
+                        title: ' Workspace',
+                        subtitle: SubSectorProfile.profilesForSector(biz.businessType).first.operationsTabLabel,
                         color: Colors.indigo.shade700,
-                        onTap: () => _openModulesAndExportsSheet(context, biz, filteredRecords, branchItems),
+                        onTap: () => _openSectorWorkspace(context, biz),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -379,6 +382,82 @@ if (biz.isBlocked)
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                const Text('PERFORMANCE INSPECTOR: CLOSED-LOOP ACTIONS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 6),
+                ...PerformanceInspectorEngine.inspect(widget.store).take(2).map(
+                      (v) => Card(
+                        color: v.severity == InspectorSeverity.critical
+                            ? Colors.red.shade50
+                            : v.severity == InspectorSeverity.warning
+                                ? Colors.amber.shade50
+                                : Colors.indigo.shade50,
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    v.severity == InspectorSeverity.critical
+                                        ? Icons.warning_amber_rounded
+                                        : v.severity == InspectorSeverity.warning
+                                            ? Icons.bolt
+                                            : Icons.auto_graph,
+                                    size: 18,
+                                    color: TmgColors.primaryNavy,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      v.headline,
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                                    ),
+                                  ),
+                                  Text(
+                                    v.financialImpactLabel,
+                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.statusGreen),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(v.recommendation, style: const TextStyle(fontSize: 11.5, color: Colors.black87)),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: TmgColors.primaryNavy,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: () {
+                                    final res = ClosedLoopWorkflowEngine.executeVerdict(widget.store, v);
+                                    setState(() {});
+                                    showDialog(
+                                      context: context,
+                                      builder: (dCtx) => AlertDialog(
+                                        title: Text(res.documentTitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                                        content: SingleChildScrollView(
+                                          child: Text(res.documentBody, style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5)),
+                                        ),
+                                        actions: [
+                                          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Done')),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.play_circle_fill, size: 15),
+                                  label: Text(v.documentActionLabel, style: const TextStyle(fontSize: 11)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                 const SizedBox(height: 12),
                 const Text('SMART SHOP-HOUR, STOCK & EXPIRY ALERTS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 const SizedBox(height: 6),
@@ -1355,6 +1434,21 @@ void _showAddBranchDialog(BuildContext context) {
     );
   }
 
+  void _openSectorWorkspace(BuildContext context, BusinessModel biz) {
+    final s = biz.businessType;
+    if (s == BusinessType.sacco) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => SaccoManagementScreen(store: widget.store)));
+    } else if (s == BusinessType.rentals) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => RentalManagementScreen(store: widget.store)));
+    } else if (s == BusinessType.water) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => WaterCustomerListScreen(store: widget.store)));
+    } else if (s == BusinessType.pharmacy || s == BusinessType.school || s == BusinessType.restaurant || s == BusinessType.custom) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => IndustryModulesScreen(store: widget.store)));
+    } else {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessOperationsScreen(store: widget.store, branchId: _selectedBranchId)));
+    }
+  }
+
   void _openModulesAndExportsSheet(BuildContext context, BusinessModel biz, List<DailyRecordModel> filteredRecords, List<CatalogItemModel> branchItems) {
     showModalBottomSheet(
       context: context,
@@ -1397,33 +1491,36 @@ void _showAddBranchDialog(BuildContext context) {
                 },
               ),
               const Divider(),
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.account_balance, color: TmgColors.primaryNavy),
-                title: const Text('SACCO & Microfinance Ledger', style: TextStyle(fontWeight: FontWeight.w600)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => SaccoManagementScreen(store: widget.store)));
-                },
-              ),
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.apartment, color: Colors.indigo),
-                title: const Text('Real Estate & Property Rentals', style: TextStyle(fontWeight: FontWeight.w600)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => RentalManagementScreen(store: widget.store)));
-                },
-              ),
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.medical_services, color: Colors.deepOrange),
-                title: const Text('Pharmacy / School / Restaurant Modules', style: TextStyle(fontWeight: FontWeight.w600)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => IndustryModulesScreen(store: widget.store)));
-                },
-              ),
+              if (BosGovernanceGuard.isModuleAllowed(biz.businessType, 'sacco'))
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.account_balance, color: TmgColors.primaryNavy),
+                  title: const Text('SACCO & Microfinance Ledger', style: TextStyle(fontWeight: FontWeight.w600)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => SaccoManagementScreen(store: widget.store)));
+                  },
+                ),
+              if (BosGovernanceGuard.isModuleAllowed(biz.businessType, 'rentals'))
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.apartment, color: Colors.indigo),
+                  title: const Text('Real Estate & Property Rentals', style: TextStyle(fontWeight: FontWeight.w600)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => RentalManagementScreen(store: widget.store)));
+                  },
+                ),
+              if (BosGovernanceGuard.isModuleAllowed(biz.businessType, 'pharmacy') || BosGovernanceGuard.isModuleAllowed(biz.businessType, 'school') || BosGovernanceGuard.isModuleAllowed(biz.businessType, 'restaurant'))
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.medical_services, color: Colors.deepOrange),
+                  title: Text(' Dedicated Module', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => IndustryModulesScreen(store: widget.store)));
+                  },
+                ),
             ],
           ),
         ),
@@ -1616,3 +1713,5 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
+

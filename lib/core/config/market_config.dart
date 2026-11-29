@@ -147,8 +147,88 @@ class MarketConfig {
   }
 }
 
+enum TmgMarketPackId { eastAfrica, gcc, india, global }
 
+class RegionalMarketPack {
+  final TmgMarketPackId id;
+  final String title;
+  final String defaultCurrency;
+  final List<String> supportedCurrencies;
+  final List<String> paymentRails;
+  final String taxComplianceLabel;
+  final List<String> messagingChannels;
+  final bool supportsArabicRtl;
 
+  const RegionalMarketPack({
+    required this.id,
+    required this.title,
+    required this.defaultCurrency,
+    required this.supportedCurrencies,
+    required this.paymentRails,
+    required this.taxComplianceLabel,
+    required this.messagingChannels,
+    this.supportsArabicRtl = false,
+  });
 
+  static const RegionalMarketPack eastAfricaPack = RegionalMarketPack(
+    id: TmgMarketPackId.eastAfrica,
+    title: 'East Africa Pack',
+    defaultCurrency: 'UGX',
+    supportedCurrencies: ['UGX', 'KES', 'TZS', 'RWF'],
+    paymentRails: ['MTN MoMo', 'Airtel Money', 'M-Pesa', 'Bank', 'Cash'],
+    taxComplianceLabel: 'TIN / EFRIS / eTIMS',
+    messagingChannels: ['WhatsApp Business', 'SMS', 'Phone'],
+  );
 
+  static const RegionalMarketPack gccPack = RegionalMarketPack(
+    id: TmgMarketPackId.gcc,
+    title: 'GCC Pack',
+    defaultCurrency: 'QAR',
+    supportedCurrencies: ['QAR', 'SAR', 'AED'],
+    paymentRails: ['Card POS', 'Bank Transfer', 'Payment Link', 'Cash'],
+    taxComplianceLabel: 'GCC VAT & CR Number',
+    messagingChannels: ['WhatsApp Business', 'SMS', 'Bilingual EN/AR'],
+    supportsArabicRtl: true,
+  );
 
+  static const RegionalMarketPack indiaPack = RegionalMarketPack(
+    id: TmgMarketPackId.india,
+    title: 'India Pack',
+    defaultCurrency: 'INR',
+    supportedCurrencies: ['INR'],
+    paymentRails: ['UPI', 'NEFT/IMPS', 'Card', 'Cash'],
+    taxComplianceLabel: 'GST / GSTIN (HSN/SAC)',
+    messagingChannels: ['WhatsApp Business', 'DLT SMS'],
+  );
+
+  static const RegionalMarketPack globalPack = RegionalMarketPack(
+    id: TmgMarketPackId.global,
+    title: 'Global Pack',
+    defaultCurrency: 'USD',
+    supportedCurrencies: ['USD', 'EUR', 'GBP'],
+    paymentRails: ['Stripe', 'PayPal', 'Card', 'Bank Wire'],
+    taxComplianceLabel: 'Standard Tax / VAT Invoice',
+    messagingChannels: ['WhatsApp Business', 'Email', 'SMS'],
+  );
+
+  static const List<RegionalMarketPack> allPacks = [
+    eastAfricaPack,
+    gccPack,
+    indiaPack,
+    globalPack,
+  ];
+
+  static RegionalMarketPack resolve({String? countryCode, String? currencyCode}) {
+    final cc = (countryCode ?? '').trim().toUpperCase();
+    final curr = (currencyCode ?? '').trim().toUpperCase();
+    if (cc == 'IN' || curr == 'INR') return indiaPack;
+    if (['QA', 'AE', 'SA'].contains(cc) || ['QAR', 'AED', 'SAR'].contains(curr)) {
+      return gccPack;
+    }
+    if (['UG', 'KE', 'TZ', 'RW', 'BI', 'SS'].contains(cc) ||
+        ['UGX', 'KES', 'TZS', 'RWF'].contains(curr)) {
+      return eastAfricaPack;
+    }
+    return globalPack;
+  }
+}

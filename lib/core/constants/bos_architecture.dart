@@ -270,3 +270,80 @@ class SubSectorProfile {
     ];
   }
 }
+
+/// Phase A & B Governance Lock: Maps every route to 1 of the 8 BOS Pillars
+/// and enforces strict cross-sector isolation across all 12 sectors.
+class BosGovernanceGuard {
+  static const Map<String, BosModule> routePillarRegistry = {
+    'worker_pos': BosModule.operations,
+    'business_operations': BosModule.operations,
+    'water_utility': BosModule.operations,
+    'sacco_ledger': BosModule.operations,
+    'rental_management': BosModule.operations,
+    'pharmacy_rx': BosModule.operations,
+    'school_fees': BosModule.operations,
+    'restaurant_kitchen': BosModule.operations,
+    'customer_service_hub': BosModule.customers,
+    'receipts_and_clients': BosModule.customers,
+    'power_bi_finance': BosModule.finance,
+    'staff_and_branches': BosModule.staff,
+    'tmg_marketplace': BosModule.marketplace,
+    'consulting_exports': BosModule.documents,
+    'document_vault': BosModule.documents,
+    'performance_inspector': BosModule.inspectorAi,
+    'admin_settings': BosModule.settings,
+  };
+
+  static BosModule pillarForRoute(String routeKey) =>
+      routePillarRegistry[routeKey] ?? BosModule.operations;
+
+  static Set<String> allowedModulesForSector(
+    BusinessType sector, {
+    bool enableConnectionLoans = false,
+  }) {
+    switch (sector) {
+      case BusinessType.water:
+        return {
+          'water',
+          if (enableConnectionLoans) 'sacco',
+        };
+      case BusinessType.sacco:
+        return {'sacco'};
+      case BusinessType.rentals:
+        return {'rentals'};
+      case BusinessType.pharmacy:
+        return {'pharmacy'};
+      case BusinessType.school:
+        return {'school'};
+      case BusinessType.restaurant:
+        return {'restaurant'};
+      case BusinessType.hardware:
+        return {'hardware', 'pos'};
+      case BusinessType.agriculture:
+        return {'agriculture', 'pos'};
+      case BusinessType.fuel:
+        return {'fuel', 'pos'};
+      case BusinessType.logistics:
+        return {'logistics', 'pos'};
+      case BusinessType.retail:
+        return {'retail', 'pos'};
+      case BusinessType.service:
+        return {'service'};
+      case BusinessType.custom:
+        return {'retail', 'pos', 'water', 'sacco', 'rentals', 'pharmacy', 'school', 'restaurant'};
+    }
+  }
+
+  static bool isModuleAllowed(
+    BusinessType sector,
+    String moduleKey, {
+    bool enableConnectionLoans = false,
+  }) {
+    return allowedModulesForSector(
+      sector,
+      enableConnectionLoans: enableConnectionLoans,
+    ).contains(moduleKey);
+  }
+}
+
+
