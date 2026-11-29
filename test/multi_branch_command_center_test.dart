@@ -13,6 +13,7 @@ import 'package:tmg_app/services/governance/approval_workflow_engine.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/persistence/enterprise_persistence_service.dart';
 import 'package:tmg_app/services/procurement/procurement_engine.dart';
+
 void main() {
   group('v3.30 Multi-Branch Enterprise Command Center & Stock Transfers', () {
     setUpAll(() async {
@@ -20,6 +21,7 @@ void main() {
       Hive.init(dir.path);
       await EnterprisePersistenceService.initializeAndHydrate();
     });
+
     setUp(() async {
       await EnterprisePersistenceService.clearAllBoxesForTest();
       await MultiBranchCommandEngine.clearTransfersForTest();
@@ -28,10 +30,12 @@ void main() {
       CrmPipelineEngine.clearForTest();
       ApprovalWorkflowEngine.clearForTest();
     });
+
     test('1. Builds ranked Branch Health Matrix & executes validated inter-branch stock transfer', () async {
       expect(BosGovernanceGuard.pillarForRoute('multi_branch_command'), equals(BosModule.staff));
+
       final store = TmgStore();
-      store.enterDemoWorkspace(role: 'BOSS');
+      store.currentUserRole = 'BOSS';
       final biz = store.activeBusiness;
       final br1 = biz.branches.first;
       final br2 = BranchModel(
@@ -42,6 +46,8 @@ void main() {
         workers: const [],
       );
       biz.branches.add(br2);
+
+      // Add healthy stock to Branch 1 and a breakdown asset to Branch 2
       store.addCatalogItem(
         CatalogItemModel(
           id: 'item_cable_01',
@@ -68,10 +74,13 @@ void main() {
         assetId: gen.id,
         issueDescription: 'Coolant sensor fault',
       );
+
       final matrix = MultiBranchCommandEngine.buildBranchMatrix(store);
       expect(matrix.length, equals(2));
       expect(matrix.first.branchId, equals(br1.id));
       expect(matrix.first.healthScore, greaterThan(matrix.last.healthScore));
+
+      // Transfer 12 units from Branch 1 -> Branch 2
       final err = await MultiBranchCommandEngine.transferStockBetweenBranches(
         store: store,
         fromBranchId: br1.id,
@@ -80,33 +89,31 @@ void main() {
         quantity: 12,
       );
       expect(err, isNull);
+
       final srcAfter = store.allCatalogItems.firstWhere((i) => i.id == 'item_cable_01');
       expect(srcAfter.stockQty, equals(18));
+
       final dstAfter = store.allCatalogItems.firstWhere(
         (i) => i.branchId == br2.id && i.name == 'Armored Copper Cable 16mm',
       );
       expect(dstAfter.stockQty, equals(12));
       expect(MultiBranchCommandEngine.transfersForBusiness(biz.id).length, equals(1));
     });
+
     testWidgets('2. MultiBranchCommandCenterScreen renders Leaderboard, Health Scores & Stock Transfer button', (tester) async {
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
+
       await tester.pumpWidget(
         MaterialApp(
           home: MultiBranchCommandCenterScreen(store: store),
         ),
       );
       await tester.pumpAndSettle();
+
       expect(find.text('Multi-Branch Command Center'), findsOneWidget);
       expect(find.text('BRANCH HEALTH MATRIX & LEADERBOARD'), findsOneWidget);
       expect(find.text('Inter-Branch Stock Transfer'), findsOneWidget);
     });
   });
 }
-
-
-
-
-
-
-
