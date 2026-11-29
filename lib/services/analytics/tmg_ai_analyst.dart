@@ -1,4 +1,4 @@
-import '../../core/utils/currency_service.dart';
+﻿import '../../core/utils/currency_service.dart';
 import '../../core/constants/business_types.dart';
 import '../../models/business_model.dart';
 import '../../models/catalog_item_model.dart';
@@ -301,6 +301,7 @@ case BusinessType.sacco:
 case BusinessType.school:
 case BusinessType.fuel:
 case BusinessType.agriculture:
+      case BusinessType.logistics:
 final cfg = BusinessTypeConfig.configs[business.businessType]!;
 insights.add(AiInsightCard(
 category: 'SECTOR_KPI',
@@ -502,6 +503,7 @@ impactLevel: 'HIGH',
 return cards;
 }
 }
+
 
 
 

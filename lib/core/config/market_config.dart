@@ -1,4 +1,4 @@
-import '../utils/currency_service.dart';
+﻿import '../utils/currency_service.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 
@@ -47,15 +47,15 @@ class MarketConfig {
   String get enterprisePriceLabel => '${formatPrice(_enterprisePriceFor(currencyCode))} / month';
   static double _starterPriceFor(String code) => switch (code) {
     'USD' => 9, 'QAR' => 33, 'AED' => 33, 'SAR' => 34, 'GBP' => 7, 'EUR' => 8,
-    'KES' => 1200, 'TZS' => 24000, 'RWF' => 13000, 'SSP' => 12000, _ => 20000, // UGX default
+    'KES' => 1200, 'TZS' => 24000, 'RWF' => 13000, 'SSP' => 12000, 'INR' => 750, _ => 20000, // UGX default
   };
   static double _businessPriceFor(String code) => switch (code) {
     'USD' => 19, 'QAR' => 69, 'AED' => 70, 'SAR' => 71, 'GBP' => 15, 'EUR' => 17,
-    'KES' => 2500, 'TZS' => 50000, 'RWF' => 27000, 'SSP' => 25000, _ => 50000,
+    'KES' => 2500, 'TZS' => 50000, 'RWF' => 27000, 'SSP' => 25000, 'INR' => 1600, _ => 50000,
   };
   static double _enterprisePriceFor(String code) => switch (code) {
     'USD' => 49, 'QAR' => 179, 'AED' => 180, 'SAR' => 184, 'GBP' => 39, 'EUR' => 45,
-    'KES' => 6500, 'TZS' => 130000, 'RWF' => 70000, 'SSP' => 65000, _ => 150000,
+    'KES' => 6500, 'TZS' => 130000, 'RWF' => 70000, 'SSP' => 65000, 'INR' => 4100, _ => 150000,
   };
   String formatCurrency(double amount) => formatPrice(amount);
   bool get isGlobal => market == TmgMarket.global;
@@ -146,6 +146,7 @@ class MarketConfig {
     return detectMarketFromUri(Uri.base);
   }
 }
+
 
 
 

@@ -1,4 +1,4 @@
-enum BusinessType {
+﻿enum BusinessType {
   retail,
   pharmacy,
   restaurant,
@@ -11,6 +11,7 @@ enum BusinessType {
   school,
   fuel,
   agriculture,
+  logistics,
 }
 
 class BusinessTypeConfig {
@@ -253,5 +254,22 @@ defaultTrackStock: true,
 defaultCategories: ['Grains & Cereals', 'Coffee & Cash Crops', 'Dairy & Livestock', 'Fertilizers & Seeds', 'Agro-Chemicals'],
 consultingKPIs: ['Yield Margin per Crop', 'Post-Harvest Spoilage Control', 'Outgrower Supply Volume'],
 ),
-};
+    BusinessType.logistics: BusinessTypeConfig(
+      type: BusinessType.logistics,
+      title: 'Logistics / Fleet / Courier & Delivery',
+      subtitle: 'Waybills, cargo trips, fuel efficiency & fleet maintenance',
+      itemLabel: 'Shipment / Trip',
+      unitLabel: 'Waybills / Loads',
+      branchLabel: 'Depot / Hub',
+      staffLabel: 'Driver / Dispatcher',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Waybills & Fleet Dispatch',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: true,
+      defaultTrackStock: false,
+      defaultCategories: ['Cargo Freight', 'Express Courier', 'Boda / Van Delivery', 'Fuel & Toll Logs', 'Fleet Maintenance'],
+      consultingKPIs: ['Net Profit per Vehicle / Trip', 'Fuel Efficiency & Variance', 'On-Time Delivery Rate %'],
+    ),
+  };
 }

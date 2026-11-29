@@ -1,4 +1,4 @@
-import '../../core/constants/business_types.dart';
+﻿import '../../core/constants/business_types.dart';
 import '../offline/tmg_store.dart';
 import 'tmg_ai_analyst.dart';
 
@@ -305,34 +305,12 @@ class TmgOfflineFeatureCoach {
         '\u2022 Open Water Operations \u2192 "Meter Readings" to enter current customer meter readings; TMG computes consumption & arrears automatically.\n'
         '\u2022 Record field payments via Cash, MTN MoMo, Airtel Money, or Card and send instant WhatsApp/SMS receipts.\n'
         '\u2022 Log burst pipes or meter faults in "Repair Tickets" with GPS coordinates.',
-      BusinessType.sacco =>
-        'SACCO & MICROFINANCE TELLER GUIDE ($branchName):\n'
-        '\u2022 Verify member ID/phone before logging savings deposits, share purchases, or loan repayments.\n'
-        '\u2022 Issue official printed or WhatsApp receipts for every member transaction.\n'
-        '\u2022 Reconcile teller cash drawer against MoMo/Bank collections before shift close.',
-      BusinessType.school =>
-        'SCHOOL & ACADEMY BURSAR POS GUIDE ($branchName):\n'
-        '\u2022 Select student term fees, uniform, or transport items and capture student/parent name & phone.\n'
-        '\u2022 Partial fee payments automatically update remaining term balance.\n'
-        '\u2022 Print or share official stamped fee receipts via WhatsApp.',
-      BusinessType.rentals =>
-        'PROPERTY & RENTALS COLLECTOR GUIDE ($branchName):\n'
-        '\u2022 Select tenant unit/stall, log monthly rent or utility payment, and issue instant digital receipts.\n'
-        '\u2022 Record partial payments under Credit/Balance so arrears stay tracked automatically.',
-      BusinessType.fuel =>
-        'FUEL STATION & LUBRICANTS POS GUIDE ($branchName):\n'
-        '\u2022 Verify opening and closing pump meter readings every shift.\n'
-        '\u2022 Log lubricants and fleet credit vouchers accurately per shift.\n'
-        '\u2022 Reconcile Cash, Mobile Money, and Fleet Card totals before handing over shift.',
-      BusinessType.agriculture =>
-        'AGRO-INPUTS & PRODUCE POS GUIDE ($branchName):\n'
-        '\u2022 Weigh/count bags of seed, fertilizer, or produce and capture farmer/buyer phone numbers.\n'
-        '\u2022 Track seasonal credit advances and issue clear itemized receipts.',
-      BusinessType.retail =>
-        'RETAIL & SUPERMARKET POS TIPS ($branchName):\n'
-        '\u2022 Scan barcodes for fast queue checkout and watch Low-Stock alerts so shelves never stay empty.\n'
-        '\u2022 Encourage Mobile Money / Card payments to reduce cash-drawer errors.',
-      BusinessType.custom =>
+      BusinessType.logistics =>
+        'HOW TO MASTER TMG FOR LOGISTICS & FLEET:\n'
+        '1. Trip & Waybill Tracking: Log each consignment and delivery route under Operations.\n'
+        '2. Fuel & Maintenance Variance: Record fuel and repair expenses per shift to see true net profit per vehicle.\n'
+        '3. Client Statements: Issue instant PDF waybills and consolidated freight invoices.',
+      _ =>
         'CUSTOM ENTERPRISE POS TIPS ($branchName):\n'
         '\u2022 Scan barcodes or tap configured items for fast checkout and watch Low-Stock alerts.\n'
         '\u2022 Capture customer details on credit orders and issue digital/printed receipts.',
@@ -366,37 +344,12 @@ class TmgOfflineFeatureCoach {
         '1. Zone & Meter Management: Register customers by Zone with initial meter readings in Water Operations.\n'
         '2. Billing & Arrears Collection: Field collectors log monthly readings and MoMo/Cash payments offline; arrears update automatically.\n'
         '3. Non-Revenue Water & Repairs: Track leaks and field repair tickets with GPS pins and material costs.',
-      BusinessType.sacco =>
-        'HOW TO MASTER TMG FOR SACCO & MICROFINANCE:\n'
-        '1. Morning Overdue Loan Reviews: Review overdue loans every morning and assign branch collection follow-ups.\n'
-        '2. Member Accounts & Teller PINs: Assign separate teller PINs per branch and track daily inflows vs. disbursements.\n'
-        '3. Audit Trail: Export daily PDF/Excel reconciliation reports for committee review.',
-      BusinessType.school =>
-        'HOW TO MASTER TMG FOR SCHOOL & ACADEMY:\n'
-        '1. Fee Structure Setup: Add tuition, boarding, uniform, and transport items in "Stock & Expiry".\n'
-        '2. Term Arrears Tracking: Monitor unpaid student balances in "Receipts & Customers" and send parent reminders.\n'
-        '3. Department Expense Control: Log daily kitchen, maintenance, and utility expenses to protect term surplus.',
-      BusinessType.rentals =>
-        'HOW TO MASTER TMG FOR PROPERTY & RENTALS:\n'
-        '1. Pre-Month-End Arrears Reports: Generate arrears reports before month end in "Receipts & Customers" to boost collection rates.\n'
-        '2. Unit & Tenant Registry: Set up each shop, apartment, or stall and track monthly rent collections.\n'
-        '3. Maintenance & Net Yield: Log property repairs in Expenses to track true net rental yield per property.',
-      BusinessType.fuel =>
-        'HOW TO MASTER TMG FOR FUEL STATION & ENERGY:\n'
-        '1. Shift Pump Verification: Verify opening and closing pump readings every shift against POS totals.\n'
-        '2. Lubricant & Fleet Credit Tracking: Track fuel grades, lubricants, and corporate fleet credit with exact margins.\n'
-        '3. Shrinkage Prevention: Reconcile physical tank dip readings daily.',
-      BusinessType.agriculture =>
-        'HOW TO MASTER TMG FOR AGRIBUSINESS & AGRO-DEALER:\n'
-        '1. Input & Produce Inventory: Track seeds, fertilizers, veterinary inputs, and harvested produce bags.\n'
-        '2. Farmer Credit & Offtake: Record seasonal input credit and buyer settlements in "Receipts & Customers".\n'
-        '3. Seasonal Cashflow: Use Power BI \u2192 MONTH/YEAR views to plan stocking ahead of planting and harvest seasons.',
-      BusinessType.retail =>
-        'HOW TO MASTER TMG FOR RETAIL & SUPERMARKET:\n'
-        '1. Catalog & Barcodes: Add products in "Stock & Expiry" with cost price, selling price, and reorder levels.\n'
-        '2. Multi-Branch Control: Create branches in "Branches & Team", assign worker PINs, and enforce the 24-Hour Shop Closed Rule.\n'
-        '3. Power BI & AI: Monitor Sales vs Expenses, Payment Channels (Cash vs MoMo), and export PDF/Excel reports anytime.',
-      BusinessType.custom =>
+      BusinessType.logistics =>
+        'HOW TO MASTER TMG FOR LOGISTICS & FLEET:\n'
+        '1. Trip & Waybill Tracking: Log each consignment and delivery route under Operations.\n'
+        '2. Fuel & Maintenance Variance: Record fuel and repair expenses per shift to see true net profit per vehicle.\n'
+        '3. Client Statements: Issue instant PDF waybills and consolidated freight invoices.',
+      _ =>
         'HOW TO MASTER TMG FOR ${config.title.toUpperCase()}:\n'
         '1. Custom Catalog & Workflows: Configure your items/services in "Stock & Expiry" with exact unit costs and prices.\n'
         '2. Team & Branch Permissions: Assign role-isolated PINs in "Branches & Team" and enforce shift closing.\n'
@@ -404,3 +357,5 @@ class TmgOfflineFeatureCoach {
     };
   }
 }
+
+
