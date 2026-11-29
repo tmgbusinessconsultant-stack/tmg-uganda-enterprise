@@ -280,7 +280,7 @@ class EnterpriseReportingEngine {
   static String buildReportDocxContent(EnterpriseReportDocument doc) {
     final fmt = DateFormat('dd MMM yyyy HH:mm');
     final buf = StringBuffer();
-    buf.writeln('${doc.pack.title}');
+    buf.writeln(doc.pack.title);
     buf.writeln('TMG ENTERPRISE — ${doc.pack.title.toUpperCase()}');
     buf.writeln('Business: ${doc.businessName} | Generated: ${fmt.format(doc.generatedAt)}');
     buf.writeln('Executive Summary KPIs');
@@ -356,4 +356,5 @@ class EnterpriseReportingEngine {
     );
   }
 }
+
 
