@@ -47,6 +47,7 @@ class CrmOpportunity {
 
 class CrmPipelineEngine {
   static final List<CrmOpportunity> _opportunities = [];
+  static int _seq = 0;
 
   static List<CrmOpportunity> opportunitiesForBusiness(String businessId) =>
       _opportunities.where((o) => o.businessId == businessId).toList()
@@ -72,7 +73,7 @@ class CrmPipelineEngine {
   }) {
     final biz = store.activeBusiness;
     final opp = CrmOpportunity(
-      id: 'CRM-${DateTime.now().microsecondsSinceEpoch % 1000000}',
+      id: 'CRM-${++_seq}-${DateTime.now().microsecondsSinceEpoch % 100000}',
       businessId: biz.id,
       branchId: branchId,
       contactName: contactName.trim(),
@@ -143,7 +144,7 @@ class CrmPipelineEngine {
     }
 
     final customer = CustomerModel(
-      id: 'cust_crm_${DateTime.now().microsecondsSinceEpoch}',
+      id: 'cust_crm_${++_seq}_${DateTime.now().microsecondsSinceEpoch}',
       businessId: biz.id,
       name: opp.contactName,
       phone: opp.phone,
@@ -155,3 +156,4 @@ class CrmPipelineEngine {
     return customer;
   }
 }
+
