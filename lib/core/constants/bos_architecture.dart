@@ -304,6 +304,7 @@ class BosGovernanceGuard {
     'ai_executive_copilot': BosModule.inspectorAi,
     'scheduled_executive_digests': BosModule.documents,
     'external_api_webhooks': BosModule.settings,
+    'advanced_role_delegation': BosModule.staff,
   };
 
   static BosModule pillarForRoute(String routeKey) =>

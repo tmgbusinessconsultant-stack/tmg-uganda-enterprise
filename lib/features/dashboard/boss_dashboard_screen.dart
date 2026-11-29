@@ -17,6 +17,7 @@ import '../enterprise/enterprise_reporting_hub_screen.dart';
 import '../enterprise/ai_executive_copilot_screen.dart';
 import '../enterprise/scheduled_executive_digests_screen.dart';
 import '../enterprise/external_api_webhooks_screen.dart';
+import '../enterprise/role_delegation_screen.dart';
 import '../../services/procurement/procurement_engine.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
 import '../../services/customers/crm_pipeline_engine.dart';
@@ -510,6 +511,21 @@ Row(
           context,
           MaterialPageRoute(
             builder: (_) => ExternalApiWebhooksScreen(store: widget.store),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(width: 8),
+    Expanded(
+      child: _execActionTile(
+        icon: Icons.admin_panel_settings_outlined,
+        title: 'Role Delegation & RBAC',
+        subtitle: 'Acting Authority, Limits & Dual Sign-Off',
+        color: Colors.deepOrange.shade800,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => RoleDelegationScreen(store: widget.store),
           ),
         ),
       ),
