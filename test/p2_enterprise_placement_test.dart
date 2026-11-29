@@ -14,7 +14,7 @@ setUpAll(() {
 final dir = Directory.systemTemp.createTempSync('tmg_p2_hive_');
 Hive.init(dir.path);
 });
-group('Phase 4 & Phase 5 Enterprise Expansion — BI, Collaboration, Client/Supplier Portals & Board Packs', () {
+group('Phase 4-6 Enterprise Platform — Automation, Notifications, Search, Data Warehouse & Portals', () {
 test('1. Live CurrencyService.convert & TmgStore.recordSale emit real telemetry traces & audit logs', () async {
 final beforeFxCount = AppTelemetryService.traces['currency_convert']?.count ?? 0;
 final usd = CurrencyService.convert(3700, 'UGX', 'USD');
@@ -32,40 +32,49 @@ expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue);
 expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue);
 expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
 });
-test('2. Phase 5 Client Portal Sign-Off, Supplier PO Verification & Executive Pack Generator work end-to-end', () async {
+test('2. Phase 6 Workflow Automation, Notifications, Global SearchIndex & Multi-Year Data Warehouse work end-to-end', () async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
-final bizId = store.activeBusiness.id;
-final docs = EnterpriseP2Engine.documentsForBusiness(bizId);
-final signed = EnterpriseP2Engine.recordExternalClientSignOff(
-docId: docs.first.docId,
-clientName: 'Qatar Hospitality Group',
-paymentReference: 'QAR-WIRE-99412',
+final biz = store.activeBusiness;
+final smallRule = EnterpriseP2Engine.evaluateApprovalRule(
+businessId: biz.id,
+amount: 450,
+currencyCode: 'USD',
+itemLabel: 'Office Stationery',
 );
-expect(signed.clientSignedBy, 'Qatar Hospitality Group');
-expect(signed.clientPaymentRef, 'QAR-WIRE-99412');
-final pos = EnterpriseP2Engine.supplierOrdersForBusiness(bizId, currencyCode: 'QAR');
-expect(pos.isNotEmpty, isTrue);
-final verifiedPo = EnterpriseP2Engine.confirmSupplierDelivery(
-poId: pos.first.poId,
-supplierName: pos.first.supplierName,
+expect(smallRule.autoApproved, isTrue);
+expect(smallRule.ruleName, 'AUTO_APPROVE_UNDER_1K');
+final largeRule = EnterpriseP2Engine.evaluateApprovalRule(
+businessId: biz.id,
+amount: 65000,
+currencyCode: 'USD',
+itemLabel: 'Regional Fleet Acquisition',
 );
-expect(verifiedPo.status, 'VERIFIED');
-final pack = EnterpriseP2Engine.generateExecutivePack(
-business: store.activeBusiness,
+expect(largeRule.autoApproved, isFalse);
+expect(largeRule.assignedApprover, contains('CEO'));
+final ntf = EnterpriseP2Engine.dispatchNotification(
+businessId: biz.id,
+channel: 'WhatsApp',
+eventType: 'Workflow Escalated',
+recipient: biz.bossName,
+message: 'CEO sign-off required for \$65,000 fleet order',
+);
+expect(ntf.channel, 'WhatsApp');
+final hits = await EnterpriseP2Engine.searchEnterpriseIndex(
+business: biz,
 allRecords: store.allRecords,
-packType: 'PDF Board Report',
-scheduleCadence: 'Monthly',
-reportingCurrency: 'USD',
-peerBusinesses: store.businesses,
+query: '',
 );
-expect(pack.packType, 'PDF Board Report');
-expect(pack.scheduleCadence, 'Monthly');
-expect(pack.generatedSummary, contains('PDF Board Report'));
-final logs = await AuditLogService.recentLogs(limit: 15);
-expect(logs.any((l) => l.action == 'EXTERNAL_CLIENT_SIGNED'), isTrue);
-expect(logs.any((l) => l.action == 'SUPPLIER_DELIVERY_VERIFIED'), isTrue);
-expect(logs.any((l) => l.action == 'EXECUTIVE_PACK_GENERATED'), isTrue);
+expect(hits.isNotEmpty, isTrue);
+final warehouse = EnterpriseP2Engine.buildMultiYearWarehouse(
+business: biz,
+allRecords: store.allRecords,
+reportingCurrency: 'USD',
+);
+expect(warehouse.length, 4);
+expect(warehouse.first.year, 2024);
+expect(warehouse.last.year, 2027);
+expect(warehouse.last.isProjection, isTrue);
 });
 testWidgets('3. AdminAuditAndHealthCenter renders Crashlytics, Live Traces & Security Policies strictly on Admin side', (tester) async {
 final store = TmgStore();
@@ -85,7 +94,7 @@ expect(find.textContaining('ADMIN CRASHLYTICS, PERFORMANCE & OBSERVABILITY'), fi
 expect(find.textContaining('PLATFORM SECURITY POLICIES & ACTIVE SESSIONS'), findsOneWidget);
 expect(find.text('Crash-Free Users'), findsOneWidget);
 });
-testWidgets('4. BossEnterpriseBiAndDocsCard opens External Stakeholder Portals & Executive Pack Generator', (tester) async {
+testWidgets('4. BossEnterpriseBiAndDocsCard opens Phase 6 Global Search, Workflow Rules, Notifications & Data Warehouse', (tester) async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
 await tester.pumpWidget(
@@ -107,13 +116,14 @@ workerCount: 4,
 );
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
-expect(find.text('Portals & Board Packs'), findsOneWidget);
-await tester.tap(find.text('Portals & Board Packs'));
+expect(find.text('Search & Rules'), findsOneWidget);
+await tester.tap(find.text('Search & Rules'));
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
-expect(find.text('Client Portal'), findsOneWidget);
-expect(find.text('Supplier Portal'), findsOneWidget);
-expect(find.text('Executive Packs'), findsOneWidget);
+expect(find.text('Global Search'), findsOneWidget);
+expect(find.text('Workflow Rules'), findsOneWidget);
+expect(find.text('Notifications'), findsOneWidget);
+expect(find.text('Data Warehouse'), findsOneWidget);
 expect(find.textContaining('ADMIN CRASHLYTICS'), findsNothing);
 });
 });

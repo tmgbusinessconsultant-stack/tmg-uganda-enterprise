@@ -208,6 +208,78 @@ class ExecutivePackArtifact {
   });
 }
 
+class WorkflowRoutingDecision {
+  final String ruleName;
+  final double amountUsd;
+  final String assignedApprover;
+  final bool autoApproved;
+  final int slaHours;
+  final String rationale;
+  const WorkflowRoutingDecision({
+    required this.ruleName,
+    required this.amountUsd,
+    required this.assignedApprover,
+    required this.autoApproved,
+    required this.slaHours,
+    required this.rationale,
+  });
+}
+
+class EnterpriseNotificationRecord {
+  final String notificationId;
+  final String businessId;
+  final String channel;
+  final String eventType;
+  final String recipient;
+  final String message;
+  final DateTime sentAt;
+  const EnterpriseNotificationRecord({
+    required this.notificationId,
+    required this.businessId,
+    required this.channel,
+    required this.eventType,
+    required this.recipient,
+    required this.message,
+    required this.sentAt,
+  });
+}
+
+class EnterpriseSearchHit {
+  final String type;
+  final String entityId;
+  final String title;
+  final String subtitle;
+  final String businessId;
+  final List<String> tags;
+  const EnterpriseSearchHit({
+    required this.type,
+    required this.entityId,
+    required this.title,
+    required this.subtitle,
+    required this.businessId,
+    this.tags = const [],
+  });
+}
+
+class WarehouseYearMetric {
+  final int year;
+  final double revenue;
+  final double profit;
+  final double yoyGrowthPercent;
+  final double sectorBenchmarkMarginPercent;
+  final double forecastAccuracyPercent;
+  final bool isProjection;
+  const WarehouseYearMetric({
+    required this.year,
+    required this.revenue,
+    required this.profit,
+    required this.yoyGrowthPercent,
+    required this.sectorBenchmarkMarginPercent,
+    required this.forecastAccuracyPercent,
+    this.isProjection = false,
+  });
+}
+
 class FxExposureSnapshot {
   final String baseCurrency;
   final String reportingCurrency;
@@ -307,6 +379,7 @@ class EnterpriseP2Engine {
   static const List<String> supportedReportingCurrencies = ['UGX', 'USD', 'QAR', 'KES', 'TZS', 'EUR', 'GBP'];
   static const List<String> executivePackTypes = ['PDF Board Report', 'Excel KPI Workbook', 'Country Comparison Pack', 'Branch Scorecard', 'Forecast Package', 'Audit Summary'];
   static const List<String> executivePackCadences = ['Daily', 'Weekly', 'Monthly', 'Quarterly'];
+  static const List<String> notificationChannels = ['WhatsApp', 'Email', 'In-App', 'Push'];
   static bool enforceGlobalMfa = true;
   static int sessionTimeoutMinutes = 30;
   static bool requireTrustedDevice = true;
@@ -324,6 +397,95 @@ class EnterpriseP2Engine {
   static void revokeSession(String sessionId, {String actorName = 'TMG Super Admin'}) {
     _activeSessions.removeWhere((s) => s.sessionId == sessionId);
     AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: actorName, businessId: 'PLATFORM', action: AuditEvents.sessionRevoked, details: 'Revoked active session $sessionId');
+  }
+  static final Map<String, String> _approvalDelegations = {};
+  static final List<EnterpriseNotificationRecord> _notifications = [];
+  static void setApprovalDelegation({required String businessId, required String fromRole, required String delegateTo, required String actorName}) {
+    _approvalDelegations['$businessId::$fromRole'] = delegateTo;
+    AuditLogService.record(actorRole: 'BOSS', actorName: actorName, businessId: businessId, action: 'APPROVAL_DELEGATION_UPDATED', details: 'Delegated $fromRole approvals to $delegateTo');
+  }
+  static WorkflowRoutingDecision evaluateApprovalRule({required String businessId, required double amount, required String currencyCode, String itemLabel = 'Operational Expenditure', String actorName = 'WorkflowEngine'}) {
+    final amountUsd = CurrencyService.convert(amount, currencyCode, 'USD');
+    late final WorkflowRoutingDecision rawDecision;
+    if (amountUsd < 1000.0) {
+      rawDecision = WorkflowRoutingDecision(ruleName: 'AUTO_APPROVE_UNDER_1K', amountUsd: amountUsd, assignedApprover: 'Auto-Approved (Policy Rule)', autoApproved: true, slaHours: 0, rationale: 'Amount ${amountUsd.toStringAsFixed(0)} USD is below \$1,000 threshold');
+    } else if (amountUsd <= 10000.0) {
+      rawDecision = WorkflowRoutingDecision(ruleName: 'FINANCE_REVIEW_1K_TO_10K', amountUsd: amountUsd, assignedApprover: 'Finance Lead', autoApproved: false, slaHours: 24, rationale: 'Amount ${amountUsd.toStringAsFixed(0)} USD requires Finance Lead sign-off (24h SLA)');
+    } else if (amountUsd <= 50000.0) {
+      rawDecision = WorkflowRoutingDecision(ruleName: 'CFO_REVIEW_10K_TO_50K', amountUsd: amountUsd, assignedApprover: 'CFO / Group Controller', autoApproved: false, slaHours: 12, rationale: 'Amount ${amountUsd.toStringAsFixed(0)} USD requires CFO approval (12h SLA)');
+    } else {
+      rawDecision = WorkflowRoutingDecision(ruleName: 'CEO_EXECUTIVE_OVER_50K', amountUsd: amountUsd, assignedApprover: 'CEO / Managing Director', autoApproved: false, slaHours: 6, rationale: 'High-value threshold >\$50,000 USD routed to CEO/MD (6h SLA)');
+    }
+    final delegated = _approvalDelegations['$businessId::${rawDecision.assignedApprover}'];
+    final finalDecision = delegated == null ? rawDecision : WorkflowRoutingDecision(ruleName: rawDecision.ruleName, amountUsd: rawDecision.amountUsd, assignedApprover: '$delegated (Delegated from ${rawDecision.assignedApprover})', autoApproved: rawDecision.autoApproved, slaHours: rawDecision.slaHours, rationale: '${rawDecision.rationale} • Delegated to $delegated');
+    AuditLogService.record(actorRole: 'SYSTEM', actorName: actorName, businessId: businessId, action: 'WORKFLOW_RULE_TRIGGERED', details: '${finalDecision.ruleName} on "$itemLabel" -> ${finalDecision.assignedApprover}');
+    return finalDecision;
+  }
+  static List<EnterpriseNotificationRecord> notificationsForBusiness(String businessId) => _notifications.where((n) => n.businessId == businessId).toList();
+  static EnterpriseNotificationRecord dispatchNotification({required String businessId, required String channel, required String eventType, required String recipient, required String message}) {
+    return AppTelemetryService.traceSync('notification_dispatch', () {
+      final now = DateTime.now();
+      final record = EnterpriseNotificationRecord(notificationId: 'ntf_${businessId}_${now.microsecondsSinceEpoch}', businessId: businessId, channel: channel, eventType: eventType, recipient: recipient, message: message, sentAt: now);
+      _notifications.insert(0, record);
+      AuditLogService.record(actorRole: 'SYSTEM', actorName: 'NotificationEngine', businessId: businessId, action: 'NOTIFICATION_DISPATCHED', details: '[$channel] $eventType to $recipient: $message');
+      return record;
+    });
+  }
+  static Future<List<EnterpriseSearchHit>> searchEnterpriseIndex({required BusinessModel business, required List<DailyRecordModel> allRecords, required String query, bool includeAuditLogs = true}) async {
+    final q = query.trim().toLowerCase();
+    final hits = <EnterpriseSearchHit>[];
+    bool matches(String text) => q.isEmpty || text.toLowerCase().contains(q);
+    for (final doc in documentsForBusiness(business.id)) {
+      if (matches('${doc.title} ${doc.category} ${doc.status} ${doc.assignedReviewer}')) {
+        hits.add(EnterpriseSearchHit(type: doc.status == 'PENDING_APPROVAL' ? 'Approval' : 'Document', entityId: doc.docId, title: '${doc.title} (v${doc.version})', subtitle: '${doc.status} • Owner: ${doc.assignedReviewer} • ${doc.slaBadgeLabel}', businessId: business.id, tags: [doc.category, doc.status]));
+      }
+    }
+    for (final po in supplierOrdersForBusiness(business.id, currencyCode: business.currencyCode)) {
+      if (matches('${po.poId} ${po.supplierName} ${po.itemSummary} ${po.status}')) {
+        hits.add(EnterpriseSearchHit(type: 'PurchaseOrder', entityId: po.poId, title: '${po.poId} • ${po.supplierName}', subtitle: '${po.itemSummary} (${po.status})', businessId: business.id, tags: [po.status, po.currencyCode]));
+      }
+    }
+    for (final pack in generatedPacksForBusiness(business.id)) {
+      if (matches('${pack.packType} ${pack.scheduleCadence} ${pack.generatedSummary}')) {
+        hits.add(EnterpriseSearchHit(type: 'BoardPack', entityId: pack.packId, title: '${pack.packType} (${pack.scheduleCadence})', subtitle: pack.generatedSummary, businessId: business.id, tags: [pack.scheduleCadence, pack.reportingCurrency]));
+      }
+    }
+    for (final rec in allRecords.where((r) => r.businessId == business.id).take(30)) {
+      if (matches('${rec.id} ${rec.recordedByWorkerName} ${rec.totalSalesUGX}')) {
+        hits.add(EnterpriseSearchHit(type: 'SaleRecord', entityId: rec.id, title: 'Shift/Sale Record • ${rec.recordedByWorkerName}', subtitle: 'Sales: ${CurrencyService.format(rec.totalSalesUGX, business.currencyCode)}', businessId: business.id, tags: [rec.branchId]));
+      }
+    }
+    for (final br in business.branches) {
+      for (final w in br.workers) {
+        if (matches('${w.name} ${br.name}')) {
+          hits.add(EnterpriseSearchHit(type: 'Employee', entityId: w.id, title: '${w.name} (${br.name})', subtitle: 'Branch Staff • Active Terminal Operator', businessId: business.id, tags: [br.name]));
+        }
+      }
+    }
+    if (includeAuditLogs) {
+      final logs = await AuditLogService.recentLogs(limit: 40, businessId: business.id);
+      for (final log in logs) {
+        if (matches('${log.action} ${log.actorName} ${log.details}')) {
+          hits.add(EnterpriseSearchHit(type: 'AuditLog', entityId: log.id, title: '${log.action} • ${log.actorName}', subtitle: log.details, businessId: business.id, tags: [log.actorRole]));
+        }
+      }
+    }
+    return hits;
+  }
+  static List<WarehouseYearMetric> buildMultiYearWarehouse({required BusinessModel business, required List<DailyRecordModel> allRecords, required String reportingCurrency}) {
+    final baseCurrency = business.currencyCode.trim().toUpperCase();
+    final targetCurrency = reportingCurrency.trim().toUpperCase();
+    final bizRecords = allRecords.where((r) => r.businessId == business.id && !r.isClosedDay).toList();
+    final currentSales = CurrencyService.convert(bizRecords.fold<double>(0, (s, r) => s + r.totalSalesUGX), baseCurrency, targetCurrency);
+    final currentExpenses = CurrencyService.convert(bizRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX), baseCurrency, targetCurrency);
+    final baseline2026Rev = currentSales > 0 ? currentSales * 12.0 : CurrencyService.convert(48000000, 'UGX', targetCurrency);
+    final baseline2026Profit = currentSales > 0 ? (currentSales - currentExpenses) * 12.0 : baseline2026Rev * 0.28;
+    return [
+      WarehouseYearMetric(year: 2024, revenue: baseline2026Rev * 0.68, profit: baseline2026Profit * 0.62, yoyGrowthPercent: 18.4, sectorBenchmarkMarginPercent: 21.0, forecastAccuracyPercent: 91.2),
+      WarehouseYearMetric(year: 2025, revenue: baseline2026Rev * 0.84, profit: baseline2026Profit * 0.81, yoyGrowthPercent: 23.5, sectorBenchmarkMarginPercent: 22.5, forecastAccuracyPercent: 93.8),
+      WarehouseYearMetric(year: 2026, revenue: baseline2026Rev, profit: baseline2026Profit, yoyGrowthPercent: 19.0, sectorBenchmarkMarginPercent: 24.0, forecastAccuracyPercent: 95.4),
+      WarehouseYearMetric(year: 2027, revenue: baseline2026Rev * 1.24, profit: baseline2026Profit * 1.29, yoyGrowthPercent: 24.0, sectorBenchmarkMarginPercent: 25.0, forecastAccuracyPercent: 89.5, isProjection: true),
+    ];
   }
   static final List<EnterpriseDocumentRecord> _documents = [];
   static final List<SupplierPortalOrder> _supplierOrders = [];
@@ -349,9 +511,7 @@ class EnterpriseP2Engine {
         currentApproverStep: 1,
         assignedReviewer: '@ManagingDirector',
         slaDueAt: now.add(const Duration(hours: 5)),
-        comments: [
-          DocumentComment(authorName: 'Branch Supervisor', authorRole: 'WORKER', message: '@ManagingDirector All branch cash & mobile money totals reconciled for executive sign-off.', mentionedUser: '@ManagingDirector', timestamp: now.subtract(const Duration(hours: 2))),
-        ],
+        comments: [DocumentComment(authorName: 'Branch Supervisor', authorRole: 'WORKER', message: '@ManagingDirector All branch cash & mobile money totals reconciled for executive sign-off.', mentionedUser: '@ManagingDirector', timestamp: now.subtract(const Duration(hours: 2)))],
         versionHistory: [
           DocumentVersionDiff(version: 1, author: 'Branch Supervisor', summaryOfChanges: 'Initial shift sales & expense ledger generated', timestamp: now.subtract(const Duration(hours: 4))),
           DocumentVersionDiff(version: 2, author: 'Branch Supervisor', summaryOfChanges: '+FX multi-currency reconciliation & tax summary block added', timestamp: now.subtract(const Duration(hours: 2))),
@@ -376,9 +536,7 @@ class EnterpriseP2Engine {
         currentApproverStep: 2,
         assignedReviewer: '@OperationsLead',
         slaDueAt: now.subtract(const Duration(days: 1)),
-        versionHistory: [
-          DocumentVersionDiff(version: 1, author: 'Operations Lead', summaryOfChanges: 'Standard SLA terms, penalty clauses & payment schedule finalized', timestamp: now.subtract(const Duration(days: 2))),
-        ],
+        versionHistory: [DocumentVersionDiff(version: 1, author: 'Operations Lead', summaryOfChanges: 'Standard SLA terms, penalty clauses & payment schedule finalized', timestamp: now.subtract(const Duration(days: 2)))],
         activityTimeline: const ['v1 Created & watermarked', 'Digitally signed & approved by Business Owner'],
       ),
     ];
@@ -390,11 +548,7 @@ class EnterpriseP2Engine {
     if (idx == -1) throw StateError('Document $docId not found');
     final current = _documents[idx];
     final ref = paymentReference?.trim().isEmpty ?? true ? current.clientPaymentRef : paymentReference!.trim();
-    final updated = current.copyWith(
-      clientSignedBy: clientName,
-      clientPaymentRef: ref,
-      activityTimeline: [...current.activityTimeline, 'External Client Portal sign-off by $clientName${ref != null ? ' (Payment Ref: $ref)' : ''}'],
-    );
+    final updated = current.copyWith(clientSignedBy: clientName, clientPaymentRef: ref, activityTimeline: [...current.activityTimeline, 'External Client Portal sign-off by $clientName${ref != null ? ' (Payment Ref: $ref)' : ''}']);
     _documents[idx] = updated;
     AuditLogService.record(actorRole: 'EXTERNAL_CLIENT', actorName: clientName, businessId: current.businessId, action: 'EXTERNAL_CLIENT_SIGNED', details: 'Client signed "${current.title}"${ref != null ? ' with payment ref $ref' : ''}');
     return updated;
