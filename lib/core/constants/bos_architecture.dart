@@ -277,6 +277,8 @@ class BosGovernanceGuard {
   static const Map<String, BosModule> routePillarRegistry = {
     'worker_pos': BosModule.operations,
     'business_operations': BosModule.operations,
+    'asset_registry': BosModule.operations,
+    'maintenance_tickets': BosModule.operations,
     'water_utility': BosModule.operations,
     'sacco_ledger': BosModule.operations,
     'rental_management': BosModule.operations,
@@ -284,14 +286,17 @@ class BosGovernanceGuard {
     'school_fees': BosModule.operations,
     'restaurant_kitchen': BosModule.operations,
     'customer_service_hub': BosModule.customers,
+    'crm_pipeline': BosModule.customers,
     'receipts_and_clients': BosModule.customers,
     'power_bi_finance': BosModule.finance,
     'staff_and_branches': BosModule.staff,
     'tmg_marketplace': BosModule.marketplace,
+    'procurement_engine': BosModule.marketplace,
     'consulting_exports': BosModule.documents,
     'document_vault': BosModule.documents,
     'performance_inspector': BosModule.inspectorAi,
     'admin_settings': BosModule.settings,
+    'approval_workflow': BosModule.settings,
   };
 
   static BosModule pillarForRoute(String routeKey) =>
@@ -345,5 +350,8 @@ class BosGovernanceGuard {
     ).contains(moduleKey);
   }
 }
+
+
+
 
 
