@@ -11,6 +11,7 @@ import '../sacco/sacco_management_screen.dart';
 import '../rentals/rental_management_screen.dart';
 import '../operations/business_operations_screen.dart';
 import '../enterprise/bos_enterprise_workspace_screen.dart';
+import '../enterprise/executive_governance_center_screen.dart';
 import '../../services/procurement/procurement_engine.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
 import '../../services/customers/crm_pipeline_engine.dart';
@@ -388,7 +389,7 @@ if (biz.isBlocked)
                   ],
                 ),
                 const SizedBox(height: 8),
-                Row(
+                                Row(
                   children: [
                     Expanded(
                       child: _execActionTile(
@@ -400,6 +401,24 @@ if (biz.isBlocked)
                           context,
                           MaterialPageRoute(
                             builder: (_) => BosEnterpriseWorkspaceScreen(
+                              store: widget.store,
+                              branchId: _selectedBranchId,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _execActionTile(
+                        icon: Icons.shield_outlined,
+                        title: 'Governance Center',
+                        subtitle: 'Health Score, Backup & Audit',
+                        color: Colors.blueGrey.shade800,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ExecutiveGovernanceCenterScreen(
                               store: widget.store,
                               branchId: _selectedBranchId,
                             ),
@@ -1787,6 +1806,9 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
+
+
 
 
 

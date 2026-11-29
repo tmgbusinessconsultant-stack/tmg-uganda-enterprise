@@ -297,6 +297,7 @@ class BosGovernanceGuard {
     'performance_inspector': BosModule.inspectorAi,
     'admin_settings': BosModule.settings,
     'approval_workflow': BosModule.settings,
+    'executive_governance': BosModule.settings,
   };
 
   static BosModule pillarForRoute(String routeKey) =>
@@ -350,6 +351,7 @@ class BosGovernanceGuard {
     ).contains(moduleKey);
   }
 }
+
 
 
 

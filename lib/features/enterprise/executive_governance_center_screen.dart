@@ -1,0 +1,371 @@
+﻿import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../core/theme/app_theme.dart';
+import '../../services/backup/backup_service.dart';
+import '../../services/governance/executive_governance_engine.dart';
+import '../../services/offline/tmg_store.dart';
+import 'bos_enterprise_workspace_screen.dart';
+
+class ExecutiveGovernanceCenterScreen extends StatefulWidget {
+  final TmgStore store;
+  final String branchId;
+
+  const ExecutiveGovernanceCenterScreen({
+    super.key,
+    required this.store,
+    required this.branchId,
+  });
+
+  @override
+  State<ExecutiveGovernanceCenterScreen> createState() =>
+      _ExecutiveGovernanceCenterScreenState();
+}
+
+class _ExecutiveGovernanceCenterScreenState
+    extends State<ExecutiveGovernanceCenterScreen> {
+  late Future<ExecutiveGovernanceSnapshot> _future =
+      ExecutiveGovernanceEngine.evaluate(widget.store);
+
+  void _reload() {
+    setState(() {
+      _future = ExecutiveGovernanceEngine.evaluate(widget.store);
+    });
+  }
+
+  String _fmtDate(DateTime? dt) {
+    if (dt == null) return 'Never recorded';
+    return DateFormat('dd MMM yyyy, HH:mm').format(dt);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: Colors.white,
+        title: const Text(
+          'Executive Governance Center',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh Governance Snapshot',
+            icon: const Icon(Icons.refresh),
+            onPressed: _reload,
+          ),
+        ],
+      ),
+      body: FutureBuilder<ExecutiveGovernanceSnapshot>(
+        future: _future,
+        builder: (context, snap) {
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final data = snap.data!;
+          final scoreColor = data.healthScore >= 85
+              ? TmgColors.statusGreen
+              : data.healthScore >= 65
+                  ? Colors.orange.shade800
+                  : TmgColors.statusRed;
+
+          return ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
+              Card(
+                color: TmgColors.primaryNavy,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'BUSINESS HEALTH SCORE',
+                              style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: scoreColor,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${data.healthScore}/100 • ${data.healthLabel}',
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'What Needs My Attention Today:',
+                        style: TextStyle(
+                            color: Colors.amberAccent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12.5),
+                      ),
+                      const SizedBox(height: 6),
+                      ...data.attentionToday.map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('• ',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold)),
+                              Expanded(
+                                child: Text(item,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 12)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _govCard(
+                      icon: Icons.shopping_bag,
+                      title: 'Procurement',
+                      line1: 'Open POs: ${data.openPurchaseOrders}',
+                      line2: 'Supplier Delays: ${data.delayedDeliveries}',
+                      accent: TmgColors.primaryNavy,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BosEnterpriseWorkspaceScreen(
+                            store: widget.store,
+                            branchId: widget.branchId,
+                            initialTab: BosEnterpriseTab.procurement,
+                          ),
+                        ),
+                      ).then((_) => _reload()),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _govCard(
+                      icon: Icons.precision_manufacturing,
+                      title: 'Assets',
+                      line1: 'Due Service: ${data.assetsDueService}',
+                      line2: 'Breakdowns: ${data.activeBreakdowns}',
+                      accent: Colors.deepOrange,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BosEnterpriseWorkspaceScreen(
+                            store: widget.store,
+                            branchId: widget.branchId,
+                            initialTab: BosEnterpriseTab.assets,
+                          ),
+                        ),
+                      ).then((_) => _reload()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _govCard(
+                      icon: Icons.filter_alt,
+                      title: 'CRM Pipeline',
+                      line1:
+                          'Pipeline: ${widget.store.formatMoney(data.pipelineValue)}',
+                      line2:
+                          'Conversion: ${data.conversionRatePercent.toStringAsFixed(0)}%',
+                      accent: TmgColors.statusGreen,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BosEnterpriseWorkspaceScreen(
+                            store: widget.store,
+                            branchId: widget.branchId,
+                            initialTab: BosEnterpriseTab.crm,
+                          ),
+                        ),
+                      ).then((_) => _reload()),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _govCard(
+                      icon: Icons.verified_user,
+                      title: 'Approvals',
+                      line1: 'Pending: ${data.pendingApprovals}',
+                      line2: 'Completed: ${data.decidedApprovals}',
+                      accent: Colors.purple,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BosEnterpriseWorkspaceScreen(
+                            store: widget.store,
+                            branchId: widget.branchId,
+                            initialTab: BosEnterpriseTab.approvals,
+                          ),
+                        ),
+                      ).then((_) => _reload()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.backup,
+                              size: 18, color: TmgColors.primaryNavy),
+                          SizedBox(width: 8),
+                          Text('BACKUP & DISASTER RECOVERY STATUS',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 12.5)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text('Last Backup: ${_fmtDate(data.lastBackupAt)}',
+                          style: const TextStyle(fontSize: 12)),
+                      Text('Last Restore Test: ${_fmtDate(data.lastRestoreAt)}',
+                          style: const TextStyle(fontSize: 12)),
+                      const SizedBox(height: 8),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.statusGreen,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () async {
+                          await BackupService.createEncryptedBackupFileContent(
+                              widget.store);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              backgroundColor: TmgColors.statusGreen,
+                              content: Text(
+                                  'Encrypted Workspace & Enterprise Backup Snapshot Created!'),
+                            ),
+                          );
+                          _reload();
+                        },
+                        icon: const Icon(Icons.shield, size: 16),
+                        label: const Text('Run Instant Encrypted Backup',
+                            style: TextStyle(fontSize: 11.5)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.fact_check,
+                              size: 18, color: TmgColors.primaryNavy),
+                          SizedBox(width: 8),
+                          Text('PLATFORM HEALTH & AUDIT COMPLIANCE TRAIL',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 12.5)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Sync Queue: ${data.pendingSyncCount} pending • Hive Persistence: ${data.storageHealthy ? "HEALTHY (5 Enterprise Boxes)" : "CHECK"}',
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                      const Divider(),
+                      if (data.recentAuditEntries.isEmpty)
+                        const Text('No audit trail records logged yet.',
+                            style: TextStyle(fontSize: 11.5))
+                      else
+                        ...data.recentAuditEntries.map(
+                          (e) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text(
+                              '[${DateFormat('HH:mm').format(e.timestamp)}] ${e.actorName} (${e.actorRole}) • ${e.action}: ${e.details}',
+                              style: const TextStyle(
+                                  fontSize: 11, color: Colors.black87),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _govCard({
+    required IconData icon,
+    required String title,
+    required String line1,
+    required String line2,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 17, color: accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(title,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 12.5)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(line1,
+                  style: const TextStyle(
+                      fontSize: 11.5, fontWeight: FontWeight.w600)),
+              Text(line2,
+                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
