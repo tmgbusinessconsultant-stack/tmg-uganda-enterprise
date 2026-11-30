@@ -375,7 +375,264 @@ class EnterpriseForecastSnapshot {
   });
 }
 
+
+// === PHASE 7 MODELS: API KEYS, WEBHOOKS & ERP/ACCOUNTING/CRM CONNECTORS ===
+
+class EnterpriseApiKey {
+  final String keyId;
+  final String businessId;
+  final String label;
+  final String maskedKey;
+  final List<String> scopes;
+  final bool active;
+  final DateTime createdAt;
+  const EnterpriseApiKey({
+    required this.keyId,
+    required this.businessId,
+    required this.label,
+    required this.maskedKey,
+    required this.scopes,
+    this.active = true,
+    required this.createdAt,
+  });
+  EnterpriseApiKey copyWith({bool? active}) => EnterpriseApiKey(
+        keyId: keyId,
+        businessId: businessId,
+        label: label,
+        maskedKey: maskedKey,
+        scopes: scopes,
+        active: active ?? this.active,
+        createdAt: createdAt,
+      );
+}
+
+class EnterpriseWebhookEndpoint {
+  final String webhookId;
+  final String businessId;
+  final String targetUrl;
+  final List<String> subscribedEvents;
+  final String signingSecretHint;
+  final bool enabled;
+  final int deliveriesCount;
+  const EnterpriseWebhookEndpoint({
+    required this.webhookId,
+    required this.businessId,
+    required this.targetUrl,
+    required this.subscribedEvents,
+    required this.signingSecretHint,
+    this.enabled = true,
+    this.deliveriesCount = 0,
+  });
+  EnterpriseWebhookEndpoint copyWith({int? deliveriesCount, bool? enabled}) =>
+      EnterpriseWebhookEndpoint(
+        webhookId: webhookId,
+        businessId: businessId,
+        targetUrl: targetUrl,
+        subscribedEvents: subscribedEvents,
+        signingSecretHint: signingSecretHint,
+        enabled: enabled ?? this.enabled,
+        deliveriesCount: deliveriesCount ?? this.deliveriesCount,
+      );
+}
+
+class ErpConnectorStatus {
+  final String connectorId;
+  final String businessId;
+  final String providerName;
+  final String category;
+  final bool connected;
+  final DateTime? lastSyncedAt;
+  final int syncedRecordsCount;
+  const ErpConnectorStatus({
+    required this.connectorId,
+    required this.businessId,
+    required this.providerName,
+    required this.category,
+    this.connected = false,
+    this.lastSyncedAt,
+    this.syncedRecordsCount = 0,
+  });
+  ErpConnectorStatus copyWith({
+    bool? connected,
+    DateTime? lastSyncedAt,
+    int? syncedRecordsCount,
+  }) =>
+      ErpConnectorStatus(
+        connectorId: connectorId,
+        businessId: businessId,
+        providerName: providerName,
+        category: category,
+        connected: connected ?? this.connected,
+        lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+        syncedRecordsCount: syncedRecordsCount ?? this.syncedRecordsCount,
+      );
+}
+
 class EnterpriseP2Engine {
+  // === PHASE 7: INTEGRATION PLATFORM (API KEYS, WEBHOOKS & ERP/CRM CONNECTORS) ===
+  static const List<String> webhookEventCatalog = [
+    'invoice.created',
+    'document.approved',
+    'client.signed',
+    'purchase_order.verified',
+    'workflow.escalated',
+    'board_pack.generated',
+  ];
+
+  static final List<EnterpriseApiKey> _apiKeys = [];
+  static final List<EnterpriseWebhookEndpoint> _webhooks = [];
+  static final List<ErpConnectorStatus> _connectors = [];
+
+  static List<EnterpriseApiKey> apiKeysForBusiness(String businessId) {
+    final existing = _apiKeys.where((k) => k.businessId == businessId).toList();
+    if (existing.isNotEmpty) return existing;
+    final seed = [
+      EnterpriseApiKey(
+        keyId: 'key_${businessId}_primary',
+        businessId: businessId,
+        label: 'Production ERP & BI Read/Write Key',
+        maskedKey: 'tmg_live_98a4••••••••••••••••f31c',
+        scopes: const ['read:bi', 'write:invoices', 'webhooks:manage'],
+        createdAt: DateTime.now().subtract(const Duration(days: 5)),
+      ),
+    ];
+    _apiKeys.addAll(seed);
+    return seed;
+  }
+
+  static EnterpriseApiKey issueApiKey({
+    required String businessId,
+    required String label,
+    required String actorName,
+    List<String> scopes = const ['read:bi', 'write:invoices', 'webhooks:manage'],
+  }) {
+    final now = DateTime.now();
+    final suffix = now.microsecondsSinceEpoch.toRadixString(16).padLeft(4, '0');
+    final tail = suffix.substring(suffix.length - 4);
+    final created = EnterpriseApiKey(
+      keyId: 'key_${businessId}_${now.microsecondsSinceEpoch}',
+      businessId: businessId,
+      label: label,
+      maskedKey: 'tmg_live_71e9••••••••••••••••$tail',
+      scopes: scopes,
+      createdAt: now,
+    );
+    _apiKeys.insert(0, created);
+    AuditLogService.record(
+      actorRole: 'BOSS',
+      actorName: actorName,
+      businessId: businessId,
+      action: 'API_KEY_ISSUED',
+      details: 'Issued API key "$label" (${created.maskedKey})',
+    );
+    return created;
+  }
+
+  static void revokeApiKey({
+    required String keyId,
+    required String actorName,
+  }) {
+    final idx = _apiKeys.indexWhere((k) => k.keyId == keyId);
+    if (idx == -1) return;
+    final current = _apiKeys[idx];
+    _apiKeys[idx] = current.copyWith(active: false);
+    AuditLogService.record(
+      actorRole: 'BOSS',
+      actorName: actorName,
+      businessId: current.businessId,
+      action: 'API_KEY_REVOKED',
+      details: 'Revoked API key "${current.label}"',
+    );
+  }
+
+  static List<EnterpriseWebhookEndpoint> webhooksForBusiness(String businessId) {
+    final existing = _webhooks.where((w) => w.businessId == businessId).toList();
+    if (existing.isNotEmpty) return existing;
+    final seed = [
+      EnterpriseWebhookEndpoint(
+        webhookId: 'wh_${businessId}_01',
+        businessId: businessId,
+        targetUrl: 'https://enterprise-gateway.io',
+        subscribedEvents: const [
+          'invoice.created',
+          'document.approved',
+          'client.signed',
+          'purchase_order.verified',
+          'workflow.escalated',
+          'board_pack.generated',
+        ],
+        signingSecretHint: 'whsec_••••••••94a2',
+        deliveriesCount: 14,
+      ),
+    ];
+    _webhooks.addAll(seed);
+    return seed;
+  }
+
+  static int dispatchWebhookEvent({
+    required String businessId,
+    required String eventName,
+    required String payloadSummary,
+  }) {
+    return AppTelemetryService.traceSync('webhook_dispatch', () {
+      int delivered = 0;
+      for (int i = 0; i < _webhooks.length; i++) {
+        final w = _webhooks[i];
+        if (w.businessId == businessId && w.enabled && w.subscribedEvents.contains(eventName)) {
+          _webhooks[i] = w.copyWith(deliveriesCount: w.deliveriesCount + 1);
+          delivered++;
+        }
+      }
+      AuditLogService.record(
+        actorRole: 'SYSTEM',
+        actorName: 'WebhookDispatcher',
+        businessId: businessId,
+        action: 'WEBHOOK_EVENT_DISPATCHED',
+        details: 'Event "$eventName" delivered to $delivered endpoint(s): $payloadSummary',
+      );
+      return delivered;
+    });
+  }
+
+  static List<ErpConnectorStatus> connectorsForBusiness(String businessId) {
+    final existing = _connectors.where((c) => c.businessId == businessId).toList();
+    if (existing.isNotEmpty) return existing;
+    final seed = [
+      ErpConnectorStatus(connectorId: 'conn_${businessId}_sap', businessId: businessId, providerName: 'SAP S/4HANA', category: 'ERP', connected: true, lastSyncedAt: DateTime.now().subtract(const Duration(minutes: 18)), syncedRecordsCount: 1240),
+      ErpConnectorStatus(connectorId: 'conn_${businessId}_netsuite', businessId: businessId, providerName: 'Oracle NetSuite', category: 'ERP'),
+      ErpConnectorStatus(connectorId: 'conn_${businessId}_qbo', businessId: businessId, providerName: 'QuickBooks Online', category: 'Accounting', connected: true, lastSyncedAt: DateTime.now().subtract(const Duration(hours: 1)), syncedRecordsCount: 890),
+      ErpConnectorStatus(connectorId: 'conn_${businessId}_xero', businessId: businessId, providerName: 'Xero Accounting', category: 'Accounting'),
+      ErpConnectorStatus(connectorId: 'conn_${businessId}_dynamics', businessId: businessId, providerName: 'Microsoft Dynamics 365', category: 'ERP'),
+      ErpConnectorStatus(connectorId: 'conn_${businessId}_hubspot', businessId: businessId, providerName: 'HubSpot CRM', category: 'CRM'),
+      ErpConnectorStatus(connectorId: 'conn_${businessId}_salesforce', businessId: businessId, providerName: 'Salesforce Enterprise', category: 'CRM'),
+    ];
+    _connectors.addAll(seed);
+    return seed;
+  }
+
+  static ErpConnectorStatus toggleAndSyncConnector({
+    required String connectorId,
+    required String actorName,
+  }) {
+    final idx = _connectors.indexWhere((c) => c.connectorId == connectorId);
+    if (idx == -1) throw StateError('Connector $connectorId not found');
+    final current = _connectors[idx];
+    final nextConnected = !current.connected;
+    final updated = current.copyWith(
+      connected: nextConnected,
+      lastSyncedAt: nextConnected ? DateTime.now() : current.lastSyncedAt,
+      syncedRecordsCount: nextConnected ? current.syncedRecordsCount + 25 : current.syncedRecordsCount,
+    );
+    _connectors[idx] = updated;
+    AuditLogService.record(
+      actorRole: 'BOSS',
+      actorName: actorName,
+      businessId: current.businessId,
+      action: nextConnected ? 'ERP_CONNECTOR_SYNCED' : 'ERP_CONNECTOR_DISCONNECTED',
+      details: '${updated.providerName} (${updated.category}) connected=$nextConnected',
+    );
+    return updated;
+  }
   static const List<String> supportedReportingCurrencies = ['UGX', 'USD', 'QAR', 'KES', 'TZS', 'EUR', 'GBP'];
   static const List<String> executivePackTypes = ['PDF Board Report', 'Excel KPI Workbook', 'Country Comparison Pack', 'Branch Scorecard', 'Forecast Package', 'Audit Summary'];
   static const List<String> executivePackCadences = ['Daily', 'Weekly', 'Monthly', 'Quarterly'];
@@ -761,3 +1018,4 @@ class EnterpriseP2Engine {
     );
   }
 }
+

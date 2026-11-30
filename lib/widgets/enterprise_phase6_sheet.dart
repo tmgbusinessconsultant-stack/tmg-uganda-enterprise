@@ -1,4 +1,5 @@
-﻿import 'package:material_ui/material_ui.dart';
+﻿import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/currency_service.dart';
 import '../services/enterprise/enterprise_p2_engine.dart';
@@ -25,6 +26,7 @@ class _EnterprisePhase6SheetState extends State<EnterprisePhase6Sheet> {
   final _searchCtrl = TextEditingController();
   final _amountCtrl = TextEditingController(text: '15000');
   String _selectedChannel = 'WhatsApp';
+  String _selectedWebhookEvent = 'invoice.created';
   WorkflowRoutingDecision? _lastRouting;
   List<EnterpriseSearchHit> _searchHits = [];
   bool _searching = false;
@@ -60,6 +62,9 @@ class _EnterprisePhase6SheetState extends State<EnterprisePhase6Sheet> {
     final biz = matching.isNotEmpty ? matching.first : widget.store.activeBusiness;
     final warehouse = EnterpriseP2Engine.buildMultiYearWarehouse(business: biz, allRecords: widget.store.allRecords, reportingCurrency: widget.reportingCurrency);
     final notifications = EnterpriseP2Engine.notificationsForBusiness(widget.businessId);
+    final apiKeys = EnterpriseP2Engine.apiKeysForBusiness(widget.businessId);
+    final webhooks = EnterpriseP2Engine.webhooksForBusiness(widget.businessId);
+    final connectors = EnterpriseP2Engine.connectorsForBusiness(widget.businessId);
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(left: 16, right: 16, top: 14, bottom: MediaQuery.of(context).viewInsets.bottom + 16),
@@ -72,7 +77,7 @@ class _EnterprisePhase6SheetState extends State<EnterprisePhase6Sheet> {
                 children: [
                   const Icon(Icons.hub, color: TmgColors.primaryNavy),
                   const SizedBox(width: 8),
-                  Expanded(child: Text('AUTOMATION, GLOBAL SEARCH & DATA WAREHOUSE (${widget.businessName})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy))),
+                  Expanded(child: Text('AUTOMATION, SEARCH, WAREHOUSE & INTEGRATIONS (${widget.businessName})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy))),
                   IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
                 ],
               ),
@@ -85,6 +90,7 @@ class _EnterprisePhase6SheetState extends State<EnterprisePhase6Sheet> {
                   ChoiceChip(label: const Text('Workflow Rules'), selected: _tabIndex == 1, onSelected: (_) => setState(() => _tabIndex = 1)),
                   ChoiceChip(label: const Text('Notifications'), selected: _tabIndex == 2, onSelected: (_) => setState(() => _tabIndex = 2)),
                   ChoiceChip(label: const Text('Data Warehouse'), selected: _tabIndex == 3, onSelected: (_) => setState(() => _tabIndex = 3)),
+                  ChoiceChip(label: const Text('Integrations & API'), selected: _tabIndex == 4, onSelected: (_) => setState(() => _tabIndex = 4)),
                 ],
               ),
               const SizedBox(height: 12),
@@ -180,7 +186,7 @@ class _EnterprisePhase6SheetState extends State<EnterprisePhase6Sheet> {
                     subtitle: Text(n.message, style: const TextStyle(fontSize: 11)),
                   ),
                 )),
-              ] else ...[
+              ] else if (_tabIndex == 3) ...[
                 const Text('MULTI-YEAR DATA WAREHOUSE (2024-2027 BENCHMARKING & FORECAST ACCURACY)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                 const SizedBox(height: 8),
                 ...warehouse.map((w) => Card(
@@ -192,6 +198,89 @@ class _EnterprisePhase6SheetState extends State<EnterprisePhase6Sheet> {
                     isThreeLine: true,
                   ),
                 )),
+              ] else ...[
+                Row(
+                  children: [
+                    const Expanded(child: Text('SCOPED API KEYS & SIGNED WEBHOOKS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54))),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), minimumSize: const Size(0, 30)),
+                      onPressed: () {
+                        setState(() {
+                          EnterpriseP2Engine.issueApiKey(businessId: widget.businessId, label: 'Automated ERP Sync Key #${apiKeys.length + 1}', actorName: widget.businessName);
+                        });
+                      },
+                      icon: const Icon(Icons.vpn_key, size: 14),
+                      label: const Text('Generate API Key', style: TextStyle(fontSize: 11)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ...apiKeys.take(3).map((k) => Card(
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(Icons.key, color: k.active ? TmgColors.statusGreen : Colors.grey, size: 18),
+                    title: Text(k.label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    subtitle: Text('${k.maskedKey} • Scopes: ${k.scopes.join(', ')}', style: const TextStyle(fontSize: 11)),
+                    trailing: k.active
+                        ? IconButton(
+                            icon: const Icon(Icons.copy, size: 16),
+                            tooltip: 'Copy Key Reference',
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: k.maskedKey));
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('API key reference copied!')));
+                            },
+                          )
+                        : const Text('Revoked', style: TextStyle(fontSize: 10.5, color: TmgColors.statusRed)),
+                  ),
+                )),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _selectedWebhookEvent,
+                        decoration: const InputDecoration(labelText: 'Webhook Event', border: OutlineInputBorder(), isDense: true),
+                        items: EnterpriseP2Engine.webhookEventCatalog.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 12)))).toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _selectedWebhookEvent = v);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          EnterpriseP2Engine.dispatchWebhookEvent(businessId: widget.businessId, eventName: _selectedWebhookEvent, payloadSummary: 'Triggered from Executive Integration Console');
+                        });
+                      },
+                      icon: const Icon(Icons.bolt, size: 16),
+                      label: const Text('Test Webhook'),
+                    ),
+                  ],
+                ),
+                if (webhooks.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 8),
+                    child: Text('Active Endpoint: ${webhooks.first.targetUrl} (${webhooks.first.deliveriesCount} events delivered)', style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+                  ),
+                const Text('ERP, ACCOUNTING & CRM CONNECTORS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                const SizedBox(height: 6),
+                ...connectors.map((c) => Card(
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(c.connected ? Icons.cloud_done : Icons.cloud_off, color: c.connected ? TmgColors.statusGreen : Colors.grey, size: 18),
+                    title: Text('${c.providerName} (${c.category})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    subtitle: Text(c.connected ? 'Connected • ${c.syncedRecordsCount} records synced' : 'Disconnected • Ready for OAuth / API key link', style: const TextStyle(fontSize: 11)),
+                    trailing: TextButton(
+                      onPressed: () {
+                        setState(() {
+                          EnterpriseP2Engine.toggleAndSyncConnector(connectorId: c.connectorId, actorName: widget.businessName);
+                        });
+                      },
+                      child: Text(c.connected ? 'Disconnect' : 'Connect & Sync', style: const TextStyle(fontSize: 11)),
+                    ),
+                  ),
+                )),
               ],
             ],
           ),
@@ -200,4 +289,3 @@ class _EnterprisePhase6SheetState extends State<EnterprisePhase6Sheet> {
     );
   }
 }
-

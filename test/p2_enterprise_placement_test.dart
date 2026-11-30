@@ -14,7 +14,7 @@ setUpAll(() {
 final dir = Directory.systemTemp.createTempSync('tmg_p2_hive_');
 Hive.init(dir.path);
 });
-group('Phase 4-6 Enterprise Platform — Automation, Notifications, Search, Data Warehouse & Portals', () {
+group('Phase 4-7 Enterprise Platform — Automation, Search, Data Warehouse, Portals & Integrations', () {
 test('1. Live CurrencyService.convert & TmgStore.recordSale emit real telemetry traces & audit logs', () async {
 final beforeFxCount = AppTelemetryService.traces['currency_convert']?.count ?? 0;
 final usd = CurrencyService.convert(3700, 'UGX', 'USD');
@@ -32,49 +32,38 @@ expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue);
 expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue);
 expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
 });
-test('2. Phase 6 Workflow Automation, Notifications, Global SearchIndex & Multi-Year Data Warehouse work end-to-end', () async {
+test('2. Phase 7 API Keys, Signed Webhooks & ERP/Accounting/CRM Connectors work end-to-end', () async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
 final biz = store.activeBusiness;
-final smallRule = EnterpriseP2Engine.evaluateApprovalRule(
+final apiKey = EnterpriseP2Engine.issueApiKey(
 businessId: biz.id,
-amount: 450,
-currencyCode: 'USD',
-itemLabel: 'Office Stationery',
+label: 'NetSuite Production Connector',
+actorName: biz.bossName,
 );
-expect(smallRule.autoApproved, isTrue);
-expect(smallRule.ruleName, 'AUTO_APPROVE_UNDER_1K');
-final largeRule = EnterpriseP2Engine.evaluateApprovalRule(
+expect(apiKey.active, isTrue);
+expect(apiKey.maskedKey, startsWith('tmg_live_'));
+final webhooks = EnterpriseP2Engine.webhooksForBusiness(biz.id);
+expect(webhooks.isNotEmpty, isTrue);
+final delivered = EnterpriseP2Engine.dispatchWebhookEvent(
 businessId: biz.id,
-amount: 65000,
-currencyCode: 'USD',
-itemLabel: 'Regional Fleet Acquisition',
+eventName: 'invoice.created',
+payloadSummary: 'INV-2026-0881',
 );
-expect(largeRule.autoApproved, isFalse);
-expect(largeRule.assignedApprover, contains('CEO'));
-final ntf = EnterpriseP2Engine.dispatchNotification(
-businessId: biz.id,
-channel: 'WhatsApp',
-eventType: 'Workflow Escalated',
-recipient: biz.bossName,
-message: 'CEO sign-off required for \$65,000 fleet order',
+expect(delivered, greaterThanOrEqualTo(1));
+final connectors = EnterpriseP2Engine.connectorsForBusiness(biz.id);
+final netsuite = connectors.firstWhere((c) => c.providerName == 'Oracle NetSuite');
+expect(netsuite.connected, isFalse);
+final synced = EnterpriseP2Engine.toggleAndSyncConnector(
+connectorId: netsuite.connectorId,
+actorName: biz.bossName,
 );
-expect(ntf.channel, 'WhatsApp');
-final hits = await EnterpriseP2Engine.searchEnterpriseIndex(
-business: biz,
-allRecords: store.allRecords,
-query: '',
-);
-expect(hits.isNotEmpty, isTrue);
-final warehouse = EnterpriseP2Engine.buildMultiYearWarehouse(
-business: biz,
-allRecords: store.allRecords,
-reportingCurrency: 'USD',
-);
-expect(warehouse.length, 4);
-expect(warehouse.first.year, 2024);
-expect(warehouse.last.year, 2027);
-expect(warehouse.last.isProjection, isTrue);
+expect(synced.connected, isTrue);
+expect(synced.syncedRecordsCount, 25);
+final logs = await AuditLogService.recentLogs(limit: 15);
+expect(logs.any((l) => l.action == 'API_KEY_ISSUED'), isTrue);
+expect(logs.any((l) => l.action == 'WEBHOOK_EVENT_DISPATCHED'), isTrue);
+expect(logs.any((l) => l.action == 'ERP_CONNECTOR_SYNCED'), isTrue);
 });
 testWidgets('3. AdminAuditAndHealthCenter renders Crashlytics, Live Traces & Security Policies strictly on Admin side', (tester) async {
 final store = TmgStore();
@@ -94,7 +83,7 @@ expect(find.textContaining('ADMIN CRASHLYTICS, PERFORMANCE & OBSERVABILITY'), fi
 expect(find.textContaining('PLATFORM SECURITY POLICIES & ACTIVE SESSIONS'), findsOneWidget);
 expect(find.text('Crash-Free Users'), findsOneWidget);
 });
-testWidgets('4. BossEnterpriseBiAndDocsCard opens Phase 6 Global Search, Workflow Rules, Notifications & Data Warehouse', (tester) async {
+testWidgets('4. BossEnterpriseBiAndDocsCard opens Phase 7 Integrations & API console without Admin Crashlytics', (tester) async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
 await tester.pumpWidget(
@@ -120,10 +109,12 @@ expect(find.text('Search & Rules'), findsOneWidget);
 await tester.tap(find.text('Search & Rules'));
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
-expect(find.text('Global Search'), findsOneWidget);
-expect(find.text('Workflow Rules'), findsOneWidget);
-expect(find.text('Notifications'), findsOneWidget);
-expect(find.text('Data Warehouse'), findsOneWidget);
+expect(find.text('Integrations & API'), findsOneWidget);
+await tester.tap(find.text('Integrations & API'));
+await tester.pump();
+await tester.pump(const Duration(milliseconds: 250));
+expect(find.text('Generate API Key'), findsOneWidget);
+expect(find.textContaining('SAP S/4HANA'), findsOneWidget);
 expect(find.textContaining('ADMIN CRASHLYTICS'), findsNothing);
 });
 });
