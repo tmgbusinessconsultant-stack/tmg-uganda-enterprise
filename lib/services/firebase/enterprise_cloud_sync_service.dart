@@ -1,4 +1,5 @@
-﻿import 'dart:async';
+﻿import '../resilience/self_healing_resilience_engine.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -223,25 +224,41 @@ class EnterpriseCloudSyncService {
       );
     }
 
-    try {
-      final db = FirebaseFirestore.instance;
-      final batch = db.batch();
-      for (final item in items) {
-        final domain = item['domain'] as String;
-        final recordId = item['recordId'] as String;
-        final payload = Map<String, dynamic>.from(item['payload'] as Map);
-        final docRef = db
-            .collection('businesses')
-            .doc(businessId)
-            .collection('enterprise_$domain')
-            .doc(recordId);
-        batch.set(docRef, {
-          ...payload,
-          'syncedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-      }
-      await batch.commit();
+    String? lastError;
+    final batchIdemKey = 'queue_flush_${items.map((e) => e['key']).join(',')}';
+    final healResult = await SelfHealingResilienceEngine.executeRecovery(
+      businessId: businessId,
+      incidentKey: 'enterprise_offline_queue_flush',
+      action: SelfHealingActionType.queueRecovery,
+      idempotencyKey: batchIdemKey,
+      recoveryOperation: () async {
+        try {
+          final db = FirebaseFirestore.instance;
+          final batch = db.batch();
+          for (final item in items) {
+            final domain = item['domain'] as String;
+            final recordId = item['recordId'] as String;
+            final payload = Map<String, dynamic>.from(item['payload'] as Map);
+            final docRef = db
+                .collection('businesses')
+                .doc(businessId)
+                .collection('enterprise_$domain')
+                .doc(recordId);
+            batch.set(docRef, {
+              ...payload,
+              'syncedAt': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+          }
+          await batch.commit();
+          return true;
+        } catch (e) {
+          lastError = e.toString();
+          return false;
+        }
+      },
+    );
 
+    if (healResult.succeeded) {
       for (final item in items) {
         final key = item['key'] as String;
         _memoryQueue.remove(key);
@@ -255,7 +272,7 @@ class EnterpriseCloudSyncService {
         actorName: actorName,
         businessId: businessId,
         action: 'ENTERPRISE_CLOUD_SYNCED',
-        details: 'Synced ${items.length} enterprise record(s) across devices.',
+        details: 'Synced ${items.length} enterprise record(s) across devices (Self-Healing #${healResult.attemptNumber}).',
       );
 
       return EnterpriseSyncReport(
@@ -264,14 +281,14 @@ class EnterpriseCloudSyncService {
         remainingQueued: 0,
         statusMessage: 'Synced ${items.length} enterprise record(s) to cloud.',
       );
-    } catch (e) {
-      return EnterpriseSyncReport(
-        syncedToCloud: false,
-        recordsPushed: 0,
-        remainingQueued: items.length,
-        statusMessage: 'Sync deferred ($e). ${items.length} item(s) remain queued.',
-      );
     }
+
+    return EnterpriseSyncReport(
+      syncedToCloud: false,
+      recordsPushed: 0,
+      remainingQueued: items.length,
+      statusMessage: 'Sync deferred (${lastError ?? healResult.diagnosticNote}). ${items.length} item(s) remain queued.',
+    );
   }
 
   static int mergeRemoteEnterpriseSnapshot({
@@ -366,3 +383,4 @@ class EnterpriseCloudSyncService {
     }
   }
 }
+
