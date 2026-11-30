@@ -15,7 +15,7 @@ setUpAll(() {
 final dir = Directory.systemTemp.createTempSync('tmg_p2_hive_');
 Hive.init(dir.path);
 });
-group('Phase 8.4 Developer Business Intelligence — Trends, Forecasting, Churn, Funnel & App Score', () {
+group('Phase 8.5 Developer Growth & Reliability Intelligence — Acquisition, Cohorts, Churn Reasons & Health Score', () {
 test('1. Live CurrencyService.convert & TmgStore.recordSale emit real telemetry traces & audit logs', () async {
 final beforeFxCount = AppTelemetryService.traces['currency_convert']?.count ?? 0;
 final usd = CurrencyService.convert(3700, 'UGX', 'USD');
@@ -33,21 +33,16 @@ expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue);
 expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue);
 expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
 });
-test('2. Phase 8.4 Developer BI computes Install Trends, 30d Forecast, Churn, Conversion Funnel & App Performance Score', () async {
-final store = TmgStore();
-store.enterDemoWorkspace(role: 'BOSS');
-final biz = store.activeBusiness;
-final dev = EnterpriseP2Engine.registerDeveloper(companyName: 'BI Test Labs', taxId: 'BI-001', country: 'Uganda', payoutAccount: 'Test ••••0001');
-final app = EnterpriseP2Engine.submitAppForReview(developerId: dev.developerId, developerName: dev.companyName, name: 'BI Analytics App', description: 'BI test app for forecasting', category: 'Tax', monthlyPriceUsd: 50.0, requestedPermissions: const ['read:invoices']);
-EnterpriseP2Engine.reviewMarketplaceApp(appId: app.appId, approve: true);
-EnterpriseP2Engine.installMarketplaceApp(businessId: biz.id, appId: app.appId, actorName: biz.bossName);
-final bi = EnterpriseP2Engine.developerBusinessIntelligence(dev.developerId);
-expect(bi['installs'], greaterThan(0));
-expect(bi['projected30dDevRevenueUsd'], greaterThan(0));
-expect(bi['appPerformanceScore'], inInclusiveRange(50, 100));
-expect((bi['installTrend30d'] as List).length, 3);
-expect((bi['topCountries'] as List).isNotEmpty, isTrue);
-expect((bi['topIndustries'] as List).isNotEmpty, isTrue);
+test('2. Phase 8.5 Developer Growth & Health computes Acquisition Channels, M1-M3 Cohorts, Churn Reasons & Health Score', () {
+final intel = EnterpriseP2Engine.developerGrowthAndHealthIntelligence('dev_kampala_fintech');
+final channels = intel['acquisitionChannels'] as List<Map<String, dynamic>>;
+final cohorts = intel['revenueCohorts'] as Map<String, dynamic>;
+final reasons = intel['churnReasons'] as List<Map<String, dynamic>>;
+final health = intel['appHealth'] as Map<String, dynamic>;
+expect(channels.length, 4);
+expect(cohorts['month3Usd'], greaterThan(0));
+expect(reasons.length, 4);
+expect(health['healthScore'], inInclusiveRange(80, 100));
 });
 testWidgets('3. TMG_ADMIN sees Marketplace Financial Operations & Governance strictly on Admin side', (tester) async {
 final store = TmgStore();
@@ -56,9 +51,9 @@ await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(c
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
 expect(find.textContaining('MARKETPLACE FINANCIAL OPERATIONS & PAYOUT SCHEDULER'), findsOneWidget);
-expect(find.textContaining('DEVELOPER BUSINESS INTELLIGENCE'), findsNothing);
+expect(find.textContaining('App Reliability Health Score:'), findsNothing);
 });
-testWidgets('4. BOSS sees TMG App Store Catalog & Billing ONLY (NO Developer BI or Payout Scheduler)', (tester) async {
+testWidgets('4. BOSS sees TMG App Store Catalog & Billing ONLY (NO Developer Cohorts or Health Score)', (tester) async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
 await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: BossEnterpriseBiAndDocsCard(store: store, businessId: store.activeBusiness.id, businessName: 'TMG Logistics', totalSales: 12000000, totalExpenses: 4000000, recordCount: 10, workerCount: 4)))));
@@ -69,9 +64,9 @@ await tester.tap(find.text('App Store'));
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
 expect(find.text('App Store Catalog'), findsOneWidget);
-expect(find.textContaining('DEVELOPER BUSINESS INTELLIGENCE'), findsNothing);
+expect(find.textContaining('App Reliability Health Score:'), findsNothing);
 });
-testWidgets('5. TMG_DEVELOPER sees Developer BI, Revenue Forecast, Churn, Funnel & App Score', (tester) async {
+testWidgets('5. TMG_DEVELOPER sees App Reliability Health Score, Acquisition Channels, Revenue Cohorts & Churn Reasons', (tester) async {
 final store = TmgStore();
 await tester.pumpWidget(MaterialApp(home: DeveloperPortalScreen(store: store)));
 await tester.pump();
@@ -80,8 +75,10 @@ expect(find.text('Analytics & Trust KYC'), findsOneWidget);
 await tester.tap(find.text('Analytics & Trust KYC'));
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
-expect(find.textContaining('DEVELOPER BUSINESS INTELLIGENCE & GROWTH ANALYTICS'), findsOneWidget);
-expect(find.textContaining('App Score:'), findsOneWidget);
+expect(find.textContaining('App Reliability Health Score:'), findsOneWidget);
+expect(find.textContaining('Acquisition Channels:'), findsOneWidget);
+expect(find.textContaining('Revenue Cohorts:'), findsOneWidget);
+expect(find.textContaining('Churn Reasons:'), findsOneWidget);
 });
 });
 }

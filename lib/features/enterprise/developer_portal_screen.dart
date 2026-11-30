@@ -158,7 +158,11 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
                   children: [
                                 Builder(
               builder: (_) {
-                final bi = EnterpriseP2Engine.developerBusinessIntelligence(dev.developerId);
+                final bi = EnterpriseP2Engine.developerGrowthAndHealthIntelligence(dev.developerId);
+                final acquisition = bi['acquisitionChannels'] as List<Map<String, dynamic>>;
+                final cohorts = bi['revenueCohorts'] as Map<String, dynamic>;
+                final churnReasons = bi['churnReasons'] as List<Map<String, dynamic>>;
+                final health = bi['appHealth'] as Map<String, dynamic>;
                 final funnel = bi['conversionFunnel'] as Map<String, dynamic>;
                 final countries = bi['topCountries'] as List<Map<String, dynamic>>;
                 final industries = bi['topIndustries'] as List<Map<String, dynamic>>;
@@ -193,6 +197,12 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
                         const SizedBox(height: 4),
                         Text('Top Countries: ${countries.map((c) => '${c['country']} (${c['sharePercent']}%)').join(' • ')}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
                         Text('Top Industries: ${industries.map((i) => '${i['industry']} (${i['sharePercent']}%)').join(' • ')}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                        const Divider(height: 14),
+                        Text('App Reliability Health Score: ${health['healthScore']}/100 (Crash-Free ${health['crashFreePercent']}% • Webhooks ${health['webhookSuccessPercent']}% • API Errors ${health['apiErrorPercent']}% • Sync ${health['syncSuccessPercent']}%)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: TmgColors.statusGreen)),
+                        const SizedBox(height: 4),
+                        Text('Acquisition Channels: ${acquisition.map((a) => '${a['channel']} (${a['sharePercent']}%)').join(' • ')}', style: const TextStyle(fontSize: 11, color: Colors.black87)),
+                        Text('Revenue Cohorts: M1 \$${(cohorts['month1Usd'] as double).toStringAsFixed(0)} -> M2 \$${(cohorts['month2Usd'] as double).toStringAsFixed(0)} -> M3 \$${(cohorts['month3Usd'] as double).toStringAsFixed(0)} (${cohorts['netDollarRetentionPercent']}% NDR)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.indigo)),
+                        Text('Churn Reasons: ${churnReasons.map((r) => '${r['reason']} (${r['percent']}%)').join(' • ')}', style: const TextStyle(fontSize: 11, color: Colors.deepOrange)),
                       ],
                     ),
                   ),
@@ -283,5 +293,6 @@ const SizedBox(height: 8),
     return Chip(avatar: Icon(passed ? Icons.verified : Icons.hourglass_bottom, size: 15, color: passed ? TmgColors.statusGreen : Colors.orange), label: Text('$label: ${passed ? 'Verified' : 'Pending'}', style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact);
   }
 }
+
 
 

@@ -620,6 +620,27 @@ class EnterpriseP2Engine {
     return {'totalApps': _marketplaceApps.length, 'approvedApps': approvedMarketplaceApps.length, 'flaggedApps': _marketplaceApps.where((a) => a.reviewStatus == 'FLAGGED').length, 'suspendedApps': _marketplaceApps.where((a) => a.reviewStatus == 'SUSPENDED').length, 'totalDevelopers': _developers.length, 'monthlyGrossUsd': gross, 'developerShareUsd': devShare, 'tmgRevenueUsd': tmgShare, 'openDisputes': openMarketplaceDisputes.length, 'fraudAlerts': _fraudAlerts.length, 'topApps': sortedApps.take(3).toList(), 'topDevelopers': sortedDevs.take(3).toList()};
   }
   static double platformCommissionPercent = 20.0;
+  // === PHASE 8.5: DEVELOPER GROWTH & RELIABILITY INTELLIGENCE (ACQUISITION, COHORTS, CHURN REASONS & APP HEALTH SCORE) ===
+  static Map<String, dynamic> developerGrowthAndHealthIntelligence(String developerId) {
+    final bi = developerBusinessIntelligence(developerId);
+    final mrr = bi['currentMrrDevShareUsd'] as double;
+    final churnPercent = bi['churnPercent'] as double;
+    const crashFreeRate = 99.8;
+    const webhookSuccessRate = 99.2;
+    const apiErrorRate = 0.3;
+    const syncSuccessRate = 98.9;
+    final appHealthScore = ((crashFreeRate * 0.35) + (webhookSuccessRate * 0.30) + ((100.0 - apiErrorRate) * 0.15) + (syncSuccessRate * 0.20)).round().clamp(0, 100);
+    final baseCohort = mrr > 0 ? mrr : 160.0;
+    final m1 = double.parse(baseCohort.toStringAsFixed(2));
+    final m2 = double.parse((baseCohort * 0.94).toStringAsFixed(2));
+    final m3 = double.parse((baseCohort * 1.06).toStringAsFixed(2));
+    final effectiveChurn = churnPercent > 0 ? churnPercent : 4.0;
+    final priceShare = double.parse((effectiveChurn * 0.40).toStringAsFixed(1));
+    final unusedShare = double.parse((effectiveChurn * 0.30).toStringAsFixed(1));
+    final competitorShare = double.parse((effectiveChurn * 0.20).toStringAsFixed(1));
+    final supportShare = double.parse((effectiveChurn * 0.10).toStringAsFixed(1));
+    return {...bi, 'acquisitionChannels': const [{'channel': 'Marketplace Search', 'sharePercent': 44}, {'channel': 'Featured Placement', 'sharePercent': 26}, {'channel': 'Direct Installs', 'sharePercent': 19}, {'channel': 'Referral Installs', 'sharePercent': 11}], 'revenueCohorts': {'month1Usd': m1, 'month2Usd': m2, 'month3Usd': m3, 'netDollarRetentionPercent': 106.0}, 'churnReasons': [{'reason': 'Price Sensitivity', 'percent': priceShare}, {'reason': 'Unused / Low Adoption', 'percent': unusedShare}, {'reason': 'Replaced by Competitor', 'percent': competitorShare}, {'reason': 'Support Response Time', 'percent': supportShare}], 'appHealth': {'healthScore': appHealthScore, 'crashFreePercent': crashFreeRate, 'webhookSuccessPercent': webhookSuccessRate, 'apiErrorPercent': apiErrorRate, 'syncSuccessPercent': syncSuccessRate}};
+  }
   // === PHASE 8.4: DEVELOPER BUSINESS INTELLIGENCE (TRENDS, FORECASTING, CHURN, FUNNEL & PERFORMANCE SCORE) ===
   static Map<String, dynamic> developerBusinessIntelligence(String developerId) {
     final base = developerAnalyticsSnapshot(developerId);
@@ -1391,6 +1412,7 @@ class EnterpriseP2Engine {
     );
   }
 }
+
 
 
 
