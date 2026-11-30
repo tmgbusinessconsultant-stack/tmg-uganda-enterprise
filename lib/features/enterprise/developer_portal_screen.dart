@@ -156,6 +156,50 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                                Builder(
+              builder: (_) {
+                final bi = EnterpriseP2Engine.developerBusinessIntelligence(dev.developerId);
+                final funnel = bi['conversionFunnel'] as Map<String, dynamic>;
+                final countries = bi['topCountries'] as List<Map<String, dynamic>>;
+                final industries = bi['topIndustries'] as List<Map<String, dynamic>>;
+                final trend = bi['installTrend30d'] as List<int>;
+                return Card(
+                  color: Colors.indigo.shade50,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.insights, color: TmgColors.primaryNavy, size: 18),
+                            const SizedBox(width: 8),
+                            const Expanded(child: Text('DEVELOPER BUSINESS INTELLIGENCE & GROWTH ANALYTICS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy))),
+                            Chip(label: Text('App Score: ${bi['appPerformanceScore']}/100', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)), visualDensity: VisualDensity.compact),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 6,
+                          children: [
+                            Text('30d Revenue Forecast: \$${(bi['projected30dDevRevenueUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.statusGreen)),
+                            Text('Churn Rate: ${bi['churnPercent']}%', style: const TextStyle(fontSize: 11.5, color: Colors.deepOrange, fontWeight: FontWeight.w600)),
+                            Text('Install Trend (3M): ${trend.join(' -> ')}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text('Conversion Funnel: ${funnel['storeViews']} Views -> ${funnel['permissionPrompts']} Consent -> ${funnel['activeInstalls']} Installs (${funnel['viewToInstallPercent']}% CVR)', style: const TextStyle(fontSize: 11, color: Colors.black87)),
+                        const SizedBox(height: 4),
+                        Text('Top Countries: ${countries.map((c) => '${c['country']} (${c['sharePercent']}%)').join(' • ')}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                        Text('Top Industries: ${industries.map((i) => '${i['industry']} (${i['sharePercent']}%)').join(' • ')}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
                     const Text('MARKETPLACE PERFORMANCE & RETENTION ANALYTICS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
                     const SizedBox(height: 8),
                     Wrap(
@@ -239,4 +283,5 @@ const SizedBox(height: 8),
     return Chip(avatar: Icon(passed ? Icons.verified : Icons.hourglass_bottom, size: 15, color: passed ? TmgColors.statusGreen : Colors.orange), label: Text('$label: ${passed ? 'Verified' : 'Pending'}', style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact);
   }
 }
+
 

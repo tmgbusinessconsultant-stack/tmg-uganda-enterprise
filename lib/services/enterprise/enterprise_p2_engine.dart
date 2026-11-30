@@ -620,6 +620,29 @@ class EnterpriseP2Engine {
     return {'totalApps': _marketplaceApps.length, 'approvedApps': approvedMarketplaceApps.length, 'flaggedApps': _marketplaceApps.where((a) => a.reviewStatus == 'FLAGGED').length, 'suspendedApps': _marketplaceApps.where((a) => a.reviewStatus == 'SUSPENDED').length, 'totalDevelopers': _developers.length, 'monthlyGrossUsd': gross, 'developerShareUsd': devShare, 'tmgRevenueUsd': tmgShare, 'openDisputes': openMarketplaceDisputes.length, 'fraudAlerts': _fraudAlerts.length, 'topApps': sortedApps.take(3).toList(), 'topDevelopers': sortedDevs.take(3).toList()};
   }
   static double platformCommissionPercent = 20.0;
+  // === PHASE 8.4: DEVELOPER BUSINESS INTELLIGENCE (TRENDS, FORECASTING, CHURN, FUNNEL & PERFORMANCE SCORE) ===
+  static Map<String, dynamic> developerBusinessIntelligence(String developerId) {
+    final base = developerAnalyticsSnapshot(developerId);
+    final apps = _marketplaceApps.where((a) => a.developerId == developerId).toList();
+    final totalInstalls = base['installs'] as int;
+    final activeBusinesses = base['activeBusinesses'] as int;
+    final uninstalls = base['uninstalls'] as int;
+    final retentionPercent = base['retentionPercent'] as double;
+    final churnPercent = double.parse((100.0 - retentionPercent).clamp(0.0, 100.0).toStringAsFixed(1));
+    final avgRating = base['avgRating'] as double;
+    final monthlyPriceAvg = apps.isEmpty ? 25.0 : apps.fold<double>(0.0, (s, a) => s + a.monthlyPriceUsd) / apps.length;
+    final currentMrrDevShare = double.parse((activeBusinesses * monthlyPriceAvg * (1.0 - (platformCommissionPercent / 100.0))).toStringAsFixed(2));
+    final projected30dDevRevenue = double.parse((currentMrrDevShare * 1.15).toStringAsFixed(2));
+    final storeViews = (totalInstalls * 4) + 120;
+    final permissionPrompts = (totalInstalls * 2) + 35;
+    final paidRenewals = activeBusinesses;
+    final viewToInstallRate = storeViews > 0 ? double.parse(((totalInstalls / storeViews) * 100.0).toStringAsFixed(1)) : 0.0;
+    final ratingScore = (avgRating / 5.0) * 40.0;
+    final retentionScore = (retentionPercent / 100.0) * 35.0;
+    final adoptionScore = (totalInstalls / 10.0).clamp(5.0, 25.0);
+    final appPerformanceScore = (ratingScore + retentionScore + adoptionScore).round().clamp(0, 100);
+    return {'developerId': developerId, 'installs': totalInstalls, 'activeBusinesses': activeBusinesses, 'uninstalls': uninstalls, 'retentionPercent': retentionPercent, 'churnPercent': churnPercent, 'currentMrrDevShareUsd': currentMrrDevShare, 'projected30dDevRevenueUsd': projected30dDevRevenue, 'installTrend30d': [(totalInstalls * 0.65).round(), (totalInstalls * 0.82).round(), totalInstalls], 'conversionFunnel': {'storeViews': storeViews, 'permissionPrompts': permissionPrompts, 'activeInstalls': totalInstalls, 'paidRenewals': paidRenewals, 'viewToInstallPercent': viewToInstallRate}, 'topCountries': const [{'country': 'Uganda', 'sharePercent': 54}, {'country': 'Qatar', 'sharePercent': 28}, {'country': 'Kenya', 'sharePercent': 18}], 'topIndustries': const [{'industry': 'Retail & Supermarkets', 'sharePercent': 46}, {'industry': 'Hospitality & Dining', 'sharePercent': 31}, {'industry': 'Logistics & Distribution', 'sharePercent': 23}], 'appPerformanceScore': appPerformanceScore};
+  }
   // === PHASE 8.3: MARKETPLACE FINANCIAL OPERATIONS (PAYOUT SCHEDULER, STATEMENTS, TAX & REFUND LEDGER) ===
   static String payoutScheduleCadence = 'Monthly';
   static DateTime nextScheduledPayoutDate = DateTime.now().add(const Duration(days: 15));
@@ -1368,6 +1391,7 @@ class EnterpriseP2Engine {
     );
   }
 }
+
 
 
 
