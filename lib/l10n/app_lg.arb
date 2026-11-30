@@ -1,0 +1,13 @@
+﻿{
+  "@@locale": "lg",
+  "appTitle": "TMG Enterprise",
+  "receiptTitle": "LISIITI ENTONGOLE EY'OKUTUNDA",
+  "receiptNumberLabel": "Ennamba ya Lisiiti",
+  "dateLabel": "Ennaku z'omwezi",
+  "customerLabel": "Kasitoma",
+  "subtotalLabel": "Omuwendo Omutono",
+  "totalPaidLabel": "OMUWENDO GWONNA OGUSASUDDWA",
+  "paymentMethodLabel": "Engeri y'Okusasula",
+  "refundPolicyVerified": "Okuzzaayo oba okukyusa ebintu kukkirizibwa mu nnaku 7 nga olina lisiiti entongole era nga ebintu tebisumuluddwa.",
+  "paymentReminderVerified": "Okujjukiza mu mukwano okusasula ebbanja lyo eryasigala ng'oyita mu makubo ga kkampuni amakkirize."
+}

@@ -37,14 +37,52 @@ class ReceiptPrintService {
   static String? normalizeUgandaWhatsAppDigits(String? phone, {String currencyCode = 'UGX'}) { return GlobalPhoneNormalizationEngine.normalize(phone, currencyCode: currencyCode); }
   static String buildLocalizedWhatsAppReceiptText({required BusinessModel business, required PosReceiptModel receipt, required SupportedLanguage language, bool isGlobal = false}) {
     if (language == SupportedLanguage.english) return buildWhatsAppReceiptText(business: business, receipt: receipt, isGlobal: isGlobal);
-    final policy = CustomerServiceHubEngine.policyForBusiness(business); final brandIso = BidiTextIsolator.isolateLtr(policy.brandDisplayName); final curr = business.currencyCode;
+    final policy = CustomerServiceHubEngine.policyForBusiness(business);
+    final curr = business.currencyCode;
+    final dateStr = DateFormat('dd MMM yyyy HH:mm', 'en_US').format(receipt.createdAt);
+    final totalStr = formatAmount(receipt.finalTotalUGX, isGlobal: isGlobal, currencyCode: curr);
+    final footer = RegulatedTemplateVault.requireVerified(templateKey: 'receipt_legal_footer', language: language).verifiedBody;
+    if (language == SupportedLanguage.swahili) {
+      final buf = StringBuffer();
+      buf.writeln('RISITI RASMI YA MAUZO - ${policy.brandDisplayName}');
+      buf.writeln('Nambari ya Risiti: ${receipt.receiptNumber}');
+      buf.writeln('Tarehe: $dateStr');
+      buf.writeln('Mteja: ${receipt.customerName}');
+      buf.writeln('----------------------------------');
+      for (final line in receipt.items) {
+        final lineAmt = formatAmount(line.lineTotalUGX, isGlobal: isGlobal, currencyCode: curr);
+        buf.writeln('${line.quantity}x ${line.name} = $lineAmt');
+      }
+      buf.writeln('----------------------------------');
+      buf.writeln('JUMLA ILIYOLIPWA: $totalStr');
+      buf.writeln('----------------------------------');
+      buf.writeln(footer);
+      return buf.toString();
+    }
+    if (language == SupportedLanguage.luganda) {
+      final buf = StringBuffer();
+      buf.writeln('LISIITI ENTONGOLE - ${policy.brandDisplayName}');
+      buf.writeln('Ennamba ya Lisiiti: ${receipt.receiptNumber}');
+      buf.writeln('Olunaku: $dateStr');
+      buf.writeln('Kasitoma: ${receipt.customerName}');
+      buf.writeln('----------------------------------');
+      for (final line in receipt.items) {
+        final lineAmt = formatAmount(line.lineTotalUGX, isGlobal: isGlobal, currencyCode: curr);
+        buf.writeln('${line.quantity}x ${line.name} = $lineAmt');
+      }
+      buf.writeln('----------------------------------');
+      buf.writeln('OMUWENDO GWONNA OGUSASUDDWA: $totalStr');
+      buf.writeln('----------------------------------');
+      buf.writeln(footer);
+      return buf.toString();
+    }
+    final brandIso = BidiTextIsolator.isolateLtr(policy.brandDisplayName);
     final refIso = BidiTextIsolator.isolateLtr(receipt.receiptNumber);
-    final dateIso = BidiTextIsolator.isolateLtr(DateFormat('dd MMM yyyy HH:mm', 'en_US').format(receipt.createdAt));
-    final totalIso = BidiTextIsolator.isolateLtr(formatAmount(receipt.finalTotalUGX, isGlobal: isGlobal, currencyCode: curr));
-    final footerAr = RegulatedTemplateVault.requireVerified(templateKey: 'receipt_legal_footer', language: SupportedLanguage.arabic).verifiedBody;
+    final dateIso = BidiTextIsolator.isolateLtr(dateStr);
+    final totalIso = BidiTextIsolator.isolateLtr(totalStr);
     final buf = StringBuffer(); buf.writeln('إيصال مبيعات رسمي - $brandIso'); buf.writeln('رقم الإيصال: $refIso'); buf.writeln('التاريخ: $dateIso'); buf.writeln('العميل: ${receipt.customerName}'); buf.writeln('----------------------------------');
     for (final line in receipt.items) { final lineAmt = BidiTextIsolator.isolateLtr(formatAmount(line.lineTotalUGX, isGlobal: isGlobal, currencyCode: curr)); buf.writeln('${line.quantity}x ${line.name} = $lineAmt'); }
-    buf.writeln('----------------------------------'); buf.writeln('الإجمالي المدفوع: $totalIso'); buf.writeln('----------------------------------'); buf.writeln(footerAr); return buf.toString();
+    buf.writeln('----------------------------------'); buf.writeln('الإجمالي المدفوع: $totalIso'); buf.writeln('----------------------------------'); buf.writeln(footer); return buf.toString();
   }
   static Future<Uint8List> buildArabicRtlReceiptPdfBytes({required BusinessModel business, required PosReceiptModel receipt, bool isGlobal = false}) async {
     final pdfTheme = await PdfUnicodeThemeService.loadTheme();
@@ -76,6 +114,8 @@ class ReceiptPrintService {
     return doc.save();
   }
 }
+
+
 
 
 

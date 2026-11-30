@@ -29,7 +29,7 @@ class GlobalPhoneNormalizationEngine {
     if (curr == 'INR' && digits.length == 10) return '91$digits';
     if (curr == 'KES' && digits.startsWith('0') && digits.length == 10) return '254${digits.substring(1)}';
     if (curr == 'KES' && digits.length == 9) return '254$digits';
-    if (curr == 'TZS' && digits.startsWith('0') && digits.length == 10) return '255${digits.substring(1)}';
+    if (curr == 'TZS' && digits.startsWith('0') && digits.length == 10) return '255${digits.substring(1)}'; if (curr == 'RWF' && digits.startsWith('0') && digits.length == 10) return '250${digits.substring(1)}'; if (curr == 'RWF' && digits.length == 9 && digits.startsWith('7')) return '250$digits';
     if (digits.startsWith('0') && digits.length == 10) return '256${digits.substring(1)}';
     if (digits.length == 9 && digits.startsWith('7')) return '256$digits';
     if (trimmed.startsWith('+') && digits.length >= 10 && digits.length <= 15) return digits;
@@ -215,11 +215,13 @@ class AiCustomerCommunicationAssistant {
     final ref = resolvedLang == SupportedLanguage.arabic ? BidiTextIsolator.isolateLtr(referenceCode ?? 'REF-001') : (referenceCode ?? 'REF-001');
     final rawAmt = CurrencyService.format(amountDue ?? customer.creditBalanceUGX, biz.currencyCode);
     final amt = resolvedLang == SupportedLanguage.arabic ? BidiTextIsolator.isolateLtr(rawAmt) : rawAmt;
-    final greeting = resolvedLang == SupportedLanguage.arabic ? 'مرحبا ${customer.name}،' : 'Hello ${customer.name},';
+    final greeting = switch (resolvedLang) { SupportedLanguage.arabic => 'مرحبا ${customer.name}،', SupportedLanguage.swahili => 'Habari ${customer.name},', SupportedLanguage.luganda => 'Gyebale ko ${customer.name},', SupportedLanguage.english => 'Hello ${customer.name},' };
     final body = verifiedTemplate.verifiedBody.replaceAll('{greeting}', greeting).replaceAll('{customer}', customer.name).replaceAll('{brand}', brand).replaceAll('{ref}', ref).replaceAll('{amount}', amt).replaceAll('{payment_methods}', 'Cash / Card / Bank Transfer');
     final normalized = GlobalPhoneNormalizationEngine.normalize(customer.phone, currencyCode: biz.currencyCode) ?? '';
     final uri = GlobalPhoneNormalizationEngine.buildWhatsAppUri(customer.phone, body, currencyCode: biz.currencyCode);
     return OmnichannelCustomerMessage(channel: 'whatsapp', normalizedPhone: normalized, messageBody: body, launchUri: uri);
   }
 }
+
+
 

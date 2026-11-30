@@ -1,0 +1,13 @@
+﻿{
+  "@@locale": "sw",
+  "appTitle": "TMG Enterprise",
+  "receiptTitle": "RISITI RASMI YA MAUZO",
+  "receiptNumberLabel": "Nambari ya Risiti",
+  "dateLabel": "Tarehe",
+  "customerLabel": "Mteja",
+  "subtotalLabel": "Jumla Ndogo",
+  "totalPaidLabel": "JUMLA ILIYOLIPWA",
+  "paymentMethodLabel": "Njia ya Malipo",
+  "refundPolicyVerified": "Marejesho au kubadilisha bidhaa hukubaliwa ndani ya siku 7 ukiwa na risiti halisi na bidhaa ikiwa haijafunguliwa.",
+  "paymentReminderVerified": "Ukumbusho wa kirafiki wa kulipa salio la ankara yako kupitia njia rasmi zilizoidhinishwa na kampuni."
+}
