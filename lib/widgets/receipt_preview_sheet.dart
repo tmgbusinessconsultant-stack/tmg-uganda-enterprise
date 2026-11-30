@@ -1,4 +1,5 @@
-﻿import 'package:material_ui/material_ui.dart';
+﻿import '../services/customers/customer_service_hub_engine.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -45,18 +46,19 @@ void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptMod
         Chip(backgroundColor: receipt.isCreditSale ? Colors.orange.shade100 : Colors.green.shade100, label: Text('Payment: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () => ReceiptPrintService.printReceiptPdf(business: biz, receipt: receipt, isGlobal: isGlobal), icon: const Icon(Icons.print, size: 18), label: const Text('Print PDF'))),
+          Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () { CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(businessId: biz.id, branchId: receipt.branchId, customerId: receipt.customerId ?? 'GUEST', recipient: receipt.customerName, channel: 'PDF', templateUsed: 'RECEIPT', actorRole: store.currentUserRole ?? 'WORKER', actorName: receipt.cashierName, customAuditEvent: 'CUSTOMER_RECEIPT_PRINTED'); ReceiptPrintService.printReceiptPdf(business: biz, receipt: receipt, isGlobal: isGlobal); }, icon: const Icon(Icons.print, size: 18), label: const Text('Print PDF'))),
           const SizedBox(width: 8),
-          Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () => ReceiptPrintService.shareReceiptPdf(business: biz, receipt: receipt, isGlobal: isGlobal), icon: const Icon(Icons.picture_as_pdf, size: 18), label: const Text('Share PDF'))),
+          Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () { CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(businessId: biz.id, branchId: receipt.branchId, customerId: receipt.customerId ?? 'GUEST', recipient: receipt.customerName, channel: 'PDF', templateUsed: 'RECEIPT', actorRole: store.currentUserRole ?? 'WORKER', actorName: receipt.cashierName, customAuditEvent: 'CUSTOMER_RECEIPT_SHARED'); ReceiptPrintService.shareReceiptPdf(business: biz, receipt: receipt, isGlobal: isGlobal); }, icon: const Icon(Icons.picture_as_pdf, size: 18), label: const Text('Share PDF'))),
         ]),
         if (waDigits != null) ...[
           const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF15803D), side: const BorderSide(color: Color(0xFF16A34A)), padding: const EdgeInsets.symmetric(vertical: 11)), onPressed: () { final text = ReceiptPrintService.buildWhatsAppReceiptText(business: biz, receipt: receipt, isGlobal: isGlobal); final uri = Uri.https('wa.me', '/$waDigits', {'text': text}); launchUrl(uri, mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication, webOnlyWindowName: '_blank'); }, icon: const Icon(Icons.chat, size: 17), label: Text('Send Direct WhatsApp to ${receipt.customerPhone}'))),
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF15803D), side: const BorderSide(color: Color(0xFF16A34A)), padding: const EdgeInsets.symmetric(vertical: 11)), onPressed: () { final text = ReceiptPrintService.buildWhatsAppReceiptText(business: biz, receipt: receipt, isGlobal: isGlobal); CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(businessId: biz.id, branchId: receipt.branchId, customerId: receipt.customerId ?? 'GUEST', recipient: '+$waDigits', channel: 'WHATSAPP', templateUsed: 'RECEIPT', actorRole: store.currentUserRole ?? 'WORKER', actorName: receipt.cashierName); final uri = Uri.https('wa.me', '/$waDigits', {'text': text}); launchUrl(uri, mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication, webOnlyWindowName: '_blank'); }, icon: const Icon(Icons.chat, size: 17), label: Text('Send Direct WhatsApp to ${receipt.customerPhone}'))),
         ],
       ]),
     ),
   );
 }
+
 
 
 

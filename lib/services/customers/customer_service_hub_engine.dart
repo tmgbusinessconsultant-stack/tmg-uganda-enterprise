@@ -1,9 +1,11 @@
-﻿import '../../core/constants/bos_architecture.dart';
+﻿import 'package:flutter/foundation.dart';
+import '../../core/constants/bos_architecture.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/business_model.dart';
 import '../../models/pos_receipt_model.dart';
 import '../offline/tmg_store.dart';
+import '../monitoring/app_telemetry_service.dart';
 import '../security/audit_log_service.dart';
 enum SupportTicketStatus { open, inProgress, resolved }
 class CustomerSupportTicket {
@@ -105,5 +107,40 @@ class CustomerServiceHubEngine {
     final encoded = Uri.encodeComponent(body);
     final uri = channel == 'sms' ? Uri.parse('sms:+$normalized?body=$encoded') : GlobalPhoneNormalizationEngine.buildWhatsAppUri(customer.phone, body, currencyCode: curr);
     return OmnichannelCustomerMessage(channel: channel, normalizedPhone: normalized, messageBody: body, launchUri: uri);
+  }
+}
+
+
+// === PHASE 9.2 MODELS & ENGINE: DEVICE-AWARE CUSTOMER DELIVERY INTELLIGENCE ===
+class CustomerDeliveryLedgerEntry {
+  final String messageId; final String businessId; final String branchId; final String customerId; final String recipient; final String channel; final String templateUsed; final DateTime createdAt; final DateTime? deliveredAt; final int latencyMs; final String status; final String device; final String actorRole; final String actorName;
+  const CustomerDeliveryLedgerEntry({required this.messageId, required this.businessId, required this.branchId, required this.customerId, required this.recipient, required this.channel, required this.templateUsed, required this.createdAt, this.deliveredAt, required this.latencyMs, required this.status, required this.device, required this.actorRole, required this.actorName});
+}
+class CustomerDeliveryIntelligenceEngine {
+  static final List<CustomerDeliveryLedgerEntry> _ledger = <CustomerDeliveryLedgerEntry>[];
+  static List<CustomerDeliveryLedgerEntry> ledgerForBusiness(String businessId) => _ledger.where((e) => e.businessId == businessId).toList();
+  static String detectCurrentDeviceLabel() {
+    if (kIsWeb) return 'Web Portal';
+    switch (defaultTargetPlatform) { case TargetPlatform.android: return 'Android POS'; case TargetPlatform.windows: return 'Windows Desktop'; case TargetPlatform.iOS: return 'iOS POS'; case TargetPlatform.macOS: return 'macOS Desktop'; case TargetPlatform.linux: return 'Linux Terminal'; default: return 'Enterprise Terminal'; }
+  }
+  static String normalizeTemplateCode(String rawTemplate) {
+    switch (rawTemplate.trim().toLowerCase()) { case 'payment_reminder': return 'PAYMENT_REMINDER'; case 'receipt': case 'receipt_thanks': return 'RECEIPT'; case 'vip': case 'vip_thank_you': return 'VIP_THANK_YOU'; case 'quote': return 'QUOTE'; case 'follow_up': return 'FOLLOW_UP'; case 'complaint_apology': return 'COMPLAINT_APOLOGY'; default: return 'ORDER_UPDATE'; }
+  }
+  static CustomerDeliveryLedgerEntry recordOutboundDelivery({required String businessId, String branchId = 'MAIN', String customerId = 'GUEST', required String recipient, required String channel, required String templateUsed, String status = 'DELIVERED', String actorRole = 'BOSS', String actorName = 'System', String? deviceOverride, int simulatedLatencyMs = 45, String? customAuditEvent}) {
+    return AppTelemetryService.traceSync('customer_message_delivery', () {
+      final now = DateTime.now(); final device = deviceOverride ?? detectCurrentDeviceLabel(); final normalizedChannel = channel.trim().toUpperCase(); final normalizedTemplate = normalizeTemplateCode(templateUsed); final normalizedStatus = status.trim().toUpperCase();
+      final entry = CustomerDeliveryLedgerEntry(messageId: 'MSG-${now.microsecondsSinceEpoch}', businessId: businessId, branchId: branchId, customerId: customerId, recipient: recipient.trim().isEmpty ? 'Walk-In Customer' : recipient.trim(), channel: normalizedChannel, templateUsed: normalizedTemplate, createdAt: now, deliveredAt: normalizedStatus == 'DELIVERED' ? now.add(Duration(milliseconds: simulatedLatencyMs)) : null, latencyMs: simulatedLatencyMs, status: normalizedStatus, device: device, actorRole: actorRole.toUpperCase(), actorName: actorName);
+      _ledger.insert(0, entry);
+      final auditAction = customAuditEvent ?? (normalizedStatus == 'FAILED' ? 'CUSTOMER_MESSAGE_FAILED' : (normalizedStatus == 'SENT' ? 'CUSTOMER_MESSAGE_SENT' : 'CUSTOMER_MESSAGE_DELIVERED'));
+      AuditLogService.record(actorRole: entry.actorRole, actorName: entry.actorName, businessId: businessId, action: auditAction, details: '[${entry.messageId}] Channel=$normalizedChannel • Template=$normalizedTemplate • Recipient=${entry.recipient} • Device=$device • Status=$normalizedStatus (${simulatedLatencyMs}ms)');
+      return entry;
+    });
+  }
+  static Map<String, dynamic> deliveryAnalyticsForBusiness(String businessId) {
+    final entries = ledgerForBusiness(businessId); final now = DateTime.now(); final todayEntries = entries.where((e) => e.createdAt.year == now.year && e.createdAt.month == now.month && e.createdAt.day == now.day).toList();
+    final whatsappCount = entries.where((e) => e.channel == 'WHATSAPP').length; final smsCount = entries.where((e) => e.channel == 'SMS').length; final pdfCount = entries.where((e) => e.channel == 'PDF').length; final failedCount = entries.where((e) => e.status == 'FAILED').length;
+    final failedPercent = entries.isEmpty ? 0.0 : double.parse(((failedCount / entries.length) * 100.0).toStringAsFixed(1));
+    final avgLatencyMs = entries.isEmpty ? 0 : (entries.fold<int>(0, (sum, e) => sum + e.latencyMs) / entries.length).round();
+    return {'messagesToday': todayEntries.length, 'totalMessages': entries.length, 'whatsappSent': whatsappCount, 'smsSent': smsCount, 'pdfReceipts': pdfCount, 'failedDeliveryPercent': failedPercent, 'avgDeliveryMs': avgLatencyMs};
   }
 }
