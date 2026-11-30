@@ -1,4 +1,7 @@
-﻿import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
+﻿import '../../services/analytics/dashboard_intelligence_engine.dart';
+import '../../services/analytics/enterprise_effectiveness_scorecard.dart';
+import '../../widgets/dashboard_intelligence_approval_sheet.dart';
+import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
 import '../../models/catalog_item_model.dart';
 import '../../services/search/global_enterprise_search_service.dart';
 import '../../services/security/device_session_service.dart';
@@ -49,6 +52,10 @@ class BossDashboardScreen extends StatefulWidget {
 }
 
 class _BossDashboardScreenState extends State<BossDashboardScreen> {
+  final DateTime _dashboardOpenedAt = DateTime.now();
+  bool _loggedDashboardOpen = false;
+  @override
+  void dispose() { DashboardTelemetryEngine.recordSessionDuration(businessId: widget.store.activeBusiness.id, branchId: _selectedBranchId, actorRole: 'BOSS', durationMs: DateTime.now().difference(_dashboardOpenedAt).inMilliseconds, interactionsCount: 1); super.dispose(); }
   String _selectedBranchId = 'ALL';
   String _chatTargetKey = 'ALL';
   int _subTab = 0; // 0 = Overview & BI, 1 = Branches & Team, 2 = Chat & Billing
@@ -56,6 +63,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
+    if (!_loggedDashboardOpen) { _loggedDashboardOpen = true; DashboardTelemetryEngine.recordDashboardOpen(businessId: biz.id, branchId: _selectedBranchId, actorRole: 'BOSS', sector: biz.businessType.name); }
     final config = (BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!);
     final filteredRecords = _selectedBranchId == 'ALL'
         ? widget.store.records
@@ -78,7 +86,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                 children: [
                   Expanded(
                     child: InkWell(
-                      onTap: () => _openGlobalEnterpriseSearch(context),
+                      onTap: () { DashboardTelemetryEngine.recordSearchUsage(businessId: widget.store.activeBusiness.id, branchId: _selectedBranchId, actorRole: 'BOSS', query: 'open_search', resultCount: 1); _openGlobalEnterpriseSearch(context); },
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -107,10 +115,52 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                   const SizedBox(width: 8),
                   Stack(
                     children: [
-                      IconButton.outlined(
-                        onPressed: () => _openNotificationHub(context),
-                        icon: const Icon(Icons.notifications_active_outlined, size: 20, color: TmgColors.primaryNavy),
-                        tooltip: 'Notification Center',
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton.outlined(
+                            onPressed: () async {
+                              final activeBiz = widget.store.activeBusiness;
+                              DashboardTelemetryEngine.recordCardClick(
+                                businessId: activeBiz.id,
+                                branchId: _selectedBranchId,
+                                actorRole: 'BOSS',
+                                widgetId: 'dashboard_intelligence_sheet',
+                              );
+                              final snap = await EnterpriseEffectivenessScorecard.evaluate(activeBiz.id);
+                              if (!context.mounted) return;
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                builder: (_) => Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                                      child: Text(
+                                        'Effectiveness: Layout ${snap.layoutAcceptancePercent}% • AR ${snap.arabicAdoptionPercent}% • Self-Heal ${snap.selfHealingSuccessPercent}%',
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
+                                      ),
+                                    ),
+                                    DashboardIntelligenceApprovalSheet(
+                                      businessId: activeBiz.id,
+                                      targetRole: 'BOSS',
+                                      actorName: activeBiz.bossName,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.auto_awesome, size: 20, color: TmgColors.primaryNavy),
+                            tooltip: 'AI Layout & Effectiveness',
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton.outlined(
+                            onPressed: () => _openNotificationHub(context),
+                            icon: const Icon(Icons.notifications_active_outlined, size: 20, color: TmgColors.primaryNavy),
+                            tooltip: 'Notification Center',
+                          ),
+                        ],
                       ),
                       if (widget.store.unreadNotificationCount > 0)
                         Positioned(
@@ -1957,6 +2007,8 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
+
 
 
 

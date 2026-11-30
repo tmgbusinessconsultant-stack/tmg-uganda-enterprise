@@ -1,4 +1,5 @@
-﻿import '../../services/enterprise/enterprise_p2_engine.dart';
+﻿import '../../services/analytics/dashboard_intelligence_engine.dart';
+import '../../services/enterprise/enterprise_p2_engine.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -31,11 +32,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   bool _unlocked = false;
   bool _revealPosUnlockPin = false;
   String _workerName = '';
+  final DateTime _terminalOpenedAt = DateTime.now();
+  bool _loggedTerminalOpen = false;
   @override
-  void dispose() { _pinCtrl.dispose(); _searchCtrl.dispose(); _expCtrl.dispose(); _discountCtrl.dispose(); _discountLabelCtrl.dispose(); _customerNameCtrl.dispose(); _customerPhoneCtrl.dispose(); super.dispose(); }
+  void dispose() { DashboardTelemetryEngine.recordSessionDuration(businessId: widget.store.activeBusiness.id, branchId: _branchId, actorRole: 'WORKER', durationMs: DateTime.now().difference(_terminalOpenedAt).inMilliseconds, interactionsCount: 1); _pinCtrl.dispose(); _searchCtrl.dispose(); _expCtrl.dispose(); _discountCtrl.dispose(); _discountLabelCtrl.dispose(); _customerNameCtrl.dispose(); _customerPhoneCtrl.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
+    if (!_loggedTerminalOpen) { _loggedTerminalOpen = true; DashboardTelemetryEngine.recordDashboardOpen(businessId: biz.id, branchId: _branchId, actorRole: 'WORKER', sector: biz.businessType.name); }
     final config = (BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!);
     final branch = biz.branches.firstWhere((b) => b.id == _branchId, orElse: () => biz.branches.first);
     if (widget.store.currentUserRole == 'WORKER' && !_unlocked) { _unlocked = true; _branchId = widget.store.loggedInBranchId ?? biz.branches.first.id; _workerName = widget.store.loggedInUserName.isNotEmpty ? widget.store.loggedInUserName : 'Cashier'; }
@@ -290,4 +294,7 @@ IconButton(icon: const Icon(Icons.tune_rounded, color: TmgColors.primaryNavy), t
     );
   }
 }
+
+
+
 

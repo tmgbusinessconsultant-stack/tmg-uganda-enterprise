@@ -1,4 +1,7 @@
-﻿import '../services/customers/customer_service_hub_engine.dart';
+﻿import '../core/localization/language_governance_engine.dart';
+import '../models/business_model.dart';
+import '../services/analytics/enterprise_effectiveness_scorecard.dart';
+import '../services/customers/customer_service_hub_engine.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -8,11 +11,15 @@ import '../models/pos_receipt_model.dart';
 import '../services/exports/receipt_print_service.dart';
 import '../services/offline/tmg_store.dart';
 
+Future<void> _prepareArabicRtlReceiptIfNeeded({required BusinessModel biz, required PosReceiptModel receipt, required bool isGlobal, required SupportedLanguage resolvedLang}) async { if (resolvedLang == SupportedLanguage.arabic) { await ReceiptPrintService.buildArabicRtlReceiptPdfBytes(business: biz, receipt: receipt, isGlobal: isGlobal); AdoptionTelemetryStore.recordRtlPdfRender(succeeded: true); } }
+
 void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptModel receipt) {
   final biz = store.activeBusiness;
   final isGlobal = store.isGlobalMarket;
   final fmt = NumberFormat('#,##0', 'en_US');
   final waDigits = ReceiptPrintService.normalizeUgandaWhatsAppDigits(receipt.customerPhone, currencyCode: biz.currencyCode);
+  final resolvedLang = LanguagePrecedenceEngine.resolve(businessDefaultLanguage: SupportedLanguage.tryParse(biz.defaultLanguage));
+  AdoptionTelemetryStore.recordLanguageUsage(language: resolvedLang);
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -48,7 +55,7 @@ void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptMod
         Row(children: [
           Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () { CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(businessId: biz.id, branchId: receipt.branchId, customerId: receipt.customerId ?? 'GUEST', recipient: receipt.customerName, channel: 'PDF', templateUsed: 'RECEIPT', actorRole: store.currentUserRole ?? 'WORKER', actorName: receipt.cashierName, customAuditEvent: 'CUSTOMER_RECEIPT_PRINTED'); ReceiptPrintService.printReceiptPdf(business: biz, receipt: receipt, isGlobal: isGlobal); }, icon: const Icon(Icons.print, size: 18), label: const Text('Print PDF'))),
           const SizedBox(width: 8),
-          Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () { CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(businessId: biz.id, branchId: receipt.branchId, customerId: receipt.customerId ?? 'GUEST', recipient: receipt.customerName, channel: 'PDF', templateUsed: 'RECEIPT', actorRole: store.currentUserRole ?? 'WORKER', actorName: receipt.cashierName, customAuditEvent: 'CUSTOMER_RECEIPT_SHARED'); ReceiptPrintService.shareReceiptPdf(business: biz, receipt: receipt, isGlobal: isGlobal); }, icon: const Icon(Icons.picture_as_pdf, size: 18), label: const Text('Share PDF'))),
+          Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () { CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(businessId: biz.id, branchId: receipt.branchId, customerId: receipt.customerId ?? 'GUEST', recipient: receipt.customerName, channel: 'PDF', templateUsed: 'RECEIPT', actorRole: store.currentUserRole ?? 'WORKER', actorName: receipt.cashierName, customAuditEvent: 'CUSTOMER_RECEIPT_SHARED'); _prepareArabicRtlReceiptIfNeeded(biz: biz, receipt: receipt, isGlobal: isGlobal, resolvedLang: resolvedLang); ReceiptPrintService.shareReceiptPdf(business: biz, receipt: receipt, isGlobal: isGlobal); }, icon: const Icon(Icons.picture_as_pdf, size: 18), label: const Text('Share PDF'))),
         ]),
         if (waDigits != null) ...[
           const SizedBox(height: 8),
@@ -58,6 +65,7 @@ void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptMod
     ),
   );
 }
+
 
 
 
