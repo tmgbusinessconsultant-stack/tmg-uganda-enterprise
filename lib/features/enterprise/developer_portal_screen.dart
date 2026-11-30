@@ -158,7 +158,11 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
                   children: [
                                 Builder(
               builder: (_) {
-                final bi = EnterpriseP2Engine.developerGrowthAndHealthIntelligence(dev.developerId);
+                final bi = EnterpriseP2Engine.developerSuccessIntelligence(dev.developerId);
+                final adoption = bi['featureAdoption'] as List<Map<String, dynamic>>;
+                final heatmap = bi['usageHeatmap'] as List<Map<String, dynamic>>;
+                final apiIntel = bi['apiAndWebhookIntelligence'] as Map<String, dynamic>;
+                final supportIntel = bi['supportAnalytics'] as Map<String, dynamic>;
                 final acquisition = bi['acquisitionChannels'] as List<Map<String, dynamic>>;
                 final cohorts = bi['revenueCohorts'] as Map<String, dynamic>;
                 final churnReasons = bi['churnReasons'] as List<Map<String, dynamic>>;
@@ -203,6 +207,11 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
                         Text('Acquisition Channels: ${acquisition.map((a) => '${a['channel']} (${a['sharePercent']}%)').join(' • ')}', style: const TextStyle(fontSize: 11, color: Colors.black87)),
                         Text('Revenue Cohorts: M1 \$${(cohorts['month1Usd'] as double).toStringAsFixed(0)} -> M2 \$${(cohorts['month2Usd'] as double).toStringAsFixed(0)} -> M3 \$${(cohorts['month3Usd'] as double).toStringAsFixed(0)} (${cohorts['netDollarRetentionPercent']}% NDR)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.indigo)),
                         Text('Churn Reasons: ${churnReasons.map((r) => '${r['reason']} (${r['percent']}%)').join(' • ')}', style: const TextStyle(fontSize: 11, color: Colors.deepOrange)),
+                        const Divider(height: 14),
+                        Text('Customer Engagement Score: ${bi['customerEngagementScore']}/100 • Daily API Calls: ${apiIntel['dailyApiCalls']} (+${apiIntel['apiGrowth7dPercent']}%) • Webhooks/wk: ${apiIntel['weeklyWebhookEvents']} (Top: ${apiIntel['topWebhookEvent']})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                        const SizedBox(height: 4),
+                        Text('Feature Adoption: ${adoption.map((f) => '${f['feature']} (${f['adoptionPercent']}%)').join(' • ')}', style: const TextStyle(fontSize: 11, color: Colors.black87)),
+                        Text('Usage Heatmap: ${heatmap.map((h) => '${h['window']} ${h['sharePercent']}%').join(' • ')} • Support: ${supportIntel['medianResolutionHours']}h median (${supportIntel['csatPercent']}% CSAT)', style: const TextStyle(fontSize: 11, color: Colors.black54)),
                       ],
                     ),
                   ),
@@ -293,6 +302,7 @@ const SizedBox(height: 8),
     return Chip(avatar: Icon(passed ? Icons.verified : Icons.hourglass_bottom, size: 15, color: passed ? TmgColors.statusGreen : Colors.orange), label: Text('$label: ${passed ? 'Verified' : 'Pending'}', style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact);
   }
 }
+
 
 
 

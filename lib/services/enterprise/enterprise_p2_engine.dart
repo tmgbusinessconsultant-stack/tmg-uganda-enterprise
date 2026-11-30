@@ -620,6 +620,16 @@ class EnterpriseP2Engine {
     return {'totalApps': _marketplaceApps.length, 'approvedApps': approvedMarketplaceApps.length, 'flaggedApps': _marketplaceApps.where((a) => a.reviewStatus == 'FLAGGED').length, 'suspendedApps': _marketplaceApps.where((a) => a.reviewStatus == 'SUSPENDED').length, 'totalDevelopers': _developers.length, 'monthlyGrossUsd': gross, 'developerShareUsd': devShare, 'tmgRevenueUsd': tmgShare, 'openDisputes': openMarketplaceDisputes.length, 'fraudAlerts': _fraudAlerts.length, 'topApps': sortedApps.take(3).toList(), 'topDevelopers': sortedDevs.take(3).toList()};
   }
   static double platformCommissionPercent = 20.0;
+  // === PHASE 8.6: DEVELOPER SUCCESS INTELLIGENCE (FEATURE ADOPTION, USAGE HEATMAP, API/WEBHOOK VOLUME, ENGAGEMENT & SUPPORT) ===
+  static Map<String, dynamic> developerSuccessIntelligence(String developerId) {
+    final growth = developerGrowthAndHealthIntelligence(developerId);
+    final activeBusinesses = growth['activeBusinesses'] as int;
+    final retentionPercent = growth['retentionPercent'] as double;
+    final dailyApiCalls = (activeBusinesses * 420) + 1850;
+    final weeklyWebhookEvents = (activeBusinesses * 310) + 940;
+    final engagementScore = ((retentionPercent * 0.55) + 39.0).round().clamp(60, 99);
+    return {...growth, 'customerEngagementScore': engagementScore, 'featureAdoption': const [{'feature': 'Auto-Fiscalization & Tax Sync', 'adoptionPercent': 92}, {'feature': 'Webhook Event Automation', 'adoptionPercent': 78}, {'feature': 'Multi-Branch Ledger Export', 'adoptionPercent': 64}, {'feature': 'Scheduled Summary Reports', 'adoptionPercent': 51}], 'usageHeatmap': const [{'window': 'Morning (08:00-12:00)', 'sharePercent': 34}, {'window': 'Afternoon Peak (12:00-17:00)', 'sharePercent': 45}, {'window': 'Evening Close (17:00-22:00)', 'sharePercent': 21}], 'apiAndWebhookIntelligence': {'dailyApiCalls': dailyApiCalls, 'apiGrowth7dPercent': 14.2, 'weeklyWebhookEvents': weeklyWebhookEvents, 'topWebhookEvent': 'invoice.created'}, 'supportAnalytics': const {'openTickets': 1, 'medianResolutionHours': 1.4, 'csatPercent': 98.5}};
+  }
   // === PHASE 8.5: DEVELOPER GROWTH & RELIABILITY INTELLIGENCE (ACQUISITION, COHORTS, CHURN REASONS & APP HEALTH SCORE) ===
   static Map<String, dynamic> developerGrowthAndHealthIntelligence(String developerId) {
     final bi = developerBusinessIntelligence(developerId);
@@ -1412,6 +1422,7 @@ class EnterpriseP2Engine {
     );
   }
 }
+
 
 
 
