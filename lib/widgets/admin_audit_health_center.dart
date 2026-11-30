@@ -378,6 +378,89 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
           ),
         ),
         const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.account_balance, color: TmgColors.primaryNavy, size: 18),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'MARKETPLACE FINANCIAL OPERATIONS & PAYOUT SCHEDULER',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy),
+                      ),
+                    ),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: TmgColors.primaryNavy,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        minimumSize: const Size(0, 28),
+                      ),
+                      onPressed: () async {
+                        EnterpriseP2Engine.runScheduledDeveloperPayouts();
+                        await _reload();
+                      },
+                      icon: const Icon(Icons.payments, size: 14),
+                      label: const Text('Run Payout Batch', style: TextStyle(fontSize: 10.5)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Builder(
+                  builder: (_) {
+                    final fin = EnterpriseP2Engine.marketplaceFinancialSummary();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [
+                            Text('TMG Revenue (20%): \$${(fin['tmgRevenueUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.statusGreen)),
+                            Text('Developer Revenue (80%): \$${(fin['developerRevenueUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, color: Colors.indigo, fontWeight: FontWeight.w600)),
+                            Text('Pending Payouts: \$${(fin['pendingPayoutsUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                            Text('Tax Withheld: \$${(fin['taxWithheldUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, color: Colors.deepOrange)),
+                            Text('Refunds Issued: \$${(fin['refundsTotalUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, color: TmgColors.statusRed)),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const Text('Payout Schedule:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                            const SizedBox(width: 8),
+                            DropdownButton<String>(
+                              value: EnterpriseP2Engine.payoutScheduleCadence,
+                              items: const [
+                                DropdownMenuItem(value: 'Weekly', child: Text('Weekly', style: TextStyle(fontSize: 11.5))),
+                                DropdownMenuItem(value: 'Bi-Weekly', child: Text('Bi-Weekly', style: TextStyle(fontSize: 11.5))),
+                                DropdownMenuItem(value: 'Monthly', child: Text('Monthly', style: TextStyle(fontSize: 11.5))),
+                              ],
+                              onChanged: (val) async {
+                                if (val == null) return;
+                                EnterpriseP2Engine.updatePayoutSchedule(cadence: val);
+                                await _reload();
+                              },
+                            ),
+                            const Spacer(),
+                            Text(
+                              'Next Run: ${fin['nextPayoutDate']} • 30d Forecast: \$${(fin['projected30dRevenueUsd'] as double).toStringAsFixed(0)}',
+                              style: const TextStyle(fontSize: 11, color: Colors.black54),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -444,6 +527,8 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
     );
   }
 }
+
+
 
 
 

@@ -184,6 +184,38 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Builder(
+builder: (_) {
+final stmt = EnterpriseP2Engine.developerFinancialStatement(dev.developerId);
+return Card(
+color: Colors.blueGrey.shade50,
+child: Padding(
+padding: const EdgeInsets.all(12),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text('MONTHLY DEVELOPER STATEMENT (${stmt['statementPeriod']}) • SCHEDULE: ${stmt['payoutCadence']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy)),
+const SizedBox(height: 6),
+Wrap(
+spacing: 12,
+runSpacing: 6,
+children: [
+Text('Gross Revenue: \$${(stmt['grossRevenueUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+Text('TMG Commission (20%): \$${(stmt['tmgCommissionUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+Text('Net Revenue (Settled): \$${(stmt['settledNetPaidUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.statusGreen)),
+Text('Pending Net Payout: \$${(stmt['pendingNetUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.indigo)),
+Text('Tax Withheld: \$${((stmt['settledTaxWithheldUsd'] as double) + (stmt['pendingTaxUsd'] as double)).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, color: Colors.deepOrange)),
+],
+),
+const SizedBox(height: 4),
+Text('Next Scheduled Payout Date: ${stmt['nextPayoutDate']} • Tax ID: ${stmt['taxId']}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+],
+),
+),
+);
+},
+),
+const SizedBox(height: 8),
                     const Text('SANDBOX CREDENTIALS & WEBHOOK SDK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
                     const SizedBox(height: 6),
                     const SelectableText('Sandbox API Key: tmg_test_sandbox_88419200a4bc', style: TextStyle(fontFamily: 'monospace', fontSize: 12)),
@@ -207,3 +239,4 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
     return Chip(avatar: Icon(passed ? Icons.verified : Icons.hourglass_bottom, size: 15, color: passed ? TmgColors.statusGreen : Colors.orange), label: Text('$label: ${passed ? 'Verified' : 'Pending'}', style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact);
   }
 }
+

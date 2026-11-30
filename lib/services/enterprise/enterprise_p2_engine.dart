@@ -597,6 +597,7 @@ class EnterpriseP2Engine {
     final resolved = current.copyWith(status: nextStatus, resolutionNotes: resolutionNotes);
     _disputes[idx] = resolved;
     if (issueRefund) {
+      _refundLedger.insert(0, {'disputeId': current.disputeId, 'businessId': current.businessId, 'appId': current.appId, 'appName': current.appName, 'refundAmountUsd': current.disputedAmountUsd, 'resolvedAt': DateTime.now().toIso8601String()});
       final revIdx = _marketplaceLedger.indexWhere((r) => r.appName == current.appName);
       if (revIdx != -1) {
         final rev = _marketplaceLedger.removeAt(revIdx);
@@ -619,6 +620,53 @@ class EnterpriseP2Engine {
     return {'totalApps': _marketplaceApps.length, 'approvedApps': approvedMarketplaceApps.length, 'flaggedApps': _marketplaceApps.where((a) => a.reviewStatus == 'FLAGGED').length, 'suspendedApps': _marketplaceApps.where((a) => a.reviewStatus == 'SUSPENDED').length, 'totalDevelopers': _developers.length, 'monthlyGrossUsd': gross, 'developerShareUsd': devShare, 'tmgRevenueUsd': tmgShare, 'openDisputes': openMarketplaceDisputes.length, 'fraudAlerts': _fraudAlerts.length, 'topApps': sortedApps.take(3).toList(), 'topDevelopers': sortedDevs.take(3).toList()};
   }
   static double platformCommissionPercent = 20.0;
+  // === PHASE 8.3: MARKETPLACE FINANCIAL OPERATIONS (PAYOUT SCHEDULER, STATEMENTS, TAX & REFUND LEDGER) ===
+  static String payoutScheduleCadence = 'Monthly';
+  static DateTime nextScheduledPayoutDate = DateTime.now().add(const Duration(days: 15));
+  static final List<Map<String, dynamic>> _refundLedger = [];
+  static List<Map<String, dynamic>> get marketplaceRefundLedger => List.unmodifiable(_refundLedger);
+  static void updatePayoutSchedule({required String cadence, String actorName = 'TMG Super Admin'}) {
+    payoutScheduleCadence = cadence;
+    final days = cadence == 'Weekly' ? 7 : cadence == 'Bi-Weekly' ? 14 : 30;
+    nextScheduledPayoutDate = DateTime.now().add(Duration(days: days));
+    AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: actorName, businessId: 'PLATFORM', action: 'MARKETPLACE_PAYOUT_SCHEDULE_UPDATED', details: 'Payout schedule set to $cadence (Next run: ${nextScheduledPayoutDate.toIso8601String().split('T').first})');
+  }
+  static List<Map<String, dynamic>> runScheduledDeveloperPayouts({String actorName = 'TMG Payout Scheduler'}) {
+    final settled = <Map<String, dynamic>>[];
+    for (final dev in List<MarketplaceDeveloperProfile>.from(_developers)) {
+      if (dev.status == 'APPROVED' && dev.totalEarningsUsd > 0) {
+        settled.add(settleDeveloperPayout(developerId: dev.developerId, actorName: actorName));
+      }
+    }
+    if (settled.isNotEmpty) {
+      AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: actorName, businessId: 'PLATFORM', action: 'MARKETPLACE_BATCH_PAYOUT_EXECUTED', details: 'Executed scheduled $payoutScheduleCadence payout batch for ${settled.length} developer(s)');
+    }
+    return settled;
+  }
+  static Map<String, dynamic> marketplaceFinancialSummary() {
+    final grossSales = _marketplaceLedger.fold<double>(0.0, (s, r) => s + r.grossAmountUsd);
+    final tmgCommission = totalTmgMarketplaceCommissionUsd;
+    final devShareGross = _marketplaceLedger.fold<double>(0.0, (s, r) => s + r.developerShareUsd);
+    final pendingPayoutsGross = _developers.fold<double>(0.0, (s, d) => s + d.totalEarningsUsd);
+    final taxWithheldTotal = _completedPayouts.fold<double>(0.0, (s, p) => s + ((p['taxWithheldUsd'] as num?)?.toDouble() ?? 0.0));
+    final totalSettledNet = _completedPayouts.fold<double>(0.0, (s, p) => s + ((p['netPaidUsd'] as num?)?.toDouble() ?? 0.0));
+    final refundsTotal = _refundLedger.fold<double>(0.0, (s, r) => s + ((r['refundAmountUsd'] as num?)?.toDouble() ?? 0.0));
+    final projected30dMarketplaceRevenue = grossSales > 0 ? grossSales * 1.18 : 240.0;
+    return {'grossSalesUsd': grossSales, 'tmgRevenueUsd': tmgCommission, 'developerRevenueUsd': devShareGross, 'pendingPayoutsUsd': pendingPayoutsGross, 'taxWithheldUsd': taxWithheldTotal, 'settledNetUsd': totalSettledNet, 'refundsTotalUsd': refundsTotal, 'projected30dRevenueUsd': projected30dMarketplaceRevenue, 'payoutCadence': payoutScheduleCadence, 'nextPayoutDate': nextScheduledPayoutDate.toIso8601String().split('T').first};
+  }
+  static Map<String, dynamic> developerFinancialStatement(String developerId) {
+    final dev = _developers.firstWhere((d) => d.developerId == developerId, orElse: () => _developers.first);
+    final ledgerEntries = _marketplaceLedger.where((r) => r.developerId == developerId).toList();
+    final grossSales = ledgerEntries.fold<double>(0.0, (s, r) => s + r.grossAmountUsd);
+    final tmgFee = ledgerEntries.fold<double>(0.0, (s, r) => s + r.tmgCommissionUsd);
+    final devGrossShare = ledgerEntries.fold<double>(0.0, (s, r) => s + r.developerShareUsd);
+    final payouts = _completedPayouts.where((p) => p['developerId'] == developerId).toList();
+    final taxWithheldPaid = payouts.fold<double>(0.0, (s, p) => s + ((p['taxWithheldUsd'] as num?)?.toDouble() ?? 0.0));
+    final netPaid = payouts.fold<double>(0.0, (s, p) => s + ((p['netPaidUsd'] as num?)?.toDouble() ?? 0.0));
+    final pendingEstimatedTax = double.parse((dev.totalEarningsUsd * (developerWithholdingTaxPercent / 100.0)).toStringAsFixed(2));
+    final pendingNet = double.parse((dev.totalEarningsUsd - pendingEstimatedTax).toStringAsFixed(2));
+    return {'developerId': dev.developerId, 'companyName': dev.companyName, 'taxId': dev.taxId, 'payoutAccount': dev.payoutAccount, 'grossRevenueUsd': grossSales, 'tmgCommissionUsd': tmgFee, 'developerGrossShareUsd': devGrossShare, 'pendingGrossUsd': dev.totalEarningsUsd, 'pendingTaxUsd': pendingEstimatedTax, 'pendingNetUsd': pendingNet, 'settledTaxWithheldUsd': taxWithheldPaid, 'settledNetPaidUsd': netPaid, 'payoutCadence': payoutScheduleCadence, 'nextPayoutDate': nextScheduledPayoutDate.toIso8601String().split('T').first, 'statementPeriod': '${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}'};
+  }
   // === PHASE 8.1: MARKETPLACE TRUST LAYER (4-PILLAR KYC, VERSION CHANGELOGS, RETENTION ANALYTICS & PAYOUT/TAX ENGINE) ===
   static final Map<String, Map<String, bool>> _developerKycChecks = {
     'dev_kampala_fintech': {'identityVerified': true, 'businessVerified': true, 'taxVerified': true, 'bankVerified': true},
@@ -1320,6 +1368,7 @@ class EnterpriseP2Engine {
     );
   }
 }
+
 
 
 
