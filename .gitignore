@@ -57,3 +57,6 @@ android/key.properties
 *.keystore
 
 dist/
+
+# Packaged release binaries (upload to GitHub Releases instead of Git tree)
+release/
