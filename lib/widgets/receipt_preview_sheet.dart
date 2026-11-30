@@ -1,17 +1,19 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/theme/app_theme.dart';
 import '../models/pos_receipt_model.dart';
 import '../services/exports/receipt_print_service.dart';
+import '../services/customers/customer_service_hub_engine.dart';
 import '../services/offline/tmg_store.dart';
 
 void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptModel receipt) {
   final biz = store.activeBusiness;
   final isGlobal = store.isGlobalMarket;
   final fmt = NumberFormat('#,##0', 'en_US');
-  final waDigits = ReceiptPrintService.normalizeUgandaWhatsAppDigits(receipt.customerPhone);
+  final policy = CustomerServiceHubEngine.policyForBusiness(biz);
+  final waDigits = ReceiptPrintService.normalizeUgandaWhatsAppDigits(receipt.customerPhone, currencyCode: biz.currencyCode);
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -57,6 +59,7 @@ void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptMod
     ),
   );
 }
+
 
 
 

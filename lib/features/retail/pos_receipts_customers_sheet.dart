@@ -1,4 +1,5 @@
-﻿import '../../widgets/receipt_preview_sheet.dart';
+﻿import '../../services/customers/customer_service_hub_engine.dart';
+import '../../widgets/receipt_preview_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
@@ -34,6 +35,12 @@ class _PosReceiptsAndCustomersSheetState extends State<PosReceiptsAndCustomersSh
     final days = DateTime.now().difference(c.lastVisitAt).inDays;
     return days < 0 ? 0 : days;
   }
+
+  void _showBrandInteractionPolicyDialog() {
+  final biz = widget.store.activeBusiness; final policy = CustomerServiceHubEngine.policyForBusiness(biz);
+  final brandCtrl = TextEditingController(text: policy.brandDisplayName); final greetingCtrl = TextEditingController(text: policy.greetingTemplate); final footerCtrl = TextEditingController(text: policy.receiptFooter); final reminderCtrl = TextEditingController(text: policy.paymentReminderTemplate);
+  showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('Customize Brand & Customer Wording'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: brandCtrl, decoration: const InputDecoration(labelText: 'Brand Display Name (shown on receipts & WhatsApp)', border: OutlineInputBorder(), isDense: true)), const SizedBox(height: 8), TextField(controller: greetingCtrl, decoration: const InputDecoration(labelText: 'Customer Greeting ({customer}, {brand})', border: OutlineInputBorder(), isDense: true)), const SizedBox(height: 8), TextField(controller: footerCtrl, decoration: const InputDecoration(labelText: 'Receipt Thank-You Footer', border: OutlineInputBorder(), isDense: true)), const SizedBox(height: 8), TextField(controller: reminderCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Payment Reminder Template ({amount}, {ref})', border: OutlineInputBorder(), isDense: true))])), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), FilledButton(style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy), onPressed: () { CustomerServiceHubEngine.updatePolicyForBusiness(biz: biz, brandDisplayName: brandCtrl.text, greetingTemplate: greetingCtrl.text, receiptFooter: footerCtrl.text, paymentReminderTemplate: reminderCtrl.text); Navigator.pop(ctx); setState(() {}); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Brand & customer message templates updated!'))); }, child: const Text('Save Wording'))]));
+}
 
   String _riskLabel(CustomerModel c) {
     if (c.creditBalanceUGX <= 0) return 'Settled';
@@ -156,7 +163,9 @@ class _PosReceiptsAndCustomersSheetState extends State<PosReceiptsAndCustomersSh
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('RECEIPTS & CUSTOMER CREDIT', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Expanded(child: Text('RECEIPTS & CUSTOMER CREDIT', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+                if (widget.store.currentUserRole != 'WORKER')
+                  TextButton.icon(onPressed: _showBrandInteractionPolicyDialog, icon: const Icon(Icons.edit_note, size: 17), label: const Text('Brand Wording', style: TextStyle(fontSize: 11.5))),
                 IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
               ],
             ),
@@ -308,3 +317,4 @@ _tab = 0;
 );
 }
 }
+

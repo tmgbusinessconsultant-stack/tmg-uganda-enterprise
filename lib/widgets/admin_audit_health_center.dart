@@ -1,4 +1,5 @@
-﻿import 'dart:convert';
+﻿import '../services/customers/customer_service_hub_engine.dart';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -462,6 +463,7 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
           ),
         ),
         const SizedBox(height: 10),
+Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Row(children: [Icon(Icons.record_voice_over, color: TmgColors.primaryNavy, size: 18), SizedBox(width: 8), Expanded(child: Text('PHASE 9.0: VOICE OF CUSTOMER & FEATURE HEALTH INTELLIGENCE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy))) ]), const SizedBox(height: 6), Builder(builder: (_) { final clusters = CustomerServiceHubEngine.clusterCustomerFeedback(); final scores = CustomerServiceHubEngine.computeFeatureHealthScores(); return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Wrap(spacing: 6, runSpacing: 4, children: scores.map((s) => Chip(visualDensity: VisualDensity.compact, backgroundColor: s.needsReview ? Colors.orange.shade100 : Colors.green.shade50, label: Text('${s.featureName}: ${s.score}/100${s.needsReview ? ' (Review)' : ''}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)))).toList()), const SizedBox(height: 6), ...clusters.take(3).map((c) => Text('Cluster [${c.priority}]: ${c.title} • ${c.reportCount} report(s) across ${c.countries.join(', ')}', style: const TextStyle(fontSize: 11, color: Colors.black87))) ]); }) ]))),const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -528,6 +530,7 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
     );
   }
 }
+
 
 
 
