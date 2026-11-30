@@ -515,7 +515,109 @@ class MarketplaceRevenueEntry {
   const MarketplaceRevenueEntry({required this.developerId, required this.appName, required this.grossAmountUsd, required this.developerShareUsd, required this.tmgCommissionUsd});
 }
 
+
+// === PHASE 8.2 MODELS: MARKETPLACE OPERATIONS, FRAUD DETECTION & DISPUTE CENTER ===
+class MarketplaceFraudAlert {
+  final String alertId;
+  final String appId;
+  final String appName;
+  final String developerId;
+  final String ruleTriggered;
+  final String severity;
+  final String details;
+  final DateTime detectedAt;
+  const MarketplaceFraudAlert({required this.alertId, required this.appId, required this.appName, required this.developerId, required this.ruleTriggered, required this.severity, required this.details, required this.detectedAt});
+}
+class MarketplaceDisputeRecord {
+  final String disputeId;
+  final String businessId;
+  final String appId;
+  final String appName;
+  final String category;
+  final String description;
+  final double disputedAmountUsd;
+  final String status;
+  final String? resolutionNotes;
+  final DateTime createdAt;
+  const MarketplaceDisputeRecord({required this.disputeId, required this.businessId, required this.appId, required this.appName, required this.category, required this.description, required this.disputedAmountUsd, this.status = 'OPEN', this.resolutionNotes, required this.createdAt});
+  MarketplaceDisputeRecord copyWith({String? status, String? resolutionNotes}) => MarketplaceDisputeRecord(disputeId: disputeId, businessId: businessId, appId: appId, appName: appName, category: category, description: description, disputedAmountUsd: disputedAmountUsd, status: status ?? this.status, resolutionNotes: resolutionNotes ?? this.resolutionNotes, createdAt: createdAt);
+}
+
 class EnterpriseP2Engine {
+  // === PHASE 8.2: MARKETPLACE OPERATIONS (MODERATION, FRAUD DETECTION, DISPUTES & LEADERBOARDS) ===
+  static final List<MarketplaceFraudAlert> _fraudAlerts = [];
+  static final List<MarketplaceDisputeRecord> _disputes = [];
+  static List<MarketplaceFraudAlert> get marketplaceFraudAlerts => List.unmodifiable(_fraudAlerts);
+  static List<MarketplaceDisputeRecord> get marketplaceDisputes => List.unmodifiable(_disputes);
+  static List<MarketplaceDisputeRecord> get openMarketplaceDisputes => _disputes.where((d) => d.status == 'OPEN').toList();
+  static MarketplaceAppListing moderateMarketplaceApp({required String appId, required String nextStatus, String reason = 'Admin moderation update', String moderatorName = 'TMG Super Admin'}) {
+    final idx = _marketplaceApps.indexWhere((a) => a.appId == appId);
+    if (idx == -1) throw StateError('Marketplace app $appId not found');
+    final current = _marketplaceApps[idx];
+    final updated = current.copyWith(reviewStatus: nextStatus);
+    _marketplaceApps[idx] = updated;
+    AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: moderatorName, businessId: 'PLATFORM', action: 'APP_MODERATION_$nextStatus', details: 'Set "${current.name}" status to $nextStatus ($reason)');
+    return updated;
+  }
+  static MarketplaceFraudAlert flagMarketplaceAppForFraud({required String appId, required String ruleTriggered, required String details, String severity = 'HIGH', String actorName = 'TMG Fraud Engine'}) {
+    final idx = _marketplaceApps.indexWhere((a) => a.appId == appId);
+    if (idx == -1) throw StateError('Marketplace app $appId not found');
+    final app = _marketplaceApps[idx];
+    _marketplaceApps[idx] = app.copyWith(reviewStatus: 'FLAGGED');
+    final alert = MarketplaceFraudAlert(alertId: 'frd_${DateTime.now().microsecondsSinceEpoch}', appId: app.appId, appName: app.name, developerId: app.developerId, ruleTriggered: ruleTriggered, severity: severity, details: details, detectedAt: DateTime.now());
+    _fraudAlerts.insert(0, alert);
+    AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: actorName, businessId: 'PLATFORM', action: 'MARKETPLACE_FRAUD_FLAGGED', details: '[$severity] $ruleTriggered on "${app.name}": $details');
+    return alert;
+  }
+  static List<MarketplaceFraudAlert> runAutomatedMarketplaceFraudScan() {
+    final newAlerts = <MarketplaceFraudAlert>[];
+    for (final app in List<MarketplaceAppListing>.from(_marketplaceApps)) {
+      if (app.reviewStatus == 'FLAGGED' || app.reviewStatus == 'SUSPENDED') continue;
+      final uninstalls = _appUninstallCounts[app.appId] ?? 0;
+      if (app.installCount >= 5 && uninstalls >= (app.installCount * 0.8)) {
+        newAlerts.add(flagMarketplaceAppForFraud(appId: app.appId, ruleTriggered: 'FAKE_INSTALL_SPIKE', details: 'Abnormal churn ratio ($uninstalls uninstalls vs ${app.installCount} installs)'));
+      } else if (app.description.trim().length < 12) {
+        newAlerts.add(flagMarketplaceAppForFraud(appId: app.appId, ruleTriggered: 'SPAM_APP', details: 'Low-quality / spam metadata detected during automated compliance scan'));
+      }
+    }
+    return newAlerts;
+  }
+  static MarketplaceDisputeRecord openMarketplaceDispute({required String businessId, required String appId, required String category, required String description, required String actorName}) {
+    final app = _marketplaceApps.firstWhere((a) => a.appId == appId, orElse: () => _marketplaceApps.first);
+    final dispute = MarketplaceDisputeRecord(disputeId: 'dsp_${DateTime.now().microsecondsSinceEpoch}', businessId: businessId, appId: app.appId, appName: app.name, category: category, description: description, disputedAmountUsd: app.monthlyPriceUsd, createdAt: DateTime.now());
+    _disputes.insert(0, dispute);
+    AuditLogService.record(actorRole: 'BOSS', actorName: actorName, businessId: businessId, action: 'MARKETPLACE_DISPUTE_OPENED', details: 'Opened $category on "${app.name}" (\$${app.monthlyPriceUsd.toStringAsFixed(2)}): $description');
+    return dispute;
+  }
+  static MarketplaceDisputeRecord resolveMarketplaceDispute({required String disputeId, required bool issueRefund, required String resolutionNotes, String moderatorName = 'TMG Super Admin'}) {
+    final idx = _disputes.indexWhere((d) => d.disputeId == disputeId);
+    if (idx == -1) throw StateError('Dispute $disputeId not found');
+    final current = _disputes[idx];
+    final nextStatus = issueRefund ? 'REFUND_ISSUED' : 'DISMISSED';
+    final resolved = current.copyWith(status: nextStatus, resolutionNotes: resolutionNotes);
+    _disputes[idx] = resolved;
+    if (issueRefund) {
+      final revIdx = _marketplaceLedger.indexWhere((r) => r.appName == current.appName);
+      if (revIdx != -1) {
+        final rev = _marketplaceLedger.removeAt(revIdx);
+        final devIdx = _developers.indexWhere((d) => d.developerId == rev.developerId);
+        if (devIdx != -1) {
+          final updatedBalance = (_developers[devIdx].totalEarningsUsd - rev.developerShareUsd).clamp(0.0, double.infinity);
+          _developers[devIdx] = _developers[devIdx].copyWith(totalEarningsUsd: updatedBalance);
+        }
+      }
+    }
+    AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: moderatorName, businessId: current.businessId, action: 'MARKETPLACE_DISPUTE_RESOLVED', details: 'Dispute ${current.disputeId} -> $nextStatus ($resolutionNotes)');
+    return resolved;
+  }
+  static Map<String, dynamic> marketplaceOperationsAnalytics() {
+    final gross = _marketplaceLedger.fold<double>(0.0, (s, r) => s + r.grossAmountUsd);
+    final devShare = _marketplaceLedger.fold<double>(0.0, (s, r) => s + r.developerShareUsd);
+    final tmgShare = totalTmgMarketplaceCommissionUsd;
+    final sortedApps = List<MarketplaceAppListing>.from(_marketplaceApps)..sort((a, b) => b.installCount.compareTo(a.installCount));
+    final sortedDevs = List<MarketplaceDeveloperProfile>.from(_developers)..sort((a, b) => b.totalEarningsUsd.compareTo(a.totalEarningsUsd));
+    return {'totalApps': _marketplaceApps.length, 'approvedApps': approvedMarketplaceApps.length, 'flaggedApps': _marketplaceApps.where((a) => a.reviewStatus == 'FLAGGED').length, 'suspendedApps': _marketplaceApps.where((a) => a.reviewStatus == 'SUSPENDED').length, 'totalDevelopers': _developers.length, 'monthlyGrossUsd': gross, 'developerShareUsd': devShare, 'tmgRevenueUsd': tmgShare, 'openDisputes': openMarketplaceDisputes.length, 'fraudAlerts': _fraudAlerts.length, 'topApps': sortedApps.take(3).toList(), 'topDevelopers': sortedDevs.take(3).toList()};
+  }
   static double platformCommissionPercent = 20.0;
   // === PHASE 8.1: MARKETPLACE TRUST LAYER (4-PILLAR KYC, VERSION CHANGELOGS, RETENTION ANALYTICS & PAYOUT/TAX ENGINE) ===
   static final Map<String, Map<String, bool>> _developerKycChecks = {
@@ -1218,6 +1320,7 @@ class EnterpriseP2Engine {
     );
   }
 }
+
 
 
 

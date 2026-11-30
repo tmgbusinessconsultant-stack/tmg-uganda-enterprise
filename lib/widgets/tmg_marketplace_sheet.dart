@@ -182,7 +182,7 @@ class _TmgMarketplaceSheetState extends State<TmgMarketplaceSheet> {
                       trailing: Wrap(
                         spacing: 4,
                         children: [
-                          TextButton(onPressed: () => _promptReviewDialog(inst), child: const Text('Review', style: TextStyle(fontSize: 11))),
+                          TextButton(onPressed: () => _promptReviewDialog(inst), child: const Text('Review', style: TextStyle(fontSize: 11))), TextButton(onPressed: () { EnterpriseP2Engine.openMarketplaceDispute(businessId: widget.businessId, appId: inst.appId, category: 'Refund Request', description: 'Requested billing review for ', actorName: widget.businessName); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dispute submitted to TMG Admin Dispute Resolution Center.'))); }, child: const Text('Dispute', style: TextStyle(fontSize: 11))),
                           TextButton(onPressed: () { setState(() { EnterpriseP2Engine.uninstallMarketplaceApp(installId: inst.installId, actorName: widget.businessName); }); }, child: const Text('Uninstall', style: TextStyle(color: TmgColors.statusRed, fontSize: 11))),
                         ],
                       ),
@@ -196,3 +196,4 @@ class _TmgMarketplaceSheetState extends State<TmgMarketplaceSheet> {
     );
   }
 }
+
