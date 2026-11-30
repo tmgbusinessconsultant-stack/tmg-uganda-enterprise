@@ -251,6 +251,133 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
           ),
         ),
         const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.gavel, color: TmgColors.primaryNavy, size: 18),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'MARKETPLACE OPERATIONS: FRAUD SCAN, MODERATION & DISPUTES',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        minimumSize: const Size(0, 28),
+                      ),
+                      onPressed: () async {
+                        EnterpriseP2Engine.runAutomatedMarketplaceFraudScan();
+                        await _reload();
+                      },
+                      icon: const Icon(Icons.security, size: 14),
+                      label: const Text('Run Fraud Scan', style: TextStyle(fontSize: 10.5)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Builder(
+                  builder: (_) {
+                    final ops = EnterpriseP2Engine.marketplaceOperationsAnalytics();
+                    final topApps = ops['topApps'] as List<MarketplaceAppListing>;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [
+                            Text('Total Apps: ${ops['totalApps']}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                            Text('Total Devs: ${ops['totalDevelopers']}', style: const TextStyle(fontSize: 11.5)),
+                            Text('Flagged: ${ops['flaggedApps']}', style: const TextStyle(fontSize: 11.5, color: TmgColors.statusRed, fontWeight: FontWeight.bold)),
+                            Text('Open Disputes: ${ops['openDisputes']}', style: const TextStyle(fontSize: 11.5, color: Colors.orange, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                        if (topApps.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Top Apps: ${topApps.map((a) => '${a.name} (${a.installCount} installs)').join(' • ')}',
+                            style: const TextStyle(fontSize: 11, color: Colors.black54),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+                if (EnterpriseP2Engine.marketplaceFraudAlerts.isNotEmpty) ...[
+                  const Divider(),
+                  const Text('ACTIVE FRAUD & ABUSE ALERTS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.statusRed)),
+                  ...EnterpriseP2Engine.marketplaceFraudAlerts.take(3).map(
+                    (f) => ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.warning_amber_rounded, color: TmgColors.statusRed, size: 18),
+                      title: Text('${f.ruleTriggered} • ${f.appName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                      subtitle: Text(f.details, style: const TextStyle(fontSize: 11)),
+                      trailing: TextButton(
+                        onPressed: () async {
+                          EnterpriseP2Engine.moderateMarketplaceApp(
+                            appId: f.appId,
+                            nextStatus: 'SUSPENDED',
+                            reason: f.ruleTriggered,
+                          );
+                          await _reload();
+                        },
+                        child: const Text('Suspend App', style: TextStyle(color: TmgColors.statusRed, fontSize: 11)),
+                      ),
+                    ),
+                  ),
+                ],
+                if (EnterpriseP2Engine.openMarketplaceDisputes.isNotEmpty) ...[
+                  const Divider(),
+                  const Text('OPEN DISPUTE & REFUND QUEUE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black54)),
+                  ...EnterpriseP2Engine.openMarketplaceDisputes.map(
+                    (d) => ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${d.category}: ${d.appName} (\$${d.disputedAmountUsd.toStringAsFixed(2)})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                      subtitle: Text(d.description, style: const TextStyle(fontSize: 11)),
+                      trailing: Wrap(
+                        spacing: 4,
+                        children: [
+                          TextButton(
+                            onPressed: () async {
+                              EnterpriseP2Engine.resolveMarketplaceDispute(
+                                disputeId: d.disputeId,
+                                issueRefund: true,
+                                resolutionNotes: 'Full subscription refund approved by TMG Admin',
+                              );
+                              await _reload();
+                            },
+                            child: const Text('Refund', style: TextStyle(color: TmgColors.statusRed, fontSize: 11)),
+                          ),
+                          TextButton(
+                            onPressed: () async {
+                              EnterpriseP2Engine.resolveMarketplaceDispute(
+                                disputeId: d.disputeId,
+                                issueRefund: false,
+                                resolutionNotes: 'Dispute reviewed & dismissed',
+                              );
+                              await _reload();
+                            },
+                            child: const Text('Dismiss', style: TextStyle(fontSize: 11)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -317,5 +444,6 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
     );
   }
 }
+
 
 
