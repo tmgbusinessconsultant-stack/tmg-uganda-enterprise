@@ -428,10 +428,12 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Row(
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text('Payout Schedule:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-                            const SizedBox(width: 8),
                             DropdownButton<String>(
                               value: EnterpriseP2Engine.payoutScheduleCadence,
                               items: const [
@@ -445,7 +447,6 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
                                 await _reload();
                               },
                             ),
-                            const Spacer(),
                             Text(
                               'Next Run: ${fin['nextPayoutDate']} • 30d Forecast: \$${(fin['projected30dRevenueUsd'] as double).toStringAsFixed(0)}',
                               style: const TextStyle(fontSize: 11, color: Colors.black54),
@@ -527,6 +528,7 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
     );
   }
 }
+
 
 
 
