@@ -156,7 +156,7 @@ class AiCustomerCommunicationAssistant {
   static List<AiCustomerMessageDraft> draftsForBusiness(String businessId) => _drafts.where((d) => d.businessId == businessId).toList();
   static String _sectorNoun(BusinessType type) {
     final cfg = BusinessTypeConfig.configs[type] ?? BusinessTypeConfig.configs[BusinessType.retail]!;
-    return ' order';
+    return '${cfg.itemLabel.toLowerCase()} order';
   }
   static String _greetingLine(BusinessModel biz, String customerName, String brand) { final curr = biz.currencyCode.trim().toUpperCase(); if (curr == 'QAR' || curr == 'AED' || curr == 'SAR') return 'As-salamu alaykum $customerName,\n\nThank you for contacting $brand.'; if (curr == 'INR') return 'Dear $customerName,\n\nThank you for connecting with $brand.'; return 'Hello $customerName,\n\nThank you for contacting $brand.'; }
   static AiCustomerMessageDraft _registerDraft({required BusinessModel biz, required String customerId, required String customerName, required String customerPhone, required String channel, required String templateType, required String traceName, required String body}) {
@@ -207,5 +207,6 @@ class AiCustomerCommunicationAssistant {
     return {'totalDrafts': total, 'sentDrafts': sentCount, 'acceptanceRatePercent': acceptanceRate, 'editRatePercent': editRate, 'resolutionSuccessPercent': resolutionSuccess, 'csatPercent': csatPercent, 'effectivenessScore': score};
   }
 }
+
 
 
