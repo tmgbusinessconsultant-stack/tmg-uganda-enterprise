@@ -206,6 +206,8 @@ class CustomerModel {
   double creditBalanceUGX;
   int visitCount;
   DateTime lastVisitAt;
+  String? preferredLanguage;
+  String? preferredLocale;
 
   CustomerModel({
     required this.id,
@@ -215,6 +217,8 @@ class CustomerModel {
     this.totalSpentUGX = 0,
     this.creditBalanceUGX = 0,
     this.visitCount = 1,
+    this.preferredLanguage,
+    this.preferredLocale,
     required this.lastVisitAt,
   });
 
@@ -242,6 +246,8 @@ class CustomerModel {
             : DateTime.now(),
       );
 }
+
+
 
 
 

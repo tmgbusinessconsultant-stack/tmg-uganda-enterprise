@@ -1,0 +1,13 @@
+﻿{
+  "@@locale": "ar",
+  "appTitle": "تي إم جي إنتربرايز",
+  "receiptTitle": "إيصال مبيعات رسمي",
+  "receiptNumberLabel": "رقم الإيصال",
+  "dateLabel": "التاريخ",
+  "customerLabel": "العميل",
+  "subtotalLabel": "المجموع الفرعي",
+  "totalPaidLabel": "الإجمالي المدفوع",
+  "paymentMethodLabel": "طريقة الدفع",
+  "refundPolicyVerified": "يُقبل الاسترجاع أو الاستبدال خلال 7 أيام من تاريخ الشراء بشرط إحضار الإيصال الأصلي وبحالة سليمة.",
+  "paymentReminderVerified": "تذكير ودي بسداد الرصيد المستحق على الفاتورة عبر قنوات الدفع المعتمدة لدى الشركة."
+}

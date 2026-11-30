@@ -1,0 +1,13 @@
+﻿{
+  "@@locale": "en",
+  "appTitle": "TMG Enterprise",
+  "receiptTitle": "BUSINESS RECEIPT",
+  "receiptNumberLabel": "Receipt #",
+  "dateLabel": "Date",
+  "customerLabel": "Customer",
+  "subtotalLabel": "Subtotal",
+  "totalPaidLabel": "TOTAL PAID",
+  "paymentMethodLabel": "Payment Method",
+  "refundPolicyVerified": "Approved returns and exchanges are accepted within 7 days with original receipt in unopened condition.",
+  "paymentReminderVerified": "Friendly payment reminder for your open invoice balance. Please settle via approved company channels."
+}

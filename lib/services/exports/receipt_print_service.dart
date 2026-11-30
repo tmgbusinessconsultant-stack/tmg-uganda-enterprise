@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'pdf_unicode_theme_service.dart';
 import 'package:printing/printing.dart';
 import '../../core/constants/business_types.dart';
+import '../../core/localization/language_governance_engine.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/business_model.dart';
 import '../../models/pos_receipt_model.dart';
@@ -34,4 +35,48 @@ class ReceiptPrintService {
   static Future<void> printReceiptPdf({required BusinessModel business, required PosReceiptModel receipt, bool isGlobal = false}) async { final bytes = await buildReceiptPdfBytes(business: business, receipt: receipt, isGlobal: isGlobal); await Printing.layoutPdf(name: 'Receipt_${receipt.receiptNumber}', onLayout: (PdfPageFormat format) async => bytes); }
   static Future<void> shareReceiptPdf({required BusinessModel business, required PosReceiptModel receipt, bool isGlobal = false}) async { final bytes = await buildReceiptPdfBytes(business: business, receipt: receipt, isGlobal: isGlobal); await Printing.sharePdf(bytes: bytes, filename: 'Receipt_${receipt.receiptNumber}.pdf'); }
   static String? normalizeUgandaWhatsAppDigits(String? phone, {String currencyCode = 'UGX'}) { return GlobalPhoneNormalizationEngine.normalize(phone, currencyCode: currencyCode); }
+  static String buildLocalizedWhatsAppReceiptText({required BusinessModel business, required PosReceiptModel receipt, required SupportedLanguage language, bool isGlobal = false}) {
+    if (language == SupportedLanguage.english) return buildWhatsAppReceiptText(business: business, receipt: receipt, isGlobal: isGlobal);
+    final policy = CustomerServiceHubEngine.policyForBusiness(business); final brandIso = BidiTextIsolator.isolateLtr(policy.brandDisplayName); final curr = business.currencyCode;
+    final refIso = BidiTextIsolator.isolateLtr(receipt.receiptNumber);
+    final dateIso = BidiTextIsolator.isolateLtr(DateFormat('dd MMM yyyy HH:mm', 'en_US').format(receipt.createdAt));
+    final totalIso = BidiTextIsolator.isolateLtr(formatAmount(receipt.finalTotalUGX, isGlobal: isGlobal, currencyCode: curr));
+    final footerAr = RegulatedTemplateVault.requireVerified(templateKey: 'receipt_legal_footer', language: SupportedLanguage.arabic).verifiedBody;
+    final buf = StringBuffer(); buf.writeln('إيصال مبيعات رسمي - $brandIso'); buf.writeln('رقم الإيصال: $refIso'); buf.writeln('التاريخ: $dateIso'); buf.writeln('العميل: ${receipt.customerName}'); buf.writeln('----------------------------------');
+    for (final line in receipt.items) { final lineAmt = BidiTextIsolator.isolateLtr(formatAmount(line.lineTotalUGX, isGlobal: isGlobal, currencyCode: curr)); buf.writeln('${line.quantity}x ${line.name} = $lineAmt'); }
+    buf.writeln('----------------------------------'); buf.writeln('الإجمالي المدفوع: $totalIso'); buf.writeln('----------------------------------'); buf.writeln(footerAr); return buf.toString();
+  }
+  static Future<Uint8List> buildArabicRtlReceiptPdfBytes({required BusinessModel business, required PosReceiptModel receipt, bool isGlobal = false}) async {
+    final pdfTheme = await PdfUnicodeThemeService.loadTheme();
+    final arabicFont = PdfUnicodeThemeService.cachedArabicBaseFont ?? PdfUnicodeThemeService.cachedBaseFont;
+    final arabicBold = PdfUnicodeThemeService.cachedArabicBoldFont ?? PdfUnicodeThemeService.cachedBoldFont;
+    final latinBold = PdfUnicodeThemeService.cachedBoldFont;
+    final policy = CustomerServiceHubEngine.policyForBusiness(business); final curr = business.currencyCode;
+    final totalStr = formatAmount(receipt.finalTotalUGX, isGlobal: isGlobal, currencyCode: curr);
+    final footerAr = RegulatedTemplateVault.requireVerified(templateKey: 'receipt_legal_footer', language: SupportedLanguage.arabic).verifiedBody;
+    final rtlTheme = (arabicFont != null && arabicBold != null) ? pw.ThemeData.withFont(base: arabicFont, bold: arabicBold, fontFallback: [?latinBold, arabicFont]) : pdfTheme; final doc = pw.Document(theme: rtlTheme);
+    doc.addPage(pw.Page(pageFormat: PdfPageFormat.roll80, margin: const pw.EdgeInsets.all(10), build: (context) {
+      return pw.Directionality(textDirection: pw.TextDirection.rtl, child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+        pw.Directionality(textDirection: pw.TextDirection.ltr, child: pw.Text(policy.brandDisplayName, textAlign: pw.TextAlign.center, style: pw.TextStyle(font: latinBold ?? arabicBold, fontSize: 13, fontWeight: pw.FontWeight.bold))),
+        pw.SizedBox(height: 2),
+        pw.Text('إيصال مبيعات رسمي', textAlign: pw.TextAlign.center, style: pw.TextStyle(font: arabicBold, fontSize: 12, fontWeight: pw.FontWeight.bold)),
+        pw.Divider(),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Directionality(textDirection: pw.TextDirection.ltr, child: pw.Text(receipt.receiptNumber, style: pw.TextStyle(font: latinBold, fontSize: 9))), pw.Text('رقم الإيصال:', style: pw.TextStyle(font: arabicFont, fontSize: 9))]),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Text(receipt.customerName, style: pw.TextStyle(font: arabicFont, fontSize: 9)), pw.Text('العميل:', style: pw.TextStyle(font: arabicFont, fontSize: 9))]),
+        pw.Divider(),
+        for (final item in receipt.items) pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 2), child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Directionality(textDirection: pw.TextDirection.ltr, child: pw.Text(formatAmount(item.lineTotalUGX, isGlobal: isGlobal, currencyCode: curr), style: pw.TextStyle(font: latinBold, fontSize: 9))), pw.Expanded(child: pw.Text('${item.quantity}x ${item.name}', textAlign: pw.TextAlign.right, style: pw.TextStyle(font: arabicFont, fontSize: 9)))])),
+        pw.Divider(),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Directionality(textDirection: pw.TextDirection.ltr, child: pw.Text(totalStr, style: pw.TextStyle(font: latinBold ?? arabicBold, fontSize: 11, fontWeight: pw.FontWeight.bold))), pw.Text('الإجمالي المدفوع:', style: pw.TextStyle(font: arabicBold, fontSize: 11, fontWeight: pw.FontWeight.bold))]),
+        pw.SizedBox(height: 8),
+        pw.Center(child: pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: 'TMG|${receipt.receiptNumber}|$totalStr', width: 64, height: 64)),
+        pw.SizedBox(height: 6),
+        pw.Text(footerAr, textAlign: pw.TextAlign.center, style: pw.TextStyle(font: arabicFont, fontSize: 8)),
+      ]));
+    }));
+    return doc.save();
+  }
 }
+
+
+
+

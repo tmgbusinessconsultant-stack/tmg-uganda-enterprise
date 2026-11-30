@@ -1,4 +1,4 @@
-import '../core/constants/business_types.dart';
+﻿import '../core/constants/business_types.dart';
 import '../features/platform_v2/domain/platform_v2_models.dart';
 import '../features/platform_v2/services/tmg_platform_v2_service.dart';
 import '../services/security/pin_security_service.dart';
@@ -150,6 +150,8 @@ class BusinessModel {
   final List<MoMoPaymentModel> momoPayments;
 
   final String currencyCode;
+  final String defaultLanguage;
+  final String defaultLocale;
   final String countryCode;
   final String dialCode;
   final String email;
@@ -190,6 +192,8 @@ class BusinessModel {
     this.migratedAt,
     this.migrationSource,
     this.currencyCode = 'USD',
+    this.defaultLanguage = 'en',
+    this.defaultLocale = 'en_US',
     this.countryCode = 'US',
     this.dialCode = '+1',
     this.email = '',
@@ -385,6 +389,8 @@ class BusinessModel {
         'migratedAt': migratedAt?.toIso8601String(),
         'migrationSource': migrationSource,
         'currencyCode': currencyCode,
+        'defaultLanguage': defaultLanguage,
+        'defaultLocale': defaultLocale,
         'countryCode': countryCode,
         'dialCode': dialCode,
         'monthlyFeeUGX': monthlyFeeUGX,
@@ -539,6 +545,8 @@ class BusinessModel {
           : (needsMigration ? DateTime.now().toUtc() : null),
       migrationSource: (json['migrationSource'] as String?) ?? (needsMigration ? 'hive_legacy_v1' : null),
       currencyCode: resolvedCurrency,
+      defaultLanguage: (json['defaultLanguage'] as String?)?.trim().isNotEmpty == true ? (json['defaultLanguage'] as String).trim() : 'en',
+      defaultLocale: (json['defaultLocale'] as String?)?.trim().isNotEmpty == true ? (json['defaultLocale'] as String).trim() : 'en_US',
       countryCode: resolvedCountry,
       dialCode: resolvedDial,
       monthlyFeeUGX: monthlyFee,
@@ -579,6 +587,8 @@ class BusinessModel {
     DateTime? migratedAt,
     String? migrationSource,
     String? currencyCode,
+    String? defaultLanguage,
+    String? defaultLocale,
     String? countryCode,
     String? dialCode,
     String? email,
@@ -629,6 +639,8 @@ class BusinessModel {
       migratedAt: migratedAt ?? this.migratedAt,
       migrationSource: migrationSource ?? this.migrationSource,
       currencyCode: currencyCode ?? this.currencyCode,
+      defaultLanguage: defaultLanguage ?? this.defaultLanguage,
+      defaultLocale: defaultLocale ?? this.defaultLocale,
       email: email ?? this.email,
       address: address ?? this.address,
       website: website ?? this.website,

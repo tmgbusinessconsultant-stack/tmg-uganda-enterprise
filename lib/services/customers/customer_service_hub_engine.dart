@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/foundation.dart';
 import '../../core/constants/bos_architecture.dart';
 import '../../core/constants/business_types.dart';
+import '../../core/localization/language_governance_engine.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/business_model.dart';
 import '../../models/pos_receipt_model.dart';
@@ -206,7 +207,19 @@ class AiCustomerCommunicationAssistant {
     final acceptanceRate = total == 0 ? 94.0 : double.parse(((sentCount / total) * 100.0).toStringAsFixed(1)); final editRate = sentCount == 0 ? 12.0 : double.parse(((editedCount / sentCount) * 100.0).toStringAsFixed(1)); const resolutionSuccess = 91.0; const csatPercent = 96.0; final score = ((acceptanceRate * 0.35) + (resolutionSuccess * 0.35) + (csatPercent * 0.30)).round().clamp(65, 99);
     return {'totalDrafts': total, 'sentDrafts': sentCount, 'acceptanceRatePercent': acceptanceRate, 'editRatePercent': editRate, 'resolutionSuccessPercent': resolutionSuccess, 'csatPercent': csatPercent, 'effectivenessScore': score};
   }
+  static OmnichannelCustomerMessage draftRegulatedCustomerMessage({required BusinessModel biz, required CustomerModel customer, required String templateKey, SupportedLanguage? staffManualLanguage, String? customerIncomingText, String? referenceCode, double? amountDue}) {
+    final resolvedLang = LanguagePrecedenceEngine.resolve(customerManualSelection: SupportedLanguage.tryParse(customer.preferredLanguage), staffManualSelection: staffManualLanguage, aiDetectedLanguage: LanguagePrecedenceEngine.detectFromText(customerIncomingText), businessDefaultLanguage: SupportedLanguage.tryParse(biz.defaultLanguage));
+    final verifiedTemplate = RegulatedTemplateVault.requireVerified(templateKey: templateKey, language: resolvedLang);
+    final policy = CustomerServiceHubEngine.policyForBusiness(biz);
+    final brand = resolvedLang == SupportedLanguage.arabic ? BidiTextIsolator.isolateLtr(policy.brandDisplayName) : policy.brandDisplayName;
+    final ref = resolvedLang == SupportedLanguage.arabic ? BidiTextIsolator.isolateLtr(referenceCode ?? 'REF-001') : (referenceCode ?? 'REF-001');
+    final rawAmt = CurrencyService.format(amountDue ?? customer.creditBalanceUGX, biz.currencyCode);
+    final amt = resolvedLang == SupportedLanguage.arabic ? BidiTextIsolator.isolateLtr(rawAmt) : rawAmt;
+    final greeting = resolvedLang == SupportedLanguage.arabic ? 'مرحبا ${customer.name}،' : 'Hello ${customer.name},';
+    final body = verifiedTemplate.verifiedBody.replaceAll('{greeting}', greeting).replaceAll('{customer}', customer.name).replaceAll('{brand}', brand).replaceAll('{ref}', ref).replaceAll('{amount}', amt).replaceAll('{payment_methods}', 'Cash / Card / Bank Transfer');
+    final normalized = GlobalPhoneNormalizationEngine.normalize(customer.phone, currencyCode: biz.currencyCode) ?? '';
+    final uri = GlobalPhoneNormalizationEngine.buildWhatsAppUri(customer.phone, body, currencyCode: biz.currencyCode);
+    return OmnichannelCustomerMessage(channel: 'whatsapp', normalizedPhone: normalized, messageBody: body, launchUri: uri);
+  }
 }
-
-
 
