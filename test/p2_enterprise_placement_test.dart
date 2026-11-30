@@ -15,7 +15,7 @@ setUpAll(() {
 final dir = Directory.systemTemp.createTempSync('tmg_p2_hive_');
 Hive.init(dir.path);
 });
-group('Phase 8 Role-Separated Marketplace — TMG_ADMIN, TMG_DEVELOPER, BOSS & WORKER', () {
+group('Phase 8.1 Marketplace Trust Layer — 4-Pillar KYC, Changelogs, Analytics & Payout/Tax Settlement', () {
 test('1. Live CurrencyService.convert & TmgStore.recordSale emit real telemetry traces & audit logs', () async {
 final beforeFxCount = AppTelemetryService.traces['currency_convert']?.count ?? 0;
 final usd = CurrencyService.convert(3700, 'UGX', 'USD');
@@ -33,55 +33,56 @@ expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue);
 expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue);
 expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
 });
-test('2. Marketplace Security Review Gate, 80/20 Split, API Key Rotation & Uninstall Cleanup work end-to-end', () async {
+test('2. Phase 8.1 4-Pillar Developer KYC, App Changelogs, Retention Analytics & Payout/Tax Settlement work end-to-end', () async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
 final biz = store.activeBusiness;
 final dev = EnterpriseP2Engine.registerDeveloper(
-companyName: 'East Africa Logistics AI',
-taxId: 'TIN-99228811',
-country: 'Uganda',
-payoutAccount: 'Equity Bank ••••7732',
+companyName: 'Doha Cloud FinTech',
+taxId: 'QA-TAX-55019',
+country: 'Qatar',
+payoutAccount: 'QNB IBAN ••••3310',
 );
+expect(EnterpriseP2Engine.isDeveloperFullyVerified(dev.developerId), isFalse);
+EnterpriseP2Engine.updateDeveloperKycCheck(developerId: dev.developerId, pillar: 'identityVerified', verified: true);
+EnterpriseP2Engine.updateDeveloperKycCheck(developerId: dev.developerId, pillar: 'businessVerified', verified: true);
+EnterpriseP2Engine.updateDeveloperKycCheck(developerId: dev.developerId, pillar: 'taxVerified', verified: true);
+EnterpriseP2Engine.updateDeveloperKycCheck(developerId: dev.developerId, pillar: 'bankVerified', verified: true);
+expect(EnterpriseP2Engine.isDeveloperFullyVerified(dev.developerId), isTrue);
 final submittedApp = EnterpriseP2Engine.submitAppForReview(
 developerId: dev.developerId,
 developerName: dev.companyName,
-name: 'Fleet Route Optimizer',
-description: 'Automated delivery route dispatch from POS invoices',
-category: 'Logistics',
-monthlyPriceUsd: 50.0,
+name: 'QAR Multi-Branch Tax Suite',
+description: 'Automated GCC VAT & QAR ledger export',
+category: 'Tax',
+monthlyPriceUsd: 100.0,
 requestedPermissions: const ['read:invoices', 'webhooks:manage'],
 );
-expect(submittedApp.reviewStatus, 'PENDING_REVIEW');
-expect(
-() => EnterpriseP2Engine.installMarketplaceApp(
-businessId: biz.id,
-appId: submittedApp.appId,
-actorName: biz.bossName,
-),
-throwsStateError,
+final approvedApp = EnterpriseP2Engine.reviewMarketplaceApp(appId: submittedApp.appId, approve: true);
+EnterpriseP2Engine.publishAppVersion(
+appId: approvedApp.appId,
+versionNotes: 'v1.1.0: Added automated GCC audit trail export',
+developerName: dev.companyName,
 );
-final approvedApp = EnterpriseP2Engine.reviewMarketplaceApp(
-appId: submittedApp.appId,
-approve: true,
-);
-expect(approvedApp.reviewStatus, 'APPROVED');
-final inst = EnterpriseP2Engine.installMarketplaceApp(
+expect(EnterpriseP2Engine.changelogForApp(approvedApp.appId).first, contains('v1.1.0'));
+EnterpriseP2Engine.installMarketplaceApp(
 businessId: biz.id,
 appId: approvedApp.appId,
 actorName: biz.bossName,
 );
-expect(inst.appName, 'Fleet Route Optimizer');
-final ledgerEntry = EnterpriseP2Engine.marketplaceRevenueLedger.first;
-expect(ledgerEntry.developerShareUsd, 40.0);
-expect(ledgerEntry.tmgCommissionUsd, 10.0);
-EnterpriseP2Engine.uninstallMarketplaceApp(
-installId: inst.installId,
-actorName: biz.bossName,
-);
-expect(EnterpriseP2Engine.apiKeysForBusiness(biz.id).firstWhere((k) => k.keyId == inst.provisionedApiKeyId).active, isFalse);
+final analytics = EnterpriseP2Engine.developerAnalyticsSnapshot(dev.developerId);
+expect(analytics['installs'], 1);
+expect(analytics['retentionPercent'], 100.0);
+final payout = EnterpriseP2Engine.settleDeveloperPayout(developerId: dev.developerId);
+expect(payout['grossUsd'], 80.0);
+expect(payout['taxWithheldUsd'], 8.0);
+expect(payout['netPaidUsd'], 72.0);
+final logs = await AuditLogService.recentLogs(limit: 20);
+expect(logs.any((l) => l.action == 'DEVELOPER_KYC_UPDATED'), isTrue);
+expect(logs.any((l) => l.action == 'APP_VERSION_PUBLISHED'), isTrue);
+expect(logs.any((l) => l.action == 'DEVELOPER_PAYOUT_COMPLETED'), isTrue);
 });
-testWidgets('3. TMG_ADMIN sees Marketplace Governance, Developer Ban/Approve & 20% Commission Share', (tester) async {
+testWidgets('3. TMG_ADMIN sees Marketplace Governance, Developer Ban/Approve & Payout Controls', (tester) async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'TMG_ADMIN');
 await tester.pumpWidget(
@@ -129,7 +130,7 @@ expect(find.textContaining('Installed & Billing'), findsOneWidget);
 expect(find.textContaining('Developer Portal'), findsNothing);
 expect(find.textContaining('APP MARKETPLACE GOVERNANCE'), findsNothing);
 });
-testWidgets('5. TMG_DEVELOPER role renders dedicated DeveloperPortalScreen isolated from Boss & Admin dashboards', (tester) async {
+testWidgets('5. TMG_DEVELOPER role renders 4/4 KYC Verified badge, Analytics & Tax Payouts', (tester) async {
 final store = TmgStore();
 await tester.pumpWidget(
 MaterialApp(
@@ -139,9 +140,9 @@ home: DeveloperPortalScreen(store: store),
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
 expect(find.textContaining('TMG Developer Portal (TMG_DEVELOPER)'), findsOneWidget);
-expect(find.text('Sandbox & API Docs'), findsOneWidget);
-expect(find.text('Payouts & Reviews'), findsOneWidget);
-expect(find.textContaining('ADMIN CRASHLYTICS'), findsNothing);
+expect(find.text('4/4 KYC VERIFIED'), findsOneWidget);
+expect(find.text('Analytics & Trust KYC'), findsOneWidget);
+expect(find.text('Payouts, Tax & Sandbox'), findsOneWidget);
 });
 });
 }

@@ -517,6 +517,65 @@ class MarketplaceRevenueEntry {
 
 class EnterpriseP2Engine {
   static double platformCommissionPercent = 20.0;
+  // === PHASE 8.1: MARKETPLACE TRUST LAYER (4-PILLAR KYC, VERSION CHANGELOGS, RETENTION ANALYTICS & PAYOUT/TAX ENGINE) ===
+  static final Map<String, Map<String, bool>> _developerKycChecks = {
+    'dev_kampala_fintech': {'identityVerified': true, 'businessVerified': true, 'taxVerified': true, 'bankVerified': true},
+    'dev_doha_hr': {'identityVerified': true, 'businessVerified': true, 'taxVerified': true, 'bankVerified': true},
+  };
+  static final Map<String, List<String>> _appChangelogs = {
+    'app_ura_efris': ['v1.2.0: Added instant URA EFRIS offline queue retry & QR fiscal signature verification', 'v1.1.0: Added multi-branch TIN mapping & automated VAT summary export'],
+    'app_qatar_wps': ['v1.1.0: Updated Qatar Central Bank WPS SIF header compliance for 2026'],
+    'app_shopify_omni': ['v1.3.0: Real-time inventory webhook lock to prevent multi-channel overselling'],
+  };
+  static final Map<String, int> _appUninstallCounts = {};
+  static final List<Map<String, dynamic>> _completedPayouts = [];
+  static double developerWithholdingTaxPercent = 10.0;
+  static Map<String, bool> kycChecksForDeveloper(String developerId) => Map<String, bool>.from(_developerKycChecks[developerId] ?? const {'identityVerified': false, 'businessVerified': false, 'taxVerified': false, 'bankVerified': false});
+  static bool isDeveloperFullyVerified(String developerId) {
+    final checks = kycChecksForDeveloper(developerId);
+    return checks.values.every((v) => v);
+  }
+  static void updateDeveloperKycCheck({required String developerId, required String pillar, required bool verified, String actorName = 'TMG Super Admin'}) {
+    final current = kycChecksForDeveloper(developerId);
+    current[pillar] = verified;
+    _developerKycChecks[developerId] = current;
+    final allPassed = current.values.every((v) => v);
+    setDeveloperStatus(developerId: developerId, status: allPassed ? 'APPROVED' : 'PENDING', actorName: actorName);
+    AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: actorName, businessId: 'PLATFORM', action: 'DEVELOPER_KYC_UPDATED', details: 'Developer $developerId $pillar=$verified (FullyVerified=$allPassed)');
+  }
+  static List<String> changelogForApp(String appId) => List<String>.unmodifiable(_appChangelogs[appId] ?? const ['v1.0.0: Initial certified marketplace release']);
+  static void publishAppVersion({required String appId, required String versionNotes, required String developerName}) {
+    final existing = List<String>.from(_appChangelogs[appId] ?? const ['v1.0.0: Initial certified marketplace release']);
+    existing.insert(0, versionNotes);
+    _appChangelogs[appId] = existing;
+    AuditLogService.record(actorRole: 'DEVELOPER', actorName: developerName, businessId: 'PLATFORM', action: 'APP_VERSION_PUBLISHED', details: 'Published changelog for $appId: $versionNotes');
+  }
+  static Map<String, dynamic> developerAnalyticsSnapshot(String developerId) {
+    final apps = _marketplaceApps.where((a) => a.developerId == developerId).toList();
+    final totalInstalls = apps.fold<int>(0, (s, a) => s + a.installCount);
+    final totalUninstalls = apps.fold<int>(0, (s, a) => s + (_appUninstallCounts[a.appId] ?? 0));
+    final activeBusinesses = (totalInstalls - totalUninstalls).clamp(0, totalInstalls);
+    final retentionPercent = totalInstalls > 0 ? (activeBusinesses / totalInstalls) * 100.0 : 100.0;
+    final avgRating = apps.isEmpty ? 5.0 : apps.fold<double>(0.0, (s, a) => s + a.rating) / apps.length;
+    final grossRevenue = _marketplaceLedger.where((r) => r.developerId == developerId).fold<double>(0.0, (s, r) => s + r.developerShareUsd);
+    final taxDeducted = double.parse((grossRevenue * (developerWithholdingTaxPercent / 100.0)).toStringAsFixed(2));
+    final netPayable = double.parse((grossRevenue - taxDeducted).toStringAsFixed(2));
+    return {'installs': totalInstalls, 'activeBusinesses': activeBusinesses, 'uninstalls': totalUninstalls, 'retentionPercent': retentionPercent, 'avgRating': avgRating, 'grossDeveloperShareUsd': grossRevenue, 'taxDeductedUsd': taxDeducted, 'netPayableUsd': netPayable};
+  }
+  static List<Map<String, dynamic>> get completedDeveloperPayouts => List.unmodifiable(_completedPayouts);
+  static Map<String, dynamic> settleDeveloperPayout({required String developerId, String actorName = 'TMG Super Admin'}) {
+    final idx = _developers.indexWhere((d) => d.developerId == developerId);
+    if (idx == -1) throw StateError('Developer $developerId not found');
+    final dev = _developers[idx];
+    final grossPending = dev.totalEarningsUsd;
+    final taxWithheld = double.parse((grossPending * (developerWithholdingTaxPercent / 100.0)).toStringAsFixed(2));
+    final netPaid = double.parse((grossPending - taxWithheld).toStringAsFixed(2));
+    final receipt = {'payoutId': 'PAY-${DateTime.now().microsecondsSinceEpoch}', 'developerId': developerId, 'companyName': dev.companyName, 'taxId': dev.taxId, 'payoutAccount': dev.payoutAccount, 'grossUsd': grossPending, 'taxWithheldUsd': taxWithheld, 'netPaidUsd': netPaid, 'settledAt': DateTime.now().toIso8601String()};
+    _completedPayouts.insert(0, receipt);
+    _developers[idx] = dev.copyWith(totalEarningsUsd: 0.0);
+    AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: actorName, businessId: 'PLATFORM', action: 'DEVELOPER_PAYOUT_COMPLETED', details: 'Settled \$$netPaid USD to ${dev.companyName} (Withholding Tax: \$$taxWithheld USD)');
+    return receipt;
+  }
 
   static void updatePlatformCommissionPercent(double newPercent, {String actorName = 'TMG Super Admin'}) {
     platformCommissionPercent = newPercent.clamp(5.0, 50.0);
@@ -599,6 +658,7 @@ class EnterpriseP2Engine {
     if (idx == -1) return;
     final inst = _installedApps[idx];
     _installedApps.removeAt(idx);
+    _appUninstallCounts[inst.appId] = (_appUninstallCounts[inst.appId] ?? 0) + 1;
     revokeApiKey(keyId: inst.provisionedApiKeyId, actorName: actorName);
     AuditLogService.record(actorRole: 'BOSS', actorName: actorName, businessId: inst.businessId, action: 'APP_UNINSTALLED', details: 'Uninstalled ${inst.appName}');
   }
@@ -1158,6 +1218,7 @@ class EnterpriseP2Engine {
     );
   }
 }
+
 
 
 

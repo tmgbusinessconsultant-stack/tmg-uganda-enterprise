@@ -6,18 +6,13 @@ import '../../services/offline/tmg_store.dart';
 class DeveloperPortalScreen extends StatefulWidget {
   final TmgStore store;
   final String developerId;
-  const DeveloperPortalScreen({
-    super.key,
-    required this.store,
-    this.developerId = 'dev_kampala_fintech',
-  });
+  const DeveloperPortalScreen({super.key, required this.store, this.developerId = 'dev_kampala_fintech'});
   @override
   State<DeveloperPortalScreen> createState() => _DeveloperPortalScreenState();
 }
 
 class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
   int _tabIndex = 0;
-
   void _openSubmitAppDialog(MarketplaceDeveloperProfile dev) {
     final nameCtrl = TextEditingController();
     final descCtrl = TextEditingController();
@@ -66,21 +61,42 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
       ),
     );
   }
-
+  void _openPublishChangelogDialog(MarketplaceAppListing app, String devName) {
+    final notesCtrl = TextEditingController(text: 'v1.4.0: Enhanced webhook retry resilience & tax audit fields');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Publish Version Changelog • ${app.name}'),
+        content: TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Version & Release Notes', border: OutlineInputBorder())),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              EnterpriseP2Engine.publishAppVersion(appId: app.appId, versionNotes: notesCtrl.text.trim(), developerName: devName);
+              Navigator.pop(ctx);
+              setState(() {});
+            },
+            child: const Text('Publish Release'),
+          ),
+        ],
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     final devs = EnterpriseP2Engine.developers;
     final dev = devs.firstWhere((d) => d.developerId == widget.developerId, orElse: () => devs.isNotEmpty ? devs.first : MarketplaceDeveloperProfile(developerId: widget.developerId, companyName: 'Kampala Fintech Studio', taxId: 'TIN-0000', country: 'Uganda', payoutAccount: 'Equity Bank'));
+    final kyc = EnterpriseP2Engine.kycChecksForDeveloper(dev.developerId);
+    final analytics = EnterpriseP2Engine.developerAnalyticsSnapshot(dev.developerId);
     final myApps = EnterpriseP2Engine.allMarketplaceApps.where((a) => a.developerId == dev.developerId).toList();
     final myLedger = EnterpriseP2Engine.marketplaceRevenueLedger.where((e) => e.developerId == dev.developerId).toList();
+    final payouts = EnterpriseP2Engine.completedDeveloperPayouts.where((p) => p['developerId'] == dev.developerId).toList();
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
         foregroundColor: Colors.white,
         title: const Text('TMG Developer Portal (TMG_DEVELOPER)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-        actions: [
-          TextButton.icon(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.logout, color: TmgColors.accentGold, size: 18), label: const Text('Exit', style: TextStyle(color: TmgColors.accentGold))),
-        ],
+        actions: [TextButton.icon(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.logout, color: TmgColors.accentGold, size: 18), label: const Text('Exit', style: TextStyle(color: TmgColors.accentGold)))],
       ),
       body: ListView(
         padding: const EdgeInsets.all(14),
@@ -92,11 +108,11 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(dev.companyName, style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 15)),
+                  Row(children: [Expanded(child: Text(dev.companyName, style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 15))), Chip(label: Text(EnterpriseP2Engine.isDeveloperFullyVerified(dev.developerId) ? '4/4 KYC VERIFIED' : 'KYC PENDING', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)), visualDensity: VisualDensity.compact)]),
                   const SizedBox(height: 4),
                   Text('Role: TMG_DEVELOPER • ${dev.country} • Tax ID: ${dev.taxId} • Status: ${dev.status}', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
                   const SizedBox(height: 8),
-                  Text('Developer Net Earnings (80% Share): \$${dev.totalEarningsUsd.toStringAsFixed(2)} • Payout: ${dev.payoutAccount}', style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12)),
+                  Text('Pending Payout Balance (80% Share): \$${dev.totalEarningsUsd.toStringAsFixed(2)} • Payout: ${dev.payoutAccount}', style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12)),
                 ],
               ),
             ),
@@ -106,64 +122,88 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
             spacing: 8,
             children: [
               ChoiceChip(label: Text('My Apps (${myApps.length})'), selected: _tabIndex == 0, onSelected: (_) => setState(() => _tabIndex = 0)),
-              ChoiceChip(label: const Text('Sandbox & API Docs'), selected: _tabIndex == 1, onSelected: (_) => setState(() => _tabIndex = 1)),
-              ChoiceChip(label: const Text('Payouts & Reviews'), selected: _tabIndex == 2, onSelected: (_) => setState(() => _tabIndex = 2)),
+              ChoiceChip(label: const Text('Analytics & Trust KYC'), selected: _tabIndex == 1, onSelected: (_) => setState(() => _tabIndex = 1)),
+              ChoiceChip(label: const Text('Payouts, Tax & Sandbox'), selected: _tabIndex == 2, onSelected: (_) => setState(() => _tabIndex = 2)),
             ],
           ),
           const SizedBox(height: 12),
           if (_tabIndex == 0) ...[
-            Row(
-              children: [
-                const Expanded(child: Text('SUBMISSION QUEUE & CERTIFIED APPS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54))),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy),
-                  onPressed: dev.status == 'SUSPENDED' ? null : () => _openSubmitAppDialog(dev),
-                  icon: const Icon(Icons.upload, size: 16),
-                  label: const Text('Submit New App'),
-                ),
-              ],
-            ),
+            Row(children: [const Expanded(child: Text('CERTIFIED APPS & VERSION CHANGELOGS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54))), FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy), onPressed: dev.status == 'SUSPENDED' ? null : () => _openSubmitAppDialog(dev), icon: const Icon(Icons.upload, size: 16), label: const Text('Submit New App'))]),
             const SizedBox(height: 8),
-            ...myApps.map((app) => Card(
-              child: ListTile(
-                title: Text('${app.name} (${app.category}) • \$${app.monthlyPriceUsd.toStringAsFixed(0)}/mo', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                subtitle: Text('${app.description}\nCertification: ${app.reviewStatus} • Installs: ${app.installCount} • Rating: ${app.rating}★', style: const TextStyle(fontSize: 11.5)),
-                isThreeLine: true,
-              ),
-            )),
+            ...myApps.map((app) {
+              final changelog = EnterpriseP2Engine.changelogForApp(app.appId);
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [Expanded(child: Text('${app.name} (${app.category}) • \$${app.monthlyPriceUsd.toStringAsFixed(0)}/mo', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))), TextButton(onPressed: () => _openPublishChangelogDialog(app, dev.companyName), child: const Text('+ Release Notes', style: TextStyle(fontSize: 11)))]),
+                      Text(app.description, style: const TextStyle(fontSize: 11.5)),
+                      const SizedBox(height: 4),
+                      Text('Certification: ${app.reviewStatus} • Installs: ${app.installCount} • Rating: ${app.rating}★', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy)),
+                      const SizedBox(height: 4),
+                      Text('Latest Changelog: ${changelog.first}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                    ],
+                  ),
+                ),
+              );
+            }),
           ] else if (_tabIndex == 1) ...[
-            const Card(
+            Card(
               child: Padding(
-                padding: EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('SANDBOX CREDENTIALS & WEBHOOK SDK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
-                    SizedBox(height: 6),
-                    SelectableText('Sandbox API Key: tmg_test_sandbox_88419200a4bc', style: TextStyle(fontFamily: 'monospace', fontSize: 12)),
-                    SizedBox(height: 6),
-                    Text('Supported Webhook Events:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                    Text('• invoice.created\n• document.approved\n• client.signed\n• purchase_order.verified\n• workflow.escalated\n• board_pack.generated', style: TextStyle(fontSize: 11.5)),
+                    const Text('MARKETPLACE PERFORMANCE & RETENTION ANALYTICS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        Text('Total Installs: ${analytics['installs']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        Text('Active Businesses: ${analytics['activeBusinesses']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: TmgColors.statusGreen)),
+                        Text('Uninstalls: ${analytics['uninstalls']}', style: const TextStyle(fontSize: 12)),
+                        Text('Retention: ${(analytics['retentionPercent'] as double).toStringAsFixed(1)}%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.indigo)),
+                        Text('Avg Rating: ${(analytics['avgRating'] as double).toStringAsFixed(1)}★', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      ],
+                    ),
+                    const Divider(height: 18),
+                    const Text('4-PILLAR DEVELOPER TRUST VERIFICATION', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy)),
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 8, runSpacing: 6, children: [_kycBadge('Identity', kyc['identityVerified'] ?? false), _kycBadge('Business', kyc['businessVerified'] ?? false), _kycBadge('Tax', kyc['taxVerified'] ?? false), _kycBadge('Bank', kyc['bankVerified'] ?? false)]),
                   ],
                 ),
               ),
             ),
           ] else ...[
-            const Text('DEVELOPER PAYOUT LEDGER (80% SHARE)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
-            const SizedBox(height: 8),
-            if (myLedger.isEmpty)
-              const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('No live subscription settlements recorded in this session yet.')))
-            else
-              ...myLedger.map((entry) => Card(
-                child: ListTile(
-                  dense: true,
-                  title: Text('${entry.appName} — Gross \$${entry.grossAmountUsd.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                  subtitle: Text('Your 80% Payout: \$${entry.developerShareUsd.toStringAsFixed(2)} (Platform Fee: \$${entry.tmgCommissionUsd.toStringAsFixed(2)})', style: const TextStyle(fontSize: 11)),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('SANDBOX CREDENTIALS & WEBHOOK SDK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                    const SizedBox(height: 6),
+                    const SelectableText('Sandbox API Key: tmg_test_sandbox_88419200a4bc', style: TextStyle(fontFamily: 'monospace', fontSize: 12)),
+                    const SizedBox(height: 6),
+                    Text('Tax Withholding Rate: ${EnterpriseP2Engine.developerWithholdingTaxPercent.toStringAsFixed(0)}% • Tax ID: ${dev.taxId}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                  ],
                 ),
-              )),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text('PAYOUT SETTLEMENTS & TAX DEDUCTION CERTIFICATES', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
+            const SizedBox(height: 6),
+            ...payouts.map((p) => Card(child: ListTile(dense: true, leading: const Icon(Icons.receipt_long, color: TmgColors.statusGreen), title: Text('Payout ${p['payoutId']} • Net Paid: \$${(p['netPaidUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), subtitle: Text('Gross: \$${(p['grossUsd'] as double).toStringAsFixed(2)} • Withholding Tax Deducted: \$${(p['taxWithheldUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11))))),
+            ...myLedger.take(5).map((entry) => Card(child: ListTile(dense: true, title: Text('${entry.appName} — Gross \$${entry.grossAmountUsd.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), subtitle: Text('Developer Share (80%): \$${entry.developerShareUsd.toStringAsFixed(2)} • TMG Commission (20%): \$${entry.tmgCommissionUsd.toStringAsFixed(2)}', style: const TextStyle(fontSize: 11))))),
           ],
         ],
       ),
     );
+  }
+  Widget _kycBadge(String label, bool passed) {
+    return Chip(avatar: Icon(passed ? Icons.verified : Icons.hourglass_bottom, size: 15, color: passed ? TmgColors.statusGreen : Colors.orange), label: Text('$label: ${passed ? 'Verified' : 'Pending'}', style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact);
   }
 }
