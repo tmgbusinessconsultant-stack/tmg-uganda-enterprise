@@ -303,3 +303,32 @@ class BidiTextIsolator {
     return '$_lri$trimmed$_pdi';
   }
 }
+
+/// Phase 9.3.1 — Phase C: Per-Business Boss Language Governance Store
+class LanguageGovernancePolicyStore {
+  static final Map<String, SupportedLanguage> _businessDefaults = <String, SupportedLanguage>{};
+  static final Map<String, bool> _strictVerifiedOnly = <String, bool>{};
+
+  static SupportedLanguage defaultLanguageForBusiness(String businessId) =>
+      _businessDefaults[businessId.trim()] ?? SupportedLanguage.english;
+
+  static bool isStrictVerifiedOnly(String businessId) =>
+      _strictVerifiedOnly[businessId.trim()] ?? true;
+
+  static void setBusinessLanguagePolicy({
+    required String businessId,
+    required SupportedLanguage defaultLanguage,
+    bool? strictVerifiedOnly,
+  }) {
+    final key = businessId.trim();
+    _businessDefaults[key] = defaultLanguage;
+    if (strictVerifiedOnly != null) {
+      _strictVerifiedOnly[key] = strictVerifiedOnly;
+    }
+  }
+
+  static void resetForTesting() {
+    _businessDefaults.clear();
+    _strictVerifiedOnly.clear();
+  }
+}
