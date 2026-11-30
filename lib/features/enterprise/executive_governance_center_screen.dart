@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' as fl;
 import '../dashboard/widgets/boss_language_and_scorecard_console.dart';
 import 'audit_compliance_dashboard_screen.dart';
 import '../../services/firebase/enterprise_cloud_sync_service.dart';
@@ -101,7 +102,7 @@ class _ExecutiveGovernanceCenterScreenState
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              '${data.healthScore}/100 â€¢ ${data.healthLabel}',
+                              '${data.healthScore}/100 \u2022 ${data.healthLabel}',
                               style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -125,7 +126,7 @@ class _ExecutiveGovernanceCenterScreenState
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('â€¢ ',
+                              const Text('\u2022 ',
                                   style: TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold)),
@@ -300,7 +301,7 @@ class _ExecutiveGovernanceCenterScreenState
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Sync Queue: ${data.pendingSyncCount} pending â€¢ Hive Persistence: ${data.storageHealthy ? "HEALTHY (5 Enterprise Boxes)" : "CHECK"}',
+                        'Sync Queue: ${data.pendingSyncCount} pending \u2022 Hive Persistence: ${data.storageHealthy ? "HEALTHY (5 Enterprise Boxes)" : "CHECK"}',
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w600),
                       ),
@@ -345,7 +346,7 @@ class _ExecutiveGovernanceCenterScreenState
                           (e) => Padding(
                             padding: const EdgeInsets.only(bottom: 6),
                             child: Text(
-                              '[${DateFormat('HH:mm').format(e.timestamp)}] ${e.actorName} (${e.actorRole}) â€¢ ${e.action}: ${e.details}',
+                              '[${DateFormat('HH:mm').format(e.timestamp)}] ${e.actorName} (${e.actorRole}) \u2022 ${e.action}: ${e.details}',
                               style: const TextStyle(
                                   fontSize: 11, color: Colors.black87),
                             ),
@@ -356,12 +357,19 @@ class _ExecutiveGovernanceCenterScreenState
                 ),
               ),
               const SizedBox(height: 12),
-              Material(
-                type: MaterialType.transparency,
-                child: BossLanguageAndScorecardConsole(
-                  businessId: widget.store.activeBusiness.id,
-                  bossName: widget.store.activeBusiness.bossName,
-                  currencyCode: widget.store.currencyCode,
+              fl.Localizations.override(
+                context: context,
+                delegates: const [
+                  fl.DefaultMaterialLocalizations.delegate,
+                  fl.DefaultWidgetsLocalizations.delegate,
+                ],
+                child: fl.Material(
+                  type: fl.MaterialType.transparency,
+                  child: BossLanguageAndScorecardConsole(
+                    businessId: widget.store.activeBusiness.id,
+                    bossName: widget.store.activeBusiness.bossName,
+                    currencyCode: widget.store.currencyCode,
+                  ),
                 ),
               ),
             ],

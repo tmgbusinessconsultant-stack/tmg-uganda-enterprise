@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import '../services/analytics/dashboard_intelligence_engine.dart';
 
 class DashboardIntelligenceApprovalSheet extends StatefulWidget {
@@ -57,7 +57,7 @@ class _DashboardIntelligenceApprovalSheetState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Dashboard Intelligence ({widget.targetRole})',
+                    'Dashboard Intelligence (${widget.targetRole})',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),

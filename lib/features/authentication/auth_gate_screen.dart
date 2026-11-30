@@ -334,13 +334,13 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   String _featuresForPlanKey(String key) {
     switch (key) {
       case 'FREE':
-        return '1 Business \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Up to 100 Products \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Basic Reports';
+        return '1 Business \u2022 Up to 100 Products \u2022 Basic Reports';
       case 'PERSONAL':
-        return 'Unlimited Documents \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 20 AI Generations/mo \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 PDF & DOCX Export \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Personal Vault';
+        return 'Unlimited Documents \u2022 20 AI Generations/mo \u2022 PDF & DOCX Export \u2022 Personal Vault';
       case 'ENTERPRISE':
-        return 'Unlimited Branches \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 SACCO \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Rentals \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 School/Pharmacy/Kitchen';
+        return 'Unlimited Branches \u2022 SACCO \u2022 Rentals \u2022 School/Pharmacy/Kitchen';
       default:
-        return 'Multi-Branch (Up to 5) \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Staff Payroll \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Advanced Power BI Reports';
+        return 'Multi-Branch (Up to 5) \u2022 Staff Payroll \u2022 Advanced Power BI Reports';
     }
   }
 
@@ -360,7 +360,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
         title: Text(isWorker ? 'Reset Forgotten Worker PIN' : 'Reset Forgotten Owner PIN'),
         content: Text(
           isWorker
-              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u201A\u00C2\u00A0\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u00A2\u00E2\u20AC\u017E\u00C2\u00A2 Branches & Team \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u201A\u00C2\u00A0\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u00A2\u00E2\u20AC\u017E\u00C2\u00A2 "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
+              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard \u2192 Branches & Team \u2192 "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
               : 'For security, contact TMG Business Suite HQ on WhatsApp () from your registered phone number to verify ownership and reset your 4-digit Owner PIN.',
           style: const TextStyle(fontSize: 12.5, height: 1.4),
         ),
@@ -432,7 +432,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           ],
         ),
         content: Text(
-          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail data\u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u201A\u00C2\u009Dno registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample multi-branch retail data\u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u201A\u00C2\u009Dno registration required. Choose which workspace you want to preview:',
+          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail data\u2014no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample multi-branch retail data\u2014no registration required. Choose which workspace you want to preview:',
           style: TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [
@@ -482,7 +482,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             SizedBox(height: 10),
             Text('2. Windows Laptops & Desktops (.zip / .exe):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
-            Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u201A\u00C2\u009D or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
+            Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe \u2014 or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
             SizedBox(height: 10),
             Text('3. iPhone, iPad & Mac:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
@@ -1043,7 +1043,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.indigo.shade200)),
-                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Currency: $_regCurrencyCode \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} \u2022 Currency: $_regCurrencyCode \u2022 Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
                       ),
                       const SizedBox(height: 14),
                       Row(
@@ -1211,7 +1211,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                             setModalState(() {
                               _inlineAuthError = null;
                               _showSuccessScreen = true;
-                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Branch: $branchName\nCurrency: $_regCurrencyCode \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 Phone: $phone';
+                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName \u2022 Branch: $branchName\nCurrency: $_regCurrencyCode \u2022 Phone: $phone';
                             });
                           },
                           icon: const Icon(Icons.rocket_launch, size: 17),
@@ -1277,7 +1277,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'TMG DEMO SUPERMARKET \u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u00A1\u00C3\u201A\u00C2\u00AC\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00A2 LIVE VIEW',
+                  'TMG DEMO SUPERMARKET \u2022 LIVE VIEW',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                 ),
@@ -1286,7 +1286,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
-                  child: const Text('\u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u00A2\u00E2\u201A\u00AC\u00C2\u009D\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u008F OFFLINE + CLOUD', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                  child: const Text('\u25CF OFFLINE + CLOUD', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -1305,7 +1305,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       SizedBox(height: 4),
                       Text(widget.marketConfig.isGlobal ? 'USD 24,500' : 'UGX 2,450,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
                       SizedBox(height: 2),
-                      Text(widget.marketConfig.isGlobal ? '\u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u201C\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00B2 POS + Card Synced' : '\u00C3\u0192\u00C6\u2019\u00C3\u201A\u00C2\u00A2\u00C3\u0192\u00C2\u00A2\u00C3\u00A2\u00E2\u20AC\u0161\u00C2\u00AC\u00C3\u00A2\u00E2\u201A\u00AC\u00C5\u201C\u00C3\u0192\u00E2\u20AC\u0161\u00C3\u201A\u00C2\u00B2 POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
+                      Text(widget.marketConfig.isGlobal ? '\u25B2 POS + Card Synced' : '\u25B2 POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
                     ],
                   ),
                 ),
