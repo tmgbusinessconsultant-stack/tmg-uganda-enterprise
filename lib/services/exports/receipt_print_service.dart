@@ -10,16 +10,21 @@ import '../../models/business_model.dart';
 import '../../models/pos_receipt_model.dart';
 import '../customers/customer_service_hub_engine.dart';
 class ReceiptPrintService {
-  static String formatAmount(double amount, {bool isGlobal = false, String? currencyCode}) { final code = currencyCode?.trim().toUpperCase(); if (code != null && code.isNotEmpty) return CurrencyService.format(amount, code); if (isGlobal) return NumberFormat.currency(locale: 'en_US', symbol: r'$', decimalDigits: 2).format(amount); return '${NumberFormat('#,##0', 'en_US').format(amount)} UGX'; }
+  static String formatAmount(double amount, {bool isGlobal = false, String? currencyCode}) {
+    final code = currencyCode?.trim().toUpperCase();
+    if (isGlobal || code == 'USD') { return NumberFormat.currency(locale: 'en_US', symbol: r'$', decimalDigits: 2).format(amount); }
+    if (code != null && code.isNotEmpty && code != 'UGX') { return CurrencyService.format(amount, code); }
+    return '${NumberFormat('#,##0', 'en_US').format(amount)} UGX';
+  }
   static String buildWhatsAppReceiptText({required BusinessModel business, required PosReceiptModel receipt, bool isGlobal = false}) {
     final policy = CustomerServiceHubEngine.policyForBusiness(business); final brand = policy.brandDisplayName; final curr = business.currencyCode; final buf = StringBuffer();
-    buf.writeln(business.isPersonal ? 'PERSONAL STATEMENT - ${brand.toUpperCase()}' : 'BUSINESS RECEIPT - ${brand.toUpperCase()} (${receipt.branchName})');
+    buf.writeln(business.isPersonal ? '*PERSONAL STATEMENT - ${brand.toUpperCase()}*' : '*BUSINESS RECEIPT - ${brand.toUpperCase()} (${receipt.branchName})*');
     buf.writeln('Receipt #: ${receipt.receiptNumber}'); buf.writeln('Date: ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}'); buf.writeln('Cashier: ${receipt.cashierName}');
     buf.writeln('Customer: ${receipt.customerName}${receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty ? " (${receipt.customerPhone})" : ""}'); buf.writeln('----------------------------------');
     for (final line in receipt.items) { buf.writeln('${line.quantity}x ${line.name} @ ${formatAmount(line.unitPriceUGX, isGlobal: isGlobal, currencyCode: curr)} = ${formatAmount(line.lineTotalUGX, isGlobal: isGlobal, currencyCode: curr)}'); if (line.batchNumber != null && line.batchNumber!.isNotEmpty) buf.writeln('   Batch: ${line.batchNumber}'); }
     buf.writeln('----------------------------------'); buf.writeln('Subtotal: ${formatAmount(receipt.subtotalUGX, isGlobal: isGlobal, currencyCode: curr)}');
     if (receipt.discountUGX > 0) buf.writeln('Discount (${receipt.discountLabel ?? "Promo"}): -${formatAmount(receipt.discountUGX, isGlobal: isGlobal, currencyCode: curr)}');
-    buf.writeln('TOTAL PAID: ${formatAmount(receipt.finalTotalUGX, isGlobal: isGlobal, currencyCode: curr)}'); buf.writeln('Payment Method: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}'); if (receipt.isCreditSale) buf.writeln('STATUS: CREDIT / PAY LATER DUE'); buf.writeln('----------------------------------'); buf.writeln(policy.receiptFooter); return buf.toString();
+    buf.writeln('*TOTAL PAID: ${formatAmount(receipt.finalTotalUGX, isGlobal: isGlobal, currencyCode: curr)}*'); buf.writeln('Payment Method: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}'); if (receipt.isCreditSale) buf.writeln('STATUS: CREDIT / PAY LATER DUE'); buf.writeln('----------------------------------'); buf.writeln(policy.receiptFooter); return buf.toString();
   }
   static Future<Uint8List> buildReceiptPdfBytes({required BusinessModel business, required PosReceiptModel receipt, bool isGlobal = false}) async {
     final pdfTheme = await PdfUnicodeThemeService.loadTheme(); final pdf = pw.Document(theme: pdfTheme); final config = BusinessTypeConfig.configs[business.businessType]!; final policy = CustomerServiceHubEngine.policyForBusiness(business); final brand = policy.brandDisplayName; final curr = business.currencyCode;
