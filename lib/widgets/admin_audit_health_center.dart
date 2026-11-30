@@ -13,8 +13,7 @@ class AdminAuditAndHealthCenter extends StatefulWidget {
   final TmgStore store;
   const AdminAuditAndHealthCenter({super.key, required this.store});
   @override
-  State<AdminAuditAndHealthCenter> createState() =>
-      _AdminAuditAndHealthCenterState();
+  State<AdminAuditAndHealthCenter> createState() => _AdminAuditAndHealthCenterState();
 }
 
 class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
@@ -39,10 +38,7 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
   }
 
   Future<void> exportJson() async {
-    final jsonStr = await AppTelemetryService.traceAsync(
-      'report_export',
-      () => AuditLogService.exportLogsJson(),
-    );
+    final jsonStr = await AppTelemetryService.traceAsync('report_export', () => AuditLogService.exportLogsJson());
     final bytes = Uint8List.fromList(utf8.encode(jsonStr));
     final fileName = 'TMG_ADMIN_AUDIT_${DateTime.now().millisecondsSinceEpoch}.json';
     await SharePlus.instance.share(
@@ -55,27 +51,22 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
 
   @override
   Widget build(BuildContext context) {
-    final totalBranches = widget.store.businesses.fold(
-      0,
-      (sum, b) => sum + b.branches.length,
-    );
-    final totalWorkers = widget.store.businesses.fold(
-      0,
-      (sum, b) => sum + b.branches.fold(0, (s, br) => s + br.workers.length),
-    );
+    final totalBranches = widget.store.businesses.fold<int>(0, (sum, b) => sum + b.branches.length);
+    final totalWorkers = widget.store.businesses.fold<int>(0, (sum, b) => sum + b.branches.fold<int>(0, (s, br) => s + br.workers.length));
     final telemetryEvents = AppTelemetryService.recentEvents;
     final fatalCount = telemetryEvents.where((e) => e.level == 'FATAL').length;
     final traces = AppTelemetryService.traces.values.toList();
     final sessions = EnterpriseP2Engine.activeSessions;
+    final gross = EnterpriseP2Engine.marketplaceRevenueLedger.fold<double>(0.0, (s, r) => s + r.grossAmountUsd);
+    final devShare = EnterpriseP2Engine.marketplaceRevenueLedger.fold<double>(0.0, (s, r) => s + r.developerShareUsd);
+    final tmgShare = EnterpriseP2Engine.totalTmgMarketplaceCommissionUsd;
     final filteredLogs = _logs.where((l) {
       if (_roleFilter != 'ALL' && l.actorRole.toUpperCase() != _roleFilter) {
         return false;
       }
       if (_search.trim().isEmpty) return true;
       final q = _search.toLowerCase();
-      return l.actorName.toLowerCase().contains(q) ||
-          l.action.toLowerCase().contains(q) ||
-          l.details.toLowerCase().contains(q);
+      return l.actorName.toLowerCase().contains(q) || l.action.toLowerCase().contains(q) || l.details.toLowerCase().contains(q);
     }).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -91,16 +82,7 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
                   children: [
                     Icon(Icons.monitor_heart, color: TmgColors.accentGold, size: 18),
                     SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'ADMIN CRASHLYTICS, PERFORMANCE & OBSERVABILITY',
-                        style: TextStyle(
-                          color: TmgColors.accentGold,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ),
+                    Expanded(child: Text('ADMIN CRASHLYTICS, PERFORMANCE & OBSERVABILITY', style: TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 12.5))),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -174,11 +156,7 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
                     const SizedBox(width: 10),
                     DropdownButton<int>(
                       value: EnterpriseP2Engine.sessionTimeoutMinutes,
-                      items: const [
-                        DropdownMenuItem(value: 15, child: Text('15 mins')),
-                        DropdownMenuItem(value: 30, child: Text('30 mins')),
-                        DropdownMenuItem(value: 60, child: Text('60 mins')),
-                      ],
+                      items: const [DropdownMenuItem(value: 15, child: Text('15 mins')), DropdownMenuItem(value: 30, child: Text('30 mins')), DropdownMenuItem(value: 60, child: Text('60 mins'))],
                       onChanged: (mins) async {
                         if (mins == null) return;
                         EnterpriseP2Engine.updateGlobalSecurityPolicy(timeoutMinutes: mins);
@@ -211,6 +189,68 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
           ),
         ),
         const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.verified_user, color: TmgColors.primaryNavy, size: 18),
+                    const SizedBox(width: 8),
+                    const Expanded(child: Text('APP MARKETPLACE GOVERNANCE & DEVELOPER ECOSYSTEM', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy))),
+                    Text('Commission: ${EnterpriseP2Engine.platformCommissionPercent.toStringAsFixed(0)}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 4,
+                  children: [
+                    Text('Total Sales: \$${gross.toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                    Text('Developer Share (80%): \$${devShare.toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, color: Colors.indigo, fontWeight: FontWeight.w600)),
+                    Text('TMG Share (20%): \$${tmgShare.toStringAsFixed(2)}', style: const TextStyle(fontSize: 11.5, color: TmgColors.statusGreen, fontWeight: FontWeight.bold)),
+                    Text('Approved Apps: ${EnterpriseP2Engine.approvedMarketplaceApps.length}', style: const TextStyle(fontSize: 11.5)),
+                  ],
+                ),
+                const Divider(),
+                const Text('DEVELOPER ACCOUNTS (APPROVE / SUSPEND)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black54)),
+                ...EnterpriseP2Engine.developers.map((dev) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${dev.companyName} (${dev.country})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  subtitle: Text('Status: ${dev.status} • Payout Queue: \$${dev.totalEarningsUsd.toStringAsFixed(2)}', style: const TextStyle(fontSize: 11)),
+                  trailing: TextButton(
+                    onPressed: () async {
+                      EnterpriseP2Engine.setDeveloperStatus(developerId: dev.developerId, status: dev.status == 'SUSPENDED' ? 'APPROVED' : 'SUSPENDED');
+                      await _reload();
+                    },
+                    child: Text(dev.status == 'SUSPENDED' ? 'Restore' : 'Ban / Suspend', style: TextStyle(color: dev.status == 'SUSPENDED' ? TmgColors.statusGreen : TmgColors.statusRed, fontSize: 11)),
+                  ),
+                )),
+                if (EnterpriseP2Engine.pendingReviewMarketplaceApps.isNotEmpty) ...[
+                  const Divider(),
+                  const Text('APP CERTIFICATION & SECURITY REVIEW QUEUE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black54)),
+                  ...EnterpriseP2Engine.pendingReviewMarketplaceApps.map((pendingApp) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${pendingApp.name} by ${pendingApp.developerName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    subtitle: Text('Scopes: ${pendingApp.requestedPermissions.join(', ')}', style: const TextStyle(fontSize: 11)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(onPressed: () async { EnterpriseP2Engine.reviewMarketplaceApp(appId: pendingApp.appId, approve: true); await _reload(); }, child: const Text('Approve App', style: TextStyle(color: TmgColors.statusGreen, fontSize: 11))),
+                        TextButton(onPressed: () async { EnterpriseP2Engine.reviewMarketplaceApp(appId: pendingApp.appId, approve: false); await _reload(); }, child: const Text('Reject App', style: TextStyle(color: TmgColors.statusRed, fontSize: 11))),
+                      ],
+                    ),
+                  )),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -227,24 +267,16 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
               icon: const Icon(Icons.refresh, color: Colors.white, size: 18),
             ),
             const SizedBox(width: 6),
-            OutlinedButton.icon(
-              onPressed: exportJson,
-              icon: const Icon(Icons.download, size: 16),
-              label: const Text('Export JSON', style: TextStyle(fontSize: 12)),
-            ),
+            OutlinedButton.icon(onPressed: exportJson, icon: const Icon(Icons.download, size: 16), label: const Text('Export JSON', style: TextStyle(fontSize: 12))),
           ],
         ),
         const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: ['ALL', 'BOSS', 'WORKER', 'TMG_ADMIN', 'SYSTEM'].map((role) => Padding(
+            children: ['ALL', 'BOSS', 'WORKER', 'TMG_ADMIN', 'DEVELOPER', 'SYSTEM'].map((role) => Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(
-                label: Text(role, style: const TextStyle(fontSize: 11)),
-                selected: _roleFilter == role,
-                onSelected: (_) => setState(() => _roleFilter = role),
-              ),
+              child: ChoiceChip(label: Text(role, style: const TextStyle(fontSize: 11)), selected: _roleFilter == role, onSelected: (_) => setState(() => _roleFilter = role)),
             )).toList(),
           ),
         ),

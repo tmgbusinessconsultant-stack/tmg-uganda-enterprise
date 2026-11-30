@@ -4,6 +4,7 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/currency_service.dart';
 import '../services/enterprise/enterprise_p2_engine.dart';
 import '../services/offline/tmg_store.dart';
+import 'tmg_marketplace_sheet.dart';
 import 'enterprise_phase6_sheet.dart';
 import 'external_stakeholder_portal_sheet.dart';
 
@@ -205,6 +206,17 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
               ),
             ],
             const Divider(height: 18),
+            Row(
+              children: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 28)),
+                  onPressed: () => showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => TmgMarketplaceSheet(store: widget.store, businessId: widget.businessId, businessName: widget.businessName)),
+                  icon: const Icon(Icons.storefront, size: 14),
+                  label: const Text('App Store', style: TextStyle(fontSize: 10.5)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
             Row(
               children: [
                 OutlinedButton.icon(

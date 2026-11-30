@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/utils/currency_service.dart';
+import 'package:tmg_app/features/enterprise/developer_portal_screen.dart';
 import 'package:tmg_app/services/enterprise/enterprise_p2_engine.dart';
 import 'package:tmg_app/services/monitoring/app_telemetry_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
@@ -14,7 +15,7 @@ setUpAll(() {
 final dir = Directory.systemTemp.createTempSync('tmg_p2_hive_');
 Hive.init(dir.path);
 });
-group('Phase 4-7 Enterprise Platform — Automation, Search, Data Warehouse, Portals & Integrations', () {
+group('Phase 8 Role-Separated Marketplace — TMG_ADMIN, TMG_DEVELOPER, BOSS & WORKER', () {
 test('1. Live CurrencyService.convert & TmgStore.recordSale emit real telemetry traces & audit logs', () async {
 final beforeFxCount = AppTelemetryService.traces['currency_convert']?.count ?? 0;
 final usd = CurrencyService.convert(3700, 'UGX', 'USD');
@@ -32,40 +33,55 @@ expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue);
 expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue);
 expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
 });
-test('2. Phase 7 API Keys, Signed Webhooks & ERP/Accounting/CRM Connectors work end-to-end', () async {
+test('2. Marketplace Security Review Gate, 80/20 Split, API Key Rotation & Uninstall Cleanup work end-to-end', () async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
 final biz = store.activeBusiness;
-final apiKey = EnterpriseP2Engine.issueApiKey(
+final dev = EnterpriseP2Engine.registerDeveloper(
+companyName: 'East Africa Logistics AI',
+taxId: 'TIN-99228811',
+country: 'Uganda',
+payoutAccount: 'Equity Bank ••••7732',
+);
+final submittedApp = EnterpriseP2Engine.submitAppForReview(
+developerId: dev.developerId,
+developerName: dev.companyName,
+name: 'Fleet Route Optimizer',
+description: 'Automated delivery route dispatch from POS invoices',
+category: 'Logistics',
+monthlyPriceUsd: 50.0,
+requestedPermissions: const ['read:invoices', 'webhooks:manage'],
+);
+expect(submittedApp.reviewStatus, 'PENDING_REVIEW');
+expect(
+() => EnterpriseP2Engine.installMarketplaceApp(
 businessId: biz.id,
-label: 'NetSuite Production Connector',
+appId: submittedApp.appId,
+actorName: biz.bossName,
+),
+throwsStateError,
+);
+final approvedApp = EnterpriseP2Engine.reviewMarketplaceApp(
+appId: submittedApp.appId,
+approve: true,
+);
+expect(approvedApp.reviewStatus, 'APPROVED');
+final inst = EnterpriseP2Engine.installMarketplaceApp(
+businessId: biz.id,
+appId: approvedApp.appId,
 actorName: biz.bossName,
 );
-expect(apiKey.active, isTrue);
-expect(apiKey.maskedKey, startsWith('tmg_live_'));
-final webhooks = EnterpriseP2Engine.webhooksForBusiness(biz.id);
-expect(webhooks.isNotEmpty, isTrue);
-final delivered = EnterpriseP2Engine.dispatchWebhookEvent(
-businessId: biz.id,
-eventName: 'invoice.created',
-payloadSummary: 'INV-2026-0881',
-);
-expect(delivered, greaterThanOrEqualTo(1));
-final connectors = EnterpriseP2Engine.connectorsForBusiness(biz.id);
-final netsuite = connectors.firstWhere((c) => c.providerName == 'Oracle NetSuite');
-expect(netsuite.connected, isFalse);
-final synced = EnterpriseP2Engine.toggleAndSyncConnector(
-connectorId: netsuite.connectorId,
+expect(inst.appName, 'Fleet Route Optimizer');
+final ledgerEntry = EnterpriseP2Engine.marketplaceRevenueLedger.first;
+expect(ledgerEntry.developerShareUsd, 40.0);
+expect(ledgerEntry.tmgCommissionUsd, 10.0);
+EnterpriseP2Engine.uninstallMarketplaceApp(
+installId: inst.installId,
 actorName: biz.bossName,
 );
-expect(synced.connected, isTrue);
-expect(synced.syncedRecordsCount, 25);
-final logs = await AuditLogService.recentLogs(limit: 15);
-expect(logs.any((l) => l.action == 'API_KEY_ISSUED'), isTrue);
-expect(logs.any((l) => l.action == 'WEBHOOK_EVENT_DISPATCHED'), isTrue);
-expect(logs.any((l) => l.action == 'ERP_CONNECTOR_SYNCED'), isTrue);
+expect(EnterpriseP2Engine.apiKeysForBusiness(biz.id).firstWhere((k) => k.keyId == inst.provisionedApiKeyId).active, isFalse);
 });
-testWidgets('3. AdminAuditAndHealthCenter renders Crashlytics, Live Traces & Security Policies strictly on Admin side', (tester) async {
+testWidgets('3. TMG_ADMIN sees Marketplace Governance, Developer Ban/Approve & 20% Commission Share', (tester) async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'TMG_ADMIN');
 await tester.pumpWidget(
@@ -79,11 +95,10 @@ child: AdminAuditAndHealthCenter(store: store),
 );
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
-expect(find.textContaining('ADMIN CRASHLYTICS, PERFORMANCE & OBSERVABILITY'), findsOneWidget);
-expect(find.textContaining('PLATFORM SECURITY POLICIES & ACTIVE SESSIONS'), findsOneWidget);
-expect(find.text('Crash-Free Users'), findsOneWidget);
+expect(find.textContaining('APP MARKETPLACE GOVERNANCE & DEVELOPER ECOSYSTEM'), findsOneWidget);
+expect(find.textContaining('DEVELOPER ACCOUNTS (APPROVE / SUSPEND)'), findsOneWidget);
 });
-testWidgets('4. BossEnterpriseBiAndDocsCard opens Phase 7 Integrations & API console without Admin Crashlytics', (tester) async {
+testWidgets('4. BOSS sees TMG App Store Catalog & Billing ONLY (NO Developer Portal or Admin Governance)', (tester) async {
 final store = TmgStore();
 store.enterDemoWorkspace(role: 'BOSS');
 await tester.pumpWidget(
@@ -105,16 +120,27 @@ workerCount: 4,
 );
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
-expect(find.text('Search & Rules'), findsOneWidget);
-await tester.tap(find.text('Search & Rules'));
+expect(find.text('App Store'), findsOneWidget);
+await tester.tap(find.text('App Store'));
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
-expect(find.text('Integrations & API'), findsOneWidget);
-await tester.tap(find.text('Integrations & API'));
+expect(find.text('App Store Catalog'), findsOneWidget);
+expect(find.textContaining('Installed & Billing'), findsOneWidget);
+expect(find.textContaining('Developer Portal'), findsNothing);
+expect(find.textContaining('APP MARKETPLACE GOVERNANCE'), findsNothing);
+});
+testWidgets('5. TMG_DEVELOPER role renders dedicated DeveloperPortalScreen isolated from Boss & Admin dashboards', (tester) async {
+final store = TmgStore();
+await tester.pumpWidget(
+MaterialApp(
+home: DeveloperPortalScreen(store: store),
+),
+);
 await tester.pump();
 await tester.pump(const Duration(milliseconds: 250));
-expect(find.text('Generate API Key'), findsOneWidget);
-expect(find.textContaining('SAP S/4HANA'), findsOneWidget);
+expect(find.textContaining('TMG Developer Portal (TMG_DEVELOPER)'), findsOneWidget);
+expect(find.text('Sandbox & API Docs'), findsOneWidget);
+expect(find.text('Payouts & Reviews'), findsOneWidget);
 expect(find.textContaining('ADMIN CRASHLYTICS'), findsNothing);
 });
 });

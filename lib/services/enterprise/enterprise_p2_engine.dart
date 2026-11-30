@@ -468,7 +468,147 @@ class ErpConnectorStatus {
       );
 }
 
+
+// === MARKETPLACE BASE MODELS ===
+class MarketplaceDeveloperProfile {
+  final String developerId;
+  final String companyName;
+  final String taxId;
+  final String country;
+  final String payoutAccount;
+  final String status;
+  final double totalEarningsUsd;
+  const MarketplaceDeveloperProfile({required this.developerId, required this.companyName, required this.taxId, required this.country, required this.payoutAccount, this.status = 'APPROVED', this.totalEarningsUsd = 0});
+  MarketplaceDeveloperProfile copyWith({String? status, double? totalEarningsUsd}) => MarketplaceDeveloperProfile(developerId: developerId, companyName: companyName, taxId: taxId, country: country, payoutAccount: payoutAccount, status: status ?? this.status, totalEarningsUsd: totalEarningsUsd ?? this.totalEarningsUsd);
+}
+class MarketplaceAppListing {
+  final String appId;
+  final String developerId;
+  final String developerName;
+  final String name;
+  final String description;
+  final String category;
+  final double monthlyPriceUsd;
+  final List<String> requestedPermissions;
+  final String reviewStatus;
+  final int installCount;
+  final double rating;
+  const MarketplaceAppListing({required this.appId, required this.developerId, required this.developerName, required this.name, required this.description, required this.category, required this.monthlyPriceUsd, required this.requestedPermissions, this.reviewStatus = 'PENDING_REVIEW', this.installCount = 0, this.rating = 5.0});
+  MarketplaceAppListing copyWith({String? reviewStatus, int? installCount, double? rating}) => MarketplaceAppListing(appId: appId, developerId: developerId, developerName: developerName, name: name, description: description, category: category, monthlyPriceUsd: monthlyPriceUsd, requestedPermissions: requestedPermissions, reviewStatus: reviewStatus ?? this.reviewStatus, installCount: installCount ?? this.installCount, rating: rating ?? this.rating);
+}
+class InstalledMarketplaceApp {
+  final String installId;
+  final String businessId;
+  final String appId;
+  final String appName;
+  final double monthlyPriceUsd;
+  final List<String> grantedPermissions;
+  final String provisionedApiKeyId;
+  const InstalledMarketplaceApp({required this.installId, required this.businessId, required this.appId, required this.appName, required this.monthlyPriceUsd, required this.grantedPermissions, required this.provisionedApiKeyId});
+}
+class MarketplaceRevenueEntry {
+  final String developerId;
+  final String appName;
+  final double grossAmountUsd;
+  final double developerShareUsd;
+  final double tmgCommissionUsd;
+  const MarketplaceRevenueEntry({required this.developerId, required this.appName, required this.grossAmountUsd, required this.developerShareUsd, required this.tmgCommissionUsd});
+}
+
 class EnterpriseP2Engine {
+  static double platformCommissionPercent = 20.0;
+
+  static void updatePlatformCommissionPercent(double newPercent, {String actorName = 'TMG Super Admin'}) {
+    platformCommissionPercent = newPercent.clamp(5.0, 50.0);
+    AuditLogService.record(
+      actorRole: 'TMG_ADMIN',
+      actorName: actorName,
+      businessId: 'PLATFORM',
+      action: 'MARKETPLACE_COMMISSION_UPDATED',
+      details: 'Platform commission set to ${platformCommissionPercent.toStringAsFixed(1)}%',
+    );
+  }
+
+  static void setDeveloperStatus({
+    required String developerId,
+    required String status,
+    String actorName = 'TMG Super Admin',
+  }) {
+    final idx = _developers.indexWhere((d) => d.developerId == developerId);
+    if (idx == -1) return;
+    final current = _developers[idx];
+    _developers[idx] = current.copyWith(status: status);
+    AuditLogService.record(
+      actorRole: 'TMG_ADMIN',
+      actorName: actorName,
+      businessId: 'PLATFORM',
+      action: status == 'SUSPENDED' ? 'DEVELOPER_SUSPENDED' : 'DEVELOPER_APPROVED',
+      details: '${current.companyName} status updated to $status',
+    );
+  }
+  static double get totalTmgMarketplaceCommissionUsd => _marketplaceLedger.fold(0.0, (s, e) => s + e.tmgCommissionUsd);
+  static const List<String> marketplaceCategories = ['All', 'Tax', 'Logistics', 'Payments', 'CRM', 'Accounting', 'Marketing'];
+  static final List<MarketplaceDeveloperProfile> _developers = [];
+  static final List<MarketplaceAppListing> _marketplaceApps = [];
+  static final List<InstalledMarketplaceApp> _installedApps = [];
+  static final List<MarketplaceRevenueEntry> _marketplaceLedger = [];
+  static List<MarketplaceDeveloperProfile> get developers => List.unmodifiable(_developers);
+  static List<MarketplaceAppListing> get allMarketplaceApps => List.unmodifiable(_marketplaceApps);
+  static List<MarketplaceAppListing> get approvedMarketplaceApps => _marketplaceApps.where((a) => a.reviewStatus == 'APPROVED').toList();
+  static List<MarketplaceAppListing> get pendingReviewMarketplaceApps => _marketplaceApps.where((a) => a.reviewStatus == 'PENDING_REVIEW').toList();
+  static List<MarketplaceRevenueEntry> get marketplaceRevenueLedger => List.unmodifiable(_marketplaceLedger);
+  static List<InstalledMarketplaceApp> installedAppsForBusiness(String businessId) => _installedApps.where((i) => i.businessId == businessId).toList();
+  static MarketplaceDeveloperProfile registerDeveloper({required String companyName, required String taxId, required String country, required String payoutAccount}) {
+    final dev = MarketplaceDeveloperProfile(developerId: 'dev_${DateTime.now().microsecondsSinceEpoch}', companyName: companyName, taxId: taxId, country: country, payoutAccount: payoutAccount);
+    _developers.add(dev);
+    AuditLogService.record(actorRole: 'SYSTEM', actorName: 'Marketplace', businessId: 'PLATFORM', action: 'DEVELOPER_REGISTERED', details: 'Registered developer $companyName');
+    return dev;
+  }
+  static MarketplaceAppListing submitAppForReview({required String developerId, required String developerName, required String name, required String description, required String category, required double monthlyPriceUsd, required List<String> requestedPermissions}) {
+    final app = MarketplaceAppListing(appId: 'app_${DateTime.now().microsecondsSinceEpoch}', developerId: developerId, developerName: developerName, name: name, description: description, category: category, monthlyPriceUsd: monthlyPriceUsd, requestedPermissions: requestedPermissions);
+    _marketplaceApps.add(app);
+    return app;
+  }
+  static MarketplaceAppListing reviewMarketplaceApp({required String appId, required bool approve}) {
+    final idx = _marketplaceApps.indexWhere((a) => a.appId == appId);
+    if (idx == -1) throw StateError('App $appId not found');
+    final updated = _marketplaceApps[idx].copyWith(reviewStatus: approve ? 'APPROVED' : 'REJECTED');
+    _marketplaceApps[idx] = updated;
+    return updated;
+  }
+  static InstalledMarketplaceApp installMarketplaceApp({required String businessId, required String appId, required String actorName}) {
+    final idx = _marketplaceApps.indexWhere((a) => a.appId == appId);
+    if (idx == -1) throw StateError('App $appId not found');
+    final app = _marketplaceApps[idx];
+    if (app.reviewStatus != 'APPROVED') throw StateError('App ${app.name} is still ${app.reviewStatus} - cannot install before TMG approval');
+    final key = issueApiKey(businessId: businessId, label: 'Marketplace: ${app.name}', actorName: actorName, scopes: app.requestedPermissions);
+    final inst = InstalledMarketplaceApp(installId: 'inst_${DateTime.now().microsecondsSinceEpoch}', businessId: businessId, appId: app.appId, appName: app.name, monthlyPriceUsd: app.monthlyPriceUsd, grantedPermissions: app.requestedPermissions, provisionedApiKeyId: key.keyId);
+    _installedApps.add(inst);
+    _marketplaceApps[idx] = app.copyWith(installCount: app.installCount + 1);
+    final gross = app.monthlyPriceUsd;
+    final commission = gross * (platformCommissionPercent / 100.0);
+    final devShare = gross - commission;
+    _marketplaceLedger.insert(0, MarketplaceRevenueEntry(developerId: app.developerId, appName: app.name, grossAmountUsd: gross, developerShareUsd: devShare, tmgCommissionUsd: commission));
+    final devIdx = _developers.indexWhere((d) => d.developerId == app.developerId);
+    if (devIdx != -1) { final d = _developers[devIdx]; _developers[devIdx] = d.copyWith(totalEarningsUsd: d.totalEarningsUsd + devShare); }
+    AuditLogService.record(actorRole: 'BOSS', actorName: actorName, businessId: businessId, action: 'APP_INSTALLED', details: 'Installed ${app.name}');
+    return inst;
+  }
+  static void uninstallMarketplaceApp({required String installId, required String actorName}) {
+    final idx = _installedApps.indexWhere((i) => i.installId == installId);
+    if (idx == -1) return;
+    final inst = _installedApps[idx];
+    _installedApps.removeAt(idx);
+    revokeApiKey(keyId: inst.provisionedApiKeyId, actorName: actorName);
+    AuditLogService.record(actorRole: 'BOSS', actorName: actorName, businessId: inst.businessId, action: 'APP_UNINSTALLED', details: 'Uninstalled ${inst.appName}');
+  }
+  static void addMarketplaceAppReview({required String appId, required String reviewerName, required double rating, required String reviewText}) {
+    final idx = _marketplaceApps.indexWhere((a) => a.appId == appId);
+    if (idx == -1) return;
+    final app = _marketplaceApps[idx];
+    _marketplaceApps[idx] = app.copyWith(rating: rating);
+    AuditLogService.record(actorRole: 'BOSS', actorName: reviewerName, businessId: 'PLATFORM', action: 'APP_REVIEW_ADDED', details: 'Review $rating for ${app.name}: $reviewText');
+  }
   // === PHASE 7: INTEGRATION PLATFORM (API KEYS, WEBHOOKS & ERP/CRM CONNECTORS) ===
   static const List<String> webhookEventCatalog = [
     'invoice.created',
@@ -1018,4 +1158,6 @@ class EnterpriseP2Engine {
     );
   }
 }
+
+
 
