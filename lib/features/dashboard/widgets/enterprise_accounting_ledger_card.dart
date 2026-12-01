@@ -28,6 +28,8 @@ class _EnterpriseAccountingLedgerCardState
     final pnl = EnterpriseAccountingEngine.generateIncomeStatement(widget.businessId);
     final bs = EnterpriseAccountingEngine.generateBalanceSheet(widget.businessId);
     final cf = EnterpriseAccountingEngine.generateCashFlowStatement(widget.businessId);
+    final pack = EnterpriseAccountingEngine.buildFinancialStatementsPack(widget.businessId);
+    final ratios = pack.ratios;
     final entries = EnterpriseAccountingEngine.entriesForBusiness(widget.businessId);
 
     return Container(
@@ -74,6 +76,8 @@ class _EnterpriseAccountingLedgerCardState
               _kpiPill('Net Profit (P&L)', '${widget.currencyCode} ${pnl.netIncome.toStringAsFixed(0)}', pnl.netIncome >= 0 ? const Color(0xFF16A34A) : Colors.red),
               _kpiPill('Total Assets (BS)', '${widget.currencyCode} ${bs.totalAssets.toStringAsFixed(0)}', Colors.indigo),
               _kpiPill('Net Cash Flow', '${widget.currencyCode} ${cf.netCashFlow.toStringAsFixed(0)}', Colors.teal),
+              _kpiPill('Gross / Net Margin', '${ratios.grossMarginPercent}% / ${ratios.netMarginPercent}%', const Color(0xFF16A34A)),
+              _kpiPill('Current Ratio / ROA', '${ratios.currentRatio}x / ${ratios.returnOnAssetsPercent}%', Colors.purple),
             ],
           ),
           const SizedBox(height: 10),
@@ -123,6 +127,16 @@ class _EnterpriseAccountingLedgerCardState
                 },
                 icon: const Icon(Icons.lock_clock_outlined, size: 15),
                 label: const Text('Close Fiscal Period', style: TextStyle(fontSize: 11.5)),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey('view_financial_statements_btn'),
+                onPressed: () {
+                  setState(() {
+                    _statusBanner = pack.toExecutiveSummaryText(widget.currencyCode);
+                  });
+                },
+                icon: const Icon(Icons.assessment_outlined, size: 15),
+                label: const Text('Financial Statements Summary', style: TextStyle(fontSize: 11.5)),
               ),
             ],
           ),

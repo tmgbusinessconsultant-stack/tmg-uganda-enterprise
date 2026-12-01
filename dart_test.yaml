@@ -1,0 +1,6 @@
+tags:
+  unit:
+    description: Fast pure-logic unit tests
+  widget:
+    description: Flutter widget and UI integration tests
+timeout: 2m

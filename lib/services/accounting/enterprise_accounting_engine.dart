@@ -168,6 +168,53 @@ class CashFlowReport {
   });
 }
 
+class FinancialRatioAnalysis {
+  final double grossProfit;
+  final double grossMarginPercent;
+  final double netMarginPercent;
+  final double currentRatio;
+  final double debtToEquityRatio;
+  final double returnOnAssetsPercent;
+
+  const FinancialRatioAnalysis({
+    required this.grossProfit,
+    required this.grossMarginPercent,
+    required this.netMarginPercent,
+    required this.currentRatio,
+    required this.debtToEquityRatio,
+    required this.returnOnAssetsPercent,
+  });
+}
+
+class ExecutiveFinancialStatementsPack {
+  final String businessId;
+  final TrialBalanceReport trialBalance;
+  final IncomeStatementReport incomeStatement;
+  final BalanceSheetReport balanceSheet;
+  final CashFlowReport cashFlow;
+  final FinancialRatioAnalysis ratios;
+
+  const ExecutiveFinancialStatementsPack({
+    required this.businessId,
+    required this.trialBalance,
+    required this.incomeStatement,
+    required this.balanceSheet,
+    required this.cashFlow,
+    required this.ratios,
+  });
+
+  String toExecutiveSummaryText(String currencyCode) {
+    return '''
+TMG ENTERPRISE — EXECUTIVE FINANCIAL STATEMENTS ($businessId)
+Trial Balance: ${trialBalance.isBalanced ? 'BALANCED' : 'UNBALANCED'} (DR $currencyCode ${trialBalance.totalDebits.toStringAsFixed(2)})
+Income Statement: Revenue $currencyCode ${incomeStatement.totalRevenue.toStringAsFixed(2)} | Expenses $currencyCode ${incomeStatement.totalExpenses.toStringAsFixed(2)} | Net Income $currencyCode ${incomeStatement.netIncome.toStringAsFixed(2)} (${incomeStatement.netMarginPercent}%)
+Balance Sheet: Assets $currencyCode ${balanceSheet.totalAssets.toStringAsFixed(2)} = Liabilities $currencyCode ${balanceSheet.totalLiabilities.toStringAsFixed(2)} + Equity $currencyCode ${balanceSheet.totalEquity.toStringAsFixed(2)}
+Cash Flow: Inflows $currencyCode ${cashFlow.cashInflows.toStringAsFixed(2)} | Outflows $currencyCode ${cashFlow.cashOutflows.toStringAsFixed(2)} | Net Cash $currencyCode ${cashFlow.netCashFlow.toStringAsFixed(2)}
+Key Financial Ratios: Gross Margin ${ratios.grossMarginPercent}% | Net Margin ${ratios.netMarginPercent}% | Current Ratio ${ratios.currentRatio}x | Debt/Equity ${ratios.debtToEquityRatio}x | ROA ${ratios.returnOnAssetsPercent}%
+'''.trim();
+  }
+}
+
 class AccountingBalanceException implements Exception {
   final String message;
   const AccountingBalanceException(this.message);
@@ -398,6 +445,62 @@ class EnterpriseAccountingEngine {
       isClosingEntry: true,
     );
   }
+  static FinancialRatioAnalysis computeFinancialRatios(String businessId) {
+    final tb = generateTrialBalance(businessId);
+    final pnl = generateIncomeStatement(businessId);
+    final bs = generateBalanceSheet(businessId);
+
+    double cogs = 0.0;
+    double currentAssets = 0.0;
+    double currentLiabilities = 0.0;
+
+    for (final r in tb.rows) {
+      if (r.accountCode == '5000') {
+        cogs += (r.debitBalance - r.creditBalance);
+      }
+      if (r.accountCode == '1000' || r.accountCode == '1100' || r.accountCode == '1200') {
+        currentAssets += (r.debitBalance - r.creditBalance);
+      }
+      if (r.accountCode == '2000' || r.accountCode == '2100') {
+        currentLiabilities += (r.creditBalance - r.debitBalance);
+      }
+    }
+
+    final grossProfit = pnl.totalRevenue - cogs;
+    final grossMargin = pnl.totalRevenue <= 0
+        ? 0.0
+        : double.parse(((grossProfit / pnl.totalRevenue) * 100.0).toStringAsFixed(1));
+    final currentRatio = currentLiabilities <= 0
+        ? (currentAssets > 0 ? 99.0 : 0.0)
+        : double.parse((currentAssets / currentLiabilities).toStringAsFixed(2));
+    final debtToEquity = bs.totalEquity <= 0
+        ? 0.0
+        : double.parse((bs.totalLiabilities / bs.totalEquity).toStringAsFixed(2));
+    final roa = bs.totalAssets <= 0
+        ? 0.0
+        : double.parse(((pnl.netIncome / bs.totalAssets) * 100.0).toStringAsFixed(1));
+
+    return FinancialRatioAnalysis(
+      grossProfit: double.parse(grossProfit.toStringAsFixed(2)),
+      grossMarginPercent: grossMargin,
+      netMarginPercent: pnl.netMarginPercent,
+      currentRatio: currentRatio,
+      debtToEquityRatio: debtToEquity,
+      returnOnAssetsPercent: roa,
+    );
+  }
+
+  static ExecutiveFinancialStatementsPack buildFinancialStatementsPack(String businessId) {
+    return ExecutiveFinancialStatementsPack(
+      businessId: businessId,
+      trialBalance: generateTrialBalance(businessId),
+      incomeStatement: generateIncomeStatement(businessId),
+      balanceSheet: generateBalanceSheet(businessId),
+      cashFlow: generateCashFlowStatement(businessId),
+      ratios: computeFinancialRatios(businessId),
+    );
+  }
+
   static void resetForTesting() {
     _entries.clear();
   }
