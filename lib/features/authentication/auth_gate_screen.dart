@@ -1,3 +1,4 @@
+import '../../services/platform_core/international_demo_seeder.dart';
 import '../enterprise/role_tailored_workspace_screen.dart';
 // ignore_for_file: dead_code
 import '../../services/payments/payment_provider.dart';
@@ -454,7 +455,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           OutlinedButton.icon(
             onPressed: () {
               Navigator.pop(ctx);
-              widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'WORKER');
+              widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'WORKER'); InternationalDemoSeeder.ensureSeeded(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, currencyCode: widget.store.currencyCode);
             },
             icon: const Icon(Icons.point_of_sale, size: 17),
             label: const Text('Cashier POS Terminal'),
@@ -462,16 +463,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           OutlinedButton.icon(
             onPressed: () {
               Navigator.pop(ctx);
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const RoleTailoredWorkspaceScreen(
-                    businessId: 'demo_enterprise_showcase',
-                    actorName: 'Demo Financial Controller',
-                    roleCode: 'ACCOUNTING_MANAGER',
-                    currencyCode: 'QAR',
-                  ),
-                ),
-              );
+              InternationalDemoSeeder.ensureSeeded(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, currencyCode: widget.store.currencyCode); Navigator.of(context).push(MaterialPageRoute(builder: (_) => RoleTailoredWorkspaceScreen(businessId: widget.store.activeBusiness.id, actorName: 'Demo Financial Controller', roleCode: 'ACCOUNTING_MANAGER', currencyCode: widget.store.currencyCode)));
             },
             icon: const Icon(Icons.account_balance, size: 17),
             label: const Text('Accountant GL Workspace'),
@@ -480,7 +472,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
             onPressed: () {
               Navigator.pop(ctx);
-              widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'BOSS');
+              widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'BOSS'); InternationalDemoSeeder.ensureSeeded(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, currencyCode: widget.store.currencyCode);
             },
             icon: const Icon(Icons.admin_panel_settings, size: 17),
             label: const Text('CEO & 12-Industry Command'),
