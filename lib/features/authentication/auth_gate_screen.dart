@@ -1,3 +1,4 @@
+import '../enterprise/role_tailored_workspace_screen.dart';
 // ignore_for_file: dead_code
 import '../../services/payments/payment_provider.dart';
 import 'app_lock_entry_screen.dart';
@@ -431,9 +432,22 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             Expanded(child: Text('Launch Interactive Live Demo')),
           ],
         ),
-        content: Text(
-          widget.marketConfig.isGlobal ? 'Explore TMG Business Suite with sample international retail data\u2014no registration required. Choose which workspace you want to preview:' : 'Explore TMG Business Suite with sample multi-branch retail data\u2014no registration required. Choose which workspace you want to preview:',
-          style: TextStyle(fontSize: 12.5, height: 1.4),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Explore the unified TMG Enterprise Business OS (v5.1.0) — built for Retail, Pharmacy, Restaurant, Construction, Chemical/Process, Logistics, Manufacturing, Education, Professional Services, Distribution, NGO & Government:',
+              style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 10),
+            const Text('• Frontline POS & Barcode Checkout (Physical Stock + Services)', style: TextStyle(fontSize: 11.5)),
+            const Text('• Double-Entry General Ledger, P&L, Balance Sheet & Financial Ratios', style: TextStyle(fontSize: 11.5)),
+            const Text('• Procurement GRN 3-Way Match, HR Geofenced Attendance & Fixed Assets', style: TextStyle(fontSize: 11.5)),
+            const Text('• Executive 360° CEO Command, 12-Role RBAC, Legal Hold & Paymob/Flutterwave/WhatsApp', style: TextStyle(fontSize: 11.5)),
+            const SizedBox(height: 10),
+            const Text('Choose which role workspace to preview immediately (no registration required):', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
@@ -443,7 +457,24 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
               widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'WORKER');
             },
             icon: const Icon(Icons.point_of_sale, size: 17),
-            label: const Text('Cashier POS Demo'),
+            label: const Text('Cashier POS Terminal'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const RoleTailoredWorkspaceScreen(
+                    businessId: 'demo_enterprise_showcase',
+                    actorName: 'Demo Financial Controller',
+                    roleCode: 'ACCOUNTING_MANAGER',
+                    currencyCode: 'QAR',
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.account_balance, size: 17),
+            label: const Text('Accountant GL Workspace'),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
@@ -452,7 +483,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
               widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'BOSS');
             },
             icon: const Icon(Icons.admin_panel_settings, size: 17),
-            label: const Text('Executive Dashboard Demo'),
+            label: const Text('CEO & 12-Industry Command'),
           ),
         ],
       ),
