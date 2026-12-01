@@ -1,0 +1,398 @@
+import '../../features/ai_center/domain/document_permissions.dart';
+import '../../features/ai_center/services/enterprise_document_center_service.dart';
+import '../governance/enterprise_workflow_automation_engine.dart';
+import '../security/audit_log_service.dart';
+import '../security/enterprise_rbac_engine.dart';
+import 'enterprise_architecture_core.dart';
+
+/// The 10 Permanent Architectural Governance Rules (v4.1.0 Constitution)
+class EnterpriseArchitectureConstitution {
+  static const List<String> tenPermanentRules = [
+    '1. One Domain = One Owner',
+    '2. One Business Model = One Source Of Truth',
+    '3. No Industry-Specific Engines',
+    '4. Industry Blueprint Registry (Configuration Over Code)',
+    '5. Role-Based Home Dashboards',
+    '6. SaaS Capability Activation Matrix',
+    '7. Metadata Before Code',
+    '8. Workflow Before Custom Feature',
+    '9. Global Search Before Duplicate Screens',
+    '10. Event Bus Before Direct Module Coupling',
+  ];
+}
+
+/// 1. Data-Driven Industry Blueprint (Zero Sector-Specific Engines)
+class IndustryBlueprint {
+  final String industryCode;
+  final String displayName;
+  final List<String> requiredDocuments;
+  final List<String> requiredAssetCategories;
+  final List<WorkflowTriggerType> requiredWorkflowTriggers;
+  final double defaultPoApprovalThreshold;
+  final List<String> requiredComplianceChecks;
+  final List<String> requiredReports;
+
+  const IndustryBlueprint({
+    required this.industryCode,
+    required this.displayName,
+    required this.requiredDocuments,
+    required this.requiredAssetCategories,
+    required this.requiredWorkflowTriggers,
+    required this.defaultPoApprovalThreshold,
+    required this.requiredComplianceChecks,
+    required this.requiredReports,
+  });
+}
+
+class IndustryBlueprintRegistry {
+  static const List<IndustryBlueprint> blueprints = [
+    IndustryBlueprint(
+      industryCode: 'PHARMACY_HEALTHCARE',
+      displayName: 'Pharmacy & Healthcare',
+      requiredDocuments: [
+        'Ministry of Health Pharmacy License',
+        'Controlled Drug Dispensing & Cold-Chain SOP',
+      ],
+      requiredAssetCategories: ['Vaccine Chillers', 'Cold-Chain Sensors', 'Medical Diagnostic Units'],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.lowStockAlert,
+        WorkflowTriggerType.poAboveThreshold,
+        WorkflowTriggerType.documentRevised,
+      ],
+      defaultPoApprovalThreshold: 5000,
+      requiredComplianceChecks: ['Daily Fridge Temp Log', 'Batch Expiry Audit', 'Pharmacist License Check'],
+      requiredReports: ['Drug Expiry & Batch Report', 'Controlled Substance Audit Trail'],
+    ),
+    IndustryBlueprint(
+      industryCode: 'CONSTRUCTION_ENGINEERING',
+      displayName: 'Construction & Engineering',
+      requiredDocuments: [
+        'Permit To Work (PTW) Safety Protocol',
+        'Site HSE & Crane Inspection Plan',
+      ],
+      requiredAssetCategories: ['Heavy Machinery', 'Tower Cranes', 'Site Power Generators'],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.poAboveThreshold,
+        WorkflowTriggerType.documentRevised,
+        WorkflowTriggerType.branchCreated,
+      ],
+      defaultPoApprovalThreshold: 15000,
+      requiredComplianceChecks: ['PPE Site Briefing', 'Scaffold Load Inspection', 'Subcontractor Insurance'],
+      requiredReports: ['Project Cost & Variance Report', 'Equipment Utilization & Depreciation'],
+    ),
+    IndustryBlueprint(
+      industryCode: 'RESTAURANT_HOSPITALITY',
+      displayName: 'Restaurant & Hospitality',
+      requiredDocuments: [
+        'HACCP Food Hygiene & Kitchen Safety SOP',
+        'Municipality Health & Civil Defense Certificate',
+      ],
+      requiredAssetCategories: ['Commercial Walk-In Freezers', 'Espresso & Kitchen Line', 'POS Terminals'],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.lowStockAlert,
+        WorkflowTriggerType.leaveSubmitted,
+      ],
+      defaultPoApprovalThreshold: 3000,
+      requiredComplianceChecks: ['Opening Kitchen Hygiene Check', 'Chiller Temp Verification'],
+      requiredReports: ['Food Cost & Margin P&L', 'Shift Overtime & Tip Reconciliation'],
+    ),
+    IndustryBlueprint(
+      industryCode: 'MANUFACTURING_INDUSTRIAL',
+      displayName: 'Manufacturing & Industrial',
+      requiredDocuments: [
+        'ISO-9001 Batch Quality Assurance SOP',
+        'Lockout/Tagout (LOTO) Machine Safety Policy',
+      ],
+      requiredAssetCategories: ['CNC Production Lines', 'Industrial Compressors', 'Quality Lab Instruments'],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.lowStockAlert,
+        WorkflowTriggerType.poAboveThreshold,
+        WorkflowTriggerType.documentRevised,
+      ],
+      defaultPoApprovalThreshold: 20000,
+      requiredComplianceChecks: ['Raw Material GRN 3-Way Match', 'Preventive Maintenance Calibration'],
+      requiredReports: ['COGS & Gross Margin Analysis', 'Supplier On-Time & Quality Scorecard'],
+    ),
+    IndustryBlueprint(
+      industryCode: 'LOGISTICS_FLEET',
+      displayName: 'Logistics & Fleet Operations',
+      requiredDocuments: [
+        'Driver Safety & Cold-Chain Transit SOP',
+        'Cross-Border Customs & Fleet Insurance Pack',
+      ],
+      requiredAssetCategories: ['Refrigerated Delivery Vans', 'Heavy Freight Trucks', 'GPS Telematics Units'],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.poAboveThreshold,
+        WorkflowTriggerType.leaveSubmitted,
+      ],
+      defaultPoApprovalThreshold: 10000,
+      requiredComplianceChecks: ['Pre-Trip Vehicle QR Inspection', 'Driver License & Rest Hours'],
+      requiredReports: ['Fleet Depreciation & Maintenance Cost', 'On-Time Delivery SLA Report'],
+    ),
+    IndustryBlueprint(
+      industryCode: 'RETAIL_HYPERMARKET',
+      displayName: 'Retail & Hypermarket',
+      requiredDocuments: [
+        'Cashier POS PIN & Refund Control Policy',
+        'Warehouse Cycle Count & Shrinkage SOP',
+      ],
+      requiredAssetCategories: ['Barcode Scanners & POS Lanes', 'Cold Display Counters'],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.lowStockAlert,
+        WorkflowTriggerType.branchCreated,
+      ],
+      defaultPoApprovalThreshold: 8000,
+      requiredComplianceChecks: ['End-of-Shift Cash Drawer Reconciliation', 'Weekly Stock Audit'],
+      requiredReports: ['Branch Profitability & Margin Ranking', 'Inventory Turnover & Cash Flow'],
+    ),
+    IndustryBlueprint(
+      industryCode: 'EDUCATION_TRAINING',
+      displayName: 'Education & Training Institutes',
+      requiredDocuments: [
+        'Student Safeguarding & Campus Safety Policy',
+        'Faculty Accreditation & Curriculum SOP',
+      ],
+      requiredAssetCategories: ['Smart Classrooms', 'Lab Equipment', 'Campus Transport Buses'],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.leaveSubmitted,
+        WorkflowTriggerType.documentRevised,
+      ],
+      defaultPoApprovalThreshold: 7500,
+      requiredComplianceChecks: ['Fire Drill & First Aid Readiness', 'Staff Training Certification'],
+      requiredReports: ['Tuition Fee Receivables & Cash Flow', 'Faculty Attendance & Appraisal'],
+    ),
+    IndustryBlueprint(
+      industryCode: 'GOVERNMENT_PUBLIC',
+      displayName: 'Government & Public Sector',
+      requiredDocuments: [
+        'Public Tender & Dual-Signoff Procurement Charter',
+        '10-Year Statutory Archival & Legal Hold Directive',
+      ],
+      requiredAssetCategories: ['Public Infrastructure Assets', 'Official Fleet', 'Secure Data Terminals'],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.poAboveThreshold,
+        WorkflowTriggerType.documentRevised,
+        WorkflowTriggerType.branchCreated,
+      ],
+      defaultPoApprovalThreshold: 5000,
+      requiredComplianceChecks: ['Dual Executive Approval Audit', 'Legal Hold & Retention Verification'],
+      requiredReports: ['Statutory Audit Evidence Package', 'Balance Sheet & Budget Variance'],
+    ),
+  ];
+
+  static IndustryBlueprint? byCode(String code) {
+    final norm = code.trim().toUpperCase();
+    for (final b in blueprints) {
+      if (b.industryCode == norm) return b;
+    }
+    return null;
+  }
+
+  /// Provisions an Industry Blueprint purely via configuration (Metadata + Workflows + Compliance Docs).
+  static Future<int> applyBlueprintToBusiness({
+    required String businessId,
+    required String industryCode,
+    required String bossName,
+  }) async {
+    final bp = byCode(industryCode);
+    if (bp == null) return 0;
+    final cleanBiz = businessId.trim();
+
+    // 1. Register Industry Asset Categories in Metadata Registry
+    for (final cat in bp.requiredAssetCategories) {
+      EnterpriseMetadataRegistry.registerCustomValue(
+        businessId: cleanBiz,
+        taxonomyKey: 'ASSET_TYPES',
+        value: cat,
+      );
+    }
+
+    // 2. Activate Required Workflow Rules
+    for (final trig in bp.requiredWorkflowTriggers) {
+      EnterpriseWorkflowAutomationEngine.setRuleEnabled(trig, true);
+    }
+
+    // 3. Provision Required Compliance Documents
+    final user = TmgUserContext(
+      userId: '${cleanBiz}_BOSS',
+      userName: bossName,
+      roleCode: 'BOSS',
+      businessId: cleanBiz,
+      branchId: 'MAIN',
+      permissions: Set<DocumentPermission>.from(DocumentPermission.values),
+    );
+    int createdDocs = 0;
+    for (final docTitle in bp.requiredDocuments) {
+      await EnterpriseDocumentCenterService.createFromTemplate(
+        user: user,
+        template: EnterpriseDocumentCenterService.complianceTemplates.first,
+        customTitle: '${bp.displayName}: $docTitle',
+      );
+      createdDocs++;
+    }
+
+    await AuditLogService.record(
+      businessId: cleanBiz,
+      actorName: bossName,
+      actorRole: 'BOSS',
+      action: 'INDUSTRY_BLUEPRINT_APPLIED',
+      details: 'Applied ${bp.displayName} blueprint ($createdDocs docs, ${bp.requiredAssetCategories.length} asset types)',
+    );
+    return createdDocs;
+  }
+}
+
+/// 2. Role-Based Home Workspaces ("Every Role Feels Built For Me")
+class RoleHomeWorkspaceConfig {
+  final EnterpriseRole role;
+  final String workspaceTitle;
+  final List<String> primaryKpis;
+  final List<String> pinnedModules;
+
+  const RoleHomeWorkspaceConfig({
+    required this.role,
+    required this.workspaceTitle,
+    required this.primaryKpis,
+    required this.pinnedModules,
+  });
+}
+
+class RoleHomeWorkspaceRegistry {
+  static RoleHomeWorkspaceConfig homeForRole(EnterpriseRole role) {
+    switch (role) {
+      case EnterpriseRole.bossOwner:
+      case EnterpriseRole.systemAdmin:
+        return RoleHomeWorkspaceConfig(
+          role: role,
+          workspaceTitle: 'CEO & Executive 360° Command Home',
+          primaryKpis: ['GL Revenue', 'Net Margin %', 'Net Cash', 'Compliance Score'],
+          pinnedModules: ['Executive 360°', 'Financial Statements', 'Approvals Queue', 'Observability'],
+        );
+      case EnterpriseRole.accountingManager:
+        return const RoleHomeWorkspaceConfig(
+          role: EnterpriseRole.accountingManager,
+          workspaceTitle: 'Controller & Financial Statements Workspace',
+          primaryKpis: ['Trial Balance', 'Gross & Net Margin', 'Current Ratio', 'Cash Flow'],
+          pinnedModules: ['General Ledger', 'Trial Balance', 'Income Statement', 'Balance Sheet'],
+        );
+      case EnterpriseRole.procurementManager:
+        return const RoleHomeWorkspaceConfig(
+          role: EnterpriseRole.procurementManager,
+          workspaceTitle: 'Procurement, GRN & Supplier Scorecard Hub',
+          primaryKpis: ['Open Requisitions', '3-Way GRN Match %', 'Supplier Avg Score'],
+          pinnedModules: ['Purchase Orders', 'Goods Received Notes', 'Supplier Scorecards'],
+        );
+      case EnterpriseRole.hrManager:
+        return const RoleHomeWorkspaceConfig(
+          role: EnterpriseRole.hrManager,
+          workspaceTitle: 'People, Attendance & Workforce Compliance Home',
+          primaryKpis: ['Active Shifts', 'Overtime Hours', 'Pending Leaves', 'Avg Rating'],
+          pinnedModules: ['Attendance & Overtime', 'Leave Approvals', 'Staff Training'],
+        );
+      case EnterpriseRole.complianceOfficer:
+      case EnterpriseRole.documentController:
+        return RoleHomeWorkspaceConfig(
+          role: role,
+          workspaceTitle: 'Governance, Legal Hold & Document Control Center',
+          primaryKpis: ['Compliance Score', 'Active Legal Holds', 'E-Signed Docs'],
+          pinnedModules: ['Document Center', 'Retention & Legal Hold', 'Audit Trail'],
+        );
+      case EnterpriseRole.auditorReadOnly:
+        return const RoleHomeWorkspaceConfig(
+          role: EnterpriseRole.auditorReadOnly,
+          workspaceTitle: 'Statutory Auditor Read-Only Evidence Room',
+          primaryKpis: ['Verified Audit Logs', 'Balanced GL Proof', 'Destruction Certificates'],
+          pinnedModules: ['Immutable Audit Trail', 'Financial Statements Export', 'DR Verification'],
+        );
+      case EnterpriseRole.branchManager:
+      case EnterpriseRole.supervisor:
+      case EnterpriseRole.workerCashier:
+      case EnterpriseRole.externalPartner:
+        return RoleHomeWorkspaceConfig(
+          role: role,
+          workspaceTitle: 'Frontline POS, Field Inspections & Tasks Workspace',
+          primaryKpis: ['Assigned Tasks', 'Shift Status', 'QR Field Inspections'],
+          pinnedModules: ['POS Terminal', 'My Tasks', 'QR Asset Scanner'],
+        );
+    }
+  }
+}
+
+/// 3. Enterprise SaaS Edition / Package Activation Matrix
+enum EnterpriseEditionTier {
+  starter('STARTER', 'Starter Edition'),
+  professional('PROFESSIONAL', 'Professional Edition'),
+  enterprise('ENTERPRISE', 'Enterprise Edition'),
+  government('GOVERNMENT', 'Government & Regulated Edition');
+
+  final String code;
+  final String label;
+  const EnterpriseEditionTier(this.code, this.label);
+}
+
+class EnterpriseEditionCatalog {
+  static const Map<EnterpriseEditionTier, Set<String>> _activeDomainsByTier = {
+    EnterpriseEditionTier.starter: {
+      'SECURITY_USERS',
+      'RBAC_ROLES',
+      'NOTIFICATIONS',
+    },
+    EnterpriseEditionTier.professional: {
+      'SECURITY_USERS',
+      'RBAC_ROLES',
+      'NOTIFICATIONS',
+      'ACCOUNTING_GL',
+      'PROCUREMENT_GRN',
+      'HR_WORKFORCE',
+      'CRM_PIPELINE',
+    },
+    EnterpriseEditionTier.enterprise: {
+      'SECURITY_USERS',
+      'RBAC_ROLES',
+      'NOTIFICATIONS',
+      'ACCOUNTING_GL',
+      'PROCUREMENT_GRN',
+      'HR_WORKFORCE',
+      'CRM_PIPELINE',
+      'DOCUMENTS_ESIGN',
+      'FIXED_ASSETS',
+      'INTEGRATIONS_API',
+    },
+    EnterpriseEditionTier.government: {
+      'SECURITY_USERS',
+      'RBAC_ROLES',
+      'NOTIFICATIONS',
+      'ACCOUNTING_GL',
+      'PROCUREMENT_GRN',
+      'HR_WORKFORCE',
+      'CRM_PIPELINE',
+      'DOCUMENTS_ESIGN',
+      'FIXED_ASSETS',
+      'INTEGRATIONS_API',
+      'LEGAL_HOLD_RETENTION',
+      'DISASTER_RECOVERY',
+    },
+  };
+
+  static final Map<String, EnterpriseEditionTier> _tenantEditions = <String, EnterpriseEditionTier>{};
+
+  static EnterpriseEditionTier editionForBusiness(String businessId) =>
+      _tenantEditions[businessId.trim()] ?? EnterpriseEditionTier.enterprise;
+
+  static void setEditionForBusiness(String businessId, EnterpriseEditionTier tier) {
+    _tenantEditions[businessId.trim()] = tier;
+  }
+
+  static bool isCapabilityEnabled(String businessId, String domainCode) {
+    final tier = editionForBusiness(businessId);
+    final allowed = _activeDomainsByTier[tier] ?? const <String>{};
+    return allowed.contains(domainCode.trim().toUpperCase());
+  }
+
+  static int enabledCapabilityCount(String businessId) {
+    final tier = editionForBusiness(businessId);
+    return (_activeDomainsByTier[tier] ?? const <String>{}).length;
+  }
+
+  static void resetForTesting() => _tenantEditions.clear();
+}
