@@ -1,3 +1,4 @@
+import '../../services/security/enterprise_sso_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -206,6 +207,17 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     } catch (_) {}
   }
 
+  Future<void> _handleEnterpriseSso(EnterpriseSsoProvider provider) async {
+    setState(() => _errorMsg = null);
+    final res = await EnterpriseSsoService.signInWithSso(
+      store: widget.store,
+      provider: provider,
+    );
+    if (!mounted) return;
+    if (!res.success) {
+      setState(() => _errorMsg = res.message);
+    }
+  }
   Future<void> _handleBiometricUnlock() async {
     setState(() => _errorMsg = null);
     if (widget.store.businesses.isEmpty) {
@@ -879,6 +891,40 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             icon: const Icon(Icons.login, size: 19),
                             label: const Text('SIGN IN TO EXECUTIVE DASHBOARD', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                           ),
+                          if (_role == 'BOSS') ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: TmgColors.primaryNavy,
+                                      side: BorderSide(color: TmgColors.primaryNavy.withValues(alpha: 0.35)),
+                                      padding: const EdgeInsets.symmetric(vertical: 11),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    ),
+                                    onPressed: () => _handleEnterpriseSso(EnterpriseSsoProvider.googleWorkspace),
+                                    icon: const Icon(Icons.business_center_outlined, size: 16),
+                                    label: const Text('Google SSO', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: TmgColors.primaryNavy,
+                                      side: BorderSide(color: TmgColors.primaryNavy.withValues(alpha: 0.35)),
+                                      padding: const EdgeInsets.symmetric(vertical: 11),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    ),
+                                    onPressed: () => _handleEnterpriseSso(EnterpriseSsoProvider.microsoftEntraId),
+                                    icon: const Icon(Icons.domain_verification_outlined, size: 16),
+                                    label: const Text('Microsoft SSO', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                           if (_biometricAvailable && _role == 'BOSS' && widget.store.businesses.isNotEmpty) ...[
                             const SizedBox(height: 8),
                             OutlinedButton.icon(
