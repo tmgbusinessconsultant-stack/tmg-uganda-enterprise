@@ -1,4 +1,3 @@
-import '../../features/ai_center/domain/enterprise_document.dart';
 import '../../features/ai_center/services/enterprise_document_center_service.dart';
 import '../accounting/enterprise_accounting_engine.dart';
 import '../assets/enterprise_asset_lifecycle_engine.dart';
@@ -85,7 +84,7 @@ class EnterpriseTenantHealthEngine {
 
     // 5. Documents (10%)
     final docs = EnterpriseDocumentCenterService.documentsForBusiness(clean);
-    final documentsSigned = docs.any((d) => d.documentStatus == DocumentWorkflowStatus.signed);
+    final documentsSigned = EnterpriseDocumentCenterService.summarizeBusiness(clean).signedCount > 0;
     final docScore = documentsSigned ? 100 : (docs.isNotEmpty ? 50 : 0);
     if (!documentsSigned) alerts.add('Unsigned SOPs: Complete SHA-256 executive signature on controlled documents.');
 

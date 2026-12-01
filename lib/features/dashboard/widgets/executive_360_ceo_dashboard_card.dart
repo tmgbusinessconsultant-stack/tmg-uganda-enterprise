@@ -105,6 +105,7 @@ class _Executive360CeoDashboardCardState
                     _metricTile('Asset NBV', '${s.currencyCode} ${s.totalAssetNetBookValue.toStringAsFixed(0)}'),
                     _metricTile('Action Queue', '${s.openApprovalsAndTasks} Open'),
                     _metricTile('Unread Alerts', '${s.unreadNotificationsCount} Alerts'),
+                    _metricTile('Tenant Health', '${EnterpriseTenantHealthEngine.evaluate(widget.businessId).overallHealthPercent}% (${EnterpriseTenantHealthEngine.evaluate(widget.businessId).healthStatus})'),
                   ],
                 ),
                 const SizedBox(height: 10),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../services/platform_core/enterprise_tenant_health_and_routing.dart';
-import '../../services/security/enterprise_rbac_engine.dart';
 import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
 import '../dashboard/widgets/enterprise_document_center_card.dart';
 import '../dashboard/widgets/enterprise_dr_and_field_ops_card.dart';
@@ -89,7 +88,6 @@ class RoleTailoredWorkspaceScreen extends StatelessWidget {
               EnterpriseDocumentCenterCard(
                 businessId: businessId,
                 bossName: actorName,
-                roleCode: dest.resolvedRole.code,
               ),
               const SizedBox(height: 12),
               EnterpriseRetentionLegalHoldCard(
