@@ -255,7 +255,7 @@ class _EnterpriseReportingHubScreenState
                           );
                         }),
                         icon: const Icon(Icons.description, size: 15),
-                        label: const Text('Export DOC',
+                        label: const Text('Export DOCX',
                             style: TextStyle(fontSize: 11)),
                       ),
                     ],
