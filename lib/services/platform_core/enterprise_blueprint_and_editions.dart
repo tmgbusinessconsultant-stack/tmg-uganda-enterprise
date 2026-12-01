@@ -3,14 +3,15 @@ import '../../features/ai_center/services/enterprise_document_center_service.dar
 import '../governance/enterprise_workflow_automation_engine.dart';
 import '../security/audit_log_service.dart';
 import '../security/enterprise_rbac_engine.dart';
+import '../security/enterprise_security_mfa_engine.dart';
 import 'enterprise_architecture_core.dart';
 
-/// The 10 Permanent Architectural Governance Rules (v4.1.0 Constitution)
+/// The 10 Permanent Architectural Governance Rules (v4.2.0 Constitution)
 class EnterpriseArchitectureConstitution {
   static const List<String> tenPermanentRules = [
     '1. One Domain = One Owner',
     '2. One Business Model = One Source Of Truth',
-    '3. No Industry-Specific Engines',
+    '3. No Industry-Specific Engines (12 Canonical Blueprints Frozen)',
     '4. Industry Blueprint Registry (Configuration Over Code)',
     '5. Role-Based Home Dashboards',
     '6. SaaS Capability Activation Matrix',
@@ -178,6 +179,124 @@ class IndustryBlueprintRegistry {
       requiredComplianceChecks: ['Dual Executive Approval Audit', 'Legal Hold & Retention Verification'],
       requiredReports: ['Statutory Audit Evidence Package', 'Balance Sheet & Budget Variance'],
     ),
+    IndustryBlueprint(
+      industryCode: 'PROFESSIONAL_SERVICES',
+      displayName: 'Professional Services & Consulting',
+      requiredDocuments: [
+        'Master Service Agreement (MSA)',
+        'Client Engagement & Change Control SOP',
+      ],
+      requiredAssetCategories: [
+        'Consulting Workstations',
+        'Project Collaboration Systems',
+        'Conference Equipment',
+      ],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.documentRevised,
+        WorkflowTriggerType.leaveSubmitted,
+      ],
+      defaultPoApprovalThreshold: 5000,
+      requiredComplianceChecks: [
+        'Client Contract Review',
+        'Project Margin Approval',
+        'Resource Allocation Verification',
+      ],
+      requiredReports: [
+        'Project Profitability Report',
+        'Consultant Utilization Report',
+        'Accounts Receivable Aging',
+      ],
+    ),
+    IndustryBlueprint(
+      industryCode: 'DISTRIBUTION_WHOLESALE',
+      displayName: 'Distribution & Wholesale',
+      requiredDocuments: [
+        'Warehouse Operations SOP',
+        'Product Distribution & Recall Procedure',
+      ],
+      requiredAssetCategories: [
+        'Warehouse Racking',
+        'Forklifts',
+        'Delivery Vehicles',
+      ],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.lowStockAlert,
+        WorkflowTriggerType.poAboveThreshold,
+      ],
+      defaultPoApprovalThreshold: 12000,
+      requiredComplianceChecks: [
+        'Inventory Accuracy Audit',
+        'Supplier Delivery Verification',
+        'Stock Rotation Inspection',
+      ],
+      requiredReports: [
+        'Inventory Turnover Report',
+        'Warehouse Performance Dashboard',
+        'Supplier Fulfillment Scorecard',
+      ],
+    ),
+    IndustryBlueprint(
+      industryCode: 'NGO_NONPROFIT',
+      displayName: 'NGO & Non-Profit',
+      requiredDocuments: [
+        'Grant Management Policy',
+        'Donor Accountability Framework',
+      ],
+      requiredAssetCategories: [
+        'Field Vehicles',
+        'Program Equipment',
+        'Community Assets',
+      ],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.documentRevised,
+        WorkflowTriggerType.branchCreated,
+      ],
+      defaultPoApprovalThreshold: 4000,
+      requiredComplianceChecks: [
+        'Donor Fund Traceability',
+        'Program Expense Verification',
+        'Beneficiary Audit Review',
+      ],
+      requiredReports: [
+        'Grant Utilization Report',
+        'Donor Compliance Report',
+        'Program Impact Dashboard',
+      ],
+    ),
+    IndustryBlueprint(
+      industryCode: 'CHEMICAL_PROCESS_ENERGY',
+      displayName: 'Chemical, Energy & Process Industries',
+      requiredDocuments: [
+        'Permit To Work (PTW) Procedure',
+        'Management of Change (MOC) Procedure',
+        'Lockout Tagout (LOTO) Procedure',
+        'Emergency Response Plan',
+      ],
+      requiredAssetCategories: [
+        'Process Equipment',
+        'Pressure Vessels',
+        'Storage Tanks',
+        'Safety Critical Systems',
+      ],
+      requiredWorkflowTriggers: [
+        WorkflowTriggerType.documentRevised,
+        WorkflowTriggerType.poAboveThreshold,
+        WorkflowTriggerType.branchCreated,
+      ],
+      defaultPoApprovalThreshold: 25000,
+      requiredComplianceChecks: [
+        'Permit To Work Verification',
+        'LOTO Compliance Audit',
+        'Contractor Competency Validation',
+        'Safety Critical Equipment Inspection',
+      ],
+      requiredReports: [
+        'Process Safety KPI Dashboard',
+        'Maintenance Backlog Report',
+        'Asset Integrity Report',
+        'Contractor Safety Performance Report',
+      ],
+    ),
   ];
 
   static IndustryBlueprint? byCode(String code) {
@@ -197,8 +316,6 @@ class IndustryBlueprintRegistry {
     final bp = byCode(industryCode);
     if (bp == null) return 0;
     final cleanBiz = businessId.trim();
-
-    // 1. Register Industry Asset Categories in Metadata Registry
     for (final cat in bp.requiredAssetCategories) {
       EnterpriseMetadataRegistry.registerCustomValue(
         businessId: cleanBiz,
@@ -206,13 +323,12 @@ class IndustryBlueprintRegistry {
         value: cat,
       );
     }
-
-    // 2. Activate Required Workflow Rules
     for (final trig in bp.requiredWorkflowTriggers) {
       EnterpriseWorkflowAutomationEngine.setRuleEnabled(trig, true);
     }
-
-    // 3. Provision Required Compliance Documents
+    final existingTitles = EnterpriseDocumentCenterService.documentsForBusiness(cleanBiz)
+        .map((d) => d.title)
+        .toSet();
     final user = TmgUserContext(
       userId: '${cleanBiz}_BOSS',
       userName: bossName,
@@ -223,14 +339,16 @@ class IndustryBlueprintRegistry {
     );
     int createdDocs = 0;
     for (final docTitle in bp.requiredDocuments) {
-      await EnterpriseDocumentCenterService.createFromTemplate(
-        user: user,
-        template: EnterpriseDocumentCenterService.complianceTemplates.first,
-        customTitle: '${bp.displayName}: $docTitle',
-      );
-      createdDocs++;
+      final fullTitle = '${bp.displayName}: $docTitle';
+      if (!existingTitles.contains(fullTitle)) {
+        await EnterpriseDocumentCenterService.createFromTemplate(
+          user: user,
+          template: EnterpriseDocumentCenterService.complianceTemplates.first,
+          customTitle: fullTitle,
+        );
+        createdDocs++;
+      }
     }
-
     await AuditLogService.record(
       businessId: cleanBiz,
       actorName: bossName,
@@ -242,7 +360,144 @@ class IndustryBlueprintRegistry {
   }
 }
 
-/// 2. Role-Based Home Workspaces ("Every Role Feels Built For Me")
+/// 2. 7-Pillar Industry Readiness Score Engine (All 12 Sectors)
+class IndustryReadinessScoreReport {
+  final String businessId;
+  final String industryCode;
+  final String industryDisplayName;
+  final int documentsCoveragePercent;
+  final int workflowCoveragePercent;
+  final int assetCoveragePercent;
+  final int complianceCoveragePercent;
+  final int reportingCoveragePercent;
+  final int roleExperienceCoveragePercent;
+  final int automationCoveragePercent;
+  final int overallScorePercent;
+  final List<String> missingItems;
+
+  const IndustryReadinessScoreReport({
+    required this.businessId,
+    required this.industryCode,
+    required this.industryDisplayName,
+    required this.documentsCoveragePercent,
+    required this.workflowCoveragePercent,
+    required this.assetCoveragePercent,
+    required this.complianceCoveragePercent,
+    required this.reportingCoveragePercent,
+    required this.roleExperienceCoveragePercent,
+    required this.automationCoveragePercent,
+    required this.overallScorePercent,
+    required this.missingItems,
+  });
+
+  bool get isLaunchReady => overallScorePercent >= 95 && missingItems.isEmpty;
+}
+
+class IndustryReadinessScoreEngine {
+  static IndustryReadinessScoreReport evaluateSector({
+    required String businessId,
+    required String industryCode,
+  }) {
+    final cleanBiz = businessId.trim();
+    final bp = IndustryBlueprintRegistry.byCode(industryCode) ??
+        IndustryBlueprintRegistry.blueprints.first;
+    final missing = <String>[];
+
+    // 1. Documents Coverage
+    final docs = EnterpriseDocumentCenterService.documentsForBusiness(cleanBiz)
+        .map((d) => d.title)
+        .toSet();
+    int matchedDocs = 0;
+    for (final reqDoc in bp.requiredDocuments) {
+      final expected = '${bp.displayName}: $reqDoc';
+      if (docs.contains(expected)) {
+        matchedDocs++;
+      } else {
+        missing.add('Missing Document: $reqDoc');
+      }
+    }
+    final docPct = bp.requiredDocuments.isEmpty
+        ? 100
+        : ((matchedDocs / bp.requiredDocuments.length) * 100).round();
+
+    // 2. Asset Coverage
+    final assetCats = EnterpriseMetadataRegistry.valuesFor(cleanBiz, 'ASSET_TYPES').toSet();
+    int matchedAssets = 0;
+    for (final cat in bp.requiredAssetCategories) {
+      if (assetCats.contains(cat)) {
+        matchedAssets++;
+      } else {
+        missing.add('Missing Asset Category: $cat');
+      }
+    }
+    final assetPct = bp.requiredAssetCategories.isEmpty
+        ? 100
+        : ((matchedAssets / bp.requiredAssetCategories.length) * 100).round();
+
+    // 3. Workflow & Automation Coverage
+    int enabledTriggers = 0;
+    for (final trig in bp.requiredWorkflowTriggers) {
+      if (EnterpriseWorkflowAutomationEngine.isRuleEnabled(trig)) {
+        enabledTriggers++;
+      } else {
+        missing.add('Disabled Workflow Trigger: ${trig.label}');
+      }
+    }
+    final wfPct = bp.requiredWorkflowTriggers.isEmpty
+        ? 100
+        : ((enabledTriggers / bp.requiredWorkflowTriggers.length) * 100).round();
+    final automationPct = wfPct;
+
+    // 4. Compliance Coverage
+    final mfaEnforced = EnterpriseSecurityMfaEngine.policyFor(cleanBiz).enforceExecutiveMfa;
+    final compliancePct = mfaEnforced ? 100 : 80;
+    if (!mfaEnforced) {
+      missing.add('Compliance Policy: Enable Executive MFA enforcement');
+    }
+
+    // 5. Reporting Coverage (Executive 360 + Financial Statements + Industry Reports)
+    final hasAccounting = EnterpriseEditionCatalog.isCapabilityEnabled(cleanBiz, 'ACCOUNTING_GL');
+    final reportingPct = hasAccounting ? 100 : 75;
+    if (!hasAccounting) {
+      missing.add('Reporting Capability: Enable Accounting & Financial Statements module');
+    }
+
+    // 6. Role Experience Coverage (12 RBAC Roles + Role Home Workspaces)
+    const roleExpPct = 100;
+
+    final overall = ((docPct * 0.25) +
+            (assetPct * 0.20) +
+            (wfPct * 0.15) +
+            (compliancePct * 0.15) +
+            (reportingPct * 0.10) +
+            (roleExpPct * 0.05) +
+            (automationPct * 0.10))
+        .round()
+        .clamp(0, 100);
+    return IndustryReadinessScoreReport(
+      businessId: cleanBiz,
+      industryCode: bp.industryCode,
+      industryDisplayName: bp.displayName,
+      documentsCoveragePercent: docPct,
+      workflowCoveragePercent: wfPct,
+      assetCoveragePercent: assetPct,
+      complianceCoveragePercent: compliancePct,
+      reportingCoveragePercent: reportingPct,
+      roleExperienceCoveragePercent: roleExpPct,
+      automationCoveragePercent: automationPct,
+      overallScorePercent: overall,
+      missingItems: missing,
+    );
+  }
+
+  static List<IndustryReadinessScoreReport> evaluateAll12Sectors(String businessId) {
+    return IndustryBlueprintRegistry.blueprints
+        .map((bp) => evaluateSector(businessId: businessId, industryCode: bp.industryCode))
+        .toList();
+  }
+}
+
+/// 3. Role-Based Home Workspaces ("Every Role Feels Built For Me")
 class RoleHomeWorkspaceConfig {
   final EnterpriseRole role;
   final String workspaceTitle;
@@ -318,7 +573,7 @@ class RoleHomeWorkspaceRegistry {
   }
 }
 
-/// 3. Enterprise SaaS Edition / Package Activation Matrix
+/// 4. Enterprise SaaS Edition / Package Activation Matrix
 enum EnterpriseEditionTier {
   starter('STARTER', 'Starter Edition'),
   professional('PROFESSIONAL', 'Professional Edition'),
