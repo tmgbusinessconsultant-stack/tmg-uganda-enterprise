@@ -62,3 +62,5 @@ dist/
 release/
 
 .firebase/
+
+.tmp_test/

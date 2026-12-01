@@ -1,4 +1,8 @@
-﻿import 'dart:convert';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:excel/excel.dart' as xl;
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../exports/pdf_font_service.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -21,7 +25,8 @@ enum EnterpriseReportPack {
   procurementRisk('Procurement Risk Report', 'Open PR/POs, supplier spend, pending approvals & delivery status'),
   assetUtilization('Asset Utilization Report', 'Asset valuation, maintenance spend, breakdowns & service schedule'),
   crmConversion('CRM Conversion Report', 'Lead pipeline value, stage funnel & conversion rate analysis'),
-  complianceAudit('Compliance & Audit Report', 'Governance approvals, backup status, sync events & audit trail');
+  complianceAudit('Compliance & Audit Report', 'Governance approvals, backup status, sync events & audit trail'),
+  statutoryTaxZReport('Statutory Tax & Z-Report', 'Live POS gross sales, URA Output VAT (18%), WHT (6%) & daily reconciliation');
 
   final String title;
   final String subtitle;
@@ -230,12 +235,38 @@ class EnterpriseReportingEngine {
             'Approvals Granted': '${comp.approvalsGranted}',
             'Backup Snapshots': '${comp.backupEvents}',
           },
-          rows: aprs
+                    rows: aprs
               .map((a) => EnterpriseReportRow(
-                    label: '${a.id} • ${a.title}',
+                    label: '${a.id} - ${a.title}',
                     metric1: CurrencyService.format(a.amount, curr),
                     metric2: 'By: ${a.requestedBy}',
                     status: a.status.name.toUpperCase(),
+                  ))
+              .toList(),
+        );
+      case EnterpriseReportPack.statutoryTaxZReport:
+        final outputVat = totalSales * 0.18;
+        final whtProvision = totalSales * 0.06;
+        final netCashAfterVat = netProfit - outputVat;
+        return EnterpriseReportDocument(
+          pack: pack,
+          businessId: biz.id,
+          businessName: biz.bossName,
+          generatedAt: now,
+          summaryKpis: {
+            'Active Branches': '${matrix.length}',
+            'Gross POS Sales': CurrencyService.format(totalSales, curr),
+            'Output VAT (18%)': CurrencyService.format(outputVat, curr),
+            'WHT Provision (6%)': CurrencyService.format(whtProvision, curr),
+            'Operating Expenses': CurrencyService.format(totalExpenses, curr),
+            'Net Cash After VAT': CurrencyService.format(netCashAfterVat, curr),
+          },
+          rows: matrix
+              .map((b) => EnterpriseReportRow(
+                    label: b.branchName,
+                    metric1: 'Sales: ${CurrencyService.format(b.totalSales, curr)}',
+                    metric2: 'VAT 18%: ${CurrencyService.format(b.totalSales * 0.18, curr)}',
+                    status: b.totalSales > 0 ? 'ACTIVE' : 'IDLE',
                   ))
               .toList(),
         );
@@ -343,7 +374,119 @@ class EnterpriseReportingEngine {
       filename: 'TMG_${doc.pack.name}_${doc.businessId}.pdf',
     );
   }
+
+  static Uint8List buildReportExcelBytes(EnterpriseReportDocument doc) {
+    final workbook = xl.Excel.createExcel();
+    final defaultSheet = workbook.getDefaultSheet() ?? 'Sheet1';
+    final kpiSheet = workbook['Summary KPIs'];
+    if (defaultSheet != 'Summary KPIs') {
+      workbook.delete(defaultSheet);
+    }
+    final fmt = DateFormat('dd MMM yyyy HH:mm');
+    kpiSheet.appendRow([
+      xl.TextCellValue('TMG ENTERPRISE - ${doc.pack.title.toUpperCase()}'),
+    ]);
+    kpiSheet.appendRow([
+      xl.TextCellValue('Business'),
+      xl.TextCellValue(doc.businessName),
+      xl.TextCellValue('Generated'),
+      xl.TextCellValue(fmt.format(doc.generatedAt)),
+    ]);
+    kpiSheet.appendRow([xl.TextCellValue('')]);
+    kpiSheet.appendRow([
+      xl.TextCellValue('Executive Metric'),
+      xl.TextCellValue('Value'),
+    ]);
+    doc.summaryKpis.forEach((k, v) {
+      kpiSheet.appendRow([
+        xl.TextCellValue(k),
+        xl.TextCellValue(v),
+      ]);
+    });
+
+    final rowsSheet = workbook['Line Items'];
+    rowsSheet.appendRow([
+      xl.TextCellValue('Item / Reference'),
+      xl.TextCellValue('Metric 1'),
+      xl.TextCellValue('Metric 2'),
+      xl.TextCellValue('Status'),
+    ]);
+    for (final r in doc.rows) {
+      rowsSheet.appendRow([
+        xl.TextCellValue(r.label),
+        xl.TextCellValue(r.metric1),
+        xl.TextCellValue(r.metric2),
+        xl.TextCellValue(r.status),
+      ]);
+    }
+    final encoded = workbook.encode();
+    return Uint8List.fromList(encoded ?? const <int>[]);
+  }
+
+  static Future<void> exportReportExcel(EnterpriseReportDocument doc) async {
+    final bytes = buildReportExcelBytes(doc);
+    final fileName = 'TMG_${doc.pack.name}_${doc.businessId}.xlsx';
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(
+            bytes,
+            mimeType:
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            name: fileName,
+          ),
+        ],
+        subject: 'TMG Enterprise ${doc.pack.title}',
+      ),
+    );
+  }
+
+  static String buildWhatsAppDailySummary(EnterpriseReportDocument doc) {
+    final fmt = DateFormat('dd MMM yyyy, HH:mm');
+    final buf = StringBuffer()
+      ..writeln('*TMG ENTERPRISE - DAILY EXECUTIVE SUMMARY*')
+      ..writeln('*Business:* ${doc.businessName}')
+      ..writeln('*Report:* ${doc.pack.title}')
+      ..writeln('*Generated:* ${fmt.format(doc.generatedAt)}')
+      ..writeln('------------------------------------');
+    doc.summaryKpis.forEach((k, v) {
+      buf.writeln('- *$k:* $v');
+    });
+    if (doc.rows.isNotEmpty) {
+      buf.writeln('------------------------------------');
+      buf.writeln('*Top Highlights (${doc.rows.length} items):*');
+      for (final r in doc.rows.take(5)) {
+        buf.writeln('* ${r.label}: ${r.metric1} (${r.status})');
+      }
+    }
+    buf.writeln('------------------------------------');
+    buf.writeln('_Sent via TMG Business Operating System v5.3.0_');
+    return buf.toString();
+  }
+
+  static Future<void> shareWhatsAppDailySummary(
+    EnterpriseReportDocument doc, {
+    String? phoneDigits,
+  }) async {
+    final text = buildWhatsAppDailySummary(doc);
+    final cleanPhone = (phoneDigits ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    final waUri = Uri.parse(
+      cleanPhone.isEmpty
+          ? 'https://wa.me'
+          : 'https://wa.me',
+    );
+    if (await canLaunchUrl(waUri)) {
+      final launched = await launchUrl(
+        waUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (launched) return;
+    }
+    await SharePlus.instance.share(
+      ShareParams(
+        text: text,
+        subject: 'TMG Daily Executive Summary - ${doc.businessName}',
+      ),
+    );
+  }
 }
-
-
-

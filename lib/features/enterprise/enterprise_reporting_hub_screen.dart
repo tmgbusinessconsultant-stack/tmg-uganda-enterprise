@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/analytics/enterprise_reporting_engine.dart';
@@ -133,6 +133,28 @@ class _EnterpriseReportingHubScreenState
                             EnterpriseReportingEngine.exportReportPdf(doc),
                         icon: const Icon(Icons.picture_as_pdf, size: 15),
                         label: const Text('Export PDF',
+                            style: TextStyle(fontSize: 11)),
+                      ),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.teal.shade700,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () =>
+                            EnterpriseReportingEngine.exportReportExcel(doc),
+                        icon: const Icon(Icons.grid_on, size: 15),
+                        label: const Text('Export Excel (.xlsx)',
+                            style: TextStyle(fontSize: 11)),
+                      ),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF128C7E),
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => EnterpriseReportingEngine
+                            .shareWhatsAppDailySummary(doc),
+                        icon: const Icon(Icons.chat, size: 15),
+                        label: const Text('WhatsApp Summary',
                             style: TextStyle(fontSize: 11)),
                       ),
                       OutlinedButton.icon(
