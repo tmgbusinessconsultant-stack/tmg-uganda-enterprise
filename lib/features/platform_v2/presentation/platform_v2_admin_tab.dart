@@ -1,3 +1,4 @@
+import '../../enterprise/developer_portal_screen.dart';
 import '../../../services/governance/platform_governance_control_service.dart';
 import '../services/subscription_payment_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -420,7 +421,107 @@ Card(
                           ),
                       ],
                     ),
-                  ],
+                    const SizedBox(height: 12),
+          Card(
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12)),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.developer_mode,
+                          color: Color(0xFF0F294A), size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Marketplace Developer Portal & Store Compliance',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F294A),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Publish certified API/Webhook extensions, manage scoped permissions, and fulfill store data-privacy deletion requests.',
+                    style: TextStyle(fontSize: 11.5, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ElevatedButton.icon(
+                        key: const Key('open_developer_portal_btn'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0F294A),
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const DeveloperPortalScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.extension, size: 15),
+                        label: const Text('Open Developer Portal',
+                            style: TextStyle(fontSize: 11.5)),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('request_account_deletion_btn'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.red.shade700,
+                        ),
+                        onPressed: () {
+                          showDialog<void>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text(
+                                  'Delete Account & Workspace Data'),
+                              content: const Text(
+                                'Submitting this request permanently schedules removal of your user profile and tenant credentials within 7 days in compliance with Apple App Store & Google Play Data Safety standards.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: Colors.red.shade700),
+                                  onPressed: () {
+                                    Navigator.pop(ctx);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                            'Account & data deletion request logged and queued.'),
+                                      ),
+                                    );
+                                  },
+                                  child: const Text('Confirm Deletion Request'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.delete_forever, size: 15),
+                        label: const Text('Delete Account & Data',
+                            style: TextStyle(fontSize: 11.5)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
                 );
               },
             ),

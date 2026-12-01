@@ -116,4 +116,14 @@ class EnterpriseSsoService {
       );
     }
   }
+
+  static Future<UserCredential> signInWithApple() async {
+    final provider = OAuthProvider('apple.com')
+      ..addScope('email')
+      ..addScope('name');
+    if (kIsWeb) {
+      return FirebaseAuth.instance.signInWithPopup(provider);
+    }
+    return FirebaseAuth.instance.signInWithProvider(provider);
+  }
 }

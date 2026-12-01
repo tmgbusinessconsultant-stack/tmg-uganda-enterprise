@@ -1,12 +1,12 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/enterprise/enterprise_p2_engine.dart';
 import '../../services/offline/tmg_store.dart';
 
 class DeveloperPortalScreen extends StatefulWidget {
-  final TmgStore store;
+  final TmgStore? store;
   final String developerId;
-  const DeveloperPortalScreen({super.key, required this.store, this.developerId = 'dev_kampala_fintech'});
+  const DeveloperPortalScreen({super.key, this.store, this.developerId = 'dev_kampala_fintech'});
   @override
   State<DeveloperPortalScreen> createState() => _DeveloperPortalScreenState();
 }
@@ -108,7 +108,7 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(children: [Expanded(child: Text(dev.companyName, style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 15))), Chip(label: Text(EnterpriseP2Engine.isDeveloperFullyVerified(dev.developerId) ? '4/4 KYC VERIFIED' : 'KYC PENDING', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)), visualDensity: VisualDensity.compact)]),
+                  Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [Text(dev.companyName, style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 15)), Chip(label: Text(EnterpriseP2Engine.isDeveloperFullyVerified(dev.developerId) ? '4/4 KYC VERIFIED' : 'KYC PENDING', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)), visualDensity: VisualDensity.compact)]),
                   const SizedBox(height: 4),
                   Text('Role: TMG_DEVELOPER • ${dev.country} • Tax ID: ${dev.taxId} • Status: ${dev.status}', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
                   const SizedBox(height: 8),

@@ -512,25 +512,31 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             Text('Open https://tmgbusinessconsulting.com in Safari or Chrome, tap Share (or browser menu), and choose "Add to Home Screen" / "Install App".', style: TextStyle(fontSize: 12, height: 1.35)),
           ],
         ),
-        actions: [
+                actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
-          OutlinedButton.icon(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _downloadWindowsZip();
-            },
-            icon: const Icon(Icons.desktop_windows, size: 17),
-            label: const Text('Download Windows PC (.zip)'),
-          ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
-            onPressed: () {
-              Navigator.pop(ctx);
-              _downloadAndroidApk();
-            },
-            icon: const Icon(Icons.android, size: 18),
-            label: const Text('Download Android APK'),
-          ),
+          if (kIsWeb ||
+              (defaultTargetPlatform != TargetPlatform.android &&
+                  defaultTargetPlatform != TargetPlatform.iOS)) ...[
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _downloadWindowsZip();
+              },
+              icon: const Icon(Icons.desktop_windows, size: 17),
+              label: const Text('Download Windows PC (.zip)'),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF16A34A),
+                  foregroundColor: Colors.white),
+              onPressed: () {
+                Navigator.pop(ctx);
+                _downloadAndroidApk();
+              },
+              icon: const Icon(Icons.android, size: 18),
+              label: const Text('Download Android APK'),
+            ),
+          ],
         ],
       ),
     );
