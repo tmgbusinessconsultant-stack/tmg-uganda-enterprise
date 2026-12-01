@@ -119,6 +119,10 @@ class BusinessModel {
   final String id;
   final String businessName;
   final String legalBusinessName;
+  String get displayName => businessName;
+  String get legalName => legalBusinessName;
+  String get primaryCurrency => currencyCode;
+  String get language => defaultLanguage;
   final String bossName;
   final String phone;
   final String bossPin;
