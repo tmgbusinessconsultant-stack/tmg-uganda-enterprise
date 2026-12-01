@@ -258,7 +258,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
         ),
         IconButton(tooltip: 'Logout / Switch Account', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { setState(() => _selectedIndex = 0); _store.logout(); }),
       ]),
-      body: Column(children: [ValueListenableBuilder<PlatformBroadcastState>(valueListenable: PlatformGovernanceControlService.stateNotifier, builder: (_, bState, __) => bState.bannerMessage == null ? const SizedBox.shrink() : Container(width: double.infinity, color: Colors.amber.shade800, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text(bState.bannerMessage!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5)))), if (_store.isDemoSession) DemoWorkspaceBanner(store: _store), Expanded(child: IndexedStack(index: safeIndex, children: pages))]),
+      body: Column(children: [ValueListenableBuilder<PlatformBroadcastState>(valueListenable: PlatformGovernanceControlService.stateNotifier, builder: (_, bState, _) => bState.bannerMessage == null ? const SizedBox.shrink() : Container(width: double.infinity, color: Colors.amber.shade800, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text(bState.bannerMessage!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5)))), if (_store.isDemoSession) DemoWorkspaceBanner(store: _store), Expanded(child: IndexedStack(index: safeIndex, children: pages))]),
       bottomNavigationBar: NavigationBar(selectedIndex: safeIndex, onDestinationSelected: (idx) => setState(() => _selectedIndex = idx), destinations: navDestinations),
     );
   }
