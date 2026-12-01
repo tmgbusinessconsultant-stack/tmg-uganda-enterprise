@@ -134,7 +134,7 @@ class _EnterpriseBlueprintEditionsCardState extends State<EnterpriseBlueprintEdi
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Docs ${readiness.documentsCoveragePercent}% • Assets ${readiness.assetCoveragePercent}% • Workflows ${readiness.workflowCoveragePercent}% • Compliance ${readiness.complianceCoveragePercent}% • Reporting ${readiness.reportingCoveragePercent}%',
+                  'Blueprint ${readiness.blueprintReadinessPercent}% • Operational ${readiness.operationalReadinessPercent}% • Compliance ${readiness.complianceReadinessPercent}% • Adoption ${readiness.adoptionReadinessPercent}%',
                   style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569)),
                 ),
                 if (readiness.missingItems.isNotEmpty) ...[

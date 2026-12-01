@@ -1,5 +1,4 @@
 import '../../features/ai_center/domain/document_permissions.dart';
-import '../../features/ai_center/domain/enterprise_document.dart';
 import '../../features/ai_center/services/enterprise_document_center_service.dart';
 import '../accounting/enterprise_accounting_engine.dart';
 import '../assets/enterprise_asset_lifecycle_engine.dart';
@@ -492,7 +491,7 @@ class IndustryReadinessScoreEngine {
     } else {
       missing.add('Compliance Gap: Enforce Executive MFA policy');
     }
-    final hasSignedDoc = allDocs.any((d) => d.documentStatus == DocumentWorkflowStatus.signed);
+    final hasSignedDoc = EnterpriseDocumentCenterService.summarizeBusiness(cleanBiz).signedCount > 0;
     if (hasSignedDoc) {
       compPoints += 35;
     } else {
