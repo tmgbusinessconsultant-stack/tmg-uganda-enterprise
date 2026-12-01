@@ -57,6 +57,23 @@ service cloud.firestore {
       }
     }
 
+    match /tmg_platform_governance/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isPlatformAdmin();
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isPlatformAdmin());
+      allow create, update: if isSignedIn() && request.auth.uid == uid &&
+        !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['admin', 'subscriptionPlanId']);
+      allow write: if isPlatformAdmin();
+    }
+
+    match /subscriptions/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isPlatformAdmin());
+      allow write: if isPlatformAdmin();
+    }
+
     // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;
