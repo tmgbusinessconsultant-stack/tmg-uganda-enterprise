@@ -9,28 +9,6 @@ import 'package:tmg_app/services/governance/enterprise_task_approval_engine.dart
 import 'package:tmg_app/services/governance/enterprise_workflow_automation_engine.dart';
 
 void main() {
-  late Directory tempDir;
-
-  setUpAll(() async {
-    tempDir = await Directory.systemTemp.createTemp('tmg_phase106_test_');
-    Hive.init(tempDir.path);
-  });
-
-  tearDownAll(() async {
-    try {
-      await Hive.close();
-    } catch (e) {
-      // Ignore close error on Windows
-    }
-    try {
-      if (tempDir.existsSync()) {
-        tempDir.deleteSync(recursive: true);
-      }
-    } catch (e) {
-      // Ignore temp folder lock on Windows
-    }
-  });
-
   setUp(() {
     EnterpriseWorkflowAutomationEngine.resetForTesting();
     EnterpriseTaskApprovalEngine.resetForTesting();

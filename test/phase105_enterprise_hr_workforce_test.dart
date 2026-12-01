@@ -6,27 +6,6 @@ import 'package:tmg_app/features/dashboard/widgets/enterprise_hr_workforce_card.
 import 'package:tmg_app/services/hr/enterprise_hr_workforce_engine.dart';
 
 void main() {
-  late Directory tempDir;
-
-  setUpAll(() async {
-    tempDir = await Directory.systemTemp.createTemp('tmg_phase105_test_');
-    Hive.init(tempDir.path);
-  });
-
-  tearDownAll(() async {
-    try {
-      await Hive.close();
-    } catch (e) {
-      // Ignore close error on Windows
-    }
-    try {
-      if (tempDir.existsSync()) {
-        tempDir.deleteSync(recursive: true);
-      }
-    } catch (e) {
-      // Ignore temp folder lock on Windows
-    }
-  });
   setUp(() {
     EnterpriseHrWorkforceEngine.resetForTesting();
   });
