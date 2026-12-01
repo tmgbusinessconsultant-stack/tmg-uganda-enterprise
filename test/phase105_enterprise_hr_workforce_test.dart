@@ -7,17 +7,20 @@ import 'package:tmg_app/services/hr/enterprise_hr_workforce_engine.dart';
 
 void main() {
   setUpAll(() async {
-    final dir = await Directory.systemTemp.createTemp('tmg_p10_');
+    final dir = await Directory.systemTemp.createTemp('tmg_p105_');
     Hive.init(dir.path);
   });
+
   setUp(() {
     EnterpriseHrWorkforceEngine.resetForTesting();
   });
+
   group('Phase 10.5 (v3.75.0): Advanced HR & Workforce Suite', () {
     test('1. Tracks Attendance clock-in/out and calculates Overtime hours beyond 8h shift', () async {
       const bizId = 'biz_phase105_att';
       final start = DateTime.utc(2026, 12, 1, 8, 0);
-      final end = DateTime.utc(2026, 12, 1, 18, 30); // 10.5 hours -> 2.5h OT
+      final end = DateTime.utc(2026, 12, 1, 18, 30);
+
       final entry = await EnterpriseHrWorkforceEngine.clockIn(
         businessId: bizId,
         workerId: 'W-10',
@@ -29,13 +32,15 @@ void main() {
         attendanceId: entry.id,
         atUtc: end,
       );
+
       expect(out!.workedHours, 10.5);
       expect(out.overtimeHours, 2.5);
       expect(EnterpriseHrWorkforceEngine.summarize(bizId).totalOvertimeHours, 2.5);
     });
+
     test('2. Processes Employee Leave Requests, Performance Reviews & Training Certifications', () async {
       const bizId = 'biz_phase105_hr';
-      final leave = await tester.runAsync(() async => EnterpriseHrWorkforceEngine.submitLeaveRequest(
+      final leave = await EnterpriseHrWorkforceEngine.submitLeaveRequest(
         businessId: bizId,
         workerId: 'W-20',
         workerName: 'David Kato',
@@ -43,6 +48,7 @@ void main() {
         daysRequested: 5,
       );
       expect(EnterpriseHrWorkforceEngine.summarize(bizId).pendingLeavesCount, 1);
+
       final approved = await EnterpriseHrWorkforceEngine.decideLeaveRequest(
         businessId: bizId,
         leaveId: leave.id,
@@ -52,6 +58,7 @@ void main() {
       expect(approved, isTrue);
       expect(leave.status, 'APPROVED');
       expect(EnterpriseHrWorkforceEngine.summarize(bizId).pendingLeavesCount, 0);
+
       await EnterpriseHrWorkforceEngine.recordWorkforceEvent(
         businessId: bizId,
         workerId: 'W-20',
@@ -68,18 +75,24 @@ void main() {
         title: 'Cold-Chain & POS Compliance SOP',
         ratingOutOfFive: 5.0,
       );
+
       final summary = EnterpriseHrWorkforceEngine.summarize(bizId);
       expect(summary.averagePerformanceRating, 4.8);
       expect(summary.certifiedTrainingsCount, 1);
     });
+
     testWidgets('3. EnterpriseHrWorkforceCard renders Attendance/Overtime, Training & Leave approval controls', (tester) async {
       const bizId = 'biz_phase105_ui';
-      await tester.runAsync(() async => EnterpriseHrWorkforceEngine.submitLeaveRequest(
-        businessId: bizId,
-        workerId: 'W-30',
-        workerName: 'Amina',
-        leaveType: 'SICK',
-        daysRequested: 2,));
+      await tester.runAsync(() async {
+        await EnterpriseHrWorkforceEngine.submitLeaveRequest(
+          businessId: bizId,
+          workerId: 'W-30',
+          workerName: 'Amina',
+          leaveType: 'SICK',
+          daysRequested: 2,
+        );
+      });
+
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -92,7 +105,8 @@ void main() {
           ),
         ),
       );
-      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 100));
+
       expect(find.byKey(const Key('enterprise_hr_workforce_card')), findsOneWidget);
       expect(find.byKey(const ValueKey('log_sample_shift_overtime_btn')), findsOneWidget);
       expect(find.textContaining('Amina — SICK (2d)'), findsOneWidget);
