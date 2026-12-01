@@ -68,7 +68,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(listenable: _store, builder: (context, _) {
-      final v2 = TmgPlatformV2Service.instance;
+      final v2 = TmgPlatformV2Service.instance..syncPlansFromCloud();
       final isPersonal = v2.isPersonalWorkspace;
       final role = _store.currentUserRole;
       final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);

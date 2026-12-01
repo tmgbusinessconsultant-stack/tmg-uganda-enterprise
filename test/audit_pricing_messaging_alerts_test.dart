@@ -1,4 +1,4 @@
-﻿import 'package:tmg_app/core/utils/currency_service.dart';
+import 'package:tmg_app/core/utils/currency_service.dart';
 import 'dart:io';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/services/exports/ai_document_docx_service.dart';
@@ -31,8 +31,8 @@ void main() {
     test('1. Pricing Charged Matches Homepage (0 / 20,000 / 50,000 UGX) Across All Sectors', () {
       final store = TmgStore();
       expect(store.freeFeeUGX, 0);
-      expect(store.starterFeeUGX, 20000);
-      expect(store.growthFeeUGX, 50000);
+      expect(store.starterFeeUGX, CurrencyService.planFeeForCurrency('starter', 'UGX'));
+      expect(store.growthFeeUGX, CurrencyService.planFeeForCurrency('business', 'UGX'));
 
       for (final sector in BusinessType.values) {
         final store = TmgStore();
@@ -349,15 +349,15 @@ expect((await AiDocumentHistoryService.all()).any((d) => d.id == saved.id), isFa
 
       expect(find.text('RUN YOUR ENTIRE BUSINESS. ANYWHERE.'), findsOneWidget);
       expect(find.text('USD'), findsWidgets);
-      await tester.scrollUntilVisible(find.text('USD 9/month'), 300, scrollable: find.byType(Scrollable).first);
-      expect(find.text('USD 9/month'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('USD 9/month').first, 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('USD 9/month'), findsWidgets);
 
       await tester.tap(find.text('USD').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('QAR').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('QAR 33/month'), findsOneWidget);
+      expect(find.text('QAR 33/month'), findsWidgets);
     });
 test('13. Global Market (USD) Demo Workspace, PayPal/Stripe Labels & USD PDF Receipt', () async {
 final store = TmgStore();

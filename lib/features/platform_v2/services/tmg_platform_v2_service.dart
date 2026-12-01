@@ -1,3 +1,4 @@
+import '../../../core/utils/currency_service.dart';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -131,7 +132,7 @@ class TmgPlatformV2Service extends ChangeNotifier {
       await box.put('users', jsonEncode(_users.map((u) => u.toJson()).toList()));
       await box.put('plans', jsonEncode(_plans.map((k, v) => MapEntry(k, v.toJson()))));
       await box.put('featureFlags', jsonEncode(_featureFlags.toJson()));
-    } on Exception catch (e) {
+    } catch (e) {
       debugPrint('TmgPlatformV2 persist warning: $e');
     }
     notifyListeners();
@@ -293,6 +294,64 @@ class TmgPlatformV2Service extends ChangeNotifier {
 
   void recordImageUploaded(int bytes) {
     if (_activeUser != null) { _activeUser!.storageBytesUsed += bytes; _persistState(); }
+  }
+
+  Future<void> syncPlansFromCloud() async {
+    if (!_cloudReady) return;
+    try {
+      final snap = await FirebaseFirestore.instance.collection('tmg_subscription_plans').get();
+      if (snap.docs.isNotEmpty) {
+        for (final doc in snap.docs) {
+          final data = doc.data();
+          data['planId'] = doc.id;
+          _plans[doc.id] = TmgSubscriptionPlan.fromJson(data);
+        }
+      }
+      final fxDoc = await FirebaseFirestore.instance.collection('tmg_platform_control').doc('fx_rates').get();
+      if (fxDoc.exists && fxDoc.data() != null) {
+        final rates = <String, double>{};
+        fxDoc.data()!.forEach((k, v) {
+          final parsed = double.tryParse(v.toString());
+          if (parsed != null && parsed > 0) rates[k.toUpperCase()] = parsed;
+        });
+        if (rates.isNotEmpty) CurrencyService.applyDynamicRates(rates);
+      }
+      await _persistState();
+    } on Exception catch (e) {
+      debugPrint('Public plan/FX cloud sync fallback: $e');
+    }
+  }
+
+  Future<void> updateFxRates(Map<String, double> rates) async {
+    CurrencyService.applyDynamicRates(rates);
+    if (_cloudReady) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('tmg_platform_control')
+            .doc('fx_rates')
+            .set(rates, SetOptions(merge: true));
+      } on Exception catch (e) {
+        debugPrint('FX cloud sync queued: $e');
+      }
+    }
+    try {
+      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      await box.put('fxRates', jsonEncode(CurrencyService.currentRates));
+    } on Exception catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> resetCanonicalDefaultPlans() async {
+    _plans.clear();
+    _seedDefaultPlans();
+    if (_cloudReady) {
+      for (final plan in _plans.values) {
+        try {
+          await FirebaseFirestore.instance.collection('tmg_subscription_plans').doc(plan.planId).set(plan.toJson());
+        } on Exception catch (_) {}
+      }
+    }
+    await _persistState();
   }
 
   Future<void> upsertPlan(TmgSubscriptionPlan plan) async {

@@ -40,6 +40,8 @@ async function activateVerifiedSubscription({
   const days = billingCycle === "yearly" ? 365 : 30;
   const expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
 
+  const planSnap = await db.collection("tmg_subscription_plans").doc(targetPlan).get();
+  const canonicalPlan = planSnap.exists ? planSnap.data() : null;
   const webhookRef = db.collection("payment_webhooks").doc(String(eventId));
   const paymentRef = db.collection("payments").doc(`${provider}_${reference}`);
   const subRef = db.collection("subscriptions").doc(String(uid));
@@ -89,7 +91,7 @@ async function activateVerifiedSubscription({
     if (businessId) {
       const bizRef = db.collection("businesses").doc(String(businessId));
       tx.set(bizRef, {
-        planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1),
+        planName: (canonicalPlan && canonicalPlan.name) ? String(canonicalPlan.name) : (targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1)),
         trialEndsAt: expiresAt.toISOString(),
         isBlocked: false,
       }, { merge: true });

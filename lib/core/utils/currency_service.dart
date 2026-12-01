@@ -1,4 +1,5 @@
-﻿import '../../services/monitoring/app_telemetry_service.dart';
+import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
+import '../../services/monitoring/app_telemetry_service.dart';
 import 'package:intl/intl.dart';
 import '../config/market_config.dart';
 
@@ -70,7 +71,7 @@ class CurrencyService {
     return '$displayCode ${fmt.format(amount)}';
   }
 
-  static const Map<String, double> _usdRates = {
+  static final Map<String, double> _usdRates = {
     'USD': 1.0,
     'UGX': 3700.0,
     'QAR': 3.64,
@@ -91,23 +92,23 @@ class CurrencyService {
 
   static double convert(double amount, String fromCurrency, String toCurrency) { return AppTelemetryService.traceSync('currency_convert', () { final f = fromCurrency.trim().toUpperCase(); final t = toCurrency.trim().toUpperCase(); if (f == t) return amount; final fromRate = f == 'USD' ? 1.0 : (_usdRates[f] ?? 1.0); final toRate = t == 'USD' ? 1.0 : (_usdRates[t] ?? 1.0); final usd = fromRate == 0 ? amount : (amount / fromRate); return usd * toRate; }); }
 
+    static Map<String, double> get currentRates => Map<String, double>.unmodifiable(_usdRates);
+
+  static void applyDynamicRates(Map<String, double> overrides) {
+    overrides.forEach((code, rate) {
+      if (rate > 0) {
+        _usdRates[code.trim().toUpperCase()] = rate;
+      }
+    });
+  }
+
   static double planFeeForCurrency(String planKey, String currencyCode) {
     final code = currencyCode.trim().toUpperCase();
     final key = planKey.trim().toLowerCase();
-    if (key == 'free') return 0;
-    if (code == 'UGX') {
-      if (key == 'starter' || key == 'personal') return 20000;
-      if (key == 'business' || key == 'growth') return 50000;
-      return 180000;
-    }
-    if (code == 'QAR') {
-      if (key == 'starter' || key == 'personal') return 33;
-      if (key == 'business' || key == 'growth') return 69;
-      return 179;
-    }
-    final usdBase = (key == 'starter' || key == 'personal')
-        ? 9.0
-        : ((key == 'business' || key == 'growth') ? 19.0 : 49.0);
+    if (key == 'free' || key == 'personal_free') return 0;
+    final plan = TmgPlatformV2Service.instance.planById(key);
+    final usdBase = plan.monthlyUsd;
+    if (usdBase <= 0) return 0;
     if (code == 'USD') return usdBase;
     final rate = _usdRates[code] ?? 1.0;
     return (usdBase * rate).roundToDouble();

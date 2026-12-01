@@ -518,3 +518,96 @@ autoDelete: map['autoDelete'] == true,
 legalHoldSupported: map['legalHoldSupported'] != false,
 );
 }
+extension TmgSubscriptionPlanDisplayExt on TmgSubscriptionPlan {
+  TmgSubscriptionPlan copyWith({
+    String? name,
+    double? monthlyUsd,
+    double? yearlyUsd,
+    int? maxDocumentsPerMonth,
+    int? maxAiGenerationsPerMonth,
+    int? maxStorageBytes,
+    int? maxBranches,
+    int? maxStaff,
+    bool? allowPos,
+    bool? allowInventory,
+    bool? allowPayroll,
+    bool? allowPdf,
+    bool? allowDocx,
+    bool? allowAuditLogs,
+    bool? allowRetentionPolicies,
+    WatermarkPolicyMode? watermarkMode,
+    String? defaultWatermarkText,
+    bool? isEnabled,
+    bool? isArchived,
+    int? trialDays,
+  }) {
+    return TmgSubscriptionPlan(
+      planId: planId,
+      tier: tier,
+      name: name ?? this.name,
+      targetAccountType: targetAccountType,
+      monthlyUsd: monthlyUsd ?? this.monthlyUsd,
+      yearlyUsd: yearlyUsd ?? this.yearlyUsd,
+      maxDocumentsPerMonth: maxDocumentsPerMonth ?? this.maxDocumentsPerMonth,
+      maxAiGenerationsPerMonth: maxAiGenerationsPerMonth ?? this.maxAiGenerationsPerMonth,
+      maxStorageBytes: maxStorageBytes ?? this.maxStorageBytes,
+      maxBranches: maxBranches ?? this.maxBranches,
+      maxStaff: maxStaff ?? this.maxStaff,
+      allowPos: allowPos ?? this.allowPos,
+      allowInventory: allowInventory ?? this.allowInventory,
+      allowPayroll: allowPayroll ?? this.allowPayroll,
+      allowPdf: allowPdf ?? this.allowPdf,
+      allowDocx: allowDocx ?? this.allowDocx,
+      allowAuditLogs: allowAuditLogs ?? this.allowAuditLogs,
+      allowRetentionPolicies: allowRetentionPolicies ?? this.allowRetentionPolicies,
+      watermarkMode: watermarkMode ?? this.watermarkMode,
+      defaultWatermarkText: defaultWatermarkText ?? this.defaultWatermarkText,
+      isEnabled: isEnabled ?? this.isEnabled,
+      isArchived: isArchived ?? this.isArchived,
+      trialDays: trialDays ?? this.trialDays,
+    );
+  }
+  String dynamicSubtitle(String displayCurrency) {
+    final baseTag = displayCurrency.trim().toUpperCase() == 'USD'
+        ? 'Canonical USD ${monthlyUsd.toStringAsFixed(0)}/mo'
+        : 'Base USD ${monthlyUsd.toStringAsFixed(0)}/mo';
+    if (tier == TmgPlanTier.enterprise) return 'Enterprise - $baseTag';
+    if (planId == 'business') return 'Most Popular - $baseTag';
+    final scope = targetAccountType == TmgAccountType.personal ? 'Personal' : 'Business';
+    return '$scope - $baseTag';
+  }
+
+  List<String> get dynamicFeatureBullets {
+    if (targetAccountType == TmgAccountType.personal) {
+      final docsLabel = maxDocumentsPerMonth < 0
+          ? 'Unlimited Personal Documents'
+          : 'Up to $maxDocumentsPerMonth Personal Documents/mo';
+      final aiLabel = maxAiGenerationsPerMonth < 0
+          ? 'Unlimited AI Finance Coach'
+          : 'AI Finance Coach ($maxAiGenerationsPerMonth/mo)';
+      return [
+        'Personal Income, Savings & Debt Wallet',
+        docsLabel,
+        aiLabel,
+        allowDocx ? 'PDF & DOCX Export + Vault' : 'PDF Statements (No POS Clutter)',
+      ];
+    }
+    final branchText = maxBranches < 0
+        ? 'Unlimited Branches'
+        : (maxBranches == 1 ? '1 Branch' : 'Up to $maxBranches Branches');
+    final staffText = maxStaff < 0
+        ? 'Unlimited Staff'
+        : (maxStaff == 1 ? '1 Cashier' : '$maxStaff Staff');
+    final aiText = maxAiGenerationsPerMonth < 0
+        ? 'Unlimited AI & Analytics'
+        : '$maxAiGenerationsPerMonth AI Generations/mo';
+    return [
+      '$branchText & $staffText',
+      allowPayroll ? 'POS, Inventory & Staff Payroll' : 'POS & Inventory Management',
+      allowRetentionPolicies
+          ? 'Compliance Vault, Legal Hold & Retention'
+          : (allowAuditLogs ? 'Supplier Hub, Marketplace & Audit Logs' : 'POS & WhatsApp Receipts'),
+      aiText,
+    ];
+  }
+}

@@ -1,4 +1,4 @@
-﻿import '../monitoring/app_telemetry_service.dart';
+import '../monitoring/app_telemetry_service.dart';
 import '../firebase/enterprise_cloud_sync_service.dart';
 import '../persistence/enterprise_persistence_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -282,11 +282,11 @@ String activeBusinessId = 'biz_001';
     _saveToDisk();
     notifyListeners();
   }
-  double freeFeeUGX = 0;
-  double starterFeeUGX = 20000;
-  double growthFeeUGX = 50000;
-  double bossFeeUGX = 350000;
-  double enterpriseFeeUGX = 150000;
+    double get freeFeeUGX => CurrencyService.planFeeForCurrency('free', 'UGX');
+  double get starterFeeUGX => CurrencyService.planFeeForCurrency('starter', 'UGX');
+  double get growthFeeUGX => CurrencyService.planFeeForCurrency('business', 'UGX');
+  double get bossFeeUGX => CurrencyService.planFeeForCurrency('enterprise', 'UGX');
+  double get enterpriseFeeUGX => CurrencyService.planFeeForCurrency('enterprise', 'UGX');
 final List<BusinessModel> businesses = [
 BusinessModel(id: 'biz_001', bossName: 'Kato Musa', phone: '+256 772 123456', businessType: BusinessType.retail, planName: 'Enterprise Demo', monthlyFeeUGX: 50000, amountPaidUGX: 50000, isBlocked: false, graceDaysRemaining: 3, branches: [BranchModel(id: 'br_1', name: 'Nansana Supermarket', openTime: '07:00', closeTime: '23:00', workers: [WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: '')]), BranchModel(id: 'br_2', name: 'Kawempe Supermarket', openTime: '07:30', closeTime: '00:00', workers: [WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: '')]), BranchModel(id: 'br_3', name: 'Wandegeya Supermarket', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: '')])]),
 BusinessModel(id: 'biz_002', bossName: 'Dr. Namukasa Grace', phone: '+256 701 889900', businessType: BusinessType.pharmacy, planName: 'Enterprise Plan', monthlyFeeUGX: 150000, amountPaidUGX: 150000, isBlocked: false, graceDaysRemaining: 24, branches: [BranchModel(id: 'br_201', name: 'Ntinda LifeCare Pharmacy', openTime: '08:00', closeTime: '22:00', workers: [WorkerModel(id: 'w201', name: 'Peter', branchId: 'br_201', pin: '')])]),
@@ -1625,10 +1625,20 @@ landingHeadline = headline.trim().isEmpty ? 'TMG UGANDA ENTERPRISE' : headline.t
 landingSubheadline = subheadline.trim();
 landingPromoBanner = promoBanner.trim();
 clientBroadcastAd = broadcastAd.trim();
-starterFeeUGX = starterFee > 0 ? starterFee : 20000;
-growthFeeUGX = growthFee > 0 ? growthFee : 50000;
-bossFeeUGX = bossFee > 0 ? bossFee : 350000;
-enterpriseFeeUGX = enterpriseFee > 0 ? enterpriseFee : 150000;
+    final v2 = TmgPlatformV2Service.instance;
+    final ugxRate = CurrencyService.currentRates['UGX'] ?? 3700.0;
+    if (starterFee > 0) {
+      final usd = double.parse((starterFee / ugxRate).toStringAsFixed(2));
+      v2.upsertPlan(v2.planById('starter').copyWith(monthlyUsd: usd, yearlyUsd: usd * 10));
+    }
+    if (growthFee > 0) {
+      final usd = double.parse((growthFee / ugxRate).toStringAsFixed(2));
+      v2.upsertPlan(v2.planById('business').copyWith(monthlyUsd: usd, yearlyUsd: usd * 10));
+    }
+    if (enterpriseFee > 0) {
+      final usd = double.parse((enterpriseFee / ugxRate).toStringAsFixed(2));
+      v2.upsertPlan(v2.planById('enterprise').copyWith(monthlyUsd: usd, yearlyUsd: usd * 10));
+    }
 _saveToDisk();
 notifyListeners();
 }

@@ -25,12 +25,12 @@ service cloud.firestore {
 
     // Platform-wide subscription plans & control flags
     match /tmg_subscription_plans/{planId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isPlatformAdmin();
     }
 
     match /tmg_platform_control/{docId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isPlatformAdmin();
     }
 
