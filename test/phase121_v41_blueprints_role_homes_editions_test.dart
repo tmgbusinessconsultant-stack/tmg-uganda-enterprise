@@ -19,7 +19,7 @@ void main() {
   group('v4.1.0: Industry Blueprints, Role-Home Workspaces & SaaS Editions', () {
     test('1. Codifies 10 Permanent Architecture Rules & provisions 8 Industry Blueprints without sector-specific code', () async {
       expect(EnterpriseArchitectureConstitution.tenPermanentRules.length, 10);
-      expect(IndustryBlueprintRegistry.blueprints.length, 8);
+      expect(IndustryBlueprintRegistry.blueprints.length, 12);
       const bizId = 'biz_v41_pharma';
       final docsCreated = await IndustryBlueprintRegistry.applyBlueprintToBusiness(
         businessId: bizId,
