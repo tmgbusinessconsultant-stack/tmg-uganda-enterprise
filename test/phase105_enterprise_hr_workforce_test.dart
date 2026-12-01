@@ -110,7 +110,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 150));
       expect(find.byKey(const Key('enterprise_hr_workforce_card')), findsOneWidget);
       expect(find.byKey(const ValueKey('log_sample_shift_overtime_btn')), findsOneWidget);
       expect(find.textContaining('Amina — SICK (2d)'), findsOneWidget);
