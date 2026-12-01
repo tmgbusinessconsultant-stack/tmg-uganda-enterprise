@@ -19,7 +19,7 @@ class EnterpriseBlueprintEditionsCard extends StatefulWidget {
 
 class _EnterpriseBlueprintEditionsCardState extends State<EnterpriseBlueprintEditionsCard> {
   String _selectedIndustry = 'PHARMACY_HEALTHCARE';
-  EnterpriseRole _previewRole = EnterpriseRole.bossOwner;
+  final EnterpriseRole _previewRole = EnterpriseRole.bossOwner;
   String? _statusMsg;
 
   @override
