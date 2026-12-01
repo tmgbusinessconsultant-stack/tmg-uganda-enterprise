@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPlatformAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.role == 'ADMIN' ||
+        exists(/databases/$(database)/documents/tmg_platform_admins/$(request.auth.uid))
+      );
+    }
+
+    function belongsToBusiness(businessId) {
+      return isSignedIn() && (
+        isPlatformAdmin() ||
+        request.auth.token.businessId == businessId ||
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid ||
+        exists(/databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid))
+      );
+    }
+
+    // Platform-wide subscription plans & control flags
+    match /tmg_subscription_plans/{planId} {
+      allow read: if isSignedIn();
+      allow write: if isPlatformAdmin();
+    }
+
+    match /tmg_platform_control/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isPlatformAdmin();
+    }
+
+    match /tmg_platform_admins/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isPlatformAdmin());
+      allow write: if isPlatformAdmin();
+    }
+
+    // Tenant root document
+    match /businesses/{businessId} {
+      allow create: if isSignedIn();
+      allow read, update: if belongsToBusiness(businessId);
+      allow delete: if isPlatformAdmin();
+
+      // Immutable audit logs (append-only from client)
+      match /audit_logs/{logId} {
+        allow read, create: if belongsToBusiness(businessId);
+        allow update, delete: if false;
+      }
+
+      // All tenant operational & enterprise subcollections
+      match /{subcollection}/{docId} {
+        allow read, write: if belongsToBusiness(businessId);
+      }
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
