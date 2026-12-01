@@ -50,7 +50,7 @@ void main() {
           workerPin: '7391',
         );
         expect(err, isNull);
-        expect(store.activeBusiness.monthlyFeeUGX, 50000);
+        expect(store.activeBusiness.monthlyFeeUGX, CurrencyService.planFeeForCurrency('business', 'UGX'));
       }
     });
 
