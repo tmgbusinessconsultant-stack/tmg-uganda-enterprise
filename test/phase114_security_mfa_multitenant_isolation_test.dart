@@ -23,7 +23,7 @@ void main() {
         bossName: 'Tariq Al-Mansoor',
         phone: '+97455001122',
         businessType: BusinessType.retail,
-        planName: 'Enterprise',
+        planName: 'Enterprise', monthlyFeeUGX: 0, amountPaidUGX: 0, branches: const [],
       );
       expect(explicit.businessName, 'Al-Noor Hypermarket Doha');
       expect(explicit.legalBusinessName, 'Al-Noor Trading W.L.L.');
@@ -33,7 +33,7 @@ void main() {
         bossName: 'Kampala General Store',
         phone: '+256700112233',
         businessType: BusinessType.retail,
-        planName: 'Pro',
+        planName: 'Pro', monthlyFeeUGX: 0, amountPaidUGX: 0, branches: const [],
       );
       expect(legacy.businessName, 'Kampala General Store');
     });

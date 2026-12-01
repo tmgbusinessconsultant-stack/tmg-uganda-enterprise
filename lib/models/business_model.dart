@@ -224,7 +224,9 @@ class BusinessModel {
     DateTime? trialEndsAt,
     required this.branches,
     List<MoMoPaymentModel>? momoPayments,
-  })  : createdAt = createdAt ?? DateTime.now(),
+  })  : businessName = (businessName != null && businessName.trim().isNotEmpty) ? businessName.trim() : bossName,
+        legalBusinessName = (legalBusinessName != null && legalBusinessName.trim().isNotEmpty) ? legalBusinessName.trim() : ((businessName != null && businessName.trim().isNotEmpty) ? businessName.trim() : bossName),
+        createdAt = createdAt ?? DateTime.now(),
         trialEndsAt = trialEndsAt ?? DateTime.now().add(Duration(days: graceDaysRemaining)),
         momoPayments = momoPayments ?? [],
         planId = (planId != null && planId.isNotEmpty)
