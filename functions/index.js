@@ -523,3 +523,53 @@ exports.getPaginatedBusinessReceipts = onRequest(async (req, res) => {
     return res.status(500).json({ error: String(err) });
   }
 });
+
+/**
+ * Live Developer Partner Sandbox Webhook Echo & HMAC-SHA256 Signature Verifier
+ */
+exports.verifyPartnerWebhookSandbox = onRequest({ cors: true }, async (req, res) => {
+  if (req.method !== "POST") {
+    return res.status(405).json({ ok: false, error: "Method Not Allowed. Use POST." });
+  }
+  const developerId = String(req.headers["x-tmg-developer-id"] || req.body?.developerId || "").trim();
+  const signatureHeader = String(req.headers["x-tmg-signature"] || "").trim();
+  const rotationVersion = Number(req.headers["x-tmg-key-version"] || 1);
+
+  if (!developerId || !signatureHeader.startsWith("sha256=")) {
+    return res.status(400).json({
+      ok: false,
+      error: "Missing x-tmg-developer-id header or sha256= x-tmg-signature header.",
+    });
+  }
+
+  const expectedSecret =
+    "whsec_" +
+    crypto
+      .createHash("sha256")
+      .update(`tmg_whsec:${developerId}:v${rotationVersion}`)
+      .digest("hex")
+      .slice(0, 24);
+
+  const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
+  const expectedSig =
+    "sha256=" +
+    crypto.createHmac("sha256", expectedSecret).update(rawBody, "utf8").digest("hex");
+
+  const valid = safeCompare(expectedSig, signatureHeader);
+  if (!valid) {
+    return res.status(401).json({
+      ok: false,
+      verified: false,
+      error: "HMAC-SHA256 signature mismatch.",
+    });
+  }
+
+  return res.status(200).json({
+    ok: true,
+    verified: true,
+    developerId,
+    rotationVersion,
+    certificateAuthority: "TMG Enterprise Security & Ecosystem Authority",
+    verifiedAtUtc: new Date().toISOString(),
+  });
+});
