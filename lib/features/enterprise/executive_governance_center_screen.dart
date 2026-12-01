@@ -34,11 +34,13 @@ import 'bos_enterprise_workspace_screen.dart';
 class ExecutiveGovernanceCenterScreen extends StatefulWidget {
   final TmgStore store;
   final String branchId;
+  final String initialSection;
 
   const ExecutiveGovernanceCenterScreen({
     super.key,
     required this.store,
     required this.branchId,
+    this.initialSection = 'all',
   });
 
   @override
@@ -48,6 +50,7 @@ class ExecutiveGovernanceCenterScreen extends StatefulWidget {
 
 class _ExecutiveGovernanceCenterScreenState
     extends State<ExecutiveGovernanceCenterScreen> {
+  late String _section = widget.initialSection;
   late Future<ExecutiveGovernanceSnapshot> _future =
       ExecutiveGovernanceEngine.evaluate(widget.store);
 

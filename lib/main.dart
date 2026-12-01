@@ -200,11 +200,34 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
     final isAdmin = role == 'ADMIN';
     final isWorker = role == 'WORKER';
     final isSupervisor = role == 'SUPERVISOR';
+    final isAccountant = role == 'ACCOUNTANT' || role == 'FINANCE';
     final marketTab = P3MarketplaceGrowthTab(store: _store, user: TmgUserContext.fromStore(_store), market: _store.isGlobalMarket ? MarketConfig.globalConfig : MarketConfig.ugandaConfig, onDocumentCloned: () {});
-    final pages = isWorker ? <Widget>[WorkerTerminalScreen(store: _store), TmgAiCenterScreen(store: _store)] : isSupervisor ? <Widget>[CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)] : isAdmin ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)] : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)];
-    final navDestinations = isAdmin ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Clients'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isSupervisor ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.folder_shared), label: 'Documents'), NavigationDestination(icon: Icon(Icons.storefront), label: 'Market'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')] : isWorker ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS'), NavigationDestination(icon: Icon(Icons.menu_book), label: 'My Docs')] : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.storefront), label: 'Market'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')];
+    final pages = isWorker
+        ? <Widget>[WorkerTerminalScreen(store: _store), TmgAiCenterScreen(store: _store)]
+        : isSupervisor
+            ? <Widget>[CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)]
+            : isAccountant
+                ? <Widget>[ExecutiveGovernanceCenterScreen(store: _store, branchId: 'ALL', initialSection: 'finance'), BossDashboardScreen(store: _store), TmgAiCenterScreen(store: _store)]
+                : isAdmin
+                    ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)]
+                    : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)];
+    final navDestinations = isAdmin
+        ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Clients'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')]
+        : isSupervisor
+            ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.folder_shared), label: 'Documents'), NavigationDestination(icon: Icon(Icons.storefront), label: 'Market'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')]
+            : isAccountant
+                ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.account_balance), label: 'Ledger & Tax'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Reports'), NavigationDestination(icon: Icon(Icons.folder_shared), label: 'Documents')]
+                : isWorker
+                    ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS'), NavigationDestination(icon: Icon(Icons.menu_book), label: 'My Docs')]
+                    : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.storefront), label: 'Market'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
-    final roleTitle = isAdmin ? 'TMG ADMIN TMG ENTERPRISE \u2022 ${_store.activeBusiness.bossName.toUpperCase()}' : isWorker ? '${_store.activeBusiness.bossName.toUpperCase()} TMG ENTERPRISE \u2022 POS (${_store.loggedInUserName})' : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} TMG ENTERPRISE \u2022 ${_store.activeBusiness.bossName.toUpperCase()}';
+    final roleTitle = isAdmin
+        ? 'TMG ADMIN \u2022 ${_store.activeBusiness.bossName.toUpperCase()}'
+        : isWorker
+            ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 POS (${_store.loggedInUserName})'
+            : isAccountant
+                ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 FINANCE & LEDGER'
+                : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} ENTERPRISE \u2022 ${_store.activeBusiness.bossName.toUpperCase()}';
     return Scaffold(
       appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text(roleTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),         actions: [
           TextButton.icon(
