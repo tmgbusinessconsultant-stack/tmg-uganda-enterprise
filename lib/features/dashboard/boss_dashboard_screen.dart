@@ -1,4 +1,4 @@
-﻿import '../../services/analytics/dashboard_intelligence_engine.dart';
+import '../../services/analytics/dashboard_intelligence_engine.dart';
 import '../../services/analytics/enterprise_effectiveness_scorecard.dart';
 import '../../widgets/dashboard_intelligence_approval_sheet.dart';
 import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
@@ -288,50 +288,18 @@ if (biz.isBlocked)
                   ),
                 ),
 
-              // SUB-TAB 0: OVERVIEW, POWER BI & AI ADVISOR
+              // SUB-TAB 0: OVERVIEW, SALES & PROFIT ANALYTICS
               if (_subTab == 0) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.spaceBetween,
-                    children: [
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => DataManagementScreen(store: widget.store),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.enhanced_encryption, size: 16, color: TmgColors.accentGold),
-                        label: const Text('Data Management & Encrypted Backup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      ),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WaterCustomerListScreen(store: widget.store, defaultBranchId: _selectedBranchId))),
-                        icon: const Icon(Icons.water_drop, size: 16),
-                        label: Text('Water Utility (${widget.store.waterCustomersForActiveCompany().length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      ),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: TmgColors.statusRed,
-                          side: const BorderSide(color: TmgColors.statusRed),
-                        ),
-                        onPressed: () {
-                          widget.store.logoutAllDevices();
-                        },
-                        icon: const Icon(Icons.logout, size: 16),
-                        label: const Text('Logout All Devices', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
+                if (biz.businessType == BusinessType.water || biz.businessType == BusinessType.custom)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WaterCustomerListScreen(store: widget.store, defaultBranchId: _selectedBranchId))),
+                      icon: const Icon(Icons.water_drop, size: 16),
+                      label: Text('Water Utility (${widget.store.waterCustomersForActiveCompany().length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    ),
                   ),
-                ),
 
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -380,7 +348,7 @@ if (biz.isBlocked)
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Expanded(child: Text('POWER BI & AI PERFORMANCE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+                            const Expanded(child: Text('SALES, PROFIT & AI ANALYTICS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
                             Flexible(
                               child: Chip(
                                 label: Text(config.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10)),
@@ -677,7 +645,7 @@ Row(
                   },
                 ),
                 const SizedBox(height: 10),
-                const Text('PERFORMANCE INSPECTOR: CLOSED-LOOP ACTIONS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const Text('ACTION REQUIRED TODAY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 const SizedBox(height: 6),
                 ...PerformanceInspectorEngine.inspect(widget.store).take(2).map(
                       (v) => Card(
@@ -776,6 +744,41 @@ Row(
               ],
               // SUB-TAB 1: BRANCHES, STAFF PIN CONTROL & AUDIT LOG
               if (_subTab == 1) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => DataManagementScreen(store: widget.store),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.enhanced_encryption, size: 16, color: TmgColors.accentGold),
+                        label: const Text('Data Management & Encrypted Backup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: TmgColors.statusRed,
+                          side: const BorderSide(color: TmgColors.statusRed),
+                        ),
+                        onPressed: () {
+                          widget.store.logoutAllDevices();
+                        },
+                        icon: const Icon(Icons.logout, size: 16),
+                        label: const Text('Logout All Devices', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   margin: const EdgeInsets.only(bottom: 10),
