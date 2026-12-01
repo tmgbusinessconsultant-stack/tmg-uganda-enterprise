@@ -35,4 +35,19 @@ expect(logs.any((l) => l.fieldName == 'businessName' && l.newValue == 'Doha Pear
 expect(logs.any((l) => l.fieldName == 'taxNumber' && l.newValue == 'TIN-774411'), isTrue);
 expect(logs.any((l) => l.fieldName == 'vatNumber' && l.newValue == 'VAT-990022'), isTrue);
 });
+testWidgets('BossProfileEditorScreen rejects an invalid optional business email', (tester) async {
+final store = TmgStore();
+await tester.pumpWidget(MaterialApp(home: BossProfileEditorScreen(store: store)));
+await tester.pumpAndSettle();
+await tester.enterText(find.widgetWithText(TextField, 'Business Email'), 'not-an-email');
+for (var i = 0; i < 4 && find.text('SAVE BUSINESS PROFILE').evaluate().isEmpty; i++) {
+  await tester.drag(find.byType(ListView), const Offset(0, -500));
+  await tester.pumpAndSettle();
+}
+await tester.ensureVisible(find.text('SAVE BUSINESS PROFILE'));
+await tester.tap(find.text('SAVE BUSINESS PROFILE'));
+await tester.pumpAndSettle();
+expect(find.text('Enter a valid business email address.'), findsOneWidget);
+expect(store.activeBusiness.email, isNot('not-an-email'));
+});
 }

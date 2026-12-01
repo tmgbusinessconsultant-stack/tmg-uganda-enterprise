@@ -22,6 +22,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
   bool _revealBossPin = false;
   bool _revealAdminPin = false;
   bool _revealGeminiKey = false;
+  String? _trialDaysError;
   late final _geminiCtrl = TextEditingController(text: widget.store.geminiApiKey);
   late final _trialDaysCtrl = TextEditingController(text: widget.store.defaultTrialDays.toString());
   late final _headlineCtrl = TextEditingController(text: widget.store.landingHeadline);
@@ -446,18 +447,30 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                     child: TextField(
                       controller: _trialDaysCtrl,
                       keyboardType: TextInputType.number,
+                      onChanged: (_) {
+                        if (_trialDaysError != null) {
+                          setState(() => _trialDaysError = null);
+                        }
+                      },
                       decoration: const InputDecoration(
                         labelText: 'Standard Trial Days (e.g. 30, 14, 7)',
                         border: OutlineInputBorder(),
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                      ),
+                      ).copyWith(errorText: _trialDaysError),
                     ),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
                     onPressed: () {
-                      final d = int.tryParse(_trialDaysCtrl.text.trim()) ?? 30;
+                      final d = int.tryParse(_trialDaysCtrl.text.trim());
+                      if (d == null || d < 1 || d > 60) {
+                        setState(() {
+                          _trialDaysError =
+                              'Enter a whole number of trial days from 1 to 60.';
+                        });
+                        return;
+                      }
                       widget.store.updateDefaultTrialDays(d);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

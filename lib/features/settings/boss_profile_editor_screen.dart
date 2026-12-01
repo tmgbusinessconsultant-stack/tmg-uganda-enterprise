@@ -72,12 +72,23 @@ class _BossProfileEditorScreenState extends State<BossProfileEditorScreen> {
       );
       return;
     }
+    final email = _emailCtrl.text.trim();
+    if (email.isNotEmpty &&
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: TmgColors.statusRed,
+          content: Text('Enter a valid business email address.'),
+        ),
+      );
+      return;
+    }
 
     setState(() => _saving = true);
     final updated = biz.copyWith(
       bossName: cleanName,
       phone: _phoneCtrl.text.trim(),
-      email: _emailCtrl.text.trim(),
+      email: email,
       address: _addressCtrl.text.trim(),
       website: _websiteCtrl.text.trim(),
       taxNumber: _taxCtrl.text.trim(),

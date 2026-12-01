@@ -19,6 +19,9 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
   SsoIdentityProvider _provider = SsoIdentityProvider.microsoftEntraId;
   String _defaultRole = 'WORKER';
   String? _banner;
+  String? _domainError;
+  String? _tenantError;
+  String? _probeEmailError;
 
   @override
   void dispose() {
@@ -29,12 +32,21 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
   }
 
   Future<void> _savePolicy() async {
-    final domain = _domainCtrl.text.trim().isEmpty
-        ? 'enterprise-group.com'
-        : _domainCtrl.text.trim();
-    final tenant = _tenantCtrl.text.trim().isEmpty
-        ? 'tenant-ent-001'
-        : _tenantCtrl.text.trim();
+    final domain = _domainCtrl.text.trim().toLowerCase().replaceFirst(RegExp(r'^@'), '');
+    final tenant = _tenantCtrl.text.trim();
+    final domainError = domain.isEmpty
+        ? 'Corporate Domain is required.'
+        : !RegExp(r'^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$')
+                .hasMatch(domain)
+            ? 'Enter a valid corporate domain (e.g. company.com).'
+            : null;
+    final tenantError =
+        tenant.isEmpty ? 'Tenant / Client ID is required.' : null;
+    setState(() {
+      _domainError = domainError;
+      _tenantError = tenantError;
+    });
+    if (domainError != null || tenantError != null) return;
 
     final policy = await EnterpriseSsoEngine.registerDomainPolicy(
       store: widget.store,
@@ -53,9 +65,15 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
   }
 
   Future<void> _testSsoSignIn() async {
-    final email = _probeEmailCtrl.text.trim().isEmpty
-        ? 'manager@enterprise-group.com'
-        : _probeEmailCtrl.text.trim();
+    final email = _probeEmailCtrl.text.trim();
+    final emailError = email.isEmpty
+        ? 'Corporate Email is required.'
+        : !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
+            ? 'Enter a valid corporate email address.'
+            : null;
+    setState(() => _probeEmailError = emailError);
+    if (emailError != null) return;
+
     final session = await EnterpriseSsoEngine.authenticateCorporateEmail(
       store: widget.store,
       corporateEmail: email,
@@ -148,11 +166,16 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: _domainCtrl,
+                    onChanged: (_) {
+                      if (_domainError != null) {
+                        setState(() => _domainError = null);
+                      }
+                    },
                     decoration: const InputDecoration(
                       labelText: 'Corporate Domain (local demo only)',
                       isDense: true,
                       border: OutlineInputBorder(),
-                    ),
+                    ).copyWith(errorText: _domainError),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -160,11 +183,16 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                       Expanded(
                         child: TextField(
                           controller: _tenantCtrl,
+                          onChanged: (_) {
+                            if (_tenantError != null) {
+                              setState(() => _tenantError = null);
+                            }
+                          },
                           decoration: const InputDecoration(
                             labelText: 'Tenant / Client ID',
                             isDense: true,
                             border: OutlineInputBorder(),
-                          ),
+                          ).copyWith(errorText: _tenantError),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -229,11 +257,16 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: _probeEmailCtrl,
+                    onChanged: (_) {
+                      if (_probeEmailError != null) {
+                        setState(() => _probeEmailError = null);
+                      }
+                    },
                     decoration: const InputDecoration(
                       labelText: 'Corporate Email (e.g. director@company.com)',
                       isDense: true,
                       border: OutlineInputBorder(),
-                    ),
+                    ).copyWith(errorText: _probeEmailError),
                   ),
                   const SizedBox(height: 8),
                   ElevatedButton.icon(

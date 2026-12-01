@@ -54,6 +54,18 @@ expect(find.text('Enterprise SSO & Domain Governance'), findsOneWidget);
 expect(find.text('DEMO / NOT CONNECTED TO AN IDENTITY PROVIDER'), findsOneWidget);
 expect(find.text('Bind Corporate SSO Domain'), findsOneWidget);
 expect(find.text('Simulate Corporate SSO Login'), findsOneWidget);
+await tester.tap(find.text('Bind Corporate SSO Domain'));
+await tester.pumpAndSettle();
+expect(find.text('Corporate Domain is required.'), findsOneWidget);
+expect(find.text('Tenant / Client ID is required.'), findsOneWidget);
+await tester.tap(find.text('Simulate Corporate SSO Login'));
+await tester.pumpAndSettle();
+expect(find.text('Corporate Email is required.'), findsOneWidget);
+await tester.enterText(find.widgetWithText(TextField, 'Corporate Domain (local demo only)'), 'invalid-domain');
+await tester.enterText(find.widgetWithText(TextField, 'Tenant / Client ID'), 'tenant-123');
+await tester.tap(find.text('Bind Corporate SSO Domain'));
+await tester.pumpAndSettle();
+expect(find.text('Enter a valid corporate domain (e.g. company.com).'), findsOneWidget);
 });
 });
 }

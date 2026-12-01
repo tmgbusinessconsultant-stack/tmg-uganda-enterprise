@@ -21,6 +21,7 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
     final nameCtrl = TextEditingController();
     final descCtrl = TextEditingController();
     final priceCtrl = TextEditingController(text: '20');
+    final fieldErrors = <String, String?>{};
     String category = 'Tax';
     showDialog<void>(
       context: context,
@@ -31,7 +32,15 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'App Name', border: OutlineInputBorder(), isDense: true)),
+                TextField(
+                  controller: nameCtrl,
+                  onChanged: (_) {
+                    if (fieldErrors.containsKey('name')) {
+                      setDialogState(() => fieldErrors.remove('name'));
+                    }
+                  },
+                  decoration: const InputDecoration(labelText: 'App Name', border: OutlineInputBorder(), isDense: true).copyWith(errorText: fieldErrors['name']),
+                ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: category,
@@ -42,9 +51,26 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
                   },
                 ),
                 const SizedBox(height: 8),
-                TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Monthly Subscription (USD)', border: OutlineInputBorder(), isDense: true)),
+                TextField(
+                  controller: priceCtrl,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) {
+                    if (fieldErrors.containsKey('price')) {
+                      setDialogState(() => fieldErrors.remove('price'));
+                    }
+                  },
+                  decoration: const InputDecoration(labelText: 'Monthly Subscription (USD)', border: OutlineInputBorder(), isDense: true).copyWith(errorText: fieldErrors['price']),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'App Description & Scopes', border: OutlineInputBorder(), isDense: true)),
+                TextField(
+                  controller: descCtrl,
+                  onChanged: (_) {
+                    if (fieldErrors.containsKey('description')) {
+                      setDialogState(() => fieldErrors.remove('description'));
+                    }
+                  },
+                  decoration: const InputDecoration(labelText: 'App Description & Scopes', border: OutlineInputBorder(), isDense: true).copyWith(errorText: fieldErrors['description']),
+                ),
               ],
             ),
           ),
@@ -53,7 +79,24 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy),
               onPressed: () {
-                EnterpriseP2Engine.submitAppForReview(developerId: dev.developerId, developerName: dev.companyName, name: nameCtrl.text.trim().isEmpty ? 'ERP Webhook Bridge' : nameCtrl.text.trim(), description: descCtrl.text.trim().isEmpty ? 'Certified REST & Webhook connector' : descCtrl.text.trim(), category: category, monthlyPriceUsd: double.tryParse(priceCtrl.text.trim()) ?? 20.0, requestedPermissions: const ['read:invoices', 'webhooks:manage']);
+                final name = nameCtrl.text.trim();
+                final description = descCtrl.text.trim();
+                final price = double.tryParse(priceCtrl.text.trim());
+                if (name.isEmpty) fieldErrors['name'] = 'App Name is required.';
+                if (description.isEmpty) {
+                  fieldErrors['description'] =
+                      'App Description & Scopes is required.';
+                }
+                if (price == null || !price.isFinite || price < 0) {
+                  fieldErrors['price'] =
+                      'Enter a valid monthly USD amount of 0 or greater.';
+                }
+                if (fieldErrors.isNotEmpty) {
+                  setDialogState(() {});
+                  return;
+                }
+                if (price == null) return;
+                EnterpriseP2Engine.submitAppForReview(developerId: dev.developerId, developerName: dev.companyName, name: name, description: description, category: category, monthlyPriceUsd: price, requestedPermissions: const ['read:invoices', 'webhooks:manage']);
                 Navigator.pop(ctx);
                 setState(() {});
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Submitted! Awaiting TMG Admin security review before publication.')));
@@ -66,17 +109,31 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
     );
   }
   void _openPublishChangelogDialog(MarketplaceAppListing app, String devName) {
-    final notesCtrl = TextEditingController(text: 'v1.4.0: Enhanced webhook retry resilience & tax audit fields');
+    final notesCtrl = TextEditingController();
+    String? notesError;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
         title: Text('Publish Version Changelog • ${app.name}'),
-        content: TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Version & Release Notes', border: OutlineInputBorder())),
+        content: TextField(
+          controller: notesCtrl,
+          onChanged: (_) {
+            if (notesError != null) setDialogState(() => notesError = null);
+          },
+          decoration: const InputDecoration(labelText: 'Version & Release Notes', border: OutlineInputBorder()).copyWith(errorText: notesError),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
-              EnterpriseP2Engine.publishAppVersion(appId: app.appId, versionNotes: notesCtrl.text.trim(), developerName: devName);
+              final notes = notesCtrl.text.trim();
+              if (notes.isEmpty) {
+                setDialogState(
+                    () => notesError = 'Version & Release Notes are required.');
+                return;
+              }
+              EnterpriseP2Engine.publishAppVersion(appId: app.appId, versionNotes: notes, developerName: devName);
               Navigator.pop(ctx);
               setState(() {});
             },
@@ -84,7 +141,7 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
   @override
   Widget build(BuildContext context) {

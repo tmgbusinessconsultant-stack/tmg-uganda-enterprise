@@ -1,6 +1,7 @@
 ﻿import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/country_dial_service.dart';
 import '../../services/analytics/scheduled_digest_engine.dart';
 import '../../services/offline/tmg_store.dart';
 
@@ -21,6 +22,8 @@ class _ScheduledExecutiveDigestsScreenState
   String _channel = 'WHATSAPP';
   DigestCadence _cadence = DigestCadence.dailySummary;
   String? _statusBanner;
+  String? _nameError;
+  String? _contactError;
 
   @override
   void dispose() {
@@ -29,12 +32,25 @@ _contactCtrl.dispose();
 super.dispose();
 }
 void _addSubscription() {
-final name = _nameCtrl.text.trim().isEmpty
-? widget.store.activeBusiness.bossName
-: _nameCtrl.text.trim();
-final contact = _contactCtrl.text.trim().isEmpty
-? widget.store.activeBusiness.phone
-: _contactCtrl.text.trim();
+final name = _nameCtrl.text.trim();
+final contact = _contactCtrl.text.trim();
+String? contactError;
+if (contact.isEmpty) {
+contactError = 'WhatsApp Number or Email Address is required.';
+} else if (_channel == 'WHATSAPP') {
+contactError = CountryDialService.validatePhone(
+contact,
+dialCodeHint: widget.store.activeBusiness.dialCode,
+);
+} else if (_channel == 'EMAIL' &&
+!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(contact)) {
+contactError = 'Enter a valid email address.';
+}
+setState(() {
+_nameError = name.isEmpty ? 'Executive / Board Recipient Name is required.' : null;
+_contactError = contactError;
+});
+if (_nameError != null || _contactError != null) return;
 ScheduledDigestEngine.createSubscription(
 store: widget.store,
 recipientName: name,
@@ -155,20 +171,26 @@ color: Colors.black54),
 const SizedBox(height: 8),
 TextField(
 controller: _nameCtrl,
+onChanged: (_) {
+if (_nameError != null) setState(() => _nameError = null);
+},
 decoration: const InputDecoration(
 labelText: 'Executive / Board Recipient Name',
 isDense: true,
 border: OutlineInputBorder(),
-),
+).copyWith(errorText: _nameError),
 ),
 const SizedBox(height: 8),
 TextField(
 controller: _contactCtrl,
+onChanged: (_) {
+if (_contactError != null) setState(() => _contactError = null);
+},
 decoration: const InputDecoration(
 labelText: 'WhatsApp Number or Email Address',
 isDense: true,
 border: OutlineInputBorder(),
-),
+).copyWith(errorText: _contactError),
 ),
 const SizedBox(height: 8),
 Row(

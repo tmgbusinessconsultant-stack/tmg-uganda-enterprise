@@ -74,5 +74,22 @@ expect(find.text('Run Due Digests Now'), findsOneWidget);
 expect(find.text('Retry Failed Queue Items'), findsOneWidget);
 expect(find.text('Save Digest Schedule'), findsOneWidget);
 });
+testWidgets('3. ScheduledExecutiveDigestsScreen requires a recipient and validates WhatsApp numbers', (tester) async {
+final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
+await tester.pumpWidget(MaterialApp(home: ScheduledExecutiveDigestsScreen(store: store)));
+await tester.pumpAndSettle();
+await tester.tap(find.text('Save Digest Schedule'));
+await tester.pumpAndSettle();
+expect(find.text('Executive / Board Recipient Name is required.'), findsOneWidget);
+expect(find.text('WhatsApp Number or Email Address is required.'), findsOneWidget);
+expect(ScheduledDigestEngine.subscriptionsForBusiness(store.activeBusiness.id), isEmpty);
+await tester.enterText(find.widgetWithText(TextField, 'Executive / Board Recipient Name'), 'Board Chair');
+await tester.enterText(find.widgetWithText(TextField, 'WhatsApp Number or Email Address'), 'not-a-number');
+await tester.tap(find.text('Save Digest Schedule'));
+await tester.pumpAndSettle();
+expect(find.text('Phone number must contain digits only.'), findsOneWidget);
+expect(ScheduledDigestEngine.subscriptionsForBusiness(store.activeBusiness.id), isEmpty);
+});
 });
 }
