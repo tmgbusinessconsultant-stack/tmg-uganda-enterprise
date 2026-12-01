@@ -1,3 +1,4 @@
+import 'package:tmg_app/services/governance/enterprise_task_approval_engine.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,7 +55,8 @@ void main() {
         industryCode: 'CHEMICAL_PROCESS_ENERGY',
         bossName: 'Director Tariq',
       );
-      // Operational Layer: Asset + HR Training
+      // Operational Layer: Asset + HR Training + Operational Task
+      await EnterpriseTaskApprovalEngine.assignTask(businessId: bizId, title: 'Verify PTW & LOTO Checklist', assigneeName: 'Lead Process Engineer', dueAtUtc: DateTime.now().toUtc().add(const Duration(days: 1)), assignedBy: 'Director Tariq');
       await EnterpriseAssetLifecycleEngine.registerAsset(
         businessId: bizId,
         assetTag: 'PV-101',
@@ -155,7 +157,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byKey(const Key('industry_readiness_score_panel')), findsOneWidget);
-      expect(find.textContaining('Blueprint '), findsOneWidget);
+      expect(find.textContaining('Blueprint 27%'), findsOneWidget);
       expect(find.textContaining('Operational '), findsOneWidget);
     });
   });
