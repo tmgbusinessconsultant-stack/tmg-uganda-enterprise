@@ -26,6 +26,7 @@ import 'features/authentication/auth_gate_screen.dart';
 import 'features/ecosystem/tmg_ecosystem_hub_screen.dart';
 import 'features/dashboard/boss_dashboard_screen.dart';
 import 'features/enterprise/executive_governance_center_screen.dart';
+import 'services/governance/platform_governance_control_service.dart';
 import 'features/inventory/catalog_inventory_screen.dart';
 import 'features/retail/worker_terminal_screen.dart';
 import 'features/admin/admin_panel_screen.dart';
@@ -257,7 +258,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
         ),
         IconButton(tooltip: 'Logout / Switch Account', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { setState(() => _selectedIndex = 0); _store.logout(); }),
       ]),
-      body: Column(children: [if (_store.isDemoSession) DemoWorkspaceBanner(store: _store), Expanded(child: IndexedStack(index: safeIndex, children: pages))]),
+      body: Column(children: [ValueListenableBuilder<PlatformBroadcastState>(valueListenable: PlatformGovernanceControlService.stateNotifier, builder: (_, bState, __) => bState.bannerMessage == null ? const SizedBox.shrink() : Container(width: double.infinity, color: Colors.amber.shade800, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text(bState.bannerMessage!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5)))), if (_store.isDemoSession) DemoWorkspaceBanner(store: _store), Expanded(child: IndexedStack(index: safeIndex, children: pages))]),
       bottomNavigationBar: NavigationBar(selectedIndex: safeIndex, onDestinationSelected: (idx) => setState(() => _selectedIndex = idx), destinations: navDestinations),
     );
   }

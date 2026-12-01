@@ -1,3 +1,4 @@
+import '../../../services/governance/platform_governance_control_service.dart';
 import '../services/subscription_payment_service.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
@@ -311,6 +312,120 @@ Card(
           ),
         ),
         const SizedBox(height: 12),
+        Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: ValueListenableBuilder<PlatformBroadcastState>(
+              valueListenable: PlatformGovernanceControlService.stateNotifier,
+              builder: (context, broadcast, _) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'GLOBAL PLATFORM BROADCAST & VERSION GATE',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
+                        Chip(
+                          label: Text(
+                            'Min v${broadcast.minSupportedVersion}',
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      broadcast.bannerMessage == null
+                          ? 'No active global announcement banner.'
+                          : 'Active Banner: ${broadcast.bannerMessage}',
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () {
+                            final msgCtrl = TextEditingController(
+                                text: broadcast.bannerMessage ?? '');
+                            final verCtrl = TextEditingController(
+                                text: broadcast.minSupportedVersion);
+                            showDialog<void>(
+                              context: context,
+                              builder: (dCtx) => AlertDialog(
+                                title: const Text('Global Platform Broadcast & Version'),
+                                content: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    TextField(
+                                      controller: msgCtrl,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Global Banner Message (empty to clear)',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    TextField(
+                                      controller: verCtrl,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Min Supported Version',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(dCtx),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      PlatformGovernanceControlService.updateGlobalControls(
+                                        bannerMessage: msgCtrl.text,
+                                        minSupportedVersion: verCtrl.text,
+                                      );
+                                      Navigator.pop(dCtx);
+                                    },
+                                    child: const Text('Publish'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.campaign, size: 16),
+                          label: const Text('Edit Global Broadcast', style: TextStyle(fontSize: 11.5)),
+                        ),
+                        if (broadcast.bannerMessage != null)
+                          OutlinedButton(
+                            onPressed: () => PlatformGovernanceControlService.updateGlobalControls(
+                              bannerMessage: '',
+                            ),
+                            child: const Text('Clear Banner', style: TextStyle(fontSize: 11.5)),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
         const Text('SUBSCRIPTION PLANS & PDF WATERMARK POLICIES (tmg_subscription_plans)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
         const SizedBox(height: 6),
         ...plans.map((p) => Card(

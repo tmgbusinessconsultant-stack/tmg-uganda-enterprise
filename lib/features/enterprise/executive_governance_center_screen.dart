@@ -426,7 +426,7 @@ class _ExecutiveGovernanceCenterScreenState
                       if (_section == 'all' || _section == 'finance') ...[
                         EnterpriseAccountingLedgerCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
                         const fl.SizedBox(height: 12),
-                        StatutoryTaxReconciliationCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
+                        StatutoryTaxReconciliationCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode, grossTaxableSales: widget.store.records.where((r) => r.businessId == widget.store.activeBusiness.id).fold<double>(0, (s, r) => s + r.totalSalesUGX), taxablePurchases: widget.store.records.where((r) => r.businessId == widget.store.activeBusiness.id).fold<double>(0, (s, r) => s + r.totalExpensesUGX), expectedBatchAmount: widget.store.receipts.where((r) => r.businessId == widget.store.activeBusiness.id).fold<double>(0, (s, r) => s + r.finalTotalUGX)),
                         const fl.SizedBox(height: 12),
                         EnterpriseProcurementGrnCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
                         const fl.SizedBox(height: 12),

@@ -5,12 +5,18 @@ class StatutoryTaxReconciliationCard extends StatefulWidget {
   final String businessId;
   final String bossName;
   final String currencyCode;
+  final double grossTaxableSales;
+  final double taxablePurchases;
+  final double expectedBatchAmount;
 
   const StatutoryTaxReconciliationCard({
     super.key,
     required this.businessId,
     required this.bossName,
     required this.currencyCode,
+    this.grossTaxableSales = 4800000,
+    this.taxablePurchases = 1950000,
+    this.expectedBatchAmount = 1250000,
   });
 
   @override
@@ -27,8 +33,8 @@ class _StatutoryTaxReconciliationCardState
     final schedule = StatutoryTaxAndReconciliationEngine.computeTaxSchedule(
       businessId: widget.businessId,
       currencyCode: widget.currencyCode,
-      grossTaxableSales: 4800000,
-      taxablePurchases: 1950000,
+      grossTaxableSales: widget.grossTaxableSales,
+      taxablePurchases: widget.taxablePurchases,
     );
     final entries =
         StatutoryTaxAndReconciliationEngine.reconciliationsForBusiness(widget.businessId);
@@ -146,8 +152,8 @@ class _StatutoryTaxReconciliationCardState
                       actorName: widget.bossName,
                       channel: _channel,
                       reference: 'BATCH-${entries.length + 101}',
-                      ledgerExpected: 1250000,
-                      statementSettled: 1250000,
+                      ledgerExpected: widget.expectedBatchAmount,
+                      statementSettled: widget.expectedBatchAmount,
                     );
                   });
                 },
