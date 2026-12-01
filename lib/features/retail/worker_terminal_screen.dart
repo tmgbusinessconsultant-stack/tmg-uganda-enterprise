@@ -22,6 +22,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   String _branchId = 'br_1';
   final _pinCtrl = TextEditingController();
   final _searchCtrl = TextEditingController();
+  final _searchFocusNode = FocusNode();
   final _expCtrl = TextEditingController();
   final _discountCtrl = TextEditingController();
   final _discountLabelCtrl = TextEditingController();
@@ -31,19 +32,20 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   String _discountType = 'UGX';
   PaymentMethod _paymentMethod = PaymentMethod.cash;
   bool _unlocked = false;
+  bool _manuallyLocked = false;
   bool _revealPosUnlockPin = false;
   String _workerName = '';
   final DateTime _terminalOpenedAt = DateTime.now();
   bool _loggedTerminalOpen = false;
   @override
-  void dispose() { DashboardTelemetryEngine.recordSessionDuration(businessId: widget.store.activeBusiness.id, branchId: _branchId, actorRole: 'WORKER', durationMs: DateTime.now().difference(_terminalOpenedAt).inMilliseconds, interactionsCount: 1); _pinCtrl.dispose(); _searchCtrl.dispose(); _expCtrl.dispose(); _discountCtrl.dispose(); _discountLabelCtrl.dispose(); _customerNameCtrl.dispose(); _customerPhoneCtrl.dispose(); super.dispose(); }
+  void dispose() { DashboardTelemetryEngine.recordSessionDuration(businessId: widget.store.activeBusiness.id, branchId: _branchId, actorRole: 'WORKER', durationMs: DateTime.now().difference(_terminalOpenedAt).inMilliseconds, interactionsCount: 1); _pinCtrl.dispose(); _searchCtrl.dispose(); _searchFocusNode.dispose(); _expCtrl.dispose(); _discountCtrl.dispose(); _discountLabelCtrl.dispose(); _customerNameCtrl.dispose(); _customerPhoneCtrl.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
     if (!_loggedTerminalOpen) { _loggedTerminalOpen = true; DashboardTelemetryEngine.recordDashboardOpen(businessId: biz.id, branchId: _branchId, actorRole: 'WORKER', sector: biz.businessType.name); }
     final config = (BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!);
     final branch = biz.branches.firstWhere((b) => b.id == _branchId, orElse: () => biz.branches.first);
-    if (widget.store.currentUserRole == 'WORKER' && !_unlocked) { _unlocked = true; _branchId = widget.store.loggedInBranchId ?? biz.branches.first.id; _workerName = widget.store.loggedInUserName.isNotEmpty ? widget.store.loggedInUserName : 'Cashier'; }
+    if (widget.store.currentUserRole == 'WORKER' && !_unlocked && !_manuallyLocked) { _unlocked = true; _branchId = widget.store.loggedInBranchId ?? biz.branches.first.id; _workerName = widget.store.loggedInUserName.isNotEmpty ? widget.store.loggedInUserName : 'Cashier'; }
     if (!_unlocked) {
       return ListView(padding: const EdgeInsets.all(16), children: [
         Text('WORKER POS TERMINAL \u2022 ${config.title.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -54,7 +56,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         const SizedBox(height: 12),
         TextField(controller: _pinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_revealPosUnlockPin, decoration: InputDecoration(labelText: 'Worker 4-Digit PIN', counterText: '', suffixIcon: IconButton(icon: Icon(_revealPosUnlockPin ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _revealPosUnlockPin = !_revealPosUnlockPin)), border: const OutlineInputBorder())),
         const SizedBox(height: 12),
-        ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)), onPressed: () { final w = branch.workers.where((x) => x.pin == _pinCtrl.text.trim()); if (w.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Wrong PIN for ${branch.name}!'))); return; } setState(() { _unlocked = true; _workerName = w.first.name; _pinCtrl.clear(); }); }, icon: const Icon(Icons.lock_open), label: const Text('UNLOCK BRANCH POS')),
+        ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)), onPressed: () { final w = branch.workers.where((x) => x.pin == _pinCtrl.text.trim()); if (w.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Wrong PIN for ${branch.name}!'))); return; } setState(() { _unlocked = true; _manuallyLocked = false; _workerName = w.first.name; _pinCtrl.clear(); }); }, icon: const Icon(Icons.lock_open), label: const Text('UNLOCK BRANCH POS')),
       ]);
     }
     final branchItems = widget.store.itemsForBranch(branch.id);
@@ -108,11 +110,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     );
   },
 ),
-IconButton(icon: const Icon(Icons.tune_rounded, color: TmgColors.primaryNavy), tooltip: 'Shift & Store Tools', onPressed: () => _openPosShiftMenu(context, branch, biz)), TextButton.icon(onPressed: () { widget.store.clearCart(); setState(() { _unlocked = false; _workerName = ''; }); }, icon: const Icon(Icons.lock, size: 16), label: const Text('Lock'))]),
+IconButton(icon: const Icon(Icons.tune_rounded, color: TmgColors.primaryNavy), tooltip: 'Shift & Store Tools', onPressed: () => _openPosShiftMenu(context, branch, biz)), TextButton.icon(onPressed: () { widget.store.clearCart(); setState(() { _unlocked = false; _manuallyLocked = true; _workerName = ''; }); }, icon: const Icon(Icons.lock, size: 16), label: const Text('Lock'))]),
       const SizedBox(height: 10),
       Row(children: [Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () async { final scanned = await showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => const BarcodeScannerSheet()); if (scanned == null || scanned.isEmpty || !context.mounted) return; final found = widget.store.findByBarcodeForBranch(scanned, branch.id); if (found == null) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Barcode "$scanned" not found in ${branch.name}. Use Quick Custom Sale below!'))); return; } if (found.isOutOfStock) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text('${found.name} is OUT OF STOCK!'))); return; } widget.store.addToCart(found, 1); }, icon: const Icon(Icons.qr_code_scanner, size: 18), label: const Text('SCAN BARCODE'))), const SizedBox(width: 8), Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () => _showQuickCustomSaleDialog(context, branch, config), icon: const Icon(Icons.edit_note, size: 18), label: const Text('+ Quick Custom Sale')))]),
       const SizedBox(height: 10),
-      TextField(controller: _searchCtrl, decoration: InputDecoration(hintText: 'Type ${config.itemLabel.toLowerCase()} name or barcode to filter...', prefixIcon: const Icon(Icons.search), suffixIcon: _searchCtrl.text.isNotEmpty ? IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() => _searchCtrl.clear())) : null, border: const OutlineInputBorder(), isDense: true), onChanged: (_) => setState(() {}), onSubmitted: (raw) { final code = raw.trim(); if (code.isEmpty) return; final found = widget.store.findByBarcodeForBranch(code, branch.id); if (found != null && !found.isOutOfStock) { widget.store.addToCart(found, 1); _searchCtrl.clear(); setState(() {}); ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(milliseconds: 900), backgroundColor: TmgColors.statusGreen, content: Text('Scanned +1 ${found.name}'))); } }),
+      TextField(controller: _searchCtrl, focusNode: _searchFocusNode, autofocus: true, decoration: InputDecoration(hintText: 'Type ${config.itemLabel.toLowerCase()} name or barcode to filter...', prefixIcon: const Icon(Icons.search), suffixIcon: _searchCtrl.text.isNotEmpty ? IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() => _searchCtrl.clear())) : null, border: const OutlineInputBorder(), isDense: true), onChanged: (_) => setState(() {}), onSubmitted: (raw) { final code = raw.trim(); if (code.isEmpty) return; final found = widget.store.findByBarcodeForBranch(code, branch.id); if (found != null && !found.isOutOfStock) { widget.store.addToCart(found, 1); _searchCtrl.clear(); setState(() {}); _searchFocusNode.requestFocus(); ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(milliseconds: 900), backgroundColor: TmgColors.statusGreen, content: Text('Scanned +1 ${found.name}'))); } }),
       if (categories.length > 2) ...[const SizedBox(height: 8), SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: categories.map((cat) => Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(cat, style: const TextStyle(fontSize: 11)), selected: activeCategory == cat, onSelected: (_) => setState(() => _selectedCategory = cat)))).toList()))],
       const SizedBox(height: 10),
       if (visibleItems.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(14), child: Text('No saved ${config.itemLabel.toLowerCase()}s match your search in ${branch.name}. Tap "+ Quick Custom Sale" above to record any item manually.')))
