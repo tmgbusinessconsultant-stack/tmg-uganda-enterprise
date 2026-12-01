@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../services/governance/executive_governance_export_service.dart';
+import 'package:flutter/material.dart';
 import '../../../core/localization/language_governance_engine.dart';
 import '../../../services/analytics/enterprise_effectiveness_scorecard.dart';
 import '../../../services/resilience/self_healing_resilience_engine.dart';
@@ -278,6 +280,80 @@ class _BossLanguageAndScorecardConsoleState
                               );
                               setState(() {});
                             },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            key: const ValueKey('export_governance_json_btn'),
+                            onPressed: () async {
+                              final bundle = await ExecutiveGovernanceExportService.buildBundle(
+                                businessId: widget.businessId,
+                                bossName: widget.bossName,
+                                currencyCode: widget.currencyCode,
+                              );
+                              await Clipboard.setData(ClipboardData(text: bundle.toJsonString()));
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Governance Scorecard JSON copied to clipboard.')),
+                              );
+                            },
+                            icon: const Icon(Icons.data_object, size: 15),
+                            label: const Text('Export JSON', style: TextStyle(fontSize: 11.5)),
+                          ),
+                          OutlinedButton.icon(
+                            key: const ValueKey('export_governance_csv_btn'),
+                            onPressed: () async {
+                              final bundle = await ExecutiveGovernanceExportService.buildBundle(
+                                businessId: widget.businessId,
+                                bossName: widget.bossName,
+                                currencyCode: widget.currencyCode,
+                              );
+                              await Clipboard.setData(ClipboardData(text: bundle.toCsvString()));
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Governance Scorecard CSV copied to clipboard.')),
+                              );
+                            },
+                            icon: const Icon(Icons.table_chart, size: 15),
+                            label: const Text('Export CSV', style: TextStyle(fontSize: 11.5)),
+                          ),
+                          ElevatedButton.icon(
+                            key: const ValueKey('export_governance_pdf_btn'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0F294A),
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () async {
+                              final bundle = await ExecutiveGovernanceExportService.buildBundle(
+                                businessId: widget.businessId,
+                                bossName: widget.bossName,
+                                currencyCode: widget.currencyCode,
+                              );
+                              await ExecutiveGovernanceExportService.exportPdf(bundle);
+                            },
+                            icon: const Icon(Icons.picture_as_pdf, size: 15),
+                            label: const Text('Board PDF', style: TextStyle(fontSize: 11.5)),
+                          ),
+                          OutlinedButton.icon(
+                            key: const ValueKey('sync_language_policy_btn'),
+                            onPressed: () async {
+                              final res = await ExecutiveGovernanceExportService.syncLanguagePolicyAcrossDevices(
+                                businessId: widget.businessId,
+                                actorName: widget.bossName,
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(res.message)),
+                              );
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.sync, size: 15),
+                            label: const Text('Sync Policy Across Devices', style: TextStyle(fontSize: 11.5)),
                           ),
                         ],
                       ),
