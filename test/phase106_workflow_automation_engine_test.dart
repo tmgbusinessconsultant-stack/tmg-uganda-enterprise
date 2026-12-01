@@ -9,6 +9,10 @@ import 'package:tmg_app/services/governance/enterprise_task_approval_engine.dart
 import 'package:tmg_app/services/governance/enterprise_workflow_automation_engine.dart';
 
 void main() {
+  setUpAll(() async {
+    final dir = await Directory.systemTemp.createTemp('tmg_p10_');
+    Hive.init(dir.path);
+  });
   setUp(() {
     EnterpriseWorkflowAutomationEngine.resetForTesting();
     EnterpriseTaskApprovalEngine.resetForTesting();

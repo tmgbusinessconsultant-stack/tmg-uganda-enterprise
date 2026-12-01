@@ -6,6 +6,10 @@ import 'package:tmg_app/features/dashboard/widgets/enterprise_hr_workforce_card.
 import 'package:tmg_app/services/hr/enterprise_hr_workforce_engine.dart';
 
 void main() {
+  setUpAll(() async {
+    final dir = await Directory.systemTemp.createTemp('tmg_p10_');
+    Hive.init(dir.path);
+  });
   setUp(() {
     EnterpriseHrWorkforceEngine.resetForTesting();
   });
