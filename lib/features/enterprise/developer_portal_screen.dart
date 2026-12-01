@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/enterprise/enterprise_p2_engine.dart';
 import '../../services/offline/tmg_store.dart';
