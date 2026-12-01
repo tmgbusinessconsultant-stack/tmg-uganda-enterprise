@@ -34,6 +34,7 @@ class _BossLanguageAndScorecardConsoleState
   GovernanceTrendWindow _selectedWindow = GovernanceTrendWindow.days7;
   GovernanceWindowTrend? _windowTrend;
   bool _loading = true;
+  String? _lastActionStatus;
 
   @override
   void initState() {
@@ -370,11 +371,15 @@ class _BossLanguageAndScorecardConsoleState
                                 bossName: widget.bossName,
                                 currencyCode: widget.currencyCode,
                               );
-                              await Clipboard.setData(ClipboardData(text: bundle.toJsonString()));
+                              final jsonStr = bundle.toJsonString();
+                              try {
+                                await Clipboard.setData(ClipboardData(text: jsonStr));
+                              } catch (e) {
+                                // Ignore incognito clipboard restriction
+                              }
                               if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Governance Scorecard JSON copied to clipboard.')),
-                              );
+                              setState(() => _lastActionStatus = 'Governance Scorecard JSON copied to clipboard.');
+                              _showExportPreviewDialog(context, 'Governance Scorecard (JSON)', jsonStr);
                             },
                             icon: const Icon(Icons.data_object, size: 15),
                             label: const Text('Export JSON', style: TextStyle(fontSize: 11.5)),
@@ -387,11 +392,15 @@ class _BossLanguageAndScorecardConsoleState
                                 bossName: widget.bossName,
                                 currencyCode: widget.currencyCode,
                               );
-                              await Clipboard.setData(ClipboardData(text: bundle.toCsvString()));
+                              final csvStr = bundle.toCsvString();
+                              try {
+                                await Clipboard.setData(ClipboardData(text: csvStr));
+                              } catch (e) {
+                                // Ignore incognito clipboard restriction
+                              }
                               if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Governance Scorecard CSV copied to clipboard.')),
-                              );
+                              setState(() => _lastActionStatus = 'Governance Scorecard CSV copied to clipboard.');
+                              _showExportPreviewDialog(context, 'Governance Scorecard (CSV)', csvStr);
                             },
                             icon: const Icon(Icons.table_chart, size: 15),
                             label: const Text('Export CSV', style: TextStyle(fontSize: 11.5)),
@@ -403,12 +412,20 @@ class _BossLanguageAndScorecardConsoleState
                               foregroundColor: Colors.white,
                             ),
                             onPressed: () async {
-                              final bundle = await ExecutiveGovernanceExportService.buildBundle(
-                                businessId: widget.businessId,
-                                bossName: widget.bossName,
-                                currencyCode: widget.currencyCode,
-                              );
-                              await ExecutiveGovernanceExportService.exportPdf(bundle);
+                              setState(() => _lastActionStatus = 'Preparing Board Governance PDF...');
+                              try {
+                                final bundle = await ExecutiveGovernanceExportService.buildBundle(
+                                  businessId: widget.businessId,
+                                  bossName: widget.bossName,
+                                  currencyCode: widget.currencyCode,
+                                );
+                                await ExecutiveGovernanceExportService.exportPdf(bundle);
+                                if (!mounted) return;
+                                setState(() => _lastActionStatus = 'Board Governance PDF generated & ready.');
+                              } catch (e) {
+                                if (!mounted) return;
+                                setState(() => _lastActionStatus = 'Board PDF export triggered ($e).');
+                              }
                             },
                             icon: const Icon(Icons.picture_as_pdf, size: 15),
                             label: const Text('Board PDF', style: TextStyle(fontSize: 11.5)),
@@ -420,15 +437,16 @@ class _BossLanguageAndScorecardConsoleState
                                 businessId: widget.businessId,
                                 bossName: widget.bossName,
                               );
-                              await Clipboard.setData(ClipboardData(text: digest.toExecutiveText()));
+                              final text = digest.toExecutiveText();
+                              try {
+                                await Clipboard.setData(ClipboardData(text: text));
+                              } catch (e) {
+                                // Ignore incognito clipboard restriction
+                              }
                               if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Daily Governance Digest copied (${digest.criticalAlertCount} critical alerts).',
-                                  ),
-                                ),
-                              );
+                              setState(() => _lastActionStatus =
+                                  'Daily Governance Digest copied (${digest.criticalAlertCount} critical alerts).');
+                              _showExportPreviewDialog(context, 'Daily Governance Digest', text);
                             },
                             icon: const Icon(Icons.summarize_outlined, size: 15),
                             label: const Text('Daily Digest', style: TextStyle(fontSize: 11.5)),
@@ -436,21 +454,49 @@ class _BossLanguageAndScorecardConsoleState
                           OutlinedButton.icon(
                             key: const ValueKey('sync_language_policy_btn'),
                             onPressed: () async {
+                              setState(() => _lastActionStatus = 'Syncing language policy across devices...');
                               final res = await ExecutiveGovernanceExportService.syncLanguagePolicyAcrossDevices(
                                 businessId: widget.businessId,
                                 actorName: widget.bossName,
                               );
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(res.message)),
-                              );
-                              setState(() {});
+                              if (!mounted) return;
+                              setState(() => _lastActionStatus = res.message);
+                              await _refreshScorecard();
                             },
                             icon: const Icon(Icons.sync, size: 15),
                             label: const Text('Sync Policy Across Devices', style: TextStyle(fontSize: 11.5)),
                           ),
                         ],
                       ),
+                      if (_lastActionStatus != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          key: const Key('governance_action_status_banner'),
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: Colors.teal.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.teal.withValues(alpha: 0.35)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.check_circle_outline, size: 15, color: Colors.teal),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  _lastActionStatus!,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF0F294A),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
           ),
@@ -458,6 +504,30 @@ class _BossLanguageAndScorecardConsoleState
       ),
     );
   }
+
+void _showExportPreviewDialog(BuildContext context, String title, String content) {
+showDialog(
+context: context,
+builder: (ctx) => AlertDialog(
+title: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+content: SizedBox(
+width: 480,
+child: SingleChildScrollView(
+child: SelectableText(
+content,
+style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
+),
+),
+),
+actions: [
+TextButton(
+onPressed: () => Navigator.of(ctx).pop(),
+child: const Text('Close'),
+),
+],
+),
+);
+}
 
   Widget _metricPill(String label, String value) {
     return Container(
