@@ -54,7 +54,7 @@ void main() {
       );
 
       final decoded = jsonDecode(bundle.toJsonString()) as Map<String, dynamic>;
-      expect(decoded['schemaVersion'], 'v3.64.0');
+      expect(decoded['schemaVersion'], 'v3.66.0');
       expect(decoded['businessId'], bizId);
       expect(decoded['languageGovernance']['defaultLanguageCode'], 'sw');
 
