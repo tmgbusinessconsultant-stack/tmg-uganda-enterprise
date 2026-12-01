@@ -203,7 +203,8 @@ class AiWorkspaceMemoryEngine {
     profile['happiness'] = happiness;
 
     final notes = List<String>.from((profile['explicitFeedbackNotes'] as List?) ?? <String>[]);
-    final items = store.catalogItems;
+    final scopedBranch = store.loggedInBranchId;
+    final items = (role == 'WORKER' && scopedBranch != null && scopedBranch.isNotEmpty) ? store.itemsForBranch(scopedBranch) : store.catalogItems;
     final lowCount = items.where((i) => i.trackStock && i.isLowStock).length;
     if (lowCount > 0) {
       notes.add('Client currently has $lowCount low-stock SKU(s) needing reorder attention.');
@@ -367,7 +368,8 @@ class AiWorkspaceMemoryEngine {
   }
 
   static String buildAdaptiveContextSummary(String businessId, String role) {
-    final key = _scopeKey(businessId, role);
+    final normalizedRole = role.trim().toUpperCase();
+    final key = _scopeKey(businessId, normalizedRole);
     final profile = _ramStore[key];
     if (profile == null) return '';
     final count = (profile['interactionCount'] as num?)?.toInt() ?? 0;
@@ -380,7 +382,17 @@ class AiWorkspaceMemoryEngine {
       ((profile['decisionOutcomes'] as List?) ?? <dynamic>[]).map((e) => Map<String, dynamic>.from(e as Map)),
     );
     final boundaries = List<String>.from((profile['clientBoundaries'] as List?) ?? <String>[]);
-    final happiness = Map<String, String>.from((profile['happiness'] as Map?) ?? <String, String>{});
+
+    // Strict RBAC filter: Cashiers & Suppliers never receive executive owner goals or internal prompt metadata
+    if (normalizedRole == 'WORKER' || normalizedRole == 'SUPPLIER') {
+      final safeNotes = notes.where((n) => !n.toLowerCase().contains('margin') && !n.toLowerCase().contains('profit')).toList();
+      final parts = <String>[
+        if (safeNotes.isNotEmpty) 'Branch Context: ${safeNotes.join(' ')}',
+        if (boundaries.isNotEmpty) 'Staff Preferences: ${boundaries.join(' | ')}.',
+      ];
+      return parts.join(' ');
+    }
+
     final parts = <String>[
       if (count > 0 || notes.isNotEmpty) 'Learned Client Profile ($count prior interactions): ${notes.join(' ')}',
       if (goals.isNotEmpty) 'Active Business Goals (prioritize strategically): ${goals.join(' | ')}.',
@@ -388,8 +400,6 @@ class AiWorkspaceMemoryEngine {
         'Goal Progress Tracker: ${progress.map((p) => '${p['goal']}: ${p['startValue']} -> ${p['currentValue']} (Target ${p['targetValue']}, ${p['progressPercent']}% achieved)').join(' ; ')}.',
       if (outcomes.isNotEmpty)
         'Past Decision Outcomes: ${outcomes.take(2).map((o) => '${o['recommendation']} => ${o['outcomeSummary']} (${o['successful'] == true ? 'SUCCESSFUL' : 'ADJUST'})').join(' ; ')}.',
-      if (happiness.isNotEmpty)
-        'Client Happiness Style: tone=${happiness['preferredTone']}, length=${happiness['preferredReportLength']}, style=${happiness['preferredAdviceStyle']}.',
       if (boundaries.isNotEmpty)
         'Client Stated Preferences/Boundaries (honor strictly unless conflicting with RBAC/compliance): ${boundaries.join(' | ')}.',
     ];

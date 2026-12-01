@@ -44,7 +44,10 @@ void main() {
       store: store,
       question: 'How do I scan barcode and print receipt?',
     );
-    expect(workerReply.text, contains('Role Guardrail (Cashier)'));
+    expect(workerReply.text, contains('Branch-scoped POS operations only'));
+    expect(workerReply.text.toLowerCase(), isNot(contains('gross margin')));
+    expect(workerReply.text.toLowerCase(), isNot(contains('industry median')));
+    expect(workerReply.text.toLowerCase(), isNot(contains('tone=')));
     expect(workerReply.text.toLowerCase(), isNot(contains('true net profit')));
   });
 }

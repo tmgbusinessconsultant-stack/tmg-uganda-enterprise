@@ -374,8 +374,32 @@ class TmgOfflineFeatureCoach {
     final role = store.currentUserRole ?? 'BOSS';
     final biz = store.activeBusiness;
     final sector = biz.businessType;
-    final playbook = AiWorkspaceMemoryEngine.sectorPlaybook(sector);
     final learned = AiWorkspaceMemoryEngine.buildAdaptiveContextSummary(store.activeBusinessId, role);
+
+    // Strict RBAC isolation for Cashier (WORKER) & Supplier: zero margin %, zero cross-branch data, zero owner KPIs
+    if (role == 'WORKER') {
+      final branchId = store.loggedInBranchId ?? biz.branches.first.id;
+      final branch = biz.branches.firstWhere((b) => b.id == branchId, orElse: () => biz.branches.first);
+      final branchLowCount = store.itemsForBranch(branch.id).where((i) => i.trackStock && i.isLowStock).length;
+      return '### 1. Cashier POS Guidance (${branch.name})\n'
+          '$rawAnswer\n\n'
+          '### 2. Branch Shift Context\n'
+          '- Active Branch: ${branch.name} | Currency: ${store.currencyCode} | Branch Low-Stock Items: $branchLowCount.\n'
+          '${learned.isNotEmpty ? '- $learned\n' : ''}'
+          '\n### 3. Role & Security Guardrail\n'
+          '- Branch-scoped POS operations only; company profit margins, wholesale costs, and other branches are protected.';
+    }
+
+    if (role == 'SUPPLIER') {
+      return '### 1. Supplier Fulfillment Guidance\n'
+          '$rawAnswer\n\n'
+          '### 2. Delivery & Handover Standard\n'
+          '- Update order status (Pending -> On The Way -> Delivered), share live GPS pin, and verify 4-digit customer OTP.\n'
+          '\n### 3. Role & Security Guardrail\n'
+          '- Supplier-scoped fulfillment only; client profit margins and internal balances remain protected.';
+    }
+
+    final playbook = AiWorkspaceMemoryEngine.sectorPlaybook(sector);
     final report = TmgAiAnalyst.analyzeBusiness(
       business: biz,
       records: store.records,
@@ -385,24 +409,22 @@ class TmgOfflineFeatureCoach {
     );
     final bench = AiWorkspaceMemoryEngine.evaluateBenchmarksAndPrediction(store: store, report: report);
     final guardrail = switch (role) {
-      'WORKER' => 'Role Guardrail (Cashier): Branch-scoped POS operations only; wholesale margins remain restricted.',
-      'SUPERVISOR' => 'Role Guardrail (Supervisor): Stock velocity, expiry & transfer controls active.',
-      'SUPPLIER' => 'Role Guardrail (Supplier): Order fulfillment, GPS milestone & 4-digit OTP verification active.',
+      'SUPERVISOR' => 'Role Guardrail (Supervisor): Branch stock velocity, expiry & transfer controls active.',
       'ADMIN' => 'Role Guardrail (Super Admin): Aggregate fleet governance & privacy-safe telemetry active.',
       _ => 'Role Guardrail (Executive Owner): Full P&L, tax reconciliation & multi-branch analytics active.',
     };
-    final evidenceLine = role == 'WORKER'
-        ? 'Branch POS ready in ${store.currencyCode} (${biz.branches.first.name}).'
+    final evidenceLine = role == 'SUPERVISOR'
+        ? 'Operational Stock & Expiry Monitoring Active across ${biz.branches.length} branch(es).'
         : 'Health ${report.healthScore}/100 (30d Forecast: ${bench['predictedHealthScore30d']}/100) | Net Margin ${bench['clientNetMarginPercent']}% vs Industry Median ${bench['industryMedianMarginPercent']}%.';
     return '### 1. Situation & Executive Summary\n'
-    '$rawAnswer\n\n'
-    '### 2. Evidence & Industry Benchmark\n'
-    '- $evidenceLine\n'
-    '- ${bench['benchmarkVerdict']}\n'
-    '- $playbook\n'
-    '${learned.isNotEmpty ? '- $learned\n' : ''}'
-    '\n### 3. Expected Outcome & Compliance Guardrail\n'
-    '- Expected Outcome: Higher margin discipline, faster stock velocity, and proactive risk prevention aligned to your stated goals.\n'
-    '- $guardrail';
+        '$rawAnswer\n\n'
+        '### 2. Evidence & Industry Benchmark\n'
+        '- $evidenceLine\n'
+        '${role == 'BOSS' || role == 'ADMIN' ? '- ${bench['benchmarkVerdict']}\n' : ''}'
+        '- $playbook\n'
+        '${learned.isNotEmpty ? '- $learned\n' : ''}'
+        '\n### 3. Expected Outcome & Compliance Guardrail\n'
+        '- Expected Outcome: Higher operational discipline, faster stock velocity, and proactive risk prevention aligned to your stated goals.\n'
+        '- $guardrail';
   }
 }

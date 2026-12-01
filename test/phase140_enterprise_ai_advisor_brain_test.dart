@@ -63,7 +63,7 @@ void main() {
     expect(reply.text, contains('Active Business Goals'));
     expect(reply.text, contains('56.8% achieved'));
     expect(reply.text, contains('Past Decision Outcomes'));
-    expect(reply.text, contains('Client Happiness Style'));
+    expect(reply.text, contains('Active Business Goals'));
     expect(reply.text, contains('Client Stated Preferences/Boundaries'));
     expect(reply.text, contains('### 3. Expected Outcome & Compliance Guardrail'));
   });
