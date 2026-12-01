@@ -271,7 +271,7 @@ class FirebaseSyncService {
       onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, momoPayments: list));
     }, onError: (_) {}));
 
-    subs.add(bizRef.collection('daily_records').snapshots().listen((snap) {
+    subs.add(bizRef.collection('daily_records').orderBy('date', descending: true).limit(180).snapshots().listen((snap) {
       final list = snap.docs.map((d) {
         final m = d.data();
         return DailyRecordModel(
@@ -316,13 +316,13 @@ class FirebaseSyncService {
       onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, items: list));
     }, onError: (_) {}));
 
-    subs.add(bizRef.collection('pos_receipts').snapshots().listen((snap) {
+    subs.add(bizRef.collection('pos_receipts').orderBy('createdAt', descending: true).limit(250).snapshots().listen((snap) {
       final list = snap.docs.map((d) => PosReceiptModel.fromMap({...d.data(), 'id': d.id, 'businessId': businessId})).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, receipts: list));
     }, onError: (_) {}));
 
-    subs.add(bizRef.collection('customers').snapshots().listen((snap) {
+    subs.add(bizRef.collection('customers').limit(500).snapshots().listen((snap) {
       final list = snap.docs.map((d) => CustomerModel.fromMap({...d.data(), 'id': d.id, 'businessId': businessId})).toList();
       onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, customers: list));
     }, onError: (_) {}));
@@ -330,6 +330,61 @@ class FirebaseSyncService {
     return subs;
   }
 
+  static const int defaultReceiptPageSize = 50;
+  static const int maxReceiptPageSize = 100;
+
+  static int clampPageSize(int requested) {
+    if (requested < 1) return 1;
+    if (requested > maxReceiptPageSize) return maxReceiptPageSize;
+    return requested;
+  }
+
+  static Future<Map<String, dynamic>?> fetchServerAnalyticsRollup(String businessId) async {
+    if (!isFirebaseReady || businessId.isEmpty) return null;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('businesses')
+          .doc(businessId)
+          .collection('analytics_rollups')
+          .doc('summary')
+          .get();
+      return doc.data();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<({List<PosReceiptModel> items, String? nextCursor})> fetchReceiptsPage({
+    required String businessId,
+    int pageSize = defaultReceiptPageSize,
+    String? startAfterCreatedAtIso,
+  }) async {
+    final safeSize = clampPageSize(pageSize);
+    if (!isFirebaseReady || businessId.isEmpty) {
+      return (items: <PosReceiptModel>[], nextCursor: null);
+    }
+    try {
+      Query<Map<String, dynamic>> query = FirebaseFirestore.instance
+          .collection('businesses')
+          .doc(businessId)
+          .collection('pos_receipts')
+          .orderBy('createdAt', descending: true)
+          .limit(safeSize);
+
+      if (startAfterCreatedAtIso != null && startAfterCreatedAtIso.isNotEmpty) {
+        query = query.startAfter([startAfterCreatedAtIso]);
+      }
+
+      final snap = await query.get();
+      final items = snap.docs
+          .map((d) => PosReceiptModel.fromMap({...d.data(), 'id': d.id, 'businessId': businessId}))
+          .toList();
+      final nextCursor = items.length == safeSize ? items.last.createdAt.toIso8601String() : null;
+      return (items: items, nextCursor: nextCursor);
+    } catch (_) {
+      return (items: <PosReceiptModel>[], nextCursor: null);
+    }
+  }
   static Future<void> pushGlobalAiKey(String apiKey) async {
     if (!isFirebaseReady) return;
     try {

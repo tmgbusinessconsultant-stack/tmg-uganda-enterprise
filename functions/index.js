@@ -1,6 +1,7 @@
-﻿const crypto = require("crypto");
+const crypto = require("crypto");
 const dns = require("dns").promises;
 const { onRequest } = require("firebase-functions/v2/https");
+const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
 
 if (!admin.apps.length) {
@@ -434,3 +435,89 @@ exports.tmgAiProxy = onRequest(async (req, res) => {
   }
 });
 
+
+/**
+ * 8. Tier-1 Scale: Atomic Server-Side Receipt KPI Rollup (handles 1M+ receipts without full-collection scans)
+ */
+exports.onReceiptWritten = onDocumentWritten(
+  "businesses/{businessId}/pos_receipts/{receiptId}",
+  async (event) => {
+    const businessId = event.params.businessId;
+    const beforeData = event.data?.before?.exists ? event.data.before.data() : null;
+    const afterData = event.data?.after?.exists ? event.data.after.data() : null;
+
+    const prevTotal = Number(beforeData?.totalUGX || beforeData?.finalPayableUGX || 0);
+    const nextTotal = Number(afterData?.totalUGX || afterData?.finalPayableUGX || 0);
+    const prevDiscount = Number(beforeData?.discountUGX || 0);
+    const nextDiscount = Number(afterData?.discountUGX || 0);
+    const countDelta = (!beforeData && afterData) ? 1 : (beforeData && !afterData ? -1 : 0);
+
+    const rollupRef = db
+      .collection("businesses")
+      .doc(businessId)
+      .collection("analytics_rollups")
+      .doc("summary");
+
+    await rollupRef.set(
+      {
+        businessId,
+        totalReceipts: admin.firestore.FieldValue.increment(countDelta),
+        grossRevenueUGX: admin.firestore.FieldValue.increment(nextTotal - prevTotal),
+        totalDiscountUGX: admin.firestore.FieldValue.increment(nextDiscount - prevDiscount),
+        updatedAtUtc: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+  }
+);
+
+/**
+ * 9. Tier-1 Scale: Cursor-Paginated Receipts Query Endpoint
+ */
+exports.getPaginatedBusinessReceipts = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+
+  try {
+    const authHeader = String(req.headers.authorization || "");
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Authorization Bearer token" });
+
+    const decoded = await admin.auth().verifyIdToken(idToken);
+    const businessId = String(req.query.businessId || req.body?.businessId || "").trim();
+    if (!businessId) return res.status(400).json({ error: "businessId is required" });
+
+    if (decoded.admin !== true && decoded.role !== "ADMIN" && decoded.businessId !== businessId) {
+      return res.status(403).json({ error: "Forbidden: tenant mismatch" });
+    }
+
+    const rawLimit = Number(req.query.limit || req.body?.limit || 50);
+    const pageSize = Math.min(Math.max(Number.isFinite(rawLimit) ? rawLimit : 50, 1), 100);
+    const startAfterIso = String(req.query.startAfter || req.body?.startAfter || "").trim();
+
+    let query = db
+      .collection("businesses")
+      .doc(businessId)
+      .collection("pos_receipts")
+      .orderBy("createdAt", "desc")
+      .limit(pageSize);
+
+    if (startAfterIso) {
+      query = query.startAfter(startAfterIso);
+    }
+
+    const snap = await query.get();
+    const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const nextCursor = items.length === pageSize ? (items[items.length - 1].createdAt || null) : null;
+
+    return res.status(200).json({
+      businessId,
+      count: items.length,
+      nextCursor,
+      items,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
+  }
+});
