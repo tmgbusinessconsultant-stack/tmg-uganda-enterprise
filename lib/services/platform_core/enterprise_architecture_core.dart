@@ -436,7 +436,7 @@ class EnterpriseGlobalSearchEngine {
 
     // 2. Documents
     for (final d in EnterpriseDocumentCenterService.documentsForBusiness(cleanBiz)) {
-      if (d.title.toLowerCase().contains(q) || d.category.toLowerCase().contains(q) || d.documentType.toLowerCase().contains(q)) {
+      if (d.title.toLowerCase().contains(q) || d.category.toLowerCase().contains(q) || (d.documentType ?? '').toLowerCase().contains(q)) {
         hits.add(
           EnterpriseSearchHit(
             canonicalId: d.id,
