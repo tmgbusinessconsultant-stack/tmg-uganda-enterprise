@@ -1,4 +1,3 @@
-import '../../features/ai_center/domain/enterprise_document.dart';
 import '../../features/ai_center/services/enterprise_document_center_service.dart';
 import '../accounting/enterprise_accounting_engine.dart';
 import '../assets/enterprise_asset_lifecycle_engine.dart';
@@ -47,10 +46,10 @@ class TimeToFirstValueRecord {
 
   int get elapsedMinutesToFirstValue {
     final milestones = <DateTime>[
-      if (firstEmployeeUtc != null) firstEmployeeUtc!,
-      if (firstDocumentSignedUtc != null) firstDocumentSignedUtc!,
-      if (firstTransactionUtc != null) firstTransactionUtc!,
-      if (firstDashboardViewedUtc != null) firstDashboardViewedUtc!,
+      ?firstEmployeeUtc,
+      ?firstDocumentSignedUtc,
+      ?firstTransactionUtc,
+      ?firstDashboardViewedUtc,
     ];
     if (milestones.isEmpty) return 0;
     milestones.sort();
@@ -154,7 +153,7 @@ class CustomerSuccessAdoptionEngine {
     final hrCount = EnterpriseHrWorkforceEngine.attendanceFor(clean).length +
         EnterpriseHrWorkforceEngine.recordsFor(clean).length;
     final docs = EnterpriseDocumentCenterService.documentsForBusiness(clean);
-    final signedDocs = docs.where((d) => d.documentStatus == DocumentWorkflowStatus.signed).length;
+    final signedDocs = EnterpriseDocumentCenterService.summarizeBusiness(clean).signedCount;
     final docScore = signedDocs > 0 ? 100 : (docs.isNotEmpty ? 45 : 0);
     final grnCount = EnterpriseProcurementIntelligenceService.grnsForBusiness(clean).length;
     final crmCount = EnterpriseCrmPipelineEngine.dealsForBusiness(clean).length;
