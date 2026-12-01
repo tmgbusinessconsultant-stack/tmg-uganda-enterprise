@@ -4,6 +4,7 @@ import 'package:hive/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tmg_app/core/constants/bos_architecture.dart';
 import 'package:tmg_app/features/enterprise/executive_governance_center_screen.dart';
+import 'package:tmg_app/features/enterprise/enterprise_sso_screen.dart';
 import 'package:tmg_app/services/assets/asset_maintenance_engine.dart';
 import 'package:tmg_app/services/backup/backup_service.dart';
 import 'package:tmg_app/services/customers/crm_pipeline_engine.dart';
@@ -65,6 +66,33 @@ void main() {
       expect(find.text('CRM Pipeline'), findsOneWidget);
       expect(find.text('Approvals'), findsOneWidget);
       expect(find.text('Run Instant Encrypted Backup'), findsOneWidget);
+    });
+    testWidgets('3. Security & APIs Corporate SSO entry opens the demo SSO screen', (tester) async {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ExecutiveGovernanceCenterScreen(
+            store: store,
+            branchId: 'ALL',
+            initialSection: 'security',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Corporate SSO'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Enterprise SSO - DEMO'), findsOneWidget);
+      await tester.tap(find.text('Corporate SSO'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EnterpriseSsoScreen), findsOneWidget);
+      expect(
+        find.text('DEMO / NOT CONNECTED TO AN IDENTITY PROVIDER'),
+        findsOneWidget,
+      );
     });
   });
 }

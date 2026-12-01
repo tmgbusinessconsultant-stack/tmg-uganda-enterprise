@@ -31,6 +31,7 @@ import '../../services/backup/backup_service.dart';
 import '../../services/governance/executive_governance_engine.dart';
 import '../../services/offline/tmg_store.dart';
 import 'bos_enterprise_workspace_screen.dart';
+import 'enterprise_sso_screen.dart';
 
 class ExecutiveGovernanceCenterScreen extends StatefulWidget {
   final TmgStore store;
@@ -444,6 +445,26 @@ class _ExecutiveGovernanceCenterScreenState
                         const fl.SizedBox(height: 12),
                       ],
                       if (_section == 'all' || _section == 'security') ...[
+                        Card(
+                          child: ListTile(
+                            leading: const fl.Icon(
+                              fl.Icons.domain_outlined,
+                              color: TmgColors.primaryNavy,
+                            ),
+                            title: const Text('Corporate SSO'),
+                            subtitle: const Text('Enterprise SSO - DEMO'),
+                            trailing: const fl.Icon(fl.Icons.chevron_right),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => EnterpriseSsoScreen(
+                                  store: widget.store,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const fl.SizedBox(height: 12),
                         EnterpriseArchitectureConsoleCard(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode, languageCode: widget.store.activeBusiness.language),
                         const fl.SizedBox(height: 12),
                         CommercialMarketplaceCard(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, bossName: widget.store.activeBusiness.bossName),
