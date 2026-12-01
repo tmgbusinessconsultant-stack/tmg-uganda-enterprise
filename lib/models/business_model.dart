@@ -1,4 +1,4 @@
-﻿import '../core/constants/business_types.dart';
+import '../core/constants/business_types.dart';
 import '../features/platform_v2/domain/platform_v2_models.dart';
 import '../features/platform_v2/services/tmg_platform_v2_service.dart';
 import '../services/security/pin_security_service.dart';
@@ -117,6 +117,8 @@ class MoMoPaymentModel {
 
 class BusinessModel {
   final String id;
+  final String businessName;
+  final String legalBusinessName;
   final String bossName;
   final String phone;
   final String bossPin;
@@ -171,6 +173,8 @@ class BusinessModel {
 
   BusinessModel({
     required this.id,
+    String? businessName,
+    String? legalBusinessName,
     required this.bossName,
     required this.phone,
     this.bossPin = '1234',
