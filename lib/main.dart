@@ -25,6 +25,7 @@ import 'widgets/tmg_role_settings_sheet.dart';
 import 'features/authentication/auth_gate_screen.dart';
 import 'features/ecosystem/tmg_ecosystem_hub_screen.dart';
 import 'features/dashboard/boss_dashboard_screen.dart';
+import 'features/enterprise/executive_governance_center_screen.dart';
 import 'features/inventory/catalog_inventory_screen.dart';
 import 'features/retail/worker_terminal_screen.dart';
 import 'features/admin/admin_panel_screen.dart';
