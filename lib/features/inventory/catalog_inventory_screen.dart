@@ -471,7 +471,28 @@ child: Column(
 mainAxisSize: MainAxisSize.min,
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-const Text('QUICK SETUP (Only Name & Selling Price required)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+const Text('QUICK SETUP (Only Name & Selling Price required • Photo Optional)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+const SizedBox(height: 8),
+Row(children: [
+  ProductPhotoHelper.buildThumbnail(addPhotoCtrl.text, size: 48),
+  const SizedBox(width: 8),
+  Expanded(
+    child: OutlinedButton.icon(
+      onPressed: () async {
+        final d = await ProductPhotoHelper.pickCompressedPhoto();
+        if (d != null) {
+          addPhotoCtrl.text = d;
+          setDialogState(() {});
+        }
+      },
+      icon: const Icon(Icons.add_a_photo_outlined, size: 16),
+      label: Text(
+        addPhotoCtrl.text.isEmpty ? 'Add Photo (Optional — Not Needed for Services)' : 'Change Product Photo',
+        style: const TextStyle(fontSize: 11.5),
+      ),
+    ),
+  ),
+]),
 const SizedBox(height: 8),
 DropdownButtonFormField(
       isExpanded: true,
@@ -548,8 +569,8 @@ const SizedBox(height: 8),
 TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Buying / Cost Price (${widget.store.currencyCode} - Optional)', border: const OutlineInputBorder(), isDense: true)),
 SwitchListTile(
 contentPadding: EdgeInsets.zero,
-title: const Text('Track Stock Quantity Countdown', style: TextStyle(fontSize: 13)),
-subtitle: const Text('Turn OFF for services or open kiosk items', style: TextStyle(fontSize: 11)),
+title: Text(trackStock ? 'Physical Stock (Deducts Qty on Sale)' : 'Service / Non-Stock Item (Unlimited)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+subtitle: const Text('Turn OFF for services, consultations, delivery fees or open kitchen items', style: TextStyle(fontSize: 11)),
 value: trackStock,
 onChanged: (v) => setDialogState(() => trackStock = v),
 ),
