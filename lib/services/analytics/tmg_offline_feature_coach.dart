@@ -1,4 +1,5 @@
-﻿import '../../core/constants/business_types.dart';
+import 'ai_workspace_memory_engine.dart';
+import '../../core/constants/business_types.dart';
 import '../offline/tmg_store.dart';
 import 'tmg_ai_analyst.dart';
 
@@ -56,6 +57,15 @@ class TmgOfflineFeatureCoach {
     final role = store.currentUserRole ?? 'BOSS';
     final biz = store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
+
+    if (q.contains('explain the system') || q.contains('how does tmg') || q.contains('how do i use the system') || q.contains('overview of the system')) {
+      return 'COMPLETE TMG ENTERPRISE SYSTEM GUIDE (${config.title}):\n'
+          '1. POS & Instant Receipts: Tap items or Scan Barcode, apply discounts, select Cash/Mobile Money/Card/Credit, and print thermal receipts or share via WhatsApp.\n'
+          '2. Inventory & Expiry Control: Track live stock across branches with automatic low-stock and 30-day FEFO expiry alerts.\n'
+          '3. Staff Roles & Security: Assign 4-digit PINs for Cashiers and Supervisors with strict branch and profit-margin privacy.\n'
+          '4. Power BI & Executive Exports: Monitor Health Score, Gross Sales, COGS, and True Net Profit, and export Excel (.xlsx), PDF, CSV, DOCX, or WhatsApp summaries.\n'
+          '5. Supplier Hub & Certified Marketplace: Manage purchase orders with 4-digit OTP delivery verification and plug in certified business connectors.';
+    }
 
     // =========================================================================
     // 1. WORKER / CASHIER ROLE (Strictly branch-scoped \u2014 zero profit/cost leaks)
@@ -356,6 +366,43 @@ class TmgOfflineFeatureCoach {
         '3. Power BI & AI: Track Net Profit, Cashflow, and export PDF/Excel reports anytime.',
     };
   }
+
+  static String formatExecutiveStandard({
+    required TmgStore store,
+    required String rawAnswer,
+  }) {
+    final role = store.currentUserRole ?? 'BOSS';
+    final biz = store.activeBusiness;
+    final sector = biz.businessType;
+    final playbook = AiWorkspaceMemoryEngine.sectorPlaybook(sector);
+    final learned = AiWorkspaceMemoryEngine.buildAdaptiveContextSummary(store.activeBusinessId, role);
+    final report = TmgAiAnalyst.analyzeBusiness(
+      business: biz,
+      records: store.records,
+      items: store.catalogItems,
+      receipts: store.receipts,
+      customers: store.customers,
+    );
+    final bench = AiWorkspaceMemoryEngine.evaluateBenchmarksAndPrediction(store: store, report: report);
+    final guardrail = switch (role) {
+      'WORKER' => 'Role Guardrail (Cashier): Branch-scoped POS operations only; wholesale margins remain restricted.',
+      'SUPERVISOR' => 'Role Guardrail (Supervisor): Stock velocity, expiry & transfer controls active.',
+      'SUPPLIER' => 'Role Guardrail (Supplier): Order fulfillment, GPS milestone & 4-digit OTP verification active.',
+      'ADMIN' => 'Role Guardrail (Super Admin): Aggregate fleet governance & privacy-safe telemetry active.',
+      _ => 'Role Guardrail (Executive Owner): Full P&L, tax reconciliation & multi-branch analytics active.',
+    };
+    final evidenceLine = role == 'WORKER'
+        ? 'Branch POS ready in ${store.currencyCode} (${biz.branches.first.name}).'
+        : 'Health ${report.healthScore}/100 (30d Forecast: ${bench['predictedHealthScore30d']}/100) | Net Margin ${bench['clientNetMarginPercent']}% vs Industry Median ${bench['industryMedianMarginPercent']}%.';
+    return '### 1. Situation & Executive Summary\n'
+    '$rawAnswer\n\n'
+    '### 2. Evidence & Industry Benchmark\n'
+    '- $evidenceLine\n'
+    '- ${bench['benchmarkVerdict']}\n'
+    '- $playbook\n'
+    '${learned.isNotEmpty ? '- $learned\n' : ''}'
+    '\n### 3. Expected Outcome & Compliance Guardrail\n'
+    '- Expected Outcome: Higher margin discipline, faster stock velocity, and proactive risk prevention aligned to your stated goals.\n'
+    '- $guardrail';
+  }
 }
-
-
