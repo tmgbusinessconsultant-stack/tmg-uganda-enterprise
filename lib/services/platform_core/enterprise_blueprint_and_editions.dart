@@ -1,12 +1,48 @@
 import '../../features/ai_center/domain/document_permissions.dart';
+import '../../features/ai_center/domain/enterprise_document.dart';
 import '../../features/ai_center/services/enterprise_document_center_service.dart';
+import '../accounting/enterprise_accounting_engine.dart';
+import '../assets/enterprise_asset_lifecycle_engine.dart';
+import '../backup/enterprise_disaster_recovery_engine.dart';
+import '../crm/enterprise_crm_pipeline_engine.dart';
+import '../governance/enterprise_task_approval_engine.dart';
 import '../governance/enterprise_workflow_automation_engine.dart';
+import '../hr/enterprise_hr_workforce_engine.dart';
+import '../procurement/enterprise_procurement_intelligence_service.dart';
 import '../security/audit_log_service.dart';
 import '../security/enterprise_rbac_engine.dart';
 import '../security/enterprise_security_mfa_engine.dart';
 import 'enterprise_architecture_core.dart';
 
-/// The 10 Permanent Architectural Governance Rules (v4.2.0 Constitution)
+/// Compile-time SaaS Platform Capabilities (Zero String Typos)
+enum EnterpriseCapability {
+  securityUsers('SECURITY_USERS', 'Zero-Trust Security & MFA'),
+  rbacRoles('RBAC_ROLES', '12-Role Permission Matrix'),
+  notifications('NOTIFICATIONS', 'Cross-Module Notification Center'),
+  accounting('ACCOUNTING_GL', 'Double-Entry Accounting & Statements'),
+  procurement('PROCUREMENT_GRN', 'Procurement GRN & Supplier Scorecards'),
+  crm('CRM_PIPELINE', 'CRM & Sales Funnel Pipeline'),
+  hr('HR_WORKFORCE', 'HR Attendance, Overtime & Field Ops'),
+  documents('DOCUMENTS_ESIGN', 'Document Center & SHA-256 E-Signatures'),
+  assets('FIXED_ASSETS', 'Fixed Asset Register & Depreciation'),
+  apiHub('INTEGRATIONS_API', 'REST API Gateway & HMAC Webhooks'),
+  retentionLegalHold('LEGAL_HOLD_RETENTION', 'Data Retention & Legal Hold'),
+  disasterRecovery('DISASTER_RECOVERY', 'Disaster Recovery & PIT Drills');
+
+  final String domainCode;
+  final String label;
+  const EnterpriseCapability(this.domainCode, this.label);
+
+  static EnterpriseCapability? fromDomainCode(String raw) {
+    final norm = raw.trim().toUpperCase();
+    for (final c in EnterpriseCapability.values) {
+      if (c.domainCode == norm || c.name.toUpperCase() == norm) return c;
+    }
+    return null;
+  }
+}
+
+/// The 10 Permanent Architectural Governance Rules (v4.3.0 Constitution)
 class EnterpriseArchitectureConstitution {
   static const List<String> tenPermanentRules = [
     '1. One Domain = One Owner',
@@ -14,7 +50,7 @@ class EnterpriseArchitectureConstitution {
     '3. No Industry-Specific Engines (12 Canonical Blueprints Frozen)',
     '4. Industry Blueprint Registry (Configuration Over Code)',
     '5. Role-Based Home Dashboards',
-    '6. SaaS Capability Activation Matrix',
+    '6. Compile-Time EnterpriseCapability Activation Matrix',
     '7. Metadata Before Code',
     '8. Workflow Before Custom Feature',
     '9. Global Search Before Duplicate Screens',
@@ -22,7 +58,6 @@ class EnterpriseArchitectureConstitution {
   ];
 }
 
-/// 1. Data-Driven Industry Blueprint (Zero Sector-Specific Engines)
 class IndustryBlueprint {
   final String industryCode;
   final String displayName;
@@ -360,18 +395,15 @@ class IndustryBlueprintRegistry {
   }
 }
 
-/// 2. 7-Pillar Industry Readiness Score Engine (All 12 Sectors)
+/// 2. 4-Layer Industry Readiness 2.0 Report (Blueprint != Operational != Compliance != Adoption)
 class IndustryReadinessScoreReport {
   final String businessId;
   final String industryCode;
   final String industryDisplayName;
-  final int documentsCoveragePercent;
-  final int workflowCoveragePercent;
-  final int assetCoveragePercent;
-  final int complianceCoveragePercent;
-  final int reportingCoveragePercent;
-  final int roleExperienceCoveragePercent;
-  final int automationCoveragePercent;
+  final int blueprintReadinessPercent; // Layer 1 (25%)
+  final int operationalReadinessPercent; // Layer 2 (25%)
+  final int complianceReadinessPercent; // Layer 3 (25%)
+  final int adoptionReadinessPercent; // Layer 4 (25%)
   final int overallScorePercent;
   final List<String> missingItems;
 
@@ -379,18 +411,15 @@ class IndustryReadinessScoreReport {
     required this.businessId,
     required this.industryCode,
     required this.industryDisplayName,
-    required this.documentsCoveragePercent,
-    required this.workflowCoveragePercent,
-    required this.assetCoveragePercent,
-    required this.complianceCoveragePercent,
-    required this.reportingCoveragePercent,
-    required this.roleExperienceCoveragePercent,
-    required this.automationCoveragePercent,
+    required this.blueprintReadinessPercent,
+    required this.operationalReadinessPercent,
+    required this.complianceReadinessPercent,
+    required this.adoptionReadinessPercent,
     required this.overallScorePercent,
     required this.missingItems,
   });
 
-  bool get isLaunchReady => overallScorePercent >= 95 && missingItems.isEmpty;
+  bool get isLaunchReady => overallScorePercent >= 90 && missingItems.isEmpty;
 }
 
 class IndustryReadinessScoreEngine {
@@ -403,88 +432,110 @@ class IndustryReadinessScoreEngine {
         IndustryBlueprintRegistry.blueprints.first;
     final missing = <String>[];
 
-    // 1. Documents Coverage
-    final docs = EnterpriseDocumentCenterService.documentsForBusiness(cleanBiz)
-        .map((d) => d.title)
-        .toSet();
+    // LAYER 1: Blueprint Readiness (25%) — Templates, Asset Categories & Workflow Rules
+    final allDocs = EnterpriseDocumentCenterService.documentsForBusiness(cleanBiz);
+    final docTitles = allDocs.map((d) => d.title).toSet();
     int matchedDocs = 0;
     for (final reqDoc in bp.requiredDocuments) {
       final expected = '${bp.displayName}: $reqDoc';
-      if (docs.contains(expected)) {
+      if (docTitles.contains(expected)) {
         matchedDocs++;
       } else {
-        missing.add('Missing Document: $reqDoc');
+        missing.add('Blueprint Gap: Provision "$reqDoc"');
       }
     }
-    final docPct = bp.requiredDocuments.isEmpty
-        ? 100
-        : ((matchedDocs / bp.requiredDocuments.length) * 100).round();
-
-    // 2. Asset Coverage
     final assetCats = EnterpriseMetadataRegistry.valuesFor(cleanBiz, 'ASSET_TYPES').toSet();
     int matchedAssets = 0;
     for (final cat in bp.requiredAssetCategories) {
       if (assetCats.contains(cat)) {
         matchedAssets++;
       } else {
-        missing.add('Missing Asset Category: $cat');
+        missing.add('Blueprint Gap: Add asset category "$cat"');
       }
     }
-    final assetPct = bp.requiredAssetCategories.isEmpty
-        ? 100
-        : ((matchedAssets / bp.requiredAssetCategories.length) * 100).round();
-
-    // 3. Workflow & Automation Coverage
     int enabledTriggers = 0;
     for (final trig in bp.requiredWorkflowTriggers) {
       if (EnterpriseWorkflowAutomationEngine.isRuleEnabled(trig)) {
         enabledTriggers++;
       } else {
-        missing.add('Disabled Workflow Trigger: ${trig.label}');
+        missing.add('Blueprint Gap: Enable workflow "${trig.label}"');
       }
     }
-    final wfPct = bp.requiredWorkflowTriggers.isEmpty
-        ? 100
-        : ((enabledTriggers / bp.requiredWorkflowTriggers.length) * 100).round();
-    final automationPct = wfPct;
+    final bpTotal = bp.requiredDocuments.length + bp.requiredAssetCategories.length + bp.requiredWorkflowTriggers.length;
+    final bpMatched = matchedDocs + matchedAssets + enabledTriggers;
+    final blueprintPct = bpTotal == 0 ? 100 : ((bpMatched / bpTotal) * 100).round();
 
-    // 4. Compliance Coverage
-    final mfaEnforced = EnterpriseSecurityMfaEngine.policyFor(cleanBiz).enforceExecutiveMfa;
-    final compliancePct = mfaEnforced ? 100 : 80;
-    if (!mfaEnforced) {
-      missing.add('Compliance Policy: Enable Executive MFA enforcement');
+    // LAYER 2: Operational Readiness (25%) — Real Assets Registered, Active Workforce, Active Tasks & Workflow Executions
+    int opsPoints = 0;
+    if (EnterpriseAssetLifecycleEngine.assetsForBusiness(cleanBiz).isNotEmpty) {
+      opsPoints += 35;
+    } else {
+      missing.add('Operational Gap: Register at least 1 physical asset in Asset Register');
+    }
+    if (EnterpriseHrWorkforceEngine.attendanceFor(cleanBiz).isNotEmpty ||
+        EnterpriseHrWorkforceEngine.recordsFor(cleanBiz).isNotEmpty) {
+      opsPoints += 35;
+    } else {
+      missing.add('Operational Gap: Record staff attendance or training certification');
+    }
+    if (EnterpriseTaskApprovalEngine.tasksForBusiness(cleanBiz).isNotEmpty ||
+        EnterpriseWorkflowAutomationEngine.executionsFor(cleanBiz).isNotEmpty) {
+      opsPoints += 30;
+    } else {
+      missing.add('Operational Gap: Execute operational task or workflow rule');
     }
 
-    // 5. Reporting Coverage (Executive 360 + Financial Statements + Industry Reports)
-    final hasAccounting = EnterpriseEditionCatalog.isCapabilityEnabled(cleanBiz, 'ACCOUNTING_GL');
-    final reportingPct = hasAccounting ? 100 : 75;
-    if (!hasAccounting) {
-      missing.add('Reporting Capability: Enable Accounting & Financial Statements module');
+    // LAYER 3: Compliance Readiness (25%) — Executive MFA, E-Signed Documents & DR Verification
+    int compPoints = 0;
+    if (EnterpriseSecurityMfaEngine.policyFor(cleanBiz).enforceExecutiveMfa) {
+      compPoints += 40;
+    } else {
+      missing.add('Compliance Gap: Enforce Executive MFA policy');
+    }
+    final hasSignedDoc = allDocs.any((d) => d.documentStatus == DocumentWorkflowStatus.signed);
+    if (hasSignedDoc) {
+      compPoints += 35;
+    } else {
+      missing.add('Compliance Gap: Complete SHA-256 E-Signature on at least 1 controlled SOP/Contract');
+    }
+    if (EnterpriseDisasterRecoveryEngine.drillsFor(cleanBiz).isNotEmpty) {
+      compPoints += 25;
+    } else {
+      missing.add('Compliance Gap: Run Point-in-Time Disaster Recovery Drill');
     }
 
-    // 6. Role Experience Coverage (12 RBAC Roles + Role Home Workspaces)
-    const roleExpPct = 100;
+    // LAYER 4: Adoption Readiness (25%) — Double-Entry GL Postings, Procurement GRNs & CRM Pipeline Activity
+    int adoptPoints = 0;
+    if (EnterpriseAccountingEngine.entriesForBusiness(cleanBiz).isNotEmpty) {
+      adoptPoints += 40;
+    } else {
+      missing.add('Adoption Gap: Post initial Double-Entry General Ledger journal');
+    }
+    if (EnterpriseProcurementIntelligenceService.grnsForBusiness(cleanBiz).isNotEmpty) {
+      adoptPoints += 30;
+    } else {
+      missing.add('Adoption Gap: Record 3-Way Matched Goods Received Note (GRN)');
+    }
+    if (EnterpriseCrmPipelineEngine.dealsForBusiness(cleanBiz).isNotEmpty) {
+      adoptPoints += 30;
+    } else {
+      missing.add('Adoption Gap: Log active CRM sales opportunity');
+    }
 
-    final overall = ((docPct * 0.25) +
-            (assetPct * 0.20) +
-            (wfPct * 0.15) +
-            (compliancePct * 0.15) +
-            (reportingPct * 0.10) +
-            (roleExpPct * 0.05) +
-            (automationPct * 0.10))
+    final overall = ((blueprintPct * 0.25) +
+            (opsPoints * 0.25) +
+            (compPoints * 0.25) +
+            (adoptPoints * 0.25))
         .round()
         .clamp(0, 100);
     return IndustryReadinessScoreReport(
       businessId: cleanBiz,
       industryCode: bp.industryCode,
       industryDisplayName: bp.displayName,
-      documentsCoveragePercent: docPct,
-      workflowCoveragePercent: wfPct,
-      assetCoveragePercent: assetPct,
-      complianceCoveragePercent: compliancePct,
-      reportingCoveragePercent: reportingPct,
-      roleExperienceCoveragePercent: roleExpPct,
-      automationCoveragePercent: automationPct,
+      blueprintReadinessPercent: blueprintPct,
+      operationalReadinessPercent: opsPoints,
+      complianceReadinessPercent: compPoints,
+      adoptionReadinessPercent: adoptPoints,
       overallScorePercent: overall,
       missingItems: missing,
     );
@@ -573,7 +624,7 @@ class RoleHomeWorkspaceRegistry {
   }
 }
 
-/// 4. Enterprise SaaS Edition / Package Activation Matrix
+/// 4. Enterprise SaaS Edition / Package Activation Matrix (Compile-Time EnterpriseCapability)
 enum EnterpriseEditionTier {
   starter('STARTER', 'Starter Edition'),
   professional('PROFESSIONAL', 'Professional Edition'),
@@ -586,46 +637,46 @@ enum EnterpriseEditionTier {
 }
 
 class EnterpriseEditionCatalog {
-  static const Map<EnterpriseEditionTier, Set<String>> _activeDomainsByTier = {
+  static const Map<EnterpriseEditionTier, Set<EnterpriseCapability>> _activeCapabilitiesByTier = {
     EnterpriseEditionTier.starter: {
-      'SECURITY_USERS',
-      'RBAC_ROLES',
-      'NOTIFICATIONS',
+      EnterpriseCapability.securityUsers,
+      EnterpriseCapability.rbacRoles,
+      EnterpriseCapability.notifications,
     },
     EnterpriseEditionTier.professional: {
-      'SECURITY_USERS',
-      'RBAC_ROLES',
-      'NOTIFICATIONS',
-      'ACCOUNTING_GL',
-      'PROCUREMENT_GRN',
-      'HR_WORKFORCE',
-      'CRM_PIPELINE',
+      EnterpriseCapability.securityUsers,
+      EnterpriseCapability.rbacRoles,
+      EnterpriseCapability.notifications,
+      EnterpriseCapability.accounting,
+      EnterpriseCapability.procurement,
+      EnterpriseCapability.hr,
+      EnterpriseCapability.crm,
     },
     EnterpriseEditionTier.enterprise: {
-      'SECURITY_USERS',
-      'RBAC_ROLES',
-      'NOTIFICATIONS',
-      'ACCOUNTING_GL',
-      'PROCUREMENT_GRN',
-      'HR_WORKFORCE',
-      'CRM_PIPELINE',
-      'DOCUMENTS_ESIGN',
-      'FIXED_ASSETS',
-      'INTEGRATIONS_API',
+      EnterpriseCapability.securityUsers,
+      EnterpriseCapability.rbacRoles,
+      EnterpriseCapability.notifications,
+      EnterpriseCapability.accounting,
+      EnterpriseCapability.procurement,
+      EnterpriseCapability.hr,
+      EnterpriseCapability.crm,
+      EnterpriseCapability.documents,
+      EnterpriseCapability.assets,
+      EnterpriseCapability.apiHub,
     },
     EnterpriseEditionTier.government: {
-      'SECURITY_USERS',
-      'RBAC_ROLES',
-      'NOTIFICATIONS',
-      'ACCOUNTING_GL',
-      'PROCUREMENT_GRN',
-      'HR_WORKFORCE',
-      'CRM_PIPELINE',
-      'DOCUMENTS_ESIGN',
-      'FIXED_ASSETS',
-      'INTEGRATIONS_API',
-      'LEGAL_HOLD_RETENTION',
-      'DISASTER_RECOVERY',
+      EnterpriseCapability.securityUsers,
+      EnterpriseCapability.rbacRoles,
+      EnterpriseCapability.notifications,
+      EnterpriseCapability.accounting,
+      EnterpriseCapability.procurement,
+      EnterpriseCapability.hr,
+      EnterpriseCapability.crm,
+      EnterpriseCapability.documents,
+      EnterpriseCapability.assets,
+      EnterpriseCapability.apiHub,
+      EnterpriseCapability.retentionLegalHold,
+      EnterpriseCapability.disasterRecovery,
     },
   };
 
@@ -638,15 +689,21 @@ class EnterpriseEditionCatalog {
     _tenantEditions[businessId.trim()] = tier;
   }
 
-  static bool isCapabilityEnabled(String businessId, String domainCode) {
+  static bool isCapabilityEnabled(String businessId, EnterpriseCapability capability) {
     final tier = editionForBusiness(businessId);
-    final allowed = _activeDomainsByTier[tier] ?? const <String>{};
-    return allowed.contains(domainCode.trim().toUpperCase());
+    final allowed = _activeCapabilitiesByTier[tier] ?? const <EnterpriseCapability>{};
+    return allowed.contains(capability);
+  }
+
+  static bool isDomainCodeEnabled(String businessId, String domainCode) {
+    final cap = EnterpriseCapability.fromDomainCode(domainCode);
+    if (cap == null) return false;
+    return isCapabilityEnabled(businessId, cap);
   }
 
   static int enabledCapabilityCount(String businessId) {
     final tier = editionForBusiness(businessId);
-    return (_activeDomainsByTier[tier] ?? const <String>{}).length;
+    return (_activeCapabilitiesByTier[tier] ?? const <EnterpriseCapability>{}).length;
   }
 
   static void resetForTesting() => _tenantEditions.clear();

@@ -165,7 +165,7 @@ class _EnterpriseBlueprintEditionsCardState extends State<EnterpriseBlueprintEdi
               });
             },
             icon: const Icon(Icons.auto_awesome_outlined, size: 15),
-            label: const Text('Provision Blueprint → 100% Day-1 Ready', style: TextStyle(fontSize: 11.5)),
+            label: const Text('Provision Industry Blueprint (Layer 1)', style: TextStyle(fontSize: 11.5)),
           ),
           const SizedBox(height: 8),
           Text(

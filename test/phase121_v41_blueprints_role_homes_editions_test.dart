@@ -38,11 +38,11 @@ void main() {
     test('2. Enforces SaaS Edition capability activation (Starter -> Government) & Role-Home Workspaces', () {
       const bizId = 'biz_v41_editions';
       EnterpriseEditionCatalog.setEditionForBusiness(bizId, EnterpriseEditionTier.starter);
-      expect(EnterpriseEditionCatalog.isCapabilityEnabled(bizId, 'ACCOUNTING_GL'), isFalse);
-      expect(EnterpriseEditionCatalog.isCapabilityEnabled(bizId, 'SECURITY_USERS'), isTrue);
+      expect(EnterpriseEditionCatalog.isCapabilityEnabled(bizId, EnterpriseCapability.accounting), isFalse);
+      expect(EnterpriseEditionCatalog.isCapabilityEnabled(bizId, EnterpriseCapability.securityUsers), isTrue);
       EnterpriseEditionCatalog.setEditionForBusiness(bizId, EnterpriseEditionTier.government);
-      expect(EnterpriseEditionCatalog.isCapabilityEnabled(bizId, 'LEGAL_HOLD_RETENTION'), isTrue);
-      expect(EnterpriseEditionCatalog.isCapabilityEnabled(bizId, 'DISASTER_RECOVERY'), isTrue);
+      expect(EnterpriseEditionCatalog.isCapabilityEnabled(bizId, EnterpriseCapability.retentionLegalHold), isTrue);
+      expect(EnterpriseEditionCatalog.isCapabilityEnabled(bizId, EnterpriseCapability.disasterRecovery), isTrue);
       final acctHome = RoleHomeWorkspaceRegistry.homeForRole(EnterpriseRole.accountingManager);
       expect(acctHome.primaryKpis, contains('Trial Balance'));
       final auditorHome = RoleHomeWorkspaceRegistry.homeForRole(EnterpriseRole.auditorReadOnly);
