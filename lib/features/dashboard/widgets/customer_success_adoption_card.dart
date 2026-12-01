@@ -48,7 +48,7 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'v4.6.0 Customer Success, Module Utilization Heatmap & Validation Proof',
+                  'Team Adoption & Operational Performance',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,

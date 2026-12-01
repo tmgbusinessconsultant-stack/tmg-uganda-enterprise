@@ -50,7 +50,7 @@ class _CommercialMarketplaceCardState extends State<CommercialMarketplaceCard> {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'v5.0.0 Commercial Revenue Intelligence & Integration Marketplace',
+                  'Payment Gateways, Accounting & WhatsApp Integrations',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,

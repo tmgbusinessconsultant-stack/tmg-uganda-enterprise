@@ -77,7 +77,7 @@ class _EnterpriseArchitectureConsoleCardState extends State<EnterpriseArchitectu
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
-                    'v4.0.0 Platform Architecture Console (Ctrl+K Search, Settings & Observability)',
+                    'Enterprise Global Search (Ctrl+K) & Organization Settings',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,

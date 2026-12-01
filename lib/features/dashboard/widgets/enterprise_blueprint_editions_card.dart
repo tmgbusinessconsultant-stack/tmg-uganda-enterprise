@@ -48,7 +48,7 @@ class _EnterpriseBlueprintEditionsCardState extends State<EnterpriseBlueprintEdi
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'v4.2.0 12-Industry Blueprints, Day-1 Readiness Engine & SaaS Editions',
+                  'Industry Blueprint Setup & Day-1 Readiness',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
