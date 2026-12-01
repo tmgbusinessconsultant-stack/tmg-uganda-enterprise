@@ -11,6 +11,15 @@ import '../security/audit_log_service.dart';
 import 'enterprise_blueprint_and_editions.dart';
 import 'enterprise_tenant_health_and_routing.dart';
 
+enum ValidationEvidenceBasis {
+  estimatedBaseline('ESTIMATED_BASELINE', 'Estimated (Pre-Production Baseline)'),
+  productionProven('PRODUCTION_PROVEN', 'Production Proven (Live Customer Telemetry)');
+
+  final String code;
+  final String label;
+  const ValidationEvidenceBasis(this.code, this.label);
+}
+
 class ModuleAdoptionMetric {
   final EnterpriseCapability capability;
   final String moduleName;
@@ -79,6 +88,7 @@ class IndustryValidationReport {
   final int industrySuccessScorePercent;
   final int timeToFirstValueMinutes;
   final double customerSatisfactionOutOfTen;
+  final ValidationEvidenceBasis validationBasis;
   final List<ModuleAdoptionMetric> moduleHeatmap;
   final List<String> trainingRecommendations;
 
@@ -93,6 +103,7 @@ class IndustryValidationReport {
     required this.industrySuccessScorePercent,
     required this.timeToFirstValueMinutes,
     required this.customerSatisfactionOutOfTen,
+    this.validationBasis = ValidationEvidenceBasis.estimatedBaseline,
     required this.moduleHeatmap,
     required this.trainingRecommendations,
   });
@@ -102,7 +113,7 @@ class IndustryValidationReport {
 TMG ENTERPRISE — INDUSTRY VALIDATION PROOF REPORT
 Organization: $businessName ($industryDisplayName)
 Branches: $branchCount | Tenant Health: $tenantHealthPercent% | User Adoption: $overallAdoptionPercent%
-Industry Success Score: $industrySuccessScorePercent% | Time-To-First-Value: ${timeToFirstValueMinutes}m | CSAT: $customerSatisfactionOutOfTen/10
+Industry Success Score: $industrySuccessScorePercent% | Time-To-First-Value: ${timeToFirstValueMinutes}m | CSAT: $customerSatisfactionOutOfTen/10 | Basis: ${validationBasis.code}
 '''.trim();
   }
 }
@@ -220,6 +231,12 @@ class CustomerSuccessAdoptionEngine {
 
     final ttfv = recordTenantCreated(clean);
     final csat = _csatScores[clean] ?? (industrySuccess >= 85 ? 9.4 : 7.5);
+    final glTxCount = EnterpriseAccountingEngine.entriesForBusiness(clean).length;
+    final attCount = EnterpriseHrWorkforceEngine.attendanceFor(clean).length;
+    final signedCount = EnterpriseDocumentCenterService.summarizeBusiness(clean).signedCount;
+    final basis = (glTxCount >= 10 && attCount >= 5 && signedCount >= 1)
+        ? ValidationEvidenceBasis.productionProven
+        : ValidationEvidenceBasis.estimatedBaseline;
 
     return IndustryValidationReport(
       businessId: clean,
@@ -232,6 +249,7 @@ class CustomerSuccessAdoptionEngine {
       industrySuccessScorePercent: industrySuccess,
       timeToFirstValueMinutes: ttfv.elapsedMinutesToFirstValue,
       customerSatisfactionOutOfTen: csat,
+      validationBasis: basis,
       moduleHeatmap: heatmap,
       trainingRecommendations: training,
     );
