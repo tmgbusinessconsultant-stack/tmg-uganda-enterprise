@@ -197,7 +197,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    '${req.serviceCategory} \u00E2\u20AC\u00A2 ${req.serviceTitle}',
+                                    '${req.serviceCategory} \u2022 ${req.serviceTitle}',
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                   ),
                                 ),
@@ -210,7 +210,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text('Client: ${req.clientName} (${req.clientPhone}) \u00E2\u20AC\u00A2 Est. Quote: ${widget.store.formatMoneyForCurrency(req.quotedAmount, req.currencyCode)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            Text('Client: ${req.clientName} (${req.clientPhone}) \u2022 Est. Quote: ${widget.store.formatMoneyForCurrency(req.quotedAmount, req.currencyCode)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 4),
                             Text('Brief: ${req.businessDetails}', style: const TextStyle(fontSize: 12, color: Colors.black87)),
                             if (req.deliverableUrl.isNotEmpty) ...[
@@ -246,7 +246,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Expanded(
-                      child: Text('TMG SUPER ADMIN \u00E2\u20AC\u00A2 CLIENT FLEET', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      child: Text('TMG SUPER ADMIN \u2022 CLIENT FLEET', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     ),
                     TmgNotificationCenter(store: widget.store),
                   ],
@@ -389,7 +389,7 @@ child: const Text('ACTIVE VIEW', style: TextStyle(color: Colors.white, fontSize:
 ],
 ],
 ),
-Text('${b.phone} \u00E2\u20AC\u00A2 ${sector.title}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+Text('${b.phone} \u2022 ${sector.title}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
 ],
 ),
 ),
@@ -398,11 +398,11 @@ Flexible(fit: FlexFit.loose, child: FittedBox(fit: BoxFit.scaleDown, child: Chip
 ),
 const SizedBox(height: 6),
 Text(
-'Plan: ${b.planName} (${widget.store.formatMoneyForCurrency(b.monthlyFeeUGX, widget.store.currencyCode)}/mo) \u00E2\u20AC\u00A2 Branches: ${b.branches.length} / ${b.maxBranchesAllowed == 999 ? "\u00E2\u02C6\u017E" : b.maxBranchesAllowed}',
+'Plan: ${b.planName} (${widget.store.formatMoneyForCurrency(b.monthlyFeeUGX, widget.store.currencyCode)}/mo) \u2022 Branches: ${b.branches.length} / ${b.maxBranchesAllowed == 999 ? "\u221E" : b.maxBranchesAllowed}',
 style: const TextStyle(fontSize: 12),
 ),
 Text(
-'Paid: ${widget.store.formatMoneyForCurrency(b.amountPaidUGX, widget.store.currencyCode)} \u00E2\u20AC\u00A2 Balance Due: ${widget.store.formatMoneyForCurrency(b.balanceRemainingUGX, widget.store.currencyCode)}${pendingCount > 0 ? " \u00E2\u20AC\u00A2 $pendingCount MoMo receipt(s) pending!" : ""}',
+'Paid: ${widget.store.formatMoneyForCurrency(b.amountPaidUGX, widget.store.currencyCode)} \u2022 Balance Due: ${widget.store.formatMoneyForCurrency(b.balanceRemainingUGX, widget.store.currencyCode)}${pendingCount > 0 ? " \u2022 $pendingCount MoMo receipt(s) pending!" : ""}',
 style: TextStyle(
 fontSize: 12,
 fontWeight: FontWeight.w600,
@@ -471,12 +471,12 @@ child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
 Text(
-'${b.bossName} \u00E2\u20AC\u00A2 ${widget.store.formatMoneyForCurrency(p.amountUGX, widget.store.currencyCode)} (Ref: ${p.transactionRef})',
+'${b.bossName} \u2022 ${widget.store.formatMoneyForCurrency(p.amountUGX, widget.store.currencyCode)} (Ref: ${p.transactionRef})',
 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
 ),
 const SizedBox(height: 2),
 Text(
-'From: ${p.payerPhone} \u00E2\u20AC\u00A2 Submitted: ${DateFormat('dd MMM HH:mm').format(p.submittedAt)}',
+'From: ${p.payerPhone} \u2022 Submitted: ${DateFormat('dd MMM HH:mm').format(p.submittedAt)}',
 style: const TextStyle(fontSize: 11.5),
 ),
 if (isUpgradeReq)
@@ -563,7 +563,7 @@ channel: MessageChannel.adminToBoss,
 branchId: 'ALL',
 currentRole: 'TMG_ADMIN',
 currentSenderName: 'TMG Admin',
-title: 'DIRECT SUPPORT CHAT \u00E2\u20AC\u00A2 ${activeBiz.bossName.toUpperCase()}',
+title: 'DIRECT SUPPORT CHAT \u2022 ${activeBiz.bossName.toUpperCase()}',
 ),
 ],
 ],
@@ -579,7 +579,7 @@ showDialog(
 context: context,
 builder: (ctx) => AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-title: Text('30-Day Price Notice \u00E2\u20AC\u00A2 ${targetBiz.bossName}'),
+title: Text('30-Day Price Notice \u2022 ${targetBiz.bossName}'),
 content: Column(
 mainAxisSize: MainAxisSize.min,
 children: [
@@ -875,7 +875,7 @@ child: const Text('REGISTER CLIENT'),
                   },
                 ),
                 ActionChip(
-                  label: const Text('Enterprise (\u00E2\u02C6\u017E)'),
+                  label: const Text('Enterprise (\u221E)'),
                   onPressed: () {
                     planCtrl.text = 'Enterprise Custom';
                     feeCtrl.text = '250000';
@@ -943,7 +943,7 @@ child: const Text('REGISTER CLIENT'),
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('MANAGE CLIENT \u00E2\u20AC\u00A2 ${b.bossName.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: TmgColors.primaryNavy)),
+              Text('MANAGE CLIENT \u2022 ${b.bossName.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: TmgColors.primaryNavy)),
               const SizedBox(height: 10),
               ListTile(
                 dense: true,
@@ -998,7 +998,7 @@ child: const Text('REGISTER CLIENT'),
                     context: context,
                     builder: (dCtx) => AlertDialog(
                       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-                      title: Text('Delete Client \u00E2\u20AC\u00A2 ${b.bossName}?'),
+                      title: Text('Delete Client \u2022 ${b.bossName}?'),
                       content: Text('This permanently removes ${b.bossName} (${b.branches.length} branches) and all associated workspace records from this device. Continue?'),
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancel')),
