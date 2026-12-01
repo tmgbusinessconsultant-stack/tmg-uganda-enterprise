@@ -1,4 +1,4 @@
-﻿import '../../core/localization/language_governance_engine.dart';
+import '../../core/localization/language_governance_engine.dart';
 import '../customers/customer_service_hub_engine.dart';
 import '../resilience/self_healing_resilience_engine.dart';
 import '../security/audit_log_service.dart';
@@ -82,6 +82,12 @@ final int outboundCustomerCommsCount;
 final int selfHealingRecoveryCount;
 final double selfHealingSuccessPercent;
 final int dashboardOpens;
+final int englishSamples;
+final int arabicSamples;
+final int swahiliSamples;
+final int lugandaSamples;
+final int totalLanguageSamples;
+final int rtlPdfSamples;
 const EnterpriseEffectivenessSnapshot({
 required this.businessId,
 required this.layoutProposalsAccepted,
@@ -99,6 +105,12 @@ required this.outboundCustomerCommsCount,
 required this.selfHealingRecoveryCount,
 required this.selfHealingSuccessPercent,
 this.dashboardOpens = 0,
+this.englishSamples = 0,
+this.arabicSamples = 0,
+this.swahiliSamples = 0,
+this.lugandaSamples = 0,
+this.totalLanguageSamples = 0,
+this.rtlPdfSamples = 0,
 });
 }
 /// Track B: Single Source of Truth for Enterprise Governance, 4-Language Adoption & Self-Healing Effectiveness
@@ -168,6 +180,12 @@ outboundCustomerCommsCount: commsCount,
 selfHealingRecoveryCount: healCount,
 selfHealingSuccessPercent: healPct,
 dashboardOpens: openCount,
+englishSamples: AdoptionTelemetryStore.englishUses,
+arabicSamples: AdoptionTelemetryStore.arabicUses,
+swahiliSamples: AdoptionTelemetryStore.swahiliUses,
+lugandaSamples: AdoptionTelemetryStore.lugandaUses,
+totalLanguageSamples: totalLang,
+rtlPdfSamples: AdoptionTelemetryStore.rtlPdfAttempted,
 );
 }
 }

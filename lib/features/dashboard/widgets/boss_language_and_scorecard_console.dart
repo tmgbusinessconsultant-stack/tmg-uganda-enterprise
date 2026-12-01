@@ -1,3 +1,4 @@
+import '../../../services/governance/governance_automation_engine.dart';
 import 'package:flutter/services.dart';
 import '../../../services/governance/executive_governance_export_service.dart';
 import 'package:flutter/material.dart';
@@ -251,7 +252,7 @@ class _BossLanguageAndScorecardConsoleState
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        '4-Language Adoption: EN ${snap.englishAdoptionPercent}% • AR ${snap.arabicAdoptionPercent}% • SW ${snap.swahiliAdoptionPercent}% • LG ${snap.lugandaAdoptionPercent}%',
+                        '4-Language Adoption (${snap.totalLanguageSamples}): EN ${snap.englishAdoptionPercent}% (${snap.englishSamples}) \u2022 AR ${snap.arabicAdoptionPercent}% (${snap.arabicSamples}) \u2022 SW ${snap.swahiliAdoptionPercent}% (${snap.swahiliSamples}) \u2022 LG ${snap.lugandaAdoptionPercent}% (${snap.lugandaSamples})',
                         style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
@@ -338,6 +339,26 @@ class _BossLanguageAndScorecardConsoleState
                             },
                             icon: const Icon(Icons.picture_as_pdf, size: 15),
                             label: const Text('Board PDF', style: TextStyle(fontSize: 11.5)),
+                          ),
+                          OutlinedButton.icon(
+                            key: const ValueKey('daily_governance_digest_btn'),
+                            onPressed: () async {
+                              final digest = await GovernanceAutomationEngine.generateDailyDigest(
+                                businessId: widget.businessId,
+                                bossName: widget.bossName,
+                              );
+                              await Clipboard.setData(ClipboardData(text: digest.toExecutiveText()));
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Daily Governance Digest copied (${digest.criticalAlertCount} critical alerts).',
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.summarize_outlined, size: 15),
+                            label: const Text('Daily Digest', style: TextStyle(fontSize: 11.5)),
                           ),
                           OutlinedButton.icon(
                             key: const ValueKey('sync_language_policy_btn'),
