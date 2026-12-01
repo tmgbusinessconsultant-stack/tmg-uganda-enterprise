@@ -1,4 +1,6 @@
-﻿import '../../core/utils/currency_service.dart';
+import 'package:crypto/crypto.dart';
+import 'dart:convert';
+import '../../core/utils/currency_service.dart';
 import '../../models/business_model.dart';
 import '../../models/daily_record_model.dart';
 import '../monitoring/app_telemetry_service.dart';
@@ -709,7 +711,7 @@ class EnterpriseP2Engine {
     return {'grossSalesUsd': grossSales, 'tmgRevenueUsd': tmgCommission, 'developerRevenueUsd': devShareGross, 'pendingPayoutsUsd': pendingPayoutsGross, 'taxWithheldUsd': taxWithheldTotal, 'settledNetUsd': totalSettledNet, 'refundsTotalUsd': refundsTotal, 'projected30dRevenueUsd': projected30dMarketplaceRevenue, 'payoutCadence': payoutScheduleCadence, 'nextPayoutDate': nextScheduledPayoutDate.toIso8601String().split('T').first};
   }
   static Map<String, dynamic> developerFinancialStatement(String developerId) {
-    final dev = _developers.firstWhere((d) => d.developerId == developerId, orElse: () => _developers.first);
+    final dev = _developers.firstWhere((d) => d.developerId == developerId, orElse: () => _developers.isNotEmpty ? _developers.first : MarketplaceDeveloperProfile(developerId: developerId, companyName: 'Kampala Fintech Studio', taxId: 'TIN-0000', country: 'Uganda', payoutAccount: 'Equity Bank'));
     final ledgerEntries = _marketplaceLedger.where((r) => r.developerId == developerId).toList();
     final grossSales = ledgerEntries.fold<double>(0.0, (s, r) => s + r.grossAmountUsd);
     final tmgFee = ledgerEntries.fold<double>(0.0, (s, r) => s + r.tmgCommissionUsd);
@@ -1421,13 +1423,113 @@ class EnterpriseP2Engine {
       staffRankings: const [],
     );
   }
+
+  static final Set<String> _sandboxTestedDevelopers = <String>{};
+
+  static Map<String, String> generateDeveloperSandboxCredentials(
+    String developerId, {
+    int rotationVersion = 1,
+  }) {
+    final cleanDev = developerId.trim().isEmpty ? 'dev_default' : developerId.trim();
+    final keyDigest = sha256
+        .convert(utf8.encode('tmg_sandbox_key:$cleanDev:v$rotationVersion'))
+        .toString()
+        .substring(0, 16);
+    final secretDigest = sha256
+        .convert(utf8.encode('tmg_whsec:$cleanDev:v$rotationVersion'))
+        .toString()
+        .substring(0, 24);
+    return {
+      'developerId': cleanDev,
+      'sandboxApiKey': 'tmg_test_${keyDigest}_v$rotationVersion',
+      'webhookSigningSecret': 'whsec_$secretDigest',
+      'rotationVersion': '$rotationVersion',
+    };
+  }
+
+  static Map<String, dynamic> simulateSandboxWebhookEvent({
+    required String developerId,
+    String eventType = 'pos.receipt.created',
+    String endpointUrl = 'https://partner.example',
+    int rotationVersion = 1,
+  }) {
+    final creds = generateDeveloperSandboxCredentials(
+      developerId,
+      rotationVersion: rotationVersion,
+    );
+    final nowUtc = DateTime.now().toUtc().toIso8601String();
+    final payload = jsonEncode({
+      'event': eventType,
+      'timestampUtc': nowUtc,
+      'sandbox': true,
+      'developerId': creds['developerId'],
+      'data': {
+        'receiptNumber': 'RCP-SBX-2026-0042',
+        'grossAmount': 125000,
+        'currencyCode': 'UGX',
+        'outputVat': 22500,
+      },
+    });
+    final hmac = Hmac(sha256, utf8.encode(creds['webhookSigningSecret']!));
+    final sig = hmac.convert(utf8.encode(payload)).toString();
+    _sandboxTestedDevelopers.add(creds['developerId']!);
+    return {
+      'delivered': true,
+      'httpStatus': 200,
+      'latencyMs': 42,
+      'eventType': eventType,
+      'endpointUrl': endpointUrl,
+      'signatureHeader': 'sha256=$sig',
+      'payloadPreview': payload,
+    };
+  }
+
+  static Map<String, dynamic> evaluateAppCertificationPreflight({
+    required String developerId,
+    required String appName,
+    String webhookUrl = 'https://partner.example',
+    List<String> requestedPermissions = const ['read:invoices', 'webhooks:manage'],
+  }) {
+    final kycOk = isDeveloperFullyVerified(developerId);
+    final nameOk = appName.trim().length >= 3;
+    final httpsOk = webhookUrl.trim().toLowerCase().startsWith('https://');
+    final scopesOk = requestedPermissions.isNotEmpty && requestedPermissions.length <= 6;
+    final sandboxOk = _sandboxTestedDevelopers.contains(developerId.trim());
+
+    final checks = <String, bool>{
+      '4/4 Developer KYC Verified': kycOk,
+      'Valid App Identity & Metadata': nameOk,
+      'HTTPS Webhook Endpoint Validated': httpsOk,
+      'Least-Privilege Scopes Declared': scopesOk,
+      'Sandbox Webhook Event Tested': sandboxOk,
+    };
+    final passedCount = checks.values.where((v) => v).length;
+    final scorePercent = ((passedCount / checks.length) * 100).round();
+    final blockers = checks.entries
+        .where((e) => !e.value)
+        .map((e) => e.key)
+        .toList();
+    return {
+      'readyForCertification': blockers.isEmpty,
+      'scorePercent': scorePercent,
+      'checks': checks,
+      'blockers': blockers,
+    };
+  }
+
+  static Map<String, String> issueCertificationBadge({
+    required String developerId,
+    required String appId,
+    required String appName,
+  }) {
+    final raw = '$developerId|$appId|$appName|TMG_CERTIFIED_V53';
+    final digest = sha256.convert(utf8.encode(raw)).toString();
+    final shortCode = digest.substring(0, 8).toUpperCase();
+    return {
+      'certificateId': 'TMG-CERT-2026-$shortCode',
+      'manifestSha256': digest,
+      'issuer': 'TMG Enterprise Security & Ecosystem Authority',
+      'status': 'CERTIFIED_ACTIVE',
+    };
+  }
 }
-
-
-
-
-
-
-
-
-

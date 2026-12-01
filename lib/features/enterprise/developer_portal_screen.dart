@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/enterprise/enterprise_p2_engine.dart';
@@ -13,6 +14,9 @@ class DeveloperPortalScreen extends StatefulWidget {
 
 class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
   int _tabIndex = 0;
+  int _keyRotationVersion = 1;
+  Map<String, dynamic>? _lastWebhookTest;
+  String? _sandboxStatusBanner;
   void _openSubmitAppDialog(MarketplaceDeveloperProfile dev) {
     final nameCtrl = TextEditingController();
     final descCtrl = TextEditingController();
@@ -108,7 +112,7 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [Text(dev.companyName, style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 15)), Chip(label: Text(EnterpriseP2Engine.isDeveloperFullyVerified(dev.developerId) ? '4/4 KYC VERIFIED' : 'KYC PENDING', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)), visualDensity: VisualDensity.compact)]),
+                  Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [Text(dev.companyName, style: const TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 15)), Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(12)), child: Text(EnterpriseP2Engine.isDeveloperFullyVerified(dev.developerId) ? '4/4 KYC VERIFIED' : 'KYC PENDING', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)))]),
                   const SizedBox(height: 4),
                   Text('Role: TMG_DEVELOPER • ${dev.country} • Tax ID: ${dev.taxId} • Status: ${dev.status}', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
                   const SizedBox(height: 8),
@@ -120,10 +124,11 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
+            runSpacing: 6,
             children: [
-              ChoiceChip(label: Text('My Apps (${myApps.length})'), selected: _tabIndex == 0, onSelected: (_) => setState(() => _tabIndex = 0)),
-              ChoiceChip(label: const Text('Analytics & Trust KYC'), selected: _tabIndex == 1, onSelected: (_) => setState(() => _tabIndex = 1)),
-              ChoiceChip(label: const Text('Payouts, Tax & Sandbox'), selected: _tabIndex == 2, onSelected: (_) => setState(() => _tabIndex = 2)),
+              _tabPill('My Apps (${myApps.length})', 0),
+              _tabPill('Analytics & Trust KYC', 1),
+              _tabPill('Payouts, Tax & Sandbox', 2),
             ],
           ),
           const SizedBox(height: 12),
@@ -281,7 +286,120 @@ Text('Next Scheduled Payout Date: ${stmt['nextPayoutDate']} • Tax ID: ${stmt['
 const SizedBox(height: 8),
                     const Text('SANDBOX CREDENTIALS & WEBHOOK SDK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
                     const SizedBox(height: 6),
-                    const SelectableText('Sandbox API Key: tmg_test_sandbox_88419200a4bc', style: TextStyle(fontFamily: 'monospace', fontSize: 12)),
+                    Builder(
+                      builder: (context) {
+                        final creds = EnterpriseP2Engine.generateDeveloperSandboxCredentials(
+                          dev.developerId,
+                          rotationVersion: _keyRotationVersion,
+                        );
+                        final preflight = EnterpriseP2Engine.evaluateAppCertificationPreflight(
+                          developerId: dev.developerId,
+                          appName: myApps.isNotEmpty ? myApps.first.name : 'TMG Partner Connector',
+                        );
+                        final checks = preflight['checks'] as Map<String, bool>;
+                        final cert = EnterpriseP2Engine.issueCertificationBadge(
+                          developerId: dev.developerId,
+                          appId: myApps.isNotEmpty ? myApps.first.appId : 'app_sandbox_01',
+                          appName: myApps.isNotEmpty ? myApps.first.name : 'TMG Partner Connector',
+                        );
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Sandbox API Key: ${creds['sandboxApiKey']}',
+                              key: const Key('dev_sandbox_api_key_text'),
+                              style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Webhook Secret: ${creds['webhookSigningSecret']}',
+                              style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: Colors.black87),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                _sandboxActionBtn(
+                                  key: const Key('dev_rotate_sandbox_key_btn'),
+                                  icon: Icons.refresh,
+                                  label: 'Rotate Keys',
+                                  primary: false,
+                                  onTap: () {
+                                    setState(() {
+                                      _keyRotationVersion += 1;
+                                      _sandboxStatusBanner = 'Rotated Sandbox credentials to v$_keyRotationVersion.';
+                                    });
+                                  },
+                                ),
+                                _sandboxActionBtn(
+                                  key: const Key('dev_fire_test_webhook_btn'),
+                                  icon: Icons.bolt,
+                                  label: 'Fire Test Webhook',
+                                  primary: true,
+                                  onTap: () {
+                                    final res = EnterpriseP2Engine.simulateSandboxWebhookEvent(
+                                      developerId: dev.developerId,
+                                      rotationVersion: _keyRotationVersion,
+                                    );
+                                    setState(() => _lastWebhookTest = res);
+                                  },
+                                ),
+                                _sandboxActionBtn(
+                                  key: const Key('dev_copy_cert_btn'),
+                                  icon: Icons.verified_user,
+                                  label: 'Cert: ${cert['certificateId']}',
+                                  primary: false,
+                                  onTap: () {
+                                    Clipboard.setData(ClipboardData(text: cert['certificateId']!));
+                                    setState(() {
+                                      _sandboxStatusBanner = 'Copied Certificate ID ${cert['certificateId']}';
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                            if (_sandboxStatusBanner != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                _sandboxStatusBanner!,
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.statusGreen),
+                              ),
+                            ],
+                            if (_lastWebhookTest != null) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                key: const Key('dev_webhook_delivery_banner'),
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: Colors.green.shade300),
+                                ),
+                                child: Text(
+                                  'HTTP ${_lastWebhookTest!['httpStatus']} OK (${_lastWebhookTest!['latencyMs']}ms) - ${_lastWebhookTest!['eventType']}\n${_lastWebhookTest!['signatureHeader']}',
+                                  style: const TextStyle(fontFamily: 'monospace', fontSize: 10.5, color: Colors.black87),
+                                ),
+                              ),
+                            ],
+                            const Divider(height: 16),
+                            Text(
+                              '5-POINT CERTIFICATION PRE-FLIGHT GATE (${preflight['scorePercent']}% READY)',
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: checks.entries
+                                  .map((e) => _kycBadge(e.key, e.value))
+                                  .toList(),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                     const SizedBox(height: 6),
                     Text('Tax Withholding Rate: ${EnterpriseP2Engine.developerWithholdingTaxPercent.toStringAsFixed(0)}% • Tax ID: ${dev.taxId}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
                   ],
@@ -291,15 +409,90 @@ const SizedBox(height: 8),
             const SizedBox(height: 8),
             const Text('PAYOUT SETTLEMENTS & TAX DEDUCTION CERTIFICATES', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 6),
-            ...payouts.map((p) => Card(child: ListTile(dense: true, leading: const Icon(Icons.receipt_long, color: TmgColors.statusGreen), title: Text('Payout ${p['payoutId']} • Net Paid: \$${(p['netPaidUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), subtitle: Text('Gross: \$${(p['grossUsd'] as double).toStringAsFixed(2)} • Withholding Tax Deducted: \$${(p['taxWithheldUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11))))),
-            ...myLedger.take(5).map((entry) => Card(child: ListTile(dense: true, title: Text('${entry.appName} — Gross \$${entry.grossAmountUsd.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), subtitle: Text('Developer Share (80%): \$${entry.developerShareUsd.toStringAsFixed(2)} • TMG Commission (20%): \$${entry.tmgCommissionUsd.toStringAsFixed(2)}', style: const TextStyle(fontSize: 11))))),
+            ...payouts.map((p) => Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Payout ${p['payoutId']} - Net Paid: \$${(p['netPaidUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), Text('Gross: \$${(p['grossUsd'] as double).toStringAsFixed(2)} - Withholding Tax Deducted: \$${(p['taxWithheldUsd'] as double).toStringAsFixed(2)}', style: const TextStyle(fontSize: 11, color: Colors.black54))])))),
+            ...myLedger.take(5).map((entry) => Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${entry.appName} - Gross \$${entry.grossAmountUsd.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), Text('Developer Share (80%): \$${entry.developerShareUsd.toStringAsFixed(2)} - TMG Commission (20%): \$${entry.tmgCommissionUsd.toStringAsFixed(2)}', style: const TextStyle(fontSize: 11, color: Colors.black54))])))),
           ],
         ],
       ),
     );
   }
+  Widget _sandboxActionBtn({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required bool primary,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: primary ? TmgColors.primaryNavy : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: TmgColors.primaryNavy.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: primary ? Colors.white : TmgColors.primaryNavy),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: primary ? Colors.white : TmgColors.primaryNavy,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tabPill(String label, int index) {
+    final active = _tabIndex == index;
+    return InkWell(
+      onTap: () => setState(() => _tabIndex = index),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? TmgColors.primaryNavy : Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+            color: active ? Colors.white : Colors.black87,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _kycBadge(String label, bool passed) {
-    return Chip(avatar: Icon(passed ? Icons.verified : Icons.hourglass_bottom, size: 15, color: passed ? TmgColors.statusGreen : Colors.orange), label: Text('$label: ${passed ? 'Verified' : 'Pending'}', style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: passed ? Colors.green.shade50 : Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: passed ? Colors.green.shade300 : Colors.orange.shade300),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(passed ? Icons.verified : Icons.hourglass_bottom, size: 14, color: passed ? TmgColors.statusGreen : Colors.orange),
+          const SizedBox(width: 4),
+          Text('$label: ${passed ? 'Verified' : 'Pending'}', style: const TextStyle(fontSize: 11)),
+        ],
+      ),
+    );
   }
 }
 
