@@ -16,6 +16,7 @@ import '../dashboard/widgets/enterprise_workflow_automation_card.dart';
 import '../dashboard/widgets/enterprise_hr_workforce_card.dart';
 import '../dashboard/widgets/enterprise_procurement_grn_card.dart';
 import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
+import '../dashboard/widgets/statutory_tax_reconciliation_card.dart';
 import '../dashboard/widgets/enterprise_tasks_approvals_card.dart';
 import '../dashboard/widgets/enterprise_document_center_card.dart';
 import '../dashboard/widgets/multi_branch_governance_command_card.dart';
@@ -424,6 +425,8 @@ class _ExecutiveGovernanceCenterScreenState
                       ],
                       if (_section == 'all' || _section == 'finance') ...[
                         EnterpriseAccountingLedgerCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
+                        const fl.SizedBox(height: 12),
+                        StatutoryTaxReconciliationCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
                         const fl.SizedBox(height: 12),
                         EnterpriseProcurementGrnCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
                         const fl.SizedBox(height: 12),
