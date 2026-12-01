@@ -12,6 +12,7 @@ import '../analytics/enterprise_effectiveness_scorecard.dart';
 import '../exports/pdf_font_service.dart';
 import '../resilience/self_healing_resilience_engine.dart';
 import '../security/audit_log_service.dart';
+import 'governance_trend_and_health_engine.dart';
 
 class ExecutiveGovernanceExportBundle {
   final String businessId;
@@ -23,6 +24,8 @@ class ExecutiveGovernanceExportBundle {
   final bool selfHealingEnabled;
   final EnterpriseEffectivenessSnapshot scorecard;
   final List<AuditLogEntry> recentAuditEntries;
+  final GovernanceHealthScore? healthScore;
+  final Map<GovernanceTrendWindow, GovernanceWindowTrend> windowTrends;
 
   const ExecutiveGovernanceExportBundle({
     required this.businessId,
@@ -34,14 +37,21 @@ class ExecutiveGovernanceExportBundle {
     required this.selfHealingEnabled,
     required this.scorecard,
     required this.recentAuditEntries,
+    this.healthScore,
+    this.windowTrends = const {},
   });
 
   Map<String, dynamic> toMap() => {
-        'schemaVersion': 'v3.64.0',
+        'schemaVersion': 'v3.66.0',
         'businessId': businessId,
         'bossName': bossName,
         'currencyCode': currencyCode,
         'generatedAt': generatedAt.toIso8601String(),
+        if (healthScore != null) 'governanceHealth': healthScore!.toMap(),
+        if (windowTrends.isNotEmpty)
+          'windowTrends': {
+            for (final entry in windowTrends.entries) entry.key.name: entry.value.toMap(),
+          },
         'languageGovernance': {
           'defaultLanguageCode': defaultLanguage.code,
           'defaultNativeLabel': defaultLanguage.nativeLabel,
@@ -78,6 +88,8 @@ class ExecutiveGovernanceExportBundle {
       ['Metadata', 'Boss Name', bossName],
       ['Metadata', 'Currency', currencyCode],
       ['Metadata', 'Generated At', generatedAt.toIso8601String()],
+      if (healthScore != null)
+        ['Health Score', 'Total Score (0-100)', '${healthScore!.totalScore} (${healthScore!.band.label})'],
       ['Language Policy', 'Default Language', defaultLanguage.code.toUpperCase()],
       ['Language Policy', 'Native Label', defaultLanguage.nativeLabel],
       ['Language Policy', 'Strict Verified Only', strictVerifiedOnly.toString()],
@@ -109,7 +121,7 @@ class LanguagePolicySyncResult {
   });
 }
 
-/// Phase 9.6 (v3.64.0): Executive Governance Export (JSON/CSV/PDF) & Cross-Device Language Policy Sync
+/// Phase 9.6 & 9.8 (v3.66.0): Executive Governance Export (JSON/CSV/PDF + Health/Trends) & Cross-Device Policy Sync
 class ExecutiveGovernanceExportService {
   static const String policyBoxName = 'language_governance_policies';
 
@@ -120,6 +132,8 @@ class ExecutiveGovernanceExportService {
   }) async {
     final scorecard = await EnterpriseEffectivenessScorecard.evaluate(businessId);
     final logs = await AuditLogService.all(businessId: businessId);
+    final health = await GovernanceTrendAndHealthEngine.computeHealthScore(businessId: businessId);
+    final trends = await GovernanceTrendAndHealthEngine.evaluateAllWindows(businessId: businessId);
     return ExecutiveGovernanceExportBundle(
       businessId: businessId,
       bossName: bossName,
@@ -130,6 +144,8 @@ class ExecutiveGovernanceExportService {
       selfHealingEnabled: SelfHealingResilienceEngine.isSelfHealingEnabled,
       scorecard: scorecard,
       recentAuditEntries: logs.take(15).toList(),
+      healthScore: health,
+      windowTrends: trends,
     );
   }
 
@@ -167,16 +183,21 @@ class ExecutiveGovernanceExportService {
           ),
           pw.SizedBox(height: 10),
           pw.Text(
-            '2. ENTERPRISE EFFECTIVENESS SCORECARD',
+            '2. ENTERPRISE EFFECTIVENESS SCORECARD & HEALTH SCORE',
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
+          if (bundle.healthScore != null)
+            pw.Text(
+              'Governance Health Score: ${bundle.healthScore!.totalScore}/100 (${bundle.healthScore!.band.label}) • Active Risks: ${bundle.healthScore!.activeRisks.length}',
+              style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+            ),
           pw.SizedBox(height: 4),
           pw.Text(
             'Dashboard Opens: ${s.dashboardOpens} • Layout Acceptance: ${s.layoutAcceptancePercent}% (${s.layoutProposalsAccepted} accepted / ${s.layoutProposalsRejected} rejected)',
             style: const pw.TextStyle(fontSize: 10),
           ),
           pw.Text(
-            '4-Language Adoption: EN ${s.englishAdoptionPercent}% | AR ${s.arabicAdoptionPercent}% | SW ${s.swahiliAdoptionPercent}% | LG ${s.lugandaAdoptionPercent}%',
+            '4-Language Adoption (${s.totalLanguageSamples}): EN ${s.englishAdoptionPercent}% (${s.englishSamples}) | AR ${s.arabicAdoptionPercent}% (${s.arabicSamples}) | SW ${s.swahiliAdoptionPercent}% (${s.swahiliSamples}) | LG ${s.lugandaAdoptionPercent}% (${s.lugandaSamples})',
             style: const pw.TextStyle(fontSize: 10),
           ),
           pw.Text(
@@ -206,17 +227,14 @@ class ExecutiveGovernanceExportService {
     );
     return pdf.save();
   }
-
-  static Future<void> exportPdf(ExecutiveGovernanceExportBundle bundle) async {
+  static Future exportPdf(ExecutiveGovernanceExportBundle bundle) async {
     final bytes = await buildPdfBytes(bundle);
     await Printing.sharePdf(
       bytes: bytes,
       filename: 'TMG_Governance_Scorecard_${bundle.businessId}.pdf',
     );
   }
-
-  /// Persists Boss language policy locally (Hive) and syncs to Firestore when online.
-  static Future<LanguagePolicySyncResult> syncLanguagePolicyAcrossDevices({
+  static Future syncLanguagePolicyAcrossDevices({
     required String businessId,
     required String actorName,
   }) async {
@@ -235,7 +253,7 @@ class ExecutiveGovernanceExportService {
           ? Hive.box(policyBoxName)
           : await Hive.openBox(policyBoxName);
       await box.put(businessId, jsonEncode(payload));
-    } catch (_) {
+    } catch (e) {
       // Safe fallback when Hive isn't initialized in lightweight unit tests
     }
     bool cloudOk = false;
@@ -248,7 +266,7 @@ class ExecutiveGovernanceExportService {
             .doc('language_policy')
             .set(payload, SetOptions(merge: true));
         cloudOk = true;
-      } catch (_) {
+      } catch (e) {
         cloudOk = false;
       }
     }
@@ -267,7 +285,6 @@ class ExecutiveGovernanceExportService {
           : 'Language policy (${lang.code.toUpperCase()}) saved locally and queued for cloud sync.',
     );
   }
-  /// Hydrates local policy store from persisted Hive cache on startup.
   static Future hydrateLocalPolicy(String businessId) async {
     try {
       final box = Hive.isBoxOpen(policyBoxName)
@@ -283,6 +300,8 @@ class ExecutiveGovernanceExportService {
         defaultLanguage: SupportedLanguage.fromCode(code),
         strictVerifiedOnly: strict,
       );
-    } catch (_) {}
+    } catch (e) {
+      // Ignore missing cache on clean device
+    }
   }
 }

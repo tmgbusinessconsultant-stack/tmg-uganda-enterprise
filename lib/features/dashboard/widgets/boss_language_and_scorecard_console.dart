@@ -1,3 +1,4 @@
+import '../../../services/governance/governance_trend_and_health_engine.dart';
 import '../../../services/governance/governance_automation_engine.dart';
 import 'package:flutter/services.dart';
 import '../../../services/governance/executive_governance_export_service.dart';
@@ -29,6 +30,9 @@ class _BossLanguageAndScorecardConsoleState
     extends State<BossLanguageAndScorecardConsole> {
   late SupportedLanguage _selectedLanguage;
   EnterpriseEffectivenessSnapshot? _snapshot;
+  GovernanceHealthScore? _healthScore;
+  GovernanceTrendWindow _selectedWindow = GovernanceTrendWindow.days7;
+  GovernanceWindowTrend? _windowTrend;
   bool _loading = true;
 
   @override
@@ -41,9 +45,13 @@ class _BossLanguageAndScorecardConsoleState
 
   Future<void> _refreshScorecard() async {
     final snap = await EnterpriseEffectivenessScorecard.evaluate(widget.businessId);
+    final health = await GovernanceTrendAndHealthEngine.computeHealthScore(businessId: widget.businessId);
+    final trend = await GovernanceTrendAndHealthEngine.evaluateWindow(businessId: widget.businessId, window: _selectedWindow);
     if (!mounted) return;
     setState(() {
       _snapshot = snap;
+      _healthScore = health;
+      _windowTrend = trend;
       _loading = false;
     });
   }
@@ -252,13 +260,78 @@ class _BossLanguageAndScorecardConsoleState
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        '4-Language Adoption (${snap.totalLanguageSamples}): EN ${snap.englishAdoptionPercent}% (${snap.englishSamples}) \u2022 AR ${snap.arabicAdoptionPercent}% (${snap.arabicSamples}) \u2022 SW ${snap.swahiliAdoptionPercent}% (${snap.swahiliSamples}) \u2022 LG ${snap.lugandaAdoptionPercent}% (${snap.lugandaSamples})',
+                        snap.totalLanguageSamples == 0 ? '4-Language Adoption: No Data (EN / AR / SW / LG)' : '4-Language Adoption (${snap.totalLanguageSamples}): EN ${snap.englishAdoptionPercent}% (${snap.englishSamples}) \u2022 AR ${snap.arabicAdoptionPercent}% (${snap.arabicSamples}) \u2022 SW ${snap.swahiliAdoptionPercent}% (${snap.swahiliSamples}) \u2022 LG ${snap.lugandaAdoptionPercent}% (${snap.lugandaSamples})',
                         style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF334155),
                         ),
                       ),
+                      if (_healthScore != null) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          key: const Key('governance_health_score_banner'),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.verified_user_outlined, size: 16, color: Color(0xFF0F294A)),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      'Governance Health Score: ${_healthScore!.totalScore}/100 (${_healthScore!.band.label})',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0F294A),
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    'Risks: ${_healthScore!.activeRisks.length}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: _healthScore!.activeRisks.isEmpty ? Colors.teal : Colors.deepOrange,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: GovernanceTrendWindow.values.map((w) {
+                                  final selected = w == _selectedWindow;
+                                  return ChoiceChip(
+                                    key: ValueKey('trend_window_${w.name}'),
+                                    label: Text(w.label, style: const TextStyle(fontSize: 10.5)),
+                                    selected: selected,
+                                    onSelected: (_) {
+                                      setState(() => _selectedWindow = w);
+                                      _refreshScorecard();
+                                    },
+                                  );
+                                }).toList(),
+                              ),
+                              if (_windowTrend != null) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${_windowTrend!.window.label} Trend: Opens ${_windowTrend!.dashboardOpens} \u2022 Policy Changes ${_windowTrend!.policyChanges} \u2022 Heal ${_windowTrend!.selfHealingSuccessPercent}%',
+                                  style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                       const Divider(height: 18),
                       Row(
                         children: [
