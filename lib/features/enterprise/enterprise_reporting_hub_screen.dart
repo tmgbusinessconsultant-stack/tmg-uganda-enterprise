@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
@@ -23,6 +24,30 @@ class _EnterpriseReportingHubScreenState
           store: widget.store, pack: _selectedPack);
     });
   }
+  Future<void> _runExportAction(
+    String label,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$label ready.'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$label failed: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -129,8 +154,10 @@ class _EnterpriseReportingHubScreenState
                           backgroundColor: TmgColors.statusGreen,
                           foregroundColor: Colors.white,
                         ),
-                        onPressed: () =>
-                            EnterpriseReportingEngine.exportReportPdf(doc),
+                        onPressed: () => _runExportAction(
+                          'PDF Report',
+                          () => EnterpriseReportingEngine.exportReportPdf(doc),
+                        ),
                         icon: const Icon(Icons.picture_as_pdf, size: 15),
                         label: const Text('Export PDF',
                             style: TextStyle(fontSize: 11)),
@@ -140,8 +167,10 @@ class _EnterpriseReportingHubScreenState
                           backgroundColor: Colors.teal.shade700,
                           foregroundColor: Colors.white,
                         ),
-                        onPressed: () =>
-                            EnterpriseReportingEngine.exportReportExcel(doc),
+                        onPressed: () => _runExportAction(
+                          'Excel Workbook (.xlsx)',
+                          () => EnterpriseReportingEngine.exportReportExcel(doc),
+                        ),
                         icon: const Icon(Icons.grid_on, size: 15),
                         label: const Text('Export Excel (.xlsx)',
                             style: TextStyle(fontSize: 11)),
@@ -151,41 +180,82 @@ class _EnterpriseReportingHubScreenState
                           backgroundColor: const Color(0xFF128C7E),
                           foregroundColor: Colors.white,
                         ),
-                        onPressed: () => EnterpriseReportingEngine
-                            .shareWhatsAppDailySummary(doc),
+                        onPressed: () => _runExportAction(
+                          'WhatsApp Daily Summary',
+                          () => EnterpriseReportingEngine
+                              .shareWhatsAppDailySummary(doc),
+                        ),
                         icon: const Icon(Icons.chat, size: 15),
                         label: const Text('WhatsApp Summary',
                             style: TextStyle(fontSize: 11)),
                       ),
                       OutlinedButton.icon(
-                        onPressed: () {
+                        onPressed: () => _runExportAction('CSV Export', () async {
                           final csv =
                               EnterpriseReportingEngine.buildReportCsv(doc);
-                          SharePlus.instance.share(ShareParams(text: csv));
-                        },
+                          await SharePlus.instance.share(
+                            ShareParams(
+                              files: [
+                                XFile.fromData(
+                                  utf8.encode(csv),
+                                  mimeType: 'text/csv',
+                                  name:
+                                      'TMG_${doc.pack.name}_${doc.businessId}.csv',
+                                ),
+                              ],
+                              subject: 'TMG ${doc.pack.title} (CSV)',
+                            ),
+                          );
+                        }),
                         icon: const Icon(Icons.table_chart, size: 15),
                         label: const Text('Export CSV',
                             style: TextStyle(fontSize: 11)),
                       ),
                       OutlinedButton.icon(
-                        onPressed: () {
+                        onPressed: () =>
+                            _runExportAction('JSON Export', () async {
                           final jsonStr =
                               EnterpriseReportingEngine.buildReportJson(doc);
-                          SharePlus.instance.share(ShareParams(text: jsonStr));
-                        },
+                          await SharePlus.instance.share(
+                            ShareParams(
+                              files: [
+                                XFile.fromData(
+                                  utf8.encode(jsonStr),
+                                  mimeType: 'application/json',
+                                  name:
+                                      'TMG_${doc.pack.name}_${doc.businessId}.json',
+                                ),
+                              ],
+                              subject: 'TMG ${doc.pack.title} (JSON)',
+                            ),
+                          );
+                        }),
                         icon: const Icon(Icons.code, size: 15),
                         label: const Text('Export JSON',
                             style: TextStyle(fontSize: 11)),
                       ),
                       OutlinedButton.icon(
-                        onPressed: () {
+                        onPressed: () =>
+                            _runExportAction('Word Document Export', () async {
                           final docx =
                               EnterpriseReportingEngine.buildReportDocxContent(
                                   doc);
-                          SharePlus.instance.share(ShareParams(text: docx));
-                        },
+                          await SharePlus.instance.share(
+                            ShareParams(
+                              files: [
+                                XFile.fromData(
+                                  utf8.encode(docx),
+                                  mimeType: 'application/msword',
+                                  name:
+                                      'TMG_${doc.pack.name}_${doc.businessId}.doc',
+                                ),
+                              ],
+                              subject: 'TMG ${doc.pack.title} (DOC)',
+                            ),
+                          );
+                        }),
                         icon: const Icon(Icons.description, size: 15),
-                        label: const Text('Export DOCX',
+                        label: const Text('Export DOC',
                             style: TextStyle(fontSize: 11)),
                       ),
                     ],

@@ -472,7 +472,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                       if (m.attachmentPath != null && !kIsWeb && File(m.attachmentPath!).existsSync())
                                         IconButton(
                                           icon: Icon(Icons.share, size: 18, color: isMe ? Colors.amberAccent : TmgColors.primaryNavy),
-                                          onPressed: () => SharePlus.instance.share(ShareParams(files: [XFile(m.attachmentPath!)])),
+                                          onPressed: () { final p = m.attachmentPath; if (p != null && p.isNotEmpty) { SharePlus.instance.share(ShareParams(files: [XFile(p)])); } },
                                         ),
                                     ],
                                   ),

@@ -243,11 +243,11 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   }
 
   void _downloadWindowsZip() {
-    _launchExternalUri(Uri.https('tmgbusinessconsulting.com', '/downloads/TMG_Uganda_Enterprise_Windows_v1.0.zip'));
+    _launchExternalUri(Uri.https('tmgbusinessconsulting.com', '/downloads/TMG-Enterprise-v5.3.0-Windows-x64.zip'));
   }
 
   void _downloadAndroidApk() {
-    _launchExternalUri(Uri.https('tmgbusinessconsulting.com', '/downloads/TMG_Uganda_Enterprise_v1.0.apk'));
+    _launchExternalUri(Uri.https('tmgbusinessconsulting.com', '/downloads/TMG-Enterprise-v5.3.0.apk'));
   }
 
   void _openEmail() {
@@ -501,7 +501,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           children: [
             Text('1. Android Phones & Tablets (.apk):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
-            Text('Tap "Download Android APK" below to open Google Drive, download TMG_Uganda_Enterprise_v1.0.apk, and tap the file to install.', style: TextStyle(fontSize: 12, height: 1.35)),
+            Text('Tap "Download Android APK" below to open Google Drive, download TMG-Enterprise-v5.3.0.apk, and tap the file to install.', style: TextStyle(fontSize: 12, height: 1.35)),
             SizedBox(height: 10),
             Text('2. Windows Laptops & Desktops (.zip / .exe):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
             SizedBox(height: 4),
