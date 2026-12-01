@@ -1,3 +1,4 @@
+import '../dashboard/widgets/enterprise_document_center_card.dart';
 import '../dashboard/widgets/multi_branch_governance_command_card.dart';
 import 'package:flutter/material.dart' as fl;
 import '../dashboard/widgets/boss_language_and_scorecard_console.dart';
@@ -369,7 +370,7 @@ class _ExecutiveGovernanceCenterScreenState
                   child: fl.Column(children: [BossLanguageAndScorecardConsole(
                     businessId: widget.store.activeBusiness.id,
                     bossName: widget.store.activeBusiness.bossName,
-                    currencyCode: widget.store.currencyCode,), const fl.SizedBox(height: 12), MultiBranchGovernanceCommandCard(businessId: widget.store.activeBusiness.id, branches: widget.store.activeBusiness.branches,)],),
+                    currencyCode: widget.store.currencyCode,), const fl.SizedBox(height: 12), MultiBranchGovernanceCommandCard(businessId: widget.store.activeBusiness.id, branches: widget.store.activeBusiness.branches,), const SizedBox(height: 12), EnterpriseDocumentCenterCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName,)],),
                 ),
               ),
             ],

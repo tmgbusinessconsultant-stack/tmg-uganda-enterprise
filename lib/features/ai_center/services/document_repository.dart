@@ -53,6 +53,12 @@ class DocumentRepository extends ChangeNotifier {
     }
   }
 
+  Future<void> upsertDocument(EnterpriseDocument doc) async {
+    final idx = _documents.indexWhere((d) => d.id == doc.id);
+    if (idx >= 0) { _documents[idx] = doc; } else { _documents.insert(0, doc); }
+    await saveAndSync(doc);
+  }
+
   Future<void> saveAndSync([EnterpriseDocument? changedDoc]) async {
     try {
       final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
