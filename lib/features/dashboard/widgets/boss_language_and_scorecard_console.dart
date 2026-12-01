@@ -1,3 +1,4 @@
+import '../../../services/governance/multi_branch_governance_engine.dart';
 import '../../../services/governance/governance_trend_and_health_engine.dart';
 import '../../../services/governance/governance_automation_engine.dart';
 import 'package:flutter/services.dart';
@@ -32,7 +33,7 @@ class _BossLanguageAndScorecardConsoleState
   EnterpriseEffectivenessSnapshot? _snapshot;
   GovernanceHealthScore? _healthScore;
   GovernanceTrendWindow _selectedWindow = GovernanceTrendWindow.days7;
-  GovernanceWindowTrend? _windowTrend;
+  WindowTrendWithDirection? _windowTrendWithDir;
   bool _loading = true;
   String? _lastActionStatus;
 
@@ -47,12 +48,12 @@ class _BossLanguageAndScorecardConsoleState
   Future<void> _refreshScorecard() async {
     final snap = await EnterpriseEffectivenessScorecard.evaluate(widget.businessId);
     final health = await GovernanceTrendAndHealthEngine.computeHealthScore(businessId: widget.businessId);
-    final trend = await GovernanceTrendAndHealthEngine.evaluateWindow(businessId: widget.businessId, window: _selectedWindow);
+    final trend = await MultiBranchGovernanceEngine.evaluateWindowWithDirection(businessId: widget.businessId, window: _selectedWindow);
     if (!mounted) return;
     setState(() {
       _snapshot = snap;
       _healthScore = health;
-      _windowTrend = trend;
+      _windowTrendWithDir = trend;
       _loading = false;
     });
   }
@@ -322,10 +323,10 @@ class _BossLanguageAndScorecardConsoleState
                                   );
                                 }).toList(),
                               ),
-                              if (_windowTrend != null) ...[
+                              if (_windowTrendWithDir != null) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${_windowTrend!.window.label} Trend: Opens ${_windowTrend!.dashboardOpens} \u2022 Policy Changes ${_windowTrend!.policyChanges} \u2022 Heal ${_windowTrend!.selfHealingSuccessPercent}%',
+                                  '${_windowTrendWithDir!.current.window.label} Trend (${_windowTrendWithDir!.badgeText}): Opens ${_windowTrendWithDir!.current.dashboardOpens} \u2022 Policy Changes ${_windowTrendWithDir!.current.policyChanges} \u2022 Heal ${_windowTrendWithDir!.current.selfHealingSuccessPercent}%',
                                   style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
                                 ),
                               ],
