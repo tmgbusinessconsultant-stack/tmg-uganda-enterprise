@@ -81,6 +81,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byKey(const Key('enterprise_retention_legal_hold_card')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('place_legal_hold_btn')));
+      await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
       expect(find.text('1 LEGAL HOLD'), findsOneWidget);
     });

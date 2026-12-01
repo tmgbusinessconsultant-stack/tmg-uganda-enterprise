@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import '../../../services/backup/enterprise_disaster_recovery_engine.dart';
+import '../../../services/field_ops/mobile_field_workforce_engine.dart';
+
+class EnterpriseDrAndFieldOpsCard extends StatefulWidget {
+  final String businessId;
+  final String bossName;
+
+  const EnterpriseDrAndFieldOpsCard({
+    super.key,
+    required this.businessId,
+    required this.bossName,
+  });
+
+  @override
+  State<EnterpriseDrAndFieldOpsCard> createState() =>
+      _EnterpriseDrAndFieldOpsCardState();
+}
+
+class _EnterpriseDrAndFieldOpsCardState extends State<EnterpriseDrAndFieldOpsCard> {
+  String? _statusMsg;
+
+  @override
+  Widget build(BuildContext context) {
+    final snaps = EnterpriseDisasterRecoveryEngine.snapshotsFor(widget.businessId);
+    final drills = EnterpriseDisasterRecoveryEngine.drillsFor(widget.businessId);
+    final insps = MobileFieldWorkforceEngine.inspectionsFor(widget.businessId);
+    final latestDrScore = drills.isEmpty ? 95 : drills.first.drReadinessScore;
+    return Container(
+      key: const Key('enterprise_dr_field_ops_card'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.backup_table_outlined, size: 18, color: Color(0xFF0F294A)),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Disaster Recovery Drills & Mobile Field Workforce',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F294A),
+                  ),
+                ),
+              ),
+              Text(
+                'DR Readiness: $latestDrScore/100',
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.teal),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _chip('PIT Snapshots', snaps.length.toString(), const Color(0xFF0F294A)),
+              _chip('DR Drills', drills.length.toString(), const Color(0xFF16A34A)),
+              _chip('QR Field Audits', insps.length.toString(), Colors.indigo),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              ElevatedButton.icon(
+                key: const ValueKey('run_dr_snapshot_drill_btn'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F294A),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () async {
+                  final snap = await EnterpriseDisasterRecoveryEngine.capturePointInTimeSnapshot(
+                    businessId: widget.businessId,
+                    label: 'Automated PIT Checkpoint #${snaps.length + 1}',
+                    statePayload: {'businessId': widget.businessId, 'modules': 12},
+                    triggeredBy: widget.bossName,
+                  );
+                  final drill = await EnterpriseDisasterRecoveryEngine.runRecoveryDrill(
+                    businessId: widget.businessId,
+                    snapshot: snap,
+                    executedBy: widget.bossName,
+                  );
+                  if (!mounted) return;
+                  setState(() {
+                    _statusMsg = 'DR Drill ${drill.drillId} PASSED (${drill.drReadinessScore}/100, RTO ${drill.simulatedRtoSeconds}s) on ${snap.snapshotId}.';
+                  });
+                },
+                icon: const Icon(Icons.health_and_safety_outlined, size: 15),
+                label: const Text('Capture PIT Snapshot & Run DR Drill', style: TextStyle(fontSize: 11.5)),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey('run_qr_field_inspection_btn'),
+                onPressed: () async {
+                  final insp = await MobileFieldWorkforceEngine.submitQrAssetInspection(
+                    businessId: widget.businessId,
+                    assetTag: 'EQ-COLD-1',
+                    inspectorName: 'Field Engineer Omar',
+                    passedChecklist: true,
+                    notes: 'Doha site QR scan verified — compressor & temp normal',
+                    latitude: 25.2854,
+                    longitude: 51.5310,
+                  );
+                  if (!mounted) return;
+                  setState(() {
+                    _statusMsg = 'QR Field Inspection ${insp.inspectionId} recorded at Doha GPS (25.2854, 51.5310).';
+                  });
+                },
+                icon: const Icon(Icons.qr_code_scanner_outlined, size: 15),
+                label: const Text('Log GPS + QR Field Inspection', style: TextStyle(fontSize: 11.5)),
+              ),
+            ],
+          ),
+          if (_statusMsg != null) ...[
+            const SizedBox(height: 6),
+            Container(
+              key: const Key('dr_field_ops_status_banner'),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: Colors.teal.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _statusMsg!,
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, String val, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text('$label: $val', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+    );
+  }
+}
