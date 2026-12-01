@@ -35,7 +35,7 @@ void main() {
     });
     test('2. Processes Employee Leave Requests, Performance Reviews & Training Certifications', () async {
       const bizId = 'biz_phase105_hr';
-      final leave = await EnterpriseHrWorkforceEngine.submitLeaveRequest(
+      final leave = await tester.runAsync(() async => EnterpriseHrWorkforceEngine.submitLeaveRequest(
         businessId: bizId,
         workerId: 'W-20',
         workerName: 'David Kato',
@@ -74,13 +74,12 @@ void main() {
     });
     testWidgets('3. EnterpriseHrWorkforceCard renders Attendance/Overtime, Training & Leave approval controls', (tester) async {
       const bizId = 'biz_phase105_ui';
-      await EnterpriseHrWorkforceEngine.submitLeaveRequest(
+      await tester.runAsync(() async => EnterpriseHrWorkforceEngine.submitLeaveRequest(
         businessId: bizId,
         workerId: 'W-30',
         workerName: 'Amina',
         leaveType: 'SICK',
-        daysRequested: 2,
-      );
+        daysRequested: 2,));
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
