@@ -83,8 +83,7 @@ void main() {
         branchId: 'MAIN',
         permissions: Set<DocumentPermission>.from(DocumentPermission.values),
       );
-      await EnterpriseDocumentCenterService.submitForApproval(user: user, documentId: docs.first.id);
-      await EnterpriseDocumentCenterService.approveDocument(user: user, documentId: docs.first.id, applyESignature: true);
+      await EnterpriseDocumentCenterService.approveAndSign(approver: user, documentId: docs.first.id);
       final snap = await EnterpriseDisasterRecoveryEngine.capturePointInTimeSnapshot(
         businessId: bizId,
         label: 'Plant DR Checkpoint',
