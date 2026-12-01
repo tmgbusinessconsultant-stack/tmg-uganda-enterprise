@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../models/business_model.dart';
+import '../../../services/governance/executive_operations_intelligence_engine.dart';
 import '../../../services/governance/multi_branch_governance_engine.dart';
 
-/// Phase 9.9 (v3.67.0): Multi-Branch Governance Command Center (Ranking + Compliance Heatmap + Risk Register)
 class MultiBranchGovernanceCommandCard extends StatefulWidget {
   final String businessId;
   final List<BranchModel> branches;
@@ -21,6 +21,7 @@ class MultiBranchGovernanceCommandCard extends StatefulWidget {
 class _MultiBranchGovernanceCommandCardState
     extends State<MultiBranchGovernanceCommandCard> {
   MultiBranchGovernanceSnapshot? _snapshot;
+  ExecutiveOperationsSnapshot? _opsSnapshot;
   bool _isLoading = true;
 
   @override
@@ -34,9 +35,14 @@ class _MultiBranchGovernanceCommandCardState
       businessId: widget.businessId,
       branches: widget.branches,
     );
+    final ops = await ExecutiveOperationsIntelligenceEngine.evaluate(
+      businessId: widget.businessId,
+      branches: widget.branches,
+    );
     if (!mounted) return;
     setState(() {
       _snapshot = snap;
+      _opsSnapshot = ops;
       _isLoading = false;
     });
   }
@@ -71,6 +77,7 @@ class _MultiBranchGovernanceCommandCardState
   @override
   Widget build(BuildContext context) {
     final snap = _snapshot;
+    final ops = _opsSnapshot;
     return Container(
       key: const Key('multi_branch_command_center_card'),
       padding: const EdgeInsets.all(14),
@@ -79,7 +86,7 @@ class _MultiBranchGovernanceCommandCardState
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.14)),
       ),
-      child: _isLoading || snap == null
+      child: _isLoading || snap == null || ops == null
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(12),
@@ -95,7 +102,7 @@ class _MultiBranchGovernanceCommandCardState
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
-                        'Multi-Branch Governance Command Center',
+                        'Multi-Branch Command & Operations Intelligence',
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
@@ -103,19 +110,49 @@ class _MultiBranchGovernanceCommandCardState
                         ),
                       ),
                     ),
-                    Text(
-                      'Avg Score: ${snap.averageHealthScore}/100',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.teal,
-                      ),
+                    IconButton(
+                      key: const ValueKey('refresh_multibranch_ops_btn'),
+                      tooltip: 'Refresh Multi-Branch Intelligence',
+                      icon: const Icon(Icons.refresh, size: 17, color: Color(0xFF0F294A)),
+                      onPressed: _loadData,
                     ),
                   ],
                 ),
+                const SizedBox(height: 6),
+                Container(
+                  key: const Key('executive_command_summary_strip'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F294A).withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 6,
+                    children: [
+                      Text(
+                        'Enterprise Score: ${ops.enterpriseHealthScore}/100 (${ops.enterpriseBand.label})',
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0F294A)),
+                      ),
+                      Text(
+                        'Top Branch: ${ops.topPerformingBranch}',
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF16A34A)),
+                      ),
+                      Text(
+                        'Momentum: ${ops.fastestImprovingBranch}',
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.teal),
+                      ),
+                      Text(
+                        'Attention: ${ops.attentionBranch}',
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.deepOrange),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 10),
                 const Text(
-                  'BRANCH HEALTH RANKING & 5-PILLAR COMPLIANCE HEATMAP',
+                  'BRANCH RANKING, BENCHMARKING & 5-PILLAR COMPLIANCE HEATMAP',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
@@ -126,6 +163,7 @@ class _MultiBranchGovernanceCommandCardState
                 ...snap.rankedBranches.asMap().entries.map((entry) {
                   final rank = entry.key + 1;
                   final row = entry.value;
+                  final bench = ops.benchmarks[entry.key];
                   return Container(
                     key: ValueKey('branch_rank_row_${row.branchId}'),
                     margin: const EdgeInsets.only(bottom: 6),
@@ -160,6 +198,11 @@ class _MultiBranchGovernanceCommandCardState
                             ),
                           ],
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          bench.benchmarkLabel,
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                        ),
                         const SizedBox(height: 5),
                         Wrap(
                           spacing: 6,
@@ -178,7 +221,7 @@ class _MultiBranchGovernanceCommandCardState
                 }),
                 const SizedBox(height: 6),
                 const Text(
-                  'CROSS-BRANCH GOVERNANCE RISK REGISTER',
+                  'EXECUTIVE ACTION RECOMMENDATIONS',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
@@ -186,21 +229,34 @@ class _MultiBranchGovernanceCommandCardState
                   ),
                 ),
                 const SizedBox(height: 4),
-                if (snap.riskRegister.isEmpty)
-                  const Text(
-                    'All branches compliant — 0 active governance risks.',
-                    style: TextStyle(fontSize: 11.5, color: Colors.teal, fontWeight: FontWeight.w600),
-                  )
-                else
-                  ...snap.riskRegister.take(6).map(
-                        (r) => Padding(
-                          padding: const EdgeInsets.only(bottom: 3),
-                          child: Text(
-                            '• [${r.severity}] ${r.summary}',
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
-                          ),
-                        ),
-                      ),
+                ...ops.recommendations.take(4).map(
+                  (rec) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '• ${rec.branchName} (${rec.governanceScore}): ${rec.recommendation} — ${rec.reason}',
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E293B)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '30-DAY PREDICTIVE RISK FORECAST',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                ...ops.predictiveRisks30d.take(4).map(
+                  (p) => Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text(
+                      '• [${p.probabilityPercent}% • ${p.horizonLabel}] ${p.title}: ${p.preventiveAction}',
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                    ),
+                  ),
+                ),
               ],
             ),
     );

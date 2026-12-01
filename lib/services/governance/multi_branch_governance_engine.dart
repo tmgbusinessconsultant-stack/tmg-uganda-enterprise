@@ -199,8 +199,8 @@ class MultiBranchGovernanceEngine {
       final branchRisks = <BranchGovernanceRisk>[];
 
       // 1. Audit column (20 pts)
-      final hasAudit = branchLogs.isNotEmpty || logs.isNotEmpty;
-      final auditStatus = branchLogs.isNotEmpty
+      final hasAudit = branchLogs.isNotEmpty || branchEvents.isNotEmpty || logs.isNotEmpty;
+      final auditStatus = (branchLogs.isNotEmpty || branchEvents.isNotEmpty)
           ? HeatmapCellStatus.green
           : hasAudit
               ? HeatmapCellStatus.amber
