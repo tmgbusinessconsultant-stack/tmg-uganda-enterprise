@@ -49,9 +49,185 @@ class _PosReceiptsAndCustomersSheetState extends State<PosReceiptsAndCustomersSh
       if (effectiveTab == 1) ...[const SizedBox(height: 8), SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final seg in [['ALL', 'All Customers'], ['DUE', 'Credit Due ($debtorCount)'], ['HIGH_RISK', 'High Risk (>30d)'], ['OVERDUE_90', 'Overdue (>90d)'], ['VIP', 'VIP Customers']]) Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(selected: _segment == seg[0], label: Text(seg[1], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)), onSelected: (_) => setState(() => _segment = seg[0])))]))],
       if (_selectedCustomerId != null) Padding(padding: const EdgeInsets.only(top: 6), child: ActionChip(avatar: const Icon(Icons.filter_alt_off, size: 16), label: const Text('Clear Customer Filter'), onPressed: () => setState(() => _selectedCustomerId = null))),
       const SizedBox(height: 8),
-      Expanded(child: effectiveTab == 0 ? (receipts.isEmpty ? const Center(child: Text('No POS receipts recorded yet.')) : ListView.builder(itemCount: receipts.length, itemBuilder: (context, i) { final r = receipts[i]; return Card(child: ListTile(title: Text('${r.receiptNumber} \u2022 ${widget.store.formatMoney(r.finalTotalUGX)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)), subtitle: Text('${r.customerName} \u2022 ${r.paymentMethod.displayName} \u2022 ${DateFormat('dd MMM HH:mm').format(r.createdAt)}', style: const TextStyle(fontSize: 11)), trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(icon: const Icon(Icons.print, color: TmgColors.primaryNavy), tooltip: 'Print Receipt', onPressed: () { CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(businessId: widget.store.activeBusiness.id, branchId: r.branchId, customerId: r.customerId ?? 'GUEST', recipient: r.customerName, channel: 'PDF', templateUsed: 'RECEIPT', actorRole: widget.store.currentUserRole ?? 'WORKER', actorName: r.cashierName, customAuditEvent: 'CUSTOMER_RECEIPT_PRINTED'); ReceiptPrintService.printReceiptPdf(business: widget.store.activeBusiness, receipt: r); }), IconButton(icon: const Icon(Icons.visibility, color: TmgColors.statusGreen), tooltip: 'View Receipt', onPressed: () => showReceiptPreviewSheet(context, widget.store, r))]), onTap: () => showReceiptPreviewSheet(context, widget.store, r))); }))
-      : (effectiveTab == 1 ? (customers.isEmpty ? const Center(child: Text('No matching customers in this filter.')) : ListView.builder(itemCount: customers.length, itemBuilder: (context, i) { final c = customers[i]; final daysOut = _daysOutstanding(c); final risk = _riskLabel(c); return Card(color: c.creditBalanceUGX > 0 ? const Color(0xFFFFF8E1) : null, child: ListTile(leading: CircleAvatar(backgroundColor: c.creditBalanceUGX > 0 ? Colors.deepOrange : TmgColors.primaryNavy, child: Text(c.name.isNotEmpty ? c.name[0].toUpperCase() : 'C', style: const TextStyle(color: Colors.white))), title: Text('${c.name}${c.phone.isNotEmpty ? " (${c.phone})" : ""}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text(c.creditBalanceUGX > 0 ? 'Balance: ${widget.store.formatMoney(c.creditBalanceUGX)} \u2022 Outstanding: ${daysOut}d \u2022 Risk: $risk\nLast Visit: ${DateFormat('dd MMM yyyy').format(c.lastVisitAt)} \u2022 Total Paid: ${widget.store.formatMoney(c.totalSpentUGX)}' : 'Visits: ${c.visitCount} \u2022 Total Paid: ${widget.store.formatMoney(c.totalSpentUGX)} \u2022 Status: Settled', style: TextStyle(fontSize: 11.5, color: c.creditBalanceUGX > 0 ? Colors.deepOrange.shade900 : Colors.black87, fontWeight: c.creditBalanceUGX > 0 ? FontWeight.bold : FontWeight.normal)), isThreeLine: c.creditBalanceUGX > 0, trailing: c.creditBalanceUGX > 0 ? ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6)), onPressed: () => _showCollectCreditDialog(c), icon: const Icon(Icons.payments, size: 15), label: const Text('Collect', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))) : const Icon(Icons.history), onTap: () => setState(() { _selectedCustomerId = c.id; _tab = 0; }))); }))
-      : Builder(builder: (context) { final bizId = widget.store.activeBusiness.id; final stats = CustomerDeliveryIntelligenceEngine.deliveryAnalyticsForBusiness(bizId); final entries = CustomerDeliveryIntelligenceEngine.ledgerForBusiness(bizId); return ListView(children: [Card(color: TmgColors.primaryNavy, child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('CUSTOMER DELIVERY CENTER (PHASE 9.2 OBSERVABILITY)', style: TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 12)), const SizedBox(height: 8), Wrap(spacing: 12, runSpacing: 6, children: [Text('Messages Today: ${stats['messagesToday']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5)), Text('WhatsApp Sent: ${stats['whatsappSent']}', style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 11.5)), Text('SMS Sent: ${stats['smsSent']}', style: const TextStyle(color: Colors.cyanAccent, fontSize: 11.5)), Text('PDF Receipts: ${stats['pdfReceipts']}', style: const TextStyle(color: Colors.amberAccent, fontSize: 11.5)), Text('Failed Delivery: ${stats['failedDeliveryPercent']}%', style: const TextStyle(color: Colors.orangeAccent, fontSize: 11.5)), Text('Avg Delivery: ${stats['avgDeliveryMs']}ms', style: const TextStyle(color: Colors.white70, fontSize: 11.5))])]))), const SizedBox(height: 8), if (entries.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('No outbound customer messages or receipts logged yet. Send or print a receipt to see live device telemetry.'))) else ...entries.take(25).map((m) => Card(child: ListTile(dense: true, leading: Icon(m.channel == 'WHATSAPP' ? Icons.chat : (m.channel == 'PDF' ? Icons.picture_as_pdf : Icons.sms), color: m.status == 'FAILED' ? TmgColors.statusRed : TmgColors.primaryNavy, size: 18), title: Text('${m.channel} \u2022 ${m.templateUsed} -> ${m.recipient}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), subtitle: Text('Device: ${m.device} \u2022 By: ${m.actorName} (${m.actorRole}) \u2022 Status: ${m.status} (${m.latencyMs}ms)', style: const TextStyle(fontSize: 11)))))]); })))
+      Expanded(
+        child: effectiveTab == 0
+            ? (receipts.isEmpty
+                ? const Center(child: Text('No POS receipts recorded yet.'))
+                : ListView.builder(
+                    itemCount: receipts.length,
+                    itemBuilder: (context, i) {
+                      final r = receipts[i];
+                      return Card(
+                        child: ListTile(
+                          title: Text(
+                            '${r.receiptNumber} \u2022 ${widget.store.formatMoney(r.finalTotalUGX)}',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          subtitle: Text(
+                            '${r.customerName} \u2022 ${r.paymentMethod.displayName} \u2022 ${DateFormat('dd MMM HH:mm').format(r.createdAt)}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.print, color: TmgColors.primaryNavy),
+                                tooltip: 'Print Receipt',
+                                onPressed: () {
+                                  CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(
+                                    businessId: widget.store.activeBusiness.id,
+                                    branchId: r.branchId,
+                                    customerId: r.customerId ?? 'GUEST',
+                                    recipient: r.customerName,
+                                    channel: 'PDF',
+                                    templateUsed: 'RECEIPT',
+                                    actorRole: widget.store.currentUserRole ?? 'WORKER',
+                                    actorName: r.cashierName,
+                                    customAuditEvent: 'CUSTOMER_RECEIPT_PRINTED',
+                                  );
+                                  ReceiptPrintService.printReceiptPdf(
+                                    business: widget.store.activeBusiness,
+                                    receipt: r,
+                                  );
+                                },
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.visibility, color: TmgColors.statusGreen),
+                                tooltip: 'View Receipt',
+                                onPressed: () => showReceiptPreviewSheet(context, widget.store, r),
+                              ),
+                            ],
+                          ),
+                          onTap: () => showReceiptPreviewSheet(context, widget.store, r),
+                        ),
+                      );
+                    },
+                  ))
+            : (effectiveTab == 1
+                ? (customers.isEmpty
+                    ? const Center(child: Text('No matching customers in this filter.'))
+                    : ListView.builder(
+                        itemCount: customers.length,
+                        itemBuilder: (context, i) {
+                          final c = customers[i];
+                          final daysOut = _daysOutstanding(c);
+                          final risk = _riskLabel(c);
+                          return Card(
+                            color: c.creditBalanceUGX > 0 ? const Color(0xFFFFF8E1) : null,
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: c.creditBalanceUGX > 0 ? Colors.deepOrange : TmgColors.primaryNavy,
+                                child: Text(c.name.isNotEmpty ? c.name[0].toUpperCase() : 'C', style: const TextStyle(color: Colors.white)),
+                              ),
+                              title: Text(
+                                '${c.name}${c.phone.isNotEmpty ? " (${c.phone})" : ""}',
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              subtitle: Text(
+                                c.creditBalanceUGX > 0
+                                    ? 'Balance: ${widget.store.formatMoney(c.creditBalanceUGX)} \u2022 Outstanding: ${daysOut}d \u2022 Risk: $risk\nLast Visit: ${DateFormat('dd MMM yyyy').format(c.lastVisitAt)} \u2022 Total Paid: ${widget.store.formatMoney(c.totalSpentUGX)}'
+                                    : 'Visits: ${c.visitCount} \u2022 Total Paid: ${widget.store.formatMoney(c.totalSpentUGX)} \u2022 Status: Settled',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: c.creditBalanceUGX > 0 ? Colors.deepOrange.shade900 : Colors.black87,
+                                  fontWeight: c.creditBalanceUGX > 0 ? FontWeight.bold : FontWeight.normal,
+                                ),
+                              ),
+                              isThreeLine: c.creditBalanceUGX > 0,
+                              trailing: c.creditBalanceUGX > 0
+                                  ? ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: TmgColors.executiveGreen,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      ),
+                                      onPressed: () => _showCollectCreditDialog(c),
+                                      icon: const Icon(Icons.payments, size: 15),
+                                      label: const Text('Collect', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                    )
+                                  : const Icon(Icons.history),
+                              onTap: () => setState(() {
+                                _selectedCustomerId = c.id;
+                                _tab = 0;
+                              }),
+                            ),
+                          );
+                        },
+                      ))
+                : Builder(
+                    builder: (context) {
+                      final bizId = widget.store.activeBusiness.id;
+                      final stats = CustomerDeliveryIntelligenceEngine.deliveryAnalyticsForBusiness(bizId);
+                      final entries = CustomerDeliveryIntelligenceEngine.ledgerForBusiness(bizId);
+                      return ListView(
+                        children: [
+                          Card(
+                            color: TmgColors.primaryNavy,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'CUSTOMER ACTION LOG - DELIVERY NOT CONFIRMED',
+                                    style: TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 12),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 6,
+                                    children: [
+                                      Text('Actions Today: ${stats['messagesToday']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5)),
+                                      Text('WhatsApp Actions: ${stats['whatsappSent']}', style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 11.5)),
+                                      Text('SMS Actions: ${stats['smsSent']}', style: const TextStyle(color: Colors.cyanAccent, fontSize: 11.5)),
+                                      Text('PDF Actions: ${stats['pdfReceipts']}', style: const TextStyle(color: Colors.amberAccent, fontSize: 11.5)),
+                                      Text('Logged Failure Rate: ${stats['failedDeliveryPercent']}%', style: const TextStyle(color: Colors.orangeAccent, fontSize: 11.5)),
+                                      Text('Synthetic Latency (demo): ${stats['avgDeliveryMs']}ms', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    'Local action records only. WhatsApp/SMS delivery is not confirmed; latency is simulated.',
+                                    style: TextStyle(color: Colors.white70, fontSize: 10.5),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (entries.isEmpty)
+                            const Card(
+                              child: Padding(
+                                padding: EdgeInsets.all(14),
+                                child: Text('No local customer action records yet. External delivery confirmation is not connected.'),
+                              ),
+                            )
+                          else
+                            ...entries.take(25).map(
+                                  (m) => Card(
+                                    child: ListTile(
+                                      dense: true,
+                                      leading: Icon(
+                                        m.channel == 'WHATSAPP' ? Icons.chat : (m.channel == 'PDF' ? Icons.picture_as_pdf : Icons.sms),
+                                        color: m.status == 'FAILED' ? TmgColors.statusRed : TmgColors.primaryNavy,
+                                        size: 18,
+                                      ),
+                                      title: Text(
+                                        '${m.channel} \u2022 ${m.templateUsed} -> ${m.recipient}',
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                      ),
+                                      subtitle: Text(
+                                        "Device: ${m.device} \u2022 By: ${m.actorName} (${m.actorRole}) \u2022 Status: ${m.status == 'FAILED' ? 'ACTION FAILED' : 'ACTION LOGGED - DELIVERY NOT CONFIRMED'} • Synthetic latency: ${m.latencyMs}ms",
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ],
+                      );
+                    },
+                  )),
+      ),
     ])));
   }
 }

@@ -284,7 +284,7 @@ Text('Next Scheduled Payout Date: ${stmt['nextPayoutDate']} • Tax ID: ${stmt['
 },
 ),
 const SizedBox(height: 8),
-                    const Text('SANDBOX CREDENTIALS & WEBHOOK SDK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                    const Text('SANDBOX DEMO ONLY - NOT CONNECTED TO A LIVE ENDPOINT', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
                     const SizedBox(height: 6),
                     Builder(
                       builder: (context) {
@@ -335,7 +335,7 @@ const SizedBox(height: 8),
                                 _sandboxActionBtn(
                                   key: const Key('dev_fire_test_webhook_btn'),
                                   icon: Icons.bolt,
-                                  label: 'Fire Test Webhook',
+                                  label: 'Simulate Demo Webhook',
                                   primary: true,
                                   onTap: () {
                                     final res = EnterpriseP2Engine.simulateSandboxWebhookEvent(
@@ -373,12 +373,12 @@ const SizedBox(height: 8),
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: Colors.green.shade50,
+                                  color: Colors.amber.shade50,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.green.shade300),
+                                  border: Border.all(color: Colors.amber.shade700),
                                 ),
                                 child: Text(
-                                  'HTTP ${_lastWebhookTest!['httpStatus']} OK (${_lastWebhookTest!['latencyMs']}ms) - ${_lastWebhookTest!['eventType']}\n${_lastWebhookTest!['signatureHeader']}',
+                                  'DEMO ONLY - NOT CONNECTED: Simulated webhook payload; no request was sent to an endpoint.\nEvent: ${_lastWebhookTest!['eventType']}\nSignature: ${_lastWebhookTest!['signatureHeader']}',
                                   style: const TextStyle(fontFamily: 'monospace', fontSize: 10.5, color: Colors.black87),
                                 ),
                               ),

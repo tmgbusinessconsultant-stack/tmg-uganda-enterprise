@@ -152,8 +152,8 @@ class ExternalApiWebhookEngine {
       actorRole: store.currentUserRole ?? 'BOSS',
       actorName: store.loggedInUserName.isNotEmpty ? store.loggedInUserName : 'Webhook Router',
       businessId: biz.id,
-      action: 'WEBHOOK_REGISTERED: ${ep.targetName}',
-      details: 'URL: ${ep.endpointUrl} • Topics: ${ep.subscribedTopics.length}',
+      action: 'WEBHOOK_DEMO_REGISTERED: ${ep.targetName}',
+      details: 'Local demo URL record: ${ep.endpointUrl} • Topics: ${ep.subscribedTopics.length}; endpoint was not contacted.',
     );
     return ep;
   }
@@ -206,8 +206,8 @@ class ExternalApiWebhookEngine {
         actorRole: store.currentUserRole ?? 'BOSS',
         actorName: store.loggedInUserName.isNotEmpty ? store.loggedInUserName : 'Webhook Router',
         businessId: biz.id,
-        action: 'WEBHOOK_EVENT_EMITTED: ${topic.topicKey}',
-        details: 'Delivered to ${results.length} endpoint(s) with HMAC-SHA256 signature.',
+        action: 'WEBHOOK_EVENT_SIMULATED: ${topic.topicKey}',
+        details: 'Generated ${results.length} local event record(s) with HMAC-SHA256 signatures; no HTTP request was sent.',
       );
     }
     return results;

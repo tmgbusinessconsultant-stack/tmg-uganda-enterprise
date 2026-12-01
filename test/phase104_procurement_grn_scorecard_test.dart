@@ -115,6 +115,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('enterprise_procurement_grn_card')), findsOneWidget);
       expect(find.byKey(const ValueKey('create_po_and_grn_btn')), findsOneWidget);
+      expect(find.text('DEMO DATA ONLY: The quick action below creates a fixed sample supplier order and GRN in local state; no supplier delivery occurred.'), findsOneWidget);
     });
   });
 }

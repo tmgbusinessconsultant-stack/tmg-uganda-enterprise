@@ -76,8 +76,8 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
     if (!mounted) return;
     setState(() {
       _banner = sent.isNotEmpty
-          ? 'Emitted signed sale.completed event to ${sent.length} webhook(s).'
-          : 'Register an active webhook endpoint first to receive events.';
+          ? 'DEMO ONLY: Generated ${sent.length} local signed sale.completed event record(s); no HTTP request was sent.'
+          : 'No local event record created. Register an active webhook entry first.';
     });
   }
 
@@ -103,10 +103,10 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
         children: [
           if (_banner != null) ...[
             Card(
-              color: Colors.green.shade50,
+              color: Colors.amber.shade50,
               child: ListTile(
                 dense: true,
-                leading: Icon(Icons.check_circle, color: TmgColors.statusGreen),
+                leading: const Icon(Icons.info_outline, color: Colors.deepOrange),
                 title: Text(_banner!,
                     style: const TextStyle(
                         fontSize: 11.5, fontWeight: FontWeight.bold)),
@@ -114,6 +114,22 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
             ),
             const SizedBox(height: 8),
           ],
+          Card(
+            color: Colors.amber.shade50,
+            child: const ListTile(
+              dense: true,
+              leading: Icon(Icons.info_outline, color: Colors.deepOrange),
+              title: Text(
+                'DEMO / NOT CONNECTED',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                'This screen creates local API/webhook records only. Test events are not sent to the configured URL.',
+                style: TextStyle(fontSize: 11),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -226,7 +242,7 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
                       OutlinedButton.icon(
                         onPressed: _emitTestEvent,
                         icon: const Icon(Icons.bolt, size: 15),
-                        label: const Text('Emit Signed Test Event',
+                        label: const Text('Simulate Signed Test Event',
                             style: TextStyle(fontSize: 11.5)),
                       ),
                     ],
@@ -237,7 +253,7 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'ACTIVE ENDPOINTS (${endpoints.length}) & SIGNED DELIVERIES (${logs.length})',
+            'LOCAL ENDPOINT RECORDS (${endpoints.length}) & SIMULATED EVENTS (${logs.length})',
             style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.bold,
@@ -264,11 +280,11 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
             (d) => Card(
               child: ListTile(
                 dense: true,
-                title: Text('HTTP ${d.httpStatus} • ${d.topicKey}',
+                title: Text('SIMULATED • ${d.topicKey}',
                     style: const TextStyle(
                         fontWeight: FontWeight.bold, fontSize: 11.5)),
                 subtitle: Text(
-                    '${fmt.format(d.deliveredAt)} • Sig: ${d.signatureHex.substring(0, 14)}...',
+                    'Local record ${fmt.format(d.deliveredAt)} • No HTTP request sent • Sig: ${d.signatureHex.substring(0, 14)}...',
                     style: const TextStyle(fontSize: 10.5)),
               ),
             ),

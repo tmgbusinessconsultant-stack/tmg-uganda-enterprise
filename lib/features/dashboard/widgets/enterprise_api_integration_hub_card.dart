@@ -56,13 +56,27 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
             ],
           ),
           const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.amber.shade700),
+            ),
+            child: const Text(
+              'DEMO / NOT CONNECTED: API keys and webhook events are local records; no external API or endpoint requests are made.',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 6,
             children: [
               _chip('API Keys', keys.where((k) => !k.revoked).length.toString(), const Color(0xFF0F294A)),
               _chip('Webhooks', webhooks.length.toString(), Colors.indigo),
-              _chip('Deliveries', deliveries.length.toString(), const Color(0xFF16A34A)),
+              _chip('Simulated Events', deliveries.length.toString(), const Color(0xFF16A34A)),
               _chip('Schemas', EnterpriseApiIntegrationHub.objectRegistry.length.toString(), Colors.teal),
             ],
           ),
@@ -109,7 +123,7 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
                   );
                   if (!mounted) return;
                   setState(() {
-                    _statusMsg = 'Registered ${wh.webhookId} & delivered ${sent.length} HMAC-SHA256 signed event.';
+                    _statusMsg = 'DEMO ONLY: Registered local record ${wh.webhookId}; logged ${sent.length} simulated HMAC-SHA256 event(s). No request was sent.';
                   });
                 },
                 icon: const Icon(Icons.webhook_outlined, size: 15),
@@ -124,7 +138,7 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.1),
+                color: Colors.amber.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(

@@ -100,6 +100,7 @@ void main() {
       expect(find.byKey(const Key('enterprise_api_integration_hub_card')), findsOneWidget);
       expect(find.byKey(const ValueKey('issue_erp_api_key_btn')), findsOneWidget);
       expect(find.byKey(const ValueKey('register_and_test_webhook_btn')), findsOneWidget);
+      expect(find.textContaining('DEMO / NOT CONNECTED'), findsOneWidget);
     });
   });
 }

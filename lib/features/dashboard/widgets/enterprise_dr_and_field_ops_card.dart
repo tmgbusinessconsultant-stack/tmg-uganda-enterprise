@@ -25,7 +25,9 @@ class _EnterpriseDrAndFieldOpsCardState extends State<EnterpriseDrAndFieldOpsCar
     final snaps = EnterpriseDisasterRecoveryEngine.snapshotsFor(widget.businessId);
     final drills = EnterpriseDisasterRecoveryEngine.drillsFor(widget.businessId);
     final insps = MobileFieldWorkforceEngine.inspectionsFor(widget.businessId);
-    final latestDrScore = drills.isEmpty ? 95 : drills.first.drReadinessScore;
+    final latestDrScore = drills.isEmpty
+        ? 'DEMO 95/100 (no drill run)'
+        : 'SIMULATED ${drills.first.drReadinessScore}/100';
     return Container(
       key: const Key('enterprise_dr_field_ops_card'),
       padding: const EdgeInsets.all(14),
@@ -52,7 +54,7 @@ class _EnterpriseDrAndFieldOpsCardState extends State<EnterpriseDrAndFieldOpsCar
                 ),
               ),
               Text(
-                'DR Readiness: $latestDrScore/100',
+                'DR Readiness: $latestDrScore',
                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.teal),
               ),
             ],
@@ -92,7 +94,7 @@ class _EnterpriseDrAndFieldOpsCardState extends State<EnterpriseDrAndFieldOpsCar
                   );
                   if (!mounted) return;
                   setState(() {
-                    _statusMsg = 'DR Drill ${drill.drillId} PASSED (${drill.drReadinessScore}/100, RTO ${drill.simulatedRtoSeconds}s) on ${snap.snapshotId}.';
+                    _statusMsg = 'SIMULATED DR RESULT - not a live restore test: ${drill.drillId} (${drill.drReadinessScore}/100, simulated RTO ${drill.simulatedRtoSeconds}s) on ${snap.snapshotId}.';
                   });
                 },
                 icon: const Icon(Icons.health_and_safety_outlined, size: 15),
@@ -112,11 +114,11 @@ class _EnterpriseDrAndFieldOpsCardState extends State<EnterpriseDrAndFieldOpsCar
                   );
                   if (!mounted) return;
                   setState(() {
-                    _statusMsg = 'QR Field Inspection ${insp.inspectionId} recorded at Doha GPS (25.2854, 51.5310).';
+                    _statusMsg = 'DEMO ONLY - no QR scan or GPS read occurred. Sample inspection ${insp.inspectionId} used fixed Doha coordinates (25.2854, 51.5310).';
                   });
                 },
                 icon: const Icon(Icons.qr_code_scanner_outlined, size: 15),
-                label: const Text('Log GPS + QR Field Inspection', style: TextStyle(fontSize: 11.5)),
+                label: const Text('Add Demo QR/GPS Inspection', style: TextStyle(fontSize: 11.5)),
               ),
             ],
           ),
@@ -127,7 +129,7 @@ class _EnterpriseDrAndFieldOpsCardState extends State<EnterpriseDrAndFieldOpsCar
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.1),
+                color: Colors.amber.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(

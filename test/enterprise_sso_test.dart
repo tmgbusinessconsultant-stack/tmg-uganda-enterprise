@@ -51,6 +51,7 @@ home: EnterpriseSsoScreen(store: store),
 );
 await tester.pumpAndSettle();
 expect(find.text('Enterprise SSO & Domain Governance'), findsOneWidget);
+expect(find.text('DEMO / NOT CONNECTED TO AN IDENTITY PROVIDER'), findsOneWidget);
 expect(find.text('Bind Corporate SSO Domain'), findsOneWidget);
 expect(find.text('Simulate Corporate SSO Login'), findsOneWidget);
 });

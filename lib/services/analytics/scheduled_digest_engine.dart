@@ -209,8 +209,12 @@ class ScheduledDigestEngine {
           ? store.loggedInUserName
           : 'Digest Scheduler',
       businessId: biz.id,
-      action: 'DIGEST_${status.name.toUpperCase()}: ${sub.cadence.title}',
-      details: 'Channel: ${sub.channel} • Recipient: ${sub.recipientContact}',
+      action: simulateFailure
+          ? 'DIGEST_SIMULATED_FAILURE: ${sub.cadence.title}'
+          : 'DIGEST_QUEUED_NOT_CONFIRMED: ${sub.cadence.title}',
+      details: simulateFailure
+          ? 'Simulated failure for ${sub.channel} • Recipient: ${sub.recipientContact}'
+          : 'Queued in local outbox for ${sub.channel} • Recipient: ${sub.recipientContact}; external delivery is not connected or confirmed.',
     );
 
     return log;
@@ -257,8 +261,8 @@ class ScheduledDigestEngine {
             ? store.loggedInUserName
             : 'Digest Retry Engine',
         businessId: bizId,
-        action: 'DIGEST_RETRY_SUCCESS ($recovered recovered)',
-        details: 'Re-queued failed executive digest deliveries.',
+        action: 'DIGEST_RETRY_QUEUED ($recovered queued)',
+        details: 'Re-queued failed executive digests locally; external delivery is not connected or confirmed.',
       );
     }
     return recovered;

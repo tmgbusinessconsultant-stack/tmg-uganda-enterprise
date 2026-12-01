@@ -69,8 +69,9 @@ home: ScheduledExecutiveDigestsScreen(store: store),
 );
 await tester.pumpAndSettle();
 expect(find.text('Scheduled Executive Digests'), findsOneWidget);
+expect(find.text('DEMO / NOT CONNECTED TO WHATSAPP OR EMAIL'), findsOneWidget);
 expect(find.text('Run Due Digests Now'), findsOneWidget);
-expect(find.text('Retry Failed Deliveries'), findsOneWidget);
+expect(find.text('Retry Failed Queue Items'), findsOneWidget);
 expect(find.text('Save Digest Schedule'), findsOneWidget);
 });
 });

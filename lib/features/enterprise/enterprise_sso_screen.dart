@@ -48,7 +48,7 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
     if (!mounted) return;
     setState(() {
       _banner =
-          'Configured ${policy.provider.label} SSO for @${policy.domain}.';
+          'DEMO ONLY - saved a local policy for @${policy.domain}; no identity provider was connected.';
     });
   }
 
@@ -62,7 +62,7 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
     );
     if (!mounted) return;
     setState(() {
-      _banner = session.message;
+      _banner = 'SIMULATED / NOT CONNECTED: ${session.message}';
     });
   }
 
@@ -84,6 +84,22 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
       body: ListView(
         padding: const EdgeInsets.all(14),
         children: [
+          Card(
+            color: Colors.amber.shade50,
+            child: const ListTile(
+              dense: true,
+              leading: Icon(Icons.info_outline, color: Colors.deepOrange),
+              title: Text(
+                'DEMO / NOT CONNECTED TO AN IDENTITY PROVIDER',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                'Policies are stored locally and login probes are simulated. No corporate SSO or MFA provider is contacted or enforced.',
+                style: TextStyle(fontSize: 11),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           if (_banner != null) ...[
             Card(
               color: Colors.blue.shade50,
@@ -133,7 +149,7 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                   TextField(
                     controller: _domainCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'Verified Corporate Domain (e.g. company.com)',
+                      labelText: 'Corporate Domain (local demo only)',
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -254,7 +270,7 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                     'Tenant: ${p.tenantId} • Default Role: ${p.defaultRole} • MFA Required: ${p.requireMfa}',
                     style: const TextStyle(fontSize: 10.5)),
                 trailing: const Chip(
-                  label: Text('ENFORCED', style: TextStyle(fontSize: 9.5)),
+                  label: Text('LOCAL DEMO', style: TextStyle(fontSize: 9.5)),
                   visualDensity: VisualDensity.compact,
                 ),
               ),

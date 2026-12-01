@@ -241,8 +241,8 @@ class EnterpriseApiIntegrationHub {
       businessId: businessId,
       actorName: registeredBy,
       actorRole: 'SYSTEM_ADMIN',
-      action: 'WEBHOOK_REGISTERED',
-      details: 'Registered webhook ${wh.webhookId} -> ${wh.endpointUrl}',
+      action: 'WEBHOOK_DEMO_REGISTERED',
+      details: 'Recorded local demo webhook ${wh.webhookId} -> ${wh.endpointUrl}; no endpoint connection was tested.',
     );
     return wh;
   }

@@ -1662,7 +1662,7 @@ void _showAddBranchDialog(BuildContext context) {
                 IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
               ],
             ),
-            const Text('Tracks In-App, WhatsApp, SMS & Email delivery statuses.', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+            const Text('Local notification outbox only. WhatsApp, SMS and email delivery are not connected or confirmed.', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
             const SizedBox(height: 10),
             Flexible(
               child: items.isEmpty
@@ -1675,10 +1675,19 @@ void _showAddBranchDialog(BuildContext context) {
                         final n = items[idx];
                         return ListTile(
                           dense: true,
-                          leading: const Icon(Icons.check_circle, color: TmgColors.statusGreen, size: 18),
+                          leading: Icon(
+                            n['channel'] == 'IN_APP' ? Icons.notifications : Icons.schedule,
+                            color: n['channel'] == 'IN_APP' ? TmgColors.statusGreen : Colors.deepOrange,
+                            size: 18,
+                          ),
                           title: Text("${n['title']} (${n['channel']})", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
                           subtitle: Text(n['body']?.toString() ?? '', style: const TextStyle(fontSize: 11.5)),
-                          trailing: Text(n['status']?.toString() ?? 'SENT', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.statusGreen)),
+                          trailing: Text(
+                            n['channel'] == 'IN_APP'
+                                ? (n['status']?.toString() ?? 'LOCAL')
+                                : 'QUEUED • NOT CONFIRMED',
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.deepOrange),
+                          ),
                         );
                       },
                     ),

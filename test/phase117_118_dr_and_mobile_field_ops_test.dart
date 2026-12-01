@@ -104,6 +104,7 @@ void main() {
       expect(find.byKey(const Key('enterprise_dr_field_ops_card')), findsOneWidget);
       expect(find.byKey(const ValueKey('run_dr_snapshot_drill_btn')), findsOneWidget);
       expect(find.byKey(const ValueKey('run_qr_field_inspection_btn')), findsOneWidget);
+      expect(find.textContaining('DEMO 95/100 (no drill run)'), findsOneWidget);
     });
   });
 }

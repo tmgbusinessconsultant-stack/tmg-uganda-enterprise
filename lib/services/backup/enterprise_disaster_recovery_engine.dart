@@ -104,8 +104,8 @@ class EnterpriseDisasterRecoveryEngine {
       businessId: businessId,
       actorName: executedBy,
       actorRole: 'SYSTEM_ADMIN',
-      action: 'DR_RECOVERY_DRILL_PASSED',
-      details: 'DR Drill ${report.drillId} on ${snapshot.snapshotId}: Score $score/100 (RTO ${rtoSeconds}s)',
+      action: 'DR_RECOVERY_DRILL_SIMULATED',
+      details: 'Simulated DR drill ${report.drillId} on ${snapshot.snapshotId}: Score $score/100 (simulated RTO ${rtoSeconds}s); no live restore was performed.',
     );
     return report;
   }

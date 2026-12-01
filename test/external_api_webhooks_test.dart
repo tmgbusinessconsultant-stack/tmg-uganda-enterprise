@@ -58,7 +58,8 @@ await tester.pumpAndSettle();
 expect(find.text('External API & Webhooks'), findsOneWidget);
 expect(find.text('Generate Scoped API Key'), findsOneWidget);
 expect(find.text('Register Webhook'), findsOneWidget);
-expect(find.text('Emit Signed Test Event'), findsOneWidget);
+expect(find.text('Simulate Signed Test Event'), findsOneWidget);
+expect(find.text('DEMO / NOT CONNECTED'), findsOneWidget);
 });
 });
 }

@@ -62,6 +62,20 @@ class _EnterpriseProcurementGrnCardState
             ],
           ),
           const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.amber.shade700),
+            ),
+            child: const Text(
+              'DEMO DATA ONLY: The quick action below creates a fixed sample supplier order and GRN in local state; no supplier delivery occurred.',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -92,11 +106,11 @@ class _EnterpriseProcurementGrnCardState
                   );
                   if (!mounted) return;
                   setState(() {
-                    _statusBanner = 'Recorded ${grn.grnId} (${grn.matchStatus.label}) & posted ${widget.currencyCode} ${grn.acceptedValue.toStringAsFixed(0)} to GL Inventory.';
+                    _statusBanner = 'DEMO ONLY: Created sample GRN ${grn.grnId} (${grn.matchStatus.label}) and a local journal entry from fixed sample data; no physical supplier delivery occurred.';
                   });
                 },
                 icon: const Icon(Icons.inventory_2_outlined, size: 15),
-                label: const Text('Issue PO & Record 3-Way GRN', style: TextStyle(fontSize: 11.5)),
+                label: const Text('Create Demo PO & GRN', style: TextStyle(fontSize: 11.5)),
               ),
             ],
           ),
@@ -124,7 +138,7 @@ class _EnterpriseProcurementGrnCardState
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.1),
+                color: Colors.amber.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(

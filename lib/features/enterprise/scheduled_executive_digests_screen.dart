@@ -53,7 +53,7 @@ final sent = await ScheduledDigestEngine.runDueDigests(store: widget.store);
 if (!mounted) return;
 setState(() {
 _statusBanner = sent.isNotEmpty
-? 'Dispatched ${sent.length} due executive digest(s).'
+? 'Queued ${sent.length} due executive digest(s) locally; no external message was sent.'
 : 'All active subscriptions are already up to date.';
 });
 }
@@ -63,8 +63,8 @@ await ScheduledDigestEngine.retryFailedDeliveries(store: widget.store);
 if (!mounted) return;
 setState(() {
 _statusBanner = count > 0
-? 'Retried and recovered $count failed digest delivery(s).'
-: 'No failed deliveries to retry.';
+? 'Re-queued $count failed digest(s) locally; external delivery is not connected.'
+: 'No failed queue items to retry.';
 });
 }
 @override
@@ -85,12 +85,28 @@ style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
 body: ListView(
 padding: const EdgeInsets.all(14),
 children: [
+Card(
+color: Colors.amber.shade50,
+child: const ListTile(
+dense: true,
+leading: Icon(Icons.info_outline, color: Colors.deepOrange),
+title: Text(
+'DEMO / NOT CONNECTED TO WHATSAPP OR EMAIL',
+style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+),
+subtitle: Text(
+'Run actions only add records to the local notification outbox. External delivery is not performed or confirmed.',
+style: TextStyle(fontSize: 11),
+),
+),
+),
+const SizedBox(height: 8),
 if (_statusBanner != null) ...[
 Card(
-color: Colors.green.shade50,
+color: Colors.amber.shade50,
 child: ListTile(
 dense: true,
-leading: Icon(Icons.check_circle, color: TmgColors.statusGreen),
+leading: const Icon(Icons.info_outline, color: Colors.deepOrange),
 title: Text(_statusBanner!,
 style: const TextStyle(
 fontSize: 11.5, fontWeight: FontWeight.bold)),
@@ -116,7 +132,7 @@ style: TextStyle(fontSize: 11)),
 OutlinedButton.icon(
 onPressed: _retryFailed,
 icon: const Icon(Icons.refresh, size: 15),
-label: const Text('Retry Failed Deliveries',
+label: const Text('Retry Failed Queue Items',
 style: TextStyle(fontSize: 11)),
 ),
 ],
@@ -182,7 +198,7 @@ Expanded(
 child: DropdownButtonFormField(
 initialValue: _channel,
 decoration: const InputDecoration(
-labelText: 'Delivery Channel',
+labelText: 'Requested Channel (not connected)',
 isDense: true,
 border: OutlineInputBorder(),
 ),
@@ -257,7 +273,7 @@ trailing: Row(
 mainAxisSize: MainAxisSize.min,
 children: [
 IconButton(
-tooltip: 'Send Instant Digest',
+tooltip: 'Queue Instant Digest Locally',
 icon: const Icon(Icons.bolt, size: 18),
 onPressed: () async {
 await ScheduledDigestEngine.dispatchSubscription(
@@ -265,7 +281,7 @@ store: widget.store, sub: s);
 if (!mounted) return;
 setState(() {
 _statusBanner =
-'Sent instant ${s.cadence.title} to ${s.recipientContact}.';
+'Queued instant ${s.cadence.title} locally for ${s.recipientContact}; not sent externally.';
 });
 },
 ),
@@ -285,7 +301,7 @@ ScheduledDigestEngine.toggleSubscription(s.id, val);
 const SizedBox(height: 12),
 // Delivery Audit Logs
 Text(
-'DELIVERY AUDIT LOGS (${logs.length})',
+'LOCAL QUEUE LOGS (${logs.length}) • EXTERNAL DELIVERY NOT CONFIRMED',
 style: const TextStyle(
 fontSize: 11.5,
 fontWeight: FontWeight.bold,
@@ -303,7 +319,12 @@ subtitle: Text(
 'To: ${l.recipientContact} • ${fmt.format(l.attemptedAt)} • Retries: ${l.retryCount}',
 style: const TextStyle(fontSize: 10.5)),
 trailing: Chip(
-label: Text(l.status.name.toUpperCase(),
+label: Text(
+l.status == DigestDeliveryStatus.delivered
+? 'QUEUED - NOT CONFIRMED'
+: l.status == DigestDeliveryStatus.failed
+? 'SIMULATED FAILURE'
+: 'QUEUED OFFLINE',
 style: const TextStyle(fontSize: 9.5)),
 visualDensity: VisualDensity.compact,
 ),

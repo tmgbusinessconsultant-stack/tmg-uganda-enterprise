@@ -37,6 +37,8 @@ final store = TmgStore(); store.enterDemoWorkspace(role: 'BOSS'); final branchId
 await tester.pumpWidget(MaterialApp(home: Scaffold(body: PosReceiptsAndCustomersSheet(store: store, branchId: branchId, initialTab: 0))));
 await tester.pump(); await tester.pump(const Duration(milliseconds: 250));
 expect(find.text('AI Reply'), findsOneWidget); expect(find.text('Brand Wording'), findsOneWidget); expect(find.text('Delivery Center'), findsOneWidget);
+await tester.tap(find.text('Delivery Center')); await tester.pumpAndSettle();
+expect(find.text('CUSTOMER ACTION LOG - DELIVERY NOT CONFIRMED'), findsOneWidget);
 });
 testWidgets('4. WORKER can draft & review AI Reply (Human-in-the-Loop) while Boss Delivery Center & Policy stay hidden', (tester) async {
 final store = TmgStore(); store.enterDemoWorkspace(role: 'WORKER'); final branchId = store.activeBusiness.branches.first.id;

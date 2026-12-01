@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tmg_app/features/enterprise/developer_portal_screen.dart';
 
 void main() {
-  testWidgets('Phase 138 (Widget): DeveloperPortalScreen Payouts, Tax & Sandbox tab rotates keys & fires test webhook', (tester) async {
+  testWidgets('Phase 138 (Widget): DeveloperPortalScreen Payouts, Tax & Sandbox tab rotates keys & simulates test webhook', (tester) async {
     tester.view.physicalSize = const Size(1280, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -26,9 +26,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('_v2'), findsOneWidget);
 
-    await tester.tap(find.text('Fire Test Webhook'));
+    await tester.tap(find.text('Simulate Demo Webhook'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('dev_webhook_delivery_banner')), findsOneWidget);
-    expect(find.textContaining('HTTP 200 OK'), findsOneWidget);
+    expect(find.textContaining('Simulated webhook payload'), findsOneWidget);
   });
 }
