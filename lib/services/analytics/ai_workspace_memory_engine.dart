@@ -202,7 +202,7 @@ class AiWorkspaceMemoryEngine {
     }
     profile['happiness'] = happiness;
 
-    final notes = <String>[];
+    final notes = List<String>.from((profile['explicitFeedbackNotes'] as List?) ?? <String>[]);
     final items = store.catalogItems;
     final lowCount = items.where((i) => i.trackStock && i.isLowStock).length;
     if (lowCount > 0) {
@@ -234,10 +234,10 @@ class AiWorkspaceMemoryEngine {
       profile['needsDetailCount'] = ((profile['needsDetailCount'] as num?)?.toInt() ?? 0) + 1;
     }
     if (customPreferenceNote != null && customPreferenceNote.trim().isNotEmpty) {
-      final notes = List<String>.from((profile['learnedNotes'] as List?) ?? <String>[]);
-      notes.insert(0, 'Client preference: ${customPreferenceNote.trim()}');
-      if (notes.length > 6) notes.removeRange(6, notes.length);
-      profile['learnedNotes'] = notes;
+      final explicit = List<String>.from((profile['explicitFeedbackNotes'] as List?) ?? <String>[]);
+      explicit.insert(0, 'Client preference: ${customPreferenceNote.trim()}');
+      if (explicit.length > 6) explicit.removeRange(6, explicit.length);
+      profile['explicitFeedbackNotes'] = explicit;
     }
     await _saveProfile(key, profile);
   }
