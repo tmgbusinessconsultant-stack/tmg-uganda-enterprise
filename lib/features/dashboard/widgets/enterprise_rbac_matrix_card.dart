@@ -77,7 +77,7 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
                 key: ValueKey('rbac_role_chip_${role.code}'),
                 label: Text(role.label, style: const TextStyle(fontSize: 11)),
                 selected: selected,
-                onSelected: () => setState(() => _selectedRole = role),
+                onSelected: (bool _) => setState(() => _selectedRole = role),
               );
             }).toList(),
           ),
