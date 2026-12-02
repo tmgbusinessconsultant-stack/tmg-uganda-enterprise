@@ -536,47 +536,15 @@ class FirebaseSyncService {
       return (items: <PosReceiptModel>[], nextCursor: null);
     }
   }
-  static Future<void> pushGlobalAiKey(String apiKey) async {
-    if (!isFirebaseReady) return;
-    try {
-      await FirebaseFirestore.instance.collection('config').doc('platform_ai').set({
-        'geminiApiKey': apiKey.trim(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (_) {}
-  }
+  /// Phase 4 Security (ARCHITECTURE.md #3): Provider AI keys are server-only; never push/pull to clients.
+  static Future<void> pushGlobalAiKey(String apiKey) async {}
 
-  static Future<String?> pullGlobalAiKey() async {
-    if (!isFirebaseReady) return null;
-    try {
-      final doc = await FirebaseFirestore.instance.collection('config').doc('platform_ai').get();
-      if (!doc.exists) return null;
-      final key = (doc.data()?['geminiApiKey'] as String?)?.trim() ?? '';
-      return key.isEmpty ? null : key;
-    } catch (_) {
-      return null;
-    }
-  }
+  static Future<String?> pullGlobalAiKey() async => null;
+
   static StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? watchGlobalAiKey(
     void Function(String newKey) onKeyUpdated,
-  ) {
-    if (!isFirebaseReady) return null;
-    try {
-      return FirebaseFirestore.instance
-          .collection('config')
-          .doc('platform_ai')
-          .snapshots()
-          .listen((doc) {
-        if (!doc.exists) return;
-        final key = (doc.data()?['geminiApiKey'] as String?)?.trim() ?? '';
-        if (key.isNotEmpty) {
-          onKeyUpdated(key);
-        }
-      }, onError: (_) {});
-    } catch (_) {
-      return null;
-    }
-  }
+  ) =>
+      null;
 
   static BusinessType parseBusinessType(String? rawName, int? rawIndex) {
     if (rawName != null) {

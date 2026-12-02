@@ -399,31 +399,156 @@ app.post("/api/verify-domain", async (req, res) => {
   } catch (err) { return res.status(500).json({ error: String(err) }); }
 });
 
-app.post("/api/ai-proxy", async (req, res) => {
-  try {
-    const apiKey = process.env.GEMINI_API_KEY || "";
-    if (!apiKey) return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
-    const { prompt, systemInstruction = "", model = "gemini-2.5-flash" } = req.body || {};
-    if (!prompt || String(prompt).trim().length === 0) return res.status(400).json({ error: "Prompt is required" });
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const payload = { contents: [{ role: "user", parts: [{ text: String(prompt) }] }], ...(systemInstruction ? { systemInstruction: { parts: [{ text: String(systemInstruction) }] } } : {}) };
-    const upstream = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    const data = await upstream.json();
-    if (!upstream.ok) return res.status(upstream.status).json({ error: data.error || "Upstream AI error" });
-    const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-    return res.status(200).json({ reply, model });
-  } catch (err) { return res.status(500).json({ error: String(err) }); }
-});
+const ALLOWED_AI_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-flash-lite"]);
+const MAX_AI_PROMPT_CHARS = 12000;
+const MAX_AI_SYSTEM_CHARS = 8000;
+
+function createAiProxyHandler({
+  authClient = admin.auth(),
+  firestoreDb = db,
+  fetchImpl = fetch,
+  getApiKey = () => process.env.GEMINI_API_KEY || "",
+} = {}) {
+  return async (req, res) => {
+    try {
+      const authHeader = String(req.headers.authorization || "");
+      const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      if (!idToken) {
+        return res.status(401).json({ error: "Missing Firebase ID token" });
+      }
+
+      let decoded;
+      try {
+        decoded = await authClient.verifyIdToken(idToken, true);
+      } catch (_) {
+        return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+      }
+
+      const {
+        businessId,
+        prompt,
+        contents,
+        systemInstruction = "",
+        model = "gemini-2.5-flash",
+      } = req.body || {};
+
+      const cleanBizId = String(businessId || "").trim();
+      if (!cleanBizId || !/^[A-Za-z0-9_-]{3,80}$/.test(cleanBizId)) {
+        return res.status(400).json({ error: "Valid businessId is required" });
+      }
+
+      const cleanModel = String(model || "gemini-2.5-flash").trim();
+      if (!ALLOWED_AI_MODELS.has(cleanModel)) {
+        return res.status(400).json({ error: `Disallowed AI model: ${cleanModel}` });
+      }
+
+      const normalizedPrompt = String(prompt || "").trim();
+      const hasContents = Array.isArray(contents) && contents.length > 0;
+      if (!normalizedPrompt && !hasContents) {
+        return res.status(400).json({ error: "Prompt or contents is required" });
+      }
+      if (normalizedPrompt.length > MAX_AI_PROMPT_CHARS || String(systemInstruction || "").length > MAX_AI_SYSTEM_CHARS) {
+        return res.status(400).json({ error: "AI payload exceeds maximum allowed size" });
+      }
+
+      const tenantRef = firestoreDb.collection("businesses").doc(cleanBizId);
+      const [tenantSnap, memberSnap] = await Promise.all([
+        tenantRef.get(),
+        tenantRef.collection("members").doc(String(decoded.uid)).get(),
+      ]);
+
+      if (!tenantSnap.exists) {
+        return res.status(404).json({ error: "Workspace not found" });
+      }
+      const tenantData = tenantSnap.data() || {};
+      if (tenantData.isBlocked === true) {
+        return res.status(403).json({ error: "Workspace is suspended" });
+      }
+      if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
+        return res.status(403).json({ error: "Active tenant membership required for AI access" });
+      }
+
+      const planLower = String(tenantData.planName || "").toLowerCase();
+      const dailyQuota = planLower.includes("enterprise") ? 1000 : 250;
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const usageRef = tenantRef.collection("ai_usage").doc(todayKey);
+
+      const quotaAllowed = await firestoreDb.runTransaction(async (tx) => {
+        const usageSnap = await tx.get(usageRef);
+        const currentCount = usageSnap.exists ? Number(usageSnap.data().requestCount || 0) : 0;
+        if (currentCount >= dailyQuota) return false;
+        tx.set(
+          usageRef,
+          {
+            businessId: cleanBizId,
+            date: todayKey,
+            requestCount: currentCount + 1,
+            dailyQuota,
+            lastActorUid: String(decoded.uid),
+            updatedAtUtc: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        return true;
+      });
+
+      if (!quotaAllowed) {
+        return res.status(429).json({ error: "Daily tenant AI quota exceeded", dailyQuota });
+      }
+
+      const apiKey = String(getApiKey() || "").trim();
+      if (!apiKey) {
+        return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
+      }
+
+      const endpoint = `https://googleapis.com{encodeURIComponent(cleanModel)}:generateContent`;
+      const upstreamContents = hasContents
+        ? contents.slice(-20)
+        : [{ role: "user", parts: [{ text: normalizedPrompt }] }];
+      const payload = {
+        contents: upstreamContents,
+        ...(systemInstruction
+          ? { systemInstruction: { parts: [{ text: String(systemInstruction) }] } }
+          : {}),
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 2048,
+        },
+      };
+
+      const upstream = await fetchImpl(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await upstream.json();
+      if (!upstream.ok) {
+        return res.status(upstream.status).json({ error: data.error || "Upstream AI error" });
+      }
+      const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+
+      await tenantRef.collection("security_events").doc().set({
+        eventType: "AI_GATEWAY_GENERATE",
+        businessId: cleanBizId,
+        actorUid: String(decoded.uid),
+        model: cleanModel,
+        timestampUtc: new Date().toISOString(),
+      });
+
+      return res.status(200).json({ reply, model: cleanModel, businessId: cleanBizId });
+    } catch (err) {
+      return res.status(500).json({ error: String(err.message || err) });
+    }
+  };
+}
+
+app.post("/api/ai-proxy", createAiProxyHandler());
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
-
-
-
-
-
-
-
-
-
-
+if (require.main === module) {
+  app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
+}
+module.exports = { app, createAiProxyHandler, ALLOWED_AI_MODELS };

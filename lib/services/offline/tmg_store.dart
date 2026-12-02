@@ -1957,9 +1957,10 @@ return null; // null means success
     notifyListeners();
     return null;
   }
-void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
-    geminiApiKey = key.trim();
-    _saveToDisk();
+  void updateGeminiApiKey(String key) {
+    // Phase 4 Security: Provider secrets are strictly server-managed; purge any local key.
+    geminiApiKey = '';
+    _box?.delete('gemini_api_key');
     notifyListeners();
   }
 
@@ -3355,20 +3356,9 @@ Future<void> initOfflineStorage() async {
     _loadFromDisk();
     await EnterprisePersistenceService.initializeAndHydrate();
     await EnterpriseCloudSyncService.startRealtimeListeners(businessId: activeBusinessId, onMerged: notifyListeners);
-    final cloudKey = await FirebaseSyncService.pullGlobalAiKey();
-    if (cloudKey != null && cloudKey.isNotEmpty && cloudKey != geminiApiKey) {
-      geminiApiKey = cloudKey;
-      await _box?.put('gemini_api_key', geminiApiKey);
-      notifyListeners();
-    }
     _aiKeySubscription?.cancel();
-    _aiKeySubscription = FirebaseSyncService.watchGlobalAiKey((liveKey) async {
-      if (liveKey != geminiApiKey) {
-        geminiApiKey = liveKey;
-        await _box?.put('gemini_api_key', geminiApiKey);
-        notifyListeners();
-      }
-    });
+    geminiApiKey = '';
+    await _box?.delete('gemini_api_key');
   }
 
   @override
@@ -3504,7 +3494,8 @@ if (savedMessages is String) { final list = jsonDecode(savedMessages) as List; a
         ..clear()
         ..addAll(list.map((raw) => DomainEvent.fromJson(Map<String, dynamic>.from(raw as Map))));
     }
-    geminiApiKey = (_box!.get('gemini_api_key') as String?) ?? geminiApiKey;
+    geminiApiKey = '';
+    _box!.delete('gemini_api_key');
     final rawSup = _box!.get('suppliers_v1') as List<dynamic>?; if (rawSup != null) { allSuppliers..clear()..addAll(rawSup.map((e) => SupplierModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
     final rawExp = _box!.get('expenses_v1') as List?; if (rawExp != null) { allExpenses..clear()..addAll(rawExp.map((e) => ExpenseModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
     final rawAtt = _box!.get('attendance_v1') as List<dynamic>?; if (rawAtt != null) { allAttendance..clear()..addAll(rawAtt.map((e) => AttendanceRecordModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
@@ -3528,7 +3519,6 @@ await _box!.put('messages_json', jsonEncode(msgList));
 await _box!.put('pending_sync_count', pendingSyncCount);
     await _box!.put('locked_financial_periods_v1', lockedFinancialPeriods);
     await _box!.put('domain_events_outbox_v1', jsonEncode(allDomainEvents.map((e) => e.toJson()).toList()));
-    await _box!.put('gemini_api_key', geminiApiKey);
     await _box!.put('suppliers_v1', allSuppliers.map((e) => e.toMap()).toList());
     await _box!.put('expenses_v1', allExpenses.map((e) => e.toMap()).toList());
     await _box!.put('attendance_v1', allAttendance.map((e) => e.toMap()).toList());

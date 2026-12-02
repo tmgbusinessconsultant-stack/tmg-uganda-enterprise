@@ -1,10 +1,9 @@
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'ai_workspace_memory_engine.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'tmg_ai_gateway_client.dart';
 import '../../core/constants/business_types.dart';
 import '../firebase/firebase_sync_service.dart';
 import '../offline/tmg_store.dart';
@@ -80,16 +79,18 @@ class TmgLiveAiService {
       );
     }
 
-    final apiKey = store.geminiApiKey.trim();
-    if (apiKey.isEmpty) {
-      final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(store: store, rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion));
+    final idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
+    if (idToken == null || idToken.trim().isEmpty) {
+      final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(
+        store: store,
+        rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),
+      );
       return AiCoPilotReply(
         text: '$offline\n\n[Offline Sector Coach Active]',
         isLiveOnline: false,
-        diagnosticNote: 'Missing Gemini API key in config/platform_ai',
+        diagnosticNote: 'Authenticated cloud session required for live AI gateway',
       );
     }
-
     final now = DateTime.now();
     if (_lastRequestAt != null && now.difference(_lastRequestAt!) < _minRequestInterval) {
       return const AiCoPilotReply(
@@ -99,7 +100,6 @@ class TmgLiveAiService {
       );
     }
     _lastRequestAt = now;
-
     if (history.length > _maxHistoryTurns) {
       final olderTurns = history.sublist(0, history.length - _maxHistoryTurns);
       final highlights = olderTurns
@@ -111,14 +111,12 @@ class TmgLiveAiService {
         _rollingSummary = 'Earlier session topics: $highlights';
       }
     }
-
     final ragKnowledge = _retrieveKnowledgeBaseContext(cleanQuestion, store.isGlobalMarket);
     final systemInstruction = _buildRoleScopedContext(
       store,
       ragKnowledge: ragKnowledge,
       rollingSummary: _rollingSummary,
     );
-
     final contents = <Map<String, dynamic>>[];
     final recentTurns = history.length > _maxHistoryTurns
         ? history.sublist(history.length - _maxHistoryTurns)
@@ -138,87 +136,37 @@ class TmgLiveAiService {
         {'text': cleanQuestion}
       ],
     });
-
-    final host = ['generativelanguage', 'googleapis', 'com'].join('.');
-    String lastReason = 'Unable to reach Gemini';
+    String lastReason = 'AI Gateway unavailable';
     final sw = Stopwatch()..start();
-
     for (final model in AiModels.productionChain) {
-      for (int attempt = 1; attempt <= 2; attempt++) {
-        try {
-          final uri = Uri.https(
-            host,
-            '/v1beta/models/$model:generateContent',
-            {'key': apiKey},
-          );
-          final response = await http
-              .post(
-                uri,
-                headers: {
-                  'Content-Type': 'application/json',
-                  'x-goog-api-key': apiKey,
-                },
-                body: jsonEncode({
-                  'systemInstruction': {
-                    'parts': [
-                      {'text': systemInstruction}
-                    ]
-                  },
-                  'contents': contents,
-                  'generationConfig': {
-                    'temperature': 0.4,
-                    'maxOutputTokens': 2048,
-                    'thinkingConfig': {'thinkingBudget': 0},
-                  },
-                }),
-              )
-              .timeout(const Duration(seconds: 35));
-
-          if (response.statusCode == 200) {
-            final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-            final candidates = decoded['candidates'] as List?;
-            if (candidates != null && candidates.isNotEmpty) {
-              final content = candidates.first['content'] as Map<String, dynamic>?;
-              final parts = content?['parts'] as List?;
-              if (parts != null && parts.isNotEmpty) {
-                final replyText = (parts.first['text'] as String?)?.trim() ?? '';
-                if (replyText.isNotEmpty) {
-                  sw.stop();
-                  if (history.isEmpty && _isCacheableHowToQuestion(cleanQuestion)) {
-                    if (_responseCache.length > 80) _responseCache.clear();
-                    _responseCache[cacheKey] = replyText;
-                  }
-                  unawaited(_logAiTelemetry(
-                    store: store,
-                    model: model,
-                    latencyMs: sw.elapsedMilliseconds,
-                    success: true,
-                  ));
-                  return AiCoPilotReply(text: replyText, isLiveOnline: true);
-                }
-              }
-            }
-            lastReason = '$model returned empty response';
-            break;
-          } else {
-            try {
-              final errJson = jsonDecode(response.body) as Map<String, dynamic>;
-              final errObj = errJson['error'] as Map<String, dynamic>?;
-              lastReason = 'HTTP ${response.statusCode} ($model): ${errObj?['message'] ?? response.reasonPhrase}';
-            } catch (_) {
-              lastReason = 'HTTP ${response.statusCode} ($model): ${response.reasonPhrase}';
-            }
-            if (response.statusCode == 400 || response.statusCode == 403) break;
+      try {
+        final replyText = await TmgAiGatewayClient.generateText(
+          businessId: store.activeBusinessId,
+          model: model,
+          prompt: cleanQuestion,
+          contents: contents,
+          systemInstruction: systemInstruction,
+          timeout: const Duration(seconds: 35),
+        );
+        if (replyText != null && replyText.isNotEmpty) {
+          sw.stop();
+          if (history.isEmpty && _isCacheableHowToQuestion(cleanQuestion)) {
+            if (_responseCache.length > 80) _responseCache.clear();
+            _responseCache[cacheKey] = replyText;
           }
-        } catch (e) {
-          lastReason = '$model attempt $attempt error: $e';
+          unawaited(_logAiTelemetry(
+            store: store,
+            model: model,
+            latencyMs: sw.elapsedMilliseconds,
+            success: true,
+          ));
+          return AiCoPilotReply(text: replyText, isLiveOnline: true);
         }
-        if (attempt == 1) {
-          await Future<void>.delayed(const Duration(milliseconds: 650));
-        }
+        lastReason = '$model gateway returned empty or unauthorized response';
+      } catch (e) {
+        lastReason = '$model gateway error: $e';
       }
     }
-
     sw.stop();
     if (lastReason.isNotEmpty) debugPrint('TMG AI fallback: $lastReason');
     unawaited(_logAiTelemetry(

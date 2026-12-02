@@ -38,7 +38,10 @@ jobs:
             test/stage2_domain_security_migration_test.dart \
             test/store_persistence_test.dart
       - name: Render Backend Syntax & Security Guard Check
-        run: node --check render-backend/server.js
+        run: |
+          npm --prefix render-backend install --no-audit --no-fund
+          node --check render-backend/server.js
+          node --test render-backend/test/ai_gateway_security.test.js
       - name: Full Regression & Role-Separation Test Suite
         run: flutter test
       - name: Build Production Web Bundle

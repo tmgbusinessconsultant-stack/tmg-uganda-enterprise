@@ -1,5 +1,4 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'tmg_ai_gateway_client.dart';
 import '../../core/config/market_config.dart';
 
 enum AiToolCategory {
@@ -184,47 +183,23 @@ required String slug,
 required String userInput,
 required MarketConfig marketConfig,
 String geminiApiKey = '',
+String businessId = 'default_tenant',
 }) async {
 final tool = bySlug(slug);
 final cleanInput = userInput.trim();
 if (cleanInput.isEmpty) {
 throw ArgumentError('Please enter your brief before generating.');
 }
-final trimmedKey = geminiApiKey.trim();
-if (trimmedKey.isNotEmpty) {
 try {
-final host = ['generativelanguage', 'googleapis', 'com'].join('.');
-final uri = Uri.https(host, '/v1beta/models/gemini-2.5-flash:generateContent', {'key': trimmedKey});
-final res = await http
-.post(
-uri,
-headers: {'Content-Type': 'application/json', 'x-goog-api-key': trimmedKey},
-body: jsonEncode({
-'systemInstruction': {
-'parts': [
-{
-'text': '${tool.systemPrompt} Region: ${marketConfig.regionLabel} (${marketConfig.currencyCode}), HQ: ${marketConfig.hqLocationLabel}.'
-}
-]
-},
-'contents': [
-{
-'role': 'user',
-'parts': [
-{'text': cleanInput}
-]
-}
-],
-'generationConfig': {'temperature': 0.5, 'maxOutputTokens': 1500},
-}),
-)
-.timeout(const Duration(seconds: 12));
-if (res.statusCode == 200) {
-final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-final candidates = decoded['candidates'] as List?;
-final parts = (candidates?.firstOrNull?['content']?['parts']) as List?;
-final text = (parts?.firstOrNull?['text'] as String?)?.trim() ?? '';
-if (text.isNotEmpty) {
+final text = await TmgAiGatewayClient.generateText(
+businessId: businessId,
+model: 'gemini-2.5-flash',
+prompt: cleanInput,
+systemInstruction:
+'${tool.systemPrompt} Region: ${marketConfig.regionLabel} (${marketConfig.currencyCode}), HQ: ${marketConfig.hqLocationLabel}.',
+timeout: const Duration(seconds: 12),
+);
+if (text != null && text.isNotEmpty) {
 return AiToolExecutionResult(
 slug: tool.slug,
 title: tool.title,
@@ -232,10 +207,8 @@ output: text,
 usedLiveGemini: true,
 );
 }
-}
 } catch (_) {
 // Instant zero-crash fallback to structured offline deliverable
-}
 }
 return AiToolExecutionResult(
 slug: tool.slug,
