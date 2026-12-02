@@ -1,4 +1,4 @@
-﻿import '../../../platform_v2/services/tmg_platform_v2_service.dart';
+import '../../../platform_v2/services/tmg_platform_v2_service.dart';
 import '../../../platform_v2/domain/platform_v2_models.dart';
 import '../../services/document_governance_service.dart';
 import 'dart:async';
@@ -121,7 +121,7 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
         _autosaveTimer = Timer.periodic(const Duration(seconds: 10), (Timer _) => _runAutosave());
       }
     }
-    final draft = await _repo.getRecoveryDraft(widget.document.id);
+    final draft = await _repo.getRecoveryDraft(businessId: widget.user.businessId, documentId: widget.document.id);
     if (mounted && draft != null && (draft['plainText'] ?? '').trim() != widget.document.contentPlainText.trim()) {
       setState(() => _pendingRecoveryDraft = draft);
     }
@@ -136,6 +136,7 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
     final deltaJson = jsonEncode(_quillController.document.toDelta().toJson());
     final plainText = _quillController.document.toPlainText().trim();
     await _repo.saveRecoveryDraft(
+      businessId: widget.user.businessId,
       documentId: widget.document.id,
       deltaJson: deltaJson,
       plainText: plainText,
@@ -164,7 +165,8 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
       final deltaJson = jsonEncode(_quillController.document.toDelta().toJson());
       final plainText = _quillController.document.toPlainText().trim();
       _repo.saveRecoveryDraft(
-        documentId: widget.document.id,
+      businessId: widget.user.businessId,
+      documentId: widget.document.id,
         deltaJson: deltaJson,
         plainText: plainText,
       );
@@ -386,7 +388,7 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                     ),
                     TextButton(
                       onPressed: () async {
-                        await _repo.clearRecoveryDraft(doc.id);
+                        await _repo.clearRecoveryDraft(businessId: widget.user.businessId, documentId: doc.id);
                         if (mounted) setState(() => _pendingRecoveryDraft = null);
                       },
                       child: const Text('Discard'),

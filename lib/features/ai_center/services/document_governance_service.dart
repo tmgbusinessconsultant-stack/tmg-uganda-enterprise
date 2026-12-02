@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import '../../../firebase_options.dart';
+import '../../../services/firebase/firebase_auth_guard.dart';
 import '../../platform_v2/domain/platform_v2_models.dart';
 import '../../platform_v2/services/tmg_platform_v2_service.dart';
 import '../domain/document_permissions.dart';
@@ -69,19 +70,26 @@ class DocumentGovernanceService extends ChangeNotifier {
     return _records.putIfAbsent(documentId, () => DocumentGovernanceRecord(documentId: documentId));
   }
 
-  Future<void> _save(DocumentGovernanceRecord rec) async {
+  Future<void> _save(DocumentGovernanceRecord rec, {required String businessId}) async {
+    final cleanBiz = businessId.trim();
+    if (cleanBiz.isEmpty) return;
     try {
       final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
-      await box.put(rec.documentId, jsonEncode(rec.toJson()));
+      await box.put('${cleanBiz}_${rec.documentId}', jsonEncode(rec.toJson()));
     } on Exception catch (e) {
       debugPrint('Governance local persist warning: $e');
     }
     if (DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty) {
       try {
-        await FirebaseFirestore.instance
-            .collection('enterprise_documents')
-            .doc(rec.documentId)
-            .set({'governance': rec.toJson()}, SetOptions(merge: true));
+        final hasActor = await FirebaseAuthGuard.hasActiveLocalActor(businessId: cleanBiz);
+        if (hasActor) {
+          await FirebaseFirestore.instance
+              .collection('businesses')
+              .doc(cleanBiz)
+              .collection('enterprise_documents')
+              .doc(rec.documentId)
+              .set({'governance': rec.toJson()}, SetOptions(merge: true));
+        }
       } on Exception catch (e) {
         debugPrint('Governance cloud sync queued: $e');
       }
@@ -97,6 +105,9 @@ class DocumentGovernanceService extends ChangeNotifier {
     String contentType = 'image/png',
     String downloadUrl = '',
   }) {
+    if (document.businessId.trim().isEmpty || document.businessId != user.businessId) {
+      return 'Cross-tenant document access denied.';
+    }
     final quotaErr = TmgPlatformV2Service.instance.checkImageStorageQuota(fileSizeBytes);
     if (quotaErr != null) return quotaErr;
 
@@ -123,7 +134,7 @@ class DocumentGovernanceService extends ChangeNotifier {
       action: 'ImageAttached',
       details: 'Attached $fileName ($fileSizeBytes bytes) to ${document.title}',
     );
-    _save(rec);
+    _save(rec, businessId: document.businessId);
     return null;
   }
 
@@ -133,6 +144,9 @@ class DocumentGovernanceService extends ChangeNotifier {
     required SignatureCaptureType captureType,
     String typedValue = '',
   }) {
+    if (document.businessId.trim().isEmpty || document.businessId != user.businessId) {
+      return 'Cross-tenant document signature denied.';
+    }
     if (!TmgPlatformV2Service.instance.featureFlags.eSignatureEnabled) {
       return 'E-Signature is disabled by administrator.';
     }
@@ -166,7 +180,7 @@ class DocumentGovernanceService extends ChangeNotifier {
       details: 'Signed ${document.title} (${captureType.label}) \u2022 Hash: ${sigHash.substring(0, 12)}...',
     );
     DocumentRepository.instance.saveAndSync(document);
-    _save(rec);
+    _save(rec, businessId: document.businessId);
     return null;
   }
 
@@ -175,6 +189,9 @@ class DocumentGovernanceService extends ChangeNotifier {
     required EnterpriseDocument document,
     required DocumentLifecycleState newState,
   }) {
+    if (document.businessId.trim().isEmpty || document.businessId != user.businessId) {
+      return 'Cross-tenant document lifecycle update denied.';
+    }
     final rec = recordFor(document.id);
     if (rec.lifecycleState == DocumentLifecycleState.legalHold &&
         newState == DocumentLifecycleState.deleted) {
@@ -187,7 +204,7 @@ class DocumentGovernanceService extends ChangeNotifier {
       action: 'LifecycleChanged',
       details: 'Set ${document.title} lifecycle state to ${newState.code}',
     );
-    _save(rec);
+    _save(rec, businessId: document.businessId);
     return null;
   }
 }

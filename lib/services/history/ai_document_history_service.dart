@@ -3,6 +3,16 @@ import '../../models/ai_history_item.dart';
 
 class AiDocumentHistoryService {
   static const String boxName = 'ai_documents';
+  static String _activeBusinessId = '';
+
+  static void setActiveBusinessId(String businessId) {
+    _activeBusinessId = businessId.trim();
+  }
+
+  static String _resolvedBoxName([String? businessId]) {
+    final id = (businessId ?? _activeBusinessId).trim();
+    return id.isEmpty ? boxName : '${boxName}_$id';
+  }
   static final List<String> _recentEvents = [];
 
   static List<String> get recentEvents => List.unmodifiable(_recentEvents);
@@ -19,10 +29,10 @@ class AiDocumentHistoryService {
     if (!Hive.isAdapterRegistered(40)) {
       Hive.registerAdapter(AiHistoryItemAdapter());
     }
-    if (Hive.isBoxOpen(boxName)) {
-      return Hive.box<AiHistoryItem>(boxName);
+    final targetBox = _resolvedBoxName(); if (Hive.isBoxOpen(targetBox)) {
+      return Hive.box<AiHistoryItem>(targetBox);
     }
-    return Hive.openBox<AiHistoryItem>(boxName);
+    return Hive.openBox<AiHistoryItem>(targetBox);
   }
 
   static Future<AiHistoryItem> save({

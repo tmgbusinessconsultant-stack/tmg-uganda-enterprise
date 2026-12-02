@@ -15,7 +15,7 @@ class DocumentTaskService {
     required String message,
   }) {
     if (message.trim().isEmpty) return;
-    final doc = _repo.findById(documentId);
+    final doc = _repo.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return;
     doc.comments.add(
       DocumentComment(
@@ -42,7 +42,7 @@ class DocumentTaskService {
     required String assigneeLabel,
   }) {
     if (title.trim().isEmpty) return;
-    final doc = _repo.findById(documentId);
+    final doc = _repo.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return;
     final cleanAssignee = assigneeLabel.trim().isEmpty ? 'Branch Team' : assigneeLabel.trim();
     doc.tasks.add(
@@ -68,7 +68,7 @@ class DocumentTaskService {
     required String documentId,
     required String taskId,
   }) {
-    final doc = _repo.findById(documentId);
+    final doc = _repo.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return;
     for (final t in doc.tasks) {
       if (t.id == taskId) {

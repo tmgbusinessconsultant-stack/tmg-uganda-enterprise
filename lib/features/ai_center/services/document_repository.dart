@@ -1,31 +1,58 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import '../../../firebase_options.dart';
+import '../../../services/firebase/firebase_auth_guard.dart';
 import '../domain/document_permissions.dart';
 import '../domain/enterprise_document.dart';
 import 'document_audit_service.dart';
 
 class DocumentRepository extends ChangeNotifier {
   static final DocumentRepository instance = DocumentRepository._();
-  DocumentRepository._() {
-    _seedInitialKnowledgeBase();
-  }
+  DocumentRepository._();
 
-  static const String _boxName = 'tmg_enterprise_doc_cloud_v2';
-  static const String _draftsBoxName = 'tmg_doc_unsaved_drafts_v1';
+  static const String _boxName = 'tmg_enterprise_doc_cloud_v3';
+  static const String _draftsBoxName = 'tmg_doc_unsaved_drafts_v2';
   final List<EnterpriseDocument> _documents = <EnterpriseDocument>[];
   bool _hydrated = false;
+  static int _idSeq = 0;
 
   List<EnterpriseDocument> get rawDocuments => List<EnterpriseDocument>.unmodifiable(_documents);
+
+  List<EnterpriseDocument> documentsForTenant(String businessId) {
+    final cleanId = businessId.trim();
+    if (cleanId.isEmpty) return const <EnterpriseDocument>[];
+    return _documents.where((d) => d.businessId == cleanId).toList(growable: false);
+  }
 
   EnterpriseDocument? findById(String id) {
     for (final d in _documents) {
       if (d.id == id) return d;
     }
     return null;
+  }
+
+  EnterpriseDocument? findByIdForTenant(String businessId, String id) {
+    final cleanId = businessId.trim();
+    if (cleanId.isEmpty) return null;
+    for (final d in _documents) {
+      if (d.id == id && d.businessId == cleanId) return d;
+    }
+    return null;
+  }
+
+  @visibleForTesting
+  void clearInMemoryCacheForTests() {
+    _documents.clear();
+  }
+
+  CollectionReference<Map<String, dynamic>> _tenantDocsCollection(String businessId) {
+    return FirebaseFirestore.instance
+        .collection('businesses')
+        .doc(businessId.trim())
+        .collection('enterprise_documents');
   }
 
   Future<void> ensureHydrated() async {
@@ -42,7 +69,8 @@ class DocumentRepository extends ChangeNotifier {
           ..addAll(
             decoded
                 .whereType<Map<dynamic, dynamic>>()
-                .map((m) => EnterpriseDocument.fromJson(Map<String, dynamic>.from(m))),
+                .map((m) => EnterpriseDocument.fromJson(Map<String, dynamic>.from(m)))
+                .where((d) => d.businessId.trim().isNotEmpty),
           );
       }
       if (rawAudits is String && rawAudits.isNotEmpty) {
@@ -54,8 +82,15 @@ class DocumentRepository extends ChangeNotifier {
   }
 
   Future<void> upsertDocument(EnterpriseDocument doc) async {
-    final idx = _documents.indexWhere((d) => d.id == doc.id);
-    if (idx >= 0) { _documents[idx] = doc; } else { _documents.insert(0, doc); }
+    if (doc.businessId.trim().isEmpty) {
+      throw StateError('EnterpriseDocument must have an explicit tenant businessId.');
+    }
+    final idx = _documents.indexWhere((d) => d.id == doc.id && d.businessId == doc.businessId);
+    if (idx >= 0) {
+      _documents[idx] = doc;
+    } else {
+      _documents.insert(0, doc);
+    }
     await saveAndSync(doc);
   }
 
@@ -68,15 +103,23 @@ class DocumentRepository extends ChangeNotifier {
       debugPrint('DocumentRepository local persist warning: $err');
     }
 
-    if (changedDoc != null && (DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty)) {
+    if (changedDoc != null &&
+        changedDoc.businessId.trim().isNotEmpty &&
+        DefaultFirebaseOptions.isConfigured &&
+        Firebase.apps.isNotEmpty) {
       try {
-        await FirebaseFirestore.instance
-            .collection('enterprise_documents')
-            .doc(changedDoc.id)
-            .set({
-          ...changedDoc.toJson(),
-          'serverUpdatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+        final hasActor = await FirebaseAuthGuard.hasActiveLocalActor(businessId: changedDoc.businessId);
+        if (hasActor) {
+          await _tenantDocsCollection(changedDoc.businessId)
+              .doc(changedDoc.id)
+              .set({
+            ...changedDoc.toJson(),
+            'branchId': (changedDoc.branchId == null || changedDoc.branchId!.trim().isEmpty)
+                ? 'ALL'
+                : changedDoc.branchId!.trim(),
+            'serverUpdatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        }
       } on Exception catch (err) {
         debugPrint('DocumentRepository offline queue: $err');
       }
@@ -85,15 +128,19 @@ class DocumentRepository extends ChangeNotifier {
   }
 
   Future<void> saveRecoveryDraft({
+    required String businessId,
     required String documentId,
     required String deltaJson,
     required String plainText,
   }) async {
+    final cleanBiz = businessId.trim();
+    if (cleanBiz.isEmpty) return;
     try {
       final box = Hive.isBoxOpen(_draftsBoxName) ? Hive.box(_draftsBoxName) : await Hive.openBox(_draftsBoxName);
       await box.put(
-        documentId,
+        '${cleanBiz}_$documentId',
         jsonEncode({
+          'businessId': cleanBiz,
           'deltaJson': deltaJson,
           'plainText': plainText,
           'savedAtUtc': DateTime.now().toUtc().toIso8601String(),
@@ -104,12 +151,18 @@ class DocumentRepository extends ChangeNotifier {
     }
   }
 
-  Future<Map<String, String>?> getRecoveryDraft(String documentId) async {
+  Future<Map<String, String>?> getRecoveryDraft({
+    required String businessId,
+    required String documentId,
+  }) async {
+    final cleanBiz = businessId.trim();
+    if (cleanBiz.isEmpty) return null;
     try {
       final box = Hive.isBoxOpen(_draftsBoxName) ? Hive.box(_draftsBoxName) : await Hive.openBox(_draftsBoxName);
-      final raw = box.get(documentId);
+      final raw = box.get('${cleanBiz}_$documentId');
       if (raw is String && raw.isNotEmpty) {
         final map = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+        if ((map['businessId'] ?? '') != cleanBiz) return null;
         return {
           'deltaJson': (map['deltaJson'] ?? '').toString(),
           'plainText': (map['plainText'] ?? '').toString(),
@@ -122,10 +175,15 @@ class DocumentRepository extends ChangeNotifier {
     return null;
   }
 
-  Future<void> clearRecoveryDraft(String documentId) async {
+  Future<void> clearRecoveryDraft({
+    required String businessId,
+    required String documentId,
+  }) async {
+    final cleanBiz = businessId.trim();
+    if (cleanBiz.isEmpty) return;
     try {
       final box = Hive.isBoxOpen(_draftsBoxName) ? Hive.box(_draftsBoxName) : await Hive.openBox(_draftsBoxName);
-      await box.delete(documentId);
+      await box.delete('${cleanBiz}_$documentId');
     } on Exception catch (err) {
       debugPrint('Draft clear warning: $err');
     }
@@ -136,44 +194,51 @@ class DocumentRepository extends ChangeNotifier {
     String documentId, {
     Duration lockTimeout = const Duration(minutes: 15),
   }) async {
-    final doc = findById(documentId);
+    final doc = findByIdForTenant(user.businessId, documentId);
     if (doc == null) return false;
     if (doc.isLockedByOther(user.userId, lockTimeout: lockTimeout)) return false;
 
-    if ((DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty)) {
+    if (DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty) {
       try {
-        final docRef = FirebaseFirestore.instance.collection('enterprise_documents').doc(documentId);
-        final acquired = await FirebaseFirestore.instance.runTransaction<bool>((tx) async {
-          final snap = await tx.get(docRef);
-          if (snap.exists) {
-            final data = snap.data() ?? <String, dynamic>{};
-            final currentHolder = (data['editingBy'] ?? '').toString();
-            final serverTs = data['editingSinceServer'];
-            DateTime? lockedSinceUtc;
-            if (serverTs is Timestamp) {
-              lockedSinceUtc = serverTs.toDate().toUtc();
-            } else if (data['editingSinceUtc'] != null) {
-              lockedSinceUtc = DateTime.tryParse(data['editingSinceUtc'].toString())?.toUtc();
+        final hasActor = await FirebaseAuthGuard.hasActiveLocalActor(businessId: user.businessId);
+        if (hasActor) {
+          final docRef = _tenantDocsCollection(user.businessId).doc(documentId);
+          final acquired = await FirebaseFirestore.instance.runTransaction<bool>((tx) async {
+            final snap = await tx.get(docRef);
+            if (snap.exists) {
+              final data = snap.data() ?? <String, dynamic>{};
+              if ((data['businessId'] ?? user.businessId) != user.businessId) {
+                return false;
+              }
+              final currentHolder = (data['editingBy'] ?? '').toString();
+              final serverTs = data['editingSinceServer'];
+              DateTime? lockedSinceUtc;
+              if (serverTs is Timestamp) {
+                lockedSinceUtc = serverTs.toDate().toUtc();
+              } else if (data['editingSinceUtc'] != null) {
+                lockedSinceUtc = DateTime.tryParse(data['editingSinceUtc'].toString())?.toUtc();
+              }
+              if (currentHolder.isNotEmpty &&
+                  currentHolder != user.userId &&
+                  lockedSinceUtc != null &&
+                  DateTime.now().toUtc().difference(lockedSinceUtc) < lockTimeout) {
+                return false;
+              }
             }
-            if (currentHolder.isNotEmpty &&
-                currentHolder != user.userId &&
-                lockedSinceUtc != null &&
-                DateTime.now().toUtc().difference(lockedSinceUtc) < lockTimeout) {
-              return false;
-            }
-          }
-          tx.set(
-            docRef,
-            {
-              'editingBy': user.userId,
-              'editingSinceUtc': DateTime.now().toUtc().toIso8601String(),
-              'editingSinceServer': FieldValue.serverTimestamp(),
-            },
-            SetOptions(merge: true),
-          );
-          return true;
-        });
-        if (!acquired) return false;
+            tx.set(
+              docRef,
+              {
+                'businessId': user.businessId,
+                'editingBy': user.userId,
+                'editingSinceUtc': DateTime.now().toUtc().toIso8601String(),
+                'editingSinceServer': FieldValue.serverTimestamp(),
+              },
+              SetOptions(merge: true),
+            );
+            return true;
+          });
+          if (!acquired) return false;
+        }
       } on Exception catch (err) {
         debugPrint('Offline lock fallback: $err');
       }
@@ -181,89 +246,97 @@ class DocumentRepository extends ChangeNotifier {
 
     doc.editingBy = user.userId;
     doc.editingSinceUtc = DateTime.now().toUtc();
-    await saveAndSync();
+    await saveAndSync(doc);
     return true;
   }
 
   Future<void> releaseEditLock(TmgUserContext user, String documentId) async {
-    final doc = findById(documentId);
+    final doc = findByIdForTenant(user.businessId, documentId);
     if (doc == null) return;
     if (doc.editingBy == user.userId) {
       doc.editingBy = null;
       doc.editingSinceUtc = null;
-      if ((DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty)) {
+      if (DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty) {
         try {
-          await FirebaseFirestore.instance.collection('enterprise_documents').doc(documentId).set({
-            'editingBy': null,
-            'editingSinceUtc': null,
-            'editingSinceServer': FieldValue.delete(),
-          }, SetOptions(merge: true));
+          final hasActor = await FirebaseAuthGuard.hasActiveLocalActor(businessId: user.businessId);
+          if (hasActor) {
+            await _tenantDocsCollection(user.businessId).doc(documentId).set({
+              'editingBy': null,
+              'editingSinceUtc': null,
+              'editingSinceServer': FieldValue.delete(),
+            }, SetOptions(merge: true));
+          }
         } on Exception catch (err) {
           debugPrint('Offline unlock queue: $err');
         }
       }
-      await saveAndSync();
+      await saveAndSync(doc);
     }
   }
-
-  void _seedInitialKnowledgeBase() {
-    if (_documents.isNotEmpty) return;
-    final nowUtc = DateTime.now().toUtc();
-    _documents.addAll([
-      EnterpriseDocument(
-        id: 'doc_sop_pos_001',
-        title: 'Standard Operating Procedure: POS Checkout & Shift Reconciliation',
-        category: 'Operations',
-        documentType: 'SOP',
-        description: 'Mandatory cashier checkout, credit threshold approval, and end-of-shift cash count SOP.',
-        contentPlainText: 'POS CHECKOUT & SHIFT RECONCILIATION SOP\n\n'
-            '1. Scan item barcodes or select branch items.\n'
-            '2. Credit sales above the configured approval limit require a Supervisor or Owner PIN.\n'
-            '3. At shift close, count physical drawer cash and reconcile against expected system cash.',
-        ownerId: 'boss_default',
-        businessId: 'biz_001',
-        createdBy: 'TMG Consulting',
-        createdAtUtc: nowUtc.subtract(const Duration(days: 5)),
-        updatedAtUtc: nowUtc.subtract(const Duration(days: 5)),
-        approvedAtUtc: nowUtc.subtract(const Duration(days: 5)),
-        tags: ['SOP', 'POS', 'Shift Close', 'Compliance'],
-        version: 'v1.0',
-        documentStatus: DocumentWorkflowStatus.approved,
-        classification: DocumentClassification.internal,
-        isPinned: true,
-        versions: [
-          DocumentVersion(
-            versionLabel: 'v1.0',
-            contentPlainText: 'POS CHECKOUT & SHIFT RECONCILIATION SOP\n\nInitial approved SOP.',
-            editorName: 'TMG Consulting',
-            changeSummary: 'Initial approved baseline',
-            timestampUtc: nowUtc.subtract(const Duration(days: 5)),
-          ),
-        ],
-      ),
-      EnterpriseDocument(
-        id: 'doc_hr_conduct_002',
-        title: 'Employee Code of Conduct & PIN Security Policy',
-        category: 'HR',
-        documentType: 'Policy',
-        description: 'Branch PIN confidentiality, anti-fraud rules, and attendance compliance policy.',
-        contentPlainText: 'EMPLOYEE CODE OF CONDUCT & PIN SECURITY\n\n'
-            '1. Never share your personal branch PIN.\n'
-            '2. Every stock adjustment must include an accurate audit reason.\n'
-            '3. Report low stock or damaged goods immediately via TMG.',
-        ownerId: 'boss_default',
-        businessId: 'biz_001',
-        createdBy: 'TMG Consulting',
-        createdAtUtc: nowUtc.subtract(const Duration(days: 3)),
-        updatedAtUtc: nowUtc.subtract(const Duration(days: 3)),
-        approvedAtUtc: nowUtc.subtract(const Duration(days: 3)),
-        tags: ['HR', 'Policy', 'Security', 'PIN'],
-        version: 'v1.0',
-        documentStatus: DocumentWorkflowStatus.approved,
-        classification: DocumentClassification.internal,
-      ),
-    ]);
-  }
+/// Seeds starter SOP documents strictly scoped to [user.businessId] if that
+/// tenant has no documents yet. Never writes to any shared or hardcoded tenant ID.
+void seedTenantStarterKnowledgeBase(TmgUserContext user) {
+final cleanBiz = user.businessId.trim();
+if (cleanBiz.isEmpty) return;
+if (_documents.any((d) => d.businessId == cleanBiz)) return;
+final nowUtc = DateTime.now().toUtc();
+_documents.addAll([
+EnterpriseDocument(
+id: 'doc_sop_pos${cleanBiz}001',
+title: 'Standard Operating Procedure: POS Checkout & Shift Reconciliation',
+category: 'Operations',
+documentType: 'SOP',
+description: 'Mandatory cashier checkout, credit threshold approval, and end-of-shift cash count SOP.',
+contentPlainText: 'POS CHECKOUT & SHIFT RECONCILIATION SOP\n\n'
+'1. Scan item barcodes or select branch items.\n'
+'2. Credit sales above the configured approval limit require a Supervisor or Owner PIN.\n'
+'3. At shift close, count physical drawer cash and reconcile against expected system cash.',
+ownerId: user.userId,
+businessId: cleanBiz,
+branchId: 'ALL',
+createdBy: user.userName,
+createdAtUtc: nowUtc.subtract(const Duration(days: 5)),
+updatedAtUtc: nowUtc.subtract(const Duration(days: 5)),
+approvedAtUtc: nowUtc.subtract(const Duration(days: 5)),
+tags: ['SOP', 'POS', 'Shift Close', 'Compliance'],
+version: 'v1.0',
+documentStatus: DocumentWorkflowStatus.approved,
+classification: DocumentClassification.internal,
+isPinned: true,
+versions: [
+DocumentVersion(
+versionLabel: 'v1.0',
+contentPlainText: 'POS CHECKOUT & SHIFT RECONCILIATION SOP\n\nInitial approved SOP.',
+editorName: user.userName,
+changeSummary: 'Initial approved baseline',
+timestampUtc: nowUtc.subtract(const Duration(days: 5)),
+),
+],
+),
+EnterpriseDocument(
+id: 'doc_hr_conduct${cleanBiz}_002',
+title: 'Employee Code of Conduct & PIN Security Policy',
+category: 'HR',
+documentType: 'Policy',
+description: 'Branch PIN confidentiality, anti-fraud rules, and attendance compliance policy.',
+contentPlainText: 'EMPLOYEE CODE OF CONDUCT & PIN SECURITY\n\n'
+'1. Never share your personal branch PIN.\n'
+'2. Every stock adjustment must include an accurate audit reason.\n'
+'3. Report low stock or damaged goods immediately via TMG.',
+ownerId: user.userId,
+businessId: cleanBiz,
+branchId: 'ALL',
+createdBy: user.userName,
+createdAtUtc: nowUtc.subtract(const Duration(days: 3)),
+updatedAtUtc: nowUtc.subtract(const Duration(days: 3)),
+approvedAtUtc: nowUtc.subtract(const Duration(days: 3)),
+tags: ['HR', 'Policy', 'Security', 'PIN'],
+version: 'v1.0',
+documentStatus: DocumentWorkflowStatus.approved,
+classification: DocumentClassification.internal,
+),
+]);
+}
 ({String? error, EnterpriseDocument? document}) createDocument({
 required TmgUserContext user,
 required String title,
@@ -280,10 +353,14 @@ DocumentClassification classification = DocumentClassification.internal,
 String priority = 'Normal',
 bool autoApprove = false,
 }) {
+if (user.businessId.trim().isEmpty) {
+return (error: 'A valid tenant businessId is required to create documents.', document: null);
+}
 if (!user.hasPermission(DocumentPermission.createDocuments)) {
 return (error: 'Permission denied: ${user.roleCode} cannot create documents.', document: null);
 }
-final resolvedPlain = (contentPlainText ?? content ??
+final resolvedPlain = (contentPlainText ??
+content ??
 (contentDeltaJson != null ? DocumentMigrationEngine.deltaJsonToPlainText(contentDeltaJson) : ''))
 .trim();
 if (title.trim().isEmpty || resolvedPlain.isEmpty) {
@@ -293,37 +370,41 @@ final resolvedDelta = (contentDeltaJson != null && contentDeltaJson.trim().isNot
 ? contentDeltaJson
 : DocumentMigrationEngine.plainTextToDeltaJson(resolvedPlain);
 final nowUtc = DateTime.now().toUtc();
-final canApprove = autoApprove && user.hasPermission(DocumentPermission.approveDocuments);
+final canAutoApprove = autoApprove && user.hasPermission(DocumentPermission.approveDocuments);
+final status = canAutoApprove ? DocumentWorkflowStatus.approved : DocumentWorkflowStatus.draft;
+final resolvedBranch = (user.branchId == null || user.branchId!.trim().isEmpty)
+? 'ALL'
+: user.branchId!.trim();
 final doc = EnterpriseDocument(
-id: 'doc_${nowUtc.microsecondsSinceEpoch}',
+id: 'doc_${user.businessId}_${nowUtc.microsecondsSinceEpoch}_${++_idSeq}',
 title: title.trim(),
-category: category.trim().isEmpty ? 'Executive' : category.trim(),
+category: category.trim().isEmpty ? 'General' : category.trim(),
+documentType: documentType ?? category,
 description: description.trim(),
 contentDeltaJson: resolvedDelta,
 contentPlainText: resolvedPlain,
 templateId: templateId,
-documentType: documentType ?? category.trim(),
-localeSettings: localeSettings,
 ownerId: user.userId,
-businessId: user.businessId,
-branchId: user.branchId,
+businessId: user.businessId.trim(),
+branchId: resolvedBranch,
 createdBy: user.userName,
 createdAtUtc: nowUtc,
 updatedAtUtc: nowUtc,
-approvedAtUtc: canApprove ? nowUtc : null,
-tags: tags,
+approvedAtUtc: canAutoApprove ? nowUtc : null,
+tags: tags.isEmpty ? [category] : tags,
 version: 'v1.0',
 revisionNumber: 1,
-documentStatus: canApprove ? DocumentWorkflowStatus.approved : DocumentWorkflowStatus.draft,
+documentStatus: status,
 classification: classification,
 priority: priority,
+localeSettings: localeSettings,
 versions: [
 DocumentVersion(
 versionLabel: 'v1.0',
 contentDeltaJson: resolvedDelta,
 contentPlainText: resolvedPlain,
 editorName: user.userName,
-changeSummary: 'Initial version created',
+changeSummary: templateId != null ? 'Created from template ($templateId)' : 'Initial document created',
 timestampUtc: nowUtc,
 ),
 ],
@@ -333,7 +414,7 @@ DocumentAuditService.instance.record(
 user: user,
 document: doc,
 action: 'Created',
-details: 'Created ${doc.title} (${doc.version}) [${doc.classification.label}] in ${doc.category}',
+details: 'Created ${doc.title} (${doc.version}) [${doc.classification.label}]',
 );
 saveAndSync(doc);
 return (error: null, document: doc);
@@ -350,12 +431,13 @@ bool majorBump = false,
 if (!user.hasPermission(DocumentPermission.editDocuments)) {
 return 'Permission denied: ${user.roleCode} cannot edit documents.';
 }
-final doc = findById(documentId);
+final doc = findByIdForTenant(user.businessId, documentId);
 if (doc == null) return 'Document not found.';
 if (doc.isLockedByOther(user.userId)) {
 return 'Document is currently locked for editing by another user.';
 }
-final resolvedPlain = (updatedPlainText ?? updatedContent ??
+final resolvedPlain = (updatedPlainText ??
+updatedContent ??
 (updatedDeltaJson != null ? DocumentMigrationEngine.deltaJsonToPlainText(updatedDeltaJson) : ''))
 .trim();
 final resolvedDelta = (updatedDeltaJson != null && updatedDeltaJson.trim().isNotEmpty)
@@ -387,7 +469,7 @@ document: doc,
 action: 'Edited',
 details: 'Saved $nextVersion: ${changeSummary.trim()}',
 );
-clearRecoveryDraft(documentId);
+clearRecoveryDraft(businessId: user.businessId, documentId: documentId);
 saveAndSync(doc);
 return null;
 }
@@ -407,7 +489,7 @@ updatedPlainText: versionToRestore.contentPlainText,
 changeSummary: 'Restored from ${versionToRestore.versionLabel}',
 );
 if (err != null) return err;
-final doc = findById(documentId)!;
+final doc = findByIdForTenant(user.businessId, documentId)!;
 DocumentAuditService.instance.record(
 user: user,
 document: doc,
@@ -418,13 +500,13 @@ saveAndSync(doc);
 return null;
 }
 void toggleStar(TmgUserContext user, String documentId) {
-final doc = findById(documentId);
+final doc = findByIdForTenant(user.businessId, documentId);
 if (doc == null) return;
 doc.isStarred = !doc.isStarred;
 saveAndSync(doc);
 }
 void togglePin(TmgUserContext user, String documentId) {
-final doc = findById(documentId);
+final doc = findByIdForTenant(user.businessId, documentId);
 if (doc == null) return;
 doc.isPinned = !doc.isPinned;
 saveAndSync(doc);
@@ -436,7 +518,7 @@ required String documentId,
 if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
 return 'Permission denied: ${user.roleCode} cannot delete documents.';
 }
-final doc = findById(documentId);
+final doc = findByIdForTenant(user.businessId, documentId);
 if (doc == null) return 'Document not found.';
 doc.isDeleted = true;
 doc.deletedAtUtc = DateTime.now().toUtc();
@@ -456,7 +538,7 @@ required String documentId,
 if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
 return 'Permission denied: ${user.roleCode} cannot restore deleted documents.';
 }
-final doc = findById(documentId);
+final doc = findByIdForTenant(user.businessId, documentId);
 if (doc == null) return 'Document not found.';
 doc.isDeleted = false;
 doc.deletedAtUtc = null;

@@ -96,15 +96,16 @@ void main() {
       final doc = created.document!;
 
       await repo.saveRecoveryDraft(
+        businessId: bossUser.businessId,
         documentId: doc.id,
         deltaJson: DocumentMigrationEngine.plainTextToDeltaJson('Recovered unsaved invoice line'),
         plainText: 'Recovered unsaved invoice line',
       );
-      final recovered = await repo.getRecoveryDraft(doc.id);
+      final recovered = await repo.getRecoveryDraft(businessId: bossUser.businessId, documentId: doc.id);
       expect(recovered, isNotNull);
       expect(recovered!['plainText'], 'Recovered unsaved invoice line');
-      await repo.clearRecoveryDraft(doc.id);
-      expect(await repo.getRecoveryDraft(doc.id), isNull);
+      await repo.clearRecoveryDraft(businessId: bossUser.businessId, documentId: doc.id);
+      expect(await repo.getRecoveryDraft(businessId: bossUser.businessId, documentId: doc.id), isNull);
 
       store.currentUserRole = 'SUPERVISOR';
       store.loggedInUserName = 'Grace Supervisor';

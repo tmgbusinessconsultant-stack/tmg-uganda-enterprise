@@ -173,6 +173,47 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Tenant-scoped reusable template library (isolated per businessId)
+      match /shared_templates/{templateId} {
+        allow read: if hasTenantPermission(businessId, 'templates.read');
+        allow create, update: if hasTenantPermission(businessId, 'templates.manage') &&
+          request.resource.data.businessId == businessId;
+        allow delete: if hasTenantPermission(businessId, 'templates.manage');
+      }
+
+      // Tenant-owned documents with strict tenant & branch scope
+      match /enterprise_documents/{docId} {
+        allow read: if hasTenantPermission(businessId, 'documents.read') &&
+          resource.data.businessId == businessId &&
+          (
+            request.auth.token.branchId == 'ALL' ||
+            resource.data.branchId == 'ALL' ||
+            resource.data.branchId == request.auth.token.branchId
+          );
+        allow create: if hasTenantPermission(businessId, 'documents.write') &&
+          request.resource.data.businessId == businessId &&
+          (
+            request.auth.token.branchId == 'ALL' ||
+            request.resource.data.branchId == request.auth.token.branchId
+          );
+        allow update: if hasTenantPermission(businessId, 'documents.write') &&
+          resource.data.businessId == businessId &&
+          request.resource.data.businessId == businessId &&
+          (
+            request.auth.token.branchId == 'ALL' ||
+            (
+              resource.data.branchId == request.auth.token.branchId &&
+              request.resource.data.branchId == request.auth.token.branchId
+            )
+          ) &&
+          (
+            request.resource.data.documentStatus != 'approved' ||
+            hasTenantPermission(businessId, 'documents.approve')
+          );
+        allow delete: if hasTenantPermission(businessId, 'documents.delete') &&
+          resource.data.businessId == businessId;
+      }
+
       match /{subcollection}/{docId} {
         allow read: if canReadTenantCollection(businessId, subcollection) &&
           hasTenantBranchScope(businessId, resource.data, subcollection, true);
@@ -189,6 +230,12 @@ service cloud.firestore {
     match /tmg_platform_governance/{docId} {
       allow read: if isSignedIn();
       allow write: if isPlatformAdmin();
+    }
+
+    // Read-only global template library (platform-curated, zero tenant data)
+    match /tmg_global_templates/{templateId} {
+      allow read: if isSignedIn();
+      allow write: if false;
     }
 
     match /users/{uid} {

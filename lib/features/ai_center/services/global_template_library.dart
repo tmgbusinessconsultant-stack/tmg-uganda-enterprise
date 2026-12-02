@@ -1,6 +1,11 @@
 import 'dart:convert';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import '../../../firebase_options.dart';
+import '../../../services/firebase/firebase_auth_guard.dart';
 import '../../../services/offline/tmg_store.dart';
+import '../domain/document_permissions.dart';
 import '../domain/enterprise_document.dart';
 
 class GlobalDocumentTemplate {
@@ -258,4 +263,118 @@ buildContent: (store, loc) =>
 '- Estimated Budget: 0.00 ${loc.currencyCode} (${loc.taxLabel} configured per organization settings)',
 ),
 ];
+}
+/// Tenant-scoped reusable template stored under businesses/{businessId}/shared_templates.
+/// Strictly isolated from platform-wide GlobalDocumentTemplate definitions and other tenants.
+class TenantSharedTemplate {
+final String id;
+final String businessId;
+final String title;
+final String category;
+final String documentType;
+final String description;
+final String contentPlainText;
+final List tags;
+final String createdBy;
+final DateTime updatedAtUtc;
+const TenantSharedTemplate({
+required this.id,
+required this.businessId,
+required this.title,
+required this.category,
+required this.documentType,
+required this.description,
+required this.contentPlainText,
+this.tags = const [],
+required this.createdBy,
+required this.updatedAtUtc,
+});
+Map<String, dynamic> toJson() => {
+'id': id,
+'businessId': businessId,
+'title': title,
+'category': category,
+'documentType': documentType,
+'description': description,
+'contentPlainText': contentPlainText,
+'tags': tags,
+'createdBy': createdBy,
+'updatedAtUtc': updatedAtUtc.toIso8601String(),
+};
+factory TenantSharedTemplate.fromJson(Map<String, dynamic> map) => TenantSharedTemplate(
+id: (map['id'] ?? '').toString(),
+businessId: (map['businessId'] ?? '').toString(),
+title: (map['title'] ?? '').toString(),
+category: (map['category'] ?? 'General').toString(),
+documentType: (map['documentType'] ?? 'Template').toString(),
+description: (map['description'] ?? '').toString(),
+contentPlainText: (map['contentPlainText'] ?? '').toString(),
+tags: (map['tags'] as List? ?? const []).map((e) => e.toString()).toList(),
+createdBy: (map['createdBy'] ?? '').toString(),
+updatedAtUtc:
+(DateTime.tryParse((map['updatedAtUtc'] ?? '').toString()) ?? DateTime.now()).toUtc(),
+);
+}
+class TenantSharedTemplateLibrary {
+static final TenantSharedTemplateLibrary instance = TenantSharedTemplateLibrary._();
+TenantSharedTemplateLibrary._();
+final List<TenantSharedTemplate> _templates = <TenantSharedTemplate>[];
+List templatesForTenant(TmgUserContext user) {
+final cleanBiz = user.businessId.trim();
+if (cleanBiz.isEmpty || !user.hasPermission(DocumentPermission.viewDocuments)) {
+return const <TenantSharedTemplate>[];
+}
+return _templates.where((t) => t.businessId == cleanBiz).toList(growable: false);
+}
+Future<({String? error, TenantSharedTemplate? template})> saveTenantTemplate({
+required TmgUserContext user,
+required String title,
+required String category,
+required String documentType,
+required String contentPlainText,
+String description = '',
+List tags = const [],
+}) async {
+final cleanBiz = user.businessId.trim();
+if (cleanBiz.isEmpty) {
+return (error: 'A valid businessId is required.', template: null);
+}
+if (!user.hasPermission(DocumentPermission.manageTemplates)) {
+return (error: 'Permission denied: ${user.roleCode} cannot manage tenant templates.', template: null);
+}
+if (title.trim().isEmpty || contentPlainText.trim().isEmpty) {
+return (error: 'Template title and content are required.', template: null);
+}
+final nowUtc = DateTime.now().toUtc();
+final tpl = TenantSharedTemplate(
+id: 'stpl_${cleanBiz}_${nowUtc.microsecondsSinceEpoch}',
+businessId: cleanBiz,
+title: title.trim(),
+category: category.trim().isEmpty ? 'General' : category.trim(),
+documentType: documentType.trim().isEmpty ? 'Template' : documentType.trim(),
+description: description.trim(),
+contentPlainText: contentPlainText.trim(),
+tags: tags,
+createdBy: user.userName,
+updatedAtUtc: nowUtc,
+);
+_templates.insert(0, tpl);
+if (DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty) {
+try {
+final hasActor = await FirebaseAuthGuard.hasActiveLocalActor(businessId: cleanBiz);
+if (hasActor) {
+await FirebaseFirestore.instance
+.collection('businesses')
+.doc(cleanBiz)
+.collection('shared_templates')
+.doc(tpl.id)
+.set({
+...tpl.toJson(),
+'serverUpdatedAt': FieldValue.serverTimestamp(),
+}, SetOptions(merge: true));
+}
+} catch (_) {}
+}
+return (error: null, template: tpl);
+}
 }

@@ -20,7 +20,7 @@ class DocumentSharingService {
     if (!user.hasPermission(DocumentPermission.shareDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot share documents.';
     }
-    final doc = _repo.findById(documentId);
+    final doc = _repo.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return 'Document not found.';
     final now = DateTime.now();
     final grant = DocumentShareGrant(
@@ -52,7 +52,7 @@ class DocumentSharingService {
     if (!user.hasPermission(DocumentPermission.shareDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot revoke shares.';
     }
-    final doc = _repo.findById(documentId);
+    final doc = _repo.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return 'Document not found.';
     for (final s in doc.shares) {
       if (s.id == shareId) {

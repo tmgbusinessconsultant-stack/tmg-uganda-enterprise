@@ -14,15 +14,31 @@ bool approvedKnowledgeOnly = false,
 bool starredOnly = false,
 bool includeRecycleBin = false,
 }) {
-if (!user.hasPermission(DocumentPermission.viewDocuments)) return [];
+final cleanBiz = user.businessId.trim();
+if (cleanBiz.isEmpty || !user.hasPermission(DocumentPermission.viewDocuments)) {
+return const [];
+}
 final cleanQ = query.trim().toLowerCase();
-final List matches = _repo.rawDocuments.where((doc) {
+final userBranch = (user.branchId ?? '').trim();
+final matches = _repo.rawDocuments.where((doc) {
+// Strict tenant boundary: never leak cross-tenant or hardcoded biz_001 documents
+if (doc.businessId != cleanBiz) {
+return false;
+}
 if (includeRecycleBin) {
 if (!doc.isDeleted) return false;
 } else {
 if (doc.isDeleted) return false;
 }
-if (!user.isPlatformWide && doc.businessId != user.businessId && doc.businessId != 'biz_001') {
+// Branch-level isolation for branch-scoped actors
+final docBranch = (doc.branchId ?? 'ALL').trim();
+final withinBranchScope = userBranch.isEmpty ||
+userBranch == 'ALL' ||
+docBranch.isEmpty ||
+docBranch == 'ALL' ||
+docBranch == userBranch;
+final explicitlyShared = doc.shares.any((s) => s.isActive);
+if (!withinBranchScope && !explicitlyShared) {
 return false;
 }
 if (approvedKnowledgeOnly && doc.documentStatus != DocumentWorkflowStatus.approved) {
@@ -33,13 +49,11 @@ return false;
 }
 if (user.roleCode == 'SUPERVISOR') {
 final allowedCat = doc.category == 'Operations' || doc.category == 'HR';
-final explicitlyShared = doc.shares.any((s) => s.isActive);
 if (!allowedCat && !explicitlyShared) return false;
 }
 if (user.roleCode == 'WORKER') {
 final isApprovedSopOrHr = doc.documentStatus == DocumentWorkflowStatus.approved &&
 (doc.category == 'Operations' || doc.category == 'HR');
-final explicitlyShared = doc.shares.any((s) => s.isActive);
 if (!isApprovedSopOrHr && !explicitlyShared) return false;
 }
 if (category != 'ALL' && doc.category.toLowerCase() != category.toLowerCase()) {

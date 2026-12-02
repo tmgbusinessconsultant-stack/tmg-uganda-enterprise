@@ -849,3 +849,243 @@ test("verified email identity provisions a new owner membership server-side", as
   const conflictPayload = await existingTenant.json();
   assert.match(conflictPayload.error, /reviewed recovery/);
 });
+
+test("Phase 2: isolates tenant documents, shared templates, branch scopes, and read-only global templates", async (t) => {
+  const suffix = `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+  const tenantA = `biz_doc_a_${suffix}`;
+  const tenantB = `biz_doc_b_${suffix}`;
+  const ownerA = await createUser();
+  const ownerB = await createUser();
+  t.after(async () => {
+    await admin.auth().deleteUser(ownerA.uid);
+    await admin.auth().deleteUser(ownerB.uid);
+  });
+
+  // Provision Tenant A and Tenant B owners
+  assert.equal(
+    (await callFunction("provisionTenantOwner", ownerA.token, {
+      businessId: tenantA,
+      displayName: "Tenant A Owner",
+    })).status,
+    201
+  );
+  assert.equal(
+    (await callFunction("provisionTenantOwner", ownerB.token, {
+      businessId: tenantB,
+      displayName: "Tenant B Owner",
+    })).status,
+    201
+  );
+
+  // Issue owner actor sessions (bootstraps owner actor & registers trusted devices)
+  const devA = `dev_${crypto.randomBytes(10).toString("hex")}`;
+  const devB = `dev_${crypto.randomBytes(10).toString("hex")}`;
+
+  const sessA = await callFunction("issueTenantSession", ownerA.token, {
+    businessId: tenantA,
+    actorId: "owner",
+    actorPin: "1234",
+    branchId: "ALL",
+    deviceId: devA,
+  });
+  assert.equal(sessA.status, 200);
+  const actorA = await signInWithCustomToken((await sessA.json()).customToken);
+
+  const sessB = await callFunction("issueTenantSession", ownerB.token, {
+    businessId: tenantB,
+    actorId: "owner",
+    actorPin: "1234",
+    branchId: "ALL",
+    deviceId: devB,
+  });
+  assert.equal(sessB.status, 200);
+  const actorB = await signInWithCustomToken((await sessB.json()).customToken);
+
+  // 1. Legacy top-level /enterprise_documents is completely denied
+  const topLevelWrite = await firestoreRequest(
+    `enterprise_documents/doc_legacy_${suffix}`,
+    actorA.token,
+    "PATCH",
+    {
+      fields: {
+        businessId: { stringValue: tenantA },
+        title: { stringValue: "Legacy top-level doc" },
+      },
+    }
+  );
+  assert.equal(topLevelWrite.status, 403);
+
+  // 2. Tenant A owner creates branch-scoped documents and a tenant shared template
+  const docBr1Create = await firestoreRequest(
+    `businesses/${tenantA}/enterprise_documents/doc_br1_${suffix}`,
+    actorA.token,
+    "PATCH",
+    {
+      fields: {
+        businessId: { stringValue: tenantA },
+        branchId: { stringValue: "br_1" },
+        title: { stringValue: "Branch 1 SOP" },
+        documentStatus: { stringValue: "approved" },
+      },
+    }
+  );
+  assert.equal(docBr1Create.status, 200);
+
+  const docBr2Create = await firestoreRequest(
+    `businesses/${tenantA}/enterprise_documents/doc_br2_${suffix}`,
+    actorA.token,
+    "PATCH",
+    {
+      fields: {
+        businessId: { stringValue: tenantA },
+        branchId: { stringValue: "br_2" },
+        title: { stringValue: "Branch 2 Confidential Audit" },
+        documentStatus: { stringValue: "approved" },
+      },
+    }
+  );
+  assert.equal(docBr2Create.status, 200);
+
+  const sharedTplCreate = await firestoreRequest(
+    `businesses/${tenantA}/shared_templates/tpl_a_${suffix}`,
+    actorA.token,
+    "PATCH",
+    {
+      fields: {
+        businessId: { stringValue: tenantA },
+        title: { stringValue: "Tenant A Custom Invoice Template" },
+      },
+    }
+  );
+  assert.equal(sharedTplCreate.status, 200);
+
+  // 3. Cross-tenant isolation: Tenant B cannot read or write Tenant A documents or shared_templates
+  const crossDocRead = await firestoreRequest(
+    `businesses/${tenantA}/enterprise_documents/doc_br1_${suffix}`,
+    actorB.token,
+    "GET"
+  );
+  assert.equal(crossDocRead.status, 403);
+
+  const crossTplRead = await firestoreRequest(
+    `businesses/${tenantA}/shared_templates/tpl_a_${suffix}`,
+    actorB.token,
+    "GET"
+  );
+  assert.equal(crossTplRead.status, 403);
+
+  const crossDocWrite = await firestoreRequest(
+    `businesses/${tenantA}/enterprise_documents/doc_br1_${suffix}`,
+    actorB.token,
+    "PATCH",
+    {
+      fields: {
+        businessId: { stringValue: tenantA },
+        branchId: { stringValue: "br_1" },
+        title: { stringValue: "Tampered by Tenant B" },
+      },
+    }
+  );
+  assert.equal(crossDocWrite.status, 403);
+
+  // 4. Sync & switch device to branch-scoped WORKER on br_1 of Tenant A
+  assert.equal(
+    (await callFunction("syncTenantActors", actorA.token, {
+      businessId: tenantA,
+      actors: [
+        {
+          actorId: "worker_br1",
+          role: "WORKER",
+          branchId: "br_1",
+          displayName: "Branch 1 Cashier",
+          pinHash: hashPin("5678", "salt-worker-a"),
+          pinSalt: "salt-worker-a",
+          pinIterations: 1000,
+        },
+      ],
+    })).status,
+    200
+  );
+
+  const workerSess = await callFunction("issueTenantSession", actorA.token, {
+    businessId: tenantA,
+    actorId: "worker_br1",
+    actorPin: "5678",
+    branchId: "br_1",
+    deviceId: devA,
+  });
+  assert.equal(workerSess.status, 200);
+  const workerActorA = await signInWithCustomToken((await workerSess.json()).customToken);
+
+  t.after(async () => {
+    await admin.auth().deleteUser(actorA.uid);
+    await admin.auth().deleteUser(actorB.uid);
+    await admin.auth().deleteUser(workerActorA.uid);
+  });
+
+  // br_1 WORKER reads br_1 doc, denied br_2 doc, denied writes
+  const workerReadBr1 = await firestoreRequest(
+    `businesses/${tenantA}/enterprise_documents/doc_br1_${suffix}`,
+    workerActorA.token,
+    "GET"
+  );
+  assert.equal(workerReadBr1.status, 200);
+
+  const workerReadBr2 = await firestoreRequest(
+    `businesses/${tenantA}/enterprise_documents/doc_br2_${suffix}`,
+    workerActorA.token,
+    "GET"
+  );
+  assert.equal(workerReadBr2.status, 403);
+
+  const workerCreateDoc = await firestoreRequest(
+    `businesses/${tenantA}/enterprise_documents/doc_worker_${suffix}`,
+    workerActorA.token,
+    "PATCH",
+    {
+      fields: {
+        businessId: { stringValue: tenantA },
+        branchId: { stringValue: "br_1" },
+        title: { stringValue: "Unauthorized worker doc" },
+      },
+    }
+  );
+  assert.equal(workerCreateDoc.status, 403);
+
+  const workerCreateTpl = await firestoreRequest(
+    `businesses/${tenantA}/shared_templates/tpl_worker_${suffix}`,
+    workerActorA.token,
+    "PATCH",
+    {
+      fields: {
+        businessId: { stringValue: tenantA },
+        title: { stringValue: "Unauthorized worker template" },
+      },
+    }
+  );
+  assert.equal(workerCreateTpl.status, 403);
+
+  // 5. Global templates (/tmg_global_templates) are readable by signed-in users but never client-writable
+  await db.collection("tmg_global_templates").doc(`global_tpl_${suffix}`).set({
+    title: "Global Standard SOP",
+    category: "Operations",
+  });
+  const globalRead = await firestoreRequest(
+    `tmg_global_templates/global_tpl_${suffix}`,
+    actorB.token,
+    "GET"
+  );
+  assert.equal(globalRead.status, 200);
+
+  const globalWrite = await firestoreRequest(
+    `tmg_global_templates/global_tpl_${suffix}`,
+    actorB.token,
+    "PATCH",
+    {
+      fields: {
+        title: { stringValue: "Poisoned global template" },
+      },
+    }
+  );
+  assert.equal(globalWrite.status, 403);
+});

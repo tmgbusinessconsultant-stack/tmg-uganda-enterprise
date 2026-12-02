@@ -55,6 +55,12 @@ const tenantOwnerPermissions = [
   "audit.read",
   "security.devices.read",
   "security.devices.manage",
+  "documents.read",
+  "documents.write",
+  "documents.delete",
+  "documents.approve",
+  "templates.read",
+  "templates.manage",
 ];
 
 const tenantActorPermissions = {
@@ -65,6 +71,8 @@ const tenantActorPermissions = {
     "sales.write",
     "inventory.read",
     "crm.read",
+    "documents.read",
+    "templates.read",
   ],
   SUPERVISOR: [
     "tenant.read",
@@ -77,6 +85,9 @@ const tenantActorPermissions = {
     "crm.write",
     "finance.read",
     "analytics.read",
+    "documents.read",
+    "documents.write",
+    "templates.read",
   ],
   MANAGER: [
     "tenant.read",
@@ -89,6 +100,9 @@ const tenantActorPermissions = {
     "crm.write",
     "finance.read",
     "analytics.read",
+    "documents.read",
+    "documents.write",
+    "templates.read",
   ],
 };
 

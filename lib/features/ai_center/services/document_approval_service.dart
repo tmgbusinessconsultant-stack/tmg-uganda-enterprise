@@ -13,7 +13,7 @@ class DocumentApprovalService {
     required TmgUserContext user,
     required String documentId,
   }) {
-    final doc = _repo.findById(documentId);
+    final doc = _repo.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return 'Document not found.';
     doc.documentStatus = DocumentWorkflowStatus.inReview;
     doc.updatedAt = DateTime.now();
@@ -37,7 +37,7 @@ class DocumentApprovalService {
     if (!user.hasPermission(DocumentPermission.approveDocuments)) {
       return 'Permission denied: Only Owner or Super Admin can approve documents.';
     }
-    final doc = _repo.findById(documentId);
+    final doc = _repo.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return 'Document not found.';
     doc.documentStatus = approve ? DocumentWorkflowStatus.approved : DocumentWorkflowStatus.rejected;
     doc.updatedAt = DateTime.now();

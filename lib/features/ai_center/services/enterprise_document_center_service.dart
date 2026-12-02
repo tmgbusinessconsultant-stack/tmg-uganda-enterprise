@@ -114,7 +114,7 @@ class EnterpriseDocumentCenterService {
   static List<EnterpriseDocument> documentsForBusiness(String businessId) {
     final cleanId = businessId.trim();
     return DocumentRepository.instance.rawDocuments
-        .where((d) => !d.isDeleted && (d.businessId == cleanId || d.businessId == 'biz_001'))
+        .where((d) => !d.isDeleted && d.businessId == cleanId)
         .toList()
       ..sort((a, b) => b.updatedAtUtc.compareTo(a.updatedAtUtc));
   }
@@ -201,7 +201,7 @@ class EnterpriseDocumentCenterService {
 
     await DocumentRepository.instance.saveAndSync(doc);
     // Ensure document is registered in DocumentRepository list if not already present
-    if (DocumentRepository.instance.findById(doc.id) == null) {
+    if (DocumentRepository.instance.findByIdForTenant(user.businessId, doc.id) == null) {
       await DocumentRepository.instance.upsertDocument(doc);
     }
     return doc;
@@ -213,7 +213,7 @@ class EnterpriseDocumentCenterService {
     required String updatedPlainText,
     required String changeSummary,
   }) async {
-    final doc = DocumentRepository.instance.findById(documentId);
+    final doc = DocumentRepository.instance.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return null;
 
     final nowUtc = DateTime.now().toUtc();
@@ -257,7 +257,7 @@ class EnterpriseDocumentCenterService {
     required String documentId,
     required String targetVersionLabel,
   }) async {
-    final doc = DocumentRepository.instance.findById(documentId);
+    final doc = DocumentRepository.instance.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return null;
 
     DocumentVersion? target;
@@ -280,7 +280,7 @@ class EnterpriseDocumentCenterService {
     required String documentId,
     String signatureNote = 'Executive Approval & E-Signature',
   }) async {
-    final doc = DocumentRepository.instance.findById(documentId);
+    final doc = DocumentRepository.instance.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return 'Document not found.';
     final approvalErr = DocumentApprovalService.instance.decideApproval(
       user: user,
