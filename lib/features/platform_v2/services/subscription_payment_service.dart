@@ -70,7 +70,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
     required double usdAmount,
     required double displayAmount,
     required String displayCurrency,
-    String backendBaseUrl = 'https://onrender.com',
+    String backendBaseUrl = 'https://tmg-render-backend.onrender.com',
   }) async {
     try {
       final res = await http.post(
@@ -112,7 +112,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
     required String phoneNumber,
     required double displayAmount,
     required String displayCurrency,
-    String backendBaseUrl = 'https://onrender.com',
+    String backendBaseUrl = 'https://tmg-render-backend.onrender.com',
   }) async {
     final cleanPhone = phoneNumber.trim();
     if (cleanPhone.isEmpty) {
@@ -155,7 +155,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
 
   Future<String> checkMobileMoneyStatus({
     required String referenceId,
-    String backendBaseUrl = 'https://onrender.com',
+    String backendBaseUrl = 'https://tmg-render-backend.onrender.com',
   }) async {
     try {
       final res = await http.get(Uri.parse('$backendBaseUrl/api/momo/status/${Uri.encodeComponent(referenceId)}'));
