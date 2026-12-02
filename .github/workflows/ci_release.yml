@@ -1,4 +1,4 @@
-﻿name: TMG Enterprise CI & Web Release Verification
+name: TMG Enterprise CI & Web Release Verification
 on:
   push:
     branches: [ main ]
@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 jobs:
   verify-and-build:
-    name: Analyze, Test & Build Web Release
+    name: Analyze, Security Gate, Test & Build Web Release
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -17,10 +17,28 @@ jobs:
         with:
           channel: 'stable'
           cache: true
+      - name: Setup Node.js for Backend Security Checks
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
       - name: Install Dependencies
         run: flutter pub get
       - name: Static Analysis Gate
         run: flutter analyze --no-pub
+      - name: Credential & Security Regression Gate
+        run: |
+          flutter test \
+            test/phase3_credential_security_regression_test.dart \
+            test/app_lock_entry_screen_test.dart \
+            test/auth_wizard_test.dart \
+            test/enterprise_security_backup_test.dart \
+            test/enterprise_sso_test.dart \
+            test/phase114_security_mfa_multitenant_isolation_test.dart \
+            test/phase133_enterprise_sso_test.dart \
+            test/stage2_domain_security_migration_test.dart \
+            test/store_persistence_test.dart
+      - name: Render Backend Syntax & Security Guard Check
+        run: node --check render-backend/server.js
       - name: Full Regression & Role-Separation Test Suite
         run: flutter test
       - name: Build Production Web Bundle
@@ -31,3 +49,25 @@ jobs:
           name: tmg-enterprise-web-release
           path: build/web
           retention-days: 14
+
+  firestore-functions-security:
+    name: Firestore Rules & Cloud Functions Security Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Setup Java for Firebase Emulators
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Install Cloud Functions Dependencies
+        working-directory: functions
+        run: npm ci
+      - name: Run Firestore Rules & Tenant Authorization Emulator Suite
+        working-directory: functions
+        run: npm run test:security

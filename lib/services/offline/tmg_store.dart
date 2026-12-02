@@ -1191,7 +1191,6 @@ List<CatalogItemModel> get catalogItems {
       id: b.id,
       bossName: b.bossName,
       phone: b.phone,
-      bossPin: b.bossPin,
       businessType: b.businessType,
       planName: b.planName,
       ownerUid: b.ownerUid,
@@ -1418,6 +1417,27 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
     return false;
   }
 
+  bool loginAsBossWithTrustedAuth({
+    required String businessId,
+    required String authMethod,
+  }) {
+    if (isLoginLockedOut) return false;
+    final idx = businesses.indexWhere((b) => b.id == businessId);
+    if (idx < 0) return false;
+    final b = businesses[idx];
+    _clearFailedAttempts();
+    stopRealtimeCloudSync();
+    activeBusinessId = b.id;
+    currentUserRole = 'BOSS';
+    activeWorkerId = null;
+    loggedInUserName = b.bossName;
+    loggedInBranchId = null;
+    cart.clear();
+    _saveToDisk();
+    notifyListeners();
+    return true;
+  }
+
   bool loginAsWorker({
     required String businessId,
     required String branchId,
@@ -1523,7 +1543,6 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
     final b = businesses[idx];
     final newCred = PinSecurityService.createCredential(cleanNewPin);
     businesses[idx] = b.copyWith(
-      bossPin: cleanNewPin,
       bossPinHash: newCred.hash,
       bossPinSalt: newCred.salt,
       bossPinIterations: newCred.iterations,
@@ -1573,23 +1592,12 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
     final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
     if (idx == -1) return false;
     final b = businesses[idx];
-    businesses[idx] = BusinessModel(
-      id: b.id,
-      bossName: b.bossName,
-      phone: b.phone,
-      bossPin: clean,
-      businessType: b.businessType,
-      planName: b.planName,
-      monthlyFeeUGX: b.monthlyFeeUGX,
-      amountPaidUGX: b.amountPaidUGX,
-      isBlocked: b.isBlocked,
-      graceDaysRemaining: b.graceDaysRemaining,
-      pendingPriceNotice: b.pendingPriceNotice,
-      priceNoticeExpiresAt: b.priceNoticeExpiresAt,
-      createdAt: b.createdAt,
-      trialEndsAt: b.trialEndsAt,
-      branches: b.branches,
-      momoPayments: b.momoPayments,
+    final newCred = PinSecurityService.createCredential(clean);
+    businesses[idx] = b.copyWith(
+      bossPinHash: newCred.hash,
+      bossPinSalt: newCred.salt,
+      bossPinIterations: newCred.iterations,
+      bossPinAlgorithm: newCred.algorithm,
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -1762,7 +1770,6 @@ String? tryRegisterAndLoginBoss({
       countryCode: countryCode ?? (isGlobalMarket ? 'US' : 'UG'),
       dialCode: dialCode ?? (isGlobalMarket ? '+1' : '+256'),
       phone: phone.trim(),
-      bossPin: bossPin.trim(),
       bossPinHash: bossCred.hash,
       bossPinSalt: bossCred.salt,
       bossPinIterations: bossCred.iterations,
@@ -1879,7 +1886,7 @@ return null; // null means success
     if (weakPins.contains(cashierPin.trim()) || cashierPin.trim().length != 4) {
       return 'Choose a strong 4-digit Cashier PIN.';
     }
-    if (cashierPin.trim() == biz.bossPin.trim()) {
+    if (biz.verifyBossPin(cashierPin.trim())) {
       return 'Cashier PIN must be different from your Owner PIN.';
     }
 
@@ -4075,9 +4082,9 @@ notifyListeners();
     final clean = pin.trim();
     if (clean.length != 4) return false;
     final biz = activeBusiness;
-    if (biz.bossPin == clean) return true;
+    if (biz.verifyBossPin(clean)) return true;
     final branch = biz.branches.firstWhere((b) => b.id == branchId, orElse: () => biz.branches.first);
-    return branch.workers.any((w) => w.role == 'SUPERVISOR' && w.pin == clean);
+    return branch.workers.any((w) => w.role == 'SUPERVISOR' && w.verifyPin(clean));
   }
 
   /// AC-008 & EC-007: Validate Credit Sale customer phone + high-value Supervisor/Owner PIN approval
@@ -4338,7 +4345,10 @@ Future _applyCloudSnapshot(CloudBusinessSnapshot snap) async {
         id: old.id,
         bossName: (d['bossName'] as String?) ?? old.bossName,
         phone: (d['phone'] as String?) ?? old.phone,
-        bossPin: (d['bossPin'] as String?) ?? old.bossPin,
+        bossPinHash: (d['bossPinHash'] as String?) ?? old.bossPinHash,
+        bossPinSalt: (d['bossPinSalt'] as String?) ?? old.bossPinSalt,
+        bossPinIterations: (d['bossPinIterations'] as num?)?.toInt() ?? old.bossPinIterations,
+        bossPinAlgorithm: (d['bossPinAlgorithm'] as String?) ?? old.bossPinAlgorithm,
         businessType: FirebaseSyncService.parseBusinessType(
           d['businessType'] as String?,
           (d['businessTypeIndex'] as num?)?.toInt(),
@@ -4362,7 +4372,10 @@ Future _applyCloudSnapshot(CloudBusinessSnapshot snap) async {
         id: old.id,
         bossName: old.bossName,
         phone: old.phone,
-        bossPin: old.bossPin,
+        bossPinHash: old.bossPinHash,
+        bossPinSalt: old.bossPinSalt,
+        bossPinIterations: old.bossPinIterations,
+        bossPinAlgorithm: old.bossPinAlgorithm,
         businessType: old.businessType,
         planName: old.planName,
         monthlyFeeUGX: old.monthlyFeeUGX,

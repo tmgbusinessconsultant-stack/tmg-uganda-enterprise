@@ -78,9 +78,9 @@ class EnterpriseSsoService {
                   b.bossName.toLowerCase() == displayName.toLowerCase()),
           orElse: () => store.activeBusiness,
         );
-        final ok = store.loginAsBoss(
-          phoneOrName: matched.phone,
-          pin: matched.bossPin,
+        final ok = store.loginAsBossWithTrustedAuth(
+          businessId: matched.id,
+          authMethod: 'enterprise_sso_${provider.name}',
         );
         if (ok) {
           AuditLogService.record(

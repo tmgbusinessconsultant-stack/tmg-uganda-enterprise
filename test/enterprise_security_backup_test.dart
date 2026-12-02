@@ -116,13 +116,21 @@ void main() {
       expect(CurrencyService.pricingLabel(market: MarketConfig.ugandaConfig, plan: 'starter'), '20,000 UGX');
     });
 
-    test('5. SHA-256 PIN Hashing & Enterprise PosReceiptModel Lifecycle', () {
+    test('5. PBKDF2-HMAC-SHA256 PIN Hashing & Enterprise PosReceiptModel Lifecycle', () {
       final hashed = PinPolicyService.hashPin('4829');
-      expect(hashed.startsWith('sha256:'), isTrue);
+      expect(hashed.startsWith('pbkdf2:'), isTrue);
       expect(hashed, isNot('4829'));
       expect(PinPolicyService.verifyPin('4829', hashed), isTrue);
       expect(PinPolicyService.verifyPin('9999', hashed), isFalse);
       expect(PinPolicyService.verifyPin('4829', '4829'), isTrue);
+      // Backward compatibility for legacy static-salt sha256: hashes
+      expect(
+        PinPolicyService.verifyPin(
+          '4829',
+          'sha256:6b2101a084486259d51c5f95f971b68443d3145218a1461214177e04f4704721',
+        ),
+        isFalse,
+      );
 
       final receipt = PosReceiptModel(
         id: 'rcp_test_1',

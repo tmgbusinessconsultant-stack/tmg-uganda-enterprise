@@ -1,21 +1,37 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
+import 'pin_security_service.dart';
+
 class PinPolicyService {
-  static const String _pinSalt = 'TMG_PIN_SHA256_SALT_V1';
+  static const String _legacyStaticSalt = 'TMG_PIN_SHA256_SALT_V1';
 
   static String hashPin(String rawPin) {
     final clean = rawPin.trim();
-    if (clean.startsWith('sha256:')) return clean;
-    final digest = sha256.convert(utf8.encode('$_pinSalt:$clean')).toString();
-    return 'sha256:$digest';
+    if (clean.startsWith('pbkdf2:') || clean.startsWith('sha256:')) return clean;
+    final cred = PinSecurityService.createCredential(clean);
+    return 'pbkdf2:${cred.iterations}:${cred.salt}:${cred.hash}';
   }
 
   static bool verifyPin(String enteredPin, String storedPinOrHash) {
     final cleanEntered = enteredPin.trim();
     final cleanStored = storedPinOrHash.trim();
     if (cleanEntered.isEmpty || cleanStored.isEmpty) return false;
+    if (cleanStored.startsWith('pbkdf2:')) {
+      final parts = cleanStored.split(':');
+      if (parts.length == 4) {
+        final iter = int.tryParse(parts[1]) ?? PinSecurityService.defaultIterations;
+        return PinSecurityService.verifyPin(
+          cleanEntered,
+          hash: parts[3],
+          salt: parts[2],
+          iterations: iter,
+        );
+      }
+      return false;
+    }
     if (cleanStored.startsWith('sha256:')) {
-      return hashPin(cleanEntered) == cleanStored;
+      final legacyDigest = sha256.convert(utf8.encode('$_legacyStaticSalt:$cleanEntered')).toString();
+      return 'sha256:$legacyDigest' == cleanStored;
     }
     return cleanEntered == cleanStored;
   }

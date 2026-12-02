@@ -272,9 +272,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
           }
         }
       }
-      final ok = widget.store.loginAsBoss(
-        phoneOrName: target.phone,
-        pin: target.bossPin,
+      final ok = widget.store.loginAsBossWithTrustedAuth(
+        businessId: target.id,
+        authMethod: 'biometric',
       );
       if (!ok && mounted) {
         setState(
