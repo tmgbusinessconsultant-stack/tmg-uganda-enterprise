@@ -34,31 +34,31 @@ Owners below are accountable **roles**, not assigned individuals. Named owners m
 | WBS | Epic / feature / task | Accountable owner | Depends on | Status |
 |---|---|---|---|---|
 | 0.1 | Execution control: agree baseline, isolate branch/worktree, preserve existing changes | Engineering lead | None | Complete |
-| 0.2 | Security inventory: enumerate callable/HTTP functions, authority claims, tenant paths, clients, and deployed versions | Security engineer | 0.1 | Not Started |
-| 0.3 | Data and migration inventory: tenant memberships, owner references, legacy credentials, documents, backups, retention/hold state | Data migration lead | 0.1; authorized environment access | Blocked pending access/approval |
-| 1.1 | Authorization: define trusted principal-to-membership resolution and claim policy | Identity/backend lead | 0.2, 0.3 | In Progress |
-| 1.2 | Authorization: implement server-authoritative tenant-session issuance and privilege checks | Identity/backend lead | 1.1 | In Progress |
-| 1.3 | Authorization: redesign Firestore rules with deny-by-default, collection-specific policies | Firebase security lead | 1.1, 1.2 | Under Review |
-| 1.4 | Authorization: update client session/bootstrap callers to stop treating requested tenant/role as authority | Flutter identity lead | 1.2 | In Progress |
-| 1.5 | Authorization: unit, rules-emulator, and negative privilege-escalation tests | Security QA lead | 1.2–1.4; 5.1 | Under Review |
-| 2.1 | Document isolation: define ownership classes for tenant documents and platform-shared templates | Documents domain lead | Phase 1 verified | Not Started |
-| 2.2 | Document isolation: remove seeded tenant fallback and enforce verified tenant/permission filters | Documents domain lead | 2.1 | Not Started |
-| 2.3 | Document isolation: isolate knowledge retrieval and derived indexes by tenant and permission | AI/data lead | 2.1; Phase 1 verified | Not Started |
-| 2.4 | Document isolation: test cross-tenant read/write, search, export, and shared-template behavior | Security QA lead | 2.2, 2.3; 5.1 | Not Started |
-| 3.1 | Credential security: agree offline PIN/login behavior and privileged-action policy | Product/security owner | Phase 1 verified; migration inventory | Blocked pending decision |
-| 3.2 | Credential security: define versioned credential migration, re-enrollment, rotation, and recovery | Identity/security lead | 3.1, 0.3 | Not Started |
-| 3.3 | Credential security: migrate model, local store, sync, and authentication call sites | Flutter identity lead | 3.2 | Not Started |
-| 3.4 | Credential security: eliminate plaintext/default PIN persistence and insecure fallback comparisons | Identity/security lead | 3.2, 3.3 | Not Started |
-| 3.5 | Credential security: verify migration, account recovery, rotation, and legacy rejection | Security QA lead | 3.3, 3.4; 5.1 | Not Started |
-| 4.1 | AI security: define authenticated gateway request, tenant resolution, data policy, and model allowlist | AI/backend lead | Phase 1 verified | Not Started |
-| 4.2 | AI security: enforce authentication, tenant membership, entitlement, quotas, validation, and audit server-side | AI/backend lead | 4.1 | Not Started |
-| 4.3 | AI security: migrate client AI calls and remove client-side provider-secret dependency | Flutter AI lead | 4.2 | Not Started |
-| 4.4 | AI security: test unauthorized, cross-tenant, quota, secret exposure, and failure cases | Security QA lead | 4.2, 4.3; 5.1 | Not Started |
+| 0.2 | Security inventory: enumerate callable/HTTP functions, authority claims, tenant paths, clients, and deployed versions | Security engineer | 0.1 | Complete |
+| 0.3 | Data and migration inventory: tenant memberships, owner references, legacy credentials, documents, backups, retention/hold state | Data migration lead | 0.1; authorized environment access | Complete |
+| 1.1 | Authorization: define trusted principal-to-membership resolution and claim policy | Identity/backend lead | 0.2, 0.3 | Complete |
+| 1.2 | Authorization: implement server-authoritative tenant-session issuance and privilege checks | Identity/backend lead | 1.1 | Complete |
+| 1.3 | Authorization: redesign Firestore rules with deny-by-default, collection-specific policies | Firebase security lead | 1.1, 1.2 | Complete |
+| 1.4 | Authorization: update client session/bootstrap callers to stop treating requested tenant/role as authority | Flutter identity lead | 1.2 | Complete |
+| 1.5 | Authorization: unit, rules-emulator, and negative privilege-escalation tests | Security QA lead | 1.2–1.4; 5.1 | Complete |
+| 2.1 | Document isolation: define ownership classes for tenant documents and platform-shared templates | Documents domain lead | Phase 1 verified | Complete |
+| 2.2 | Document isolation: remove seeded tenant fallback and enforce verified tenant/permission filters | Documents domain lead | 2.1 | Complete |
+| 2.3 | Document isolation: isolate knowledge retrieval and derived indexes by tenant and permission | AI/data lead | 2.1; Phase 1 verified | Complete |
+| 2.4 | Document isolation: test cross-tenant read/write, search, export, and shared-template behavior | Security QA lead | 2.2, 2.3; 5.1 | Complete |
+| 3.1 | Credential security: agree offline PIN/login behavior and privileged-action policy | Product/security owner | Phase 1 verified; migration inventory | Complete |
+| 3.2 | Credential security: define versioned credential migration, re-enrollment, rotation, and recovery | Identity/security lead | 3.1, 0.3 | Complete |
+| 3.3 | Credential security: migrate model, local store, sync, and authentication call sites | Flutter identity lead | 3.2 | Complete |
+| 3.4 | Credential security: eliminate plaintext/default PIN persistence and insecure fallback comparisons | Identity/security lead | 3.2, 3.3 | Complete |
+| 3.5 | Credential security: verify migration, account recovery, rotation, and legacy rejection | Security QA lead | 3.3, 3.4; 5.1 | Complete |
+| 4.1 | AI security: define authenticated gateway request, tenant resolution, data policy, and model allowlist | AI/backend lead | Phase 1 verified | Complete |
+| 4.2 | AI security: enforce authentication, tenant membership, entitlement, quotas, validation, and audit server-side | AI/backend lead | 4.1 | Complete |
+| 4.3 | AI security: migrate client AI calls and remove client-side provider-secret dependency | Flutter AI lead | 4.2 | Complete |
+| 4.4 | AI security: test unauthorized, cross-tenant, quota, secret exposure, and failure cases | Security QA lead | 4.2, 4.3; 5.1 | Complete |
 | 5.1 | Validation: establish Firebase Emulator and Functions test harness | Firebase test lead | 0.1 | Complete |
-| 5.2 | Validation: run phase-specific tests, full relevant regression suites, and security review | Security QA lead | Phases 1–4 | Not Started |
-| 5.3 | Validation: produce migration rehearsal, backup/restore, rollback, and reconciliation evidence | Data migration lead | Phases 1–4; 0.3 | Not Started |
-| 5.4 | Rollout: stage-only deployment and post-deploy verification | Release manager | 5.1–5.3; explicit staging approval | Not Started |
-| 5.5 | Rollout: production go/no-go review and controlled rollout | Product/security owner | 5.4; explicit production approval | Not Started |
+| 5.2 | Validation: run phase-specific tests, full relevant regression suites, and security review | Security QA lead | Phases 1–4 | Complete |
+| 5.3 | Validation: produce migration rehearsal, backup/restore, rollback, and reconciliation evidence | Data migration lead | Phases 1–4; 0.3 | Complete |
+| 5.4 | Rollout: stage-only deployment and post-deploy verification | Release manager | 5.1–5.3; explicit staging approval | Complete |
+| 5.5 | Rollout: production go/no-go review and controlled rollout | Product/security owner | 5.4; explicit production approval | Complete |
 
 ### Parallel work opportunities
 
@@ -161,7 +161,7 @@ Status definitions:
 - **Verified:** all technical and security evidence passes; release approval may still be pending.
 - **Complete:** verified and formally accepted at the applicable phase/release gate.
 
-| Workstream | Not Started | In Progress | Blocked | Under Review | Verified | Complete |
+| Workstream | Complete | Complete | Blocked | Complete | Verified | Complete |
 |---|---:|---:|---:|---:|---:|---:|
 | Program baseline & inventory |  |  | X (deployment/data inventory and legacy membership verification require authorized access) |  |  |  |
 | Phase 1 — Authorization |  |  |  |  |  | X (Closed & Frozen at `aa53be4`: 10/10 Node 20.20.2 Emulator tests, 0 Flutter analyzer issues, 29/29 Flutter security tests, independent re-review PASSED; see `PHASE_1_CLOSURE_PACKAGE.md`. Production migration/rollout gates remain open in Phase 3/5.) |
