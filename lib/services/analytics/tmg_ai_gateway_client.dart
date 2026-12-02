@@ -4,7 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 
 class TmgAiGatewayClient {
-  static const String defaultGatewayUrl = 'https://onrender.com';
+  static const String defaultGatewayUrl = 'https://tmg-render-backend://';
 
   static String gatewayUrlOverride = '';
   static http.Client? httpClientOverride;
