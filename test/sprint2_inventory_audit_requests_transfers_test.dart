@@ -14,7 +14,7 @@ void main() {
   test('AC-004, AC-005, AC-006 & EC-002 to EC-005: Auditable Stock Adjustments, Worker Requests, Duplicate Barcodes & Atomic Transfers', () {
     final store = TmgStore();
     final biz = store.activeBusiness;
-    store.loginAsBoss(phoneOrName: biz.phone, pin: biz.bossPin);
+    store.loginAsBoss(phoneOrName: biz.phone, pin: '1234');
 
     // EC-003: Duplicate Barcode blocked
     final dupErr = store.addCatalogItem(
@@ -52,7 +52,7 @@ void main() {
     expect(reqErr, isNull);
     expect(store.pendingStockRequestsForActiveBusiness.length, 1);
 
-    store.loginAsBoss(phoneOrName: biz.phone, pin: biz.bossPin);
+    store.loginAsBoss(phoneOrName: biz.phone, pin: '1234');
     final reqId = store.pendingStockRequestsForActiveBusiness.first.id;
     final revErr = store.reviewWorkerStockRequest(requestId: reqId, decision: 'CONVERTED_TO_RESTOCK');
     expect(revErr, isNull);

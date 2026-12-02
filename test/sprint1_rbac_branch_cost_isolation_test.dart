@@ -41,7 +41,7 @@ void main() {
     expect(find.textContaining('+ Add'), findsNothing);
     expect(find.textContaining('Cost:'), findsNothing);
     expect(find.textContaining('Margin:'), findsNothing);
-    final bossOk = store.loginAsBoss(phoneOrName: biz.phone, pin: biz.bossPin);
+    final bossOk = store.loginAsBoss(phoneOrName: biz.phone, pin: '1234');
     expect(bossOk, isTrue);
     expect(store.canViewWholesaleCosts, isTrue);
     expect(store.canCreateProducts, isTrue);
