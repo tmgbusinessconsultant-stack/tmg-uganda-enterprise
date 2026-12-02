@@ -1,7 +1,9 @@
 import '../../services/security/enterprise_sso_service.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../core/config/market_config.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -10,10 +12,13 @@ import '../../core/utils/currency_service.dart';
 import '../../models/business_model.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/payments/payment_provider.dart';
+import '../../services/firebase/firebase_auth_guard.dart';
+import '../../services/firebase/firebase_tenant_provisioning_service.dart';
 import '../../widgets/country_phone_field.dart';
 import '../../widgets/tmg_brand_logo.dart';
 import '../platform_v2/domain/platform_v2_models.dart';
 import '../platform_v2/services/tmg_platform_v2_service.dart';
+import 'verified_email_identity_dialog.dart';
 
 class TmgAppLockEntryScreen extends StatefulWidget {
   final TmgStore store;
@@ -53,8 +58,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   bool _regPayNow = false;
   bool _regAcceptedTerms = true;
   bool _showSuccessCard = false;
+  bool _cloudProvisioningBusy = false;
+  bool _cloudOwnerProvisioned = false;
+  String? _cloudProvisioningMessage;
   bool _hasResumableDraft = false;
 
+  String? _createdBusinessId;
   String _createdPhone = '';
   String _createdPin = '';
   String _createdWorkspaceName = '';
@@ -91,10 +100,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   List<TmgSubscriptionPlan> _plansForSelectedType() {
     final v2 = TmgPlatformV2Service.instance;
     if (_regAccountType == TmgAccountType.personal) {
-      return [
-        v2.planById('personal_free'),
-        v2.planById('personal_premium'),
-      ];
+      return [v2.planById('personal_free'), v2.planById('personal_premium')];
     }
     return [
       v2.planById('free'),
@@ -114,13 +120,19 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
 
   String _planEntitlementSummary(TmgSubscriptionPlan plan) {
     if (_regAccountType == TmgAccountType.personal) {
-      final aiCap = plan.maxAiGenerationsPerMonth < 0 ? 'Unlimited' : '${plan.maxAiGenerationsPerMonth}';
+      final aiCap = plan.maxAiGenerationsPerMonth < 0
+          ? 'Unlimited'
+          : '${plan.maxAiGenerationsPerMonth}';
       return plan.planId == 'personal_premium'
           ? 'Income & Expense Wallet \u2022 Savings & Debt Goals \u2022 $aiCap AI Finance Coach Insights/mo \u2022 PDF & DOCX Statements'
           : 'Income & Expense Wallet \u2022 Savings & Debt Goals \u2022 $aiCap AI Coach Questions/mo \u2022 PDF Statements';
     }
-    final brLabel = plan.maxBranches < 0 ? 'Unlimited Branches' : '${plan.maxBranches} Branch${plan.maxBranches == 1 ? '' : 'es'}';
-    final stLabel = plan.maxStaff < 0 ? 'Unlimited Staff' : '${plan.maxStaff} Staff';
+    final brLabel = plan.maxBranches < 0
+        ? 'Unlimited Branches'
+        : '${plan.maxBranches} Branch${plan.maxBranches == 1 ? '' : 'es'}';
+    final stLabel = plan.maxStaff < 0
+        ? 'Unlimited Staff'
+        : '${plan.maxStaff} Staff';
     final modules = <String>[
       if (plan.allowPos) 'POS',
       if (plan.allowInventory) 'Inventory',
@@ -137,12 +149,15 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     _tab = widget.initialTab;
     if (widget.initialAccountType != null) {
       _regAccountType = widget.initialAccountType!;
-      _selectedPlanId = _regAccountType == TmgAccountType.personal ? 'personal_free' : 'business';
+      _selectedPlanId = _regAccountType == TmgAccountType.personal
+          ? 'personal_free'
+          : 'business';
     }
     if (widget.initialPlanId != null && widget.initialPlanId!.isNotEmpty) {
       _selectedPlanId = widget.initialPlanId!;
     }
-    if (widget.initialCurrencyCode != null && widget.initialCurrencyCode!.isNotEmpty) {
+    if (widget.initialCurrencyCode != null &&
+        widget.initialCurrencyCode!.isNotEmpty) {
       _regCurrency = widget.initialCurrencyCode!;
     }
     _checkBiometrics();
@@ -164,8 +179,15 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       if (draft == null || !mounted) return;
       setState(() {
         _tab = 1;
-        _regAccountType = TmgAccountType.fromName((draft['accountType'] ?? 'business').toString());
-        _selectedPlanId = (draft['planId'] ?? (_regAccountType == TmgAccountType.personal ? 'personal_free' : 'business')).toString();
+        _regAccountType = TmgAccountType.fromName(
+          (draft['accountType'] ?? 'business').toString(),
+        );
+        _selectedPlanId =
+            (draft['planId'] ??
+                    (_regAccountType == TmgAccountType.personal
+                        ? 'personal_free'
+                        : 'business'))
+                .toString();
         _regOwnerCtrl.text = (draft['ownerName'] ?? '').toString();
         _regPhoneCtrl.text = (draft['phone'] ?? '').toString();
         _fullRegPhone = (draft['fullPhone'] ?? '').toString();
@@ -218,10 +240,13 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       setState(() => _errorMsg = res.message);
     }
   }
+
   Future<void> _handleBiometricUnlock() async {
     setState(() => _errorMsg = null);
     if (widget.store.businesses.isEmpty) {
-      setState(() => _errorMsg = 'Register or sign in once with your PIN before using Biometric Unlock.');
+      setState(
+        () => _errorMsg = 'Register or sign in once with your PIN before using Biometric Unlock.',
+      );
       return;
     }
     try {
@@ -231,9 +256,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
         persistAcrossBackgrounding: true,
       );
       if (!didAuth || !mounted) return;
-      final cleanPhone = (_fullSignInPhone.trim().isNotEmpty ? _fullSignInPhone.trim() : _phoneCtrl.text.trim())
-          .toLowerCase()
-          .replaceAll(' ', '');
+      final cleanPhone =
+          (_fullSignInPhone.trim().isNotEmpty
+                  ? _fullSignInPhone.trim()
+                  : _phoneCtrl.text.trim())
+              .toLowerCase()
+              .replaceAll(' ', '');
       BusinessModel target = widget.store.activeBusiness;
       if (cleanPhone.isNotEmpty) {
         for (final b in widget.store.businesses) {
@@ -244,13 +272,21 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
           }
         }
       }
-      final ok = widget.store.loginAsBoss(phoneOrName: target.phone, pin: target.bossPin);
+      final ok = widget.store.loginAsBoss(
+        phoneOrName: target.phone,
+        pin: target.bossPin,
+      );
       if (!ok && mounted) {
-        setState(() => _errorMsg = 'Biometric verified, please enter your PIN to complete sign-in.');
+        setState(
+          () => _errorMsg =
+              'Biometric verified, please enter your PIN to complete sign-in.',
+        );
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _errorMsg = 'Biometric unlock unavailable on this device. Please use your PIN.');
+        setState(
+          () => _errorMsg = 'Biometric unlock unavailable on this device. Please use your PIN.',
+        );
       }
     }
   }
@@ -274,12 +310,17 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   void _handleSignIn() {
     setState(() => _errorMsg = null);
     if (widget.store.isLoginLockedOut) {
-      setState(() => _errorMsg = 'Too many failed PIN attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.');
+      setState(
+        () => _errorMsg =
+            'Too many failed PIN attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.',
+      );
       return;
     }
 
     final pin = _pinCtrl.text.trim();
-    final phoneInput = _fullSignInPhone.trim().isNotEmpty ? _fullSignInPhone.trim() : _phoneCtrl.text.trim();
+    final phoneInput = _fullSignInPhone.trim().isNotEmpty
+        ? _fullSignInPhone.trim()
+        : _phoneCtrl.text.trim();
 
     if (_role == 'ADMIN') {
       if (widget.store.loginAsAdmin(pin)) return;
@@ -292,9 +333,15 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
         setState(() => _errorMsg = 'Enter your 6-digit Supplier PIN.');
         return;
       }
-      final res = widget.store.loginAsSupplier(phoneOrCode: phoneInput, plainPin: pin);
+      final res = widget.store.loginAsSupplier(
+        phoneOrCode: phoneInput,
+        plainPin: pin,
+      );
       if (!res.success) {
-        setState(() => _errorMsg = res.error ?? 'Invalid Supplier phone/code or 6-digit PIN.');
+        setState(
+          () => _errorMsg =
+              res.error ?? 'Invalid Supplier phone/code or 6-digit PIN.',
+        );
       }
       return;
     }
@@ -305,14 +352,18 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     if (_role == 'BOSS') {
       final ok = widget.store.loginAsBoss(phoneOrName: phoneInput, pin: pin);
       if (!ok) {
-        setState(() => _errorMsg = widget.store.isLoginLockedOut
-            ? '5 failed attempts! Locked for 60 seconds.'
-            : 'Phone or 4-digit Owner PIN not matched. Try again or Create Workspace.');
+        setState(
+          () => _errorMsg = widget.store.isLoginLockedOut
+              ? '5 failed attempts! Locked for 60 seconds.'
+              : 'Phone or 4-digit Owner PIN not matched. Try again or Create Workspace.',
+        );
       }
       return;
     }
     if (widget.store.businesses.isEmpty) {
-      setState(() => _errorMsg = 'No workspace registered on this device yet. Tap Create Workspace first.');
+      setState(
+        () => _errorMsg = 'No workspace registered on this device yet. Tap Create Workspace first.',
+      );
       return;
     }
     final cleanPhone = phoneInput.toLowerCase().replaceAll(' ', '');
@@ -326,13 +377,26 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     }
     matchedBiz ??= widget.store.activeBusiness;
     if (matchedBiz.isPersonal) {
-      setState(() => _errorMsg = 'Personal accounts do not have staff/cashier logins. Sign in as Owner.');
+      setState(
+        () => _errorMsg = 'Personal accounts do not have staff/cashier logins. Sign in as Owner.',
+      );
       return;
     }
-    final branchId = _selectedBranchId ?? (matchedBiz.branches.isNotEmpty ? matchedBiz.branches.first.id : 'br_001');
-    final ok = widget.store.loginAsWorker(businessId: matchedBiz.id, branchId: branchId, pin: pin);
+    final branchId =
+        _selectedBranchId ??
+        (matchedBiz.branches.isNotEmpty
+            ? matchedBiz.branches.first.id
+            : 'br_001');
+    final ok = widget.store.loginAsWorker(
+      businessId: matchedBiz.id,
+      branchId: branchId,
+      pin: pin,
+    );
     if (!ok) {
-      setState(() => _errorMsg = 'Invalid 4-digit Cashier PIN for ${matchedBiz!.bossName}.');
+      setState(
+        () => _errorMsg =
+            'Invalid 4-digit Cashier PIN for ${matchedBiz!.bossName}.',
+      );
     }
   }
 
@@ -344,7 +408,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     final ownerPin = _regOwnerPinCtrl.text.trim();
     final cashierPin = _regCashierPinCtrl.text.trim();
     if (ownerName.length < 2) {
-      setState(() => _errorMsg = isPersonal ? 'Enter your Full Name.' : 'Enter the Owner Full Name.');
+      setState(
+        () => _errorMsg = isPersonal
+            ? 'Enter your Full Name.'
+            : 'Enter the Owner Full Name.',
+      );
       return;
     }
     if (!isPersonal && bizName.length < 2) {
@@ -352,16 +420,24 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       return;
     }
     if (!TmgStore.isStrongPin(ownerPin)) {
-      setState(() => _errorMsg = 'Use a strong 4-digit PIN (avoid 1234, 1111, or 0000).');
+      setState(
+        () =>
+            _errorMsg = 'Use a strong 4-digit PIN (avoid 1234, 1111, or 0000).',
+      );
       return;
     }
     if (!isPersonal) {
       if (!TmgStore.isStrongPin(cashierPin)) {
-        setState(() => _errorMsg = 'Use a strong 4-digit Cashier PIN (avoid 1234, 1111, or 0000).');
+        setState(
+          () => _errorMsg =
+              'Use a strong 4-digit Cashier PIN (avoid 1234, 1111, or 0000).',
+        );
         return;
       }
       if (ownerPin == cashierPin) {
-        setState(() => _errorMsg = 'Owner PIN and Cashier PIN must be different.');
+        setState(
+          () => _errorMsg = 'Owner PIN and Cashier PIN must be different.',
+        );
         return;
       }
     }
@@ -376,22 +452,36 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     final isPaidPlan = plan.monthlyUsd > 0;
     final bizName = _regBizCtrl.text.trim();
     final ownerName = _regOwnerCtrl.text.trim();
-    final phone = _fullRegPhone.trim().isNotEmpty ? _fullRegPhone.trim() : _regPhoneCtrl.text.trim();
+    final phone = _fullRegPhone.trim().isNotEmpty
+        ? _fullRegPhone.trim()
+        : _regPhoneCtrl.text.trim();
     final ownerPin = _regOwnerPinCtrl.text.trim();
     final cashierPin = _regCashierPinCtrl.text.trim();
-    final branchName = _regBranchCtrl.text.trim().isEmpty ? 'Main Branch' : _regBranchCtrl.text.trim();
+    final branchName = _regBranchCtrl.text.trim().isEmpty
+        ? 'Main Branch'
+        : _regBranchCtrl.text.trim();
     if (!_regAcceptedTerms) {
-      setState(() => _errorMsg = 'Please accept the Terms of Service & Privacy Policy.');
+      setState(
+        () =>
+            _errorMsg = 'Please accept the Terms of Service & Privacy Policy.',
+      );
       return;
     }
     if (isPaidPlan && _regPayNow && _regPaymentRefCtrl.text.trim().length < 4) {
-      setState(() => _errorMsg = 'Enter your payment transaction reference to activate paid plan.');
+      setState(
+        () => _errorMsg =
+            'Enter your payment transaction reference to activate paid plan.',
+      );
       return;
     }
     final country = CountryDialService.byCurrency(_regCurrency);
     final localFee = _planPriceInSelectedCurrency(plan);
-    final workspaceDisplayName = isPersonal ? '$ownerName Personal' : '$bizName ($ownerName)';
-    final planLabel = isPaidPlan ? '${plan.name} (${_regPayNow ? 'Active' : 'Trial'})' : plan.name;
+    final workspaceDisplayName = isPersonal
+        ? '$ownerName Personal'
+        : '$bizName ($ownerName)';
+    final planLabel = isPaidPlan
+        ? '${plan.name} (${_regPayNow ? 'Active' : 'Trial'})'
+        : plan.name;
     final err = widget.store.tryRegisterAndLoginBoss(
       accountType: _regAccountType,
       bossName: workspaceDisplayName,
@@ -404,18 +494,27 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       countryCode: country.isoCode,
       dialCode: country.dialCode,
       branchName: isPersonal ? '' : branchName,
-      openTime: _regOpenTimeCtrl.text.trim().isEmpty ? '08:00' : _regOpenTimeCtrl.text.trim(),
-      closeTime: _regCloseTimeCtrl.text.trim().isEmpty ? '21:00' : _regCloseTimeCtrl.text.trim(),
+      openTime: _regOpenTimeCtrl.text.trim().isEmpty
+          ? '08:00'
+          : _regOpenTimeCtrl.text.trim(),
+      closeTime: _regCloseTimeCtrl.text.trim().isEmpty
+          ? '21:00'
+          : _regCloseTimeCtrl.text.trim(),
       workerName: isPersonal ? '' : 'Cashier 1',
       workerPin: isPersonal ? '' : cashierPin,
       payNowWithMoMo: !isPaidPlan || _regPayNow,
-      momoTransactionRef: (isPaidPlan && _regPayNow) ? _regPaymentRefCtrl.text.trim() : null,
+      momoTransactionRef: (isPaidPlan && _regPayNow)
+          ? _regPaymentRefCtrl.text.trim()
+          : null,
       deferAutoLogin: true,
     );
     if (err != null) {
       setState(() => _errorMsg = err);
       return;
     }
+    _createdBusinessId = widget.store.businesses.first.id;
+    _cloudOwnerProvisioned = false;
+    _cloudProvisioningMessage = null;
     TmgPlatformV2Service.instance.pendingAccountType = _regAccountType;
     setState(() {
       _createdPhone = phone;
@@ -432,6 +531,63 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     widget.store.clearAuthDraft();
   }
 
+  Future<void> _connectCreatedTenantToVerifiedEmail() async {
+    final businessId = _createdBusinessId;
+    if (businessId == null) {
+      setState(
+        () => _cloudProvisioningMessage =
+            'The local workspace ID is unavailable.',
+      );
+      return;
+    }
+    if (!FirebaseTenantProvisioningService.isEndpointConfigured) {
+      setState(
+        () => _cloudProvisioningMessage = 'Cloud provisioning is not configured in this app build. The workspace remains local/offline.',
+      );
+      return;
+    }
+    if (!FirebaseAuthGuard.isFirebaseReady) {
+      setState(
+        () => _cloudProvisioningMessage =
+            'Firebase is unavailable in this app build. The workspace remains local/offline.',
+      );
+      return;
+    }
+    if (!FirebaseAuthGuard.hasVerifiedEmailIdentity) {
+      final verified = await showVerifiedEmailIdentityDialog(context);
+      if (!verified || !mounted) return;
+    }
+
+    setState(() {
+      _cloudProvisioningBusy = true;
+      _cloudProvisioningMessage = null;
+    });
+    try {
+      final business = widget.store.businesses.firstWhere(
+        (candidate) => candidate.id == businessId,
+      );
+      await FirebaseTenantProvisioningService.provisionNewTenantOwner(
+        businessId: business.id,
+        displayName: business.businessName.isNotEmpty
+            ? business.businessName
+            : business.bossName,
+        phone: business.phone,
+      );
+      if (mounted) {
+        setState(() {
+          _cloudOwnerProvisioned = true;
+          _cloudProvisioningMessage = 'Verified identity and server-managed owner membership are ready.';
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _cloudProvisioningMessage = error.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _cloudProvisioningBusy = false);
+    }
+  }
+
   void _enterCreatedWorkspace() {
     widget.store.loginAsBoss(phoneOrName: _createdPhone, pin: _createdPin);
   }
@@ -445,32 +601,75 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
           title: const Text('Recover Owner 4-Digit PIN'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Verify your registered Phone and First Branch Name (or Personal) to set a new 4-digit PIN offline.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                const Text(
+                  'Verify your registered Phone and First Branch Name (or Personal) to set a new 4-digit PIN offline.',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
                 const SizedBox(height: 10),
                 if (recErr != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(recErr!, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12)),
+                    child: Text(
+                      recErr!,
+                      style: const TextStyle(
+                        color: TmgColors.statusRed,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
-                TextField(controller: recPhoneCtrl, decoration: const InputDecoration(labelText: 'Registered Phone *', border: OutlineInputBorder(), isDense: true)),
+                TextField(
+                  controller: recPhoneCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Registered Phone *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: recBranchCtrl, decoration: const InputDecoration(labelText: 'First Branch Name / Personal *', border: OutlineInputBorder(), isDense: true)),
+                TextField(
+                  controller: recBranchCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'First Branch Name / Personal *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: recNewPinCtrl, maxLength: 4, keyboardType: TextInputType.number, obscureText: true, decoration: const InputDecoration(labelText: 'New Strong 4-Digit PIN *', border: OutlineInputBorder(), isDense: true)),
+                TextField(
+                  controller: recNewPinCtrl,
+                  maxLength: 4,
+                  keyboardType: TextInputType.number,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'New Strong 4-Digit PIN *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TmgColors.primaryNavy,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 final err = widget.store.recoverBossPin(
                   phone: recPhoneCtrl.text.trim(),
@@ -482,7 +681,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                 } else {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(backgroundColor: TmgColors.statusGreen, content: Text('PIN reset successfully! Sign in with your new 4-digit PIN.')),
+                    const SnackBar(
+                      backgroundColor: TmgColors.statusGreen,
+                      content: Text(
+                        'PIN reset successfully! Sign in with your new 4-digit PIN.',
+                      ),
+                    ),
                   );
                 }
               },
@@ -504,58 +708,101 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   }) {
     final selected = _regAccountType == type;
     final card = InkWell(
-        onTap: () {
-          setState(() {
-            _regAccountType = type;
-            _selectedPlanId = type == TmgAccountType.personal ? 'personal_free' : 'business';
-            _errorMsg = null;
-          });
-          _persistDraft();
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.all(11),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFF0F62FE).withValues(alpha: 0.06) : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? const Color(0xFF0F62FE) : Colors.grey.shade300,
-              width: selected ? 2.0 : 1.0,
-            ),
-            boxShadow: selected
-                ? [BoxShadow(color: const Color(0xFF0F62FE).withValues(alpha: 0.14), blurRadius: 10, offset: const Offset(0, 4))]
-                : null,
+      onTap: () {
+        setState(() {
+          _regAccountType = type;
+          _selectedPlanId = type == TmgAccountType.personal
+              ? 'personal_free'
+              : 'business';
+          _errorMsg = null;
+        });
+        _persistDraft();
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(
+          color: selected
+              ? const Color(0xFF0F62FE).withValues(alpha: 0.06)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? const Color(0xFF0F62FE) : Colors.grey.shade300,
+            width: selected ? 2.0 : 1.0,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 18, color: selected ? const Color(0xFF0F62FE) : TmgColors.primaryNavy),
-                  const Spacer(),
-                  if (selected)
-                    const Icon(Icons.check_circle, size: 17, color: Color(0xFF0F62FE)),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: selected ? const Color(0xFF0F62FE) : TmgColors.primaryNavy)),
-              Text(subtitle, style: const TextStyle(fontSize: 10.5, color: Colors.black54, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 5),
-              for (final item in highlights)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Text('\u2713 $item', style: const TextStyle(fontSize: 10.5, color: Colors.black87)),
-                ),
-            ],
-          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF0F62FE).withValues(alpha: 0.14),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
         ),
-      );
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: selected
+                      ? const Color(0xFF0F62FE)
+                      : TmgColors.primaryNavy,
+                ),
+                const Spacer(),
+                if (selected)
+                  const Icon(
+                    Icons.check_circle,
+                    size: 17,
+                    color: Color(0xFF0F62FE),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              title,
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 12.5,
+                color: selected
+                    ? const Color(0xFF0F62FE)
+                    : TmgColors.primaryNavy,
+              ),
+            ),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                fontSize: 10.5,
+                color: Colors.black54,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 5),
+            for (final item in highlights)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  '\u2713 $item',
+                  style: const TextStyle(fontSize: 10.5, color: Colors.black87),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
     return expandInRow ? Expanded(child: card) : card;
   }
 
   Widget _buildWizardStepHeader() {
-    final steps = const ['1. Workspace & Plan', '2. Profile & PIN', '3. Review & Launch'];
+    final steps = const [
+      '1. Workspace & Plan',
+      '2. Profile & PIN',
+      '3. Review & Launch',
+    ];
     return Row(
       children: [
         for (var i = 0; i < steps.length; i++) ...[
@@ -567,7 +814,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                 decoration: BoxDecoration(
                   color: _regStep == i
                       ? const Color(0xFF0F62FE)
-                      : (i < _regStep ? const Color(0xFF24A148).withValues(alpha: 0.14) : Colors.grey.shade100),
+                      : (i < _regStep
+                            ? const Color(0xFF24A148).withValues(alpha: 0.14)
+                            : Colors.grey.shade100),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -579,7 +828,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                     fontWeight: FontWeight.w800,
                     color: _regStep == i
                         ? Colors.white
-                        : (i < _regStep ? const Color(0xFF24A148) : Colors.black54),
+                        : (i < _regStep
+                              ? const Color(0xFF24A148)
+                              : Colors.black54),
                   ),
                 ),
               ),
@@ -609,12 +860,24 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.verified, color: Color(0xFF24A148), size: 22),
+                  const Icon(
+                    Icons.verified,
+                    color: Color(0xFF24A148),
+                    size: 22,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      isPersonal ? 'Personal Workspace Created' : 'Business Workspace Ready',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy),
+                      isPersonal
+                          ? 'Personal Workspace Created'
+                          : _cloudOwnerProvisioned
+                          ? 'Cloud Owner Membership Provisioned'
+                          : 'Workspace Created Locally',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                        color: TmgColors.primaryNavy,
+                      ),
                     ),
                   ),
                 ],
@@ -622,23 +885,89 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
               const SizedBox(height: 6),
               Text(
                 '$_createdWorkspaceName \u2022 $_createdPlanName \u2022 $_createdCurrency \u2022 $_createdScopeSummary',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black87),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black87,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Unlocked Entitlements: ${_planEntitlementSummary(createdPlan)}',
-                style: const TextStyle(fontSize: 11.5, color: Colors.black87, height: 1.35),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: Colors.black87,
+                  height: 1.35,
+                ),
               ),
               if (isPersonal) ...[
                 const SizedBox(height: 6),
                 const Text(
                   'Available Anytime After 1-Tap Business Upgrade: \u{1F512} POS \u{1F512} Inventory \u{1F512} Staff \u{1F512} Marketplace Seller \u{1F512} Payroll',
-                  style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.black54,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ],
           ),
         ),
+        if (!isPersonal) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.blue.shade200),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _cloudOwnerProvisioned
+                      ? 'Cloud identity connected'
+                      : 'Cloud setup is separate from local registration',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _cloudProvisioningMessage ?? 'Local/offline use is available now. Cloud access requires a verified email and server-created membership.',
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _cloudProvisioningBusy
+                      ? null
+                      : _connectCreatedTenantToVerifiedEmail,
+                  icon: _cloudProvisioningBusy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          _cloudOwnerProvisioned
+                              ? Icons.verified_user
+                              : Icons.cloud_sync_outlined,
+                        ),
+                  label: Text(
+                    _cloudProvisioningBusy
+                        ? 'Connecting…'
+                        : _cloudOwnerProvisioned
+                        ? 'Owner identity connected'
+                        : 'Connect verified email',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(12),
@@ -649,17 +978,35 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
           ),
           child: Row(
             children: [
-              Icon(isPersonal ? Icons.savings : Icons.inventory_2, color: TmgColors.accentGold, size: 22),
+              Icon(
+                isPersonal ? Icons.savings : Icons.inventory_2,
+                color: TmgColors.accentGold,
+                size: 22,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('RECOMMENDED FIRST ACTION', style: TextStyle(color: TmgColors.accentGold, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
+                    const Text(
+                      'RECOMMENDED FIRST ACTION',
+                      style: TextStyle(
+                        color: TmgColors.accentGold,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
-                      isPersonal ? 'Create your first savings goal in your Personal Wallet' : 'Add your first product or service to your catalog',
-                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                      isPersonal
+                          ? 'Create your first savings goal in your Personal Wallet'
+                          : 'Add your first product or service to your catalog',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -673,12 +1020,16 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             backgroundColor: const Color(0xFF0F62FE),
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
           ),
           onPressed: _enterCreatedWorkspace,
           icon: const Icon(Icons.arrow_forward, size: 19),
           label: Text(
-            isPersonal ? 'START: CREATE FIRST SAVINGS GOAL' : 'START SETUP & ADD FIRST PRODUCT',
+            isPersonal
+                ? 'START: CREATE FIRST SAVINGS GOAL'
+                : 'START SETUP & ADD FIRST PRODUCT',
             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
           ),
         ),
@@ -688,8 +1039,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final activeBiz = widget.store.businesses.isNotEmpty ? widget.store.activeBusiness : null;
-    final availableCurrencies = CurrencyService.allCurrencies.map((c) => c.code).toList();
+    final activeBiz = widget.store.businesses.isNotEmpty
+        ? widget.store.activeBusiness
+        : null;
+    final availableCurrencies = CurrencyService.allCurrencies
+        .map((c) => c.code)
+        .toList();
     if (!availableCurrencies.contains(_regCurrency)) {
       _regCurrency = availableCurrencies.first;
     }
@@ -701,8 +1056,13 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     }
     final selectedPlan = _activeSelectedPlan;
     final selectedPlanFee = _planPriceInSelectedCurrency(selectedPlan);
-    final selectedPlanPriceText = CurrencyService.format(selectedPlanFee, _regCurrency);
-    final gatewayOptions = PaymentProviderRouter.optionsForCurrency(_regCurrency);
+    final selectedPlanPriceText = CurrencyService.format(
+      selectedPlanFee,
+      _regCurrency,
+    );
+    final gatewayOptions = PaymentProviderRouter.optionsForCurrency(
+      _regCurrency,
+    );
     return Scaffold(
       backgroundColor: TmgColors.primaryNavy,
       body: SafeArea(
@@ -712,7 +1072,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 500),
               child: Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
                 elevation: 8,
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -722,7 +1084,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                       GestureDetector(
                         onLongPress: () => setState(() {
                           _showSuperAdminChip = !_showSuperAdminChip;
-                          if (!_showSuperAdminChip && _role == 'ADMIN') _role = 'BOSS';
+                          if (!_showSuperAdminChip && _role == 'ADMIN') {
+                            _role = 'BOSS';
+                          }
                         }),
                         child: const Center(
                           child: TmgBrandLogo(
@@ -735,23 +1099,41 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                       ),
                       const SizedBox(height: 12),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF0A192F),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: TmgColors.accentGold, width: 1.2),
+                          border: Border.all(
+                            color: TmgColors.accentGold,
+                            width: 1.2,
+                          ),
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.public, color: TmgColors.accentGold, size: 17),
+                            Icon(
+                              Icons.public,
+                              color: TmgColors.accentGold,
+                              size: 17,
+                            ),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Worldwide Edition \u2022 Multi-Currency & All Countries',
-                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
                               ),
                             ),
-                            Icon(Icons.verified_user, color: TmgColors.accentGold, size: 15),
+                            Icon(
+                              Icons.verified_user,
+                              color: TmgColors.accentGold,
+                              size: 15,
+                            ),
                           ],
                         ),
                       ),
@@ -761,8 +1143,16 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                       else ...[
                         SegmentedButton(
                           segments: const [
-                            ButtonSegment(value: 0, icon: Icon(Icons.lock_open, size: 16), label: Text('Sign In')),
-                            ButtonSegment(value: 1, icon: Icon(Icons.add_business, size: 16), label: Text('Create Workspace')),
+                            ButtonSegment(
+                              value: 0,
+                              icon: Icon(Icons.lock_open, size: 16),
+                              label: Text('Sign In'),
+                            ),
+                            ButtonSegment(
+                              value: 1,
+                              icon: Icon(Icons.add_business, size: 16),
+                              label: Text('Create Workspace'),
+                            ),
                           ],
                           selected: {_tab},
                           onSelectionChanged: (s) => setState(() {
@@ -773,7 +1163,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                         if (_hasResumableDraft && _tab == 1) ...[
                           const SizedBox(height: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.amber.shade50,
                               borderRadius: BorderRadius.circular(10),
@@ -781,14 +1174,30 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.restore, size: 16, color: Colors.black87),
+                                const Icon(
+                                  Icons.restore,
+                                  size: 16,
+                                  color: Colors.black87,
+                                ),
                                 const SizedBox(width: 6),
                                 const Expanded(
-                                  child: Text('Unfinished workspace draft found.', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                  child: Text(
+                                    'Unfinished workspace draft found.',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                                 TextButton(
                                   onPressed: _resumeSavedDraft,
-                                  child: const Text('Resume', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                                  child: const Text(
+                                    'Resume',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -798,24 +1207,77 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           const SizedBox(height: 10),
                           Container(
                             padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: TmgColors.statusRed)),
-                            child: Text(_errorMsg!, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12)),
+                            decoration: BoxDecoration(
+                              color: Colors.red.shade50,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: TmgColors.statusRed),
+                            ),
+                            child: Text(
+                              _errorMsg!,
+                              style: const TextStyle(
+                                color: TmgColors.statusRed,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                         ],
                         const SizedBox(height: 14),
                         if (_tab == 0) ...[
-                          const Text('Select Your Role', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                          const Text(
+                            'Select Your Role',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.5,
+                              color: TmgColors.primaryNavy,
+                            ),
+                          ),
                           const SizedBox(height: 6),
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
                             children: [
-                              ChoiceChip(label: const Text('Owner'), selected: _role == 'BOSS', onSelected: (_) => setState(() { _role = 'BOSS'; _errorMsg = null; })),
-                              ChoiceChip(label: const Text('Supervisor'), selected: _role == 'SUPERVISOR', onSelected: (_) => setState(() { _role = 'SUPERVISOR'; _errorMsg = null; })),
-                              ChoiceChip(label: const Text('Cashier POS'), selected: _role == 'WORKER', onSelected: (_) => setState(() { _role = 'WORKER'; _errorMsg = null; })),
-                              ChoiceChip(label: const Text('Supplier'), selected: _role == 'SUPPLIER', onSelected: (_) => setState(() { _role = 'SUPPLIER'; _errorMsg = null; })),
+                              ChoiceChip(
+                                label: const Text('Owner'),
+                                selected: _role == 'BOSS',
+                                onSelected: (_) => setState(() {
+                                  _role = 'BOSS';
+                                  _errorMsg = null;
+                                }),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Supervisor'),
+                                selected: _role == 'SUPERVISOR',
+                                onSelected: (_) => setState(() {
+                                  _role = 'SUPERVISOR';
+                                  _errorMsg = null;
+                                }),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Cashier POS'),
+                                selected: _role == 'WORKER',
+                                onSelected: (_) => setState(() {
+                                  _role = 'WORKER';
+                                  _errorMsg = null;
+                                }),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Supplier'),
+                                selected: _role == 'SUPPLIER',
+                                onSelected: (_) => setState(() {
+                                  _role = 'SUPPLIER';
+                                  _errorMsg = null;
+                                }),
+                              ),
                               if (_showSuperAdminChip || _role == 'ADMIN')
-                                ChoiceChip(label: const Text('Super Admin'), selected: _role == 'ADMIN', onSelected: (_) => setState(() { _role = 'ADMIN'; _errorMsg = null; })),
+                                ChoiceChip(
+                                  label: const Text('Super Admin'),
+                                  selected: _role == 'ADMIN',
+                                  onSelected: (_) => setState(() {
+                                    _role = 'ADMIN';
+                                    _errorMsg = null;
+                                  }),
+                                ),
                             ],
                           ),
                           const SizedBox(height: 12),
@@ -823,25 +1285,41 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             CountryPhoneField(
                               controller: _phoneCtrl,
                               marketConfig: _marketCfg,
-                              labelText: _role == 'SUPPLIER' ? 'Supplier Phone or ID *' : 'Registered Phone *',
-                              onChanged: (val) => setState(() => _fullSignInPhone = val),
+                              labelText: _role == 'SUPPLIER'
+                                  ? 'Supplier Phone or ID *'
+                                  : 'Registered Phone *',
+                              onChanged: (val) =>
+                                  setState(() => _fullSignInPhone = val),
                             ),
                             const SizedBox(height: 10),
                           ],
-                          if ((_role == 'WORKER' || _role == 'SUPERVISOR') && activeBiz != null && activeBiz.branches.isNotEmpty) ...[
+                          if ((_role == 'WORKER' || _role == 'SUPERVISOR') &&
+                              activeBiz != null &&
+                              activeBiz.branches.isNotEmpty) ...[
                             Builder(
                               builder: (_) {
-                                final typed = (_fullSignInPhone.trim().isNotEmpty ? _fullSignInPhone.trim() : _phoneCtrl.text.trim())
+                                final typed =
+                                    (_fullSignInPhone.trim().isNotEmpty
+                                            ? _fullSignInPhone.trim()
+                                            : _phoneCtrl.text.trim())
+                                        .toLowerCase()
+                                        .replaceAll(' ', '');
+                                final ownerPhone = activeBiz.phone
                                     .toLowerCase()
                                     .replaceAll(' ', '');
-                                final ownerPhone = activeBiz.phone.toLowerCase().replaceAll(' ', '');
-                                final phoneMatches = typed.length >= 6 && (ownerPhone == typed || ownerPhone.endsWith(typed));
+                                final phoneMatches =
+                                    typed.length >= 6 &&
+                                    (ownerPhone == typed ||
+                                        ownerPhone.endsWith(typed));
                                 if (!phoneMatches) {
                                   return const Padding(
                                     padding: EdgeInsets.only(bottom: 10),
                                     child: Text(
                                       'Enter the registered Owner phone above to load workspace branches.',
-                                      style: TextStyle(fontSize: 11.5, color: Colors.black54),
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: Colors.black54,
+                                      ),
                                     ),
                                   );
                                 }
@@ -849,10 +1327,27 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   padding: const EdgeInsets.only(bottom: 10),
                                   child: DropdownButtonFormField(
                                     isExpanded: true,
-                                    initialValue: _selectedBranchId ?? activeBiz.branches.first.id,
-                                    decoration: const InputDecoration(labelText: 'Select Branch', border: OutlineInputBorder(), isDense: true),
-                                    items: activeBiz.branches.map((br) => DropdownMenuItem(value: br.id, child: Text(br.name, overflow: TextOverflow.ellipsis))).toList(),
-                                    onChanged: (v) => setState(() => _selectedBranchId = v),
+                                    initialValue:
+                                        _selectedBranchId ??
+                                        activeBiz.branches.first.id,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Select Branch',
+                                      border: OutlineInputBorder(),
+                                      isDense: true,
+                                    ),
+                                    items: activeBiz.branches
+                                        .map(
+                                          (br) => DropdownMenuItem(
+                                            value: br.id,
+                                            child: Text(
+                                              br.name,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (v) =>
+                                        setState(() => _selectedBranchId = v),
                                   ),
                                 );
                               },
@@ -860,13 +1355,17 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           ],
                           TextField(
                             controller: _pinCtrl,
-                            maxLength: _role == 'SUPPLIER' || _role == 'ADMIN' ? 6 : 4,
+                            maxLength: _role == 'SUPPLIER' || _role == 'ADMIN'
+                                ? 6
+                                : 4,
                             keyboardType: TextInputType.number,
                             obscureText: true,
                             decoration: InputDecoration(
                               labelText: _role == 'ADMIN'
                                   ? 'Super Admin Master PIN (6-Digit) *'
-                                  : (_role == 'SUPPLIER' ? 'Secret 6-Digit Supplier PIN *' : 'Secret 4-Digit PIN *'),
+                                  : (_role == 'SUPPLIER'
+                                        ? 'Secret 6-Digit Supplier PIN *'
+                                        : 'Secret 4-Digit PIN *'),
                               border: const OutlineInputBorder(),
                               isDense: true,
                             ),
@@ -876,7 +1375,13 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               alignment: Alignment.centerRight,
                               child: TextButton(
                                 onPressed: _openForgotPinDialog,
-                                child: const Text('Forgot PIN?', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                child: const Text(
+                                  'Forgot PIN?',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                             ),
                           const SizedBox(height: 8),
@@ -885,11 +1390,19 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               backgroundColor: TmgColors.executiveGreen,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                             ),
                             onPressed: _handleSignIn,
                             icon: const Icon(Icons.login, size: 19),
-                            label: const Text('SIGN IN TO EXECUTIVE DASHBOARD', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                            label: const Text(
+                              'SIGN IN TO EXECUTIVE DASHBOARD',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13,
+                              ),
+                            ),
                           ),
                           if (_role == 'BOSS') ...[
                             const SizedBox(height: 8),
@@ -899,13 +1412,32 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   child: OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: TmgColors.primaryNavy,
-                                      side: BorderSide(color: TmgColors.primaryNavy.withValues(alpha: 0.35)),
-                                      padding: const EdgeInsets.symmetric(vertical: 11),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      side: BorderSide(
+                                        color: TmgColors.primaryNavy.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 11,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
                                     ),
-                                    onPressed: () => _handleEnterpriseSso(EnterpriseSsoProvider.googleWorkspace),
-                                    icon: const Icon(Icons.business_center_outlined, size: 16),
-                                    label: const Text('Google SSO', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                    onPressed: () => _handleEnterpriseSso(
+                                      EnterpriseSsoProvider.googleWorkspace,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.business_center_outlined,
+                                      size: 16,
+                                    ),
+                                    label: const Text(
+                                      'Google SSO',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -913,43 +1445,97 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   child: OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: TmgColors.primaryNavy,
-                                      side: BorderSide(color: TmgColors.primaryNavy.withValues(alpha: 0.35)),
-                                      padding: const EdgeInsets.symmetric(vertical: 11),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      side: BorderSide(
+                                        color: TmgColors.primaryNavy.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 11,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
                                     ),
-                                    onPressed: () => _handleEnterpriseSso(EnterpriseSsoProvider.microsoftEntraId),
-                                    icon: const Icon(Icons.domain_verification_outlined, size: 16),
-                                    label: const Text('Microsoft SSO', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                    onPressed: () => _handleEnterpriseSso(
+                                      EnterpriseSsoProvider.microsoftEntraId,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.domain_verification_outlined,
+                                      size: 16,
+                                    ),
+                                    label: const Text(
+                                      'Microsoft SSO',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ],
-                          if (_biometricAvailable && _role == 'BOSS' && widget.store.businesses.isNotEmpty) ...[
+                          if (_biometricAvailable &&
+                              _role == 'BOSS' &&
+                              widget.store.businesses.isNotEmpty) ...[
                             const SizedBox(height: 8),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: TmgColors.primaryNavy,
-                                side: const BorderSide(color: TmgColors.primaryNavy, width: 1.3),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                side: const BorderSide(
+                                  color: TmgColors.primaryNavy,
+                                  width: 1.3,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
                               ),
                               onPressed: _handleBiometricUnlock,
                               icon: const Icon(Icons.fingerprint, size: 20),
-                              label: const Text('UNLOCK WITH FINGERPRINT / FACEID', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                              label: const Text(
+                                'UNLOCK WITH FINGERPRINT / FACEID',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                ),
+                              ),
                             ),
                           ],
                           const SizedBox(height: 8),
                           TextButton(
-                            onPressed: () => setState(() { _tab = 1; _regStep = 0; _errorMsg = null; }),
-                            child: const Text('New here? Create Workspace \u2192', style: TextStyle(fontWeight: FontWeight.bold)),
+                            onPressed: () => setState(() {
+                              _tab = 1;
+                              _regStep = 0;
+                              _errorMsg = null;
+                            }),
+                            child: const Text(
+                              'New here? Create Workspace \u2192',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ] else ...[
                           _buildWizardStepHeader(),
                           const SizedBox(height: 12),
                           if (_regStep == 0) ...[
-                            const Text('Choose Account Type', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: TmgColors.primaryNavy)),
-                            const Text('Upgrade from Personal to Business anytime without losing data.', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                            const Text(
+                              'Choose Account Type',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13.5,
+                                color: TmgColors.primaryNavy,
+                              ),
+                            ),
+                            const Text(
+                              'Upgrade from Personal to Business anytime without losing data.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.black54,
+                              ),
+                            ),
                             const SizedBox(height: 8),
                             LayoutBuilder(
                               builder: (context, constraints) {
@@ -959,7 +1545,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   icon: Icons.person,
                                   title: 'PERSONAL',
                                   subtitle: 'Personal Finance',
-                                  highlights: const ['Income & Expenses', 'Savings & Debt Goals', 'AI Finance Coach'],
+                                  highlights: const [
+                                    'Income & Expenses',
+                                    'Savings & Debt Goals',
+                                    'AI Finance Coach',
+                                  ],
                                   expandInRow: !isNarrow,
                                 );
                                 final businessCard = _buildAccountTypeCard(
@@ -967,12 +1557,17 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   icon: Icons.business,
                                   title: 'BUSINESS',
                                   subtitle: 'Commerce & Operations',
-                                  highlights: const ['POS & Inventory', 'Staff & Multi-Branch', 'Marketplace & Analytics'],
+                                  highlights: const [
+                                    'POS & Inventory',
+                                    'Staff & Multi-Branch',
+                                    'Marketplace & Analytics',
+                                  ],
                                   expandInRow: !isNarrow,
                                 );
                                 if (isNarrow) {
                                   return Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
                                       personalCard,
                                       const SizedBox(height: 8),
@@ -994,15 +1589,43 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             Row(
                               children: [
                                 const Expanded(
-                                  child: Text('Choose Subscription Plan *', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
+                                  child: Text(
+                                    'Choose Subscription Plan *',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13,
+                                      color: TmgColors.primaryNavy,
+                                    ),
+                                  ),
                                 ),
                                 SizedBox(
                                   width: 118,
                                   child: DropdownButtonFormField(
                                     isExpanded: true,
                                     initialValue: _regCurrency,
-                                    decoration: const InputDecoration(labelText: 'Currency', border: OutlineInputBorder(), isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6)),
-                                    items: availableCurrencies.map((c) => DropdownMenuItem(value: c, child: Text(c, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)))).toList(),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Currency',
+                                      border: OutlineInputBorder(),
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 6,
+                                      ),
+                                    ),
+                                    items: availableCurrencies
+                                        .map(
+                                          (c) => DropdownMenuItem(
+                                            value: c,
+                                            child: Text(
+                                              c,
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
                                     onChanged: (v) {
                                       if (v != null) {
                                         setState(() => _regCurrency = v);
@@ -1021,7 +1644,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   onTap: () {
                                     setState(() {
                                       _selectedPlanId = plan.planId;
-                                      if (plan.monthlyUsd <= 0) _regPayNow = false;
+                                      if (plan.monthlyUsd <= 0) {
+                                        _regPayNow = false;
+                                      }
                                       _errorMsg = null;
                                     });
                                     _persistDraft();
@@ -1030,48 +1655,91 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   child: Container(
                                     padding: const EdgeInsets.all(11),
                                     decoration: BoxDecoration(
-                                      color: _selectedPlanId == plan.planId ? const Color(0xFF0F62FE).withValues(alpha: 0.06) : Colors.white,
+                                      color: _selectedPlanId == plan.planId
+                                          ? const Color(0xFF0F62FE)
+                                                .withValues(alpha: 0.06)
+                                          : Colors.white,
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: _selectedPlanId == plan.planId ? const Color(0xFF0F62FE) : Colors.grey.shade300,
-                                        width: _selectedPlanId == plan.planId ? 1.8 : 1.0,
+                                        color: _selectedPlanId == plan.planId
+                                            ? const Color(0xFF0F62FE)
+                                            : Colors.grey.shade300,
+                                        width: _selectedPlanId == plan.planId
+                                            ? 1.8
+                                            : 1.0,
                                       ),
                                     ),
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Wrap(
                                           spacing: 6,
                                           runSpacing: 4,
-                                          crossAxisAlignment: WrapCrossAlignment.center,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
                                           children: [
                                             Icon(
-                                              _selectedPlanId == plan.planId ? Icons.radio_button_checked : Icons.radio_button_off,
+                                              _selectedPlanId == plan.planId
+                                                  ? Icons.radio_button_checked
+                                                  : Icons.radio_button_off,
                                               size: 17,
-                                              color: _selectedPlanId == plan.planId ? const Color(0xFF0F62FE) : Colors.black45,
+                                              color:
+                                                  _selectedPlanId == plan.planId
+                                                  ? const Color(0xFF0F62FE)
+                                                  : Colors.black45,
                                             ),
                                             Text(
                                               plan.name,
-                                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy),
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w900,
+                                                fontSize: 13,
+                                                color: TmgColors.primaryNavy,
+                                              ),
                                             ),
                                             if (plan.planId == 'business')
                                               Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                                decoration: BoxDecoration(color: const Color(0xFF0F62FE), borderRadius: BorderRadius.circular(8)),
-                                                child: const Text('POPULAR', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900)),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 5,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFF0F62FE,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: const Text(
+                                                  'POPULAR',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 8.5,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
+                                                ),
                                               ),
                                             Text(
                                               plan.monthlyUsd <= 0
                                                   ? '${CurrencyService.format(0, _regCurrency)} / mo'
                                                   : '${CurrencyService.format(_planPriceInSelectedCurrency(plan), _regCurrency)} / mo',
-                                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: Color(0xFF24A148)),
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w900,
+                                                fontSize: 11.5,
+                                                color: Color(0xFF24A148),
+                                              ),
                                             ),
                                           ],
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
                                           _planEntitlementSummary(plan),
-                                          style: const TextStyle(fontSize: 11, color: Colors.black87, height: 1.3),
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.black87,
+                                            height: 1.3,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -1084,8 +1752,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF0F62FE),
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
                               ),
                               onPressed: () {
                                 _persistDraft();
@@ -1095,19 +1767,33 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 });
                               },
                               icon: const Icon(Icons.arrow_forward, size: 18),
-                              label: const Text('CONTINUE TO PROFILE & SECURITY', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+                              label: const Text(
+                                'CONTINUE TO PROFILE & SECURITY',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12.5,
+                                ),
+                              ),
                             ),
                           ] else if (_regStep == 1) ...[
                             Text(
-                              isPersonalReg ? 'Personal Profile & Security PIN' : 'Business Details & Security PINs',
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: TmgColors.primaryNavy),
+                              isPersonalReg
+                                  ? 'Personal Profile & Security PIN'
+                                  : 'Business Details & Security PINs',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13.5,
+                                color: TmgColors.primaryNavy,
+                              ),
                             ),
                             const SizedBox(height: 10),
                             TextField(
                               controller: _regOwnerCtrl,
                               onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
-                                labelText: isPersonalReg ? 'Your Full Name *' : 'Owner Full Name *',
+                                labelText: isPersonalReg
+                                    ? 'Your Full Name *'
+                                    : 'Owner Full Name *',
                                 border: const OutlineInputBorder(),
                                 isDense: true,
                               ),
@@ -1117,29 +1803,43 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               controller: _regPhoneCtrl,
                               marketConfig: _marketCfg,
                               labelText: 'Mobile Phone / WhatsApp *',
-                              onChanged: (val) => setState(() => _fullRegPhone = val),
+                              onChanged: (val) =>
+                                  setState(() => _fullRegPhone = val),
                             ),
                             const SizedBox(height: 10),
                             DropdownButtonFormField(
                               isExpanded: true,
                               initialValue: _regCurrency,
                               decoration: InputDecoration(
-                                labelText: 'Country & Currency (${regCountry.name})',
+                                labelText:
+                                    'Country & Currency (${regCountry.name})',
                                 border: const OutlineInputBorder(),
                                 isDense: true,
                               ),
                               items: availableCurrencies.map((c) {
                                 final info = CountryDialService.byCurrency(c);
-                                return DropdownMenuItem(value: c, child: Text('$c \u2022 ${info.name} (${info.dialCode})', overflow: TextOverflow.ellipsis));
+                                return DropdownMenuItem(
+                                  value: c,
+                                  child: Text(
+                                    '$c \u2022 ${info.name} (${info.dialCode})',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
                               }).toList(),
-                              onChanged: (v) { if (v != null) setState(() => _regCurrency = v); },
+                              onChanged: (v) {
+                                if (v != null) setState(() => _regCurrency = v);
+                              },
                             ),
                             if (!isPersonalReg) ...[
                               const SizedBox(height: 10),
                               TextField(
                                 controller: _regBizCtrl,
                                 onChanged: (_) => setState(() {}),
-                                decoration: const InputDecoration(labelText: 'Business / Company Name *', border: OutlineInputBorder(), isDense: true),
+                                decoration: const InputDecoration(
+                                  labelText: 'Business / Company Name *',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
                               ),
                               const SizedBox(height: 10),
                               Row(
@@ -1148,11 +1848,27 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     child: DropdownButtonFormField(
                                       isExpanded: true,
                                       initialValue: _regSector,
-                                      decoration: const InputDecoration(labelText: 'Business Sector *', border: OutlineInputBorder(), isDense: true),
+                                      decoration: const InputDecoration(
+                                        labelText: 'Business Sector *',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
                                       items: BusinessType.values
-                                          .map((bt) => DropdownMenuItem(value: bt, child: Text(_sectorTitle(bt), overflow: TextOverflow.ellipsis)))
+                                          .map(
+                                            (bt) => DropdownMenuItem(
+                                              value: bt,
+                                              child: Text(
+                                                _sectorTitle(bt),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          )
                                           .toList(),
-                                      onChanged: (v) { if (v != null) setState(() => _regSector = v); },
+                                      onChanged: (v) {
+                                        if (v != null) {
+                                          setState(() => _regSector = v);
+                                        }
+                                      },
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1160,7 +1876,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     child: TextField(
                                       controller: _regBranchCtrl,
                                       onChanged: (_) => setState(() {}),
-                                      decoration: const InputDecoration(labelText: 'Main Branch Name *', border: OutlineInputBorder(), isDense: true),
+                                      decoration: const InputDecoration(
+                                        labelText: 'Main Branch Name *',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1171,14 +1891,22 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   Expanded(
                                     child: TextField(
                                       controller: _regOpenTimeCtrl,
-                                      decoration: const InputDecoration(labelText: 'Opens (08:00)', border: OutlineInputBorder(), isDense: true),
+                                      decoration: const InputDecoration(
+                                        labelText: 'Opens (08:00)',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: TextField(
                                       controller: _regCloseTimeCtrl,
-                                      decoration: const InputDecoration(labelText: 'Closes (21:00)', border: OutlineInputBorder(), isDense: true),
+                                      decoration: const InputDecoration(
+                                        labelText: 'Closes (21:00)',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1191,7 +1919,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 maxLength: 4,
                                 keyboardType: TextInputType.number,
                                 obscureText: true,
-                                decoration: const InputDecoration(labelText: 'Create Your 4-Digit PIN *', border: OutlineInputBorder(), isDense: true),
+                                decoration: const InputDecoration(
+                                  labelText: 'Create Your 4-Digit PIN *',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
                               )
                             else
                               Row(
@@ -1202,7 +1934,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       maxLength: 4,
                                       keyboardType: TextInputType.number,
                                       obscureText: true,
-                                      decoration: const InputDecoration(labelText: 'Owner PIN (4-Digit) *', border: OutlineInputBorder(), isDense: true),
+                                      decoration: const InputDecoration(
+                                        labelText: 'Owner PIN (4-Digit) *',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1212,7 +1948,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       maxLength: 4,
                                       keyboardType: TextInputType.number,
                                       obscureText: true,
-                                      decoration: const InputDecoration(labelText: 'Cashier PIN (4-Digit) *', border: OutlineInputBorder(), isDense: true),
+                                      decoration: const InputDecoration(
+                                        labelText: 'Cashier PIN (4-Digit) *',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1221,7 +1961,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             Row(
                               children: [
                                 OutlinedButton.icon(
-                                  onPressed: () => setState(() { _errorMsg = null; _regStep = 0; }),
+                                  onPressed: () => setState(() {
+                                    _errorMsg = null;
+                                    _regStep = 0;
+                                  }),
                                   icon: const Icon(Icons.arrow_back, size: 16),
                                   label: const Text('Back'),
                                 ),
@@ -1231,12 +1974,25 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: const Color(0xFF0F62FE),
                                       foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(vertical: 13),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 13,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
                                     ),
                                     onPressed: _advanceFromStep2,
-                                    icon: const Icon(Icons.arrow_forward, size: 18),
-                                    label: const Text('REVIEW & LAUNCH', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+                                    icon: const Icon(
+                                      Icons.arrow_forward,
+                                      size: 18,
+                                    ),
+                                    label: const Text(
+                                      'REVIEW & LAUNCH',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1246,13 +2002,20 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               Container(
                                 padding: const EdgeInsets.all(11),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF24A148).withValues(alpha: 0.08),
+                                  color: const Color(0xFF24A148)
+                                      .withValues(alpha: 0.08),
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: const Color(0xFF24A148)),
+                                  border: Border.all(
+                                    color: const Color(0xFF24A148),
+                                  ),
                                 ),
                                 child: Text(
                                   '\u2713 ${selectedPlan.name} (${CurrencyService.format(0, _regCurrency)} due today) \u2022 Instant Free Activation \u2022 Upgrade anytime without losing data.',
-                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: TmgColors.primaryNavy),
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.primaryNavy,
+                                  ),
                                 ),
                               )
                             else
@@ -1261,70 +2024,112 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 decoration: BoxDecoration(
                                   color: Colors.blueGrey.shade50,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.blueGrey.shade200),
+                                  border: Border.all(
+                                    color: Colors.blueGrey.shade200,
+                                  ),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('ACTIVATION & BILLING (${selectedPlan.name.toUpperCase()})', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)),
+                                    Text(
+                                      'ACTIVATION & BILLING (${selectedPlan.name.toUpperCase()})',
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: TmgColors.primaryNavy,
+                                      ),
+                                    ),
                                     const SizedBox(height: 6),
                                     SegmentedButton(
                                       segments: [
                                         ButtonSegment(
                                           value: false,
                                           label: Text(
-                                            CurrencyService.activationLabelForPlan(planKey: selectedPlan.planId, currencyCode: _regCurrency, isPaidNow: false),
-                                            style: const TextStyle(fontSize: 11),
+                                            CurrencyService.activationLabelForPlan(
+                                              planKey: selectedPlan.planId,
+                                              currencyCode: _regCurrency,
+                                              isPaidNow: false,
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                            ),
                                           ),
                                         ),
                                         ButtonSegment(
                                           value: true,
                                           label: Text(
                                             'Pay Now ($selectedPlanPriceText)',
-                                            style: const TextStyle(fontSize: 11),
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                            ),
                                           ),
                                         ),
                                       ],
                                       selected: {_regPayNow},
-                                      onSelectionChanged: (s) => setState(() => _regPayNow = s.first),
+                                      onSelectionChanged: (s) =>
+                                          setState(() => _regPayNow = s.first),
                                     ),
                                     const SizedBox(height: 6),
                                     if (!_regPayNow)
                                       Text(
                                         '\u2713 ${selectedPlan.trialDays}-Day Full Access Trial (${CurrencyService.format(0, _regCurrency)} due today) \u2022 Automated renewal reminders before expiry \u2022 Zero data loss after trial.',
-                                        style: const TextStyle(fontSize: 11, color: Colors.black87, height: 1.3),
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.black87,
+                                          height: 1.3,
+                                        ),
                                       )
                                     else ...[
                                       Text(
                                         'Available Gateways for $_regCurrency ($selectedPlanPriceText / mo):',
-                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black87),
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.black87,
+                                        ),
                                       ),
                                       const SizedBox(height: 4),
                                       Wrap(
                                         spacing: 6,
                                         runSpacing: 4,
                                         children: gatewayOptions
-                                            .map((opt) => Chip(
-                                                  avatar: Icon(
-                                                    opt.gateway == GlobalGatewayType.mobileMoney
-                                                        ? Icons.phone_android
-                                                        : opt.gateway == GlobalGatewayType.paypal
-                                                            ? Icons.account_balance_wallet
-                                                            : opt.gateway == GlobalGatewayType.bankTransfer
-                                                                ? Icons.account_balance
-                                                                : Icons.credit_card,
-                                                    size: 14,
+                                            .map(
+                                              (opt) => Chip(
+                                                avatar: Icon(
+                                                  opt.gateway ==
+                                                          GlobalGatewayType
+                                                              .mobileMoney
+                                                      ? Icons.phone_android
+                                                      : opt.gateway ==
+                                                            GlobalGatewayType
+                                                                .paypal
+                                                      ? Icons
+                                                            .account_balance_wallet
+                                                      : opt.gateway ==
+                                                            GlobalGatewayType
+                                                                .bankTransfer
+                                                      ? Icons.account_balance
+                                                      : Icons.credit_card,
+                                                  size: 14,
+                                                ),
+                                                label: Text(
+                                                  opt.title,
+                                                  style: const TextStyle(
+                                                    fontSize: 10,
                                                   ),
-                                                  label: Text(opt.title, style: const TextStyle(fontSize: 10)),
-                                                  visualDensity: VisualDensity.compact,
-                                                ))
+                                                ),
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                              ),
+                                            )
                                             .toList(),
                                       ),
                                       const SizedBox(height: 6),
                                       TextField(
                                         controller: _regPaymentRefCtrl,
                                         decoration: const InputDecoration(
-                                          labelText: 'Payment Transaction Reference *',
+                                          labelText:
+                                              'Payment Transaction Reference *',
                                           hintText: 'Enter Stripe / PayPal / Bank / Mobile Money Ref',
                                           border: OutlineInputBorder(),
                                           isDense: true,
@@ -1340,29 +2145,51 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF8FAFC),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: const Color(0xFF0F62FE).withValues(alpha: 0.4)),
+                                border: Border.all(
+                                  color: const Color(0xFF0F62FE)
+                                      .withValues(alpha: 0.4),
+                                ),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('LIVE WORKSPACE PREVIEW', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF0F62FE), letterSpacing: 0.6)),
+                                  const Text(
+                                    'LIVE WORKSPACE PREVIEW',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFF0F62FE),
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
                                   const SizedBox(height: 4),
                                   Text(
                                     isPersonalReg
                                         ? '\u{1F464} Personal Workspace \u2022 ${_regOwnerCtrl.text.trim().isEmpty ? 'Your Name' : '${_regOwnerCtrl.text.trim()} Personal'}'
                                         : '\u{1F3E2} Business Workspace \u2022 ${_regBizCtrl.text.trim().isEmpty ? 'Your Business' : _regBizCtrl.text.trim()} (${_sectorTitle(_regSector)})',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: TmgColors.primaryNavy),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12.5,
+                                      color: TmgColors.primaryNavy,
+                                    ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     'Plan: ${selectedPlan.name} ($selectedPlanPriceText/mo) \u2022 Country: ${regCountry.name} \u2022 Currency: $_regCurrency',
-                                    style: const TextStyle(fontSize: 11, color: Colors.black87, fontWeight: FontWeight.w600),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.black87,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                   Text(
                                     isPersonalReg
                                         ? 'Scope: Personal Wallet & AI Finance Coach'
                                         : 'Main Branch: ${_regBranchCtrl.text.trim().isEmpty ? 'Main Branch' : _regBranchCtrl.text.trim()} (${_regOpenTimeCtrl.text.trim()} - ${_regCloseTimeCtrl.text.trim()})',
-                                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.black54,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1370,17 +2197,24 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             const SizedBox(height: 6),
                             CheckboxListTile(
                               value: _regAcceptedTerms,
-                              onChanged: (v) => setState(() => _regAcceptedTerms = v ?? true),
+                              onChanged: (v) =>
+                                  setState(() => _regAcceptedTerms = v ?? true),
                               controlAffinity: ListTileControlAffinity.leading,
                               contentPadding: EdgeInsets.zero,
                               dense: true,
-                              title: const Text('I agree to TMG Terms of Service & Privacy Policy', style: TextStyle(fontSize: 11.5)),
+                              title: const Text(
+                                'I agree to TMG Terms of Service & Privacy Policy',
+                                style: TextStyle(fontSize: 11.5),
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Row(
                               children: [
                                 OutlinedButton.icon(
-                                  onPressed: () => setState(() { _errorMsg = null; _regStep = 1; }),
+                                  onPressed: () => setState(() {
+                                    _errorMsg = null;
+                                    _regStep = 1;
+                                  }),
                                   icon: const Icon(Icons.arrow_back, size: 16),
                                   label: const Text('Back'),
                                 ),
@@ -1390,12 +2224,25 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: const Color(0xFF0F62FE),
                                       foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(vertical: 14),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 14,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
                                     ),
                                     onPressed: _handleRegister,
-                                    icon: const Icon(Icons.rocket_launch, size: 19),
-                                    label: const Text('CREATE WORKSPACE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                                    icon: const Icon(
+                                      Icons.rocket_launch,
+                                      size: 19,
+                                    ),
+                                    label: const Text(
+                                      'CREATE WORKSPACE',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 13,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1405,9 +2252,15 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                       ],
                       const Divider(height: 22),
                       TextButton.icon(
-                        onPressed: () => widget.store.enterDemoWorkspace(market: _marketCfg.market, role: 'BOSS'),
+                        onPressed: () => widget.store.enterDemoWorkspace(
+                          market: _marketCfg.market,
+                          role: 'BOSS',
+                        ),
                         icon: const Icon(Icons.play_circle_outline, size: 17),
-                        label: const Text('Try Guest Demo Sandbox (No Real Data)', style: TextStyle(fontSize: 12)),
+                        label: const Text(
+                          'Try Guest Demo Sandbox (No Real Data)',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                     ],
                   ),

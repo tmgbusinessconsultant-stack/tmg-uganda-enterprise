@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../firebase/firebase_auth_guard.dart';
 
 class TrustedDeviceRecord {
   final String deviceId;
@@ -41,6 +44,9 @@ class TrustedDeviceRecord {
 }
 
 class DeviceSessionService {
+  static const _functionsBaseUrl = String.fromEnvironment(
+    'TMG_FUNCTIONS_BASE_URL',
+  );
   static const _prefsDeviceIdKey = 'tmg_trusted_device_id_v1';
   static const _prefsFailedPinCountKey = 'tmg_failed_pin_attempts_v1';
   static const _prefsLockUntilKey = 'tmg_pin_lock_until_ms_v1';
@@ -130,32 +136,61 @@ class DeviceSessionService {
     } catch (_) {}
   }
 
-  static Future<void> registerCurrentDevice({
+  static Future<String> registerCurrentDevice({
     required String businessId,
-    required String actorName,
-    required String actorRole,
+    required String actorId,
+    required String actorPin,
     required String branchId,
   }) async {
-    if (Firebase.apps.isEmpty || businessId.isEmpty) return;
-    try {
-      final deviceId = await getOrCreateDeviceId();
-      final db = FirebaseFirestore.instance;
-      await db
-          .collection('businesses')
-          .doc(businessId)
-          .collection('trusted_devices')
-          .doc(deviceId)
-          .set({
-        'deviceId': deviceId,
+    if (businessId.isEmpty) {
+      throw ArgumentError.value(businessId, 'businessId', 'Must not be empty.');
+    }
+    if (actorId.trim().isEmpty || !RegExp(r'^\d{4,12}$').hasMatch(actorPin.trim())) {
+      throw ArgumentError('A valid local actor ID and PIN are required.');
+    }
+    if (FirebaseAuthGuard.currentUser == null ||
+        FirebaseAuthGuard.currentUser!.isAnonymous) {
+      throw StateError('A verified cloud identity is required for actor authentication.');
+    }
+    final deviceId = await getOrCreateDeviceId();
+    final response = await _postFunction('issueTenantSession', {
+      'businessId': businessId,
+      'actorId': actorId,
+      'actorPin': actorPin.trim(),
+      'deviceId': deviceId,
+      'branchId': branchId,
+      'platform': detectPlatformLabel(),
+    });
+    final customToken = response['customToken'];
+    if (customToken is! String || customToken.isEmpty) {
+      throw StateError('Tenant security endpoint did not issue an actor session.');
+    }
+    final signedIn = await FirebaseAuth.instance.signInWithCustomToken(customToken);
+    final claims = await signedIn.user?.getIdTokenResult(true);
+    if (claims?.claims?['actorSession'] != true ||
+        claims?.claims?['businessId'] != businessId ||
+        claims?.claims?['branchId'] != branchId) {
+      await FirebaseAuth.instance.signOut();
+      throw StateError('The issued cloud session does not match the local actor scope.');
+    }
+    final role = claims?.claims?['role'];
+    if (role is! String || role.isEmpty) {
+      await FirebaseAuth.instance.signOut();
+      throw StateError('The issued cloud session has no server-authorized role.');
+    }
+    return role;
+  }
+
+  static Future<void> syncTenantActors({
+    required String businessId,
+    required List<Map<String, dynamic>> actors,
+  }) async {
+    for (var start = 0; start < actors.length; start += 200) {
+      await _postFunction('syncTenantActors', {
         'businessId': businessId,
-        'platform': detectPlatformLabel(),
-        'actorName': actorName,
-        'actorRole': actorRole,
-        'branchId': branchId,
-        'lastLoginUtc': DateTime.now().toUtc().toIso8601String(),
-        'revoked': false,
-      }, SetOptions(merge: true));
-    } catch (_) {}
+        'actors': actors.skip(start).take(200).toList(),
+      });
+    }
   }
 
   static Future<void> revokeDevice({
@@ -163,30 +198,70 @@ class DeviceSessionService {
     required String targetDeviceId,
     required String revokedBy,
   }) async {
-    if (Firebase.apps.isEmpty || businessId.isEmpty || targetDeviceId.isEmpty) return;
-    final db = FirebaseFirestore.instance;
-    final bizRef = db.collection('businesses').doc(businessId);
-    final batch = db.batch();
-    batch.set(
-      bizRef.collection('trusted_devices').doc(targetDeviceId),
-      {
-        'revoked': true,
-        'revokedBy': revokedBy,
-        'revokedAtUtc': DateTime.now().toUtc().toIso8601String(),
-      },
-      SetOptions(merge: true),
+    final user = FirebaseAuthGuard.currentUser;
+    final claims = (await user?.getIdTokenResult())?.claims ?? const <String, dynamic>{};
+    if (user == null ||
+        user.isAnonymous ||
+        claims['actorSession'] != true ||
+        claims['businessId'] != businessId ||
+        businessId.isEmpty ||
+        targetDeviceId.isEmpty) {
+      throw StateError('An active tenant actor and target device are required.');
+    }
+    if (revokedBy.trim().isEmpty) {
+      throw ArgumentError.value(revokedBy, 'revokedBy', 'Must not be empty.');
+    }
+    await _postFunction('revokeTenantDevice', {
+      'businessId': businessId,
+      'targetDeviceId': targetDeviceId,
+    });
+  }
+
+  static Future<Map<String, dynamic>> _postFunction(
+    String functionName,
+    Map<String, dynamic> body,
+  ) async {
+    final baseUri = Uri.tryParse(_functionsBaseUrl.trim());
+    if (baseUri == null ||
+        !baseUri.hasAuthority ||
+        baseUri.hasQuery ||
+        baseUri.hasFragment ||
+        (baseUri.scheme != 'https' && baseUri.scheme != 'http') ||
+        (baseUri.scheme == 'http' &&
+            !const {'localhost', '127.0.0.1'}.contains(baseUri.host))) {
+      throw StateError('Tenant security endpoint configuration is invalid.');
+    }
+    final user = FirebaseAuthGuard.currentUser;
+    final token = await user?.getIdToken(true);
+    if (token == null || token.isEmpty) {
+      throw StateError('Could not obtain a verified Firebase identity token.');
+    }
+    final endpoint = Uri.parse(
+      '${baseUri.toString().replaceFirst(RegExp(r'/+$'), '')}/$functionName',
     );
-    batch.set(
-      bizRef.collection('security_events').doc(),
-      {
-        'eventType': 'DEVICE_REVOKED',
-        'businessId': businessId,
-        'targetDeviceId': targetDeviceId,
-        'revokedBy': revokedBy,
-        'timestampUtc': DateTime.now().toUtc().toIso8601String(),
+    final response = await http.post(
+      endpoint,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
       },
+      body: jsonEncode(body),
     );
-    await batch.commit();
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) return decoded;
+      throw StateError('Tenant security endpoint returned an invalid response.');
+    }
+    var message = 'Tenant security request failed.';
+    try {
+      final payload = jsonDecode(response.body);
+      if (payload is Map && payload['error'] is String) {
+        message = payload['error'] as String;
+      }
+    } on FormatException {
+      message = 'Tenant security endpoint returned an invalid response.';
+    }
+    throw StateError(message);
   }
 
   static Stream<bool> watchCurrentDeviceRevoked({

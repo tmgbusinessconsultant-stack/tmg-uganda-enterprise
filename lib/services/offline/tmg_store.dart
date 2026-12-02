@@ -231,12 +231,15 @@ Box? _box;
 SyncResult? lastSyncResult;
 bool isSyncing = false;
   bool isRealtimeCloudConnected = false;
+  String? realtimeCloudError;
   String? _streamingBusinessId;
+  int _cloudSyncGeneration = 0;
   List<StreamSubscription<dynamic>> _cloudSubs = [];
   Timer? _autoPushDebounce;
   bool _applyingCloudSnapshot = false;
 String activeBusinessId = 'biz_001';
   String? currentUserRole; // 'ADMIN', 'BOSS', 'WORKER', or null (logged out)
+  String? activeWorkerId;
   String loggedInUserName = '';
   String? loggedInBranchId;
   String? currentSupplierId;
@@ -1378,7 +1381,9 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
       return false;
     }
     _clearFailedAttempts();
+    stopRealtimeCloudSync();
     currentUserRole = 'ADMIN';
+    activeWorkerId = null;
     loggedInUserName = 'TMG Super Admin';
     loggedInBranchId = null;
     _saveToDisk();
@@ -1397,9 +1402,10 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
       final bName = b.bossName.toLowerCase().replaceAll(' ', '');
       if ((bPhone == query || bPhone.endsWith(query) || bName == query) && b.verifyBossPin(cleanPin)) {
         _clearFailedAttempts();
+        stopRealtimeCloudSync();
         activeBusinessId = b.id;
         currentUserRole = 'BOSS';
-        startRealtimeCloudSync(b.id);
+        activeWorkerId = null;
         loggedInUserName = b.bossName;
         loggedInBranchId = null;
         cart.clear();
@@ -1416,6 +1422,7 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
     required String businessId,
     required String branchId,
     required String pin,
+    String? workerId,
   }) {
     if (isLoginLockedOut) return false;
     final bizMatch = businesses.where((b) => b.id == businessId);
@@ -1427,11 +1434,15 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
 
     final cleanPin = pin.trim();
     for (final w in branch.workers) {
+      if (workerId != null && w.id != workerId) continue;
       if (w.verifyPin(cleanPin)) {
         _clearFailedAttempts();
+        stopRealtimeCloudSync();
         activeBusinessId = biz.id;
-        currentUserRole = w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'WORKER';
-        startRealtimeCloudSync(biz.id);
+        currentUserRole = const {'MANAGER', 'SUPERVISOR'}.contains(w.role)
+            ? w.role
+            : 'WORKER';
+        activeWorkerId = w.id;
         loggedInUserName = w.name;
         loggedInBranchId = branch.id;
         cart.clear();
@@ -1442,6 +1453,44 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
     }
     _registerFailedAttempt();
     return false;
+  }
+
+  void loginAsServerActor({
+    required String businessId,
+    required String branchId,
+    required String workerId,
+    required String role,
+    required String displayName,
+  }) {
+    final normalizedRole = role.trim().toUpperCase();
+    if (!const {'WORKER', 'SUPERVISOR', 'MANAGER'}.contains(normalizedRole)) {
+      throw ArgumentError.value(role, 'role', 'Unsupported server-authorized staff role.');
+    }
+    if (!businesses.any((business) => business.id == businessId) ||
+        !businesses
+            .firstWhere((business) => business.id == businessId)
+            .branches
+            .any((branch) => branch.id == branchId)) {
+      throw StateError('The authorized staff branch is unavailable locally.');
+    }
+    stopRealtimeCloudSync();
+    activeBusinessId = businessId;
+    activeWorkerId = workerId;
+    currentUserRole = normalizedRole;
+    loggedInUserName = displayName;
+    loggedInBranchId = branchId;
+    cart.clear();
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void applyServerActorRole(String role) {
+    final normalized = role.trim().toUpperCase();
+    if (!const {'OWNER', 'WORKER', 'SUPERVISOR', 'MANAGER'}.contains(normalized)) {
+      throw ArgumentError.value(role, 'role', 'Unsupported server-authorized actor role.');
+    }
+    currentUserRole = normalized == 'OWNER' ? 'BOSS' : normalized;
+    notifyListeners();
   }
 
   /// Boss Self-Service PIN Recovery: Verifies Registered Phone + Exact First Branch Name
@@ -1973,6 +2022,7 @@ void updateGeminiApiKey(String key) { FirebaseSyncService.pushGlobalAiKey(key);
     openRegisterOnExitDemo = openRegister;
     cart.clear();
     currentUserRole = null;
+    activeWorkerId = null;
     if (currentSupplierId != null) {
       recordSupplierAudit(supplierId: currentSupplierId!, eventType: 'LOGOUT', details: 'Supplier logged out and session cleared');
     }
@@ -2268,8 +2318,10 @@ SupplierAuthResult loginAsSupplier({
   );
   _saveToDisk();
   if (res.success && res.supplier != null) {
+    stopRealtimeCloudSync();
     activeBusinessId = res.supplier!.businessId;
     currentUserRole = 'SUPPLIER';
+    activeWorkerId = null;
     currentSupplierId = res.supplier!.id;
       recordSupplierAudit(supplierId: res.supplier!.id, supplierName: res.supplier!.name, eventType: 'LOGIN', details: 'Supplier logged in', deviceId: deviceId);
     loggedInUserName = res.supplier!.name;
@@ -3272,6 +3324,7 @@ void restoreSale(Map<String, dynamic> m) {
   void logout() {
     stopRealtimeCloudSync();
     currentUserRole = null;
+    activeWorkerId = null;
     if (currentSupplierId != null) {
       recordSupplierAudit(supplierId: currentSupplierId!, eventType: 'LOGOUT', details: 'Supplier logged out and session cleared');
     }
@@ -3285,7 +3338,7 @@ void restoreSale(Map<String, dynamic> m) {
     notifyListeners();
   }
 
-  void switchActiveBusiness(String businessId) { if (activeBusinessId == businessId) return; if (!businesses.any((b) => b.id == businessId)) return; activeBusinessId = businessId; cart.clear(); if (currentUserRole != null) startRealtimeCloudSync(businessId); _saveToDisk(); notifyListeners(); }
+  void switchActiveBusiness(String businessId) { if (activeBusinessId == businessId) return; if (!businesses.any((b) => b.id == businessId)) return; stopRealtimeCloudSync(); activeBusinessId = businessId; cart.clear(); _saveToDisk(); notifyListeners(); }
 List<CatalogItemModel> itemsForBranch(String branchId) { final scoped = catalogItems; if (branchId == 'ALL') return scoped; return scoped.where((i) => i.branchId == branchId || i.branchId == 'ALL').toList(); }
 CatalogItemModel? findByBarcodeForBranch(String barcode, String branchId) { final clean = barcode.trim(); if (clean.isEmpty) return null; for (final item in itemsForBranch(branchId)) { if (item.barcode != null && item.barcode!.trim() == clean) return item; } return null; }
 CatalogItemModel? findByBarcode(String barcode) => findByBarcodeForBranch(barcode, 'ALL');
@@ -4211,19 +4264,67 @@ void startRealtimeCloudSync(String businessId) {
   if (_streamingBusinessId == businessId && _cloudSubs.isNotEmpty) return;
   stopRealtimeCloudSync();
   _streamingBusinessId = businessId;
-  _cloudSubs = FirebaseSyncService.attachRealtimeBusinessStreams(
-    businessId: businessId,
-    onCloudUpdate: _applyCloudSnapshot,
-  );
-  isRealtimeCloudConnected = _cloudSubs.isNotEmpty;
+  realtimeCloudError = null;
+  final generation = ++_cloudSyncGeneration;
+  unawaited(_attachRealtimeCloudStreams(businessId, generation));
+}
+
+Future<void> _attachRealtimeCloudStreams(
+  String businessId,
+  int generation,
+) async {
+  try {
+    final branchIds = await FirebaseSyncService.loadAuthorizedBranchIds(
+      businessId: businessId,
+    );
+    if (_streamingBusinessId != businessId ||
+        generation != _cloudSyncGeneration) {
+      return;
+    }
+    final subscriptions = FirebaseSyncService.attachRealtimeBusinessStreams(
+      businessId: businessId,
+      authorizedBranchIds: branchIds,
+      onCloudUpdate: _applyCloudSnapshot,
+      onError: (error, stackTrace) {
+        if (_streamingBusinessId != businessId ||
+            generation != _cloudSyncGeneration) {
+          return;
+        }
+        debugPrint('Realtime tenant sync failed: $error');
+        realtimeCloudError = error.toString();
+        isRealtimeCloudConnected = false;
+        notifyListeners();
+      },
+    );
+    if (_streamingBusinessId != businessId ||
+        generation != _cloudSyncGeneration) {
+      for (final subscription in subscriptions) {
+        await subscription.cancel();
+      }
+      return;
+    }
+    _cloudSubs = subscriptions;
+    isRealtimeCloudConnected = _cloudSubs.isNotEmpty;
+    notifyListeners();
+  } catch (error) {
+    if (_streamingBusinessId != businessId ||
+        generation != _cloudSyncGeneration) {
+      return;
+    }
+    realtimeCloudError = error.toString();
+    isRealtimeCloudConnected = false;
+    notifyListeners();
+  }
 }
 void stopRealtimeCloudSync() {
+  _cloudSyncGeneration++;
   for (final sub in _cloudSubs) {
     sub.cancel();
   }
   _cloudSubs = [];
   _streamingBusinessId = null;
   isRealtimeCloudConnected = false;
+  realtimeCloudError = null;
 }
 Future _applyCloudSnapshot(CloudBusinessSnapshot snap) async {
   final idx = businesses.indexWhere((b) => b.id == snap.businessId);

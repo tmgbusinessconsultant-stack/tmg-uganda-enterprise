@@ -3,6 +3,7 @@ import 'firebase_auth_guard.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import '../../core/constants/business_types.dart';
 import '../../models/business_model.dart';
 import '../../models/catalog_item_model.dart';
@@ -69,6 +70,17 @@ class FirebaseSyncService {
         errorMessage: 'Firebase not initialized on this device yet.',
       );
     }
+    if (!await FirebaseAuthGuard.hasActiveLocalActor(businessId: business.id)) {
+      return SyncResult(
+        success: false,
+        branchesSynced: 0,
+        recordsSynced: 0,
+        itemsSynced: 0,
+        syncedAt: DateTime.now(),
+        errorMessage:
+            'A server-issued local actor session is required for cloud sync. Local/offline use is available.',
+      );
+    }
     try {
       final db = FirebaseFirestore.instance;
       final bizRef = db.collection('businesses').doc(business.id);
@@ -76,21 +88,21 @@ class FirebaseSyncService {
       batch.set(
         bizRef,
         {
+          'displayName': business.businessName.isNotEmpty
+              ? business.businessName
+              : business.bossName,
+          'businessName': business.businessName,
           'bossName': business.bossName,
           'phone': business.phone,
-          'bossPin': business.bossPin,
           'businessType': business.businessType.name,
           'businessTypeIndex': business.businessType.index,
-          'planName': business.planName,
-          'ownerUid': business.ownerUid ?? FirebaseAuthGuard.currentUid,
-          'monthlyFeeUGX': business.monthlyFeeUGX,
-          'amountPaidUGX': business.amountPaidUGX,
-          'balanceRemainingUGX': business.balanceRemainingUGX,
-          'paymentStatusBadge': business.paymentStatusBadge,
-          'isBlocked': business.isBlocked,
-          'graceDaysRemaining': business.graceDaysRemaining,
-          'pendingPriceNotice': business.pendingPriceNotice,
-          'trialEndsAt': business.trialEndsAt.toIso8601String(),
+          'currencyCode': business.currencyCode,
+          'countryCode': business.countryCode,
+          'bossPin': FieldValue.delete(),
+          'bossPinHash': FieldValue.delete(),
+          'bossPinSalt': FieldValue.delete(),
+          'bossPinIterations': FieldValue.delete(),
+          'bossPinAlgorithm': FieldValue.delete(),
           'branchCount': business.branches.length,
           'updatedAt': FieldValue.serverTimestamp(),
         },
@@ -102,12 +114,18 @@ class FirebaseSyncService {
           branchRef,
           {
             'id': branch.id,
+            'branchId': branch.id,
             'name': branch.name,
             'openTime': branch.openTime,
             'closeTime': branch.closeTime,
             'workerCount': branch.workers.length,
             'workers': branch.workers
-                .map((w) => {'id': w.id, 'name': w.name, 'branchId': w.branchId, 'pin': w.pin})
+                .map((w) => {
+                      'id': w.id,
+                      'name': w.name,
+                      'branchId': w.branchId,
+                      'role': w.role,
+                    })
                 .toList(),
             'updatedAt': FieldValue.serverTimestamp(),
           },
@@ -212,120 +230,253 @@ class FirebaseSyncService {
     }
   }
 
+  static Future<List<String>> loadAuthorizedBranchIds({
+    required String businessId,
+  }) async {
+    final user = FirebaseAuthGuard.currentUser;
+    if (!isFirebaseReady ||
+        businessId.isEmpty ||
+        user == null ||
+        user.isAnonymous) {
+      throw StateError('A tenant actor identity is required for cloud sync.');
+    }
+    final tokenResult = await user.getIdTokenResult();
+    final claims = tokenResult.claims ?? const <String, dynamic>{};
+    final authorizedBranchId = claims['branchId'];
+    if (claims['actorSession'] != true ||
+        claims['businessId'] != businessId ||
+        authorizedBranchId is! String ||
+        authorizedBranchId.trim().isEmpty) {
+      throw StateError('A server-issued local actor session is required for cloud sync.');
+    }
+    return [authorizedBranchId];
+  }
+
   static List<StreamSubscription<dynamic>> attachRealtimeBusinessStreams({
     required String businessId,
     required void Function(CloudBusinessSnapshot snapshot) onCloudUpdate,
+    List<String>? authorizedBranchIds,
+    void Function(Object error, StackTrace stackTrace)? onError,
   }) {
     if (!isFirebaseReady) return const [];
+    final branchIds = authorizedBranchIds?.toSet().toList() ?? const <String>[];
+    if (businessId.isEmpty || branchIds.isEmpty) {
+      onError?.call(
+        StateError('A non-empty server-managed tenant branch scope is required.'),
+        StackTrace.current,
+      );
+      return const [];
+    }
     final db = FirebaseFirestore.instance;
     final bizRef = db.collection('businesses').doc(businessId);
     final subs = <StreamSubscription<dynamic>>[];
+    final hasTenantWideScope = branchIds.contains('ALL');
+    final tenantWideIds = hasTenantWideScope ? const <String>[] : branchIds;
+    void reportError(Object error, StackTrace stackTrace) {
+      if (onError != null) {
+        onError(error, stackTrace);
+      } else {
+        debugPrint('Realtime tenant sync failed: $error');
+      }
+    }
 
     subs.add(bizRef.snapshots().listen((doc) {
       if (!doc.exists || doc.data() == null) return;
       onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, businessDoc: doc.data()));
-    }, onError: (_) {}));
+    }, onError: reportError));
 
-    subs.add(bizRef.collection('branches').snapshots().listen((snap) {
-      final list = snap.docs.map((d) {
-        final m = d.data();
-        final workersRaw = (m['workers'] as List<dynamic>? ?? []);
-        final workers = workersRaw.map((w) {
-          final wm = Map<String, dynamic>.from(w as Map);
+    void attachScopedCollection<T>({
+      required CollectionReference<Map<String, dynamic>> collection,
+      required List<String> scopedBranchIds,
+      required bool allowTenantWide,
+      required int limit,
+      String? orderBy,
+      required T Function(QueryDocumentSnapshot<Map<String, dynamic>> doc) parse,
+      required void Function(List<T> values) onValues,
+    }) {
+      final queryGroups = allowTenantWide
+          ? [const <String>[]]
+          : [
+              for (var start = 0; start < scopedBranchIds.length; start += 30)
+                scopedBranchIds.skip(start).take(30).toList(),
+            ];
+      final cachedGroups = List<Map<String, T>>.generate(
+        queryGroups.length,
+        (_) => <String, T>{},
+      );
+      for (var groupIndex = 0; groupIndex < queryGroups.length; groupIndex++) {
+        Query<Map<String, dynamic>> query = collection;
+        if (!allowTenantWide) {
+          query = query.where('branchId', whereIn: queryGroups[groupIndex]);
+        }
+        if (orderBy != null && allowTenantWide) {
+          query = query.orderBy(orderBy, descending: true);
+        }
+        query = query.limit(limit);
+        final index = groupIndex;
+        subs.add(query.snapshots().listen((snapshot) {
+          cachedGroups[index] = {
+            for (final doc in snapshot.docs) doc.id: parse(doc),
+          };
+          onValues(
+            cachedGroups.expand((group) => group.values).toList(),
+          );
+        }, onError: reportError));
+      }
+    }
+
+    final branchCollection = bizRef.collection('branches');
+    attachScopedCollection(
+      collection: branchCollection,
+      scopedBranchIds: tenantWideIds,
+      allowTenantWide: hasTenantWideScope,
+      limit: 500,
+      parse: (doc) {
+        final map = doc.data();
+        final workersRaw = map['workers'] as List<dynamic>? ?? [];
+        final workers = workersRaw.map((worker) {
+          final workerMap = Map<String, dynamic>.from(worker as Map);
           return WorkerModel(
-            id: (wm['id'] as String?) ?? 'w_${DateTime.now().microsecondsSinceEpoch}',
-            name: (wm['name'] as String?) ?? 'Staff',
-            branchId: (wm['branchId'] as String?) ?? d.id,
-            pin: (wm['pin'] as String?) ?? '1234',
+            id: workerMap['id'] as String? ??
+                'w_${DateTime.now().microsecondsSinceEpoch}',
+            name: workerMap['name'] as String? ?? 'Staff',
+            branchId: workerMap['branchId'] as String? ?? doc.id,
+            role: workerMap['role'] as String? ?? 'WORKER',
           );
         }).toList();
         return BranchModel(
-          id: d.id,
-          name: (m['name'] as String?) ?? 'Main Branch',
-          openTime: (m['openTime'] as String?) ?? '08:00',
-          closeTime: (m['closeTime'] as String?) ?? '20:00',
+          id: doc.id,
+          name: map['name'] as String? ?? 'Main Branch',
+          openTime: map['openTime'] as String? ?? '08:00',
+          closeTime: map['closeTime'] as String? ?? '20:00',
           workers: workers,
         );
-      }).toList();
-      if (list.isNotEmpty) {
-        onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, branches: list));
-      }
-    }, onError: (_) {}));
+      },
+      onValues: (values) => onCloudUpdate(
+        CloudBusinessSnapshot(businessId: businessId, branches: values),
+      ),
+    );
 
-    subs.add(bizRef.collection('momo_payments').snapshots().listen((snap) {
-      final list = snap.docs.map((d) {
-        final m = d.data();
-        return MoMoPaymentModel(
-          id: d.id,
-          payerPhone: (m['payerPhone'] as String?) ?? '',
-          transactionRef: (m['transactionRef'] as String?) ?? '',
-          amountUGX: (m['amountUGX'] as num?)?.toDouble() ?? 0,
-          submittedAt: m['submittedAt'] != null ? DateTime.tryParse(m['submittedAt'] as String) ?? DateTime.now() : DateTime.now(),
-          requestedPlanName: m['requestedPlanName'] as String?,
-          requestedPlanFeeUGX: (m['requestedPlanFeeUGX'] as num?)?.toDouble(),
-          status: m['status'] as String?,
-          isVerified: (m['isVerified'] as bool?) ?? false,
-          verifiedAt: m['verifiedAt'] != null ? DateTime.tryParse(m['verifiedAt'] as String) : null,
-        );
-      }).toList();
-      onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, momoPayments: list));
-    }, onError: (_) {}));
+    if (hasTenantWideScope) {
+      subs.add(bizRef.collection('momo_payments').snapshots().listen((snap) {
+        final list = snap.docs.map((doc) {
+          final map = doc.data();
+          return MoMoPaymentModel(
+            id: doc.id,
+            payerPhone: map['payerPhone'] as String? ?? '',
+            transactionRef: map['transactionRef'] as String? ?? '',
+            amountUGX: (map['amountUGX'] as num?)?.toDouble() ?? 0,
+            submittedAt: map['submittedAt'] != null
+                ? DateTime.tryParse(map['submittedAt'] as String) ?? DateTime.now()
+                : DateTime.now(),
+            requestedPlanName: map['requestedPlanName'] as String?,
+            requestedPlanFeeUGX: (map['requestedPlanFeeUGX'] as num?)?.toDouble(),
+            status: map['status'] as String?,
+            isVerified: map['isVerified'] as bool? ?? false,
+            verifiedAt: map['verifiedAt'] != null
+                ? DateTime.tryParse(map['verifiedAt'] as String)
+                : null,
+          );
+        }).toList();
+        onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, momoPayments: list));
+      }, onError: reportError));
+    }
 
-    subs.add(bizRef.collection('daily_records').orderBy('date', descending: true).limit(180).snapshots().listen((snap) {
-      final list = snap.docs.map((d) {
-        final m = d.data();
+    attachScopedCollection(
+      collection: bizRef.collection('daily_records'),
+      scopedBranchIds: tenantWideIds,
+      allowTenantWide: hasTenantWideScope,
+      limit: 180,
+      orderBy: 'date',
+      parse: (doc) {
+        final map = doc.data();
         return DailyRecordModel(
-          id: d.id,
+          id: doc.id,
           businessId: businessId,
-          branchId: (m['branchId'] as String?) ?? 'br_001',
-          date: m['date'] != null ? DateTime.tryParse(m['date'] as String) ?? DateTime.now() : DateTime.now(),
-          totalSalesUGX: (m['totalSalesUGX'] as num?)?.toDouble() ?? 0,
-          totalExpensesUGX: (m['totalExpensesUGX'] as num?)?.toDouble() ?? 0,
-          isClosedDay: (m['isClosedDay'] as bool?) ?? false,
-          closedReason: m['closedReason'] as String?,
-          closedPressedAt: m['closedPressedAt'] != null ? DateTime.tryParse(m['closedPressedAt'] as String) : null,
-          recordedByWorkerName: (m['worker'] as String?) ?? 'Staff',
+          branchId: map['branchId'] as String? ?? '',
+          date: map['date'] != null
+              ? DateTime.tryParse(map['date'] as String) ?? DateTime.now()
+              : DateTime.now(),
+          totalSalesUGX: (map['totalSalesUGX'] as num?)?.toDouble() ?? 0,
+          totalExpensesUGX: (map['totalExpensesUGX'] as num?)?.toDouble() ?? 0,
+          isClosedDay: map['isClosedDay'] as bool? ?? false,
+          closedReason: map['closedReason'] as String?,
+          closedPressedAt: map['closedPressedAt'] != null
+              ? DateTime.tryParse(map['closedPressedAt'] as String)
+              : null,
+          recordedByWorkerName: map['worker'] as String? ?? 'Staff',
         );
-      }).toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
-      onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, records: list));
-    }, onError: (_) {}));
+      },
+      onValues: (values) {
+        values.sort((a, b) => b.date.compareTo(a.date));
+        onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, records: values));
+      },
+    );
 
-    subs.add(bizRef.collection('catalog_items').snapshots().listen((snap) {
-      final list = snap.docs.map((d) {
-        final m = d.data();
+    attachScopedCollection(
+      collection: bizRef.collection('catalog_items'),
+      scopedBranchIds: hasTenantWideScope
+          ? tenantWideIds
+          : [...tenantWideIds, 'ALL'],
+      allowTenantWide: hasTenantWideScope,
+      limit: 500,
+      parse: (doc) {
+        final map = doc.data();
         return CatalogItemModel(
-          id: d.id,
+          id: doc.id,
           businessId: businessId,
-          branchId: (m['branchId'] as String?) ?? 'ALL',
-          name: (m['name'] as String?) ?? 'Item',
-          category: (m['category'] as String?) ?? 'General',
-          costPriceUGX: (m['costPriceUGX'] as num?)?.toDouble() ?? 0,
-          sellingPriceUGX: (m['sellingPriceUGX'] as num?)?.toDouble() ?? 0,
-          trackStock: (m['trackStock'] as bool?) ?? true,
-          stockQty: (m['stockQty'] as num?)?.toInt() ?? 0,
-          reorderLevel: (m['reorderLevel'] as num?)?.toInt() ?? 10,
-          unitsSold: (m['unitsSold'] as num?)?.toInt() ?? 0,
-          supplierName: m['supplierName'] as String?,
-          supplierPhone: m['supplierPhone'] as String?,
-          barcode: m['barcode'] as String?,
-          batchNumber: m['batchNumber'] as String?,
-          expiryDate: m['expiryDate'] != null ? DateTime.tryParse(m['expiryDate'] as String) : null,
+          branchId: map['branchId'] as String? ?? 'ALL',
+          name: map['name'] as String? ?? 'Item',
+          category: map['category'] as String? ?? 'General',
+          costPriceUGX: (map['costPriceUGX'] as num?)?.toDouble() ?? 0,
+          sellingPriceUGX: (map['sellingPriceUGX'] as num?)?.toDouble() ?? 0,
+          trackStock: map['trackStock'] as bool? ?? true,
+          stockQty: (map['stockQty'] as num?)?.toInt() ?? 0,
+          reorderLevel: (map['reorderLevel'] as num?)?.toInt() ?? 10,
+          unitsSold: (map['unitsSold'] as num?)?.toInt() ?? 0,
+          supplierName: map['supplierName'] as String?,
+          supplierPhone: map['supplierPhone'] as String?,
+          barcode: map['barcode'] as String?,
+          batchNumber: map['batchNumber'] as String?,
+          expiryDate: map['expiryDate'] != null
+              ? DateTime.tryParse(map['expiryDate'] as String)
+              : null,
         );
-      }).toList();
-      onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, items: list));
-    }, onError: (_) {}));
+      },
+      onValues: (values) => onCloudUpdate(
+        CloudBusinessSnapshot(businessId: businessId, items: values),
+      ),
+    );
 
-    subs.add(bizRef.collection('pos_receipts').orderBy('createdAt', descending: true).limit(250).snapshots().listen((snap) {
-      final list = snap.docs.map((d) => PosReceiptModel.fromMap({...d.data(), 'id': d.id, 'businessId': businessId})).toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, receipts: list));
-    }, onError: (_) {}));
+    attachScopedCollection(
+      collection: bizRef.collection('pos_receipts'),
+      scopedBranchIds: tenantWideIds,
+      allowTenantWide: hasTenantWideScope,
+      limit: 250,
+      orderBy: 'createdAt',
+      parse: (doc) => PosReceiptModel.fromMap({
+        ...doc.data(),
+        'id': doc.id,
+        'businessId': businessId,
+      }),
+      onValues: (values) {
+        values.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, receipts: values));
+      },
+    );
 
-    subs.add(bizRef.collection('customers').limit(500).snapshots().listen((snap) {
-      final list = snap.docs.map((d) => CustomerModel.fromMap({...d.data(), 'id': d.id, 'businessId': businessId})).toList();
-      onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, customers: list));
-    }, onError: (_) {}));
+    if (hasTenantWideScope) {
+      subs.add(bizRef.collection('customers').limit(500).snapshots().listen((snap) {
+        final list = snap.docs
+            .map((doc) => CustomerModel.fromMap({
+                  ...doc.data(),
+                  'id': doc.id,
+                  'businessId': businessId,
+                }))
+            .toList();
+        onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, customers: list));
+      }, onError: reportError));
+    }
 
     return subs;
   }

@@ -3,6 +3,7 @@ const dns = require("dns").promises;
 const { onRequest } = require("firebase-functions/v2/https");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -15,6 +16,342 @@ function safeCompare(a, b) {
   const bufB = Buffer.from(String(b), "utf8");
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function validTenantId(value) {
+  return typeof value === "string" && value.length > 0 && value.length <= 128 && !value.includes("/");
+}
+
+async function hasTenantDescendantData(documentRef) {
+  const subcollections = await documentRef.listCollections();
+  for (const subcollection of subcollections) {
+    const documents = await subcollection.listDocuments();
+    for (const descendantRef of documents) {
+      if ((await descendantRef.get()).exists) return true;
+      if (await hasTenantDescendantData(descendantRef)) return true;
+    }
+  }
+  return false;
+}
+
+const tenantOwnerPermissions = [
+  "tenant.read",
+  "tenant.update",
+  "tenant.members.read",
+  "workforce.read",
+  "workforce.manage",
+  "sales.read",
+  "sales.write",
+  "inventory.read",
+  "inventory.write",
+  "crm.read",
+  "crm.write",
+  "finance.read",
+  "finance.write",
+  "finance.manage",
+  "analytics.read",
+  "governance.read",
+  "governance.manage",
+  "audit.read",
+  "security.devices.read",
+  "security.devices.manage",
+];
+
+const tenantActorPermissions = {
+  WORKER: [
+    "tenant.read",
+    "workforce.read",
+    "sales.read",
+    "sales.write",
+    "inventory.read",
+    "crm.read",
+  ],
+  SUPERVISOR: [
+    "tenant.read",
+    "workforce.read",
+    "sales.read",
+    "sales.write",
+    "inventory.read",
+    "inventory.write",
+    "crm.read",
+    "crm.write",
+    "finance.read",
+    "analytics.read",
+  ],
+  MANAGER: [
+    "tenant.read",
+    "workforce.read",
+    "sales.read",
+    "sales.write",
+    "inventory.read",
+    "inventory.write",
+    "crm.read",
+    "crm.write",
+    "finance.read",
+    "analytics.read",
+  ],
+};
+
+const actorPinVerifierIterations = 600000;
+const actorPinSourceIterations = 120000;
+
+function validActorId(value) {
+  return typeof value === "string" &&
+    /^[A-Za-z0-9_-]{1,128}$/.test(value);
+}
+
+function actorUidFor(businessId, actorId) {
+  const digest = crypto
+    .createHash("sha256")
+    .update(`${businessId}:${actorId}`)
+    .digest("hex")
+    .slice(0, 40);
+  return `tmgactor_${digest}`;
+}
+
+function deriveActorPinVerifier(pinHash, serverSalt) {
+  return crypto
+    .pbkdf2Sync(Buffer.from(pinHash, "hex"), serverSalt, actorPinVerifierIterations, 32, "sha256")
+    .toString("hex");
+}
+
+function createActorCredentialFromPin(pin) {
+  const sourceSalt = crypto.randomBytes(16).toString("hex");
+  const serverSalt = crypto.randomBytes(16);
+  const sourceHash = crypto
+    .pbkdf2Sync(
+      Buffer.from(pin, "utf8"),
+      Buffer.from(sourceSalt, "utf8"),
+      actorPinSourceIterations,
+      32,
+      "sha256"
+    )
+    .toString("hex");
+  return {
+    sourceSalt,
+    sourceIterations: actorPinSourceIterations,
+    serverSalt: serverSalt.toString("hex"),
+    serverVerifier: deriveActorPinVerifier(sourceHash, serverSalt),
+    serverIterations: actorPinVerifierIterations,
+    credentialVersion: 1,
+  };
+}
+
+function createActorCredentialFromClientHash({ pinHash, pinSalt, pinIterations }) {
+  if (
+    typeof pinHash !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(pinHash) ||
+    typeof pinSalt !== "string" ||
+    pinSalt.length < 8 ||
+    pinSalt.length > 128 ||
+    !Number.isInteger(pinIterations) ||
+    pinIterations < 1000 ||
+    pinIterations > 1000000
+  ) {
+    return null;
+  }
+  const serverSalt = crypto.randomBytes(16);
+  return {
+    sourceSalt: pinSalt,
+    sourceIterations: pinIterations,
+    serverSalt: serverSalt.toString("hex"),
+    serverVerifier: deriveActorPinVerifier(pinHash, serverSalt),
+    serverIterations: actorPinVerifierIterations,
+    credentialVersion: 1,
+    credentialFingerprint: crypto
+      .createHash("sha256")
+      .update(`${pinHash}:${pinSalt}:${pinIterations}`)
+      .digest("hex"),
+  };
+}
+
+function verifyActorPin(pin, credential) {
+  if (
+    typeof pin !== "string" ||
+    !/^\d{4,12}$/.test(pin) ||
+    !credential ||
+    typeof credential.sourceSalt !== "string" ||
+    typeof credential.serverSalt !== "string" ||
+    !Number.isInteger(credential.sourceIterations) ||
+    !Number.isInteger(credential.serverIterations) ||
+    typeof credential.serverVerifier !== "string"
+  ) {
+    return false;
+  }
+  const sourceHash = crypto
+    .pbkdf2Sync(
+      Buffer.from(pin, "utf8"),
+      Buffer.from(credential.sourceSalt, "utf8"),
+      credential.sourceIterations,
+      32,
+      "sha256"
+    )
+    .toString("hex");
+  const serverVerifier = crypto
+    .pbkdf2Sync(
+      Buffer.from(sourceHash, "hex"),
+      Buffer.from(credential.serverSalt, "hex"),
+      credential.serverIterations,
+      32,
+      "sha256"
+    )
+    .toString("hex");
+  return safeCompare(serverVerifier, credential.serverVerifier);
+}
+
+function isLocalActorToken(decoded, businessId) {
+  return decoded?.actorSession === true &&
+    decoded?.firebase?.sign_in_provider === "custom" &&
+    decoded?.businessId === businessId &&
+    typeof decoded?.role === "string" &&
+    typeof decoded?.branchId === "string" &&
+    validDeviceId(decoded?.deviceId);
+}
+
+async function actorPinLocked(businessId, actorId) {
+  const limiterId = crypto
+    .createHash("sha256")
+    .update(`${businessId}:${actorId}`)
+    .digest("hex");
+  const snapshot = await db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("security_rate_limits")
+    .doc(`actor-pin-${limiterId}`)
+    .get();
+  return snapshot.exists && Number(snapshot.get("lockedUntilMs") || 0) > Date.now();
+}
+
+async function getActiveTenantMembership(uid, businessId) {
+  if (!uid || !validTenantId(businessId)) return null;
+
+  const tenantRef = db.collection("businesses").doc(businessId);
+  const [tenantSnap, membershipSnap] = await Promise.all([
+    tenantRef.get(),
+    tenantRef.collection("members").doc(uid).get(),
+  ]);
+  if (!tenantSnap.exists || !membershipSnap.exists) return null;
+
+  const membership = membershipSnap.data();
+  const role = String(membership.role || "").trim().toUpperCase();
+  const branchIds = Array.isArray(membership.branchIds)
+    ? membership.branchIds.filter((branchId) => typeof branchId === "string" && branchId.length > 0)
+    : [];
+  const permissions = Array.isArray(membership.permissions)
+    ? membership.permissions.filter((permission) => typeof permission === "string")
+    : [];
+
+  if (
+    membership.userId !== uid ||
+    membership.status !== "active" ||
+    !role ||
+    role === "ADMIN" ||
+    branchIds.length === 0 ||
+    !permissions.includes("tenant.read")
+  ) {
+    return null;
+  }
+
+  return {
+    role,
+    branchIds,
+    permissions,
+    displayName: typeof membership.displayName === "string" ? membership.displayName : "",
+  };
+}
+
+function resolveMembershipBranch(membership, requestedBranchId) {
+  const branchId = typeof requestedBranchId === "string" ? requestedBranchId.trim() : "";
+  if (branchId) {
+    return membership.branchIds.includes("ALL") || membership.branchIds.includes(branchId)
+      ? branchId
+      : null;
+  }
+  if (membership.branchIds.includes("ALL")) return "ALL";
+  return membership.branchIds.length === 1 ? membership.branchIds[0] : null;
+}
+
+function validDeviceId(value) {
+  return typeof value === "string" && /^dev_[a-f0-9]{20}$/.test(value);
+}
+
+async function getActiveTrustedDevice(uid, businessId, deviceId) {
+  if (!validDeviceId(deviceId)) return null;
+  const deviceSnap = await db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("trusted_devices")
+    .doc(deviceId)
+    .get();
+  if (!deviceSnap.exists) return null;
+  const device = deviceSnap.data();
+  if (device.userId !== uid || device.businessId !== businessId || device.revoked === true) {
+    return null;
+  }
+  return device;
+}
+
+async function getActiveLocalActorContext(decoded, businessId) {
+  if (!isLocalActorToken(decoded, businessId)) return null;
+  const membership = await getActiveTenantMembership(decoded.uid, businessId);
+  if (!membership || membership.role !== String(decoded.role).toUpperCase()) return null;
+  const device = await getActiveTrustedDevice(decoded.uid, businessId, decoded.deviceId);
+  if (!device ||
+      device.branchId !== decoded.branchId ||
+      device.actorRole !== membership.role) {
+    return null;
+  }
+  return { membership, device, branchId: decoded.branchId };
+}
+
+async function updateActorPinAttempts(businessId, actorId, succeeded) {
+  const limiterId = crypto
+    .createHash("sha256")
+    .update(`${businessId}:${actorId}`)
+    .digest("hex");
+  const limiterRef = db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("security_rate_limits")
+    .doc(`actor-pin-${limiterId}`);
+  const now = Date.now();
+  return db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(limiterRef);
+    const data = snapshot.exists ? snapshot.data() : {};
+    const lockedUntilMs = Number(data.lockedUntilMs || 0);
+    if (!succeeded && lockedUntilMs > now) return false;
+    if (succeeded) {
+      tx.set(limiterRef, {
+        failures: 0,
+        windowStartedAtMs: now,
+        lockedUntilMs: 0,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return true;
+    }
+
+    const windowStartedAtMs = Number(data.windowStartedAtMs || now);
+    const failuresInWindow = now - windowStartedAtMs > 15 * 60 * 1000
+      ? 1
+      : Number(data.failures || 0) + 1;
+    tx.set(limiterRef, {
+      failures: failuresInWindow >= 5 ? 0 : failuresInWindow,
+      windowStartedAtMs: failuresInWindow >= 5 ? now : windowStartedAtMs,
+      lockedUntilMs: failuresInWindow >= 5 ? now + 15 * 60 * 1000 : 0,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return failuresInWindow < 5;
+  });
+}
+
+function isAuthTokenError(error) {
+  return typeof error?.code === "string" && error.code.startsWith("auth/");
+}
+
+function hasVerifiedEmailIdentity(decoded) {
+  return decoded?.email_verified === true &&
+    typeof decoded.email === "string" &&
+    decoded.firebase?.sign_in_provider !== "anonymous";
 }
 
 /**
@@ -337,58 +674,474 @@ exports.publishBusinessWebsite = onRequest(async (req, res) => {
 });
 
 /**
- * 6. Sprint 1: Issue Tenant Custom Claims & Verify Trusted Device Status
+ * Create a tenant and owner membership from a verified Firebase identity.
  */
-exports.issueTenantSession = onRequest(async (req, res) => {
+exports.provisionTenantOwner = onRequest(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
   res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(204).send("");
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
   try {
     const authHeader = req.headers.authorization || "";
     const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
     if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
 
-    const decoded = await admin.auth().verifyIdToken(idToken);
-    const { businessId, role, deviceId, branchId = "ALL" } = req.body || {};
-    if (!businessId || !role) {
-      return res.status(400).json({ error: "businessId and role are required" });
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    if (!hasVerifiedEmailIdentity(decoded)) {
+      return res.status(403).json({ error: "A verified email identity is required" });
     }
 
-    if (deviceId) {
-      const devSnap = await db
-        .collection("businesses")
-        .doc(String(businessId))
-        .collection("trusted_devices")
-        .doc(String(deviceId))
-        .get();
-      if (devSnap.exists && devSnap.data().revoked === true) {
-        return res.status(403).json({
-          error: "DEVICE_REVOKED",
-          message: "This device was revoked by the Business Owner.",
-        });
+    const body = req.body || {};
+    const authorityFields = ["ownerUid", "role", "permissions", "branchIds", "admin"];
+    if (authorityFields.some((field) => Object.prototype.hasOwnProperty.call(body, field))) {
+      return res.status(400).json({ error: "Tenant authority is assigned server-side" });
+    }
+    if (!validTenantId(body.businessId)) {
+      return res.status(400).json({ error: "A valid businessId is required" });
+    }
+    const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
+    if (!displayName || displayName.length > 160) {
+      return res.status(400).json({ error: "A valid tenant displayName is required" });
+    }
+    const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 64) : "";
+    const tenantRef = db.collection("businesses").doc(body.businessId);
+    const memberRef = tenantRef.collection("members").doc(decoded.uid);
+    const auditRef = tenantRef.collection("audit_logs").doc();
+
+    if (await hasTenantDescendantData(tenantRef)) {
+      return res.status(409).json({
+        error: "Tenant data already exists; existing ownership requires a reviewed recovery path",
+      });
+    }
+
+    await db.runTransaction(async (tx) => {
+      const tenantSnap = await tx.get(tenantRef);
+      if (tenantSnap.exists) {
+        const conflict = new Error("Tenant already exists");
+        conflict.code = "tenant-already-exists";
+        throw conflict;
+      }
+
+      tx.create(tenantRef, {
+        displayName,
+        ownerUid: decoded.uid,
+        workspaceOwnerId: decoded.uid,
+        createdBy: decoded.uid,
+        lifecycleState: "active",
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      tx.create(memberRef, {
+        userId: decoded.uid,
+        role: "OWNER",
+        status: "active",
+        branchIds: ["ALL"],
+        permissions: tenantOwnerPermissions,
+        displayName,
+        email: decoded.email,
+        phone,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      tx.create(auditRef, {
+        action: "TENANT_OWNER_PROVISIONED",
+        actorUid: decoded.uid,
+        tenantId: body.businessId,
+        timestamp: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return res.status(201).json({ success: true, businessId: body.businessId });
+  } catch (err) {
+    if (isAuthTokenError(err)) {
+      return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+    }
+    if (err?.code === "tenant-already-exists") {
+      return res.status(409).json({
+        error: "Tenant already exists; existing ownership requires a reviewed recovery path",
+      });
+    }
+    console.error("provisionTenantOwner failed", err);
+    return res.status(500).json({ error: "Unable to provision tenant owner" });
+  }
+});
+
+exports.registerTenantDevice = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  return res.status(403).json({
+    error: "Device registration requires a server-verified local actor PIN",
+  });
+});
+
+/**
+ * Revoke a trusted device using the caller's server-managed tenant permissions.
+ */
+exports.revokeTenantDevice = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  try {
+    const authHeader = req.headers.authorization || "";
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    const { businessId, targetDeviceId } = req.body || {};
+    if (!validTenantId(businessId) || !validDeviceId(targetDeviceId)) {
+      return res.status(400).json({ error: "A valid businessId and targetDeviceId are required" });
+    }
+
+    const actorContext = await getActiveLocalActorContext(decoded, businessId);
+    const membership = actorContext?.membership;
+    if (!membership || !membership.permissions.includes("security.devices.manage")) {
+      return res.status(403).json({ error: "An active owner actor session is required" });
+    }
+
+    const tenantRef = db.collection("businesses").doc(businessId);
+    const deviceRef = tenantRef.collection("trusted_devices").doc(targetDeviceId);
+    const auditRef = tenantRef.collection("security_events").doc();
+    await db.runTransaction(async (tx) => {
+      const deviceSnap = await tx.get(deviceRef);
+      if (!deviceSnap.exists) {
+        const missing = new Error("Trusted device not found");
+        missing.code = "trusted-device-not-found";
+        throw missing;
+      }
+      const device = deviceSnap.data();
+      if (device.businessId !== businessId || device.revoked === true) {
+        const conflict = new Error("Trusted device is not active");
+        conflict.code = "trusted-device-not-active";
+        throw conflict;
+      }
+      tx.update(deviceRef, {
+        revoked: true,
+        revokedByUid: decoded.uid,
+        revokedAtUtc: new Date().toISOString(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      tx.create(auditRef, {
+        eventType: "DEVICE_REVOKED",
+        businessId,
+        targetDeviceId,
+        actorUid: decoded.uid,
+        timestampUtc: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return res.status(200).json({ success: true, targetDeviceId });
+  } catch (err) {
+    if (isAuthTokenError(err)) {
+      return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+    }
+    if (err?.code === "trusted-device-not-found") {
+      return res.status(404).json({ error: "Trusted device not found" });
+    }
+    if (err?.code === "trusted-device-not-active") {
+      return res.status(409).json({ error: err.message });
+    }
+    console.error("revokeTenantDevice failed", err);
+    return res.status(500).json({ error: "Unable to revoke tenant device" });
+  }
+});
+
+exports.issueTenantSession = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  try {
+    const authHeader = req.headers.authorization || "";
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    const {
+      businessId,
+      actorId,
+      actorPin,
+      branchId,
+      deviceId,
+      platform,
+    } = req.body || {};
+    if (!validTenantId(businessId) || !validActorId(actorId) ||
+        !validDeviceId(deviceId) || typeof actorPin !== "string" ||
+        !/^\d{4,12}$/.test(actorPin)) {
+      return res.status(400).json({ error: "A valid actor login is required" });
+    }
+    if (["role", "actorRole", "permissions", "userId"].some((key) =>
+      Object.prototype.hasOwnProperty.call(req.body || {}, key))) {
+      return res.status(400).json({ error: "Actor authority is resolved server-side" });
+    }
+
+    const callerMembership = await getActiveTenantMembership(decoded.uid, businessId);
+    if (!callerMembership ||
+        (!hasVerifiedEmailIdentity(decoded) &&
+          !isLocalActorToken(decoded, businessId))) {
+      return res.status(403).json({ error: "Verified tenant identity required" });
+    }
+    if (isLocalActorToken(decoded, businessId)) {
+      const callerContext = await getActiveLocalActorContext(decoded, businessId);
+      if (!callerContext || decoded.deviceId !== deviceId) {
+        return res.status(403).json({ error: "An active actor session on this device is required" });
       }
     }
 
-    const allowedRoles = ["BOSS", "OWNER", "SUPERVISOR", "CASHIER", "WORKER", "SUPPLIER", "ADMIN"];
-    const normalizedRole = allowedRoles.includes(String(role).toUpperCase())
-      ? String(role).toUpperCase()
-      : "CASHIER";
+    const tenantRef = db.collection("businesses").doc(businessId);
+    const actorRef = tenantRef.collection("local_actor_credentials").doc(actorId);
+    const actorSnapshot = await actorRef.get();
+    let actor = actorSnapshot.exists ? actorSnapshot.data() : null;
 
-    await admin.auth().setCustomUserClaims(decoded.uid, {
-      businessId: String(businessId),
-      role: normalizedRole,
-      branchId: String(branchId),
-      deviceId: String(deviceId || ""),
+    if (!actor && actorId === "owner") {
+      const tenantSnapshot = await tenantRef.get();
+      const authTime = Number(decoded.auth_time || 0);
+      const authAgeSeconds = Math.floor(Date.now() / 1000) - authTime;
+      if (callerMembership.role !== "OWNER" ||
+          !hasVerifiedEmailIdentity(decoded) ||
+          !tenantSnapshot.exists ||
+          tenantSnapshot.get("ownerUid") !== decoded.uid ||
+          authAgeSeconds < 0 ||
+          authAgeSeconds > 300) {
+        return res.status(403).json({
+          error: "Owner cloud identity must be recently re-authenticated before secure PIN enrollment",
+        });
+      }
+      const credential = createActorCredentialFromPin(actorPin);
+      const actorUid = actorUidFor(businessId, actorId);
+      actor = {
+        actorId,
+        actorUid,
+        role: "OWNER",
+        status: "active",
+        branchIds: ["ALL"],
+        permissions: tenantOwnerPermissions,
+        displayName: callerMembership.displayName || decoded.name || decoded.email || "Owner",
+        credential,
+      };
+      const batch = db.batch();
+      batch.create(actorRef, {
+        ...actor,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      batch.set(tenantRef.collection("members").doc(actorUid), {
+        userId: actorUid,
+        role: actor.role,
+        status: actor.status,
+        branchIds: actor.branchIds,
+        permissions: actor.permissions,
+        displayName: actor.displayName,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      batch.create(tenantRef.collection("security_events").doc(), {
+        eventType: "LOCAL_OWNER_ACTOR_ENROLLED",
+        businessId,
+        actorUid,
+        timestampUtc: FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
+    }
+
+    if (!actor || actor.status !== "active" ||
+        !Array.isArray(actor.branchIds) ||
+        !Array.isArray(actor.permissions)) {
+      await updateActorPinAttempts(businessId, actorId, false);
+      return res.status(403).json({ error: "Invalid actor PIN or inactive actor" });
+    }
+    if (await actorPinLocked(businessId, actorId)) {
+      return res.status(429).json({ error: "Actor PIN temporarily locked" });
+    }
+    if (!verifyActorPin(actorPin, actor.credential)) {
+      const unlocked = await updateActorPinAttempts(businessId, actorId, false);
+      return res.status(unlocked ? 403 : 429).json({
+        error: unlocked ? "Invalid actor PIN or inactive actor" : "Actor PIN temporarily locked",
+      });
+    }
+    await updateActorPinAttempts(businessId, actorId, true);
+
+    const authorizedBranchId = resolveMembershipBranch(
+      { branchIds: actor.branchIds },
+      branchId || (actor.branchIds.includes("ALL") ? "ALL" : "")
+    );
+    if (!authorizedBranchId) {
+      return res.status(403).json({ error: "Requested branch is outside the actor scope" });
+    }
+    const actorMembership = await getActiveTenantMembership(actor.actorUid, businessId);
+    if (!actorMembership || actorMembership.role !== actor.role ||
+        actorMembership.branchIds.join(",") !== actor.branchIds.join(",")) {
+      return res.status(403).json({ error: "Actor membership is unavailable or inconsistent" });
+    }
+
+    const deviceRef = tenantRef.collection("trusted_devices").doc(deviceId);
+    const currentDevice = await deviceRef.get();
+    const canRegisterNewDevice =
+      hasVerifiedEmailIdentity(decoded) &&
+      !isLocalActorToken(decoded, businessId) &&
+      callerMembership.role === "OWNER" &&
+      actor.role === "OWNER";
+    if (!currentDevice.exists && !canRegisterNewDevice) {
+      return res.status(403).json({ error: "Device must be registered by a verified owner before actor login" });
+    }
+    if (currentDevice.exists && currentDevice.get("revoked") === true) {
+      return res.status(409).json({ error: "Device requires owner recovery before reuse" });
+    }
+    const safePlatform = typeof platform === "string" ? platform.trim().slice(0, 64) : "Unknown";
+    await db.runTransaction(async (tx) => {
+      const latestDevice = await tx.get(deviceRef);
+      if (latestDevice.exists && latestDevice.get("revoked") === true) {
+        const conflict = new Error("Device requires owner recovery before reuse");
+        conflict.code = "trusted-device-revoked";
+        throw conflict;
+      }
+      tx.set(deviceRef, {
+        deviceId,
+        businessId,
+        userId: actor.actorUid,
+        platform: safePlatform || "Unknown",
+        actorName: String(actor.displayName || "User").slice(0, 160),
+        actorRole: actor.role,
+        branchId: authorizedBranchId,
+        lastLoginUtc: new Date().toISOString(),
+        revoked: false,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      tx.create(tenantRef.collection("security_events").doc(), {
+        eventType: "LOCAL_ACTOR_SESSION_ISSUED",
+        businessId,
+        actorUid: actor.actorUid,
+        actorRole: actor.role,
+        targetDeviceId: deviceId,
+        branchId: authorizedBranchId,
+        timestampUtc: FieldValue.serverTimestamp(),
+      });
     });
 
+    const customToken = await admin.auth().createCustomToken(actor.actorUid, {
+      actorSession: true,
+      businessId,
+      role: actor.role,
+      branchId: authorizedBranchId,
+      deviceId,
+    });
     return res.status(200).json({
       success: true,
-      uid: decoded.uid,
-      businessId: String(businessId),
-      role: normalizedRole,
+      customToken,
+      uid: actor.actorUid,
+      businessId,
+      role: actor.role,
+      branchId: authorizedBranchId,
+      deviceId,
     });
   } catch (err) {
-    return res.status(500).json({ error: String(err) });
+    if (isAuthTokenError(err)) {
+      return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+    }
+    if (err?.code === "trusted-device-revoked") {
+      return res.status(409).json({ error: err.message });
+    }
+    console.error("issueTenantSession failed", err);
+    return res.status(500).json({ error: "Unable to issue tenant session" });
+  }
+});
+
+exports.syncTenantActors = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  try {
+    const authHeader = req.headers.authorization || "";
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    const { businessId, actors } = req.body || {};
+    if (!validTenantId(businessId) || !Array.isArray(actors) ||
+        actors.length > 200) {
+      return res.status(400).json({ error: "A valid tenant actor list is required" });
+    }
+    const ownerContext = await getActiveLocalActorContext(decoded, businessId);
+    if (!ownerContext ||
+        ownerContext.membership.role !== "OWNER" ||
+        !ownerContext.membership.permissions.includes("workforce.manage")) {
+      return res.status(403).json({ error: "An active owner actor session is required" });
+    }
+
+    const tenantRef = db.collection("businesses").doc(businessId);
+    const preparedActors = [];
+    const seenIds = new Set();
+    for (const actorInput of actors) {
+      const actorId = actorInput?.actorId;
+      const role = String(actorInput?.role || "").trim().toUpperCase();
+      const branchId = String(actorInput?.branchId || "").trim();
+      const displayName = String(actorInput?.displayName || "").trim().slice(0, 160);
+      if (!validActorId(actorId) || actorId === "owner" ||
+          seenIds.has(actorId) ||
+          !Object.prototype.hasOwnProperty.call(tenantActorPermissions, role) ||
+          !branchId ||
+          !createActorCredentialFromClientHash({
+            pinHash: actorInput?.pinHash,
+            pinSalt: actorInput?.pinSalt,
+            pinIterations: Number(actorInput?.pinIterations),
+          })) {
+        return res.status(400).json({ error: "Actor roster contains invalid or duplicate entries" });
+      }
+      seenIds.add(actorId);
+      const credential = createActorCredentialFromClientHash({
+        pinHash: actorInput.pinHash,
+        pinSalt: actorInput.pinSalt,
+        pinIterations: Number(actorInput.pinIterations),
+      });
+      const actorUid = actorUidFor(businessId, actorId);
+      const permissions = tenantActorPermissions[role];
+      preparedActors.push({
+        actorId,
+        actorUid,
+        role,
+        status: "active",
+        branchIds: [branchId],
+        permissions,
+        displayName: displayName || role,
+        credential,
+      });
+    }
+
+    for (let start = 0; start < preparedActors.length; start += 200) {
+      const batch = db.batch();
+      for (const actor of preparedActors.slice(start, start + 200)) {
+        const actorRef = tenantRef.collection("local_actor_credentials").doc(actor.actorId);
+        const memberRef = tenantRef.collection("members").doc(actor.actorUid);
+        batch.set(actorRef, {
+          ...actor,
+          updatedAt: FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        batch.set(memberRef, {
+          userId: actor.actorUid,
+          role: actor.role,
+          status: actor.status,
+          branchIds: actor.branchIds,
+          permissions: actor.permissions,
+          displayName: actor.displayName,
+          updatedAt: FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      }
+      await batch.commit();
+    }
+
+    return res.status(200).json({ success: true, actorCount: preparedActors.length });
+  } catch (err) {
+    if (isAuthTokenError(err)) {
+      return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+    }
+    console.error("syncTenantActors failed", err);
+    return res.status(500).json({ error: "Unable to synchronize tenant actors" });
   }
 });
 
@@ -463,9 +1216,9 @@ exports.onReceiptWritten = onDocumentWritten(
     await rollupRef.set(
       {
         businessId,
-        totalReceipts: admin.firestore.FieldValue.increment(countDelta),
-        grossRevenueUGX: admin.firestore.FieldValue.increment(nextTotal - prevTotal),
-        totalDiscountUGX: admin.firestore.FieldValue.increment(nextDiscount - prevDiscount),
+        totalReceipts: FieldValue.increment(countDelta),
+        grossRevenueUGX: FieldValue.increment(nextTotal - prevTotal),
+        totalDiscountUGX: FieldValue.increment(nextDiscount - prevDiscount),
         updatedAtUtc: new Date().toISOString(),
       },
       { merge: true }
@@ -486,12 +1239,26 @@ exports.getPaginatedBusinessReceipts = onRequest(async (req, res) => {
     const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
     if (!idToken) return res.status(401).json({ error: "Missing Authorization Bearer token" });
 
-    const decoded = await admin.auth().verifyIdToken(idToken);
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
     const businessId = String(req.query.businessId || req.body?.businessId || "").trim();
     if (!businessId) return res.status(400).json({ error: "businessId is required" });
+    const sessionBusinessId = typeof decoded.businessId === "string" ? decoded.businessId : "";
+    const sessionBranchId = typeof decoded.branchId === "string" ? decoded.branchId : "";
+    if (sessionBusinessId !== businessId || !sessionBranchId ||
+        !isLocalActorToken(decoded, businessId)) {
+      return res.status(403).json({ error: "An active tenant session is required" });
+    }
 
-    if (decoded.admin !== true && decoded.role !== "ADMIN" && decoded.businessId !== businessId) {
-      return res.status(403).json({ error: "Forbidden: tenant mismatch" });
+    const actorContext = await getActiveLocalActorContext(decoded, businessId);
+    const membership = actorContext?.membership;
+    if (!membership || !membership.permissions.includes("sales.read")) {
+      return res.status(403).json({ error: "Active sales-read membership required" });
+    }
+
+    const requestedBranchId = req.query.branchId || req.body?.branchId || sessionBranchId;
+    const authorizedBranchId = resolveMembershipBranch(membership, requestedBranchId);
+    if (!authorizedBranchId || authorizedBranchId !== sessionBranchId) {
+      return res.status(403).json({ error: "Requested branch is outside the active session scope" });
     }
 
     const rawLimit = Number(req.query.limit || req.body?.limit || 50);
@@ -505,6 +1272,10 @@ exports.getPaginatedBusinessReceipts = onRequest(async (req, res) => {
       .orderBy("createdAt", "desc")
       .limit(pageSize);
 
+    if (authorizedBranchId !== "ALL") {
+      query = query.where("branchId", "==", authorizedBranchId);
+    }
+
     if (startAfterIso) {
       query = query.startAfter(startAfterIso);
     }
@@ -515,12 +1286,17 @@ exports.getPaginatedBusinessReceipts = onRequest(async (req, res) => {
 
     return res.status(200).json({
       businessId,
+      branchId: authorizedBranchId,
       count: items.length,
       nextCursor,
       items,
     });
   } catch (err) {
-    return res.status(500).json({ error: String(err) });
+    if (isAuthTokenError(err)) {
+      return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+    }
+    console.error("getPaginatedBusinessReceipts failed", err);
+    return res.status(500).json({ error: "Unable to retrieve business receipts" });
   }
 });
 

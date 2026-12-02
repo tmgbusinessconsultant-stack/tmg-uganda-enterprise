@@ -7,20 +7,126 @@ service cloud.firestore {
     }
 
     function isPlatformAdmin() {
-      return isSignedIn() && (
-        request.auth.token.admin == true ||
-        request.auth.token.role == 'ADMIN' ||
-        exists(/databases/$(database)/documents/tmg_platform_admins/$(request.auth.uid))
-      );
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/tmg_platform_admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/tmg_platform_admins/$(request.auth.uid)).data.status == 'active';
     }
 
-    function belongsToBusiness(businessId) {
-      return isSignedIn() && (
-        isPlatformAdmin() ||
-        request.auth.token.businessId == businessId ||
-        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid ||
-        exists(/databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid))
-      );
+    function membershipPath(businessId) {
+      return /databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid);
+    }
+
+    function hasActiveTrustedDevice(businessId) {
+      return request.auth.token.deviceId is string &&
+        exists(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)) &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.userId == request.auth.uid &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.businessId == businessId &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.branchId == request.auth.token.branchId &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.actorRole == request.auth.token.role &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.revoked == false;
+    }
+
+    function isActiveTenantMember(businessId) {
+      return isSignedIn() &&
+        request.auth.token.actorSession == true &&
+        request.auth.token.firebase.sign_in_provider == 'custom' &&
+        request.auth.token.businessId == businessId &&
+        request.auth.token.branchId is string &&
+        hasActiveTrustedDevice(businessId) &&
+        exists(membershipPath(businessId)) &&
+        get(membershipPath(businessId)).data.userId == request.auth.uid &&
+        get(membershipPath(businessId)).data.role == request.auth.token.role &&
+        get(membershipPath(businessId)).data.status == 'active' &&
+        get(membershipPath(businessId)).data.permissions is list &&
+        get(membershipPath(businessId)).data.branchIds is list &&
+        (
+          get(membershipPath(businessId)).data.branchIds.hasAny(['ALL']) ||
+          get(membershipPath(businessId)).data.branchIds.hasAny([request.auth.token.branchId])
+        );
+    }
+
+    function hasTenantPermission(businessId, permission) {
+      return isActiveTenantMember(businessId) &&
+        get(membershipPath(businessId)).data.permissions.hasAny([permission]);
+    }
+
+    function hasAnyTenantPermission(businessId, permissions) {
+      return isActiveTenantMember(businessId) &&
+        get(membershipPath(businessId)).data.permissions.hasAny(permissions);
+    }
+
+    function hasTenantBranchScope(businessId, documentData, subcollection, allowSharedCatalog) {
+      return isActiveTenantMember(businessId) &&
+        (
+          request.auth.token.branchId == 'ALL' ||
+          (
+            documentData.keys().hasAny(['branchId']) &&
+            documentData.branchId == request.auth.token.branchId
+          ) ||
+          (
+            allowSharedCatalog &&
+            subcollection == 'catalog_items' &&
+            documentData.branchId == 'ALL'
+          )
+        );
+    }
+
+    function canReadTenantCollection(businessId, subcollection) {
+      return
+        (subcollection == 'branches' && hasTenantPermission(businessId, 'workforce.read')) ||
+        (subcollection == 'momo_payments' && hasTenantPermission(businessId, 'finance.read')) ||
+        (subcollection == 'daily_records' && hasAnyTenantPermission(businessId, ['sales.read', 'finance.read'])) ||
+        (subcollection == 'catalog_items' && hasTenantPermission(businessId, 'inventory.read')) ||
+        (subcollection == 'pos_receipts' && hasTenantPermission(businessId, 'sales.read')) ||
+        (subcollection == 'customers' && hasTenantPermission(businessId, 'crm.read')) ||
+        (subcollection == 'financial_periods' && hasTenantPermission(businessId, 'finance.read')) ||
+        (subcollection == 'analytics_rollups' && hasTenantPermission(businessId, 'analytics.read')) ||
+        (subcollection == 'governance' && hasTenantPermission(businessId, 'governance.read')) ||
+        (subcollection == 'domain_events' && hasTenantPermission(businessId, 'audit.read'));
+    }
+
+    function canWriteTenantCollection(businessId, subcollection) {
+      return
+        (subcollection == 'branches' && hasTenantPermission(businessId, 'workforce.manage')) ||
+        (subcollection == 'momo_payments' && hasTenantPermission(businessId, 'finance.manage')) ||
+        (subcollection == 'daily_records' && hasAnyTenantPermission(businessId, ['sales.write', 'finance.write'])) ||
+        (subcollection == 'catalog_items' && hasTenantPermission(businessId, 'inventory.write')) ||
+        (subcollection == 'pos_receipts' && hasTenantPermission(businessId, 'sales.write')) ||
+        (subcollection == 'customers' && hasTenantPermission(businessId, 'crm.write')) ||
+        (subcollection == 'financial_periods' && hasTenantPermission(businessId, 'finance.manage')) ||
+        (subcollection == 'governance' && hasTenantPermission(businessId, 'governance.manage'));
+    }
+
+    function cannotChangeAuthorityFields() {
+      return !request.resource.data
+        .diff(resource.data)
+        .affectedKeys()
+        .hasAny([
+          'ownerUid',
+          'workspaceOwnerId',
+          'createdBy',
+          'workspaceMembers',
+          'memberIds',
+          'role',
+          'roles',
+          'permissions',
+          'admin',
+          'tenantId',
+          'businessId',
+          'lifecycleState',
+          'status',
+          'isBlocked',
+          'planId',
+          'planName',
+          'subscriptionPlanId',
+          'entitlements',
+          'trialEndsAt',
+          'graceDaysRemaining',
+          'monthlyFeeUGX',
+          'amountPaidUGX',
+          'balanceRemainingUGX',
+          'paymentStatusBadge'
+        ]);
     }
 
     // Platform-wide subscription plans & control flags
@@ -36,24 +142,47 @@ service cloud.firestore {
 
     match /tmg_platform_admins/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isPlatformAdmin());
-      allow write: if isPlatformAdmin();
+      allow write: if false;
     }
 
-    // Tenant root document
     match /businesses/{businessId} {
-      allow create: if isSignedIn();
-      allow read, update: if belongsToBusiness(businessId);
-      allow delete: if isPlatformAdmin();
+      allow create, delete: if false;
+      allow read: if hasTenantPermission(businessId, 'tenant.read');
+      allow update: if hasTenantPermission(businessId, 'tenant.update') &&
+        cannotChangeAuthorityFields();
 
-      // Immutable audit logs (append-only from client)
       match /audit_logs/{logId} {
-        allow read, create: if belongsToBusiness(businessId);
+        allow read: if hasTenantPermission(businessId, 'audit.read');
+        allow create: if false;
         allow update, delete: if false;
       }
 
-      // All tenant operational & enterprise subcollections
+      match /members/{memberUid} {
+        allow read: if isActiveTenantMember(businessId) &&
+          (request.auth.uid == memberUid || hasTenantPermission(businessId, 'tenant.members.read'));
+        allow write: if false;
+      }
+
+      match /trusted_devices/{deviceId} {
+        allow read: if hasTenantPermission(businessId, 'security.devices.read');
+        allow create, update, delete: if false;
+      }
+
+      match /security_events/{eventId} {
+        allow read: if hasTenantPermission(businessId, 'audit.read');
+        allow write: if false;
+      }
+
       match /{subcollection}/{docId} {
-        allow read, write: if belongsToBusiness(businessId);
+        allow read: if canReadTenantCollection(businessId, subcollection) &&
+          hasTenantBranchScope(businessId, resource.data, subcollection, true);
+        allow create: if canWriteTenantCollection(businessId, subcollection) &&
+          hasTenantBranchScope(businessId, request.resource.data, subcollection, false);
+        allow update: if canWriteTenantCollection(businessId, subcollection) &&
+          hasTenantBranchScope(businessId, resource.data, subcollection, false) &&
+          hasTenantBranchScope(businessId, request.resource.data, subcollection, false);
+        allow delete: if canWriteTenantCollection(businessId, subcollection) &&
+          hasTenantBranchScope(businessId, resource.data, subcollection, false);
       }
     }
 
@@ -65,7 +194,17 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isPlatformAdmin());
       allow create, update: if isSignedIn() && request.auth.uid == uid &&
-        !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['admin', 'subscriptionPlanId']);
+        !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny([
+          'admin',
+          'subscriptionPlanId',
+          'tenantId',
+          'businessId',
+          'role',
+          'roles',
+          'permissions',
+          'branchId',
+          'status'
+        ]);
       allow write: if isPlatformAdmin();
     }
 

@@ -5,6 +5,7 @@ import '../../services/payments/payment_provider.dart';
 import 'app_lock_entry_screen.dart';
 import 'landing/unified_landing_sections.dart';
 import '../../services/security/device_session_service.dart';
+import '../../services/firebase/firebase_auth_guard.dart';
 import '../platform_v2/domain/platform_v2_models.dart';
 import '../platform_v2/services/tmg_platform_v2_service.dart';
 import '../ecosystem/tmg_ecosystem_hub_screen.dart';
@@ -303,6 +304,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   int _regActivationMode = 0; // 0 = Free Trial, 1 = Pay Now
   BusinessType _regSector = BusinessType.retail;
   String? _selectedBranchId;
+  String? _selectedWorkerId;
 
   final _bossPhoneCtrl = TextEditingController();
   final _pinCtrl = TextEditingController();
@@ -754,6 +756,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                             onSelected: (_) => setModalState(() {
                               _loginRole = roleEntry.$1;
                               _inlineAuthError = null;
+                              _selectedWorkerId = null;
                               _pinCtrl.clear();
                             }),
                           ),
@@ -804,7 +807,73 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                             initialValue: currentBranch.id,
                             decoration: const InputDecoration(labelText: 'Assigned Branch *', border: OutlineInputBorder(), isDense: true),
                             items: branches.map((br) => DropdownMenuItem(value: br.id, child: Text(br.name))).toList(),
-                            onChanged: (v) { if (v != null) setModalState(() => _selectedBranchId = v); },
+                            onChanged: (v) {
+                              if (v != null) {
+                                setModalState(() {
+                                  _selectedBranchId = v;
+                                  _selectedWorkerId = null;
+                                });
+                              }
+                            },
+                          );
+                        },
+                      ),
+                      Builder(
+                        builder: (_) {
+                          final cleanQuery = _workerCompanyPhoneCtrl.text.trim().toLowerCase().replaceAll(' ', '');
+                          BusinessModel? matchedBiz;
+                          if (cleanQuery.length >= 6) {
+                           for (final b in businesses) {
+                             final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
+                             if (bPhone == cleanQuery || bPhone.endsWith(cleanQuery)) {
+                               matchedBiz = b;
+                               break;
+                             }
+                           }
+                          }
+                          final branches = matchedBiz?.branches ?? const <BranchModel>[];
+                          if (branches.isEmpty) {
+                           return const SizedBox.shrink();
+                          }
+                          final branch = branches.firstWhere(
+                           (item) => item.id == _selectedBranchId,
+                           orElse: () => branches.first,
+                          );
+                          final workers = branch.workers.where((worker) {
+                           final role = worker.role.toUpperCase();
+                           return _loginRole == 'SUPERVISOR'
+                               ? const {'SUPERVISOR', 'MANAGER'}.contains(role)
+                               : role == 'WORKER';
+                          }).toList();
+                          if (workers.isEmpty) {
+                           return const Padding(
+                             padding: EdgeInsets.only(top: 8),
+                             child: Text(
+                               'No staff accounts are available for this role and branch.',
+                               style: TextStyle(fontSize: 11, color: Colors.black54),
+                             ),
+                           );
+                          }
+                          final selected = workers.any((worker) => worker.id == _selectedWorkerId)
+                             ? _selectedWorkerId
+                             : workers.first.id;
+                          return DropdownButtonFormField<String>(
+                           isExpanded: true,
+                           initialValue: selected,
+                           decoration: const InputDecoration(
+                             labelText: 'Your staff account *',
+                             border: OutlineInputBorder(),
+                             isDense: true,
+                           ),
+                           items: workers
+                               .map((worker) => DropdownMenuItem(
+                                     value: worker.id,
+                                     child: Text(worker.name),
+                                   ))
+                               .toList(),
+                           onChanged: (value) => setModalState(
+                             () => _selectedWorkerId = value,
+                           ),
                           );
                         },
                       ),
@@ -851,7 +920,12 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                             return;
                           }
                           final res = widget.store.loginAsSupplier(phoneOrCode: _bossPhoneCtrl.text.trim(), plainPin: _pinCtrl.text.trim());
-                          if (res.success) { Navigator.of(context).maybePop(); return; }
+                          if (res.success) {
+                            await FirebaseAuthGuard.signOutCurrent();
+                            if (!mounted) return;
+                            Navigator.of(context).maybePop();
+                            return;
+                          }
                           setModalState(() => _inlineAuthError = res.error ?? 'Invalid Supplier Code/Phone or 6-digit PIN.');
                           return;
                         }
@@ -876,7 +950,44 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                           final ok = widget.store.loginAsBoss(phoneOrName: _bossPhoneCtrl.text, pin: _pinCtrl.text);
                           if (ok) {
                             final biz = widget.store.activeBusiness;
-                            DeviceSessionService.registerCurrentDevice(businessId: biz.id, actorName: biz.bossName, actorRole: 'BOSS', branchId: 'ALL');
+                            var cloudSessionReady = false;
+                            try {
+                              final serverRole = await DeviceSessionService.registerCurrentDevice(
+                                businessId: biz.id,
+                                actorId: 'owner',
+                                actorPin: _pinCtrl.text,
+                                branchId: 'ALL',
+                              );
+                              await DeviceSessionService.syncTenantActors(
+                                businessId: biz.id,
+                                actors: [
+                                  for (final branch in biz.branches)
+                                    for (final worker in branch.workers)
+                                      if (worker.pinHash.isNotEmpty &&
+                                          worker.pinSalt.isNotEmpty)
+                                        {
+                                          'actorId': worker.id,
+                                          'branchId': branch.id,
+                                          'displayName': worker.name,
+                                          'role': worker.role,
+                                          'pinHash': worker.pinHash,
+                                          'pinSalt': worker.pinSalt,
+                                          'pinIterations': worker.pinIterations,
+                                        },
+                                ],
+                              );
+                              widget.store.applyServerActorRole(serverRole);
+                              cloudSessionReady = true;
+                            } catch (error) {
+                              debugPrint('Tenant device registration failed: $error');
+                              await FirebaseAuthGuard.signOutCurrent();
+                            }
+                            if (!mounted) return;
+                            if (cloudSessionReady) {
+                              widget.store.startRealtimeCloudSync(biz.id);
+                            } else {
+                              widget.store.stopRealtimeCloudSync();
+                            }
                             TmgPlatformV2Service.instance.bindLegacyBusinessUser(
                               businessId: biz.id,
                               fullName: biz.bossName,
@@ -886,6 +997,15 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                               countryCode: biz.countryCode,
                             );
                             Navigator.of(context).maybePop();
+                            if (!cloudSessionReady) {
+                              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Secure cloud access is unavailable; continuing offline.',
+                                  ),
+                                ),
+                              );
+                            }
                             return;
                           }
                           setModalState(() {
@@ -904,10 +1024,78 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                             setModalState(() => _inlineAuthError = 'Company phone not found. Check number with your Owner / Manager.');
                             return;
                           }
-                          final branchId = _selectedBranchId ?? matchedBiz.branches.first.id;
-                          final ok = widget.store.loginAsWorker(businessId: matchedBiz.id, branchId: branchId, pin: _pinCtrl.text);
-                          if (ok) { DeviceSessionService.registerCurrentDevice(businessId: matchedBiz.id, actorName: _loginRole, actorRole: _loginRole, branchId: branchId); Navigator.of(context).maybePop(); return; }
-                          setModalState(() => _inlineAuthError = 'Invalid Cashier PIN for ${matchedBiz!.bossName}.');
+                          if (matchedBiz.branches.isEmpty) {
+                            setModalState(() => _inlineAuthError = 'No branch is available for this account.');
+                            return;
+                          }
+                          final branch = matchedBiz.branches.firstWhere(
+                            (item) => item.id == _selectedBranchId,
+                            orElse: () => matchedBiz!.branches.first,
+                          );
+                          final eligibleWorkers = branch.workers.where((worker) {
+                            final role = worker.role.toUpperCase();
+                            return _loginRole == 'SUPERVISOR'
+                                ? const {'SUPERVISOR', 'MANAGER'}.contains(role)
+                                : role == 'WORKER';
+                          }).toList();
+                          if (eligibleWorkers.isEmpty) {
+                            setModalState(() => _inlineAuthError = 'No staff accounts are available for this role and branch.');
+                            return;
+                          }
+                          final selectedWorker = eligibleWorkers.firstWhere(
+                            (worker) => worker.id == _selectedWorkerId,
+                            orElse: () => eligibleWorkers.first,
+                          );
+                          var cloudSessionReady = false;
+                          var localSessionReady = false;
+                          try {
+                            final serverRole = await DeviceSessionService.registerCurrentDevice(
+                              businessId: matchedBiz.id,
+                              actorId: selectedWorker.id,
+                              actorPin: _pinCtrl.text,
+                              branchId: branch.id,
+                            );
+                            widget.store.loginAsServerActor(
+                              businessId: matchedBiz.id,
+                              branchId: branch.id,
+                              workerId: selectedWorker.id,
+                              role: serverRole,
+                              displayName: selectedWorker.name,
+                            );
+                            cloudSessionReady = true;
+                          } catch (error) {
+                            debugPrint('Tenant actor session failed: $error');
+                            await FirebaseAuthGuard.signOutCurrent();
+                            localSessionReady = widget.store.loginAsWorker(
+                              businessId: matchedBiz.id,
+                              branchId: branch.id,
+                              workerId: selectedWorker.id,
+                              pin: _pinCtrl.text,
+                            );
+                          }
+                          if (cloudSessionReady || localSessionReady) {
+                            if (!mounted) return;
+                            if (cloudSessionReady) {
+                              widget.store.startRealtimeCloudSync(matchedBiz.id);
+                            } else {
+                              widget.store.stopRealtimeCloudSync();
+                            }
+                            Navigator.of(context).maybePop();
+                            if (!cloudSessionReady) {
+                              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Secure cloud access is unavailable; continuing offline.',
+                                  ),
+                                ),
+                              );
+                            }
+                            return;
+                          }
+                          setModalState(
+                            () => _inlineAuthError =
+                                'Invalid staff PIN or no secure actor account is available for this branch.',
+                          );
                         }
                       },
                       icon: Icon(_loginRole == 'SUPPLIER' ? Icons.local_shipping : (_loginRole == 'BOSS' ? Icons.dashboard : Icons.point_of_sale)),
