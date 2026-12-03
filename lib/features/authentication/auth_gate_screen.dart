@@ -244,11 +244,11 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   }
 
   void _downloadWindowsZip() {
-    _launchExternalUri(Uri.https('tmgbusinessconsulting.com', '/downloads/TMG-Enterprise-v5.3.0-Windows-x64.zip'));
+    _launchExternalUri(Uri.parse('https://github.comtmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0-Windows-x64.zip'));
   }
 
   void _downloadAndroidApk() {
-    _launchExternalUri(Uri.https('tmgbusinessconsulting.com', '/downloads/TMG-Enterprise-v5.3.0.apk'));
+    _launchExternalUri(Uri.parse('https://github.comtmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0.apk'));
   }
 
   void _openEmail() {
@@ -1662,6 +1662,8 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       onStartFreeToday: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
                       onTryLiveDemo: _showDemoPickerDialog,
                       onWatchDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),
+                      onDownloadAndroid: _downloadAndroidApk,
+                      onDownloadWindows: _downloadWindowsZip,
                       previewCard: _buildHeroDashboardPreview(isWide: isWide),
                     ),
                   ),
@@ -1671,7 +1673,16 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       onTryLiveDemo: _showDemoPickerDialog,
                       onOpenAiTools: () => _openAuthModal(initialMode: 0),
                       onBecomePartner: () => _showPartnerApplicationDialog(context),
-                      onStartFree: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),                       onBookDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),                       onOpenPolicy: (title) => _showPolicyDialog(                         title: title,                         body: '$title \u2014 Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',                       ),                     ),                   ),                   KeyedSubtree(                     key: _pricingKey,                     child: UnifiedPricingSection(                       displayCurrency: _displayCurrency,                       onSelectPlanKey: (planKey) => _openAuthModal(initialMode: 1, preselectedPlanKey: planKey),                       onContactSales: () => _showBookDemoOrSalesDialog(isEnterpriseSales: true),                     ),                   ),                   Container(                     key: _contactKey,                     color: const Color(0xFF071120),                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),                     child: Center(                       child: ConstrainedBox(                         constraints: const BoxConstraints(maxWidth: 1180),                         child: Wrap(                           spacing: 16,                           runSpacing: 8,                           alignment: WrapAlignment.spaceBetween,                           crossAxisAlignment: WrapCrossAlignment.center,                           children: [                             TextButton.icon(                               onPressed: () => _openWhatsApp(),                               icon: const Icon(Icons.chat, color: Colors.lightGreenAccent, size: 16),                               label: Text('WhatsApp: ${widget.marketConfig.supportPhoneDisplay}', style: const TextStyle(color: Colors.white, fontSize: 12)),                             ),                             TextButton.icon(                               onPressed: _callPhone, icon: const Icon(Icons.phone_in_talk, color: Colors.lightGreenAccent, size: 16), label: Text(widget.marketConfig.supportPhoneDisplay, style: const TextStyle(color: Colors.white, fontSize: 12))), TextButton.icon(onPressed: _openEmail,                               icon: const Icon(Icons.email_outlined, color: Colors.amberAccent, size: 16),                               label: const Text('info@tmgbusinessconsulting.com', style: TextStyle(color: Colors.white, fontSize: 12)),                             ),                             TextButton.icon(                               onPressed: _showInstallAppGuideDialog,                               icon: const Icon(Icons.install_mobile, color: Colors.cyanAccent, size: 16),
+                      onStartFree: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),                       onBookDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),                       onOpenPolicy: (title) {
+                        if (title == 'DOWNLOAD_ANDROID') {
+                          _downloadAndroidApk();
+                          return;
+                        }
+                        if (title == 'DOWNLOAD_WINDOWS') {
+                          _downloadWindowsZip();
+                          return;
+                        }
+                        _showPolicyDialog(                         title: title,                         body: '$title \u2014 Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',                       );                     },                     ),                   ),                   KeyedSubtree(                     key: _pricingKey,                     child: UnifiedPricingSection(                       displayCurrency: _displayCurrency,                       onSelectPlanKey: (planKey) => _openAuthModal(initialMode: 1, preselectedPlanKey: planKey),                       onContactSales: () => _showBookDemoOrSalesDialog(isEnterpriseSales: true),                     ),                   ),                   Container(                     key: _contactKey,                     color: const Color(0xFF071120),                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),                     child: Center(                       child: ConstrainedBox(                         constraints: const BoxConstraints(maxWidth: 1180),                         child: Wrap(                           spacing: 16,                           runSpacing: 8,                           alignment: WrapAlignment.spaceBetween,                           crossAxisAlignment: WrapCrossAlignment.center,                           children: [                             TextButton.icon(                               onPressed: () => _openWhatsApp(),                               icon: const Icon(Icons.chat, color: Colors.lightGreenAccent, size: 16),                               label: Text('WhatsApp: ${widget.marketConfig.supportPhoneDisplay}', style: const TextStyle(color: Colors.white, fontSize: 12)),                             ),                             TextButton.icon(                               onPressed: _callPhone, icon: const Icon(Icons.phone_in_talk, color: Colors.lightGreenAccent, size: 16), label: Text(widget.marketConfig.supportPhoneDisplay, style: const TextStyle(color: Colors.white, fontSize: 12))), TextButton.icon(onPressed: _openEmail,                               icon: const Icon(Icons.email_outlined, color: Colors.amberAccent, size: 16),                               label: const Text('info@tmgbusinessconsulting.com', style: TextStyle(color: Colors.white, fontSize: 12)),                             ),                             TextButton.icon(                               onPressed: _showInstallAppGuideDialog,                               icon: const Icon(Icons.install_mobile, color: Colors.cyanAccent, size: 16),
                               label: const Text('Install App (Android / Windows / iOS)', style: TextStyle(color: Colors.cyanAccent, fontSize: 12, fontWeight: FontWeight.bold)),
                             ),
                           ],

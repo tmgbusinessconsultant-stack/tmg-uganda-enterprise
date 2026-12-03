@@ -177,6 +177,8 @@ class UnifiedHeroSection extends StatelessWidget {
   final VoidCallback onStartFreeToday;
   final VoidCallback onTryLiveDemo;
   final VoidCallback onWatchDemo;
+  final VoidCallback? onDownloadAndroid;
+  final VoidCallback? onDownloadWindows;
   final Widget previewCard;
 
   const UnifiedHeroSection({
@@ -185,6 +187,8 @@ class UnifiedHeroSection extends StatelessWidget {
     required this.onStartFreeToday,
     required this.onTryLiveDemo,
     required this.onWatchDemo,
+    this.onDownloadAndroid,
+    this.onDownloadWindows,
     required this.previewCard,
   });
 
@@ -282,6 +286,37 @@ class UnifiedHeroSection extends StatelessWidget {
           'No credit card required. Setup in minutes.',
           style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w500),
         ),
+        if (onDownloadAndroid != null || onDownloadWindows != null) ...[
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              if (onDownloadAndroid != null)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.greenAccent,
+                    side: BorderSide(color: Colors.greenAccent.withValues(alpha: 0.6)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  ),
+                  onPressed: onDownloadAndroid,
+                  icon: const Icon(Icons.android, size: 17),
+                  label: const Text('Download Android (.apk)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                ),
+              if (onDownloadWindows != null)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.lightBlueAccent,
+                    side: BorderSide(color: Colors.lightBlueAccent.withValues(alpha: 0.6)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  ),
+                  onPressed: onDownloadWindows,
+                  icon: const Icon(Icons.desktop_windows, size: 17),
+                  label: const Text('Download Windows (.zip)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                ),
+            ],
+          ),
+        ],
       ],
     );
     return Container(
@@ -826,6 +861,18 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                               style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
                               onPressed: onBookDemo,
                               child: const Text('Book Demo', style: TextStyle(fontWeight: FontWeight.w700)),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.greenAccent, side: BorderSide(color: Colors.greenAccent.withValues(alpha: 0.6)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
+                              onPressed: () => onOpenPolicy('DOWNLOAD_ANDROID'),
+                              icon: const Icon(Icons.android, size: 17),
+                              label: const Text('Download Android (.apk)', style: TextStyle(fontWeight: FontWeight.w800)),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.lightBlueAccent, side: BorderSide(color: Colors.lightBlueAccent.withValues(alpha: 0.6)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
+                              onPressed: () => onOpenPolicy('DOWNLOAD_WINDOWS'),
+                              icon: const Icon(Icons.desktop_windows, size: 17),
+                              label: const Text('Download Windows (.zip)', style: TextStyle(fontWeight: FontWeight.w800)),
                             ),
                           ],
                         ),
