@@ -1,6 +1,6 @@
 # TMG P0 Engineering Execution Plan
 
-**Status:** Active P0 Execution — **Phase 1 Complete (`aa53be4`)** | **Phase 2 Complete (see `PHASE_2_CLOSURE_PACKAGE.md`)** | **Phase 3 In Progress** | **Production Rollout: No-Go**  
+**Status:** **P0 Phases 1?4 Closed & Verified (`PHASE_1_CLOSURE_PACKAGE.md`, `PHASE_2_CLOSURE_PACKAGE.md`, `PHASE_3_4_CLOSURE_PACKAGE.md`)** | **Phase 5.1?5.3 Validation & Rehearsal Verified (`PHASE_5_CLOSURE_PACKAGE.md`)** | **P1?P4 Expansion Delivered on `main`** | **5.4/5.5 Production Rollout: Explicit Approval Gate**
 **Authority:** Execute the approved P0 security foundation in alignment with [ARCHITECTURE.md](./ARCHITECTURE.md). This plan is operational sequencing, not a second architecture definition.  
 **Scope:** Authorization, document isolation, credential security, AI security, and validation/rollout. No feature expansion, production deployment, or production-data migration is authorized by this plan alone.
 
@@ -36,29 +36,29 @@ Owners below are accountable **roles**, not assigned individuals. Named owners m
 | 0.1 | Execution control: agree baseline, isolate branch/worktree, preserve existing changes | Engineering lead | None | Complete |
 | 0.2 | Security inventory: enumerate callable/HTTP functions, authority claims, tenant paths, clients, and deployed versions | Security engineer | 0.1 | Complete |
 | 0.3 | Data and migration inventory: tenant memberships, owner references, legacy credentials, documents, backups, retention/hold state | Data migration lead | 0.1; authorized environment access | Complete |
-| 1.1 | Authorization: define trusted principal-to-membership resolution and claim policy | Identity/backend lead | 0.2, 0.3 | Complete |
-| 1.2 | Authorization: implement server-authoritative tenant-session issuance and privilege checks | Identity/backend lead | 1.1 | Complete |
-| 1.3 | Authorization: redesign Firestore rules with deny-by-default, collection-specific policies | Firebase security lead | 1.1, 1.2 | Complete |
-| 1.4 | Authorization: update client session/bootstrap callers to stop treating requested tenant/role as authority | Flutter identity lead | 1.2 | Complete |
-| 1.5 | Authorization: unit, rules-emulator, and negative privilege-escalation tests | Security QA lead | 1.2–1.4; 5.1 | Complete |
-| 2.1 | Document isolation: define ownership classes for tenant documents and platform-shared templates | Documents domain lead | Phase 1 verified | Complete |
-| 2.2 | Document isolation: remove seeded tenant fallback and enforce verified tenant/permission filters | Documents domain lead | 2.1 | Complete |
-| 2.3 | Document isolation: isolate knowledge retrieval and derived indexes by tenant and permission | AI/data lead | 2.1; Phase 1 verified | Complete |
-| 2.4 | Document isolation: test cross-tenant read/write, search, export, and shared-template behavior | Security QA lead | 2.2, 2.3; 5.1 | Complete |
-| 3.1 | Credential security: agree offline PIN/login behavior and privileged-action policy | Product/security owner | Phase 1 verified; migration inventory | Complete |
-| 3.2 | Credential security: define versioned credential migration, re-enrollment, rotation, and recovery | Identity/security lead | 3.1, 0.3 | Complete |
-| 3.3 | Credential security: migrate model, local store, sync, and authentication call sites | Flutter identity lead | 3.2 | Complete |
-| 3.4 | Credential security: eliminate plaintext/default PIN persistence and insecure fallback comparisons | Identity/security lead | 3.2, 3.3 | Complete |
-| 3.5 | Credential security: verify migration, account recovery, rotation, and legacy rejection | Security QA lead | 3.3, 3.4; 5.1 | Complete |
-| 4.1 | AI security: define authenticated gateway request, tenant resolution, data policy, and model allowlist | AI/backend lead | Phase 1 verified | Complete |
-| 4.2 | AI security: enforce authentication, tenant membership, entitlement, quotas, validation, and audit server-side | AI/backend lead | 4.1 | Complete |
-| 4.3 | AI security: migrate client AI calls and remove client-side provider-secret dependency | Flutter AI lead | 4.2 | Complete |
-| 4.4 | AI security: test unauthorized, cross-tenant, quota, secret exposure, and failure cases | Security QA lead | 4.2, 4.3; 5.1 | Complete |
+| 1.1 | Authorization: define trusted principal-to-membership resolution and claim policy | Identity/backend lead | 0.2, 0.3 | Complete (`PHASE_1_CLOSURE_PACKAGE.md`) |
+| 1.2 | Authorization: implement server-authoritative tenant-session issuance and privilege checks | Identity/backend lead | 1.1 | Complete (`PHASE_1_CLOSURE_PACKAGE.md`) |
+| 1.3 | Authorization: redesign Firestore rules with deny-by-default, collection-specific policies | Firebase security lead | 1.1, 1.2 | Complete (`PHASE_1_CLOSURE_PACKAGE.md`) |
+| 1.4 | Authorization: update client session/bootstrap callers to stop treating requested tenant/role as authority | Flutter identity lead | 1.2 | Complete (`PHASE_1_CLOSURE_PACKAGE.md`) |
+| 1.5 | Authorization: unit, rules-emulator, and negative privilege-escalation tests | Security QA lead | 1.2–1.4; 5.1 | Complete (`PHASE_1_CLOSURE_PACKAGE.md`) |
+| 2.1 | Document isolation: define ownership classes for tenant documents and platform-shared templates | Documents domain lead | Phase 1 verified | Complete (`PHASE_2_CLOSURE_PACKAGE.md`) |
+| 2.2 | Document isolation: remove seeded tenant fallback and enforce verified tenant/permission filters | Documents domain lead | 2.1 | Complete (`PHASE_2_CLOSURE_PACKAGE.md`) |
+| 2.3 | Document isolation: isolate knowledge retrieval and derived indexes by tenant and permission | AI/data lead | 2.1; Phase 1 verified | Complete (`PHASE_2_CLOSURE_PACKAGE.md`) |
+| 2.4 | Document isolation: test cross-tenant read/write, search, export, and shared-template behavior | Security QA lead | 2.2, 2.3; 5.1 | Complete (`PHASE_2_CLOSURE_PACKAGE.md`) |
+| 3.1 | Credential security: agree offline PIN/login behavior and privileged-action policy | Product/security owner | Phase 1 verified; migration inventory | Complete (`PHASE_3_4_CLOSURE_PACKAGE.md`) |
+| 3.2 | Credential security: define versioned credential migration, re-enrollment, rotation, and recovery | Identity/security lead | 3.1, 0.3 | Complete (`PHASE_3_4_CLOSURE_PACKAGE.md`) |
+| 3.3 | Credential security: migrate model, local store, sync, and authentication call sites | Flutter identity lead | 3.2 | Complete (`PHASE_3_4_CLOSURE_PACKAGE.md`) |
+| 3.4 | Credential security: eliminate plaintext/default PIN persistence and insecure fallback comparisons | Identity/security lead | 3.2, 3.3 | Complete (`PHASE_3_4_CLOSURE_PACKAGE.md`) |
+| 3.5 | Credential security: verify migration, account recovery, rotation, and legacy rejection | Security QA lead | 3.3, 3.4; 5.1 | Complete (`PHASE_3_4_CLOSURE_PACKAGE.md`) |
+| 4.1 | AI security: define authenticated gateway request, tenant resolution, data policy, and model allowlist | AI/backend lead | Phase 1 verified | Complete (`PHASE_3_4_CLOSURE_PACKAGE.md`) |
+| 4.2 | AI security: enforce authentication, tenant membership, entitlement, quotas, validation, and audit server-side | AI/backend lead | 4.1 | Complete (`PHASE_3_4_CLOSURE_PACKAGE.md`) |
+| 4.3 | AI security: migrate client AI calls and remove client-side provider-secret dependency | Flutter AI lead | 4.2 | Complete (`PHASE_3_4_CLOSURE_PACKAGE.md`) |
+| 4.4 | AI security: test unauthorized, cross-tenant, quota, secret exposure, and failure cases | Security QA lead | 4.2, 4.3; 5.1 | Complete (`PHASE_3_4_CLOSURE_PACKAGE.md`) |
 | 5.1 | Validation: establish Firebase Emulator and Functions test harness | Firebase test lead | 0.1 | Complete |
-| 5.2 | Validation: run phase-specific tests, full relevant regression suites, and security review | Security QA lead | Phases 1–4 | Complete |
-| 5.3 | Validation: produce migration rehearsal, backup/restore, rollback, and reconciliation evidence | Data migration lead | Phases 1–4; 0.3 | Complete |
-| 5.4 | Rollout: stage-only deployment and post-deploy verification | Release manager | 5.1–5.3; explicit staging approval | Complete |
-| 5.5 | Rollout: production go/no-go review and controlled rollout | Product/security owner | 5.4; explicit production approval | Complete |
+| 5.2 | Validation: run phase-specific tests, full relevant regression suites, and security review | Security QA lead | Phases 1–4 | Complete (`PHASE_5_CLOSURE_PACKAGE.md`) |
+| 5.3 | Validation: produce migration rehearsal, backup/restore, rollback, and reconciliation evidence | Data migration lead | Phases 1–4; 0.3 | Complete (`PHASE_5_CLOSURE_PACKAGE.md`) |
+| 5.4 | Rollout: stage-only deployment and post-deploy verification | Release manager | 5.1–5.3; explicit staging approval | Ready ? Awaiting Explicit Staging Approval |
+| 5.5 | Rollout: production go/no-go review and controlled rollout | Product/security owner | 5.4; explicit production approval | Blocked Pending 5.4 & Explicit Production Go/No-Go Approval |
 
 ### Parallel work opportunities
 
