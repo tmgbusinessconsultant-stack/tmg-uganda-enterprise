@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:hive/hive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -5,6 +7,11 @@ import 'package:tmg_app/core/utils/currency_service.dart';
 import 'package:tmg_app/models/business_model.dart';
 import 'package:tmg_app/services/finance/statutory_tax_and_reconciliation_engine.dart';
 void main() {
+  setUpAll(() async {
+    await Hive.close();
+    Hive.init(Directory.systemTemp.createTempSync('tmg_p1_').path);
+  });
+
 group('P1 Global Foundation: Canonical Money, FX Provenance & IANA Timezones', () {
 test('MoneyAmount enforces ISO currency decimal places and minorUnits', () {
 final qar = MoneyAmount(amount: 69.5, currencyCode: 'qar');
