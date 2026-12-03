@@ -1819,6 +1819,7 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
       'General',
       ...listings.map((l) => l.category),
     };
+    final isCompact = MediaQuery.sizeOf(context).width < 600;
     return Column(
       children: [
         Container(
@@ -1826,8 +1827,14 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
           child: Column(
             children: [
-              Row(
-                children: [
+              if (isCompact) ...[
+                TextField(
+                  decoration: const InputDecoration(hintText: 'Search products, pharmacies, rentals, kampala, doha...', prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true),
+                  onChanged: (v) => setState(() => _query = v),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
                   Expanded(
                     child: TextField(
                       decoration: const InputDecoration(hintText: 'Search products, pharmacies, rentals, kampala, doha...', prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true),

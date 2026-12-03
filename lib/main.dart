@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'services/governance/governance_automation_engine.dart';
 import 'features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import 'features/ai_center/domain/document_permissions.dart';
@@ -46,6 +48,9 @@ Future<void> main() async {
   }
   final store = TmgStore();
   await store.initOfflineStorage();
+  final platform = TmgPlatformV2Service.instance;
+  await platform.ensureHydrated();
+  unawaited(platform.syncPlansFromCloud());
   await GovernanceAutomationEngine.hydrateOnStartup(businessId: store.activeBusiness.id, actorName: store.activeBusiness.bossName);
   if (!Hive.isAdapterRegistered(40)) { Hive.registerAdapter(AiHistoryItemAdapter()); }
   await Hive.openBox<AiHistoryItem>('ai_documents');
@@ -61,14 +66,16 @@ class TmgUgandaApp extends StatefulWidget {
 
 class _TmgUgandaAppState extends State<TmgUgandaApp> {
   late final TmgStore _store = widget.store;
+  late final TmgPlatformV2Service _platform = TmgPlatformV2Service.instance;
+  late final Listenable _appState = Listenable.merge([_store, _platform]);
   int _selectedIndex = 0;
   final TmgMarket? _selectedMarket = MarketConfig.initialWebMarket;
   late final TmgMarket _detectedMarket = MarketConfig.initialWebMarket ?? MarketConfig.detectMarketFromDeviceLocale();
   String? _activeEcosystemSection = MarketConfig.initialWebSection;
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(listenable: _store, builder: (context, _) {
-      final v2 = TmgPlatformV2Service.instance..syncPlansFromCloud();
+    return ListenableBuilder(listenable: _appState, builder: (context, _) {
+      final v2 = _platform;
       final isPersonal = v2.isPersonalWorkspace;
       final role = _store.currentUserRole;
       final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
@@ -77,9 +84,60 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
         debugShowCheckedModeBanner: false,
         localizationsDelegates: const [FlutterQuillLocalizations.delegate],
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy),
+          colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy).copyWith(
+            primary: TmgColors.primaryNavy,
+            secondary: TmgColors.executiveGold,
+            surface: Colors.white,
+            onSurface: TmgColors.textDark,
+          ),
           scaffoldBackgroundColor: TmgColors.bgLight,
           useMaterial3: true,
+          appBarTheme: const AppBarTheme(
+            backgroundColor: TmgColors.primaryNavy,
+            foregroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+          ),
+          cardTheme: CardThemeData(
+            color: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: TmgColors.borderSubtle),
+            ),
+          ),
+          inputDecorationTheme: InputDecorationTheme(
+            isDense: true,
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: TmgColors.borderSubtle),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: TmgColors.borderSubtle),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: TmgColors.primaryNavy, width: 1.5),
+            ),
+          ),
+          navigationBarTheme: const NavigationBarThemeData(
+            backgroundColor: Colors.white,
+            indicatorColor: TmgColors.activeSurface,
+            elevation: 0,
+          ),
+          navigationRailTheme: const NavigationRailThemeData(
+            backgroundColor: TmgColors.bgLight,
+            indicatorColor: TmgColors.activeSurface,
+            selectedIconTheme: IconThemeData(color: TmgColors.primaryNavy),
+            unselectedIconTheme: IconThemeData(color: TmgColors.textMuted),
+            selectedLabelTextStyle: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.bold, fontSize: 11),
+            unselectedLabelTextStyle: TextStyle(color: TmgColors.textMuted, fontSize: 11),
+          ),
         ),
         onGenerateRoute: (settings) {
           final name = settings.name ?? '/';
@@ -230,36 +288,210 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
             : isAccountant
                 ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 FINANCE & LEDGER'
                 : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} ENTERPRISE \u2022 ${_store.activeBusiness.bossName.toUpperCase()}';
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final compactToolbar = screenWidth < 960;
+    final minimalToolbar = screenWidth < 600;
+    final useNavigationRail = screenWidth >= 1200;
+    final compactRoleTitle = isAdmin
+        ? 'TMG ADMIN'
+        : isWorker
+            ? 'POS'
+            : isAccountant
+                ? 'FINANCE'
+                : _store.isGlobalMarket
+                    ? 'TMG GLOBAL'
+                    : 'TMG UGANDA';
+    final paymentStatus = _store.activeBusiness.paymentStatusBadge;
+
+    Future<void> syncWorkspace() async {
+      if (_store.isSyncing) return;
+      await _store.syncToFirebaseCloud();
+      if (!context.mounted) return;
+      final result = _store.lastSyncResult;
+      final message = result != null && result.success
+          ? 'Cloud Synced: ${result.branchesSynced} branches, ${result.recordsSynced} shifts, ${result.itemsSynced} items!'
+          : 'Saved safely offline in Hive (Cloud sync will retry when online).';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: result != null && result.success ? TmgColors.statusGreen : TmgColors.primaryNavy,
+          content: Text(message),
+        ),
+      );
+    }
+
+    void openAiCopilot() => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => TmgAiCopilotSheet(store: _store),
+        );
+
+    void openSettings() => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => TmgRoleSettingsSheet(store: _store),
+        );
+
+    void logout() {
+      setState(() => _selectedIndex = 0);
+      _store.logout();
+    }
+
     return Scaffold(
-      appBar: AppBar(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, title: Text(roleTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),         actions: [
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.amberAccent,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            onPressed: () => showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              builder: (_) => TmgAiCopilotSheet(store: _store),
-            ),
-            icon: const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 18),
-            label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-          ),
-        TextButton.icon(onPressed: _store.isSyncing ? null : () async { await _store.syncToFirebaseCloud(); if (context.mounted) { final res = _store.lastSyncResult; final msg = res != null && res.success ? 'Cloud Synced: ${res.branchesSynced} branches, ${res.recordsSynced} shifts, ${res.itemsSynced} items!' : 'Saved safely offline in Hive (Cloud sync will retry when online).'; ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: res != null && res.success ? TmgColors.statusGreen : TmgColors.primaryNavy, content: Text(msg))); } }, icon: _store.isSyncing ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.amberAccent)) : Icon(_store.pendingSyncCount == 0 ? Icons.cloud_done : Icons.cloud_upload, color: _store.pendingSyncCount == 0 ? Colors.greenAccent : Colors.amberAccent, size: 18), label: Text(_store.isSyncing ? 'SYNCING...' : _store.pendingSyncCount == 0 ? 'SYNCED' : 'SYNC (${_store.pendingSyncCount})', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-        if (!isWorker) Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: Chip(backgroundColor: _badgeColor(_store.activeBusiness.paymentStatusBadge), label: Text(_store.activeBusiness.paymentStatusBadge, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10))))),
-        IconButton(
-          tooltip: 'Role & App Settings',
-          icon: const Icon(Icons.settings, color: Colors.white),
-          onPressed: () => showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            builder: (_) => TmgRoleSettingsSheet(store: _store),
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: Colors.white,
+        title: Tooltip(
+          message: roleTitle,
+          child: Text(
+            compactToolbar ? compactRoleTitle : roleTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: compactToolbar ? 13 : 14),
           ),
         ),
-        IconButton(tooltip: 'Logout / Switch Account', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { setState(() => _selectedIndex = 0); _store.logout(); }),
-      ]),
-      body: Column(children: [ValueListenableBuilder<PlatformBroadcastState>(valueListenable: PlatformGovernanceControlService.stateNotifier, builder: (_, bState, _) => bState.bannerMessage == null ? const SizedBox.shrink() : Container(width: double.infinity, color: Colors.amber.shade800, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text(bState.bannerMessage!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5)))), if (_store.isDemoSession) DemoWorkspaceBanner(store: _store), Expanded(child: IndexedStack(index: safeIndex, children: pages))]),
-      bottomNavigationBar: NavigationBar(selectedIndex: safeIndex, onDestinationSelected: (idx) => setState(() => _selectedIndex = idx), destinations: navDestinations),
+        actions: [
+          if (compactToolbar)
+            IconButton(
+              tooltip: 'Ask AI Copilot',
+              onPressed: openAiCopilot,
+              icon: const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 18),
+            )
+          else
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.amberAccent,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: openAiCopilot,
+              icon: const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 18),
+              label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+          if (compactToolbar)
+            IconButton(
+              tooltip: _store.isSyncing ? 'Syncing' : 'Sync to cloud',
+              onPressed: _store.isSyncing ? null : syncWorkspace,
+              icon: _store.isSyncing
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.amberAccent))
+                  : Icon(_store.pendingSyncCount == 0 ? Icons.cloud_done : Icons.cloud_upload, color: _store.pendingSyncCount == 0 ? Colors.greenAccent : Colors.amberAccent, size: 18),
+            )
+          else
+            TextButton.icon(
+              onPressed: _store.isSyncing ? null : syncWorkspace,
+              icon: _store.isSyncing
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.amberAccent))
+                  : Icon(_store.pendingSyncCount == 0 ? Icons.cloud_done : Icons.cloud_upload, color: _store.pendingSyncCount == 0 ? Colors.greenAccent : Colors.amberAccent, size: 18),
+              label: Text(
+                _store.isSyncing ? 'SYNCING...' : _store.pendingSyncCount == 0 ? 'SYNCED' : 'SYNC (${_store.pendingSyncCount})',
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
+          if (!isWorker && !minimalToolbar)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Center(
+                child: Chip(
+                  backgroundColor: _badgeColor(paymentStatus),
+                  label: Text(paymentStatus, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10)),
+                ),
+              ),
+            ),
+          if (minimalToolbar)
+            PopupMenuButton<String>(
+              tooltip: 'More workspace options',
+              onSelected: (value) {
+                if (value == 'settings') {
+                  openSettings();
+                }
+                if (value == 'logout') {
+                  logout();
+                }
+              },
+              itemBuilder: (_) => [
+                if (!isWorker)
+                  PopupMenuItem<String>(
+                    enabled: false,
+                    child: Text('Status: $paymentStatus'),
+                  ),
+                const PopupMenuItem<String>(
+                  value: 'settings',
+                  child: Row(
+                    children: [
+                      Icon(Icons.settings, size: 20),
+                      SizedBox(width: 12),
+                      Flexible(child: Text('Role & App Settings', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem<String>(
+                  value: 'logout',
+                  child: Row(
+                    children: [
+                      Icon(Icons.logout, size: 20),
+                      SizedBox(width: 12),
+                      Flexible(child: Text('Logout / Switch Account', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          else ...[
+            IconButton(
+              tooltip: 'Role & App Settings',
+              icon: const Icon(Icons.settings, color: Colors.white),
+              onPressed: openSettings,
+            ),
+            IconButton(
+              tooltip: 'Logout / Switch Account',
+              icon: const Icon(Icons.logout, color: Colors.amberAccent),
+              onPressed: logout,
+            ),
+          ],
+        ],
+      ),
+      body: Column(
+        children: [
+          ValueListenableBuilder<PlatformBroadcastState>(
+            valueListenable: PlatformGovernanceControlService.stateNotifier,
+            builder: (_, bState, _) => bState.bannerMessage == null
+                ? const SizedBox.shrink()
+                : Container(
+                    width: double.infinity,
+                    color: Colors.amber.shade800,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Text(
+                      bState.bannerMessage!,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5),
+                    ),
+                  ),
+          ),
+          if (_store.isDemoSession) DemoWorkspaceBanner(store: _store),
+          Expanded(
+            child: useNavigationRail
+                ? Row(
+                    children: [
+                      NavigationRail(
+                        selectedIndex: safeIndex,
+                        labelType: NavigationRailLabelType.all,
+                        onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+                        destinations: navDestinations
+                            .map((destination) => NavigationRailDestination(icon: destination.icon, label: Text(destination.label)))
+                            .toList(),
+                      ),
+                      const VerticalDivider(width: 1),
+                      Expanded(child: IndexedStack(index: safeIndex, children: pages)),
+                    ],
+                  )
+                : IndexedStack(index: safeIndex, children: pages),
+          ),
+        ],
+      ),
+      bottomNavigationBar: useNavigationRail
+          ? null
+          : NavigationBar(
+              selectedIndex: safeIndex,
+              onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+              destinations: navDestinations,
+            ),
     );
   }
 
