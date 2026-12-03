@@ -68,7 +68,7 @@ void main() {
     expect(find.text('Assigned Docs'), findsOneWidget);
 
     await tester.runAsync(() async {
-      store.loginAsBoss(phoneOrName: biz.phone, pin: biz.bossPin);
+      store.loginAsBossWithTrustedAuth();
       await store.updateCompanyCurrency('QAR');
       final bossUser = TmgUserContext.fromStore(store);
       final locale = GlobalTemplateLibrary.resolveLocaleFromStore(store);
