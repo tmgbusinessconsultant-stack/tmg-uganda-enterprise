@@ -163,6 +163,8 @@ class BusinessModel {
   final String countryCode;
   final String dialCode;
   final String timezoneId;
+  final String? parentBusinessId;
+  final String? entityCode;
   final String email;
   final String address;
   final String website;
@@ -208,6 +210,8 @@ class BusinessModel {
     this.countryCode = 'US',
     this.dialCode = '+1',
     String? timezoneId,
+    this.parentBusinessId,
+    this.entityCode,
     this.email = '',
     this.address = '',
     this.website = '',
@@ -327,6 +331,7 @@ class BusinessModel {
   MoneyAmount get canonicalMonthlyFee => MoneyAmount(amount: monthlyFeeUGX, currencyCode: currencyCode);
   MoneyAmount get canonicalAmountPaid => MoneyAmount(amount: amountPaidUGX, currencyCode: currencyCode);
   String formatUtcTimestamp(DateTime utcTimestamp) => CountryTimezoneRegistry.formatUtcInTimezone(utcTimestamp, timezoneId);
+  bool get isSubsidiary => (parentBusinessId ?? '').trim().isNotEmpty;
   bool get isPersonal => accountType == TmgAccountType.personal;
   bool get isBusiness => accountType == TmgAccountType.business;
   bool get hasActivePriceNotice =>
@@ -413,6 +418,8 @@ class BusinessModel {
         'countryCode': countryCode,
         'dialCode': dialCode,
         'timezoneId': timezoneId,
+        if (parentBusinessId != null) 'parentBusinessId': parentBusinessId,
+        if (entityCode != null) 'entityCode': entityCode,
         'monthlyFeeUGX': monthlyFeeUGX,
         'amountPaidUGX': amountPaidUGX,
         'isBlocked': isBlocked,
@@ -570,6 +577,8 @@ class BusinessModel {
       countryCode: resolvedCountry,
       dialCode: resolvedDial,
       timezoneId: CountryTimezoneRegistry.normalizeTimezoneId(json['timezoneId'] as String?, fallbackCountryCode: resolvedCountry),
+      parentBusinessId: (json['parentBusinessId'] as String?)?.trim(),
+      entityCode: (json['entityCode'] as String?)?.trim(),
       monthlyFeeUGX: monthlyFee,
       amountPaidUGX: amountPaid,
       isBlocked: isBlocked,
@@ -674,6 +683,8 @@ class BusinessModel {
       countryCode: countryCode ?? this.countryCode,
       dialCode: dialCode ?? this.dialCode,
       timezoneId: timezoneId ?? this.timezoneId,
+      parentBusinessId: parentBusinessId ?? parentBusinessId,
+      entityCode: entityCode ?? entityCode,
       monthlyFeeUGX: monthlyFeeUGX ?? this.monthlyFeeUGX,
       amountPaidUGX: amountPaidUGX ?? this.amountPaidUGX,
       isBlocked: isBlocked ?? this.isBlocked,

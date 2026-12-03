@@ -41,6 +41,22 @@ class EnterpriseRealtimeSyncEvent {
 }
 
 class EnterpriseCloudSyncService {
+  static const int maxFirestoreBatchSize = 400;
+  static const int realtimeListenerLimit = 250;
+
+  static List<List<T>> chunkItems<T>(List<T> items, {int chunkSize = maxFirestoreBatchSize}) {
+    final safeSize = chunkSize.clamp(1, 500);
+    if (items.isEmpty) return const [];
+    final chunks = <List<T>>[];
+    int start = 0;
+    while (start != items.length) {
+      final end = (start + safeSize).clamp(0, items.length);
+      chunks.add(items.sublist(start, end));
+      start = end;
+    }
+    return chunks;
+  }
+
   static const String queueBoxName = 'enterprise_sync_queue';
   static Box<String>? _queueBox;
   static final Map<String, Map<String, dynamic>> _memoryQueue = {};
@@ -106,6 +122,7 @@ class EnterpriseCloudSyncService {
           .collection('businesses')
           .doc(businessId)
           .collection('enterprise_$domain')
+          .limit(realtimeListenerLimit)
           .snapshots()
           .listen((snap) {
         if (snap.docChanges.isEmpty) return;
@@ -234,22 +251,24 @@ class EnterpriseCloudSyncService {
       recoveryOperation: () async {
         try {
           final db = FirebaseFirestore.instance;
-          final batch = db.batch();
-          for (final item in items) {
-            final domain = item['domain'] as String;
-            final recordId = item['recordId'] as String;
-            final payload = Map<String, dynamic>.from(item['payload'] as Map);
-            final docRef = db
-                .collection('businesses')
-                .doc(businessId)
-                .collection('enterprise_$domain')
-                .doc(recordId);
-            batch.set(docRef, {
-              ...payload,
-              'syncedAt': FieldValue.serverTimestamp(),
-            }, SetOptions(merge: true));
+          for (final chunk in chunkItems(items)) {
+            final batch = db.batch();
+            for (final item in chunk) {
+              final domain = item['domain'] as String;
+              final recordId = item['recordId'] as String;
+              final payload = Map<String, dynamic>.from(item['payload'] as Map);
+              final docRef = db
+                  .collection('businesses')
+                  .doc(businessId)
+                  .collection('enterprise_$domain')
+                  .doc(recordId);
+              batch.set(docRef, {
+                ...payload,
+                'syncedAt': FieldValue.serverTimestamp(),
+              }, SetOptions(merge: true));
+            }
+            await batch.commit();
           }
-          await batch.commit();
           return true;
         } catch (e) {
           lastError = e.toString();
