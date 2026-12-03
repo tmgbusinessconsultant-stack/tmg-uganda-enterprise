@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'p3_ai_governance_rag_engine.dart';
 
 class TmgAiGatewayClient {
-  static const String defaultGatewayUrl = 'https://tmg-render-backend://';
+  static const String defaultGatewayUrl = 'https://tmg-render-backend.onrender.com/api/ai-proxy';
 
   static String gatewayUrlOverride = '';
   static http.Client? httpClientOverride;
