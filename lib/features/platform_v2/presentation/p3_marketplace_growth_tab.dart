@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_service.dart';
 import '../../../firebase_options.dart';
 import '../../../models/business_model.dart';
+import '../services/marketplace_url_service.dart';
 import '../../../models/catalog_item_model.dart';
 import '../../../services/exports/ai_document_pdf_service.dart';
 import '../../../services/offline/tmg_store.dart';
@@ -33,8 +34,12 @@ class PublicMarketplaceListing {
   final String sectorType;
   final String sectorLabel;
   final String unitLabel;
-  final bool isVerifiedSeller;
+  final SellerVerificationStatus verificationStatus;
+  final String customStorefrontDomain;
   final String updatedAtUtc;
+
+  bool get isVerifiedSeller =>
+      verificationStatus == SellerVerificationStatus.verified;
 
   const PublicMarketplaceListing({
     required this.listingId,
@@ -54,11 +59,15 @@ class PublicMarketplaceListing {
     this.sectorType = 'retail',
     this.sectorLabel = 'Retail & General Shop',
     this.unitLabel = 'unit',
-    this.isVerifiedSeller = false,
+    this.verificationStatus = SellerVerificationStatus.pending,
+    this.customStorefrontDomain = '',
     this.updatedAtUtc = '',
   });
 
-  String get shareStorefrontUrl => 'https://tmgbusinessconsulting.com';
+  String get shareStorefrontUrl => MarketplaceUrlService.storefrontUrlForBusiness(
+        businessId,
+        customDomain: customStorefrontDomain,
+      );
 
   static String sanitizeWebsiteUrl(String? raw) {
     final clean = (raw ?? '').trim();
@@ -99,14 +108,14 @@ class PublicMarketplaceListing {
       currency: biz.currencyCode,
       imageUrl: ProductPhotoHelper.sanitizeImageSource(item.imageUrl as String?),
       isAvailable: !(item.isOutOfStock as bool),
-      businessName: biz.bossName.trim(),
+      businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName.trim(),
       locationText: loc,
       whatsappPhone: wa,
       websiteUrl: sanitizeWebsiteUrl(biz.publicWebsiteUrl),
       sectorType: biz.businessType.name,
       sectorLabel: config.title,
       unitLabel: config.unitLabel,
-      isVerifiedSeller: loc.isNotEmpty && wa.isNotEmpty,
+      verificationStatus: biz.verificationStatus,
       updatedAtUtc: updatedAtUtc ?? DateTime.now().toUtc().toIso8601String(),
     );
   }
@@ -129,7 +138,9 @@ class PublicMarketplaceListing {
         'sectorType': sectorType,
         'sectorLabel': sectorLabel,
         'unitLabel': unitLabel,
+        'verificationStatus': verificationStatus.name,
         'isVerifiedSeller': isVerifiedSeller,
+        if (customStorefrontDomain.isNotEmpty) 'customStorefrontDomain': customStorefrontDomain,
         'updatedAtUtc': updatedAtUtc,
       };
 
@@ -160,7 +171,12 @@ class PublicMarketplaceListing {
       sectorType: matchedType.name,
       sectorLabel: (m['sectorLabel'] ?? config.title).toString(),
       unitLabel: (m['unitLabel'] ?? config.unitLabel).toString(),
-      isVerifiedSeller: m['isVerifiedSeller'] == true || (loc.isNotEmpty && wa.isNotEmpty),
+      verificationStatus: m['verificationStatus'] != null
+          ? SellerVerificationStatus.fromName(m['verificationStatus'].toString())
+          : (m['isVerifiedSeller'] == true
+              ? SellerVerificationStatus.verified
+              : SellerVerificationStatus.pending),
+      customStorefrontDomain: (m['customStorefrontDomain'] ?? '').toString(),
       updatedAtUtc: (m['updatedAtUtc'] ?? m['publishedAt'] ?? '').toString(),
     );
   }
@@ -1378,7 +1394,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     final locCtrl = TextEditingController(text: biz.locationText ?? '');
     final waCtrl = TextEditingController(text: (biz.whatsappPhone ?? '').isNotEmpty ? biz.whatsappPhone! : biz.phone);
     final webCtrl = TextEditingController(text: biz.publicWebsiteUrl ?? '');
-    final shareLink = 'https://tmgbusinessconsulting.com{biz.id}';
+    final shareLink = MarketplaceUrlService.storefrontUrlForBusiness(biz.id);
 
     await showDialog<void>(
       context: context,

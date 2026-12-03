@@ -125,7 +125,12 @@ service cloud.firestore {
           'monthlyFeeUGX',
           'amountPaidUGX',
           'balanceRemainingUGX',
-          'paymentStatusBadge'
+          'paymentStatusBadge',
+          'verificationStatus',
+          'isVerifiedSeller',
+          'verifiedAtUtc',
+          'verifiedBy',
+          'verificationReference'
         ]);
     }
 
@@ -227,6 +232,26 @@ service cloud.firestore {
       }
     }
 
+    // P5.1 Tenant-isolated governance state & append-only audit trail
+    match /tenants/{tenantId}/governance_state/{docId} {
+      allow read, write: if isSignedIn() && (
+        request.auth.token.tenantId == tenantId ||
+        request.auth.token.businessId == tenantId ||
+        isPlatformAdmin()
+      );
+    }
+    match /tenants/{tenantId}/audit_trail/{entryId} {
+      allow read: if isSignedIn() && (
+        request.auth.token.tenantId == tenantId ||
+        request.auth.token.businessId == tenantId ||
+        isPlatformAdmin()
+      );
+      allow create: if isSignedIn() && (
+        request.auth.token.tenantId == tenantId ||
+        request.auth.token.businessId == tenantId
+      );
+      allow update, delete: if false;
+    }
     match /tmg_platform_governance/{docId} {
       allow read: if isSignedIn();
       allow write: if isPlatformAdmin();
@@ -258,6 +283,49 @@ service cloud.firestore {
     match /subscriptions/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isPlatformAdmin());
       allow write: if isPlatformAdmin();
+    }
+
+    // P0 & Option A: Public Marketplace Listings & App Certification Security Rules
+    match /public_marketplace_listings/{listingId} {
+      allow read: if true;
+      allow create, update: if isSignedIn() &&
+        request.resource.data.businessId is string &&
+        (
+          isPlatformAdmin() ||
+          (
+            hasTenantPermission(request.resource.data.businessId, 'tenant.update') &&
+            request.resource.data.verificationStatus != 'verified' &&
+            request.resource.data.isVerifiedSeller != true &&
+            request.resource.data.verifiedBy == resource.data.verifiedBy &&
+            request.resource.data.verificationReference == resource.data.verificationReference
+          )
+        );
+      allow delete: if isSignedIn() && (
+        isPlatformAdmin() ||
+        (resource.data.businessId is string &&
+         hasTenantPermission(resource.data.businessId, 'tenant.update'))
+      );
+    }
+
+    match /tmg_marketplace_apps/{appId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.reviewStatus == 'PENDING_REVIEW' &&
+        request.resource.data.certificationTier == 'uncertified';
+      allow update, delete: if isPlatformAdmin();
+    }
+
+    match /businesses/{businessId}/app_install_requests/{requestId} {
+      allow read: if hasTenantPermission(businessId, 'governance.read');
+      allow create: if hasTenantPermission(businessId, 'governance.manage') &&
+        request.resource.data.businessId == businessId &&
+        request.resource.data.status == 'PENDING_APPROVAL';
+      allow update: if hasTenantPermission(businessId, 'governance.manage') &&
+        resource.data.businessId == businessId &&
+        resource.data.status == 'PENDING_APPROVAL' &&
+        request.resource.data.status in ['APPROVED', 'REJECTED'] &&
+        request.resource.data.requestedBy != request.auth.uid;
+      allow delete: if false;
     }
 
     // Deny everything else by default

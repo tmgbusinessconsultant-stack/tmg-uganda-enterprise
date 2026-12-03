@@ -1,4 +1,6 @@
+import '../../models/auth_session_context.dart';
 import '../../models/business_model.dart';
+import 'tenant_governance_repository.dart';
 import '../analytics/dashboard_intelligence_engine.dart';
 import '../analytics/enterprise_effectiveness_scorecard.dart';
 import '../resilience/self_healing_resilience_engine.dart';
@@ -330,6 +332,59 @@ class MultiBranchGovernanceEngine {
       rankedBranches: rows,
       riskRegister: allRisks,
       averageHealthScore: avg,
+    );
+  }
+}
+
+class MultiBranchGovernanceRollup {
+  final String tenantId;
+  final int branchCount;
+  final int activeWorkflowCount;
+  final int pendingApprovalCount;
+  final int activeShareGrantCount;
+  final int collaborationSpaceCount;
+  final bool auditChainVerified;
+
+  const MultiBranchGovernanceRollup({
+    required this.tenantId,
+    required this.branchCount,
+    required this.activeWorkflowCount,
+    required this.pendingApprovalCount,
+    required this.activeShareGrantCount,
+    required this.collaborationSpaceCount,
+    required this.auditChainVerified,
+  });
+}
+
+class MultiBranchGovernanceCommandRollup {
+  static MultiBranchGovernanceRollup evaluateBranchRollup({
+    required BusinessModel business,
+    required AuthSessionContext session,
+    required TenantGovernanceRepository repository,
+  }) {
+    final workflows = repository.workflowsForSession(session);
+    bool isTerminal(String raw) {
+      final s = raw.toLowerCase();
+      return s.contains('approved') || s.contains('rejected');
+    }
+    final pendingApprovals = workflows
+        .where((w) => !isTerminal(w.status.toString()))
+        .length;
+    final grants = repository
+        .shareGrantsForSession(session)
+        .where((g) => !g.revoked)
+        .length;
+    final spaces = repository.spacesForSession(session).length;
+    final chainOk = repository.verifyAuditChainForSession(session);
+
+    return MultiBranchGovernanceRollup(
+      tenantId: session.tenantId,
+      branchCount: business.branches.length,
+      activeWorkflowCount: workflows.length,
+      pendingApprovalCount: pendingApprovals,
+      activeShareGrantCount: grants,
+      collaborationSpaceCount: spaces,
+      auditChainVerified: chainOk,
     );
   }
 }

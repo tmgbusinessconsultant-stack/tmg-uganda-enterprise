@@ -203,7 +203,7 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
                       Row(children: [Expanded(child: Text('${app.name} (${app.category}) • \$${app.monthlyPriceUsd.toStringAsFixed(0)}/mo', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))), TextButton(onPressed: () => _openPublishChangelogDialog(app, dev.companyName), child: const Text('+ Release Notes', style: TextStyle(fontSize: 11)))]),
                       Text(app.description, style: const TextStyle(fontSize: 11.5)),
                       const SizedBox(height: 4),
-                      Text('Certification: ${app.reviewStatus} • Installs: ${app.installCount} • Rating: ${app.rating}★', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy)),
+                      Text('Status: ${app.reviewStatus} | Tier: ${app.certificationTier.badgeLabel} | Risk: ${EnterpriseP2Engine.evaluatePermissionRisk(app.requestedPermissions).level.badgeLabel} • Installs: ${app.installCount} • Rating: ${app.rating}★', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy)),
                       const SizedBox(height: 4),
                       Text('Latest Changelog: ${changelog.first}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
                     ],
