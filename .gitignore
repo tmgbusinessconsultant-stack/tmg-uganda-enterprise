@@ -67,3 +67,9 @@ release/
 
 release_artifacts/
 render-backend/node_modules/
+
+# Local release installers (distribute via GitHub Releases, not Git commits)
+/release_artifacts/
+/*.apk
+/*.aab
+/*.zip
