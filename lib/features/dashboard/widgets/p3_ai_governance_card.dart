@@ -65,7 +65,9 @@ class _P3AiGovernanceCardState extends State<P3AiGovernanceCard> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.16)),
       ),
-      child: Column(
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -218,6 +220,7 @@ class _P3AiGovernanceCardState extends State<P3AiGovernanceCard> {
             ),
           ],
         ],
+        ),
       ),
     );
   }

@@ -7,11 +7,14 @@ import 'package:tmg_app/features/dashboard/widgets/p4_ecosystem_marketplace_card
 import 'package:tmg_app/services/analytics/p3_ai_governance_rag_engine.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/platform_core/p4_ecosystem_marketplace_engine.dart';
+import 'package:tmg_app/services/security/audit_log_service.dart';
 
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p3_p4_ui_');
     Hive.init(dir.path);
+    await AuditLogService.openBox();
+    await Hive.openBox('tmg_ai_governance_policies_v1');
   });
 
   setUp(() {
