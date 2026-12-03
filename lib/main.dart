@@ -8,6 +8,7 @@ import 'features/platform_v2/presentation/subscription_upgrade_dialog.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
+import 'features/personal/personal_workspace_shell.dart';
 import 'features/authentication/app_lock_entry_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'features/supplier/supplier_home_screen.dart';
@@ -170,7 +171,14 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
                 IconButton(tooltip: 'Logout', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { v2.clearActiveUser(); _store.logout(); }),
               ],
             ),
-            body: TmgAiCenterScreen(store: _store),
+            body: PersonalWorkspaceShell(
+  store: _store,
+  userId: v2.activeUser?.email ?? (_store.loggedInUserName.isNotEmpty ? _store.loggedInUserName : 'local_user'),
+  onUpgradePressed: () => showSubscriptionUpgradeDialog(
+    context: context,
+    currencyCode: v2.activeUser?.currencyCode ?? _store.currencyCode,
+  ),
+),
           )
         : role == 'SUPPLIER'
         ? SupplierHomeScreen(store: _store)

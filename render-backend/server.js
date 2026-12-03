@@ -501,7 +501,7 @@ function createAiProxyHandler({
         return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
       }
 
-      const endpoint = `https://googleapis.com{encodeURIComponent(cleanModel)}:generateContent`;
+      const endpoint = `https://://googleapis.com{encodeURIComponent(cleanModel)}:generateContent`;
       const upstreamContents = hasContents
         ? contents.slice(-20)
         : [{ role: "user", parts: [{ text: normalizedPrompt }] }];

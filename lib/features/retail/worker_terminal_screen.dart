@@ -153,8 +153,70 @@ IconButton(icon: const Icon(Icons.tune_rounded, color: TmgColors.primaryNavy), t
     final nameCtrl = TextEditingController();
     final priceCtrl = TextEditingController();
     final qtyCtrl = TextEditingController(text: '1');
-    showDialog(context: context, builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),title: Text('+ QUICK CUSTOM ${config.itemLabel.toUpperCase()}'), content: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Record any unlisted item or custom service directly into the cart without needing a barcode:', style: TextStyle(fontSize: 12)), const SizedBox(height: 10), TextField(controller: nameCtrl, autofocus: true, decoration: InputDecoration(labelText: '${config.itemLabel} Description *')), const SizedBox(height: 8), TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Unit Price (${widget.store.currencyCode}) *')), const SizedBox(height: 8), TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity'))]), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white), onPressed: () { final price = double.tryParse(priceCtrl.text) ?? 0; final qty = int.tryParse(qtyCtrl.text) ?? 1; if (nameCtrl.text.trim().isEmpty || price <= 0 || qty <= 0) return; widget.store.addCustomSaleToCart(branchId: branch.id, name: nameCtrl.text.trim(), priceUGX: price, quantity: qty); Navigator.pop(ctx); }, child: const Text('Add to Cart'))]));
+    String photoData = '';
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          title: Text('+ QUICK CUSTOM ${config.itemLabel.toUpperCase()}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Record any unlisted item or custom service directly into the cart without needing a barcode:', style: TextStyle(fontSize: 12)),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  ProductPhotoHelper.buildThumbnail(photoData, size: 42),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await ProductPhotoHelper.pickCompressedPhoto();
+                        if (picked != null) {
+                          setD(() => photoData = picked);
+                        }
+                      },
+                      icon: const Icon(Icons.add_a_photo_outlined, size: 16),
+                      label: Text(
+                        photoData.isEmpty ? 'Add Photo (Optional)' : 'Change Photo',
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextField(controller: nameCtrl, autofocus: true, decoration: InputDecoration(labelText: '${config.itemLabel} Description *')),
+              const SizedBox(height: 8),
+              TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Unit Price (${widget.store.currencyCode}) *')),
+              const SizedBox(height: 8),
+              TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity')),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+              onPressed: () {
+                final price = double.tryParse(priceCtrl.text) ?? 0;
+                final qty = int.tryParse(qtyCtrl.text) ?? 1;
+                if (nameCtrl.text.trim().isEmpty || price <= 0 || qty <= 0) return;
+                widget.store.addCustomSaleToCart(
+                  branchId: branch.id,
+                  name: nameCtrl.text.trim(),
+                  priceUGX: price,
+                  quantity: qty,
+                  imageUrl: photoData.isEmpty ? null : photoData,
+                );
+                Navigator.pop(ctx);
+              },
+              child: const Text('Add to Cart'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
   void _showClosedReasonDialog(BuildContext context, BranchModel branch, String workerName) {
     final reasonCtrl = TextEditingController();

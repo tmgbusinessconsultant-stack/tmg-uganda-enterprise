@@ -21,6 +21,8 @@ import '../security/audit_log_service.dart';
 import '../../core/config/market_config.dart';
 import 'dart:async';
 import 'dart:convert';
+import '../../models/personal_finance_models.dart';
+import '../governance/tmg_dynamic_quota_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
@@ -3375,6 +3377,349 @@ BusinessModel _businessFromMap(Map<String, dynamic> map) => BusinessModel.fromJs
       fallbackDial: isGlobalMarket ? '+1' : '+256',
     );
 Map<String, dynamic> _businessToMap(BusinessModel b) => b.toJson();
+
+// ---- P0 Personal Finance & Dynamic Document Vault ----
+final List<PersonalWallet> allPersonalWallets = [];
+final List<PersonalTransaction> allPersonalTransactions = [];
+final List<PersonalGoal> allPersonalGoals = [];
+final List<PersonalDebt> allPersonalDebts = [];
+final List<TmgVaultDocument> allVaultDocuments = [];
+String activePersonalTier = 'personal_free';
+String get _currentPersonalUserId =>
+    loggedInUserName.trim().isNotEmpty ? loggedInUserName.trim() : 'local_user';
+List<PersonalWallet> personalWalletsForUser([String? userId]) {
+  final uid = userId ?? _currentPersonalUserId;
+  return allPersonalWallets.where((w) => w.userId == uid).toList();
+}
+List<PersonalTransaction> personalTransactionsForUser([String? userId]) {
+  final uid = userId ?? _currentPersonalUserId;
+  return allPersonalTransactions.where((t) => t.userId == uid).toList();
+}
+List<PersonalGoal> personalGoalsForUser([String? userId]) {
+  final uid = userId ?? _currentPersonalUserId;
+  return allPersonalGoals.where((g) => g.userId == uid).toList();
+}
+List<PersonalDebt> personalDebtsForUser([String? userId]) {
+  final uid = userId ?? _currentPersonalUserId;
+  return allPersonalDebts.where((d) => d.userId == uid).toList();
+}
+List<TmgVaultDocument> vaultDocumentsForScope({
+  required String scope,
+  String? ownerId,
+}) {
+  final oid = ownerId ??
+      (scope == 'personal' ? _currentPersonalUserId : activeBusinessId);
+  return allVaultDocuments
+      .where((d) => d.scope == scope && d.ownerId == oid)
+      .toList();
+}
+double personalNetWorth([String? userId]) {
+  final uid = userId ?? _currentPersonalUserId;
+  final walletTotal = personalWalletsForUser(uid)
+      .fold<double>(0.0, (acc, w) => acc + w.balance);
+  final owedToMe = personalDebtsForUser(uid)
+      .where((d) => d.direction == 'owed_to_me')
+      .fold<double>(0.0, (acc, d) => acc + d.remainingAmount);
+  final owedByMe = personalDebtsForUser(uid)
+      .where((d) => d.direction == 'owed_by_me')
+      .fold<double>(0.0, (acc, d) => acc + d.remainingAmount);
+  return walletTotal + owedToMe - owedByMe;
+}
+PersonalWallet addPersonalWallet({
+  required String name,
+  String type = 'Cash',
+  String currencyCode = 'USD',
+  double initialBalance = 0.0,
+  String? userId,
+}) {
+  final uid = userId ?? _currentPersonalUserId;
+  final wallet = PersonalWallet(
+    id: 'pw${DateTime.now().microsecondsSinceEpoch}_${allPersonalWallets.length}',
+    userId: uid,
+    name: name.trim().isEmpty ? 'Main Wallet' : name.trim(),
+    type: type,
+    currencyCode: currencyCode,
+    balance: initialBalance,
+  );
+  allPersonalWallets.add(wallet);
+  _saveToDisk();
+  notifyListeners();
+  return wallet;
+}
+String? editPersonalWallet({
+  required String walletId,
+  String? name,
+  String? type,
+  String? currencyCode,
+  double? balance,
+  String? userId,
+}) {
+  final uid = userId ?? _currentPersonalUserId;
+  final idx = allPersonalWallets.indexWhere((w) => w.id == walletId && w.userId == uid);
+  if (idx == -1) return 'Wallet not found';
+  final current = allPersonalWallets[idx];
+  allPersonalWallets[idx] = current.copyWith(
+    name: (name != null && name.trim().isNotEmpty) ? name.trim() : current.name,
+    type: type ?? current.type,
+    currencyCode: currencyCode ?? current.currencyCode,
+    balance: balance ?? current.balance,
+  );
+  _saveToDisk();
+  notifyListeners();
+  return null;
+}
+
+String? deletePersonalWallet({
+  required String walletId,
+  bool force = false,
+  String? userId,
+}) {
+  final uid = userId ?? _currentPersonalUserId;
+  final idx = allPersonalWallets.indexWhere((w) => w.id == walletId && w.userId == uid);
+  if (idx == -1) return 'Wallet not found';
+  if (!force && allPersonalWallets[idx].balance != 0.0) {
+    return 'Cannot delete wallet with non-zero balance';
+  }
+  allPersonalWallets.removeAt(idx);
+  _saveToDisk();
+  notifyListeners();
+  return null;
+}
+
+String? transferPersonalFunds({
+  required String fromWalletId,
+  required String toWalletId,
+  required double amount,
+  String note = 'Wallet Transfer',
+  String? userId,
+}) {
+  if (amount <= 0) return 'Transfer amount must be greater than zero';
+  if (fromWalletId == toWalletId) return 'Source and destination wallets must differ';
+  final uid = userId ?? _currentPersonalUserId;
+  final fromIdx = allPersonalWallets.indexWhere((w) => w.id == fromWalletId && w.userId == uid);
+  final toIdx = allPersonalWallets.indexWhere((w) => w.id == toWalletId && w.userId == uid);
+  if (fromIdx == -1 || toIdx == -1) return 'Wallet not found';
+  final fromWallet = allPersonalWallets[fromIdx];
+  final toWallet = allPersonalWallets[toIdx];
+  if (fromWallet.currencyCode != toWallet.currencyCode) {
+    return 'Cross-currency transfers require explicit FX conversion';
+  }
+  if (fromWallet.balance < amount) {
+    return 'Insufficient balance in ${fromWallet.name}';
+  }
+  allPersonalWallets[fromIdx] = fromWallet.copyWith(balance: fromWallet.balance - amount);
+  allPersonalWallets[toIdx] = toWallet.copyWith(balance: toWallet.balance + amount);
+  final now = DateTime.now();
+  allPersonalTransactions.add(
+    PersonalTransaction(
+      id: 'ptx${now.microsecondsSinceEpoch}_out_${allPersonalTransactions.length}',
+      userId: uid,
+      walletId: fromWallet.id,
+      type: 'transfer',
+      category: 'Transfer Out',
+      amount: amount,
+      currencyCode: fromWallet.currencyCode,
+      note: '$note -> ${toWallet.name}',
+      occurredAt: now,
+    ),
+  );
+  allPersonalTransactions.add(
+    PersonalTransaction(
+      id: 'ptx${now.microsecondsSinceEpoch}_in_${allPersonalTransactions.length}',
+      userId: uid,
+      walletId: toWallet.id,
+      type: 'transfer',
+      category: 'Transfer In',
+      amount: amount,
+      currencyCode: toWallet.currencyCode,
+      note: '$note <- ${fromWallet.name}',
+      occurredAt: now,
+    ),
+  );
+  _saveToDisk();
+  notifyListeners();
+  return null;
+}
+
+String? recordPersonalTransaction({
+  required String walletId,
+  required String type,
+  required double amount,
+  String category = 'General',
+  String note = '',
+  bool allowOverdraft = false,
+  String? userId,
+}) {
+  if (amount <= 0) return 'Amount must be greater than zero';
+  final uid = userId ?? _currentPersonalUserId;
+  final wIdx = allPersonalWallets
+      .indexWhere((w) => w.id == walletId && w.userId == uid);
+  if (wIdx == -1) return 'Wallet not found';
+  final wallet = allPersonalWallets[wIdx];
+  final delta = type == 'income' ? amount : -amount;
+  final nextBalance = wallet.balance + delta;
+  if (!allowOverdraft && nextBalance < 0) {
+    return 'Insufficient funds: balance cannot go negative';
+  }
+  allPersonalWallets[wIdx] =
+      wallet.copyWith(balance: nextBalance);
+  allPersonalTransactions.add(
+    PersonalTransaction(
+      id: 'ptx${DateTime.now().microsecondsSinceEpoch}_${allPersonalTransactions.length}',
+      userId: uid,
+      walletId: walletId,
+      type: type,
+      category: category,
+      amount: amount,
+      currencyCode: wallet.currencyCode,
+      note: note,
+    ),
+  );
+  _saveToDisk();
+  notifyListeners();
+  return null;
+}
+PersonalGoal addPersonalGoal({
+  required String title,
+  required double targetAmount,
+  double savedAmount = 0.0,
+  String currencyCode = 'USD',
+  DateTime? targetDate,
+  String? userId,
+}) {
+  final uid = userId ?? _currentPersonalUserId;
+  final goal = PersonalGoal(
+    id: 'pg${DateTime.now().microsecondsSinceEpoch}_${allPersonalGoals.length}',
+    userId: uid,
+    title: title.trim().isEmpty ? 'Savings Goal' : title.trim(),
+    targetAmount: targetAmount,
+    savedAmount: savedAmount,
+    currencyCode: currencyCode,
+    targetDate: targetDate,
+  );
+  allPersonalGoals.add(goal);
+  _saveToDisk();
+  notifyListeners();
+  return goal;
+}
+PersonalDebt addPersonalDebt({
+  required String counterparty,
+  String direction = 'owed_by_me',
+  required double principalAmount,
+  double? remainingAmount,
+  String currencyCode = 'USD',
+  DateTime? dueDate,
+  String? userId,
+}) {
+  final uid = userId ?? _currentPersonalUserId;
+  final debt = PersonalDebt(
+    id: 'pd${DateTime.now().microsecondsSinceEpoch}_${allPersonalDebts.length}',
+    userId: uid,
+    counterparty: counterparty.trim().isEmpty ? 'Contact' : counterparty.trim(),
+    direction: direction,
+    principalAmount: principalAmount,
+    remainingAmount: remainingAmount,
+    currencyCode: currencyCode,
+    dueDate: dueDate,
+  );
+  allPersonalDebts.add(debt);
+  _saveToDisk();
+  notifyListeners();
+  return debt;
+}
+void setPersonalSubscriptionTier(String tierKey) {
+  activePersonalTier = tierKey.trim().toLowerCase();
+  _saveToDisk();
+  notifyListeners();
+}
+bool toggleVaultDocumentFavorite(String docId) {
+  final idx = allVaultDocuments.indexWhere((d) => d.id == docId);
+  if (idx == -1) return false;
+  final doc = allVaultDocuments[idx];
+  allVaultDocuments[idx] = doc.copyWith(isFavorite: !doc.isFavorite);
+  _saveToDisk();
+  notifyListeners();
+  return allVaultDocuments[idx].isFavorite;
+}
+
+List<TmgVaultDocument> searchVaultDocuments({
+  required String scope,
+  String? ownerId,
+  String query = '',
+  String folder = 'All',
+  bool favoritesOnly = false,
+}) {
+  final docs = vaultDocumentsForScope(scope: scope, ownerId: ownerId);
+  final q = query.trim().toLowerCase();
+  return docs.where((d) {
+    if (favoritesOnly && !d.isFavorite) return false;
+    if (folder != 'All' && d.folder.toLowerCase() != folder.toLowerCase()) {
+      return false;
+    }
+    if (q.isEmpty) return true;
+    return d.title.toLowerCase().contains(q) ||
+        d.folder.toLowerCase().contains(q) ||
+        d.extractedText.toLowerCase().contains(q) ||
+        d.tags.any((t) => t.toLowerCase().contains(q));
+  }).toList();
+}
+
+TmgQuotaCheckResult addVaultDocument({
+  required String title,
+  String scope = 'personal',
+  String? ownerId,
+  String folder = 'General',
+  String mimeType = 'application/pdf',
+  int fileSizeBytes = 1024,
+  bool isScannedOcr = false,
+  String extractedText = '',
+  List<String> tags = const [],
+  bool isFavorite = false,
+  DateTime? createdAt,
+}) {
+  final oid = ownerId ??
+      (scope == 'personal' ? _currentPersonalUserId : activeBusinessId);
+  final existing = vaultDocumentsForScope(scope: scope, ownerId: oid);
+  final refDate = createdAt ?? DateTime.now();
+  final monthScans = existing
+      .where((d) =>
+          d.isScannedOcr &&
+          d.createdAt.year == refDate.year &&
+          d.createdAt.month == refDate.month)
+      .length;
+  final tierKey = scope == 'personal'
+      ? activePersonalTier
+      : activeBusiness.planId.toString().toLowerCase();
+  final check = TmgDynamicQuotaService.checkDocumentAddition(
+    tierKey: tierKey,
+    currentDocCount: existing.length,
+    currentMonthScanCount: monthScans,
+    isScan: isScannedOcr,
+    fileSizeBytes: fileSizeBytes,
+  );
+  if (!check.allowed) return check;
+  allVaultDocuments.add(
+    TmgVaultDocument(
+      id: 'doc_${DateTime.now().microsecondsSinceEpoch}_${allVaultDocuments.length}',
+      ownerId: oid,
+      scope: scope,
+      title: title.trim().isEmpty ? 'Untitled Document' : title.trim(),
+      folder: folder,
+      mimeType: mimeType,
+      fileSizeBytes: fileSizeBytes,
+      isScannedOcr: isScannedOcr,
+      extractedText: extractedText,
+      tags: tags,
+      isFavorite: isFavorite,
+      createdAt: refDate,
+      updatedAt: refDate,
+    ),
+  );
+  _saveToDisk();
+  notifyListeners();
+  return const TmgQuotaCheckResult(allowed: true);
+}
+
   // ---- W2 Water Billing ----
   WaterTariffModel? activeWaterTariff() {
     final list = allWaterTariffs.where((t) => t.companyId == activeBusinessId && t.active).toList();
@@ -3463,7 +3808,7 @@ Map<String, dynamic> _businessToMap(BusinessModel b) => b.toJson();
     return null;
   }
 void _loadFromDisk() {
-if (_box == null) return;
+if (_box == null || !_box!.isOpen) return;
 final savedList = _box!.get('businesses_list_json');
 if (savedList is String) { final rawList = jsonDecode(savedList) as List; if (rawList.isNotEmpty) { businesses..clear()..addAll(rawList.map((e) => _businessFromMap(e as Map<String, dynamic>))); } }
 final savedActiveId = _box!.get('active_business_id');
@@ -3505,10 +3850,53 @@ if (savedMessages is String) { final list = jsonDecode(savedMessages) as List; a
     final rawWtar = _box!.get('water_tariffs_v2') as List?; if (rawWtar != null) { allWaterTariffs..clear()..addAll(rawWtar.map((e) => WaterTariffModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
     final rawWrd = _box!.get('water_readings_v2') as List?; if (rawWrd != null) { allWaterReadings..clear()..addAll(rawWrd.map((e) => WaterMeterReadingModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
     final rawWbill = _box!.get('water_bills_v2') as List?; if (rawWbill != null) { allWaterBills..clear()..addAll(rawWbill.map((e) => WaterBillModel.fromMap(Map<String, dynamic>.from(e as Map)))); }
+    final rawPWallets = _box!.get('personal_wallets_v1') as List?;
+    if (rawPWallets != null) {
+      allPersonalWallets..clear()..addAll(rawPWallets.map((e) => PersonalWallet.fromMap(Map<String, dynamic>.from(e as Map))));
+    }
+    final rawPTx = _box!.get('personal_transactions_v1') as List?;
+    if (rawPTx != null) {
+      allPersonalTransactions..clear()..addAll(rawPTx.map((e) => PersonalTransaction.fromMap(Map<String, dynamic>.from(e as Map))));
+    }
+    final rawPGoals = _box!.get('personal_goals_v1') as List?;
+    if (rawPGoals != null) {
+      allPersonalGoals..clear()..addAll(rawPGoals.map((e) => PersonalGoal.fromMap(Map<String, dynamic>.from(e as Map))));
+    }
+    final rawPDebts = _box!.get('personal_debts_v1') as List?;
+    if (rawPDebts != null) {
+      allPersonalDebts..clear()..addAll(rawPDebts.map((e) => PersonalDebt.fromMap(Map<String, dynamic>.from(e as Map))));
+    }
+    final rawVaultDocs = _box!.get('vault_documents_v1') as List?;
+    if (rawVaultDocs != null) {
+      allVaultDocuments..clear()..addAll(rawVaultDocs.map((e) => TmgVaultDocument.fromMap(Map<String, dynamic>.from(e as Map))));
+    }
+    final savedPTier = _box!.get('active_personal_tier_v1');
+    if (savedPTier is String && savedPTier.isNotEmpty) {
+      activePersonalTier = savedPTier;
+    }
     final rawWpay = _box!.get('water_payments_v2') as List?; if (rawWpay != null) { allWaterPayments..clear()..addAll(rawWpay.map((e) { final m = Map<String, dynamic>.from(e as Map); return WaterPaymentModel(id: (m['id'] as String?) ?? '', companyId: (m['companyId'] as String?) ?? activeBusinessId, billId: (m['billId'] as String?) ?? '', customerId: (m['customerId'] as String?) ?? '', amount: (m['amount'] as num?)?.toDouble() ?? 0, currencyCode: (m['currencyCode'] as String?) ?? 'UGX', method: (m['method'] as String?) ?? 'Cash', reference: (m['reference'] as String?) ?? '', paidAt: m['paidAt'] != null ? DateTime.tryParse(m['paidAt'] as String) : null, recordedBy: (m['recordedBy'] as String?) ?? ''); })); }notifyListeners();
 }
-Future _saveToDisk() async {
-if (_box == null) return;
+Future<void>? _activeSaveFuture;
+  bool _saveAgainRequested = false;
+
+  Future<void> flushStorage() async {
+    await _saveToDisk();
+  }
+
+  Future<void> _saveToDisk() {
+    if (_activeSaveFuture != null) {
+      _saveAgainRequested = true;
+      return _activeSaveFuture!;
+    }
+    _activeSaveFuture = _performSaveToDisk();
+    return _activeSaveFuture!;
+  }
+
+  Future<void> _performSaveToDisk() async {
+    try {
+      do {
+        _saveAgainRequested = false;
+        if (_box == null || !_box!.isOpen) return;
 await _box!.put('businesses_list_json', jsonEncode(businesses.map(_businessToMap).toList()));
 await _box!.put('active_business_id', activeBusinessId);
 final recList = allRecords.map((r) => {'id': r.id, 'businessId': r.businessId, 'branchId': r.branchId, 'date': r.date.toIso8601String(), 'totalSalesUGX': r.totalSalesUGX, 'totalExpensesUGX': r.totalExpensesUGX, 'isClosedDay': r.isClosedDay, 'closedReason': r.closedReason, 'closedPressedAt': r.closedPressedAt?.toIso8601String(), 'recordedByWorkerName': r.recordedByWorkerName}).toList();
@@ -3537,13 +3925,25 @@ await _box!.put('pending_sync_count', pendingSyncCount);
     await _box!.put('water_tariffs_v2', allWaterTariffs.map((e) => e.toMap()).toList());
     await _box!.put('water_readings_v2', allWaterReadings.map((e) => e.toMap()).toList());
     await _box!.put('water_bills_v2', allWaterBills.map((e) => e.toMap()).toList());
-    await _box!.put('water_payments_v2', allWaterPayments.map((e) => e.toMap()).toList());    if (!_applyingCloudSnapshot && FirebaseSyncService.isFirebaseReady && pendingSyncCount > 0) {
-      _autoPushDebounce?.cancel();
-      _autoPushDebounce = Timer(const Duration(milliseconds: 1500), () {
-        if (!isSyncing) syncToFirebaseCloud();
-      });
+    await _box!.put('personal_wallets_v1', allPersonalWallets.map((e) => e.toMap()).toList());
+    await _box!.put('personal_transactions_v1', allPersonalTransactions.map((e) => e.toMap()).toList());
+    await _box!.put('personal_goals_v1', allPersonalGoals.map((e) => e.toMap()).toList());
+    await _box!.put('personal_debts_v1', allPersonalDebts.map((e) => e.toMap()).toList());
+    await _box!.put('vault_documents_v1', allVaultDocuments.map((e) => e.toMap()).toList());
+    await _box!.put('active_personal_tier_v1', activePersonalTier);
+    await _box!.put('water_payments_v2', allWaterPayments.map((e) => e.toMap()).toList());        if (!_applyingCloudSnapshot && FirebaseSyncService.isFirebaseReady && pendingSyncCount > 0) {
+          _autoPushDebounce?.cancel();
+          _autoPushDebounce = Timer(const Duration(milliseconds: 1500), () {
+            if (!isSyncing) syncToFirebaseCloud();
+          });
+        }
+      } while (_saveAgainRequested);
+    } on HiveError {
+      // Box closed during shutdown/test teardown
+    } finally {
+      _activeSaveFuture = null;
     }
-}
+  }
 void postSystemNotification({required String businessId, required MessageChannel channel, String branchId = 'ALL', required String text}) { allMessages.add(ChatMessageModel(id: 'sys${DateTime.now().microsecondsSinceEpoch}', businessId: businessId, channel: channel, branchId: branchId, senderRole: 'TMG_SYSTEM', senderName: 'TMG Auto-Alert', text: text, sentAt: DateTime.now())); queueNotificationOutbox(channel: 'IN_APP', recipient: branchId, title: 'System Alert', body: text, status: 'SENT'); }
   void _postSystemNotification({
     required String businessId,
@@ -3597,14 +3997,15 @@ void postSystemNotification({required String businessId, required MessageChannel
           'currency': biz.currencyCode,
           'imageUrl': (item.imageUrl ?? '').trim(),
           'isAvailable': !item.isOutOfStock,
-          'businessName': biz.bossName.trim(),
+          'businessName': biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName.trim(),
           'locationText': loc,
           'whatsappPhone': wa,
           'websiteUrl': (biz.publicWebsiteUrl ?? '').trim(),
           'sectorType': biz.businessType.name,
           'sectorLabel': config.title,
           'unitLabel': config.unitLabel,
-          'isVerifiedSeller': loc.isNotEmpty && wa.isNotEmpty,
+          'verificationStatus': biz.verificationStatus.name,
+          'isVerifiedSeller': biz.isVerifiedSeller,
           'updatedAtUtc': DateTime.now().toUtc().toIso8601String(),
         }, SetOptions(merge: true));
       } else {
@@ -3711,7 +4112,7 @@ void postSystemNotification({required String businessId, required MessageChannel
     notifyListeners();
   }
 void addToCart(CatalogItemModel item, int quantity) { if (quantity <= 0 || item.isOutOfStock) return; final existing = cart.where((c) => c.item.id == item.id); if (existing.isNotEmpty) { final nextQty = existing.first.quantity + quantity; existing.first.quantity = item.trackStock && nextQty > item.stockQty ? item.stockQty : nextQty; } else { final safeQty = item.trackStock && quantity > item.stockQty ? item.stockQty : quantity; cart.add(CartItemModel(item: item, quantity: safeQty)); } notifyListeners(); }
-void addCustomSaleToCart({required String branchId, required String name, required double priceUGX, int quantity = 1}) { if (name.trim().isEmpty || priceUGX <= 0 || quantity <= 0) return; final customItem = CatalogItemModel(id: 'custom_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, name: name.trim(), category: 'Quick Sale', costPriceUGX: 0, sellingPriceUGX: priceUGX, trackStock: false); cart.add(CartItemModel(item: customItem, quantity: quantity)); notifyListeners(); }
+void addCustomSaleToCart({required String branchId, required String name, required double priceUGX, int quantity = 1, String? imageUrl}) { if (name.trim().isEmpty || priceUGX <= 0 || quantity <= 0) return; final customItem = CatalogItemModel(id: 'custom_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, name: name.trim(), category: 'Quick Sale', costPriceUGX: 0, sellingPriceUGX: priceUGX, trackStock: false, imageUrl: imageUrl); cart.add(CartItemModel(item: customItem, quantity: quantity)); notifyListeners(); }
 void removeFromCart(String itemId) { final idx = cart.indexWhere((c) => c.item.id == itemId); if (idx == -1) return; if (cart[idx].quantity > 1) { cart[idx].quantity -= 1; } else { cart.removeAt(idx); } notifyListeners(); }
 void clearCart() { cart.clear(); notifyListeners(); }
   static const List<String> stockAdjustmentReasons = [
@@ -3892,7 +4293,7 @@ String? addCatalogItem(CatalogItemModel item) {
     }
     if (catalogItems.length >= activeBusiness.maxProductsAllowed) {
       return isGlobalMarket ? 'Free Plan allows up to 100 products. Upgrade to Starter Plan (USD 9/mo) for unlimited products!' : 'Free Plan allows up to 100 products. Upgrade to Starter Plan (20,000 UGX/mo) for unlimited products!';
-    } final cleanImg = ProductPhotoHelper.sanitizeImageSource(item.imageUrl); final scopedItem = CatalogItemModel(id: item.id, businessId: activeBusiness.id, branchId: item.branchId, name: item.name, category: item.category, costPriceUGX: item.costPriceUGX, sellingPriceUGX: item.sellingPriceUGX, currencyCode: item.currencyCode, trackStock: item.trackStock, stockQty: item.stockQty, reorderLevel: item.reorderLevel, unitsSold: item.unitsSold, supplierName: item.supplierName, supplierPhone: item.supplierPhone, barcode: item.barcode, batchNumber: item.batchNumber, expiryDate: item.expiryDate, description: item.description, imageUrl: cleanImg.isEmpty ? null : cleanImg, isPublishedToMarketplace: item.isPublishedToMarketplace); allCatalogItems.insert(0, scopedItem); pendingSyncCount++; _saveToDisk(); notifyListeners(); if (FirebaseSyncService.isCloudReady) { unawaited(syncToFirebaseCloud()); }
+    } final cleanImg = ProductPhotoHelper.sanitizeImageSource(item.imageUrl); final scopedItem = CatalogItemModel(id: item.id, businessId: activeBusiness.id, branchId: item.branchId, name: item.name, category: item.category, costPriceUGX: item.costPriceUGX, sellingPriceUGX: item.sellingPriceUGX, currencyCode: item.currencyCode, trackStock: item.trackStock, stockQty: item.stockQty, reorderLevel: item.reorderLevel, unitsSold: item.unitsSold, supplierName: item.supplierName, supplierPhone: item.supplierPhone, barcode: item.barcode, batchNumber: item.batchNumber, expiryDate: item.expiryDate, description: item.description, imageUrl: cleanImg.isEmpty ? null : cleanImg, isPublishedToMarketplace: item.isPublishedToMarketplace); allCatalogItems.insert(0, scopedItem); pendingSyncCount++; _saveToDisk(); notifyListeners(); unawaited(syncToFirebaseCloud());
     return null; }
 void registerNewClient({required String bossName, required String phone, required BusinessType type, required String planName, required double feeUGX, double initialPaidUGX = 0, required String branchName, required String openTime, required String closeTime, String managerName = 'Manager', String managerPin = '7492', String? currencyCode, String? countryCode, String? dialCode}) {
 final newBizId = 'biz_${DateTime.now().microsecondsSinceEpoch}';
@@ -4585,7 +4986,6 @@ void submitMoMoPayment({
     final target = businessId != null
         ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness)
         : activeBusiness;
-    final fmt = NumberFormat('#,##0', 'en_US');
     final isUpgrade = requestedPlanName != null && requestedPlanName != target.planName;
 
     target.momoPayments.insert(
@@ -4603,11 +5003,14 @@ void submitMoMoPayment({
       ),
     );
 
+    final curr = target.currencyCode.trim().isEmpty ? 'UGX' : target.currencyCode.trim().toUpperCase();
+    final railLabel = (curr == 'UGX' || curr == 'KES' || curr == 'TZS' || curr == 'RWF') ? 'MOBILE MONEY' : 'PAYMENT';
+    final formattedAmt = CurrencyService.format(amountUGX, curr);
     final planNote = isUpgrade ? ' (Upgrade Request: $requestedPlanName)' : '';
     _postSystemNotification(
       businessId: target.id,
       channel: MessageChannel.adminToBoss,
-      text: 'MOMO RECEIPT SUBMITTED: ${fmt.format(amountUGX)} UGX$planNote (Ref: ${transactionRef.trim().toUpperCase()}) from ${payerPhone.trim()}. Status: PENDING VERIFICATION.',
+      text: '$railLabel RECEIPT SUBMITTED FOR ${target.bossName.toUpperCase()}: $formattedAmt$planNote (Ref: ${transactionRef.trim().toUpperCase()}) from ${payerPhone.trim()}. Status: PENDING VERIFICATION.',
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -4623,7 +5026,6 @@ void submitMoMoPayment({
     final payment = target.momoPayments[idx];
     if (payment.isVerified) return;
 
-    final fmt = NumberFormat('#,##0', 'en_US');
     payment.isVerified = true;
     payment.status = 'VERIFIED';
     payment.verifiedAt = DateTime.now();
@@ -4643,10 +5045,13 @@ void submitMoMoPayment({
       target.trialEndsAt = DateTime.now().add(const Duration(days: 30));
     }
 
+    final curr = target.currencyCode.trim().isEmpty ? 'UGX' : target.currencyCode.trim().toUpperCase();
+    final creditedFormatted = CurrencyService.format(payment.amountUGX, curr);
+    final remainingFormatted = CurrencyService.format(target.balanceRemainingUGX, curr);
     _postSystemNotification(
       businessId: target.id,
       channel: MessageChannel.adminToBoss,
-      text: 'PAYMENT VERIFIED$promoMsg: ${fmt.format(payment.amountUGX)} UGX (Ref: ${payment.transactionRef}) credited! Remaining balance: ${fmt.format(target.balanceRemainingUGX)} UGX.',
+      text: 'PAYMENT VERIFIED FOR ${target.bossName.toUpperCase()}$promoMsg: $creditedFormatted (Ref: ${payment.transactionRef}) credited! Remaining balance: $remainingFormatted.',
     );
     pendingSyncCount++;
     _saveToDisk();

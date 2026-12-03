@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/retail/worker_terminal_screen.dart';
 import 'package:tmg_app/models/business_model.dart';
@@ -12,6 +12,11 @@ void main() {
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
   testWidgets('Boss adds branch stock with photo -> Worker POS of that branch receives stock & photo in real time', (tester) async {
+    tester.view.physicalSize = const Size(1280, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final bossStore = TmgStore()..enterDemoWorkspace(role: 'BOSS');
     final biz = bossStore.activeBusiness;
     if (biz.branches.length < 2) {
@@ -52,13 +57,15 @@ void main() {
     expect(savedItem.stockQty, 42);
     expect(savedItem.imageUrl, sampleDataUri);
 
+    // Worker device signed into the same business & br_2
     final workerStore = TmgStore()..enterDemoWorkspace(role: 'BOSS');
-    workerStore.activeBusiness.branches
+    workerStore.businesses
       ..clear()
-      ..addAll(biz.branches);
-    workerStore.currentUserRole = 'WORKER';
-    workerStore.loggedInBranchId = 'br_2';
-    workerStore.loggedInUserName = 'Grace';
+      ..add(biz);
+    workerStore.activeBusinessId = biz.id;
+    workerStore.loginAsWorker(businessId: biz.id, branchId: 'br_2', pin: '4321');
+    expect(workerStore.currentUserRole, 'WORKER');
+    expect(workerStore.loggedInBranchId, 'br_2');
 
     workerStore.applyCloudSnapshotForTest(
       CloudBusinessSnapshot(
@@ -67,21 +74,30 @@ void main() {
       ),
     );
 
+    // Branch isolation: br_1 must NOT receive br_2-exclusive stock
     expect(workerStore.itemsForBranch('br_1').any((i) => i.id == 'item_br2_photo'), isFalse);
+    expect(workerStore.itemsForBranch('br_2').any((i) => i.id == 'item_br2_photo'), isTrue);
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: WorkerTerminalScreen(store: workerStore),
+          body: ListenableBuilder(
+            listenable: workerStore,
+            builder: (context, _) => WorkerTerminalScreen(store: workerStore),
+          ),
         ),
       ),
     );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Kampala');
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Kampala Fresh Juice 500ml'), findsOneWidget);
     expect(find.textContaining('(42 left)'), findsOneWidget);
     expect(find.byType(Image), findsAtLeastNWidgets(1));
 
+    // Boss restocks +18 units -> real-time snapshot updates Worker POS to (60 left)
     final restocked = CatalogItemModel(
       id: savedItem.id,
       businessId: savedItem.businessId,

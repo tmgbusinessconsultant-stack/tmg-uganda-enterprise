@@ -242,6 +242,8 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      if (ProductPhotoHelper.sanitizeImageSource(item.imageUrl).isNotEmpty)
+                        Center(child: ProductPhotoHelper.buildThumbnail(item.imageUrl, size: 54)),
                       Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       Text(widget.store.formatMoney(item.sellingPriceUGX), style: const TextStyle(fontWeight: FontWeight.w900, color: TmgColors.primaryNavy, fontSize: 13.5)),
                       Row(
@@ -271,7 +273,9 @@ final stockLabel = item.trackStock ? 'Stock: ${item.stockQty} ${config.unitLabel
 return Card(
 color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null,
 child: ListTile(
-leading: Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor),
+leading: ProductPhotoHelper.sanitizeImageSource(item.imageUrl).isNotEmpty
+    ? ProductPhotoHelper.buildThumbnail(item.imageUrl, size: 46)
+    : Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor),
 title: Text('${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)}', style: const TextStyle(fontWeight: FontWeight.w600)),
 subtitle: Text('[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${widget.store.canViewWholesaleCosts && item.costPriceUGX > 0 ? " \u2022 Cost: ${widget.store.formatMoney(item.costPriceUGX)} \u2022 Margin: ${widget.store.formatMoney(item.unitProfitUGX)}" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " \u2022 Batch: ${item.batchNumber}" : ""}${days != null ? " \u2022 Expires in $days day(s)" : ""}'),
 trailing: Wrap(

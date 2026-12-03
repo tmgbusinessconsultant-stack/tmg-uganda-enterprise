@@ -275,13 +275,14 @@ class CurrencyService {
             : (key.contains('business') || key.contains('growth')
                 ? 'business'
                 : 'starter'));
-    final direct = _canonicalPlanPrices[normalizedTier]?[code];
-    if (direct != null) return direct;
     final plan = TmgPlatformV2Service.instance.planById(normalizedTier);
-    final usdBase = plan.monthlyUsd > 0
-        ? plan.monthlyUsd
-        : (_canonicalPlanPrices[normalizedTier]?['USD'] ?? 19);
+    final defaultUsd = _canonicalPlanPrices[normalizedTier]?['USD'] ?? 19;
+    final usdBase = plan.monthlyUsd > 0 ? plan.monthlyUsd : defaultUsd;
     if (code == 'USD') return usdBase;
+    if (usdBase == defaultUsd) {
+      final direct = _canonicalPlanPrices[normalizedTier]?[code];
+      if (direct != null) return direct;
+    }
     final rate = _usdRates[code] ?? 1.0;
     return (usdBase * rate).roundToDouble();
   }

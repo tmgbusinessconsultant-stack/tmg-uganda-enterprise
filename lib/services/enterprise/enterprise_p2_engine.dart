@@ -483,6 +483,117 @@ class MarketplaceDeveloperProfile {
   const MarketplaceDeveloperProfile({required this.developerId, required this.companyName, required this.taxId, required this.country, required this.payoutAccount, this.status = 'APPROVED', this.totalEarningsUsd = 0});
   MarketplaceDeveloperProfile copyWith({String? status, double? totalEarningsUsd}) => MarketplaceDeveloperProfile(developerId: developerId, companyName: companyName, taxId: taxId, country: country, payoutAccount: payoutAccount, status: status ?? this.status, totalEarningsUsd: totalEarningsUsd ?? this.totalEarningsUsd);
 }
+enum AppCertificationTier {
+  uncertified,
+  bronze,
+  silver,
+  gold,
+  certifiedSecure;
+
+  String get badgeLabel {
+    switch (this) {
+      case AppCertificationTier.uncertified:
+        return 'UNCERTIFIED';
+      case AppCertificationTier.bronze:
+        return 'BRONZE';
+      case AppCertificationTier.silver:
+        return 'SILVER';
+      case AppCertificationTier.gold:
+        return 'GOLD';
+      case AppCertificationTier.certifiedSecure:
+        return 'CERTIFIED SECURE';
+    }
+  }
+}
+
+enum PermissionRiskLevel {
+  low,
+  medium,
+  high;
+
+  String get badgeLabel => name.toUpperCase();
+}
+
+class PermissionRiskAssessment {
+  final PermissionRiskLevel level;
+  final int score;
+  final List<String> highRiskScopes;
+  final List<String> mediumRiskScopes;
+
+  const PermissionRiskAssessment({
+    required this.level,
+    required this.score,
+    this.highRiskScopes = const [],
+    this.mediumRiskScopes = const [],
+  });
+}
+
+class AppSecurityCertification {
+  final String appId;
+  final AppCertificationTier tier;
+  final bool owaspValidated;
+  final bool vulnerabilityScanPassed;
+  final bool dpaSigned;
+  final String? penTestReportRef;
+  final String reviewedBy;
+  final DateTime certifiedAtUtc;
+
+  const AppSecurityCertification({
+    required this.appId,
+    required this.tier,
+    required this.owaspValidated,
+    required this.vulnerabilityScanPassed,
+    required this.dpaSigned,
+    this.penTestReportRef,
+    required this.reviewedBy,
+    required this.certifiedAtUtc,
+  });
+}
+
+class AppInstallApprovalRequest {
+  final String requestId;
+  final String businessId;
+  final String appId;
+  final String appName;
+  final String requestedBy;
+  final PermissionRiskAssessment riskAssessment;
+  final String status; // PENDING_APPROVAL, APPROVED, REJECTED
+  final String? decidedBy;
+  final String? decisionNotes;
+  final DateTime requestedAtUtc;
+
+  const AppInstallApprovalRequest({
+    required this.requestId,
+    required this.businessId,
+    required this.appId,
+    required this.appName,
+    required this.requestedBy,
+    required this.riskAssessment,
+    this.status = 'PENDING_APPROVAL',
+    this.decidedBy,
+    this.decisionNotes,
+    required this.requestedAtUtc,
+  });
+
+  AppInstallApprovalRequest copyWith({
+    String? status,
+    String? decidedBy,
+    String? decisionNotes,
+  }) =>
+      AppInstallApprovalRequest(
+        requestId: requestId,
+        businessId: businessId,
+        appId: appId,
+        appName: appName,
+        requestedBy: requestedBy,
+        riskAssessment: riskAssessment,
+        status: status ?? this.status,
+        decidedBy: decidedBy ?? this.decidedBy,
+        decisionNotes: decisionNotes ?? this.decisionNotes,
+        requestedAtUtc: requestedAtUtc,
+      );
+}
+
 class MarketplaceAppListing {
   final String appId;
   final String developerId;
@@ -493,10 +604,43 @@ class MarketplaceAppListing {
   final double monthlyPriceUsd;
   final List<String> requestedPermissions;
   final String reviewStatus;
+  final AppCertificationTier certificationTier;
   final int installCount;
   final double rating;
-  const MarketplaceAppListing({required this.appId, required this.developerId, required this.developerName, required this.name, required this.description, required this.category, required this.monthlyPriceUsd, required this.requestedPermissions, this.reviewStatus = 'PENDING_REVIEW', this.installCount = 0, this.rating = 5.0});
-  MarketplaceAppListing copyWith({String? reviewStatus, int? installCount, double? rating}) => MarketplaceAppListing(appId: appId, developerId: developerId, developerName: developerName, name: name, description: description, category: category, monthlyPriceUsd: monthlyPriceUsd, requestedPermissions: requestedPermissions, reviewStatus: reviewStatus ?? this.reviewStatus, installCount: installCount ?? this.installCount, rating: rating ?? this.rating);
+  const MarketplaceAppListing({
+    required this.appId,
+    required this.developerId,
+    required this.developerName,
+    required this.name,
+    required this.description,
+    required this.category,
+    required this.monthlyPriceUsd,
+    required this.requestedPermissions,
+    this.reviewStatus = 'PENDING_REVIEW',
+    this.certificationTier = AppCertificationTier.uncertified,
+    this.installCount = 0,
+    this.rating = 5.0,
+  });
+  MarketplaceAppListing copyWith({
+    String? reviewStatus,
+    AppCertificationTier? certificationTier,
+    int? installCount,
+    double? rating,
+  }) =>
+      MarketplaceAppListing(
+        appId: appId,
+        developerId: developerId,
+        developerName: developerName,
+        name: name,
+        description: description,
+        category: category,
+        monthlyPriceUsd: monthlyPriceUsd,
+        requestedPermissions: requestedPermissions,
+        reviewStatus: reviewStatus ?? this.reviewStatus,
+        certificationTier: certificationTier ?? this.certificationTier,
+        installCount: installCount ?? this.installCount,
+        rating: rating ?? this.rating,
+      );
 }
 class InstalledMarketplaceApp {
   final String installId;
@@ -841,11 +985,187 @@ class EnterpriseP2Engine {
     _marketplaceApps[idx] = updated;
     return updated;
   }
-  static InstalledMarketplaceApp installMarketplaceApp({required String businessId, required String appId, required String actorName}) {
+  static final Map<String, AppSecurityCertification> _appCertifications = {};
+  static final List<AppInstallApprovalRequest> _installApprovalRequests = [];
+
+  static List<AppInstallApprovalRequest> installApprovalRequestsForBusiness(String businessId) =>
+      List.unmodifiable(_installApprovalRequests.where((r) => r.businessId == businessId));
+
+  static AppSecurityCertification? certificationForApp(String appId) => _appCertifications[appId];
+
+  /// Evaluates requested OAuth/API scopes into Low, Medium, or High risk before installation.
+  static PermissionRiskAssessment evaluatePermissionRisk(List<String> permissions) {
+    final high = <String>[];
+    final medium = <String>[];
+    int score = 0;
+
+    for (final raw in permissions) {
+      final p = raw.trim().toLowerCase();
+      if (p.startsWith('payments:') ||
+          p.startsWith('accounting:write') ||
+          p.startsWith('payroll:') ||
+          p.startsWith('admin:') ||
+          p.contains('delete')) {
+        high.add(raw);
+        score += 40;
+      } else if (p.endsWith(':write') || p.startsWith('webhooks:')) {
+        medium.add(raw);
+        score += 15;
+      } else {
+        score += 5;
+      }
+    }
+
+    final level = high.isNotEmpty || score >= 60
+        ? PermissionRiskLevel.high
+        : (medium.isNotEmpty || score >= 25
+            ? PermissionRiskLevel.medium
+            : PermissionRiskLevel.low);
+
+    return PermissionRiskAssessment(
+      level: level,
+      score: score.clamp(0, 100),
+      highRiskScopes: List.unmodifiable(high),
+      mediumRiskScopes: List.unmodifiable(medium),
+    );
+  }
+
+  /// Certifies an app into Bronze, Silver, Gold, or Certified Secure based on security & compliance attestations.
+  static AppSecurityCertification certifyMarketplaceApp({
+    required String appId,
+    required bool owaspValidated,
+    required bool vulnerabilityScanPassed,
+    required bool dpaSigned,
+    String? penTestReportRef,
+    String reviewedBy = 'TMG Security Review Board',
+  }) {
+    final idx = _marketplaceApps.indexWhere((a) => a.appId == appId);
+    if (idx == -1) throw StateError('App $appId not found');
+
+    final hasPenTest = (penTestReportRef ?? '').trim().isNotEmpty;
+    AppCertificationTier tier = AppCertificationTier.uncertified;
+    if (owaspValidated) {
+      tier = AppCertificationTier.bronze;
+      if (vulnerabilityScanPassed) {
+        tier = AppCertificationTier.silver;
+        if (dpaSigned) {
+          tier = AppCertificationTier.gold;
+          if (hasPenTest) {
+            tier = AppCertificationTier.certifiedSecure;
+          }
+        }
+      }
+    }
+
+    final record = AppSecurityCertification(
+      appId: appId,
+      tier: tier,
+      owaspValidated: owaspValidated,
+      vulnerabilityScanPassed: vulnerabilityScanPassed,
+      dpaSigned: dpaSigned,
+      penTestReportRef: hasPenTest ? penTestReportRef!.trim() : null,
+      reviewedBy: reviewedBy,
+      certifiedAtUtc: DateTime.now().toUtc(),
+    );
+    _appCertifications[appId] = record;
+    _marketplaceApps[idx] = _marketplaceApps[idx].copyWith(certificationTier: tier);
+    AuditLogService.record(
+      actorRole: 'TMG_SECURITY',
+      actorName: reviewedBy,
+      businessId: 'PLATFORM',
+      action: 'APP_SECURITY_CERTIFIED',
+      details: 'App $appId certified at tier ${tier.badgeLabel}',
+    );
+    return record;
+  }
+
+  /// Submits an enterprise governance install request when admin approval is enforced.
+  static AppInstallApprovalRequest requestAppInstall({
+    required String businessId,
+    required String appId,
+    required String requestedBy,
+  }) {
+    final idx = _marketplaceApps.indexWhere((a) => a.appId == appId);
+    if (idx == -1) throw StateError('App $appId not found');
+    final app = _marketplaceApps[idx];
+    if (app.reviewStatus != 'APPROVED') {
+      throw StateError('App ${app.name} is still ${app.reviewStatus}');
+    }
+    final risk = evaluatePermissionRisk(app.requestedPermissions);
+    final req = AppInstallApprovalRequest(
+      requestId: 'appr_${DateTime.now().microsecondsSinceEpoch}',
+      businessId: businessId,
+      appId: app.appId,
+      appName: app.name,
+      requestedBy: requestedBy,
+      riskAssessment: risk,
+      requestedAtUtc: DateTime.now().toUtc(),
+    );
+    _installApprovalRequests.insert(0, req);
+    AuditLogService.record(
+      actorRole: 'MEMBER',
+      actorName: requestedBy,
+      businessId: businessId,
+      action: 'APP_INSTALL_REQUESTED',
+      details: 'Requested ${app.name} (Risk=${risk.level.badgeLabel})',
+    );
+    return req;
+  }
+
+  /// Approves or rejects a pending enterprise app install request; approval provisions API keys & billing.
+  static AppInstallApprovalRequest decideAppInstallRequest({
+    required String requestId,
+    required bool approve,
+    required String decidedBy,
+    String decisionNotes = '',
+  }) {
+    final idx = _installApprovalRequests.indexWhere((r) => r.requestId == requestId);
+    if (idx == -1) throw StateError('Install approval request $requestId not found');
+    final current = _installApprovalRequests[idx];
+    if (current.status != 'PENDING_APPROVAL') {
+      throw StateError('Install approval request $requestId is already ${current.status}');
+    }
+    final updated = current.copyWith(
+      status: approve ? 'APPROVED' : 'REJECTED',
+      decidedBy: decidedBy,
+      decisionNotes: decisionNotes,
+    );
+    _installApprovalRequests[idx] = updated;
+    if (approve) {
+      installMarketplaceApp(
+        businessId: current.businessId,
+        appId: current.appId,
+        actorName: decidedBy,
+      );
+    }
+    AuditLogService.record(
+      actorRole: 'BOSS',
+      actorName: decidedBy,
+      businessId: current.businessId,
+      action: approve ? 'APP_INSTALL_APPROVED' : 'APP_INSTALL_REJECTED',
+      details: '${current.appName}: ${updated.status}',
+    );
+    return updated;
+  }
+
+  static InstalledMarketplaceApp installMarketplaceApp({
+    required String businessId,
+    required String appId,
+    required String actorName,
+    bool requireEnterpriseApproval = false,
+  }) {
     final idx = _marketplaceApps.indexWhere((a) => a.appId == appId);
     if (idx == -1) throw StateError('App $appId not found');
     final app = _marketplaceApps[idx];
     if (app.reviewStatus != 'APPROVED') throw StateError('App ${app.name} is still ${app.reviewStatus} - cannot install before TMG approval');
+    if (requireEnterpriseApproval) {
+      final hasApprovedReq = _installApprovalRequests.any(
+        (r) => r.businessId == businessId && r.appId == appId && r.status == 'APPROVED',
+      );
+      if (!hasApprovedReq) {
+        throw StateError('Enterprise admin approval required before installing ${app.name}');
+      }
+    }
     final key = issueApiKey(businessId: businessId, label: 'Marketplace: ${app.name}', actorName: actorName, scopes: app.requestedPermissions);
     final inst = InstalledMarketplaceApp(installId: 'inst_${DateTime.now().microsecondsSinceEpoch}', businessId: businessId, appId: app.appId, appName: app.name, monthlyPriceUsd: app.monthlyPriceUsd, grantedPermissions: app.requestedPermissions, provisionedApiKeyId: key.keyId);
     _installedApps.add(inst);

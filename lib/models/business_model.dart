@@ -117,6 +117,21 @@ class MoMoPaymentModel {
   }) : status = status ?? (isVerified ? 'VERIFIED' : 'PENDING');
 }
 
+enum SellerVerificationStatus {
+  pending,
+  verified,
+  rejected,
+  suspended;
+
+  static SellerVerificationStatus fromName(String? raw) {
+    final clean = (raw ?? '').trim().toLowerCase();
+    return SellerVerificationStatus.values.firstWhere(
+      (e) => e.name == clean,
+      orElse: () => SellerVerificationStatus.pending,
+    );
+  }
+}
+
 class BusinessModel {
   final String id;
   final String businessName;
@@ -179,6 +194,13 @@ class BusinessModel {
   final String? whatsappPhone;
   final bool isOnMarketplace;
   final String? publicWebsiteUrl;
+  final SellerVerificationStatus verificationStatus;
+  final DateTime? verifiedAtUtc;
+  final String? verifiedBy;
+  final String? verificationReference;
+
+  bool get isVerifiedSeller =>
+      verificationStatus == SellerVerificationStatus.verified;
 
   BusinessModel({
     required this.id,
@@ -226,6 +248,10 @@ class BusinessModel {
     this.whatsappPhone,
     this.isOnMarketplace = false,
     this.publicWebsiteUrl,
+    this.verificationStatus = SellerVerificationStatus.pending,
+    this.verifiedAtUtc,
+    this.verifiedBy,
+    this.verificationReference,
     required this.monthlyFeeUGX,
     required this.amountPaidUGX,
     this.isBlocked = false,
@@ -393,7 +419,20 @@ class BusinessModel {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        'businessName': businessName,
+        'legalBusinessName': legalBusinessName,
         'bossName': bossName,
+        'taxNumber': taxNumber,
+        'registrationNumber': registrationNumber,
+        'vatNumber': vatNumber,
+        if (locationText != null) 'locationText': locationText,
+        if (whatsappPhone != null) 'whatsappPhone': whatsappPhone,
+        'isOnMarketplace': isOnMarketplace,
+        if (publicWebsiteUrl != null) 'publicWebsiteUrl': publicWebsiteUrl,
+        'verificationStatus': verificationStatus.name,
+        if (verifiedAtUtc != null) 'verifiedAtUtc': verifiedAtUtc!.toUtc().toIso8601String(),
+        if (verifiedBy != null) 'verifiedBy': verifiedBy,
+        if (verificationReference != null) 'verificationReference': verificationReference,
         'phone': phone,
         'bossPinHash': bossPinHash,
         'bossPinSalt': bossPinSalt,
@@ -549,7 +588,22 @@ class BusinessModel {
           );
     return BusinessModel(
       id: id,
+      businessName: json['businessName'] as String?,
+      legalBusinessName: json['legalBusinessName'] as String?,
       bossName: (json['bossName'] ?? '').toString(),
+      taxNumber: (json['taxNumber'] ?? '').toString(),
+      registrationNumber: (json['registrationNumber'] ?? '').toString(),
+      vatNumber: (json['vatNumber'] ?? '').toString(),
+      locationText: json['locationText'] as String?,
+      whatsappPhone: json['whatsappPhone'] as String?,
+      isOnMarketplace: (json['isOnMarketplace'] as bool?) ?? false,
+      publicWebsiteUrl: json['publicWebsiteUrl'] as String?,
+      verificationStatus: SellerVerificationStatus.fromName(json['verificationStatus'] as String?),
+      verifiedAtUtc: json['verifiedAtUtc'] != null
+          ? DateTime.tryParse(json['verifiedAtUtc'].toString())
+          : null,
+      verifiedBy: json['verifiedBy'] as String?,
+      verificationReference: json['verificationReference'] as String?,
       phone: (json['phone'] ?? '').toString(),
       bossPin: storedBossHash.isEmpty ? legacyPlainBossPin : '',
       bossPinHash: storedBossHash,
@@ -596,7 +650,13 @@ class BusinessModel {
 
   BusinessModel copyWith({
     String? id,
+    String? businessName,
+    String? legalBusinessName,
     String? bossName,
+    SellerVerificationStatus? verificationStatus,
+    DateTime? verifiedAtUtc,
+    String? verifiedBy,
+    String? verificationReference,
     String? phone,
     String? bossPin,
     String? bossPinHash,
@@ -649,7 +709,13 @@ class BusinessModel {
   }) {
     return BusinessModel(
       id: id ?? this.id,
+      businessName: businessName ?? this.businessName,
+      legalBusinessName: legalBusinessName ?? this.legalBusinessName,
       bossName: bossName ?? this.bossName,
+      verificationStatus: verificationStatus ?? this.verificationStatus,
+      verifiedAtUtc: verifiedAtUtc ?? this.verifiedAtUtc,
+      verifiedBy: verifiedBy ?? this.verifiedBy,
+      verificationReference: verificationReference ?? this.verificationReference,
       phone: phone ?? this.phone,
       bossPin: bossPin ?? '',
       bossPinHash: (bossPin != null && bossPin.trim().isNotEmpty) ? null : (bossPinHash ?? this.bossPinHash),

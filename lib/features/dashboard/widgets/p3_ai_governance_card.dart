@@ -15,8 +15,8 @@ class P3AiGovernanceCard extends StatefulWidget {
 }
 
 class _P3AiGovernanceCardState extends State<P3AiGovernanceCard> {
-  TenantAiGovernancePolicy? _policy;
-  bool _loading = true;
+  late TenantAiGovernancePolicy _policy = TenantAiGovernancePolicy(businessId: widget.store.activeBusiness.id, updatedAt: DateTime.fromMillisecondsSinceEpoch(0));
+  bool _loading = false;
   String? _statusMessage;
 
   @override
@@ -87,17 +87,17 @@ class _P3AiGovernanceCardState extends State<P3AiGovernanceCard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: (policy?.consentGranted ?? false)
+                  color: policy.consentGranted
                       ? const Color(0xFF16A34A).withValues(alpha: 0.12)
                       : Colors.amber.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  (policy?.consentGranted ?? false) ? 'CONSENT ACTIVE' : 'CONSENT REQUIRED',
+                  policy.consentGranted ? 'CONSENT ACTIVE' : 'CONSENT REQUIRED',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: (policy?.consentGranted ?? false)
+                    color: policy.consentGranted
                         ? const Color(0xFF16A34A)
                         : const Color(0xFFB45309),
                   ),
@@ -106,7 +106,7 @@ class _P3AiGovernanceCardState extends State<P3AiGovernanceCard> {
             ],
           ),
           const SizedBox(height: 8),
-          if (_loading || policy == null)
+          if (_loading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: LinearProgressIndicator(minHeight: 2),
