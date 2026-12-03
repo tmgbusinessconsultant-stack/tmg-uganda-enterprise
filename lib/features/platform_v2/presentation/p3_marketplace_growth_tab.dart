@@ -1809,6 +1809,7 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
   Widget build(BuildContext context) {
     final listings = _combinedListings();
     final biz = _store.activeBusiness;
+    final isCompact = MediaQuery.sizeOf(context).width < 600;
     final categories = {
       'ALL',
       'Food',
@@ -1819,7 +1820,6 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
       'General',
       ...listings.map((l) => l.category),
     };
-    final isCompact = MediaQuery.sizeOf(context).width < 600;
     return Column(
       children: [
         Container(
@@ -1835,57 +1835,115 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                  Expanded(
-                    child: TextField(
-                      decoration: const InputDecoration(hintText: 'Search products, pharmacies, rentals, kampala, doha...', prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true),
-                      onChanged: (v) => setState(() => _query = v),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _openRfqCartAndInquiriesSheet,
+                        icon: const Icon(Icons.shopping_bag_outlined, size: 16),
+                        label: Text('RFQ (${_rfqCart.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  OutlinedButton.icon(
-                    onPressed: _openRfqCartAndInquiriesSheet,
-                    icon: const Icon(Icons.shopping_bag_outlined, size: 16),
-                    label: Text('RFQ (${_rfqCart.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                  ),
-                  const SizedBox(width: 6),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                    onPressed: _openMyStorefrontDialog,
-                    icon: Icon(biz.isOnMarketplace ? Icons.public : Icons.lock_outline, size: 16),
-                    label: const Text('My Storefront', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                        onPressed: _openMyStorefrontDialog,
+                        icon: Icon(biz.isOnMarketplace ? Icons.public : Icons.lock_outline, size: 16),
+                        label: const Text('My Storefront', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+              ] else
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        decoration: const InputDecoration(hintText: 'Search products, pharmacies, rentals, kampala, doha...', prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true),
+                        onChanged: (v) => setState(() => _query = v),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    OutlinedButton.icon(
+                      onPressed: _openRfqCartAndInquiriesSheet,
+                      icon: const Icon(Icons.shopping_bag_outlined, size: 16),
+                      label: Text('RFQ (${_rfqCart.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    ),
+                    const SizedBox(width: 6),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                      onPressed: _openMyStorefrontDialog,
+                      icon: Icon(biz.isOnMarketplace ? Icons.public : Icons.lock_outline, size: 16),
+                      label: const Text('My Storefront', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  SegmentedButton(
-                    segments: const [
-                      ButtonSegment(value: false, icon: Icon(Icons.public, size: 15), label: Text('Global', style: TextStyle(fontSize: 11.5))),
-                      ButtonSegment(value: true, icon: Icon(Icons.near_me, size: 15), label: Text('Nearby', style: TextStyle(fontSize: 11.5))),
-                    ],
-                    selected: {_nearbyOnly},
-                    onSelectionChanged: (s) => setState(() => _nearbyOnly = s.first),
-                  ),
-                  const SizedBox(width: 8),
-                  FilterChip(
-                    avatar: Icon(_savedOnly ? Icons.favorite : Icons.favorite_border, size: 14, color: _savedOnly ? TmgColors.statusRed : TmgColors.primaryNavy),
-                    label: Text('Saved (${_savedListingIds.length})', style: const TextStyle(fontSize: 11)),
-                    selected: _savedOnly,
-                    onSelected: (bool v) => setState(() => _savedOnly = v),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      biz.isOnMarketplace ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})' : 'Storefront: PRIVATE',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: biz.isOnMarketplace ? TmgColors.statusGreen : Colors.black54),
+              if (isCompact) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SegmentedButton(
+                      segments: const [
+                        ButtonSegment(value: false, icon: Icon(Icons.public, size: 15), label: Text('Global', style: TextStyle(fontSize: 11.5))),
+                        ButtonSegment(value: true, icon: Icon(Icons.near_me, size: 15), label: Text('Nearby', style: TextStyle(fontSize: 11.5))),
+                      ],
+                      selected: {_nearbyOnly},
+                      onSelectionChanged: (s) => setState(() => _nearbyOnly = s.first),
                     ),
+                    FilterChip(
+                      avatar: Icon(_savedOnly ? Icons.favorite : Icons.favorite_border, size: 14, color: _savedOnly ? TmgColors.statusRed : TmgColors.primaryNavy),
+                      label: Text('Saved (${_savedListingIds.length})', style: const TextStyle(fontSize: 11)),
+                      selected: _savedOnly,
+                      onSelected: (bool v) => setState(() => _savedOnly = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    biz.isOnMarketplace ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})' : 'Storefront: PRIVATE',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: biz.isOnMarketplace ? TmgColors.statusGreen : Colors.black54),
                   ),
-                ],
-              ),
+                ),
+              ] else
+                Row(
+                  children: [
+                    SegmentedButton(
+                      segments: const [
+                        ButtonSegment(value: false, icon: Icon(Icons.public, size: 15), label: Text('Global', style: TextStyle(fontSize: 11.5))),
+                        ButtonSegment(value: true, icon: Icon(Icons.near_me, size: 15), label: Text('Nearby', style: TextStyle(fontSize: 11.5))),
+                      ],
+                      selected: {_nearbyOnly},
+                      onSelectionChanged: (s) => setState(() => _nearbyOnly = s.first),
+                    ),
+                    const SizedBox(width: 8),
+                    FilterChip(
+                      avatar: Icon(_savedOnly ? Icons.favorite : Icons.favorite_border, size: 14, color: _savedOnly ? TmgColors.statusRed : TmgColors.primaryNavy),
+                      label: Text('Saved (${_savedListingIds.length})', style: const TextStyle(fontSize: 11)),
+                      selected: _savedOnly,
+                      onSelected: (bool v) => setState(() => _savedOnly = v),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        biz.isOnMarketplace ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})' : 'Storefront: PRIVATE',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: biz.isOnMarketplace ? TmgColors.statusGreen : Colors.black54),
+                      ),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('Swipe filters sideways to see more', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+              ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -1936,12 +1994,12 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
         Expanded(
           child: listings.isEmpty
               ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.store_mall_directory_outlined, size: 48, color: Colors.black38),
+                        const Icon(Icons.store_mall_directory_outlined, size: 40, color: Colors.black38),
                         const SizedBox(height: 10),
                         const Text('No public marketplace listings match your filter.', style: TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
