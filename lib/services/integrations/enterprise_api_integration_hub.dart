@@ -94,6 +94,21 @@ class EnterpriseObjectSchema {
 
 /// Phase 11.5 (v3.85.0): REST API Gateway, Scoped Keys, Rate Limits, HMAC Webhooks & Object Registry
 class EnterpriseApiIntegrationHub {
+  static final List<EnterpriseApiKey> _registeredKeys = [];
+  static final List<OutboundWebhookEndpoint> _registeredWebhooks = [];
+  static void registerApiKey(EnterpriseApiKey key) {
+    _registeredKeys.removeWhere((k) => k.keyId == key.keyId);
+    _registeredKeys.add(key);
+  }
+  static void registerWebhook(OutboundWebhookEndpoint endpoint) {
+    _registeredWebhooks.removeWhere((w) => w.webhookId == endpoint.webhookId);
+    _registeredWebhooks.add(endpoint);
+  }
+  static List<EnterpriseApiKey> keysForBusiness(String businessId) =>
+      _registeredKeys.where((k) => k.businessId == businessId).toList();
+  static List<OutboundWebhookEndpoint> webhooksForBusiness(String businessId) =>
+      _registeredWebhooks.where((w) => w.businessId == businessId).toList();
+
   static const List<EnterpriseObjectSchema> objectRegistry = [
     EnterpriseObjectSchema(
       objectCode: 'POS_RECEIPT',
