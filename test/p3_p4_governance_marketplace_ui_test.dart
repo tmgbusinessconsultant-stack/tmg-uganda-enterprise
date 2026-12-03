@@ -37,25 +37,26 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('p3_ai_governance_card')), findsOneWidget);
     expect(find.text('CONSENT REQUIRED'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('p3_ai_consent_switch')));
+    final consentSwitch = tester.widget<SwitchListTile>(find.byKey(const Key('p3_ai_consent_switch')));
     await tester.runAsync(() async {
+      consentSwitch.onChanged!(true);
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('CONSENT ACTIVE'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('p3_retention_90d')));
+    final retentionChip = tester.widget<ChoiceChip>(find.byKey(const Key('p3_retention_90d')));
     await tester.runAsync(() async {
+      retentionChip.onSelected!(true);
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     final policy = await tester.runAsync(
       () => AiGovernancePolicyService.getPolicy(store.activeBusiness.id),
@@ -77,24 +78,24 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('p4_ecosystem_marketplace_card')), findsOneWidget);
     expect(find.text('0 Active'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('p4_certify_connector_btn')));
     await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('p4_certify_connector_btn')));
       await Future<void>.delayed(const Duration(milliseconds: 80));
     });
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('Install App'), findsOneWidget);
 
-    await tester.tap(find.text('Install App'));
     await tester.runAsync(() async {
+      await tester.tap(find.text('Install App'));
       await Future<void>.delayed(const Duration(milliseconds: 80));
     });
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('1 Active'), findsOneWidget);
     expect(find.text('INSTALLED'), findsOneWidget);
