@@ -195,6 +195,10 @@ class FirebaseSyncService {
             'inventoryValueUGX': item.inventoryValueUGX,
             'inventoryStatus': item.inventoryStatus,
             'batchNumber': item.batchNumber,
+            'currencyCode': item.currencyCode,
+            'description': item.description,
+            'imageUrl': item.imageUrl,
+            'isPublishedToMarketplace': item.isPublishedToMarketplace,
             'expiryDate': item.expiryDate?.toIso8601String(),
             'expiryAlertLevel': item.expiryAlertLevel,
             'syncedAt': FieldValue.serverTimestamp(),
@@ -438,6 +442,10 @@ class FirebaseSyncService {
           supplierPhone: map['supplierPhone'] as String?,
           barcode: map['barcode'] as String?,
           batchNumber: map['batchNumber'] as String?,
+          currencyCode: map['currencyCode'] as String? ?? 'UGX',
+          description: map['description'] as String?,
+          imageUrl: map['imageUrl'] as String?,
+          isPublishedToMarketplace: map['isPublishedToMarketplace'] as bool? ?? false,
           expiryDate: map['expiryDate'] != null
               ? DateTime.tryParse(map['expiryDate'] as String)
               : null,

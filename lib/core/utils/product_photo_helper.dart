@@ -7,20 +7,24 @@ import '../theme/app_theme.dart';
 class ProductPhotoHelper {
   static final ImagePicker _picker = ImagePicker();
 
+  static const int maxFirestoreDataUriChars = 650000;
+
   static Future<String?> pickCompressedPhoto({ImageSource source = ImageSource.gallery}) async {
     try {
-      final picked = await _picker.pickImage(source: source, maxWidth: 720, maxHeight: 720, imageQuality: 76);
+      final picked = await _picker.pickImage(source: source, maxWidth: 480, maxHeight: 480, imageQuality: 70);
       if (picked == null) return null;
       final bytes = await picked.readAsBytes();
       if (bytes.isEmpty) return null;
-      return 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      final encoded = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      if (encoded.length > maxFirestoreDataUriChars) return null;
+      return encoded;
     } catch (_) { return null; }
   }
 
   static String sanitizeImageSource(String? raw) {
     final clean = (raw ?? '').trim();
     if (clean.isEmpty) return '';
-    if (clean.startsWith('data:image/') && clean.contains(';base64,')) return clean;
+    if (clean.startsWith('data:image/') && clean.contains(';base64,') && clean.length <= maxFirestoreDataUriChars) return clean;
     final uri = Uri.tryParse(clean);
     if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.contains('.')) return clean;
     return '';
