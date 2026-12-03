@@ -3711,7 +3711,7 @@ void postSystemNotification({required String businessId, required MessageChannel
     notifyListeners();
   }
 void addToCart(CatalogItemModel item, int quantity) { if (quantity <= 0 || item.isOutOfStock) return; final existing = cart.where((c) => c.item.id == item.id); if (existing.isNotEmpty) { final nextQty = existing.first.quantity + quantity; existing.first.quantity = item.trackStock && nextQty > item.stockQty ? item.stockQty : nextQty; } else { final safeQty = item.trackStock && quantity > item.stockQty ? item.stockQty : quantity; cart.add(CartItemModel(item: item, quantity: safeQty)); } notifyListeners(); }
-void addCustomSaleToCart({required String branchId, required String name, required double priceUGX, int quantity = 1}) { if (name.trim().isEmpty || priceUGX <= 0 || quantity <= 0) return; final customItem = CatalogItemModel(id: 'custom_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, name: name.trim(), category: 'Quick Sale', costPriceUGX: 0, sellingPriceUGX: priceUGX, trackStock: false); cart.add(CartItemModel(item: customItem, quantity: quantity)); notifyListeners(); }
+void addCustomSaleToCart({required String branchId, required String name, required double priceUGX, int quantity = 1, String? imageUrl}) { if (name.trim().isEmpty || priceUGX <= 0 || quantity <= 0) return; final customItem = CatalogItemModel(id: 'custom_${DateTime.now().microsecondsSinceEpoch}', businessId: activeBusiness.id, branchId: branchId, name: name.trim(), category: 'Quick Sale', costPriceUGX: 0, sellingPriceUGX: priceUGX, trackStock: false); cart.add(CartItemModel(item: customItem, quantity: quantity)); notifyListeners(); }
 void removeFromCart(String itemId) { final idx = cart.indexWhere((c) => c.item.id == itemId); if (idx == -1) return; if (cart[idx].quantity > 1) { cart[idx].quantity -= 1; } else { cart.removeAt(idx); } notifyListeners(); }
 void clearCart() { cart.clear(); notifyListeners(); }
   static const List<String> stockAdjustmentReasons = [
@@ -3892,7 +3892,7 @@ String? addCatalogItem(CatalogItemModel item) {
     }
     if (catalogItems.length >= activeBusiness.maxProductsAllowed) {
       return isGlobalMarket ? 'Free Plan allows up to 100 products. Upgrade to Starter Plan (USD 9/mo) for unlimited products!' : 'Free Plan allows up to 100 products. Upgrade to Starter Plan (20,000 UGX/mo) for unlimited products!';
-    } final cleanImg = ProductPhotoHelper.sanitizeImageSource(item.imageUrl); final scopedItem = CatalogItemModel(id: item.id, businessId: activeBusiness.id, branchId: item.branchId, name: item.name, category: item.category, costPriceUGX: item.costPriceUGX, sellingPriceUGX: item.sellingPriceUGX, currencyCode: item.currencyCode, trackStock: item.trackStock, stockQty: item.stockQty, reorderLevel: item.reorderLevel, unitsSold: item.unitsSold, supplierName: item.supplierName, supplierPhone: item.supplierPhone, barcode: item.barcode, batchNumber: item.batchNumber, expiryDate: item.expiryDate, description: item.description, imageUrl: cleanImg.isEmpty ? null : cleanImg, isPublishedToMarketplace: item.isPublishedToMarketplace); allCatalogItems.insert(0, scopedItem); pendingSyncCount++; _saveToDisk(); notifyListeners(); if (FirebaseSyncService.isCloudReady) { unawaited(syncToFirebaseCloud()); }
+    } final cleanImg = ProductPhotoHelper.sanitizeImageSource(item.imageUrl); final scopedItem = CatalogItemModel(id: item.id, businessId: activeBusiness.id, branchId: item.branchId, name: item.name, category: item.category, costPriceUGX: item.costPriceUGX, sellingPriceUGX: item.sellingPriceUGX, currencyCode: item.currencyCode, trackStock: item.trackStock, stockQty: item.stockQty, reorderLevel: item.reorderLevel, unitsSold: item.unitsSold, supplierName: item.supplierName, supplierPhone: item.supplierPhone, barcode: item.barcode, batchNumber: item.batchNumber, expiryDate: item.expiryDate, description: item.description, imageUrl: cleanImg.isEmpty ? null : cleanImg, isPublishedToMarketplace: item.isPublishedToMarketplace); allCatalogItems.insert(0, scopedItem); pendingSyncCount++; _saveToDisk(); notifyListeners(); unawaited(syncToFirebaseCloud());
     return null; }
 void registerNewClient({required String bossName, required String phone, required BusinessType type, required String planName, required double feeUGX, double initialPaidUGX = 0, required String branchName, required String openTime, required String closeTime, String managerName = 'Manager', String managerPin = '7492', String? currencyCode, String? countryCode, String? dialCode}) {
 final newBizId = 'biz_${DateTime.now().microsecondsSinceEpoch}';
@@ -4585,7 +4585,6 @@ void submitMoMoPayment({
     final target = businessId != null
         ? businesses.firstWhere((b) => b.id == businessId, orElse: () => activeBusiness)
         : activeBusiness;
-    final fmt = NumberFormat('#,##0', 'en_US');
     final isUpgrade = requestedPlanName != null && requestedPlanName != target.planName;
 
     target.momoPayments.insert(
@@ -4603,11 +4602,14 @@ void submitMoMoPayment({
       ),
     );
 
+    final curr = target.currencyCode.trim().isEmpty ? 'UGX' : target.currencyCode.trim().toUpperCase();
+    final railLabel = (curr == 'UGX' || curr == 'KES' || curr == 'TZS' || curr == 'RWF') ? 'MOBILE MONEY' : 'PAYMENT';
+    final formattedAmt = CurrencyService.format(amountUGX, curr);
     final planNote = isUpgrade ? ' (Upgrade Request: $requestedPlanName)' : '';
     _postSystemNotification(
       businessId: target.id,
       channel: MessageChannel.adminToBoss,
-      text: 'MOMO RECEIPT SUBMITTED: ${fmt.format(amountUGX)} UGX$planNote (Ref: ${transactionRef.trim().toUpperCase()}) from ${payerPhone.trim()}. Status: PENDING VERIFICATION.',
+      text: '$railLabel RECEIPT SUBMITTED FOR ${target.bossName.toUpperCase()}: $formattedAmt$planNote (Ref: ${transactionRef.trim().toUpperCase()}) from ${payerPhone.trim()}. Status: PENDING VERIFICATION.',
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -4623,7 +4625,6 @@ void submitMoMoPayment({
     final payment = target.momoPayments[idx];
     if (payment.isVerified) return;
 
-    final fmt = NumberFormat('#,##0', 'en_US');
     payment.isVerified = true;
     payment.status = 'VERIFIED';
     payment.verifiedAt = DateTime.now();
@@ -4643,10 +4644,13 @@ void submitMoMoPayment({
       target.trialEndsAt = DateTime.now().add(const Duration(days: 30));
     }
 
+    final curr = target.currencyCode.trim().isEmpty ? 'UGX' : target.currencyCode.trim().toUpperCase();
+    final creditedFormatted = CurrencyService.format(payment.amountUGX, curr);
+    final remainingFormatted = CurrencyService.format(target.balanceRemainingUGX, curr);
     _postSystemNotification(
       businessId: target.id,
       channel: MessageChannel.adminToBoss,
-      text: 'PAYMENT VERIFIED$promoMsg: ${fmt.format(payment.amountUGX)} UGX (Ref: ${payment.transactionRef}) credited! Remaining balance: ${fmt.format(target.balanceRemainingUGX)} UGX.',
+      text: 'PAYMENT VERIFIED FOR ${target.bossName.toUpperCase()}$promoMsg: $creditedFormatted (Ref: ${payment.transactionRef}) credited! Remaining balance: $remainingFormatted.',
     );
     pendingSyncCount++;
     _saveToDisk();

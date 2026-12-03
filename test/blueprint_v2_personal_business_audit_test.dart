@@ -59,6 +59,9 @@ void main() {
     expect(find.textContaining('Personal Workspace'), findsOneWidget);
     expect(find.textContaining('Personal Wallet'), findsOneWidget);
 
+    final termsTile = tester.widget<CheckboxListTile>(find.byType(CheckboxListTile).first);
+    termsTile.onChanged!(true);
+    await tester.pumpAndSettle();
     await _tapVisible(tester, find.text('CREATE WORKSPACE'));
 
     expect(store.currentUserRole, isNull);
@@ -87,6 +90,7 @@ void main() {
     expect(find.text('Starter'), findsOneWidget);
     expect(find.text('Business'), findsOneWidget);
     expect(find.text('Enterprise'), findsOneWidget);
+    await _tapVisible(tester, find.text('Free'));
 
     await _tapVisible(tester, find.text('CONTINUE TO PROFILE & SECURITY'));
 
@@ -107,9 +111,16 @@ void main() {
 
     expect(find.textContaining('TMG Electronics'), findsWidgets);
 
+    final freeTrialChip = find.textContaining('Free Trial');
+    if (freeTrialChip.evaluate().isNotEmpty) {
+      await _tapVisible(tester, freeTrialChip.first);
+    }
+    final termsTile = tester.widget<CheckboxListTile>(find.byType(CheckboxListTile).first);
+    termsTile.onChanged!(true);
+    await tester.pumpAndSettle();
     await _tapVisible(tester, find.text('CREATE WORKSPACE'));
 
-    expect(find.text('Business Workspace Ready'), findsOneWidget);
+    expect(find.text('Workspace Created Locally'), findsOneWidget);
     expect(find.text('START SETUP & ADD FIRST PRODUCT'), findsOneWidget);
 
     await tester.binding.setSurfaceSize(null);

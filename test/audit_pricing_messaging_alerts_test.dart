@@ -201,10 +201,12 @@ void main() {
       store.enterDemoWorkspace(role: 'BOSS');
 
       // 1. Verify AI Co-Pilot responds cleanly with structured business insights
-      final aiReply = await TmgLiveAiService.askCoPilot(
-        store: store,
-        question: 'How are my sales and low stock items doing?',
-      );
+      final aiReply = (await tester.runAsync(
+        () => TmgLiveAiService.askCoPilot(
+          store: store,
+          question: 'How are my sales and low stock items doing?',
+        ),
+      ))!;
       expect(aiReply.text.trim().isNotEmpty, isTrue);
 
       // 2. Open Register Form UI & verify exact plan descriptions & prices

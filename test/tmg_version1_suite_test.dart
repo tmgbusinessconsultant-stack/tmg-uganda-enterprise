@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:hive/hive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/services/analytics/tmg_ai_analyst.dart';
@@ -6,6 +8,9 @@ import 'package:tmg_app/services/analytics/tmg_offline_feature_coach.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
 void main() {
+  setUpAll(() {
+    Hive.init(Directory.systemTemp.createTempSync('tmg_v1_').path);
+  });
   group('TMG Business Suite v1.0 \u2014 End-to-End Verification', () {
     test('1. Multi-Tenant Registration, Role Privacy & PIN Security', () {
       final store = TmgStore();

@@ -28,7 +28,7 @@ class ConsultingExportService {
     final lowStockCount = items.where((i) => i.isLowStock).length;
 
     final buffer = StringBuffer();
-    buffer.writeln('*TMG UGANDA - DAILY CONSULTING SUMMARY*');
+    buffer.writeln('*${business.bossName.toUpperCase()} - DAILY EXECUTIVE SUMMARY*');
     buffer.writeln('Owner: ${business.bossName} (${config.title})');
     buffer.writeln('Date: ${DateFormat('dd MMM yyyy').format(DateTime.now())}');
     buffer.writeln('----------------------------------');
@@ -82,7 +82,7 @@ class ConsultingExportService {
                 child: pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text('TMG UGANDA | DATA & BUSINESS CONSULTING',
+                    pw.Text('${business.bossName.toUpperCase()} | TMG BUSINESS CONSULTING',
                         style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold, fontSize: 14)),
                     pw.Text(DateFormat('dd MMM yyyy').format(DateTime.now()),
                         style: const pw.TextStyle(color: PdfColors.white, fontSize: 11)),
