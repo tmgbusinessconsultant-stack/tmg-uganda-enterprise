@@ -56,5 +56,39 @@ expect(dohaBiz.formatUtcTimestamp(utcSample), equals('2026-12-02 16:15 (Asia/Qat
 final roundTrip = BusinessModel.fromJson(dohaBiz.toJson());
 expect(roundTrip.timezoneId, equals('Asia/Qatar'));
 });
-});
+    test('StatutoryTaxAndReconciliationEngine supports versioned configurable tax policies with external review', () {
+      StatutoryTaxAndReconciliationEngine.resetForTest();
+      final qaDefault = StatutoryTaxAndReconciliationEngine.activeJurisdiction('biz_qa_tax', 'QAR');
+      expect(qaDefault.code, equals('QA'));
+      expect(qaDefault.policyVersion, equals('v2026.1'));
+      expect(qaDefault.isExternallyReviewed, isTrue);
+
+      StatutoryTaxAndReconciliationEngine.registerPolicyVersion(
+        actorName: 'Tax Controller',
+        businessId: 'biz_qa_tax',
+        policy: const RegionalTaxJurisdiction(
+          code: 'QA',
+          label: 'Qatar (GTA Dhareeba v2026.2)',
+          authority: 'General Tax Authority (Qatar)',
+          standardVatPercent: 5.0,
+          withholdingPercent: 5.0,
+          filingCadence: 'Quarterly',
+          policyVersion: 'v2026.2',
+          effectiveFromUtc: '2026-07-01T00:00:00Z',
+          reviewedBy: 'PwC Doha Tax Practice',
+          reviewedAtUtc: '2026-06-15T00:00:00Z',
+        ),
+      );
+
+      final schedule = StatutoryTaxAndReconciliationEngine.computeTaxSchedule(
+        businessId: 'biz_qa_tax',
+        currencyCode: 'QAR',
+        grossTaxableSales: 10000,
+        taxablePurchases: 2000,
+      );
+      expect(schedule.jurisdiction.policyVersion, equals('v2026.2'));
+      expect(schedule.jurisdiction.reviewedBy, equals('PwC Doha Tax Practice'));
+      expect(schedule.canonicalNetVatPayable, equals(MoneyAmount(amount: 400, currencyCode: 'QAR')));
+    });
+  });
 }
