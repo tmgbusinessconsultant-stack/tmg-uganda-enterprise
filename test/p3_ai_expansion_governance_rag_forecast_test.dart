@@ -1,10 +1,17 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:tmg_app/services/analytics/ai_executive_copilot_engine.dart';
 import 'package:tmg_app/services/analytics/p3_ai_governance_rag_engine.dart';
 import 'package:tmg_app/services/governance/approval_workflow_engine.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/security/audit_log_service.dart';
 void main() {
+  setUpAll(() async {
+    final dir = await Directory.systemTemp.createTemp('tmg_p3_hive_');
+    Hive.init(dir.path);
+  });
+
   setUp(() {
     AiGovernancePolicyService.clearForTest();
     TenantScopedRagEngine.clearForTest();
