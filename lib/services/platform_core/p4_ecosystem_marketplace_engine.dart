@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'package:crypto/crypto.dart';
 import '../integrations/enterprise_api_integration_hub.dart';
 import '../security/audit_log_service.dart';
 
@@ -298,7 +296,6 @@ class P4EcosystemMarketplaceEngine {
     if (dev == null || dev.status != DeveloperVerificationStatus.verified) {
       return 'Developer must be verified before app certification.';
     }
-
     if (!approveAndPublish) {
       app.status = AppCertificationStatus.rejected;
       app.reviewNote = note.trim();
@@ -342,33 +339,22 @@ class P4EcosystemMarketplaceEngine {
       throw StateError('Only certified and published apps can be installed.');
     }
     _seq++;
-    final rawSecret = 'tmg_live${app.appId}$_seq';
-    final keyHash = sha256.convert(utf8.encode(rawSecret)).toString();
-    final keyId = 'key${DateTime.now().microsecondsSinceEpoch}$_seq';
-    final apiKey = EnterpriseApiKey(
-      keyId: keyId,
+    final (apiKeyRecord, rawSecret) = await EnterpriseApiIntegrationHub.issueApiKey(
       businessId: cleanBiz,
       label: 'Marketplace: ${app.name}',
-      keyPrefix: rawSecret.substring(0, 12),
-      keyHash: keyHash,
       scopes: Set<ApiScope>.from(app.requestedScopes),
-      createdAtUtc: DateTime.now().toUtc(),
+      issuedBy: actorName,
     );
-    EnterpriseApiIntegrationHub.registerApiKey(apiKey);
     String? webhookId;
     if (app.webhookCallbackUrl.isNotEmpty && app.webhookEvents.isNotEmpty) {
-      webhookId = 'wh_${DateTime.now().microsecondsSinceEpoch}_$_seq';
-      final signingSecret = sha256.convert(utf8.encode('whsec$rawSecret')).toString();
-      EnterpriseApiIntegrationHub.registerWebhook(
-        OutboundWebhookEndpoint(
-          webhookId: webhookId,
-          businessId: cleanBiz,
-          targetName: app.name,
-          endpointUrl: app.webhookCallbackUrl,
-          signingSecret: signingSecret,
-          subscribedEvents: Set<String>.from(app.webhookEvents),
-        ),
+      final wh = await EnterpriseApiIntegrationHub.registerWebhook(
+        businessId: cleanBiz,
+        targetName: app.name,
+        endpointUrl: app.webhookCallbackUrl,
+        subscribedEvents: Set<String>.from(app.webhookEvents),
+        registeredBy: actorName,
       );
+      webhookId = wh.webhookId;
     }
     final install = TenantInstalledApp(
       installationId: 'inst_${DateTime.now().microsecondsSinceEpoch}_$_seq',
@@ -376,7 +362,7 @@ class P4EcosystemMarketplaceEngine {
       appId: app.appId,
       appName: app.name,
       developerId: app.developerId,
-      issuedApiKeyId: keyId,
+      issuedApiKeyId: apiKeyRecord.keyId,
       issuedApiKeyPlaintextPreview: '${rawSecret.substring(0, 12)}...',
       grantedScopes: Set<ApiScope>.from(app.requestedScopes),
       webhookId: webhookId,
@@ -405,7 +391,7 @@ class P4EcosystemMarketplaceEngine {
       businessId: cleanBiz,
       action: 'MARKETPLACE_APP_INSTALLED',
       details:
-          'Installed ${app.name} (${app.appId}) with key $keyId and scopes ${app.requestedScopes.map((s) => s.code).join(",")}.',
+          'Installed ${app.name} (${app.appId}) with key ${apiKeyRecord.keyId} and scopes ${app.requestedScopes.map((s) => s.code).join(",")}.',
     );
     return install;
   }
