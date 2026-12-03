@@ -244,11 +244,11 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   }
 
   void _downloadWindowsZip() {
-    _launchExternalUri(Uri.parse('https://://github.com/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0-Windows-x64.zip'));
+    _launchExternalUri(Uri.https('github.com', '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0-Windows-x64.zip'));
   }
 
   void _downloadAndroidApk() {
-    _launchExternalUri(Uri.parse('https://://github.com/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0.apk'));
+    _launchExternalUri(Uri.https('github.com', '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0.apk'));
   }
 
   void _openEmail() {
