@@ -3,6 +3,116 @@ import '../../services/monitoring/app_telemetry_service.dart';
 import 'package:intl/intl.dart';
 import '../config/market_config.dart';
 
+class FxRateProvenance {
+  final String source;
+  final DateTime effectiveAtUtc;
+  final int rateVersion;
+  final bool isFallback;
+
+  FxRateProvenance({
+    required this.source,
+    DateTime? effectiveAtUtc,
+    this.rateVersion = 1,
+    this.isFallback = false,
+  }) : effectiveAtUtc = (effectiveAtUtc ?? DateTime.now().toUtc()).toUtc();
+
+  bool get isStale =>
+      !isFallback && DateTime.now().toUtc().difference(effectiveAtUtc).inHours >= 24;
+
+  Map<String, dynamic> toJson() => {
+        'source': source,
+        'effectiveAtUtc': effectiveAtUtc.toIso8601String(),
+        'rateVersion': rateVersion,
+        'isFallback': isFallback,
+      };
+
+  factory FxRateProvenance.fromJson(Map<String, dynamic> json) {
+    return FxRateProvenance(
+      source: (json['source'] ?? 'canonical_baseline_v1').toString(),
+      effectiveAtUtc: json['effectiveAtUtc'] != null
+          ? DateTime.tryParse(json['effectiveAtUtc'].toString())?.toUtc()
+          : null,
+      rateVersion: (json['rateVersion'] as num?)?.toInt() ?? 1,
+      isFallback: (json['isFallback'] as bool?) ?? false,
+    );
+  }
+}
+
+class FxConversionResult {
+  final MoneyAmount original;
+  final MoneyAmount converted;
+  final double effectiveRate;
+  final FxRateProvenance provenance;
+
+  const FxConversionResult({
+    required this.original,
+    required this.converted,
+    required this.effectiveRate,
+    required this.provenance,
+  });
+}
+
+class MoneyAmount {
+  final double amount;
+  final String currencyCode;
+
+  MoneyAmount({
+    required double amount,
+    required String currencyCode,
+  })  : currencyCode = currencyCode.trim().isEmpty ? 'USD' : currencyCode.trim().toUpperCase(),
+        amount = _normalizeAmount(amount, currencyCode);
+
+  static int decimalPlacesFor(String code) {
+    return CurrencyService.byCode(code).zeroDecimals ? 0 : 2;
+  }
+
+  static double _normalizeAmount(double raw, String code) {
+    if (raw.isNaN || raw.isInfinite) return 0.0;
+    final decimals = decimalPlacesFor(code);
+    if (decimals == 0) return raw.roundToDouble();
+    return (raw * 100).roundToDouble() / 100.0;
+  }
+
+  int get decimalPlaces => decimalPlacesFor(currencyCode);
+
+  int get minorUnits {
+    if (decimalPlaces == 0) return amount.round();
+    return (amount * 100).round();
+  }
+
+  String get formatted => CurrencyService.format(amount, currencyCode);
+
+  FxConversionResult convertTo(String targetCurrency) {
+    return CurrencyService.convertWithProvenance(this, targetCurrency);
+  }
+
+  Map<String, dynamic> toJson() => {
+        'amount': amount,
+        'currencyCode': currencyCode,
+        'decimalPlaces': decimalPlaces,
+        'minorUnits': minorUnits,
+      };
+
+  factory MoneyAmount.fromJson(Map<String, dynamic> json) {
+    return MoneyAmount(
+      amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+      currencyCode: (json['currencyCode'] ?? 'USD').toString(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MoneyAmount &&
+      other.currencyCode == currencyCode &&
+      other.minorUnits == minorUnits;
+
+  @override
+  int get hashCode => Object.hash(currencyCode, minorUnits);
+
+  @override
+  String toString() => formatted;
+}
+
 class CurrencyOption {
   final String code;
   final String symbol;
@@ -92,23 +202,85 @@ class CurrencyService {
 
   static double convert(double amount, String fromCurrency, String toCurrency) { return AppTelemetryService.traceSync('currency_convert', () { final f = fromCurrency.trim().toUpperCase(); final t = toCurrency.trim().toUpperCase(); if (f == t) return amount; final fromRate = f == 'USD' ? 1.0 : (_usdRates[f] ?? 1.0); final toRate = t == 'USD' ? 1.0 : (_usdRates[t] ?? 1.0); final usd = fromRate == 0 ? amount : (amount / fromRate); return usd * toRate; }); }
 
-    static Map<String, double> get currentRates => Map<String, double>.unmodifiable(_usdRates);
+  static FxRateProvenance _fxProvenance = FxRateProvenance(
+    source: 'canonical_baseline_v1',
+    effectiveAtUtc: DateTime.utc(2026, 1, 1),
+    rateVersion: 1,
+    isFallback: true,
+  );
 
-  static void applyDynamicRates(Map<String, double> overrides) {
+  static FxRateProvenance get fxProvenance => _fxProvenance;
+
+  static Map<String, double> get currentRates => Map<String, double>.unmodifiable(_usdRates);
+
+  static void applyDynamicRates(
+    Map<String, double> overrides, {
+    String source = 'dynamic_fx_feed',
+    DateTime? effectiveAtUtc,
+  }) {
+    var updated = false;
     overrides.forEach((code, rate) {
       if (rate > 0) {
         _usdRates[code.trim().toUpperCase()] = rate;
+        updated = true;
       }
     });
+    if (updated) {
+      _fxProvenance = FxRateProvenance(
+        source: source.trim().isEmpty ? 'dynamic_fx_feed' : source.trim(),
+        effectiveAtUtc: (effectiveAtUtc ?? DateTime.now().toUtc()).toUtc(),
+        rateVersion: _fxProvenance.rateVersion + 1,
+        isFallback: false,
+      );
+    }
   }
+
+  static FxConversionResult convertWithProvenance(MoneyAmount money, String targetCurrency) {
+    final target = targetCurrency.trim().isEmpty ? money.currencyCode : targetCurrency.trim().toUpperCase();
+    if (money.currencyCode == target) {
+      return FxConversionResult(
+        original: money,
+        converted: money,
+        effectiveRate: 1.0,
+        provenance: _fxProvenance,
+      );
+    }
+    final fromRate = money.currencyCode == 'USD' ? 1.0 : (_usdRates[money.currencyCode] ?? 1.0);
+    final toRate = target == 'USD' ? 1.0 : (_usdRates[target] ?? 1.0);
+    final effectiveRate = fromRate == 0 ? 1.0 : (toRate / fromRate);
+    final convertedValue = convert(money.amount, money.currencyCode, target);
+    return FxConversionResult(
+      original: money,
+      converted: MoneyAmount(amount: convertedValue, currencyCode: target),
+      effectiveRate: effectiveRate,
+      provenance: _fxProvenance,
+    );
+  }
+
+  static const Map<String, Map<String, double>> _canonicalPlanPrices = {
+    'starter': {'USD': 9, 'QAR': 33, 'AED': 33, 'SAR': 34, 'UGX': 20000},
+    'personal': {'USD': 9, 'QAR': 33, 'AED': 33, 'SAR': 34, 'UGX': 20000},
+    'business': {'USD': 19, 'QAR': 69, 'AED': 70, 'SAR': 71, 'UGX': 50000},
+    'enterprise': {'USD': 49, 'QAR': 179, 'AED': 180, 'SAR': 184, 'UGX': 180000},
+  };
 
   static double planFeeForCurrency(String planKey, String currencyCode) {
     final code = currencyCode.trim().toUpperCase();
     final key = planKey.trim().toLowerCase();
     if (key == 'free' || key == 'personal_free') return 0;
-    final plan = TmgPlatformV2Service.instance.planById(key);
-    final usdBase = plan.monthlyUsd;
-    if (usdBase <= 0) return 0;
+    final normalizedTier = _canonicalPlanPrices.containsKey(key)
+        ? key
+        : (key.contains('enterprise')
+            ? 'enterprise'
+            : (key.contains('business') || key.contains('growth')
+                ? 'business'
+                : 'starter'));
+    final direct = _canonicalPlanPrices[normalizedTier]?[code];
+    if (direct != null) return direct;
+    final plan = TmgPlatformV2Service.instance.planById(normalizedTier);
+    final usdBase = plan.monthlyUsd > 0
+        ? plan.monthlyUsd
+        : (_canonicalPlanPrices[normalizedTier]?['USD'] ?? 19);
     if (code == 'USD') return usdBase;
     final rate = _usdRates[code] ?? 1.0;
     return (usdBase * rate).roundToDouble();

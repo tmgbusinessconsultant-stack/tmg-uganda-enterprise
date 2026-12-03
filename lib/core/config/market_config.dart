@@ -232,3 +232,74 @@ class RegionalMarketPack {
     return globalPack;
   }
 }
+
+
+class CountryTimezoneRegistry {
+  static const Map<String, String> _countryToIana = {
+    'QA': 'Asia/Qatar',
+    'UG': 'Africa/Kampala',
+    'AE': 'Asia/Dubai',
+    'SA': 'Asia/Riyadh',
+    'KE': 'Africa/Nairobi',
+    'TZ': 'Africa/Dar_es_Salaam',
+    'RW': 'Africa/Kigali',
+    'SS': 'Africa/Juba',
+    'BI': 'Africa/Bujumbura',
+    'ZA': 'Africa/Johannesburg',
+    'NG': 'Africa/Lagos',
+    'IN': 'Asia/Kolkata',
+    'GB': 'Europe/London',
+    'US': 'America/New_York',
+    'CA': 'America/Toronto',
+    'AU': 'Australia/Sydney',
+  };
+
+  static const Map<String, int> _ianaOffsetMinutes = {
+    'UTC': 0,
+    'Asia/Qatar': 180,
+    'Africa/Kampala': 180,
+    'Asia/Dubai': 240,
+    'Asia/Riyadh': 180,
+    'Africa/Nairobi': 180,
+    'Africa/Dar_es_Salaam': 180,
+    'Africa/Kigali': 120,
+    'Africa/Juba': 120,
+    'Africa/Bujumbura': 120,
+    'Africa/Johannesburg': 120,
+    'Africa/Lagos': 60,
+    'Asia/Kolkata': 330,
+    'Europe/London': 0,
+    'America/New_York': -300,
+    'America/Toronto': -300,
+    'Australia/Sydney': 600,
+  };
+
+  static String defaultTimezoneForCountry(String? countryCode) {
+    final cc = (countryCode ?? '').trim().toUpperCase();
+    return _countryToIana[cc] ?? 'UTC';
+  }
+
+  static String normalizeTimezoneId(String? rawTimezone, {String? fallbackCountryCode}) {
+    final clean = (rawTimezone ?? '').trim();
+    if (clean.isNotEmpty && (clean == 'UTC' || clean.contains('/'))) {
+      return clean;
+    }
+    return defaultTimezoneForCountry(fallbackCountryCode);
+  }
+
+  static int offsetMinutesForTimezone(String timezoneId) {
+    return _ianaOffsetMinutes[timezoneId.trim()] ?? 0;
+  }
+
+  static String formatUtcInTimezone(DateTime utcTimestamp, String timezoneId) {
+    final utc = utcTimestamp.toUtc();
+    final tz = normalizeTimezoneId(timezoneId);
+    final shifted = utc.add(Duration(minutes: offsetMinutesForTimezone(tz)));
+    final y = shifted.year.toString().padLeft(4, '0');
+    final m = shifted.month.toString().padLeft(2, '0');
+    final d = shifted.day.toString().padLeft(2, '0');
+    final hh = shifted.hour.toString().padLeft(2, '0');
+    final mm = shifted.minute.toString().padLeft(2, '0');
+    return '$y-$m-$d $hh:$mm ($tz)';
+  }
+}

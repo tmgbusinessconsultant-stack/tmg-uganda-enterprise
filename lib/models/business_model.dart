@@ -1,3 +1,5 @@
+import '../core/utils/currency_service.dart';
+import '../core/config/market_config.dart';
 import '../core/constants/business_types.dart';
 import '../features/platform_v2/domain/platform_v2_models.dart';
 import '../features/platform_v2/services/tmg_platform_v2_service.dart';
@@ -160,6 +162,7 @@ class BusinessModel {
   final String defaultLocale;
   final String countryCode;
   final String dialCode;
+  final String timezoneId;
   final String email;
   final String address;
   final String website;
@@ -204,6 +207,7 @@ class BusinessModel {
     this.defaultLocale = 'en_US',
     this.countryCode = 'US',
     this.dialCode = '+1',
+    String? timezoneId,
     this.email = '',
     this.address = '',
     this.website = '',
@@ -229,6 +233,7 @@ class BusinessModel {
     required this.branches,
     List<MoMoPaymentModel>? momoPayments,
   })  : bossPin = '',
+        timezoneId = CountryTimezoneRegistry.normalizeTimezoneId(timezoneId, fallbackCountryCode: countryCode),
         businessName = (businessName != null && businessName.trim().isNotEmpty) ? businessName.trim() : bossName,
         legalBusinessName = (legalBusinessName != null && legalBusinessName.trim().isNotEmpty) ? legalBusinessName.trim() : ((businessName != null && businessName.trim().isNotEmpty) ? businessName.trim() : bossName),
         createdAt = createdAt ?? DateTime.now(),
@@ -319,6 +324,9 @@ class BusinessModel {
   }
 
   TmgSubscriptionPlan get resolvedPlan => TmgPlatformV2Service.instance.planById(planId);
+  MoneyAmount get canonicalMonthlyFee => MoneyAmount(amount: monthlyFeeUGX, currencyCode: currencyCode);
+  MoneyAmount get canonicalAmountPaid => MoneyAmount(amount: amountPaidUGX, currencyCode: currencyCode);
+  String formatUtcTimestamp(DateTime utcTimestamp) => CountryTimezoneRegistry.formatUtcInTimezone(utcTimestamp, timezoneId);
   bool get isPersonal => accountType == TmgAccountType.personal;
   bool get isBusiness => accountType == TmgAccountType.business;
   bool get hasActivePriceNotice =>
@@ -404,6 +412,7 @@ class BusinessModel {
         'defaultLocale': defaultLocale,
         'countryCode': countryCode,
         'dialCode': dialCode,
+        'timezoneId': timezoneId,
         'monthlyFeeUGX': monthlyFeeUGX,
         'amountPaidUGX': amountPaidUGX,
         'isBlocked': isBlocked,
@@ -560,6 +569,7 @@ class BusinessModel {
       defaultLocale: (json['defaultLocale'] as String?)?.trim().isNotEmpty == true ? (json['defaultLocale'] as String).trim() : 'en_US',
       countryCode: resolvedCountry,
       dialCode: resolvedDial,
+      timezoneId: CountryTimezoneRegistry.normalizeTimezoneId(json['timezoneId'] as String?, fallbackCountryCode: resolvedCountry),
       monthlyFeeUGX: monthlyFee,
       amountPaidUGX: amountPaid,
       isBlocked: isBlocked,
@@ -602,6 +612,7 @@ class BusinessModel {
     String? defaultLocale,
     String? countryCode,
     String? dialCode,
+    String? timezoneId,
     String? email,
     String? address,
     String? website,
@@ -662,6 +673,7 @@ class BusinessModel {
       accountingMethod: accountingMethod ?? this.accountingMethod,
       countryCode: countryCode ?? this.countryCode,
       dialCode: dialCode ?? this.dialCode,
+      timezoneId: timezoneId ?? this.timezoneId,
       monthlyFeeUGX: monthlyFeeUGX ?? this.monthlyFeeUGX,
       amountPaidUGX: amountPaidUGX ?? this.amountPaidUGX,
       isBlocked: isBlocked ?? this.isBlocked,
