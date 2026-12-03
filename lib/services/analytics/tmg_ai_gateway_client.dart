@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
+import 'p3_ai_governance_rag_engine.dart';
 
 class TmgAiGatewayClient {
   static const String defaultGatewayUrl = 'https://tmg-render-backend://';
@@ -36,9 +37,17 @@ class TmgAiGatewayClient {
     List<Map<String, dynamic>>? contents,
     String systemInstruction = '',
     Duration timeout = const Duration(seconds: 30),
+    bool enforceTenantPolicy = false,
   }) async {
     final cleanBizId = businessId.trim();
     if (cleanBizId.isEmpty) return null;
+    if (enforceTenantPolicy) {
+      final check = await AiGovernancePolicyService.evaluateGatewayCall(
+        businessId: cleanBizId,
+        requestedModel: model,
+      );
+      if (!check.allowed) return null;
+    }
     final idToken = await resolveFirebaseIdToken();
     if (idToken == null || idToken.trim().isEmpty) return null;
     final client = httpClientOverride ?? http.Client();
