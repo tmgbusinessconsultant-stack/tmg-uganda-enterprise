@@ -409,8 +409,8 @@ class AiForecastingAndAutomationEngine {
   }) {
     final biz = store.activeBusiness;
     final matrix = MultiBranchCommandEngine.buildBranchMatrix(store);
-    final totalSales = matrix.fold(0, (s, b) => s + b.totalSales);
-    final totalExpenses = matrix.fold(0, (s, b) => s + b.totalExpenses);
+    final totalSales = matrix.fold<double>(0.0, (s, b) => s + b.totalSales);
+    final totalExpenses = matrix.fold<double>(0.0, (s, b) => s + b.totalExpenses);
     final lowStockCount = matrix.fold(0, (s, b) => s + b.lowStockCount);
     final dailySales = totalSales / 30.0;
     final dailyExpenses = totalExpenses / 30.0;
