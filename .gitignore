@@ -66,3 +66,4 @@ release/
 .tmp_test/
 
 release_artifacts/
+render-backend/node_modules/
