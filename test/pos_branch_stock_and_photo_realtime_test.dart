@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/retail/worker_terminal_screen.dart';
-import 'package:tmg_app/models/branch_model.dart';
+import 'package:tmg_app/models/business_model.dart';
 import 'package:tmg_app/models/catalog_item_model.dart';
 import 'package:tmg_app/services/firebase/firebase_sync_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';

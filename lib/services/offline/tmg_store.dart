@@ -1,3 +1,4 @@
+import '../../core/utils/product_photo_helper.dart';
 import '../monitoring/app_telemetry_service.dart';
 import '../firebase/enterprise_cloud_sync_service.dart';
 import '../persistence/enterprise_persistence_service.dart';
@@ -3891,7 +3892,7 @@ String? addCatalogItem(CatalogItemModel item) {
     }
     if (catalogItems.length >= activeBusiness.maxProductsAllowed) {
       return isGlobalMarket ? 'Free Plan allows up to 100 products. Upgrade to Starter Plan (USD 9/mo) for unlimited products!' : 'Free Plan allows up to 100 products. Upgrade to Starter Plan (20,000 UGX/mo) for unlimited products!';
-    } final cleanImg = ProductPhotoHelper.sanitizeImageSource(item.imageUrl); final scopedItem = CatalogItemModel(id: item.id, businessId: activeBusiness.id, branchId: item.branchId, name: item.name, category: item.category, costPriceUGX: item.costPriceUGX, sellingPriceUGX: item.sellingPriceUGX, currencyCode: item.currencyCode, trackStock: item.trackStock, stockQty: item.stockQty, reorderLevel: item.reorderLevel, unitsSold: item.unitsSold, supplierName: item.supplierName, supplierPhone: item.supplierPhone, barcode: item.barcode, batchNumber: item.batchNumber, expiryDate: item.expiryDate, description: item.description, imageUrl: cleanImg.isEmpty ? null : cleanImg, isPublishedToMarketplace: item.isPublishedToMarketplace); allCatalogItems.insert(0, scopedItem); pendingSyncCount++; _saveToDisk(); notifyListeners(); if (isCloudSyncEnabled) { unawaited(syncToFirebaseCloud()); }
+    } final cleanImg = ProductPhotoHelper.sanitizeImageSource(item.imageUrl); final scopedItem = CatalogItemModel(id: item.id, businessId: activeBusiness.id, branchId: item.branchId, name: item.name, category: item.category, costPriceUGX: item.costPriceUGX, sellingPriceUGX: item.sellingPriceUGX, currencyCode: item.currencyCode, trackStock: item.trackStock, stockQty: item.stockQty, reorderLevel: item.reorderLevel, unitsSold: item.unitsSold, supplierName: item.supplierName, supplierPhone: item.supplierPhone, barcode: item.barcode, batchNumber: item.batchNumber, expiryDate: item.expiryDate, description: item.description, imageUrl: cleanImg.isEmpty ? null : cleanImg, isPublishedToMarketplace: item.isPublishedToMarketplace); allCatalogItems.insert(0, scopedItem); pendingSyncCount++; _saveToDisk(); notifyListeners(); if (FirebaseSyncService.isCloudReady) { unawaited(syncToFirebaseCloud()); }
     return null; }
 void registerNewClient({required String bossName, required String phone, required BusinessType type, required String planName, required double feeUGX, double initialPaidUGX = 0, required String branchName, required String openTime, required String closeTime, String managerName = 'Manager', String managerPin = '7492', String? currencyCode, String? countryCode, String? dialCode}) {
 final newBizId = 'biz_${DateTime.now().microsecondsSinceEpoch}';
@@ -4323,6 +4324,7 @@ void stopRealtimeCloudSync() {
   isRealtimeCloudConnected = false;
   realtimeCloudError = null;
 }
+  void applyCloudSnapshotForTest(CloudBusinessSnapshot snap) => _applyCloudSnapshot(snap);
 Future _applyCloudSnapshot(CloudBusinessSnapshot snap) async {
   final idx = businesses.indexWhere((b) => b.id == snap.businessId);
   if (idx == -1) return;
