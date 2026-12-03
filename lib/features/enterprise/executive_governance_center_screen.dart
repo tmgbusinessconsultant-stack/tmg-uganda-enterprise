@@ -1,4 +1,6 @@
 import '../dashboard/widgets/commercial_marketplace_card.dart';
+import '../dashboard/widgets/p3_ai_governance_card.dart';
+import '../dashboard/widgets/p4_ecosystem_marketplace_card.dart';
 import '../dashboard/widgets/customer_success_adoption_card.dart';
 import '../dashboard/widgets/enterprise_blueprint_editions_card.dart';
 import '../dashboard/widgets/enterprise_architecture_console_card.dart';
@@ -468,6 +470,10 @@ class _ExecutiveGovernanceCenterScreenState
                         EnterpriseArchitectureConsoleCard(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode, languageCode: widget.store.activeBusiness.language),
                         const fl.SizedBox(height: 12),
                         CommercialMarketplaceCard(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, bossName: widget.store.activeBusiness.bossName),
+const SizedBox(height: 12),
+P3AiGovernanceCard(store: widget.store),
+const SizedBox(height: 12),
+P4EcosystemMarketplaceCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
                         const fl.SizedBox(height: 12),
                         EnterpriseWorkflowAutomationCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
                         const fl.SizedBox(height: 12),
