@@ -296,19 +296,22 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
 
   Widget _modeChip(String mode, String label, IconData icon) {
     final selected = _viewMode == mode;
-    return ChoiceChip(
-      avatar: Icon(icon, size: 15, color: selected ? Colors.white : TmgColors.primaryNavy),
-      label: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: selected ? Colors.white : TmgColors.primaryNavy,
+    return Material(
+      type: MaterialType.transparency,
+      child: ChoiceChip(
+        avatar: Icon(icon, size: 15, color: selected ? Colors.white : TmgColors.primaryNavy),
+        label: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: selected ? Colors.white : TmgColors.primaryNavy,
+          ),
         ),
+        selectedColor: TmgColors.primaryNavy,
+        selected: selected,
+        onSelected: (val) => setState(() => _viewMode = mode),
       ),
-      selectedColor: TmgColors.primaryNavy,
-      selected: selected,
-      onSelected: (val) => setState(() => _viewMode = mode),
     );
   }
 
