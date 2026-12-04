@@ -1394,7 +1394,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     final locCtrl = TextEditingController(text: biz.locationText ?? '');
     final waCtrl = TextEditingController(text: (biz.whatsappPhone ?? '').isNotEmpty ? biz.whatsappPhone! : biz.phone);
     final webCtrl = TextEditingController(text: biz.publicWebsiteUrl ?? '');
-    final shareLink = MarketplaceUrlService.storefrontUrlForBusiness(biz.id);
+    final shareLink = MarketplaceUrlService.storefrontUrlForBusiness(biz.id, customDomain: biz.publicWebsiteUrl);
 
     await showDialog<void>(
       context: context,

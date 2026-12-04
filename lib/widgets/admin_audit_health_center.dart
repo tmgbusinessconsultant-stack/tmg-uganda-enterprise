@@ -1,10 +1,11 @@
-﻿import '../services/customers/customer_service_hub_engine.dart';
+import '../services/customers/customer_service_hub_engine.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import '../core/theme/app_theme.dart';
+import '../models/business_model.dart';
 import '../services/enterprise/enterprise_p2_engine.dart';
 import '../services/monitoring/app_telemetry_service.dart';
 import '../services/offline/tmg_store.dart';
@@ -311,6 +312,119 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
                     );
                   },
                 ),
+                const Divider(),
+                const Text(
+                  'SELLER KYC VERIFICATION & TRUST GOVERNANCE',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy),
+                ),
+                const SizedBox(height: 6),
+                ...widget.store.businesses.map((b) {
+                  final label = b.businessName.trim().isNotEmpty ? b.businessName.trim() : b.bossName;
+                  final status = b.verificationStatus;
+                  final badgeColor = status == SellerVerificationStatus.verified
+                      ? Colors.green
+                      : (status == SellerVerificationStatus.suspended || status == SellerVerificationStatus.rejected
+                          ? TmgColors.statusRed
+                          : Colors.orange);
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: TmgColors.bgLight,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: TmgColors.borderSubtle),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '$label (${b.id})',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: badgeColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                status.name.toUpperCase(),
+                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: badgeColor),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if ((b.verificationReference ?? '').isNotEmpty || (b.verifiedBy ?? '').isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              'Ref: ${b.verificationReference ?? 'N/A'} • Reviewer: ${b.verifiedBy ?? 'Pending'}',
+                              style: const TextStyle(fontSize: 10.5, color: Colors.black54),
+                            ),
+                          ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                minimumSize: const Size(0, 26),
+                              ),
+                              onPressed: () {
+                                widget.store.updateSellerVerificationStatus(
+                                  businessId: b.id,
+                                  status: SellerVerificationStatus.verified,
+                                  verifiedBy: widget.store.activeBusiness.bossName,
+                                  verificationReference: 'KYC-VERIFIED-${b.id.toUpperCase()}',
+                                );
+                                setState(() {});
+                              },
+                              child: const Text('Verify', style: TextStyle(fontSize: 10.5, color: Colors.green)),
+                            ),
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                minimumSize: const Size(0, 26),
+                              ),
+                              onPressed: () {
+                                widget.store.updateSellerVerificationStatus(
+                                  businessId: b.id,
+                                  status: SellerVerificationStatus.suspended,
+                                  verifiedBy: widget.store.activeBusiness.bossName,
+                                  verificationReference: 'KYC-SUSPENDED-${b.id.toUpperCase()}',
+                                );
+                                setState(() {});
+                              },
+                              child: const Text('Suspend', style: TextStyle(fontSize: 10.5, color: Colors.orange)),
+                            ),
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                minimumSize: const Size(0, 26),
+                              ),
+                              onPressed: () {
+                                widget.store.updateSellerVerificationStatus(
+                                  businessId: b.id,
+                                  status: SellerVerificationStatus.rejected,
+                                  verifiedBy: widget.store.activeBusiness.bossName,
+                                  verificationReference: 'KYC-REJECTED-${b.id.toUpperCase()}',
+                                );
+                                setState(() {});
+                              },
+                              child: const Text('Reject', style: TextStyle(fontSize: 10.5, color: TmgColors.statusRed)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
                 if (EnterpriseP2Engine.marketplaceFraudAlerts.isNotEmpty) ...[
                   const Divider(),
                   const Text('ACTIVE FRAUD & ABUSE ALERTS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.statusRed)),

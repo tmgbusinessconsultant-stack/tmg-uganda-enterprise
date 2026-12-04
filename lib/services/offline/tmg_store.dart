@@ -4014,6 +4014,39 @@ void postSystemNotification({required String businessId, required MessageChannel
     } catch (_) {}
   }
 
+  void updateSellerVerificationStatus({
+    required String businessId,
+    required SellerVerificationStatus status,
+    required String verifiedBy,
+    String? verificationReference,
+  }) {
+    final idx = businesses.indexWhere((b) => b.id == businessId);
+    if (idx == -1) return;
+    final nowUtc = DateTime.now().toUtc();
+    final ref = (verificationReference ?? '').trim();
+    businesses[idx] = businesses[idx].copyWith(
+      verificationStatus: status,
+      verifiedAtUtc: status == SellerVerificationStatus.verified ? nowUtc : null,
+      verifiedBy: verifiedBy.trim().isNotEmpty ? verifiedBy.trim() : 'TMG_ADMIN',
+      verificationReference: ref.isNotEmpty ? ref : 'KYC-${nowUtc.millisecondsSinceEpoch}',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    try {
+      FirebaseFirestore.instance.collection('marketplace_sellers').doc(businessId).set({
+        'businessId': businessId,
+        'businessName': businesses[idx].businessName,
+        'verificationStatus': status.name,
+        'isVerifiedSeller': status == SellerVerificationStatus.verified,
+        'verifiedAtUtc': status == SellerVerificationStatus.verified ? nowUtc.toIso8601String() : null,
+        'verifiedBy': businesses[idx].verifiedBy,
+        'verificationReference': businesses[idx].verificationReference,
+        'updatedAtUtc': nowUtc.toIso8601String(),
+      }, SetOptions(merge: true)).catchError((Object _) {});
+    } catch (_) {}
+  }
+
   void updateMarketplaceStorefront({
     required bool isOnMarketplace,
     required String locationText,
