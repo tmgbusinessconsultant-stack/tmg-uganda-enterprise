@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'services/governance/governance_automation_engine.dart';
 import 'features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
@@ -17,7 +17,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'models/ai_history_item.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'core/config/market_config.dart';
 import 'core/theme/app_theme.dart';

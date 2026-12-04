@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as mui;
+﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as mui;
 
 /// Standardized test wrapper providing Material, Scaffold, and both Flutter &
 /// package:material_ui localization delegates so embeddable widgets and full
@@ -19,3 +19,4 @@ Widget wrapTestableWidget(
     home: wrapInScaffold ? Scaffold(body: child) : child,
   );
 }
+

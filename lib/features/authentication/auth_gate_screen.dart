@@ -1,4 +1,4 @@
-import '../../services/platform_core/international_demo_seeder.dart';
+﻿import '../../services/platform_core/international_demo_seeder.dart';
 import '../enterprise/role_tailored_workspace_screen.dart';
 // ignore_for_file: dead_code
 import '../../services/payments/payment_provider.dart';
@@ -18,7 +18,7 @@ import '../../core/utils/currency_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../../core/config/market_config.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';

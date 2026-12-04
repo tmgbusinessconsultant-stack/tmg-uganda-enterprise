@@ -2,7 +2,7 @@
 import '../models/business_model.dart';
 import '../services/analytics/enterprise_effectiveness_scorecard.dart';
 import '../services/customers/customer_service_hub_engine.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';

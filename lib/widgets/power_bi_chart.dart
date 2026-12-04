@@ -171,7 +171,9 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
     final bizDisplayName =
         biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName;
 
-    return Column(
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // TMG Intelligence OS Command Bar (Data Fabric + CEO Cockpit)
@@ -291,6 +293,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
         else
           _buildAiAdvisorView(aiReport),
       ],
+      ),
     );
   }
 

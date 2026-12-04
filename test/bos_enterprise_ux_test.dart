@@ -1,7 +1,7 @@
 ﻿import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:tmg_app/core/utils/id_generator.dart';
 import 'package:tmg_app/features/enterprise/bos_enterprise_workspace_screen.dart';
 import 'package:tmg_app/models/catalog_item_model.dart';

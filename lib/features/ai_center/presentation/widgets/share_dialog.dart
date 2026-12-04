@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+﻿import 'package:flutter/material.dart';
 import '../../domain/document_permissions.dart';
 import '../../domain/enterprise_document.dart';
 import '../../services/document_sharing_service.dart';

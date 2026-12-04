@@ -1,9 +1,9 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:tmg_app/features/ai_center/domain/document_permissions.dart';
 import 'package:tmg_app/features/ai_center/domain/enterprise_document.dart';
 import 'package:tmg_app/features/ai_center/presentation/tmg_ai_center_screen.dart';

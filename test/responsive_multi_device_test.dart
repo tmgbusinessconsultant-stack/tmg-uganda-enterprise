@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/authentication/auth_gate_screen.dart';
 import 'package:tmg_app/features/dashboard/boss_dashboard_screen.dart';

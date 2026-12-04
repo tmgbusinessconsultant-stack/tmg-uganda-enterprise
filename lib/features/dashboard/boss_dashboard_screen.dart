@@ -1,4 +1,4 @@
-import '../../services/analytics/dashboard_intelligence_engine.dart';
+﻿import '../../services/analytics/dashboard_intelligence_engine.dart';
 import '../../services/analytics/enterprise_effectiveness_scorecard.dart';
 import '../../widgets/dashboard_intelligence_approval_sheet.dart';
 import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
@@ -28,7 +28,7 @@ import '../../services/procurement/procurement_engine.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
 import '../../services/customers/crm_pipeline_engine.dart';
 import '../../services/governance/approval_workflow_engine.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/constants/bos_architecture.dart';
@@ -75,7 +75,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
     final totalExpenses = filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) + categorizedExp;
     final pendingMoMoCount = biz.momoPayments.where((p) => !p.isVerified && p.status != 'REJECTED').length;
 
-    return Column(
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
       children: [
         Container(
           width: double.infinity,
@@ -1191,6 +1193,7 @@ Row(
           ),
         ),
       ],
+      ),
     );
   }
 

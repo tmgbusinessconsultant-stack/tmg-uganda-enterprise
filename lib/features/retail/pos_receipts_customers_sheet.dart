@@ -2,7 +2,7 @@
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/customers/customer_service_hub_engine.dart';
 import '../../widgets/receipt_preview_sheet.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/pos_receipt_model.dart';

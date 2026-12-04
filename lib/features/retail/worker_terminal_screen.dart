@@ -1,7 +1,7 @@
-import '../../core/utils/product_photo_helper.dart';
+﻿import '../../core/utils/product_photo_helper.dart';
 import '../../services/analytics/dashboard_intelligence_engine.dart';
 import '../../services/enterprise/enterprise_p2_engine.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';

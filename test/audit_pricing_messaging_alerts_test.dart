@@ -1,4 +1,4 @@
-import 'package:tmg_app/core/utils/currency_service.dart';
+﻿import 'package:tmg_app/core/utils/currency_service.dart';
 import 'dart:io';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/services/exports/ai_document_docx_service.dart';
@@ -10,7 +10,7 @@ import 'package:tmg_app/services/exports/voucher_print_service.dart';
 import 'package:tmg_app/models/pos_receipt_model.dart';
 import 'package:tmg_app/services/exports/receipt_print_service.dart';
 import 'package:tmg_app/services/firebase/firebase_auth_guard.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:tmg_app/features/authentication/auth_gate_screen.dart';
 import 'package:tmg_app/services/analytics/tmg_live_ai_service.dart';
 import 'package:flutter_test/flutter_test.dart';

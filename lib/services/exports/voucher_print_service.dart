@@ -4,7 +4,7 @@ import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'pdf_unicode_theme_service.dart';

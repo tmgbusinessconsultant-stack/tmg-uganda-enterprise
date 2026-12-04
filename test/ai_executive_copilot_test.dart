@@ -1,7 +1,7 @@
 ﻿import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:tmg_app/core/constants/bos_architecture.dart';
 import 'package:tmg_app/features/enterprise/ai_executive_copilot_screen.dart';
 import 'package:tmg_app/services/analytics/ai_executive_copilot_engine.dart';

@@ -1,9 +1,9 @@
-import 'package:tmg_app/features/ai_center/services/knowledge_base_service.dart';
+﻿import 'package:tmg_app/features/ai_center/services/knowledge_base_service.dart';
 import 'dart:io';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/features/ai_center/domain/document_permissions.dart';
 import 'package:tmg_app/features/ai_center/presentation/widgets/document_editor_sheet.dart';
