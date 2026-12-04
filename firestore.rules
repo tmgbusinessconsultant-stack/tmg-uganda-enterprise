@@ -295,6 +295,7 @@ service cloud.firestore {
           (
             hasTenantPermission(request.resource.data.businessId, 'tenant.update') &&
             request.resource.data.verificationStatus != 'verified' &&
+            request.resource.data.moderationStatus != 'approved' &&
             request.resource.data.isVerifiedSeller != true &&
             request.resource.data.verifiedBy == resource.data.verifiedBy &&
             request.resource.data.verificationReference == resource.data.verificationReference

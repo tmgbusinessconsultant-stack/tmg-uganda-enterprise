@@ -425,6 +425,64 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
                     ),
                   );
                 }),
+                const Divider(),
+                const Text(
+                  'MARKETPLACE LISTING MODERATION QUEUE',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy),
+                ),
+                const SizedBox(height: 6),
+                ...widget.store.allCatalogItems.where((i) => i.isPublishedToMarketplace).take(6).map((item) {
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: TmgColors.bgLight,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: TmgColors.borderSubtle),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${item.name} (${item.category})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                              Text('Tenant: ${item.businessId} | Price: ${widget.store.formatMoney(item.sellingPriceUGX)}', style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            await AuditLogService.record(
+                              actorRole: 'ADMIN',
+                              actorName: widget.store.activeBusiness.bossName,
+                              businessId: item.businessId,
+                              action: AuditEvents.listingApproved,
+                              details: 'Approved marketplace listing "${item.name}" (${item.id})',
+                            );
+                            messenger.showSnackBar(SnackBar(content: Text('Approved "${item.name}" for public marketplace')));
+                          },
+                          child: const Text('Approve', style: TextStyle(fontSize: 10.5, color: Colors.green, fontWeight: FontWeight.bold)),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            widget.store.toggleProductMarketplace(itemId: item.id, publish: false);
+                            await AuditLogService.record(
+                              actorRole: 'ADMIN',
+                              actorName: widget.store.activeBusiness.bossName,
+                              businessId: item.businessId,
+                              action: AuditEvents.listingSuspended,
+                              details: 'Suspended & unpublished marketplace listing "${item.name}" (${item.id})',
+                            );
+                            setState(() {});
+                          },
+                          child: const Text('Suspend', style: TextStyle(fontSize: 10.5, color: TmgColors.statusRed, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
                 if (EnterpriseP2Engine.marketplaceFraudAlerts.isNotEmpty) ...[
                   const Divider(),
                   const Text('ACTIVE FRAUD & ABUSE ALERTS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.statusRed)),

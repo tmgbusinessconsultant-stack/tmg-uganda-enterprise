@@ -17,6 +17,22 @@ import '../../../services/exports/ai_document_pdf_service.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../../ai_center/domain/document_permissions.dart';
 
+enum MarketplaceListingStatus {
+  draft,
+  pendingReview,
+  approved,
+  rejected,
+  suspended;
+
+  static MarketplaceListingStatus fromName(String? raw) {
+    final clean = (raw ?? '').trim().toLowerCase();
+    return MarketplaceListingStatus.values.firstWhere(
+      (e) => e.name.toLowerCase() == clean,
+      orElse: () => MarketplaceListingStatus.approved,
+    );
+  }
+}
+
 class PublicMarketplaceListing {
   final String listingId;
   final String businessId;
@@ -36,11 +52,15 @@ class PublicMarketplaceListing {
   final String sectorLabel;
   final String unitLabel;
   final SellerVerificationStatus verificationStatus;
+  final MarketplaceListingStatus moderationStatus;
   final String customStorefrontDomain;
   final String updatedAtUtc;
 
   bool get isVerifiedSeller =>
       verificationStatus == SellerVerificationStatus.verified;
+
+  bool get isApprovedForPublic =>
+      moderationStatus == MarketplaceListingStatus.approved;
 
   const PublicMarketplaceListing({
     required this.listingId,
@@ -61,6 +81,7 @@ class PublicMarketplaceListing {
     this.sectorLabel = 'Retail & General Shop',
     this.unitLabel = 'unit',
     this.verificationStatus = SellerVerificationStatus.pending,
+    this.moderationStatus = MarketplaceListingStatus.approved,
     this.customStorefrontDomain = '',
     this.updatedAtUtc = '',
   });
@@ -117,6 +138,7 @@ class PublicMarketplaceListing {
       sectorLabel: config.title,
       unitLabel: config.unitLabel,
       verificationStatus: biz.verificationStatus,
+      moderationStatus: biz.isVerifiedSeller ? MarketplaceListingStatus.approved : MarketplaceListingStatus.pendingReview,
       updatedAtUtc: updatedAtUtc ?? DateTime.now().toUtc().toIso8601String(),
     );
   }
@@ -140,6 +162,7 @@ class PublicMarketplaceListing {
         'sectorLabel': sectorLabel,
         'unitLabel': unitLabel,
         'verificationStatus': verificationStatus.name,
+        'moderationStatus': moderationStatus.name,
         'isVerifiedSeller': isVerifiedSeller,
         if (customStorefrontDomain.isNotEmpty) 'customStorefrontDomain': customStorefrontDomain,
         'updatedAtUtc': updatedAtUtc,
@@ -177,6 +200,7 @@ class PublicMarketplaceListing {
           : (m['isVerifiedSeller'] == true
               ? SellerVerificationStatus.verified
               : SellerVerificationStatus.pending),
+      moderationStatus: MarketplaceListingStatus.fromName(m['moderationStatus']?.toString()),
       customStorefrontDomain: (m['customStorefrontDomain'] ?? '').toString(),
       updatedAtUtc: (m['updatedAtUtc'] ?? m['publishedAt'] ?? '').toString(),
     );

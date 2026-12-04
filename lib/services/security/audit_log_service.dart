@@ -47,6 +47,9 @@ class AuditEvents {
   static const String sellerVerified = 'SELLER_VERIFIED';
   static const String sellerSuspended = 'SELLER_SUSPENDED';
   static const String sellerRejected = 'SELLER_REJECTED';
+  static const String listingApproved = 'LISTING_APPROVED';
+  static const String listingRejected = 'LISTING_REJECTED';
+  static const String listingSuspended = 'LISTING_SUSPENDED';
   static const String saleRefunded = 'SALE_REFUNDED';
   static const String backupCreated = 'BACKUP_CREATED';
   static const String backupVerified = 'BACKUP_VERIFIED';
