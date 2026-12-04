@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../services/analytics/dashboard_intelligence_engine.dart';
 
 class DashboardIntelligenceApprovalSheet extends StatefulWidget {
@@ -130,14 +130,14 @@ class _DashboardIntelligenceApprovalSheetState
                               style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 4),
-                            Text('Reason: {p.rationale.reasonSummary}'),
+                            Text('Reason: ${p.rationale.reasonSummary}'),
                             Text(
-                              'Revenue Impact: {p.rationale.revenueImpactLabel} • Search Demand: {p.rationale.searchDemandLabel}',
+                              'Revenue Impact: ${p.rationale.revenueImpactLabel} • Search Demand: ${p.rationale.searchDemandLabel}',
                             ),
                             Text(
-                              'Role Fit: {p.rationale.roleAlignmentLabel} • Current: {p.rationale.currentPositionLabel}',
+                              'Role Fit: ${p.rationale.roleAlignmentLabel} • Current: ${p.rationale.currentPositionLabel}',
                             ),
-                            Text('Expected Benefit: {p.rationale.expectedBenefit}'),
+                            Text('Expected Benefit: ${p.rationale.expectedBenefit}'),
                             const SizedBox(height: 8),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,

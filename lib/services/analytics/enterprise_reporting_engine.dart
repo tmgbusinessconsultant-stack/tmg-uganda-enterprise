@@ -1,3 +1,6 @@
+import '../../core/governance/tenant_data_context.dart';
+import '../../core/ontology/money.dart';
+import '../../core/tax/jurisdiction_tax_engine.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:excel/excel.dart' as xl;
@@ -245,29 +248,48 @@ class EnterpriseReportingEngine {
               .toList(),
         );
       case EnterpriseReportPack.statutoryTaxZReport:
-        final outputVat = totalSales * 0.18;
-        final whtProvision = totalSales * 0.06;
-        final netCashAfterVat = netProfit - outputVat;
+        final countryGuess = curr == 'QAR' ? 'QA' : (curr == 'AED' ? 'AE' : (curr == 'SAR' ? 'SA' : (curr == 'KES' ? 'KE' : (curr == 'TZ' ? 'TZ' : 'UG'))));
+        final tenantCtx = TenantDataContext(
+          businessId: biz.id,
+          workspaceId: biz.id,
+          countryCode: countryGuess,
+          currencyCode: curr,
+          featureFlags: IntelligenceFeatureFlags.forPlan(biz.planName),
+        );
+        final taxRes = JurisdictionTaxEngine.compute(
+          tenant: tenantCtx,
+          grossSales: Money(amount: totalSales, currencyCode: curr),
+        );
+        final outputVat = taxRes.outputVat.amount;
+        final whtProvision = taxRes.withholdingProvision.amount;
+        final netCashAfterVat = netProfit - outputVat - whtProvision;
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
           businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
           generatedAt: now,
           summaryKpis: {
+            'Tax Authority': taxRes.profile.taxAuthorityName,
             'Active Branches': '${matrix.length}',
             'Gross POS Sales': CurrencyService.format(totalSales, curr),
-            'Output VAT (18%)': CurrencyService.format(outputVat, curr),
-            'WHT Provision (6%)': CurrencyService.format(whtProvision, curr),
+            taxRes.profile.vatLabel: CurrencyService.format(outputVat, curr),
+            'Withholding Provision': CurrencyService.format(whtProvision, curr),
             'Operating Expenses': CurrencyService.format(totalExpenses, curr),
-            'Net Cash After VAT': CurrencyService.format(netCashAfterVat, curr),
+            'Net Cash After Tax': CurrencyService.format(netCashAfterVat, curr),
           },
           rows: matrix
-              .map((b) => EnterpriseReportRow(
-                    label: b.branchName,
-                    metric1: 'Sales: ${CurrencyService.format(b.totalSales, curr)}',
-                    metric2: 'VAT 18%: ${CurrencyService.format(b.totalSales * 0.18, curr)}',
-                    status: b.totalSales > 0 ? 'ACTIVE' : 'IDLE',
-                  ))
+              .map((b) {
+                final bTax = JurisdictionTaxEngine.compute(
+                  tenant: tenantCtx,
+                  grossSales: Money(amount: b.totalSales, currencyCode: curr),
+                );
+                return EnterpriseReportRow(
+                  label: b.branchName,
+                  metric1: 'Sales: ${CurrencyService.format(b.totalSales, curr)}',
+                  metric2: '${bTax.profile.vatLabel}: ${bTax.outputVat.format()}',
+                  status: b.totalSales > 0 ? 'ACTIVE' : 'IDLE',
+                );
+              })
               .toList(),
         );
     }
@@ -470,11 +492,8 @@ class EnterpriseReportingEngine {
   }) async {
     final text = buildWhatsAppDailySummary(doc);
     final cleanPhone = (phoneDigits ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-    final waUri = Uri.parse(
-      cleanPhone.isEmpty
-          ? 'https://wa.me'
-          : 'https://wa.me',
-    );
+    final encodedText = Uri.encodeComponent(text);
+    final waUri = Uri.parse(cleanPhone.isEmpty ? 'https://wa.me?text=$encodedText' : 'https://wa.me/$cleanPhone?text=$encodedText');
     if (await canLaunchUrl(waUri)) {
       final launched = await launchUrl(
         waUri,

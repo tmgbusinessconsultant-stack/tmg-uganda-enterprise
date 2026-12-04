@@ -1,4 +1,4 @@
-﻿import '../../core/utils/currency_service.dart';
+import '../../core/utils/currency_service.dart';
 import 'dart:typed_data';
 import 'package:excel/excel.dart';
 import 'package:intl/intl.dart';
@@ -147,9 +147,9 @@ class ConsultingExportService {
       TextCellValue('Date'),
       TextCellValue('Branch ID'),
       TextCellValue('Worker'),
-      TextCellValue('Sales ()'),
-      TextCellValue('Expenses ()'),
-      TextCellValue('Net Profit ()'),
+      TextCellValue('Sales (${business.currencyCode})'),
+      TextCellValue('Expenses (${business.currencyCode})'),
+      TextCellValue('Net Profit (${business.currencyCode})'),
       TextCellValue('Day Status'),
       TextCellValue('Closed Reason'),
     ]);
@@ -177,7 +177,7 @@ class ConsultingExportService {
         TextCellValue('Selling Price (${business.currencyCode})'),
         TextCellValue('Stock Remaining'),
         TextCellValue('Units Sold'),
-        TextCellValue('Inventory Value ()'),
+        TextCellValue('Inventory Value (${business.currencyCode})'),
         TextCellValue('Status'),
       ]);
 
