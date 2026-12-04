@@ -1,4 +1,4 @@
-﻿import '../utils/currency_service.dart';
+import '../utils/currency_service.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 
@@ -118,7 +118,10 @@ class MarketConfig {
     final path = uri.path.toLowerCase();
     if (path == '/tools' || path.startsWith('/tools/')) return 'tools';
     if (path == '/website-builder' || path.startsWith('/website-builder/')) return 'website-builder';
-    if (path == '/shop' || path.startsWith('/shop/')) return 'shop';
+    if (path == '/shop' || path.startsWith('/shop/') || path == '/marketplace' || path.startsWith('/marketplace/') || path == '/app-store') return 'marketplace';
+    if (path == '/pricing' || path.startsWith('/pricing/')) return 'pricing';
+    if (path == '/partners' || path.startsWith('/partners/')) return 'partners';
+    if (path == '/contact' || path.startsWith('/contact/')) return 'contact';
     return null;
   }
 

@@ -54,6 +54,22 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE');
         }
       });
+      return;
+    }
+    final initialSection = MarketConfig.initialWebSection;
+    if (initialSection != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (initialSection == 'pricing') {
+          _scrollToSection(_pricingKey);
+        } else if (initialSection == 'contact') {
+          _scrollToSection(_contactKey);
+        } else if (initialSection == 'partners') {
+          _showPartnerApplicationDialog(context);
+        } else if (initialSection == 'marketplace') {
+          _scrollToSection(_modulesKey);
+        }
+      });
     }
   }
   final ScrollController _pageScrollCtrl = ScrollController();
