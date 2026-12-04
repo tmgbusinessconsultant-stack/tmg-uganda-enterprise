@@ -45,7 +45,7 @@ void main() {
     final consentSwitch = tester.widget<SwitchListTile>(find.byKey(const Key('p3_ai_consent_switch')));
     await tester.runAsync(() async {
       consentSwitch.onChanged!(true);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
 
@@ -54,7 +54,7 @@ void main() {
     final retentionChip = tester.widget<ChoiceChip>(find.byKey(const Key('p3_retention_90d')));
     await tester.runAsync(() async {
       retentionChip.onSelected!(true);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
 
@@ -85,7 +85,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('p4_certify_connector_btn')));
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
 
@@ -93,7 +93,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Install App'));
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
 

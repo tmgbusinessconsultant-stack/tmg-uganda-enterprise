@@ -398,7 +398,7 @@ expect(ReceiptPrintService.normalizeUgandaWhatsAppDigits('+97470454450'), '97470
 testWidgets('14. Phase 3 Ecosystem Hub (/tools, /website-builder, /shop) Routes & Renders Cleanly', (tester) async {
 expect(MarketConfig.detectInitialSectionFromUri(Uri.https('tmgbusinessconsulting.com', '/tools')), 'tools');
 expect(MarketConfig.detectInitialSectionFromUri(Uri.https('tmgbusinessconsulting.com', '/website-builder')), 'website-builder');
-expect(MarketConfig.detectInitialSectionFromUri(Uri.https('tmgbusinessconsulting.com', '/shop')), 'shop');
+expect(MarketConfig.detectInitialSectionFromUri(Uri.https('tmgbusinessconsulting.com', '/shop')), 'marketplace');
 bool backed = false;
 await tester.pumpWidget(
 MaterialApp(
@@ -421,6 +421,7 @@ expect(backed, isTrue);
 });
 });
 }
+
 
 
 

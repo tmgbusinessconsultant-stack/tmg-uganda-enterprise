@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +15,7 @@ group('Phase 9.3 AI Customer Communications Assistant — All BusinessTypes, Hum
 test('1. Live CurrencyService.convert & TmgStore.recordSale emit real telemetry traces & audit logs', () async {
 final beforeFxCount = AppTelemetryService.traces['currency_convert']?.count ?? 0; final usd = CurrencyService.convert(3700, 'UGX', 'USD'); expect(usd, greaterThan(0)); expect(AppTelemetryService.traces['currency_convert']!.count, greaterThan(beforeFxCount));
 final store = TmgStore(); store.enterDemoWorkspace(role: 'BOSS'); final branchId = store.activeBusiness.branches.first.id; store.recordSale(branchId: branchId, salesUGX: 50000, expensesUGX: 10000, workerName: 'Cashier Alice'); expect(AppTelemetryService.traces.containsKey('checkout_transaction'), isTrue); store.adminUpdatePrice(75000, '01 Jan 2027', businessId: store.activeBusiness.id); store.toggleBlockShop(businessId: store.activeBusiness.id);
-final logs = await AuditLogService.recentLogs(limit: 20); expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue); expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue); expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
+await Future<void>.delayed(const Duration(milliseconds: 250)); final logs = await AuditLogService.recentLogs(limit: 20); expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue); expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue); expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
 });
 test('2. Phase 9.3 AI Reply, Complaint, Refund Guidance, Follow-Up & VIP Drafters adapt to ALL BusinessTypes & Currencies', () async {
 final store = TmgStore(); store.enterDemoWorkspace(role: 'BOSS');

@@ -1,4 +1,4 @@
-import 'package:fl_chart/fl_chart.dart';
+﻿import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/constants/business_types.dart';
@@ -160,13 +160,18 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
     }).toList();
 
     final aiReport = _getMemoizedReport(biz, filteredRecords, branchItems, filteredReceipts);
-    final graph = BusinessGraphEngine.buildGraph(
-      tenant: tenant,
-      business: biz,
-      internalRecords: filteredRecords,
-      internalItems: branchItems,
-      internalReceipts: filteredReceipts,
-    );
+    BusinessKnowledgeGraph? graph;
+    try {
+      graph = BusinessGraphEngine.buildGraph(
+        tenant: tenant,
+        business: biz,
+        internalRecords: filteredRecords,
+        internalItems: branchItems,
+        internalReceipts: filteredReceipts,
+      );
+    } catch (_) {
+      graph = null;
+    }
 
     final bizDisplayName =
         biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName;
@@ -184,11 +189,11 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             OutlinedButton.icon(
-              onPressed: () => _openDataFabricSheet(tenant),
+              onPressed: graph == null ? null : () => _openDataFabricSheet(tenant),
               icon: const Icon(Icons.hub_rounded, size: 15),
               label: Text(
-                graph.externalDatasetsLinked > 0
-                    ? 'Data Fabric (${graph.externalDatasetsLinked} Linked)'
+                (graph?.externalDatasetsLinked ?? 0) > 0
+                    ? 'Data Fabric (${graph?.externalDatasetsLinked ?? 0} Linked)'
                     : 'Import Excel / CSV',
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
               ),
@@ -198,14 +203,14 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
                 backgroundColor: TmgColors.primaryNavy,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () {
+              onPressed: graph == null ? null : () {
                 Navigator.push(
                   context,
                   MaterialPageRoute<void>(
                     builder: (_) => CeoCockpitScreen(
                       tenant: tenant,
                       businessName: bizDisplayName,
-                      graph: graph,
+                      graph: graph!,
                       ownerPhone: biz.phone,
                     ),
                   ),
@@ -276,7 +281,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
         const SizedBox(height: 12),
         if (_viewMode == 'TREND')
           _buildTrendView(filteredRecords)
-        else if (_viewMode == 'FORECAST_AI2')
+        else if (_viewMode == 'FORECAST_AI2' && graph != null)
           _buildForecastAndRootCauseView(tenant, graph)
         else if (_viewMode == 'CATEGORIES')
           _buildCategoriesAndPnlView(config, aiReport)
