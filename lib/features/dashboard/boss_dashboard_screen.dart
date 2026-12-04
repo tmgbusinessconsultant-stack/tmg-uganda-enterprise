@@ -363,7 +363,7 @@ if (biz.isBlocked)
             BossEnterpriseBiAndDocsCard(
               store: widget.store,
               businessId: biz.id,
-              businessName: biz.bossName,
+              businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
               totalSales: totalSales,
               totalExpenses: totalExpenses,
               recordCount: filteredRecords.length,

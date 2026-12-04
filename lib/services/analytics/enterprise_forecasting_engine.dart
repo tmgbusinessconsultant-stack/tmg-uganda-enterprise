@@ -1,4 +1,4 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -231,7 +231,7 @@ class EnterpriseForecastingEngine {
 
     return EnterpriseForecastReport(
       businessId: biz.id,
-      businessName: biz.bossName,
+      businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
       currencyCode: curr,
       scenario: scenario,
       generatedAt: now,

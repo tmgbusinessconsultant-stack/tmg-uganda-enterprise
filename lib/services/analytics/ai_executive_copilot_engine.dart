@@ -1,4 +1,4 @@
-﻿import '../exports/pdf_font_service.dart';
+import '../exports/pdf_font_service.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -310,7 +310,7 @@ class AiExecutiveCopilotEngine {
         'Operations across ${matrix.length} branch(es) remain synchronized in real time. Key management focus areas are clearing $pendingApprovals pending approval(s), addressing $totalLowStock low-stock item(s), and converting ${CurrencyService.format(pipelineVal, curr)} in open CRM pipeline.';
     return ExecutiveBriefingReport(
       businessId: biz.id,
-      businessName: biz.bossName,
+      businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
       generatedAt: now,
       healthScore: compositeScore,
       healthLabel: healthLabel,

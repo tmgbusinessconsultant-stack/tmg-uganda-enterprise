@@ -100,7 +100,7 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Consolidated Sales': CurrencyService.format(totalSales, curr),
@@ -123,7 +123,7 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Active Branches': '${matrix.length}',
@@ -151,7 +151,7 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Total Requisitions': '${prs.length}',
@@ -176,7 +176,7 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Registered Assets': '${assets.length}',
@@ -205,7 +205,7 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Total Opportunities': '${leads.length}',
@@ -227,7 +227,7 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Compliance Score': '${comp.complianceScore}/100',
@@ -251,7 +251,7 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Active Branches': '${matrix.length}',
