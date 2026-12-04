@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const crypto = require("crypto");
 const dns = require("dns").promises;
 const admin = require("firebase-admin");
@@ -390,7 +390,7 @@ app.post("/webhooks/momo", async (req, res) => {
 
 app.post("/api/verify-domain", async (req, res) => {
   try {
-    const { domain, expectedCname = "cname.tmg.africa", expectedTxt } = req.body || {};
+    const { domain, expectedCname = "cname.tmg.global", expectedTxt } = req.body || {};
     if (!domain) return res.status(400).json({ error: "Missing domain" });
     let cnameVerified = false; let txtVerified = false;
     try { const cnames = await dns.resolveCname(domain); cnameVerified = cnames.some((c) => c.toLowerCase().includes(expectedCname.toLowerCase())); } catch (_) {}
