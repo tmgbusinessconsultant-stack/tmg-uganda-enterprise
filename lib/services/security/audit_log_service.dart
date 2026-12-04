@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class AuditEvents {
@@ -43,6 +43,9 @@ class AuditEvents {
   static const String paymentSubmitted = 'PAYMENT_SUBMITTED';
   static const String paymentRejected = 'PAYMENT_REJECTED';
   static const String planUpgraded = 'PLAN_UPGRADED';
+  static const String sellerVerified = 'SELLER_VERIFIED';
+  static const String sellerSuspended = 'SELLER_SUSPENDED';
+  static const String sellerRejected = 'SELLER_REJECTED';
   static const String saleRefunded = 'SALE_REFUNDed';
   static const String backupCreated = 'BACKUP_CREATED';
   static const String backupVerified = 'BACKUP_VERIFIED';

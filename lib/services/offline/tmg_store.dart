@@ -4030,9 +4030,21 @@ void postSystemNotification({required String businessId, required MessageChannel
       verifiedBy: verifiedBy.trim().isNotEmpty ? verifiedBy.trim() : 'TMG_ADMIN',
       verificationReference: ref.isNotEmpty ? ref : 'KYC-${nowUtc.millisecondsSinceEpoch}',
     );
-    pendingSyncCount++;
+        pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+    final auditAction = status == SellerVerificationStatus.verified
+        ? AuditEvents.sellerVerified
+        : (status == SellerVerificationStatus.suspended
+            ? AuditEvents.sellerSuspended
+            : AuditEvents.sellerRejected);
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: businesses[idx].verifiedBy ?? 'TMG_ADMIN',
+      businessId: businessId,
+      action: auditAction,
+      details: 'Seller KYC set to ${status.name.toUpperCase()} (Ref: ${businesses[idx].verificationReference})',
+    );
     try {
       FirebaseFirestore.instance.collection('marketplace_sellers').doc(businessId).set({
         'businessId': businessId,

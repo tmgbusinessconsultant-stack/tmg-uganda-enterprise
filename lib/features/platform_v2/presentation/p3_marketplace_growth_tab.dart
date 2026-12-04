@@ -11,6 +11,7 @@ import '../../../core/utils/currency_service.dart';
 import '../../../firebase_options.dart';
 import '../../../models/business_model.dart';
 import '../services/marketplace_url_service.dart';
+import '../services/marketplace_analytics_engine.dart';
 import '../../../models/catalog_item_model.dart';
 import '../../../services/exports/ai_document_pdf_service.dart';
 import '../../../services/offline/tmg_store.dart';
@@ -588,7 +589,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     }
   }
 
-  Future<void> _openWebsite(String rawUrl) async {
+  Future<void> _openWebsite(String rawUrl, {String? businessId}) async {
+    if ((businessId ?? '').trim().isNotEmpty) {
+      await MarketplaceAnalyticsEngine.recordEvent(businessId: businessId!, websiteClicksDelta: 1);
+    }
     final clean = rawUrl.trim();
     if (clean.isEmpty) return;
     final normalized = PublicMarketplaceListing.sanitizeWebsiteUrl(clean);
@@ -1389,6 +1393,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     final biz = _store.activeBusiness;
     bool isPublic = biz.isOnMarketplace;
     int dialogTab = 0;
+    await MarketplaceAnalyticsEngine.recordEvent(businessId: biz.id, storefrontViewsDelta: 1);
     final incomingRfqs = await _fetchIncomingSellerRfqs(biz.id);
     if (!mounted) return;
     final locCtrl = TextEditingController(text: biz.locationText ?? '');
@@ -1435,7 +1440,74 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       onSelectionChanged: (s) => setD(() => dialogTab = s.first),
                     ),
                     const SizedBox(height: 10),
-                    if (dialogTab == 1) ...[
+                    if (dialogTab == 2) ...[
+                      FutureBuilder<MarketplaceFunnelMetrics>(
+                        future: MarketplaceAnalyticsEngine.getMetrics(biz.id),
+                        builder: (context, snap) {
+                          final m = snap.data ??
+                              MarketplaceFunnelMetrics(businessId: biz.id, updatedAtUtc: DateTime.now().toUtc());
+                          Widget kpiTile(String label, String value, IconData icon, Color color) {
+                            return Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: color.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: color.withValues(alpha: 0.25)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(icon, size: 15, color: color),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.black54)),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: color)),
+                                ],
+                              ),
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Text(
+                                'MARKETPLACE CONVERSION FUNNEL',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(child: kpiTile('Storefront Views', '${m.storefrontViews}', Icons.visibility, TmgColors.primaryNavy)),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: kpiTile('Product Views', '${m.productViews}', Icons.inventory_2, Colors.indigo)),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(child: kpiTile('WhatsApp Clicks', '${m.whatsappClicks}', Icons.chat, TmgColors.statusGreen)),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: kpiTile('Website Clicks', '${m.websiteClicks}', Icons.language, Colors.teal)),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(child: kpiTile('RFQ Quotes', '${m.quoteRequests}', Icons.request_quote, Colors.deepOrange)),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: kpiTile('Conversion Rate', '${m.conversionRatePercent.toStringAsFixed(1)}%', Icons.trending_up, TmgColors.executiveGold)),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ] else if (dialogTab == 1) ...[
                       Builder(
                         builder: (_) {
                           Widget renderSellerRfqs(List<MarketplaceRfqRecord> liveList, {required bool isLive}) {
