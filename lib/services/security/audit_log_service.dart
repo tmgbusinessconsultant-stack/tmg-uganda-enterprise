@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class AuditEvents {
@@ -46,7 +47,7 @@ class AuditEvents {
   static const String sellerVerified = 'SELLER_VERIFIED';
   static const String sellerSuspended = 'SELLER_SUSPENDED';
   static const String sellerRejected = 'SELLER_REJECTED';
-  static const String saleRefunded = 'SALE_REFUNDed';
+  static const String saleRefunded = 'SALE_REFUNDED';
   static const String backupCreated = 'BACKUP_CREATED';
   static const String backupVerified = 'BACKUP_VERIFIED';
   static const String backupRestoreStarted = 'BACKUP_RESTORE_STARTED';
@@ -65,6 +66,8 @@ class AuditLogEntry {
   final String businessId;
   final String action;
   final String details;
+  final String prevHash;
+  final String entryHash;
 
   const AuditLogEntry({
     required this.id,
@@ -74,6 +77,8 @@ class AuditLogEntry {
     required this.businessId,
     required this.action,
     required this.details,
+    this.prevHash = 'GENESIS',
+    this.entryHash = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -84,6 +89,8 @@ class AuditLogEntry {
         'businessId': businessId,
         'action': action,
         'details': details,
+        'prevHash': prevHash,
+        'entryHash': entryHash,
       };
 
   factory AuditLogEntry.fromJson(Map<String, dynamic> map) => AuditLogEntry(
@@ -94,6 +101,8 @@ class AuditLogEntry {
         businessId: (map['businessId'] ?? 'GLOBAL').toString(),
         action: (map['action'] ?? '').toString(),
         details: (map['details'] ?? '').toString(),
+        prevHash: (map['prevHash'] ?? 'GENESIS').toString(),
+        entryHash: (map['entryHash'] ?? '').toString(),
       );
 }
 
@@ -111,6 +120,43 @@ class AuditLogService {
     }
   }
 
+  static String _computeHash({
+    required String id,
+    required DateTime timestamp,
+    required String actorRole,
+    required String actorName,
+    required String businessId,
+    required String action,
+    required String details,
+    required String prevHash,
+  }) {
+    final payload = '$id|${timestamp.toUtc().toIso8601String()}|$actorRole|$actorName|$businessId|$action|$details|$prevHash';
+    return sha256.convert(utf8.encode(payload)).toString();
+  }
+
+  static Future<bool> verifyChainIntegrity({String? businessId}) async {
+    final entries = await all(businessId: businessId);
+    final chronological = entries.reversed.toList();
+    String expectedPrev = 'GENESIS';
+    for (final e in chronological) {
+      if (e.entryHash.isEmpty) continue;
+      if (e.prevHash != expectedPrev) return false;
+      final recomputed = _computeHash(
+        id: e.id,
+        timestamp: e.timestamp,
+        actorRole: e.actorRole,
+        actorName: e.actorName,
+        businessId: e.businessId,
+        action: e.action,
+        details: e.details,
+        prevHash: e.prevHash,
+      );
+      if (recomputed != e.entryHash) return false;
+      expectedPrev = e.entryHash;
+    }
+    return true;
+  }
+
   static Future<AuditLogEntry> record({
     required String actorRole,
     required String actorName,
@@ -119,14 +165,32 @@ class AuditLogService {
     required String details,
   }) async {
     _seq++;
-    final entry = AuditLogEntry(
-      id: 'aud${DateTime.now().microsecondsSinceEpoch}_$_seq',
-      timestamp: DateTime.now(),
+    final existing = await all(businessId: businessId);
+    final prevHash = existing.isNotEmpty && existing.first.entryHash.isNotEmpty
+        ? existing.first.entryHash
+        : 'GENESIS';
+    final id = 'aud${DateTime.now().microsecondsSinceEpoch}_$_seq';
+    final now = DateTime.now();
+    final entryHash = _computeHash(
+      id: id,
+      timestamp: now,
       actorRole: actorRole,
       actorName: actorName,
       businessId: businessId,
       action: action,
       details: details,
+      prevHash: prevHash,
+    );
+    final entry = AuditLogEntry(
+      id: id,
+      timestamp: now,
+      actorRole: actorRole,
+      actorName: actorName,
+      businessId: businessId,
+      action: action,
+      details: details,
+      prevHash: prevHash,
+      entryHash: entryHash,
     );
     _memoryFallback.insert(0, entry);
     if (_memoryFallback.length > 1000) _memoryFallback.removeLast();

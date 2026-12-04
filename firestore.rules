@@ -328,6 +328,26 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /marketplace_sellers/{businessId} {
+      allow read: if true;
+      allow write: if isPlatformAdmin();
+    }
+
+    match /marketplace_analytics/{businessId} {
+      allow read: if isSignedIn() && (
+        isPlatformAdmin() ||
+        hasTenantPermission(businessId, 'analytics.read')
+      );
+      allow create, update: if
+        request.resource.data.businessId == businessId &&
+        request.resource.data.storefrontViews is int && request.resource.data.storefrontViews >= 0 &&
+        request.resource.data.productViews is int && request.resource.data.productViews >= 0 &&
+        request.resource.data.whatsappClicks is int && request.resource.data.whatsappClicks >= 0 &&
+        request.resource.data.websiteClicks is int && request.resource.data.websiteClicks >= 0 &&
+        request.resource.data.quoteRequests is int && request.resource.data.quoteRequests >= 0;
+      allow delete: if false;
+    }
+
     // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;
