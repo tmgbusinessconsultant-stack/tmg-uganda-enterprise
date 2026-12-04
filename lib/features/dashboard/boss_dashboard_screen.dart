@@ -2,6 +2,7 @@ import '../../services/analytics/dashboard_intelligence_engine.dart';
 import '../../services/analytics/enterprise_effectiveness_scorecard.dart';
 import '../../widgets/dashboard_intelligence_approval_sheet.dart';
 import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
+import '../platform_v2/presentation/billing_center_screen.dart';
 import '../../models/catalog_item_model.dart';
 import '../../services/search/global_enterprise_search_service.dart';
 import '../../services/security/device_session_service.dart';
@@ -1038,11 +1039,24 @@ Row(
                             ],
                           ),
                         ),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.accentGold, foregroundColor: Colors.black),
-                          onPressed: () => _showSubmitMoMoDialog(context, biz),
-                          icon: const Icon(Icons.payments, size: 16),
-                          label: const Text('Pay / Upgrade', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (ctx) => BillingCenterScreen(store: widget.store)),
+                              ),
+                              icon: const Icon(Icons.receipt_long, size: 15),
+                              label: const Text('Invoices', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                            ),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.accentGold, foregroundColor: Colors.black),
+                              onPressed: () => _showSubmitMoMoDialog(context, biz),
+                              icon: const Icon(Icons.payments, size: 16),
+                              label: const Text('Pay / Upgrade', style: TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                          ],
                         ),
                       ],
                     ),
