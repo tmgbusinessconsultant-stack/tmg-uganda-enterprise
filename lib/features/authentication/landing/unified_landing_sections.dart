@@ -15,6 +15,7 @@ class UnifiedTopNavBar extends StatelessWidget {
   final VoidCallback onTapAiTools;
   final VoidCallback onTapPricing;
   final VoidCallback onTapPartners;
+  final VoidCallback? onTapDevelopers;
   final VoidCallback onTapContact;
   final VoidCallback onTapSignIn;
   final VoidCallback onTapStartFree;
@@ -29,6 +30,7 @@ class UnifiedTopNavBar extends StatelessWidget {
     required this.onTapAiTools,
     required this.onTapPricing,
     required this.onTapPartners,
+    this.onTapDevelopers,
     required this.onTapContact,
     required this.onTapSignIn,
     required this.onTapStartFree,
@@ -148,6 +150,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                           _navLink('Industries', onTapIndustries),
                           _navLink('Pricing', onTapPricing),
                           _navLink('Partners', onTapPartners),
+                          if (onTapDevelopers != null) _navLink('Developers', onTapDevelopers!),
                           _navLink('Contact', onTapContact),
                           const SizedBox(width: 8),
                         ],

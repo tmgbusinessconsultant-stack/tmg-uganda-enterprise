@@ -33,6 +33,7 @@ import 'services/governance/platform_governance_control_service.dart';
 import 'features/inventory/catalog_inventory_screen.dart';
 import 'features/retail/worker_terminal_screen.dart';
 import 'features/admin/admin_panel_screen.dart';
+import 'features/enterprise/developer_portal_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,17 +56,17 @@ Future<void> main() async {
   await GovernanceAutomationEngine.hydrateOnStartup(businessId: store.activeBusiness.id, actorName: store.activeBusiness.bossName);
   if (!Hive.isAdapterRegistered(40)) { Hive.registerAdapter(AiHistoryItemAdapter()); }
   await Hive.openBox<AiHistoryItem>('ai_documents');
-  runApp(TmgUgandaApp(store: store));
+  runApp(TmgEnterpriseApp(store: store));
 }
 
-class TmgUgandaApp extends StatefulWidget {
+class TmgEnterpriseApp extends StatefulWidget {
   final TmgStore store;
-  const TmgUgandaApp({super.key, required this.store});
+  const TmgEnterpriseApp({super.key, required this.store});
   @override
-  State<TmgUgandaApp> createState() => _TmgUgandaAppState();
+  State<TmgEnterpriseApp> createState() => _TmgEnterpriseAppState();
 }
 
-class _TmgUgandaAppState extends State<TmgUgandaApp> {
+class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
   late final TmgStore _store = widget.store;
   late final TmgPlatformV2Service _platform = TmgPlatformV2Service.instance;
   late final Listenable _appState = Listenable.merge([_store, _platform]);
@@ -81,7 +82,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
       final role = _store.currentUserRole;
       final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
       return MaterialApp(
-        title: 'TMG Enterprise TMG ENTERPRISEu2014 POS, Inventory, Payroll & AI Consulting',
+        title: 'TMG Enterprise - POS, Inventory, Payroll & AI Consulting',
         debugShowCheckedModeBanner: false,
         localizationsDelegates: const [FlutterQuillLocalizations.delegate],
         theme: ThemeData(
@@ -142,6 +143,10 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
         ),
         onGenerateRoute: (settings) {
           final name = settings.name ?? '/';
+          final path = Uri.parse(name).path;
+          if (path == '/developers' || path == '/developer-portal') {
+            return MaterialPageRoute(builder: (_) => DeveloperPortalScreen(store: _store));
+          }
           if (role == 'SUPPLIER' && !_store.canAccessRoute(name)) {
             return MaterialPageRoute(builder: (_) => SupplierHomeScreen(store: _store));
           }
@@ -295,7 +300,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
             ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 POS (${_store.loggedInUserName})'
             : isAccountant
                 ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 FINANCE & LEDGER'
-                : '${_store.isGlobalMarket ? 'TMG GLOBAL' : 'TMG UGANDA'} ENTERPRISE \u2022 ${_store.activeBusiness.bossName.toUpperCase()}';
+                : 'TMG ENTERPRISE \u2022 ${_store.activeBusiness.bossName.toUpperCase()}';
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compactToolbar = screenWidth < 960;
     final minimalToolbar = screenWidth < 600;
@@ -308,7 +313,7 @@ class _TmgUgandaAppState extends State<TmgUgandaApp> {
                 ? 'FINANCE'
                 : _store.isGlobalMarket
                     ? 'TMG GLOBAL'
-                    : 'TMG UGANDA';
+                    : 'TMG ENTERPRISE';
     final paymentStatus = _store.activeBusiness.paymentStatusBadge;
 
     Future<void> syncWorkspace() async {

@@ -259,7 +259,7 @@ String activeBusinessId = 'biz_001';
   int defaultTrialDays = 30;
   bool deviceTrialClaimed = false;
   final List<String> claimedTrialPhones = [];
-  String landingHeadline = 'TMG UGANDA ENTERPRISE';
+  String landingHeadline = 'TMG ENTERPRISE';
   String landingSubheadline = 'AI Business Consulting \u2022 Power BI Analytics \u2022 Multi-Sector POS';
   String get landingPromoBanner => isGlobalMarket ? 'Launch Offer: Upgrade instantly via PayPal or Card' : 'Launch Offer: Upgrade instantly via MTN MoMo or Airtel Money';
   set landingPromoBanner(String _) {}
@@ -1681,7 +1681,7 @@ double get cartTotal => cart.fold(0, (acc, item) => acc + item.total);
     clientBroadcastAdExpiresAt = broadcastAd.trim().isEmpty
         ? null
         : DateTime.now().add(Duration(days: broadcastAdDurationDays));
-landingHeadline = headline.trim().isEmpty ? 'TMG UGANDA ENTERPRISE' : headline.trim();
+landingHeadline = headline.trim().isEmpty ? 'TMG ENTERPRISE' : headline.trim();
 landingSubheadline = subheadline.trim();
 landingPromoBanner = promoBanner.trim();
 clientBroadcastAd = broadcastAd.trim();

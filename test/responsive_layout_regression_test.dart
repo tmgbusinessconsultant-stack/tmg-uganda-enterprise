@@ -66,10 +66,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
-    await tester.pumpWidget(TmgUgandaApp(store: store));
+    await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
 
-    expect(find.text('TMG UGANDA'), findsOneWidget);
+    expect(find.text('TMG ENTERPRISE'), findsOneWidget);
     expect(find.byTooltip('Ask AI Copilot'), findsOneWidget);
     expect(find.byTooltip('Sync to cloud'), findsOneWidget);
     expect(find.byTooltip('More workspace options'), findsOneWidget);
@@ -81,7 +81,7 @@ void main() {
     expect(find.text('Logout / Switch Account'), findsOneWidget);
 
     tester.view.physicalSize = const Size(480, 640);
-    await tester.pumpWidget(TmgUgandaApp(store: store));
+    await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
     expect(find.byTooltip('More workspace options'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -96,10 +96,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
-    await tester.pumpWidget(TmgUgandaApp(store: store));
+    await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
 
-    expect(find.text('TMG UGANDA'), findsOneWidget);
+    expect(find.text('TMG ENTERPRISE'), findsOneWidget);
     expect(find.byTooltip('Ask AI Copilot'), findsOneWidget);
     expect(find.byTooltip('Sync to cloud'), findsOneWidget);
     expect(find.byTooltip('Role & App Settings'), findsOneWidget);
@@ -116,7 +116,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
-    await tester.pumpWidget(TmgUgandaApp(store: store));
+    await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
 
     final rail = find.byType(NavigationRail);
