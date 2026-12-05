@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/customers/customer_service_hub_engine.dart';
 import '../../widgets/receipt_preview_sheet.dart';
@@ -96,6 +96,80 @@ class _PosReceiptsAndCustomersSheetState extends State<PosReceiptsAndCustomersSh
                                 tooltip: 'View Receipt',
                                 onPressed: () => showReceiptPreviewSheet(context, widget.store, r),
                               ),
+                              if (r.status == ReceiptStatus.completed)
+                                IconButton(
+                                  key: Key('void_receipt_btn_${r.id}'),
+                                  icon: const Icon(Icons.block, color: TmgColors.statusRed),
+                                  tooltip: 'Void Receipt',
+                                  onPressed: () {
+                                    final reasonCtrl = TextEditingController();
+                                    final pinCtrl = TextEditingController();
+                                    String? err;
+                                    showDialog<void>(
+                                      context: context,
+                                      builder: (dCtx) => StatefulBuilder(
+                                        builder: (dCtx, setD) => AlertDialog(
+                                          title: Text('Void Receipt • ${r.receiptNumber}'),
+                                          content: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              TextField(
+                                                controller: reasonCtrl,
+                                                decoration: const InputDecoration(labelText: 'Void Reason *', border: OutlineInputBorder(), isDense: true),
+                                              ),
+                                              if (widget.store.currentUserRole == 'WORKER') ...[
+                                                const SizedBox(height: 8),
+                                                TextField(
+                                                  controller: pinCtrl,
+                                                  maxLength: 4,
+                                                  keyboardType: TextInputType.number,
+                                                  obscureText: true,
+                                                  decoration: const InputDecoration(labelText: 'Supervisor / Owner PIN *', border: OutlineInputBorder(), isDense: true),
+                                                ),
+                                              ],
+                                              if (err != null) ...[
+                                                const SizedBox(height: 6),
+                                                Text(err!, style: const TextStyle(color: TmgColors.statusRed, fontSize: 12)),
+                                              ],
+                                            ],
+                                          ),
+                                          actions: [
+                                            TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+                                            FilledButton(
+                                              style: FilledButton.styleFrom(backgroundColor: TmgColors.statusRed),
+                                              onPressed: () {
+                                                if (reasonCtrl.text.trim().isEmpty) {
+                                                  setD(() => err = 'Void reason is required.');
+                                                  return;
+                                                }
+                                                final res = widget.store.voidPosReceipt(
+                                                  receiptId: r.id,
+                                                  reason: reasonCtrl.text.trim(),
+                                                  supervisorPin: pinCtrl.text.trim(),
+                                                );
+                                                if (res != null) {
+                                                  setD(() => err = res);
+                                                  return;
+                                                }
+                                                Navigator.pop(dCtx);
+                                                setState(() {});
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  SnackBar(content: Text('Receipt ${r.receiptNumber} voided.')),
+                                                );
+                                              },
+                                              child: const Text('Confirm Void'),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                )
+                              else
+                                Chip(
+                                  label: Text(r.status.name.toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                  visualDensity: VisualDensity.compact,
+                                ),
                             ],
                           ),
                           onTap: () => showReceiptPreviewSheet(context, widget.store, r),

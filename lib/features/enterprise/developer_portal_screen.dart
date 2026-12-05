@@ -1,4 +1,5 @@
-﻿import 'package:flutter/services.dart';
+import '../../models/developer/developer_identity_model.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/enterprise/enterprise_p2_engine.dart';
@@ -7,7 +8,8 @@ import '../../services/offline/tmg_store.dart';
 class DeveloperPortalScreen extends StatefulWidget {
   final TmgStore? store;
   final String developerId;
-  const DeveloperPortalScreen({super.key, this.store, this.developerId = 'dev_kampala_fintech'});
+  final DeveloperIdentity? session;
+  const DeveloperPortalScreen({super.key, this.store, this.developerId = 'dev_kampala_fintech', this.session});
   @override
   State<DeveloperPortalScreen> createState() => _DeveloperPortalScreenState();
 }
@@ -133,7 +135,7 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
                     () => notesError = 'Version & Release Notes are required.');
                 return;
               }
-              EnterpriseP2Engine.publishAppVersion(appId: app.appId, versionNotes: notes, developerName: devName);
+              EnterpriseP2Engine.publishAppVersion(appId: app.appId, versionNotes: notes, developerName: devName, actorDeveloperId: widget.session?.developerId ?? widget.developerId);
               Navigator.pop(ctx);
               setState(() {});
             },

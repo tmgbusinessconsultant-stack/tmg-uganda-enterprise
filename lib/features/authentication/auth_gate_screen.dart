@@ -1,10 +1,10 @@
-﻿import '../../services/platform_core/international_demo_seeder.dart';
+import '../developer_auth/developer_auth_gate.dart';
+import '../../services/platform_core/international_demo_seeder.dart';
 import '../enterprise/role_tailored_workspace_screen.dart';
 // ignore_for_file: dead_code
 import '../../services/payments/payment_provider.dart';
 import 'app_lock_entry_screen.dart';
 import 'landing/unified_landing_sections.dart';
-import '../enterprise/developer_portal_screen.dart';
 import '../../services/security/device_session_service.dart';
 import '../../services/firebase/firebase_auth_guard.dart';
 import '../platform_v2/domain/platform_v2_models.dart';
@@ -457,14 +457,14 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Explore the unified TMG Enterprise Business OS (v5.1.0) — built for Retail, Pharmacy, Restaurant, Construction, Chemical/Process, Logistics, Manufacturing, Education, Professional Services, Distribution, NGO & Government:',
+              'Explore the unified TMG Enterprise Business OS (v5.1.0) â€” built for Retail, Pharmacy, Restaurant, Construction, Chemical/Process, Logistics, Manufacturing, Education, Professional Services, Distribution, NGO & Government:',
               style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 10),
-            const Text('• Frontline POS & Barcode Checkout (Physical Stock + Services)', style: TextStyle(fontSize: 11.5)),
-            const Text('• Double-Entry General Ledger, P&L, Balance Sheet & Financial Ratios', style: TextStyle(fontSize: 11.5)),
-            const Text('• Procurement GRN 3-Way Match, HR Geofenced Attendance & Fixed Assets', style: TextStyle(fontSize: 11.5)),
-            const Text('• Executive 360° CEO Command, 12-Role RBAC, Legal Hold & Paymob/Flutterwave/WhatsApp', style: TextStyle(fontSize: 11.5)),
+            const Text('â€¢ Frontline POS & Barcode Checkout (Physical Stock + Services)', style: TextStyle(fontSize: 11.5)),
+            const Text('â€¢ Double-Entry General Ledger, P&L, Balance Sheet & Financial Ratios', style: TextStyle(fontSize: 11.5)),
+            const Text('â€¢ Procurement GRN 3-Way Match, HR Geofenced Attendance & Fixed Assets', style: TextStyle(fontSize: 11.5)),
+            const Text('â€¢ Executive 360Â° CEO Command, 12-Role RBAC, Legal Hold & Paymob/Flutterwave/WhatsApp', style: TextStyle(fontSize: 11.5)),
             const SizedBox(height: 10),
             const Text('Choose which role workspace to preview immediately (no registration required):', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
           ],
@@ -1662,7 +1662,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             onTapAiTools: () => _openAuthModal(initialMode: 0),
             onTapPricing: () => _scrollToSection(_pricingKey),
             onTapPartners: () => _showPartnerApplicationDialog(context),
-            onTapDevelopers: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeveloperPortalScreen(store: widget.store))),
+            onTapDevelopers: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeveloperAuthGate(store: widget.store))),
             onTapContact: () => _scrollToSection(_contactKey),
             onTapSignIn: () => _openAuthModal(initialMode: 0),
             onTapStartFree: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),

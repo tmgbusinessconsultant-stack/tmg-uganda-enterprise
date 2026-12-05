@@ -1,4 +1,4 @@
-﻿import '../core/localization/language_governance_engine.dart';
+import '../core/localization/language_governance_engine.dart';
 import '../models/business_model.dart';
 import '../services/analytics/enterprise_effectiveness_scorecard.dart';
 import '../services/customers/customer_service_hub_engine.dart';
@@ -30,8 +30,8 @@ void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptMod
           Text('RECEIPT \u2022 ${receipt.receiptNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
         ]),
-        Text('${biz.bossName} (${receipt.branchName}) \u2022 Cashier: ${receipt.cashierName}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-        Text('Customer: ${receipt.customerName}${receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty ? " (${receipt.customerPhone})" : ""} \u2022 ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        Text('${receipt.businessName ?? biz.businessName} (${receipt.branchName}) \u2022 Cashier: ${receipt.cashierName}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black87)),
+        Text('Customer: ${receipt.customerName}${receipt.maskedCustomerPhone.isNotEmpty ? " (${receipt.maskedCustomerPhone})" : ""} \u2022 ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
         const Divider(),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 220),
@@ -47,10 +47,11 @@ void showReceiptPreviewSheet(BuildContext context, TmgStore store, PosReceiptMod
         const Divider(),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal:'), Text(store.formatMoney(receipt.subtotalUGX))]),
         if (receipt.discountUGX > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount (${receipt.discountLabel ?? "Promo"}):', style: const TextStyle(color: Colors.deepOrange)), Text('-${store.formatMoney(receipt.discountUGX)}', style: const TextStyle(color: Colors.deepOrange))]),
+        if (receipt.taxAmount > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Tax / VAT (${receipt.taxRatePercent.toStringAsFixed(1)}%${receipt.taxInclusive ? " incl." : ""}):', style: const TextStyle(fontSize: 12)), Text(store.formatMoney(receipt.taxAmount), style: const TextStyle(fontSize: 12))]),
         const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('FINAL TOTAL:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), Text(store.formatMoney(receipt.finalTotalUGX), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: TmgColors.statusGreen))]),
         const SizedBox(height: 4),
-        Chip(backgroundColor: receipt.isCreditSale ? Colors.orange.shade100 : Colors.green.shade100, label: Text('Payment: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+        Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [Chip(backgroundColor: receipt.isCreditSale ? Colors.orange.shade100 : Colors.green.shade100, label: Text('Payment: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))), if (receipt.receiptSignature != null && receipt.receiptSignature!.isNotEmpty) Chip(backgroundColor: Colors.blueGrey.shade50, label: Text('Sig: ${receipt.receiptSignature}', style: const TextStyle(fontFamily: 'monospace', fontSize: 10.5)))]),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), onPressed: () { CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(businessId: biz.id, branchId: receipt.branchId, customerId: receipt.customerId ?? 'GUEST', recipient: receipt.customerName, channel: 'PDF', templateUsed: 'RECEIPT', actorRole: store.currentUserRole ?? 'WORKER', actorName: receipt.cashierName, customAuditEvent: 'CUSTOMER_RECEIPT_PRINTED'); ReceiptPrintService.printReceiptPdf(business: biz, receipt: receipt, isGlobal: isGlobal); }, icon: const Icon(Icons.print, size: 18), label: const Text('Print PDF'))),

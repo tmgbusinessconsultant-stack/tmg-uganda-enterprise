@@ -1,3 +1,6 @@
+import '../../models/developer/developer_identity_model.dart';
+import '../developer/developer_authorization_service.dart';
+import '../../repositories/marketplace/marketplace_persistence_repository.dart';
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
 import '../../core/utils/currency_service.dart';
@@ -480,8 +483,54 @@ class MarketplaceDeveloperProfile {
   final String payoutAccount;
   final String status;
   final double totalEarningsUsd;
-  const MarketplaceDeveloperProfile({required this.developerId, required this.companyName, required this.taxId, required this.country, required this.payoutAccount, this.status = 'APPROVED', this.totalEarningsUsd = 0});
-  MarketplaceDeveloperProfile copyWith({String? status, double? totalEarningsUsd}) => MarketplaceDeveloperProfile(developerId: developerId, companyName: companyName, taxId: taxId, country: country, payoutAccount: payoutAccount, status: status ?? this.status, totalEarningsUsd: totalEarningsUsd ?? this.totalEarningsUsd);
+  final String? firebaseUid;
+  final String? organizationId;
+  final String? ownerUserId;
+  final String? email;
+  final bool emailVerified;
+  final DateTime? registeredAtUtc;
+  const MarketplaceDeveloperProfile({
+    required this.developerId,
+    required this.companyName,
+    required this.taxId,
+    required this.country,
+    required this.payoutAccount,
+    this.status = 'APPROVED',
+    this.totalEarningsUsd = 0,
+    this.firebaseUid,
+    this.organizationId,
+    this.ownerUserId,
+    this.email,
+    this.emailVerified = false,
+    this.registeredAtUtc,
+  });
+  MarketplaceDeveloperProfile copyWith({String? status, double? totalEarningsUsd}) => MarketplaceDeveloperProfile(
+        developerId: developerId,
+        companyName: companyName,
+        taxId: taxId,
+        country: country,
+        payoutAccount: payoutAccount,
+        status: status ?? this.status,
+        totalEarningsUsd: totalEarningsUsd ?? this.totalEarningsUsd,
+        firebaseUid: firebaseUid,
+        organizationId: organizationId,
+        ownerUserId: ownerUserId,
+        email: email,
+        emailVerified: emailVerified,
+        registeredAtUtc: registeredAtUtc,
+      );
+  DeveloperIdentity toDeveloperIdentity() => DeveloperIdentity(
+        developerId: developerId,
+        firebaseUid: firebaseUid ?? developerId,
+        organizationId: organizationId ?? 'org_',
+        ownerUserId: ownerUserId ?? firebaseUid ?? developerId,
+        companyName: companyName,
+        email: email ?? '',
+        emailVerified: emailVerified,
+        mfaEnabled: true,
+        status: status,
+        registeredAtUtc: registeredAtUtc ?? DateTime.now().toUtc(),
+      );
 }
 enum AppCertificationTier {
   uncertified,
@@ -894,7 +943,11 @@ class EnterpriseP2Engine {
     AuditLogService.record(actorRole: 'TMG_ADMIN', actorName: actorName, businessId: 'PLATFORM', action: 'DEVELOPER_KYC_UPDATED', details: 'Developer $developerId $pillar=$verified (FullyVerified=$allPassed)');
   }
   static List<String> changelogForApp(String appId) => List<String>.unmodifiable(_appChangelogs[appId] ?? const ['v1.0.0: Initial certified marketplace release']);
-  static void publishAppVersion({required String appId, required String versionNotes, required String developerName}) {
+  static void publishAppVersion({required String appId, required String versionNotes, required String developerName, String? actorDeveloperId}) {
+    final appIdx = _marketplaceApps.indexWhere((a) => a.appId == appId);
+    if (appIdx != -1 && actorDeveloperId != null && actorDeveloperId.trim().isNotEmpty) {
+      DeveloperAuthorizationService.validateAppOwnership(actorDeveloperId: actorDeveloperId, app: _marketplaceApps[appIdx]);
+    }
     final existing = List<String>.from(_appChangelogs[appId] ?? const ['v1.0.0: Initial certified marketplace release']);
     existing.insert(0, versionNotes);
     _appChangelogs[appId] = existing;
@@ -971,11 +1024,20 @@ class EnterpriseP2Engine {
     final dev = MarketplaceDeveloperProfile(developerId: 'dev_${DateTime.now().microsecondsSinceEpoch}', companyName: companyName, taxId: taxId, country: country, payoutAccount: payoutAccount);
     _developers.add(dev);
     AuditLogService.record(actorRole: 'SYSTEM', actorName: 'Marketplace', businessId: 'PLATFORM', action: 'DEVELOPER_REGISTERED', details: 'Registered developer $companyName');
+    MarketplacePersistenceRepository.recordDeveloperAudit(developerId: dev.developerId, action: 'DEVELOPER_REGISTERED', details: companyName);
+    return dev;
+  }
+  static MarketplaceDeveloperProfile registerDeveloperWithId({required String developerId, required String companyName, required String taxId, required String country, required String payoutAccount}) {
+    final dev = MarketplaceDeveloperProfile(developerId: developerId, companyName: companyName, taxId: taxId, country: country, payoutAccount: payoutAccount);
+    _developers.removeWhere((d) => d.developerId == developerId);
+    _developers.add(dev);
+    AuditLogService.record(actorRole: 'SYSTEM', actorName: 'Marketplace', businessId: 'PLATFORM', action: 'DEVELOPER_REGISTERED', details: 'Registered developer $companyName ($developerId)');
     return dev;
   }
   static MarketplaceAppListing submitAppForReview({required String developerId, required String developerName, required String name, required String description, required String category, required double monthlyPriceUsd, required List<String> requestedPermissions}) {
     final app = MarketplaceAppListing(appId: 'app_${DateTime.now().microsecondsSinceEpoch}', developerId: developerId, developerName: developerName, name: name, description: description, category: category, monthlyPriceUsd: monthlyPriceUsd, requestedPermissions: requestedPermissions);
     _marketplaceApps.add(app);
+    MarketplacePersistenceRepository.saveMarketplaceApp(app);
     return app;
   }
   static MarketplaceAppListing reviewMarketplaceApp({required String appId, required bool approve}) {
@@ -983,6 +1045,7 @@ class EnterpriseP2Engine {
     if (idx == -1) throw StateError('App $appId not found');
     final updated = _marketplaceApps[idx].copyWith(reviewStatus: approve ? 'APPROVED' : 'REJECTED');
     _marketplaceApps[idx] = updated;
+    MarketplacePersistenceRepository.saveMarketplaceApp(updated);
     return updated;
   }
   static final Map<String, AppSecurityCertification> _appCertifications = {};
@@ -1068,6 +1131,7 @@ class EnterpriseP2Engine {
       certifiedAtUtc: DateTime.now().toUtc(),
     );
     _appCertifications[appId] = record;
+    MarketplacePersistenceRepository.saveAppCertification(record);
     _marketplaceApps[idx] = _marketplaceApps[idx].copyWith(certificationTier: tier);
     AuditLogService.record(
       actorRole: 'TMG_SECURITY',

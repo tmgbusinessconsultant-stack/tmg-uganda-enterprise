@@ -1,4 +1,5 @@
-﻿import '../../enterprise/developer_portal_screen.dart';
+import '../../../services/enterprise/enterprise_p2_engine.dart';
+import '../../enterprise/developer_portal_screen.dart';
 import '../../../services/governance/platform_governance_control_service.dart';
 import '../services/subscription_payment_service.dart';
 import 'package:flutter/material.dart';
@@ -453,6 +454,39 @@ Card(
                     style: TextStyle(fontSize: 11.5, color: Colors.black54),
                   ),
                   const SizedBox(height: 10),
+                  Builder(
+                    builder: (context) {
+                      final pendingApps = EnterpriseP2Engine.pendingReviewMarketplaceApps;
+                      return Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: Colors.blueGrey.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.blueGrey.shade200)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('App Certification Queue (${pendingApps.length} Pending)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F294A))),
+                            const SizedBox(height: 6),
+                            if (pendingApps.isEmpty)
+                              const Text('No apps awaiting security review.', style: TextStyle(fontSize: 11, color: Colors.black54))
+                            else
+                              ...pendingApps.map((app) => Card(
+                                    margin: const EdgeInsets.only(bottom: 6),
+                                    child: ListTile(
+                                      dense: true,
+                                      title: Text('${app.name} Ã¢â‚¬Â¢ ${app.developerName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      subtitle: Text('Category: ${app.category} Ã¢â‚¬Â¢ Scopes: ${app.requestedPermissions.join(', ')}', style: const TextStyle(fontSize: 10.5)),
+                                      trailing: Wrap(spacing: 6, children: [
+                                        FilledButton(key: Key('admin_certify_app_${app.appId}'), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F294A)), onPressed: () => _openCertifyAppDialog(app), child: const Text('Certify', style: TextStyle(fontSize: 11))),
+                                        OutlinedButton(key: Key('admin_reject_app_${app.appId}'), onPressed: () { EnterpriseP2Engine.reviewMarketplaceApp(appId: app.appId, approve: false); setState(() {}); }, child: const Text('Reject', style: TextStyle(fontSize: 11))),
+                                      ]),
+                                    ),
+                                  )),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
@@ -549,6 +583,46 @@ Card(
               ),
             )),
       ],
+    );
+  }
+  void _openCertifyAppDialog(MarketplaceAppListing app) {
+    bool owaspValidated = true;
+    bool vulnScanPassed = true;
+    bool dpaSigned = true;
+    final penTestCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Certify & Publish Ã¢â‚¬Â¢ ${app.name}'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, value: owaspValidated, onChanged: (v) => setDialogState(() => owaspValidated = v ?? false), title: const Text('OWASP Top-10 Validated (Bronze)')),
+                CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, value: vulnScanPassed, onChanged: (v) => setDialogState(() => vulnScanPassed = v ?? false), title: const Text('Vulnerability Scan Passed (Silver)')),
+                CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, value: dpaSigned, onChanged: (v) => setDialogState(() => dpaSigned = v ?? false), title: const Text('Data Processing Agreement Signed (Gold)')),
+                const SizedBox(height: 8),
+                TextField(controller: penTestCtrl, decoration: const InputDecoration(labelText: 'Pen-Test Ref (Optional -> Certified Secure)', border: OutlineInputBorder(), isDense: true)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F294A)),
+              onPressed: () {
+                final cert = EnterpriseP2Engine.certifyMarketplaceApp(appId: app.appId, owaspValidated: owaspValidated, vulnerabilityScanPassed: vulnScanPassed, dpaSigned: dpaSigned, penTestReportRef: penTestCtrl.text.trim());
+                EnterpriseP2Engine.reviewMarketplaceApp(appId: app.appId, approve: true);
+                Navigator.pop(ctx);
+                if (mounted) setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${app.name} certified (${cert.tier.badgeLabel}) & published!')));
+              },
+              child: const Text('Approve & Certify'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
