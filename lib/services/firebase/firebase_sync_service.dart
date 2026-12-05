@@ -4,6 +4,8 @@ import '../../models/partners/partner_wallet.dart';
 import '../../models/partners/partner_withdrawal_request.dart';
 import '../../models/partners/partner_review.dart';
 import '../../models/partners/partner_dispute.dart';
+import '../../models/partners/partner_notification.dart';
+import '../../models/partners/partner_job_message.dart';
 import '../../models/domain_event_model.dart';
 import 'firebase_auth_guard.dart';
 import 'dart:async';
@@ -689,5 +691,63 @@ class FirebaseSyncService {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Subscribes to live Firestore updates across all Partner Network collections.
+  /// Returns a list of active [StreamSubscription]s that callers should cancel on dispose.
+  static List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>> watchPartnerEcosystem({
+    required void Function(Map<String, dynamic> delta) onDelta,
+  }) {
+    if (!isFirebaseReady) return <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    final db = FirebaseFirestore.instance;
+    return [
+      db.collection('marketplace_partners').snapshots().listen((snap) {
+        onDelta({
+          'partners': snap.docs.map((d) => PartnerProfile.fromJson(d.data())).toList(),
+        });
+      }),
+      db.collection('marketplace_partner_jobs').snapshots().listen((snap) {
+        onDelta({
+          'jobs': snap.docs.map((d) => PartnerJob.fromJson(d.data())).toList(),
+        });
+      }),
+      db.collection('marketplace_partner_wallets').snapshots().listen((snap) {
+        onDelta({
+          'wallets': {
+            for (final d in snap.docs) d.id: PartnerWallet.fromJson(d.data()),
+          },
+        });
+      }),
+      db.collection('marketplace_partner_withdrawals').snapshots().listen((snap) {
+        onDelta({
+          'withdrawals': snap.docs.map((d) => PartnerWithdrawalRequest.fromJson(d.data())).toList(),
+        });
+      }),
+      db.collection('marketplace_partner_reviews').snapshots().listen((snap) {
+        onDelta({
+          'reviews': snap.docs.map((d) => PartnerReview.fromJson(d.data())).toList(),
+        });
+      }),
+      db.collection('marketplace_partner_disputes').snapshots().listen((snap) {
+        onDelta({
+          'disputes': snap.docs.map((d) => PartnerDispute.fromJson(d.data())).toList(),
+        });
+      }),
+      db.collection('marketplace_partner_revenue').snapshots().listen((snap) {
+        onDelta({
+          'revenueLedger': snap.docs.map((d) => d.data()).toList(),
+        });
+      }),
+      db.collection('marketplace_partner_notifications').snapshots().listen((snap) {
+        onDelta({
+          'notifications': snap.docs.map((d) => PartnerNotification.fromJson(d.data())).toList(),
+        });
+      }),
+      db.collection('marketplace_partner_messages').snapshots().listen((snap) {
+        onDelta({
+          'messages': snap.docs.map((d) => PartnerJobMessage.fromJson(d.data())).toList(),
+        });
+      }),
+    ];
   }
 }

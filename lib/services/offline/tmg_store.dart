@@ -1,5 +1,10 @@
+import '../partners/partner_live_production_bridge.dart';
 import '../../models/partners/partner_review.dart';
 import '../../models/partners/partner_dispute.dart';
+import '../../models/partners/partner_notification.dart';
+import '../../models/partners/partner_job_message.dart';
+import '../partners/partner_location_tracker.dart';
+import '../partners/partner_payment_gateway_service.dart';
 import '../../models/partners/partner_withdrawal_request.dart';
 import '../pos/pos_receipt_security_service.dart';
 import '../../core/utils/product_photo_helper.dart';
@@ -5399,6 +5404,9 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
   final List<PartnerDispute> allPartnerDisputes = [];
   double defaultMarketplaceFeePercent = 10.0;
   PartnerProfile? activePartnerSession;
+  final List<PartnerNotification> allPartnerNotifications = [];
+  final List<PartnerJobMessage> allPartnerJobMessages = [];
+  final PartnerLocationTracker partnerLocationTracker = PartnerLocationTracker();
 
   double totalPlatformMarketplaceRevenue({String? currencyCode}) {
     return allPartnerRevenueLedger
@@ -5704,7 +5712,7 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
       businessId: activeBusinessId,
       action: 'PARTNER_REINSTATED',
       details:
-          'Reinstated ${updated.fullName} (${updated.partnerId}) Ref: $refCode${notes != null && notes.trim().isNotEmpty ? ' ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${notes.trim()}' : ''}',
+          'Reinstated ${updated.fullName} (${updated.partnerId}) Ref: $refCode${notes != null && notes.trim().isNotEmpty ? ' ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¾ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¾ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¾ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¾ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ ${notes.trim()}' : ''}',
     );
     _saveToDisk();
     notifyListeners();
@@ -5879,9 +5887,52 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
       asOf: asOf,
     );
   }
-  Future<bool> syncPartnerNetworkFromCloud() async {
-    final pulled = await FirebaseSyncService.pullPartnerEcosystem();
-    if (pulled == null) return false;
+  final List<StreamSubscription> _partnerLiveSubs = [];
+
+  static String isoWeekKey(DateTime dt) {
+    final normalized = DateTime.utc(dt.year, dt.month, dt.day);
+    final thursday = normalized.add(Duration(days: 4 - normalized.weekday));
+    final firstJan = DateTime.utc(thursday.year, 1, 1);
+    final weekNo = (((thursday.difference(firstJan).inDays) / 7).floor()) + 1;
+    return '${thursday.year}-W${weekNo.toString().padLeft(2, '0')}';
+  }
+
+  static String monthPeriodKey(DateTime dt) {
+    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}';
+  }
+
+  /// Automatically resets weeklyJobs on Monday and monthlyJobs on the 1st of the month.
+  int rolloverPartnerJobCounters({DateTime? asOf}) {
+    final now = asOf ?? DateTime.now();
+    final wKey = isoWeekKey(now);
+    final mKey = monthPeriodKey(now);
+    int updatedCount = 0;
+    for (int i = 0; i < allPartners.length; i++) {
+      final p = allPartners[i];
+      final needWeekReset = p.weeklyPeriodKey != wKey;
+      final needMonthReset = p.monthlyPeriodKey != mKey;
+      if (needWeekReset || needMonthReset) {
+        allPartners[i] = p.copyWith(
+          weeklyJobs: needWeekReset ? 0 : p.weeklyJobs,
+          monthlyJobs: needMonthReset ? 0 : p.monthlyJobs,
+          weeklyPeriodKey: wKey,
+          monthlyPeriodKey: mKey,
+        );
+        updatedCount++;
+      }
+    }
+    if (updatedCount > 0) {
+      _saveToDisk();
+      notifyListeners();
+    }
+    return updatedCount;
+  }
+
+  /// Applies a full or partial cloud snapshot using monotonic conflict-safe merge rules.
+  void applyPartnerEcosystemSnapshot(
+    Map<String, dynamic> pulled, {
+    bool persist = true,
+  }) {
     final cloudPartners = (pulled['partners'] as List?)?.cast<PartnerProfile>() ?? const <PartnerProfile>[];
     final cloudJobs = (pulled['jobs'] as List?)?.cast<PartnerJob>() ?? const <PartnerJob>[];
     final cloudWallets = (pulled['wallets'] as Map?)?.map((k, v) => MapEntry(k.toString(), v as PartnerWallet)) ?? const <String, PartnerWallet>{};
@@ -5889,109 +5940,162 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     final cloudReviews = (pulled['reviews'] as List?)?.cast<PartnerReview>() ?? const <PartnerReview>[];
     final cloudDisputes = (pulled['disputes'] as List?)?.cast<PartnerDispute>() ?? const <PartnerDispute>[];
     final cloudRevLedger = (pulled['revenueLedger'] as List?)?.map((e) => Map<String, dynamic>.from(e as Map)).toList() ?? const <Map<String, dynamic>>[];
-
-    final partnerMap = {for (final p in allPartners) p.partnerId: p};
-    for (final cp in cloudPartners) {
-      final local = partnerMap[cp.partnerId];
-      if (local == null) {
-        partnerMap[cp.partnerId] = cp;
-      } else {
-        final localAhead = local.completedJobs > cp.completedJobs ||
-            local.lifetimeEarnings > cp.lifetimeEarnings ||
-            (local.verifiedAt != null && (cp.verifiedAt == null || local.verifiedAt!.isAfter(cp.verifiedAt!)));
-        final winner = localAhead ? local : cp;
-        partnerMap[cp.partnerId] = winner.copyWith(
-          availability: local.availability.isOnline ? local.availability : winner.availability,
-        );
-      }
-    }
-    allPartners
-      ..clear()
-      ..addAll(partnerMap.values);
-
-    final jobMap = {for (final j in allPartnerJobs) j.jobId: j};
-    for (final cj in cloudJobs) {
-      final local = jobMap[cj.jobId];
-      if (local == null) {
-        jobMap[cj.jobId] = cj;
-      } else {
-        int jobRank(PartnerJobStatus s) {
-          if (s == PartnerJobStatus.paid) return 100;
-          if (s == PartnerJobStatus.cancelled) return 95;
-          if (s == PartnerJobStatus.disputed) return 90;
-          return s.index;
+    if (cloudPartners.isNotEmpty) {
+      final partnerMap = {for (final p in allPartners) p.partnerId: p};
+      for (final cp in cloudPartners) {
+        final local = partnerMap[cp.partnerId];
+        if (local == null) {
+          partnerMap[cp.partnerId] = cp;
+        } else {
+          final localAhead = local.completedJobs > cp.completedJobs ||
+              local.lifetimeEarnings > cp.lifetimeEarnings ||
+              (local.verifiedAt != null && (cp.verifiedAt == null || local.verifiedAt!.isAfter(cp.verifiedAt!)));
+          final winner = localAhead ? local : cp;
+          partnerMap[cp.partnerId] = winner.copyWith(
+            availability: local.availability.isOnline ? local.availability : winner.availability,
+          );
         }
-        final localAhead = jobRank(local.status) > jobRank(cj.status) ||
-            (local.completedAt != null && (cj.completedAt == null || local.completedAt!.isAfter(cj.completedAt!)));
-        jobMap[cj.jobId] = localAhead ? local : cj;
+      }
+      allPartners
+        ..clear()
+        ..addAll(partnerMap.values);
+    }
+    if (cloudJobs.isNotEmpty) {
+      final jobMap = {for (final j in allPartnerJobs) j.jobId: j};
+      int jobRank(PartnerJobStatus s) {
+        if (s == PartnerJobStatus.paid) return 100;
+        if (s == PartnerJobStatus.cancelled) return 95;
+        if (s == PartnerJobStatus.disputed) return 90;
+        return s.index;
+      }
+      for (final cj in cloudJobs) {
+        final local = jobMap[cj.jobId];
+        if (local == null) {
+          jobMap[cj.jobId] = cj;
+        } else {
+          final localAhead = jobRank(local.status) > jobRank(cj.status) ||
+              (local.completedAt != null && (cj.completedAt == null || local.completedAt!.isAfter(cj.completedAt!)));
+          jobMap[cj.jobId] = localAhead ? local : cj;
+        }
+      }
+      allPartnerJobs
+        ..clear()
+        ..addAll(jobMap.values);
+    }
+    if (cloudWallets.isNotEmpty) {
+      for (final entry in cloudWallets.entries) {
+        final localW = allPartnerWallets[entry.key];
+        if (localW == null ||
+            entry.value.transactions.length >= localW.transactions.length ||
+            entry.value.lifetimeEarnings >= localW.lifetimeEarnings) {
+          allPartnerWallets[entry.key] = entry.value;
+        }
       }
     }
-    allPartnerJobs
-      ..clear()
-      ..addAll(jobMap.values);
-
-    for (final entry in cloudWallets.entries) {
-      final localW = allPartnerWallets[entry.key];
-      if (localW == null ||
-          entry.value.transactions.length >= localW.transactions.length ||
-          entry.value.lifetimeEarnings >= localW.lifetimeEarnings) {
-        allPartnerWallets[entry.key] = entry.value;
+    if (cloudWithdrawals.isNotEmpty) {
+      final withdrawalMap = {for (final w in allPartnerWithdrawals) w.requestId: w};
+      for (final cw in cloudWithdrawals) {
+        final local = withdrawalMap[cw.requestId];
+        if (local == null) {
+          withdrawalMap[cw.requestId] = cw;
+        } else {
+          final localAhead = (local.paidAt != null && cw.paidAt == null) ||
+              local.status.index > cw.status.index;
+          withdrawalMap[cw.requestId] = localAhead ? local : cw;
+        }
       }
+      allPartnerWithdrawals
+        ..clear()
+        ..addAll(withdrawalMap.values);
     }
-
-    final withdrawalMap = {for (final w in allPartnerWithdrawals) w.requestId: w};
-    for (final cw in cloudWithdrawals) {
-      final local = withdrawalMap[cw.requestId];
-      if (local == null) {
-        withdrawalMap[cw.requestId] = cw;
-      } else {
-        final localAhead = (local.paidAt != null && cw.paidAt == null) ||
-            local.status.index > cw.status.index;
-        withdrawalMap[cw.requestId] = localAhead ? local : cw;
+    if (cloudReviews.isNotEmpty) {
+      final reviewMap = {for (final r in allPartnerReviews) r.reviewId: r};
+      for (final cr in cloudReviews) {
+        reviewMap[cr.reviewId] = cr;
       }
+      allPartnerReviews
+        ..clear()
+        ..addAll(reviewMap.values);
     }
-    allPartnerWithdrawals
-      ..clear()
-      ..addAll(withdrawalMap.values);
-
-    final reviewMap = {for (final r in allPartnerReviews) r.reviewId: r};
-    for (final cr in cloudReviews) {
-      reviewMap[cr.reviewId] = cr;
-    }
-    allPartnerReviews
-      ..clear()
-      ..addAll(reviewMap.values);
-
-    final disputeMap = {for (final d in allPartnerDisputes) d.disputeId: d};
-    for (final cd in cloudDisputes) {
-      final local = disputeMap[cd.disputeId];
-      if (local == null) {
-        disputeMap[cd.disputeId] = cd;
-      } else {
-        final localAhead = (local.resolvedAt != null && cd.resolvedAt == null) ||
-            local.status.index > cd.status.index;
-        disputeMap[cd.disputeId] = localAhead ? local : cd;
+    if (cloudDisputes.isNotEmpty) {
+      final disputeMap = {for (final d in allPartnerDisputes) d.disputeId: d};
+      for (final cd in cloudDisputes) {
+        final local = disputeMap[cd.disputeId];
+        if (local == null) {
+          disputeMap[cd.disputeId] = cd;
+        } else {
+          final localAhead = (local.resolvedAt != null && cd.resolvedAt == null) ||
+              local.status.index > cd.status.index;
+          disputeMap[cd.disputeId] = localAhead ? local : cd;
+        }
       }
+      allPartnerDisputes
+        ..clear()
+        ..addAll(disputeMap.values);
     }
-    allPartnerDisputes
-      ..clear()
-      ..addAll(disputeMap.values);
-
-    final revMap = <String, Map<String, dynamic>>{
-      for (final entry in allPartnerRevenueLedger)
-        if ((entry['revId'] ?? '').toString().isNotEmpty) entry['revId'].toString(): entry,
-    };
-    for (final crev in cloudRevLedger) {
-      final id = (crev['revId'] ?? '').toString();
-      if (id.isNotEmpty) {
-        revMap[id] = crev;
+    if (cloudRevLedger.isNotEmpty) {
+      final revMap = <String, Map<String, dynamic>>{
+        for (final entry in allPartnerRevenueLedger)
+          if ((entry['revId'] ?? '').toString().isNotEmpty) entry['revId'].toString(): entry,
+      };
+      for (final crev in cloudRevLedger) {
+        final id = (crev['revId'] ?? '').toString();
+        if (id.isNotEmpty) {
+          revMap[id] = crev;
+        }
       }
+      allPartnerRevenueLedger
+        ..clear()
+        ..addAll(revMap.values);
     }
-    allPartnerRevenueLedger
-      ..clear()
-      ..addAll(revMap.values);
-    _saveToDisk();
+    final cloudNotifs = (pulled['notifications'] as List?)?.cast<PartnerNotification>() ?? const <PartnerNotification>[];
+    if (cloudNotifs.isNotEmpty) {
+      final notifMap = {for (final n in allPartnerNotifications) n.notificationId: n};
+      for (final cn in cloudNotifs) {
+        notifMap[cn.notificationId] = cn;
+      }
+      allPartnerNotifications
+        ..clear()
+        ..addAll(notifMap.values);
+      allPartnerNotifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    }
+    final cloudMsgs = (pulled['messages'] as List?)?.cast<PartnerJobMessage>() ?? const <PartnerJobMessage>[];
+    if (cloudMsgs.isNotEmpty) {
+      final msgMap = {for (final m in allPartnerJobMessages) m.messageId: m};
+      for (final cm in cloudMsgs) {
+        msgMap[cm.messageId] = cm;
+      }
+      allPartnerJobMessages
+        ..clear()
+        ..addAll(msgMap.values);
+      allPartnerJobMessages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    }
+    if (persist) {
+      _saveToDisk();
+    }
     notifyListeners();
+  }
+
+  void startPartnerLiveSync() {
+    if (_partnerLiveSubs.isNotEmpty) return;
+    _partnerLiveSubs.addAll(
+      FirebaseSyncService.watchPartnerEcosystem(
+        onDelta: (delta) => applyPartnerEcosystemSnapshot(delta),
+      ),
+    );
+  }
+
+  Future<void> stopPartnerLiveSync() async {
+    for (final sub in _partnerLiveSubs) {
+      await sub.cancel();
+    }
+    _partnerLiveSubs.clear();
+  }
+
+  Future<bool> syncPartnerNetworkFromCloud() async {
+    final pulled = await FirebaseSyncService.pullPartnerEcosystem();
+    if (pulled == null) return false;
+    applyPartnerEcosystemSnapshot(pulled);
     return true;
   }
 
@@ -6018,6 +6122,192 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     return null;
   }
 
+  void _emitPartnerNotification({
+    required String recipientId,
+    required String recipientRole,
+    String? jobId,
+    required String type,
+    required String title,
+    required String body,
+  }) {
+    final now = DateTime.now();
+    allPartnerNotifications.insert(
+      0,
+      PartnerNotification(
+        notificationId: 'NTF-${now.microsecondsSinceEpoch}-${allPartnerNotifications.length}',
+        recipientId: recipientId,
+        recipientRole: recipientRole,
+        jobId: jobId,
+        type: type,
+        title: title,
+        body: body,
+        createdAt: now,
+      ),
+    );
+  }
+
+  List<PartnerNotification> notificationsForPartner(String partnerId) {
+    return allPartnerNotifications
+        .where((n) => n.recipientRole == 'PARTNER' && (n.recipientId == partnerId || n.recipientId == 'ALL_VERIFIED'))
+        .toList();
+  }
+
+  List<PartnerNotification> notificationsForBusiness(String businessId) {
+    return allPartnerNotifications
+        .where((n) => n.recipientRole == 'BUSINESS' && n.recipientId == businessId)
+        .toList();
+  }
+
+  void markPartnerNotificationRead(String notificationId) {
+    final idx = allPartnerNotifications.indexWhere((n) => n.notificationId == notificationId);
+    if (idx == -1) return;
+    allPartnerNotifications[idx] = allPartnerNotifications[idx].copyWith(isRead: true);
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void markAllPartnerNotificationsRead({required String recipientId, required String recipientRole}) {
+    bool changed = false;
+    for (int i = 0; i < allPartnerNotifications.length; i++) {
+      final n = allPartnerNotifications[i];
+      if (!n.isRead && n.recipientRole == recipientRole && (n.recipientId == recipientId || (recipientRole == 'PARTNER' && n.recipientId == 'ALL_VERIFIED'))) {
+        allPartnerNotifications[i] = n.copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (changed) {
+      _saveToDisk();
+      notifyListeners();
+    }
+  }
+
+  Future<bool> startLivePartnerGps(
+    String partnerId, {
+    Stream<PartnerGpsPoint>? customStream,
+  }) {
+    return partnerLocationTracker.startTracking(
+      customStream: customStream,
+      onLocation: (pt) {
+        updatePartnerLocation(partnerId: partnerId, lat: pt.lat, lng: pt.lng);
+      },
+    );
+  }
+
+  Future<void> stopLivePartnerGps() => partnerLocationTracker.stopTracking();
+
+  /// Sends a per-job chat message (with optional photo/document attachment) and notifies the counterparty.
+  String? sendPartnerJobMessage({
+    required String jobId,
+    required String senderRole,
+    required String senderName,
+    required String body,
+    String? attachmentUrl,
+  }) {
+    final trimmed = body.trim();
+    if (trimmed.isEmpty && (attachmentUrl == null || attachmentUrl.trim().isEmpty)) {
+      return 'Message cannot be empty.';
+    }
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return 'Job not found.';
+    final job = allPartnerJobs[jIdx];
+    final partnerId = job.assignedPartnerId ?? '';
+    if (partnerId.isEmpty) {
+      return 'Chat is enabled once a partner is assigned to this job.';
+    }
+    final now = DateTime.now();
+    final msg = PartnerJobMessage(
+      messageId: 'MSG-${now.microsecondsSinceEpoch}-${allPartnerJobMessages.length}',
+      jobId: job.jobId,
+      businessId: job.businessId,
+      partnerId: partnerId,
+      senderRole: senderRole,
+      senderName: senderName.trim().isEmpty ? senderRole : senderName.trim(),
+      body: trimmed,
+      attachmentUrl: attachmentUrl?.trim().isEmpty == true ? null : attachmentUrl?.trim(),
+      createdAt: now,
+    );
+    allPartnerJobMessages.add(msg);
+
+    final notifyPartner = senderRole != 'PARTNER';
+    _emitPartnerNotification(
+      recipientId: notifyPartner ? partnerId : job.businessId,
+      recipientRole: notifyPartner ? 'PARTNER' : 'BUSINESS',
+      jobId: job.jobId,
+      type: 'CHAT_MESSAGE',
+      title: 'New Message on ${job.title}',
+      body: '${msg.senderName}: ${trimmed.isEmpty ? "[Attachment]" : trimmed}',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  List<PartnerJobMessage> messagesForPartnerJob(String jobId) {
+    return allPartnerJobMessages.where((m) => m.jobId == jobId).toList();
+  }
+
+  /// Appends photo or document evidence URLs onto an open dispute.
+  String? attachPartnerDisputeEvidence({
+    required String disputeId,
+    required String evidenceUrl,
+    String? uploadedBy,
+  }) {
+    final cleanUrl = evidenceUrl.trim();
+    if (cleanUrl.isEmpty) return 'Evidence URL is required.';
+    final dIdx = allPartnerDisputes.indexWhere((d) => d.disputeId == disputeId);
+    if (dIdx == -1) return 'Dispute not found.';
+    final dispute = allPartnerDisputes[dIdx];
+    if (!dispute.isOpen) return 'Cannot attach evidence to a closed dispute.';
+    final updatedUrls = [...dispute.evidenceUrls, cleanUrl];
+    allPartnerDisputes[dIdx] = dispute.copyWith(evidenceUrls: updatedUrls);
+    AuditLogService.record(
+      actorRole: 'PARTNER_MARKETPLACE',
+      actorName: (uploadedBy == null || uploadedBy.trim().isEmpty) ? 'Participant' : uploadedBy.trim(),
+      businessId: dispute.businessId,
+      action: 'PARTNER_DISPUTE_EVIDENCE_ADDED',
+      details: 'Added evidence to dispute ${dispute.disputeId} (${updatedUrls.length} files)',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  /// Links a Firebase Auth UID to a partner profile for multi-device SSO/Auth session login.
+  String? bindPartnerFirebaseUid({
+    required String partnerId,
+    required String firebaseUid,
+  }) {
+    final cleanUid = firebaseUid.trim();
+    if (cleanUid.isEmpty) return 'Firebase UID cannot be empty.';
+    final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (pIdx == -1) return 'Partner not found.';
+    allPartners[pIdx] = allPartners[pIdx].copyWith(firebaseUid: cleanUid);
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  /// Authenticates a verified, non-blacklisted partner directly from a live Firebase Auth UID.
+  String? loginPartnerWithFirebaseUid(String firebaseUid) {
+    final cleanUid = firebaseUid.trim();
+    if (cleanUid.isEmpty) return 'Invalid Firebase session.';
+    final match = allPartners.where((p) => p.firebaseUid == cleanUid).toList();
+    if (match.isEmpty) return 'No partner account linked to this Firebase user.';
+    final partner = match.first;
+    if (partner.isBlacklisted) return 'Partner account is blacklisted.';
+    if (!partner.isVerified) return 'Partner account is pending KYC verification.';
+    activePartnerSession = partner;
+    AuditLogService.record(
+      actorRole: 'PARTNER',
+      actorName: partner.fullName,
+      businessId: activeBusinessId,
+      action: 'PARTNER_FIREBASE_AUTH_SIGNIN',
+      details: 'Partner ${partner.fullName} (${partner.partnerId}) authenticated via Firebase UID',
+    );
+    notifyListeners();
+    return null;
+  }
+
   void logoutPartner() {
     final current = activePartnerSession;
     if (current == null) return;
@@ -6037,6 +6327,14 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
         ? job.copyWith(platformFeePercent: defaultMarketplaceFeePercent)
         : job;
     allPartnerJobs.insert(0, effectiveJob);
+    _emitPartnerNotification(
+      recipientId: 'ALL_VERIFIED',
+      recipientRole: 'PARTNER',
+      jobId: effectiveJob.jobId,
+      type: 'JOB_POSTED',
+      title: 'New Marketplace Job: ${effectiveJob.title}',
+      body: '${effectiveJob.pickupLocation} -> ${effectiveJob.dropoffLocation} (${effectiveJob.currencyCode} ${effectiveJob.rewardAmount.toStringAsFixed(0)})',
+    );
     _saveToDisk();
     notifyListeners();
     return effectiveJob;
@@ -6065,9 +6363,18 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     if (jIdx == -1 || allPartnerJobs[jIdx].status != PartnerJobStatus.open) {
       return 'This job is no longer available.';
     }
-    allPartnerJobs[jIdx] = allPartnerJobs[jIdx].copyWith(
+    final acceptedJob = allPartnerJobs[jIdx].copyWith(
       status: PartnerJobStatus.assigned,
       assignedPartnerId: partnerId,
+    );
+    allPartnerJobs[jIdx] = acceptedJob;
+    _emitPartnerNotification(
+      recipientId: acceptedJob.businessId,
+      recipientRole: 'BUSINESS',
+      jobId: acceptedJob.jobId,
+      type: 'JOB_ACCEPTED',
+      title: 'Partner Accepted: ${acceptedJob.title}',
+      body: '${partner.fullName} is assigned and en route.',
     );
     final nextActive = partner.activeJobs + 1;
     allPartners[pIdx] = partner.copyWith(
@@ -6536,6 +6843,67 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     return null;
   }
 
+  /// Executes an automated, idempotent payout via MTN MoMo / Airtel / Flutterwave / QPay / Stripe
+  /// and settles the partner wallet + notification ledger upon provider confirmation.
+  Future<String?> executeAutomatedPartnerPayout({
+    required String requestId,
+    PartnerPaymentRail? overrideRail,
+    String? processedBy,
+  }) async {
+    final idx = allPartnerWithdrawals.indexWhere((w) => w.requestId == requestId);
+    if (idx == -1) return 'Withdrawal request not found.';
+    final req = allPartnerWithdrawals[idx];
+    if (req.status == PartnerWithdrawalStatus.paid) {
+      return 'Withdrawal ${req.requestId} has already been paid (${req.referenceCode ?? "PAID"}).';
+    }
+    if (req.status != PartnerWithdrawalStatus.pending &&
+        req.status != PartnerWithdrawalStatus.approved) {
+      return 'Withdrawal cannot be disbursed from ${req.status.name}.';
+    }
+
+    final actor = (processedBy != null && processedBy.trim().isNotEmpty)
+        ? processedBy.trim()
+        : 'TMG Automated Payout Engine';
+
+    final result = await PartnerPaymentGatewayService.disbursePayout(
+      request: req,
+      overrideRail: overrideRail,
+    );
+
+    if (!result.success) {
+      AuditLogService.record(
+        actorRole: 'TMG_ADMIN',
+        actorName: actor,
+        businessId: activeBusinessId,
+        action: 'PARTNER_PAYOUT_GATEWAY_FAILED',
+        details: 'Payout ${req.requestId} failed on ${result.rail.code}: ${result.errorMessage}',
+      );
+      return result.errorMessage ?? 'Payment gateway declined disbursement.';
+    }
+
+    final ref = (result.providerReference != null && result.providerReference!.trim().isNotEmpty)
+        ? result.providerReference!.trim()
+        : '${result.rail.code}-${req.requestId}';
+
+    final settleErr = markPartnerWithdrawalPaid(
+      requestId: req.requestId,
+      referenceCode: ref,
+      paidBy: actor,
+    );
+    if (settleErr != null) return settleErr;
+
+    _emitPartnerNotification(
+      recipientId: req.partnerId,
+      recipientRole: 'PARTNER',
+      type: 'PAYOUT',
+      title: 'Payout Disbursed (${result.rail.code})',
+      body: '${req.currencyCode} ${req.amount.toStringAsFixed(2)} sent to ${req.payoutAccount}. Ref: $ref',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
   String? markPartnerWithdrawalPaid({
     required String requestId,
     required String referenceCode,
@@ -6608,5 +6976,34 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
     _saveToDisk();
     notifyListeners();
     return null;
+  }
+  Future<bool> registerPartnerPushToken({
+    required String fcmToken,
+    String? partnerId,
+  }) {
+    return PartnerLiveProductionBridge.registerDevicePushToken(
+      token: fcmToken,
+      partnerId: partnerId ?? activePartnerSession?.partnerId,
+      businessId: activeBusinessId,
+    );
+  }
+
+  Future<EscrowDepositSessionResult> createPartnerEscrowDepositSession({
+    required double amount,
+    String? currencyCode,
+    String? jobId,
+    EscrowDepositGateway gateway = EscrowDepositGateway.tap,
+    String? customerEmail,
+    bool launchExternalCheckout = false,
+  }) {
+    return PartnerLiveProductionBridge.createEscrowDepositSession(
+      businessId: activeBusinessId,
+      amount: amount,
+      currencyCode: currencyCode ?? activeBusiness.currencyCode,
+      jobId: jobId,
+      gateway: gateway,
+      customerEmail: customerEmail,
+      launchExternalCheckout: launchExternalCheckout,
+    );
   }
 }

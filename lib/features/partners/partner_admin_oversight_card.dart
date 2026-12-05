@@ -5,6 +5,9 @@ import '../../models/partners/partner_job.dart';
 import '../../models/partners/partner_profile.dart';
 import '../../models/partners/partner_withdrawal_request.dart';
 import '../../services/offline/tmg_store.dart';
+import '../../services/partners/partner_live_production_bridge.dart';
+import '../../services/partners/partner_payment_gateway_service.dart';
+import 'partner_realtime_alert_overlay.dart';
 
 class PartnerAdminOversightCard extends StatelessWidget {
   final TmgStore store;
@@ -55,15 +58,33 @@ class PartnerAdminOversightCard extends StatelessWidget {
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                           ),
                         ),
-                        Chip(
-                          label: Text('$pendingCount Pending Ã¢â‚¬Â¢ $verifiedCount Verified'),
+                        Flexible(
+                          child: Chip(
+                            label: Text(
+                              '$pendingCount Pending | $verifiedCount Verified',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Platform Commission Revenue: $currency ${platformRev.toStringAsFixed(2)} Ã¢â‚¬Â¢ Escrow Queue: ${escrowPendingJobs.length} Ã¢â‚¬Â¢ Disputes: ${disputedJobs.length} Ã¢â‚¬Â¢ Withdrawals: ${openWithdrawals.length}',
+                      'Platform Commission Revenue: $currency ${platformRev.toStringAsFixed(2)} | Escrow Queue: ${escrowPendingJobs.length} | Disputes: ${disputedJobs.length} | Withdrawals: ${openWithdrawals.length}',
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
+                    ),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => _showTopUpEscrowDialog(context, currency),
+                        icon: const Icon(Icons.account_balance_wallet_rounded, size: 16),
+                        label: const Text('Top-Up Escrow'),
+                      ),
                     ),
                   ],
                 ),
@@ -84,7 +105,7 @@ class PartnerAdminOversightCard extends StatelessWidget {
                         Text(job.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         Text(
-                          'Net Payout: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)} Ã¢â‚¬Â¢ Platform Fee: ${job.currencyCode} ${job.platformFeeAmount.toStringAsFixed(2)}',
+                          'Net Payout: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)} | Platform Fee: ${job.currencyCode} ${job.platformFeeAmount.toStringAsFixed(2)}',
                           style: const TextStyle(fontSize: 12, color: Colors.black54),
                         ),
                         const SizedBox(height: 8),
@@ -102,6 +123,17 @@ class PartnerAdminOversightCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
+                            IconButton(
+                              tooltip: 'Chat with Partner',
+                              icon: const Icon(Icons.chat_bubble_outline_rounded, color: TmgColors.primaryNavy),
+                              onPressed: () => showPartnerJobChatSheet(
+                                context: context,
+                                store: store,
+                                job: job,
+                                senderRole: 'BUSINESS',
+                                senderName: store.loggedInUserName.isEmpty ? 'TMG Admin' : store.loggedInUserName,
+                              ),
+                            ),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed),
                               onPressed: () => store.disputePartnerJobEscrow(
@@ -133,7 +165,7 @@ class PartnerAdminOversightCard extends StatelessWidget {
                       children: [
                         Text(job.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                         Text(
-                          'Reason: ${job.disputeReason ?? 'Under investigation'} Ã¢â‚¬Â¢ Held: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)}',
+                          'Reason: ${job.disputeReason ?? 'Under investigation'} | Held: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)}',
                           style: const TextStyle(fontSize: 12, color: Colors.black54),
                         ),
                         const SizedBox(height: 8),
@@ -186,11 +218,11 @@ class PartnerAdminOversightCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${w.partnerName} Ã¢â‚¬Â¢ ${w.currencyCode} ${w.amount.toStringAsFixed(2)}',
+                          '${w.partnerName} | ${w.currencyCode} ${w.amount.toStringAsFixed(2)}',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          '${w.payoutMethod} (${w.payoutAccount}) Ã¢â‚¬Â¢ Status: ${w.status.name.toUpperCase()}',
+                          '${w.payoutMethod} (${w.payoutAccount}) | Status: ${w.status.name.toUpperCase()}',
                           style: const TextStyle(fontSize: 12, color: Colors.black54),
                         ),
                         const SizedBox(height: 8),
@@ -205,17 +237,42 @@ class PartnerAdminOversightCard extends StatelessWidget {
                               ),
                             if (w.status == PartnerWithdrawalStatus.pending) const SizedBox(width: 8),
                             Expanded(
-                              child: ElevatedButton(
+                              child: ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: TmgColors.primaryNavy,
+                                  backgroundColor: TmgColors.statusGreen,
                                   foregroundColor: Colors.white,
                                 ),
-                                onPressed: () => store.markPartnerWithdrawalPaid(
-                                  requestId: w.requestId,
-                                  referenceCode: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
-                                ),
-                                child: const Text('Mark Paid'),
+                                icon: const Icon(Icons.bolt_rounded, size: 16),
+                                onPressed: () async {
+                                  final rail = PartnerPaymentGatewayService.resolveRail(
+                                    payoutMethod: w.payoutMethod,
+                                    currencyCode: w.currencyCode,
+                                  );
+                                  final err = await store.executeAutomatedPartnerPayout(
+                                    requestId: w.requestId,
+                                    overrideRail: rail,
+                                  );
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        err == null
+                                            ? 'Disbursed ${w.currencyCode} ${w.amount.toStringAsFixed(2)} via ${rail.code}'
+                                            : 'Gateway error: $err',
+                                      ),
+                                    ),
+                                  );
+                                },
+                                label: const Text('Auto-Disburse'),
                               ),
+                            ),
+                            const SizedBox(width: 6),
+                            OutlinedButton(
+                              onPressed: () => store.markPartnerWithdrawalPaid(
+                                requestId: w.requestId,
+                                referenceCode: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
+                              ),
+                              child: const Text('Manual Paid'),
                             ),
                             const SizedBox(width: 8),
                             OutlinedButton(
@@ -282,14 +339,14 @@ class PartnerAdminOversightCard extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text('Phone: ${p.phone} Ã¢â‚¬Â¢ Country: ${p.countryCode}', style: const TextStyle(fontSize: 12)),
+                        Text('Phone: ${p.phone} | Country: ${p.countryCode}', style: const TextStyle(fontSize: 12)),
                         Text(
-                          'KYC ID: ${p.nationalIdRef ?? 'N/A'}${p.vehicleType != null ? ' Ã¢â‚¬Â¢ Vehicle: ${p.vehicleType}' : ''}',
+                          'KYC ID: ${p.nationalIdRef ?? 'N/A'}${p.vehicleType != null ? ' | Vehicle: ${p.vehicleType}' : ''}',
                           style: const TextStyle(fontSize: 12, color: Colors.black54),
                         ),
                         if (p.verificationReference != null && p.verificationReference!.isNotEmpty)
                           Text(
-                            'KYC Ref: ${p.verificationReference} Ã¢â‚¬Â¢ By: ${p.verifiedBy ?? 'Admin'}',
+                            'KYC Ref: ${p.verificationReference} | By: ${p.verifiedBy ?? 'Admin'}',
                             style: const TextStyle(fontSize: 11.5, color: TmgColors.statusGreen, fontWeight: FontWeight.w600),
                           ),
                         if (p.rejectionReason != null && p.rejectionReason!.isNotEmpty)
@@ -303,7 +360,7 @@ class PartnerAdminOversightCard extends StatelessWidget {
                             style: const TextStyle(fontSize: 11.5, color: TmgColors.statusRed),
                           ),
                         Text(
-                          'Payout: ${p.payoutMethod} (${p.payoutAccount}) Ã¢â‚¬Â¢ Ã¢Ëœâ€¦ ${p.averageRating.toStringAsFixed(1)} Ã¢â‚¬Â¢ Trust: ${p.trustScore.toStringAsFixed(0)}/100',
+                          'Payout: ${p.payoutMethod} (${p.payoutAccount}) |  |  ${p.averageRating.toStringAsFixed(1)} | Trust: ${p.trustScore.toStringAsFixed(0)}/100',
                           style: const TextStyle(fontSize: 12, color: Colors.black54),
                         ),
                         const SizedBox(height: 10),
@@ -369,5 +426,113 @@ class PartnerAdminOversightCard extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _showTopUpEscrowDialog(
+    BuildContext context,
+    String defaultCurrency,
+  ) async {
+    final amountController = TextEditingController(text: '1000');
+    final jobIdController = TextEditingController();
+    var selectedGateway = EscrowDepositGateway.tap;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              title: const Text('Top-Up Partner Escrow'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: amountController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: 'Deposit Amount ($defaultCurrency)',
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<EscrowDepositGateway>(
+                      initialValue: selectedGateway,
+                      decoration: const InputDecoration(
+                        labelText: 'Payment Gateway',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: EscrowDepositGateway.values
+                          .map(
+                            (g) => DropdownMenuItem<EscrowDepositGateway>(
+                              value: g,
+                              child: Text(g.label, overflow: TextOverflow.ellipsis),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (val) {
+                              if (val != null) {
+                                setDialogState(() => selectedGateway = val);
+                              }
+                            },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: jobIdController,
+                      decoration: const InputDecoration(
+                        labelText: 'Target Job ID (Optional)',
+                        hintText: 'Leave blank for general escrow reserve',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.statusGreen,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.lock_open_rounded, size: 16),
+                  label: const Text('Proceed to Checkout'),
+                  onPressed: () async {
+                          final amount = double.tryParse(amountController.text.trim()) ?? 0;
+                          if (amount <= 0) return;
+                          final jobId = jobIdController.text.trim();
+                          final res = await store.createPartnerEscrowDepositSession(
+                            amount: amount,
+                            currencyCode: defaultCurrency,
+                            jobId: jobId.isEmpty ? null : jobId,
+                            gateway: selectedGateway,
+                            launchExternalCheckout: true,
+                          );
+                          if (!ctx.mounted) return;
+                          Navigator.of(dialogContext).pop();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                res.ok
+                                    ? 'Escrow checkout ready (${res.gateway}): ${res.sessionId}'
+                                    : 'Escrow checkout failed: ${res.error ?? 'Unknown error'}',
+                              ),
+                            ),
+                          );
+                        },
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    amountController.dispose();
+    jobIdController.dispose();
   }
 }

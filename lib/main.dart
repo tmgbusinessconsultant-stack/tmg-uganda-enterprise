@@ -13,9 +13,12 @@ import 'features/authentication/app_lock_entry_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'features/supplier/supplier_home_screen.dart';
 import 'features/partners/partner_hub_screen.dart';
+import 'features/partners/partner_realtime_alert_overlay.dart';
+import 'services/partners/partner_live_production_bridge.dart';
 import 'services/monitoring/app_telemetry_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'models/ai_history_item.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +39,15 @@ import 'features/retail/worker_terminal_screen.dart';
 import 'features/admin/admin_panel_screen.dart';
 import 'features/enterprise/developer_portal_screen.dart';
 
+@pragma('vm:entry-point')
+Future<void> _tmgFirebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (Firebase.apps.isEmpty && DefaultFirebaseOptions.isConfigured) {
+    try {
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    } catch (_) {}
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppTelemetryService.installGlobalHandlers();
@@ -45,11 +57,19 @@ Future<void> main() async {
         options: DefaultFirebaseOptions.currentPlatform,
       );
       await FirebaseAuthGuard.ensureSilentSession();
+      FirebaseMessaging.onBackgroundMessage(_tmgFirebaseMessagingBackgroundHandler);
     } catch (_) {
       // Offline-first fallback when Firebase keys or internet are pending
     }
   }
+  PartnerLiveProductionBridge.installLivePayoutExecutor();
   final store = TmgStore();
+  unawaited(
+    PartnerLiveProductionBridge.initializeFirebaseMessaging(
+      activeBusinessIdProvider: () => store.activeBusinessId,
+      activePartnerIdProvider: () => store.activePartnerSession?.partnerId,
+    ),
+  );
   await store.initOfflineStorage();
   final platform = TmgPlatformV2Service.instance;
   await platform.ensureHydrated();
@@ -162,6 +182,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
           }
           return null;
         },
+        builder: (context, child) => PartnerRealtimeAlertOverlay(store: _store, child: child ?? const SizedBox.shrink()),
         home: _buildRemoteControlledHome(isPersonal: isPersonal, v2: v2, role: role, activeCfg: activeCfg),
       );
     });

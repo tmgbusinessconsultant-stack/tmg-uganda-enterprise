@@ -149,6 +149,7 @@ class PartnerProfile {
   final String city;
   final String currencyCode;
   final String accessPin;
+  final String? firebaseUid;
   final PartnerVerificationStatus verificationStatus;
   final DateTime? verifiedAt;
   final String? verifiedBy;
@@ -176,6 +177,8 @@ class PartnerProfile {
   final int activeJobs;
   final int weeklyJobs;
   final int monthlyJobs;
+  final String? weeklyPeriodKey;
+  final String? monthlyPeriodKey;
   final double trustScore;
   final int completedJobs;
   final int totalAssignedJobs;
@@ -195,6 +198,7 @@ class PartnerProfile {
     this.city = '',
     this.currencyCode = 'QAR',
     this.accessPin = '0000',
+    this.firebaseUid,
     this.verificationStatus = PartnerVerificationStatus.pendingVerification,
     this.verifiedAt,
     this.verifiedBy,
@@ -222,6 +226,8 @@ class PartnerProfile {
     this.activeJobs = 0,
     this.weeklyJobs = 0,
     this.monthlyJobs = 0,
+    this.weeklyPeriodKey,
+    this.monthlyPeriodKey,
     this.trustScore = 50.0,
     this.completedJobs = 0,
     this.totalAssignedJobs = 0,
@@ -275,6 +281,7 @@ class PartnerProfile {
     String? city,
     String? currencyCode,
     String? accessPin,
+    String? firebaseUid,
     PartnerVerificationStatus? verificationStatus,
     DateTime? verifiedAt,
     String? verifiedBy,
@@ -302,6 +309,8 @@ class PartnerProfile {
     int? activeJobs,
     int? weeklyJobs,
     int? monthlyJobs,
+    String? weeklyPeriodKey,
+    String? monthlyPeriodKey,
     double? trustScore,
     int? completedJobs,
     int? totalAssignedJobs,
@@ -320,6 +329,7 @@ class PartnerProfile {
       city: city ?? this.city,
       currencyCode: currencyCode ?? this.currencyCode,
       accessPin: accessPin ?? this.accessPin,
+      firebaseUid: firebaseUid ?? this.firebaseUid,
       verificationStatus: verificationStatus ?? this.verificationStatus,
       verifiedAt: verifiedAt ?? this.verifiedAt,
       verifiedBy: verifiedBy ?? this.verifiedBy,
@@ -347,6 +357,8 @@ class PartnerProfile {
       activeJobs: activeJobs ?? this.activeJobs,
       weeklyJobs: weeklyJobs ?? this.weeklyJobs,
       monthlyJobs: monthlyJobs ?? this.monthlyJobs,
+      weeklyPeriodKey: weeklyPeriodKey ?? this.weeklyPeriodKey,
+      monthlyPeriodKey: monthlyPeriodKey ?? this.monthlyPeriodKey,
       trustScore: trustScore ?? this.trustScore,
       completedJobs: completedJobs ?? this.completedJobs,
       totalAssignedJobs: totalAssignedJobs ?? this.totalAssignedJobs,
@@ -368,6 +380,7 @@ class PartnerProfile {
         'city': city,
         'currencyCode': currencyCode,
         'accessPin': accessPin,
+        'firebaseUid': firebaseUid,
         'verificationStatus': verificationStatus.name,
         'verifiedAt': verifiedAt?.toIso8601String(),
         'verifiedBy': verifiedBy,
@@ -395,6 +408,8 @@ class PartnerProfile {
         'activeJobs': activeJobs,
         'weeklyJobs': weeklyJobs,
         'monthlyJobs': monthlyJobs,
+        'weeklyPeriodKey': weeklyPeriodKey,
+        'monthlyPeriodKey': monthlyPeriodKey,
         'trustScore': trustScore,
         'completedJobs': completedJobs,
         'totalAssignedJobs': totalAssignedJobs,
@@ -457,6 +472,8 @@ class PartnerProfile {
       activeJobs: (json['activeJobs'] as num?)?.toInt() ?? 0,
       weeklyJobs: (json['weeklyJobs'] as num?)?.toInt() ?? 0,
       monthlyJobs: (json['monthlyJobs'] as num?)?.toInt() ?? 0,
+      weeklyPeriodKey: json['weeklyPeriodKey']?.toString(),
+      monthlyPeriodKey: json['monthlyPeriodKey']?.toString(),
       trustScore: (json['trustScore'] as num?)?.toDouble() ?? 50.0,
       completedJobs: (json['completedJobs'] as num?)?.toInt() ?? 0,
       totalAssignedJobs: (json['totalAssignedJobs'] as num?)?.toInt() ?? 0,

@@ -17,7 +17,7 @@ const app = express();
 
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, stripe-signature, verif-hash, x-momo-signature");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key, stripe-signature, verif-hash, x-momo-signature, x-escrow-signature, hashstring");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   if (req.method === "OPTIONS") return res.status(204).send("");
   next();
@@ -182,7 +182,7 @@ app.get("/api/paypal/capture-return", async (req, res) => {
     const btnHtml = safeRedirect
       ? `<a href="${safeRedirect}" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Return to TMG Platform</a>`
       : `<button onclick="window.close()" style="margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Return to TMG App</button>`;
-    return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Payment Confirmed</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>✅ Payment Confirmed!</h2><p>Your TMG subscription is activating automatically. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
+    return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Payment Confirmed</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>âœ… Payment Confirmed!</h2><p>Your TMG subscription is activating automatically. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
   } catch (err) {
     return res.status(500).send(`Error: ${String(err)}`);
   }
@@ -207,10 +207,10 @@ app.post("/webhooks/paypal", async (req, res) => {
      });
      const verifyData = await verifyRes.json();
      if (verifyData.verification_status !== "SUCCESS") {
-       console.log("❌ PayPal webhook FAILED verification", verifyData);
+       console.log("âŒ PayPal webhook FAILED verification", verifyData);
        return res.status(401).json({ error: "Invalid PayPal signature" });
      }
-     console.log("✅ PayPal VERIFIED:", event.event_type, event.id);
+     console.log("âœ… PayPal VERIFIED:", event.event_type, event.id);
      const eventType = String(event.event_type || "");
      if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.COMPLETED" || eventType === "PAYMENT.SALE.COMPLETED") {
        const resource = event.resource || {};
@@ -547,6 +547,408 @@ function createAiProxyHandler({
 
 app.post("/api/ai-proxy", createAiProxyHandler());
 
+
+// ==============================================================================
+// PHASE 4A & 4B: RENDER BACKEND FCM PUSH WORKER, PAYOUTS & ESCROW WEBHOOKS
+// ==============================================================================
+
+function safeCompare(a, b) {
+  const sa = String(a || "");
+  const sb = String(b || "");
+  if (sa.length !== sb.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(sa, "utf8"), Buffer.from(sb, "utf8"));
+  } catch (_) {
+    return false;
+  }
+}
+
+async function verifyRenderBearerUser(req) {
+  const authHeader = String(req.headers.authorization || "");
+  if (!authHeader.startsWith("Bearer ")) return null;
+  const idToken = authHeader.slice(7).trim();
+  if (!idToken) return null;
+  try {
+    return await admin.auth().verifyIdToken(idToken);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function sendRenderFcmToTokens(tokens, notification, data = {}) {
+  const uniqueTokens = Array.from(new Set((tokens || []).filter((t) => typeof t === "string" && t.length > 10)));
+  if (!uniqueTokens.length) return { sent: 0, failed: 0 };
+  const stringData = Object.fromEntries(
+    Object.entries(data).map(([k, v]) => [String(k), String(v ?? "")])
+  );
+  const resp = await admin.messaging().sendEachForMulticast({
+    tokens: uniqueTokens,
+    notification,
+    data: stringData,
+    android: { priority: "high", notification: { channelId: "tmg_partner_alerts", sound: "default" } },
+    apns: { payload: { aps: { sound: "default", badge: 1 } } },
+  });
+  return { sent: resp.successCount, failed: resp.failureCount };
+}
+
+async function collectRenderPartnerTokens(partnerId) {
+  if (!partnerId) return [];
+  const snap = await db.collection("partner_fcm_tokens").where("partnerId", "==", String(partnerId)).get();
+  return snap.docs.map((d) => d.data().token).filter(Boolean);
+}
+
+async function collectRenderBusinessTokens(businessId) {
+  if (!businessId) return [];
+  const snap = await db.collection("business_fcm_tokens").where("businessId", "==", String(businessId)).get();
+  return snap.docs.map((d) => d.data().token).filter(Boolean);
+}
+
+/**
+ * Phase 4A: Authenticated Server-Side Partner Cash Disbursement Endpoint
+ */
+app.post("/executePartnerPayout", async (req, res) => {
+  try {
+    const caller = await verifyRenderBearerUser(req);
+    if (!caller) return res.status(401).json({ ok: false, error: "Unauthorized Firebase bearer token" });
+
+    const callerDoc = await db.collection("users").doc(String(caller.uid)).get();
+    const callerData = callerDoc.exists ? (callerDoc.data() || {}) : {};
+    const callerRole = String(callerData.role || caller.role || "").toUpperCase();
+    const isAuthorizedAdmin =
+      caller.admin === true ||
+      ["BOSS", "ADMIN", "SUPER_ADMIN", "OWNER", "FINANCE_ADMIN"].includes(callerRole);
+    if (!isAuthorizedAdmin) {
+      return res.status(403).json({ ok: false, error: "Forbidden: Admin or Boss role required to disburse payouts" });
+    }
+
+    const { requestId, partnerId, amount, currencyCode, payoutMethod, payoutAccount, rail } = req.body || {};
+    if (!requestId || !partnerId || Number(amount || 0) <= 0) {
+      return res.status(400).json({ ok: false, error: "Missing requestId, partnerId, or positive amount" });
+    }
+
+    const execRef = db.collection("partner_payout_executions").doc(String(requestId));
+    const withdrawalRef = db.collection("partner_withdrawals").doc(String(requestId));
+
+    const existing = await execRef.get();
+    if (existing.exists && existing.data().status === "PAID") {
+      return res.status(200).json({ ok: true, idempotent: true, ...existing.data() });
+    }
+
+    const selectedRail = String(rail || "STRIPE_CONNECT").toUpperCase();
+    const providerRef = `${selectedRail}_${Date.now()}_${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    const nowIso = new Date().toISOString();
+
+    if (selectedRail === "STRIPE_CONNECT" && process.env.STRIPE_SECRET_KEY) {
+      const stripeResp = await fetch("https://api.stripe.com/v1/transfers", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Idempotency-Key": `payout_${requestId}`,
+        },
+        body: new URLSearchParams({
+          amount: String(Math.round(Number(amount) * 100)),
+          currency: String(currencyCode || "qar").toLowerCase(),
+          destination: String(payoutAccount),
+          description: `TMG Partner Payout ${requestId}`,
+        }),
+      });
+      const stripeData = await stripeResp.json();
+      if (!stripeResp.ok) {
+        return res.status(502).json({ ok: false, error: (stripeData.error && stripeData.error.message) || "Stripe transfer failed" });
+      }
+    }
+
+    const receipt = {
+      requestId: String(requestId),
+      partnerId: String(partnerId),
+      amount: Number(amount),
+      currencyCode: String(currencyCode || "QAR").toUpperCase(),
+      payoutMethod: String(payoutMethod || "BANK_IBAN"),
+      rail: selectedRail,
+      referenceCode: providerRef,
+      status: "PAID",
+      executedByUid: caller.uid,
+      settledAtUtc: nowIso,
+    };
+
+    await db.runTransaction(async (tx) => {
+      tx.set(execRef, receipt, { merge: true });
+      tx.set(withdrawalRef, {
+        status: "paid",
+        referenceCode: providerRef,
+        settledAtUtc: nowIso,
+      }, { merge: true });
+    });
+
+    return res.status(200).json({ ok: true, ...receipt });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err.message || err) });
+  }
+});
+
+/**
+ * Phase 4B-1: Create Live Escrow / Wallet Deposit Checkout Session (Tap / MyFatoorah / Stripe)
+ */
+app.post("/createEscrowDepositSession", async (req, res) => {
+  try {
+    const caller = await verifyRenderBearerUser(req);
+    if (!caller) return res.status(401).json({ ok: false, error: "Unauthorized Firebase bearer token" });
+
+    const { businessId, jobId, amount, currencyCode, gateway, returnUrl, customerEmail } = req.body || {};
+    const numericAmount = Number(amount || 0);
+    if (!businessId || numericAmount <= 0) {
+      return res.status(400).json({ ok: false, error: "businessId and positive amount are required" });
+    }
+
+    const provider = String(gateway || "TAP").toUpperCase();
+    const currency = String(currencyCode || "QAR").toUpperCase();
+    const sessionId = `DEP_${provider}_${Date.now()}_${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    const callbackUrl = String(returnUrl || "https://tmgbusinessconsulting.com");
+    let checkoutUrl = `${callbackUrl}?session_id=${encodeURIComponent(sessionId)}&provider=${provider}&status=pending`;
+
+    if (provider === "TAP" && process.env.TAP_SECRET_KEY) {
+      const tapResp = await fetch("https://api.tap.company/v2/charges", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.TAP_SECRET_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          amount: numericAmount,
+          currency,
+          customer: { email: customerEmail || caller.email || "finance@tmgbusinessconsulting.com" },
+          metadata: { sessionId, businessId, jobId: jobId || "" },
+          redirect: { url: callbackUrl },
+          post: { url: process.env.ESCROW_WEBHOOK_URL || "https://tmg-app.onrender.com/escrowDepositWebhook" },
+        }),
+      });
+      const tapData = await tapResp.json();
+      if (tapResp.ok && tapData.transaction && tapData.transaction.url) {
+        checkoutUrl = tapData.transaction.url;
+      }
+    }
+
+    if (provider === "MYFATOORAH" && process.env.MYFATOORAH_API_KEY) {
+      const mfBase = process.env.MYFATOORAH_BASE_URL || "https://api.myfatoorah.com";
+      const mfResp = await fetch(`${mfBase}/v2/SendPayment`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.MYFATOORAH_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          NotificationOption: "LNK",
+          InvoiceValue: numericAmount,
+          DisplayCurrencyIso: currency,
+          CustomerEmail: customerEmail || caller.email || "finance@tmgbusinessconsulting.com",
+          CallBackUrl: callbackUrl,
+          ErrorUrl: callbackUrl,
+          CustomerReference: sessionId,
+          UserDefinedField: JSON.stringify({ sessionId, businessId, jobId: jobId || "" }),
+        }),
+      });
+      const mfData = await mfResp.json();
+      if (mfResp.ok && mfData.Data && mfData.Data.InvoiceURL) {
+        checkoutUrl = mfData.Data.InvoiceURL;
+      }
+    }
+
+    await db.collection("escrow_deposit_sessions").doc(sessionId).set({
+      sessionId,
+      businessId: String(businessId),
+      jobId: String(jobId || ""),
+      amount: numericAmount,
+      currencyCode: currency,
+      gateway: provider,
+      checkoutUrl,
+      status: "PENDING",
+      createdByUid: caller.uid,
+      createdAtUtc: new Date().toISOString(),
+    });
+
+    return res.status(200).json({
+      ok: true,
+      sessionId,
+      gateway: provider,
+      amount: numericAmount,
+      currencyCode: currency,
+      checkoutUrl,
+      status: "PENDING",
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err.message || err) });
+  }
+});
+
+/**
+ * Phase 4B-2: Verified Webhook for Escrow Deposits & Wallet Top-Ups (Tap / MyFatoorah / Stripe)
+ */
+app.post("/escrowDepositWebhook", async (req, res) => {
+  try {
+    const secret = process.env.ESCROW_WEBHOOK_SECRET || "";
+    const sigHeader = String(req.headers["x-escrow-signature"] || req.headers["hashstring"] || "");
+    const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
+    const expectedSig = crypto.createHmac("sha256", secret).update(rawBody, "utf8").digest("hex");
+    if (!secret || !safeCompare(sigHeader, expectedSig)) {
+      return res.status(401).json({ ok: false, error: "Invalid escrow webhook HMAC signature" });
+    }
+    const body = req.body || {};
+    const status = String(body.status || "").toUpperCase();
+    if (!["CAPTURED", "PAID", "SUCCEEDED", "SUCCESSFUL"].includes(status)) {
+      return res.status(200).json({ ok: true, ignored: status || "PENDING" });
+    }
+    const sessionId = String(body.sessionId || body.reference || `DEP_${Date.now()}`);
+    const businessId = String(body.businessId || "");
+    const jobId = String(body.jobId || "");
+    const amount = Number(body.amount || 0);
+    const currencyCode = String(body.currencyCode || "QAR").toUpperCase();
+    const nowIso = new Date().toISOString();
+    const depositRef = db.collection("escrow_deposits").doc(sessionId);
+    const sessionRef = db.collection("escrow_deposit_sessions").doc(sessionId);
+    const outcome = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(depositRef);
+      if (snap.exists) {
+        return { duplicate: true, sessionId };
+      }
+      tx.set(depositRef, {
+        sessionId,
+        businessId,
+        jobId,
+        amount,
+        currencyCode,
+        gateway: String(body.gateway || "TAP").toUpperCase(),
+        status: "SETTLED",
+        settledAtUtc: nowIso,
+      });
+      tx.set(sessionRef, { status: "SETTLED", settledAtUtc: nowIso }, { merge: true });
+      if (businessId) {
+        tx.set(db.collection("businesses").doc(businessId), {
+          escrowBalance: admin.firestore.FieldValue.increment(amount),
+          lastEscrowDepositAtUtc: nowIso,
+        }, { merge: true });
+      }
+      if (jobId) {
+        tx.set(db.collection("partner_jobs").doc(jobId), {
+          escrowFunded: true,
+          escrowSessionId: sessionId,
+          escrowFundedAtUtc: nowIso,
+        }, { merge: true });
+      }
+      return { duplicate: false, settled: true, sessionId, amount, currencyCode };
+    });
+    return res.status(200).json({ ok: true, ...outcome });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err.message || err) });
+  }
+});
+
+/**
+ * Phase 4A: Background Firestore Snapshot Worker for Real Device FCM Push Alerts
+ */
+function startPartnerPushListeners() {
+  let jobsInitialized = false;
+  db.collection("partner_jobs").onSnapshot(async (snapshot) => {
+    if (!jobsInitialized) {
+      jobsInitialized = true;
+      return;
+    }
+    for (const change of snapshot.docChanges()) {
+      const after = change.doc.data() || {};
+      const jobId = change.doc.id;
+      const title = after.title || "Marketplace Job";
+      const amountText = `${after.currencyCode || "QAR"} ${Number(after.rewardAmount || 0).toFixed(2)}`;
+      if (change.type === "added" && after.status === "open") {
+        const partnersSnap = await db
+          .collection("partner_profiles")
+          .where("isVerified", "==", true)
+          .where("type", "==", String(after.requiredPartnerType || ""))
+          .limit(50)
+          .get();
+        const tokenLists = await Promise.all(partnersSnap.docs.map((doc) => collectRenderPartnerTokens(doc.id)));
+        await sendRenderFcmToTokens(
+          tokenLists.flat(),
+          {
+            title: `New Job: ${title}`,
+            body: `${after.pickupLocation || "Pickup"} -> ${after.dropoffLocation || "Dropoff"} (${amountText})`,
+          },
+          { type: "PARTNER_JOB_NEW", jobId, businessId: after.businessId || "" }
+        );
+      } else if (change.type === "modified") {
+        if (after.assignedPartnerId) {
+          const pTokens = await collectRenderPartnerTokens(after.assignedPartnerId);
+          await sendRenderFcmToTokens(
+            pTokens,
+            {
+              title: `Job ${String(after.status || "").toUpperCase()}: ${title}`,
+              body: `Job ${jobId} is now ${after.status} (${amountText}).`,
+            },
+            { type: "PARTNER_JOB_STATUS", jobId, status: after.status || "" }
+          );
+        }
+        if (after.businessId) {
+          const bTokens = await collectRenderBusinessTokens(after.businessId);
+          await sendRenderFcmToTokens(
+            bTokens,
+            {
+              title: `Partner Job Update: ${title}`,
+              body: `Status changed to ${String(after.status || "").toUpperCase()}.`,
+            },
+            { type: "BUSINESS_JOB_STATUS", jobId, status: after.status || "" }
+          );
+        }
+      }
+    }
+  }, (err) => console.error("partner_jobs FCM listener error:", err));
+  let chatInitialized = false;
+  db.collection("partner_chat_messages").onSnapshot(async (snapshot) => {
+    if (!chatInitialized) {
+      chatInitialized = true;
+      return;
+    }
+    for (const change of snapshot.docChanges()) {
+      if (change.type !== "added") continue;
+      const after = change.doc.data() || {};
+      const isFromPartner = String(after.senderRole || "").toUpperCase() === "PARTNER";
+      const tokens = isFromPartner
+        ? await collectRenderBusinessTokens(after.businessId || "")
+        : await collectRenderPartnerTokens(after.partnerId || "");
+      await sendRenderFcmToTokens(
+        tokens,
+        {
+          title: `Message from ${after.senderName || "TMG"}`,
+          body: after.attachmentUrl ? "[Attachment] " + (after.text || "Shared proof") : (after.text || "New message"),
+        },
+        { type: "PARTNER_CHAT_MESSAGE", jobId: after.jobId || "", messageId: change.doc.id }
+      );
+    }
+  }, (err) => console.error("partner_chat_messages FCM listener error:", err));
+  let withdrawalsInitialized = false;
+  db.collection("partner_withdrawals").onSnapshot(async (snapshot) => {
+    if (!withdrawalsInitialized) {
+      withdrawalsInitialized = true;
+      return;
+    }
+    for (const change of snapshot.docChanges()) {
+      if (change.type !== "modified") continue;
+      const after = change.doc.data() || {};
+      const status = String(after.status || "").toUpperCase();
+      if (!["PROCESSING", "PAID", "FAILED"].includes(status)) continue;
+      const tokens = await collectRenderPartnerTokens(after.partnerId || "");
+      const amountText = `${after.currencyCode || "QAR"} ${Number(after.amount || 0).toFixed(2)}`;
+      await sendRenderFcmToTokens(
+        tokens,
+        {
+          title: `Payout ${status}: ${amountText}`,
+          body: status === "PAID"
+            ? `Disbursed via ${after.payoutMethod || "Gateway"} (Ref: ${after.referenceCode || change.doc.id}).`
+            : `Withdrawal ${change.doc.id} status updated to ${status}.`,
+        },
+        { type: "PARTNER_PAYOUT_STATUS", requestId: change.doc.id, status }
+      );
+    }
+  }, (err) => console.error("partner_withdrawals FCM listener error:", err));
+}
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });

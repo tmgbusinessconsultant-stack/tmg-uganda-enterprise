@@ -93,7 +93,9 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Approve KYC'));
+      await tester.ensureVisible(find.text('Approve KYC'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Approve KYC'));
       await tester.pumpAndSettle();
 
       final verifiedPartner = store.allPartners.firstWhere((p) => p.partnerId == registered.partnerId);

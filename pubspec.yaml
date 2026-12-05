@@ -63,6 +63,7 @@ dependencies:
   flutter_quill: ^11.6.0
   shared_preferences: ^2.5.6
   local_auth: ^3.0.2
+  firebase_messaging: ^17.1.0
 
 dev_dependencies:
   flutter_test:

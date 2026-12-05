@@ -152,7 +152,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
               children: [
                 Text(p.fullName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 Text(
-                  '${p.type.label} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${p.countryCode}',
+                  '${p.type.label} | ${p.countryCode}',
                   style: const TextStyle(fontSize: 11.5, color: Colors.white70),
                 ),
               ],
@@ -211,20 +211,23 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                             ],
                           ),
                         ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            'Ã¢Ëœâ€¦ ${p.averageRating.toStringAsFixed(1)} Ã¢â‚¬Â¢ Trust ${p.trustScore.toStringAsFixed(0)}/100',
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              overflow: TextOverflow.ellipsis,
+                            ' |  ${p.averageRating.toStringAsFixed(1)} | Trust ${p.trustScore.toStringAsFixed(0)}/100',
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
                               fontSize: 12,
                             ),
+                        ),
                           ),
                         ),
                       ],
@@ -252,6 +255,55 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                             isOnline: val,
                             isAcceptingJobs: val,
                           ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Icon(
+                          widget.store.partnerLocationTracker.isTracking
+                              ? Icons.gps_fixed_rounded
+                              : Icons.gps_not_fixed_rounded,
+                          size: 14,
+                          color: widget.store.partnerLocationTracker.isTracking
+                              ? const Color(0xFF6EE7B7)
+                              : Colors.white70,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            widget.store.partnerLocationTracker.isTracking
+                                ? 'Live GPS Telemetry: Broadcasting'
+                                : 'Live GPS Telemetry: Paused',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Switch(
+                          value: widget.store.partnerLocationTracker.isTracking,
+                          activeThumbColor: const Color(0xFF6EE7B7),
+                          onChanged: (enable) async {
+                            if (enable) {
+                              final messenger = ScaffoldMessenger.of(context);
+                              final ok = await widget.store.startLivePartnerGps(p.partnerId);
+                              if (!mounted) return;
+                              setState(() {});
+                              if (!ok) {
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Enable device location permissions to broadcast live GPS.'),
+                                  ),
+                                );
+                              }
+                            } else {
+                              await widget.store.stopLivePartnerGps();
+                              if (!mounted) return;
+                              setState(() {});
+                            }
+                          },
                         ),
                       ],
                     ),
@@ -404,7 +456,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                             Text('Dropoff: ${job.dropoffLocation}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
                             if (job.platformFeePercent > 0)
                               Text(
-                                'Gross ${job.currencyCode} ${job.rewardAmount.toStringAsFixed(0)} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Net Payout after ${job.platformFeePercent.toStringAsFixed(0)}% fee',
+                                'Gross ${job.currencyCode} ${job.rewardAmount.toStringAsFixed(0)} | Net Payout after ${job.platformFeePercent.toStringAsFixed(0)}% fee',
                                 style: const TextStyle(fontSize: 11, color: Colors.blueGrey),
                               ),
                             const SizedBox(height: 10),
@@ -489,7 +541,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       child: ListTile(
                         title: Text(job.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('Status: ${job.status.name.toUpperCase()} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${job.dropoffLocation}'),
+                        subtitle: Text('Status: ${job.status.name.toUpperCase()} | ${job.dropoffLocation}'),
                         trailing: trailing,
                       ),
                     );
@@ -560,7 +612,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
-                          '${req.status.name.toUpperCase()}${req.referenceCode != null ? ' ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Ref: ${req.referenceCode}' : ''}',
+                          '${req.status.name.toUpperCase()}${req.referenceCode != null ? ' | Ref: ${req.referenceCode}' : ''}',
                         ),
                       ),
                     ),
@@ -594,7 +646,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
-                          '${tx.jobId != null ? 'Job ${tx.jobId}' : 'Ref ${tx.withdrawalRequestId ?? '-'}'} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${tx.status}',
+                          '${tx.jobId != null ? 'Job ${tx.jobId}' : 'Ref ${tx.withdrawalRequestId ?? '-'}'} | ${tx.status}',
                         ),
                         trailing: Text(
                           '${isDebit ? '-' : '+'}${tx.currencyCode} $absAmt',
