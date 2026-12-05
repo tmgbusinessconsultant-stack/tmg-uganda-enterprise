@@ -47,8 +47,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     final biz = widget.store.activeBusiness;
     if (!_loggedTerminalOpen) { _loggedTerminalOpen = true; DashboardTelemetryEngine.recordDashboardOpen(businessId: biz.id, branchId: _branchId, actorRole: 'WORKER', sector: biz.businessType.name); }
     final config = (BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!);
-    final branch = biz.branches.firstWhere((b) => b.id == _branchId, orElse: () => biz.branches.first);
     if (widget.store.currentUserRole == 'WORKER' && !_unlocked && (widget.store.loggedInBranchId ?? '').isNotEmpty && _branchId == 'br_1') { _branchId = widget.store.loggedInBranchId!; }
+    final branch = biz.branches.firstWhere((b) => b.id == _branchId, orElse: () => biz.branches.first);
     if (!_unlocked) {
       return ListView(padding: const EdgeInsets.all(16), children: [
         Text('WORKER POS TERMINAL \u2022 ${config.title.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),

@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/retail/worker_terminal_screen.dart';
@@ -88,6 +88,10 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '4321');
+    await tester.tap(find.text('UNLOCK BRANCH POS'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, 'Kampala');
