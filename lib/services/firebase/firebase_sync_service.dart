@@ -1,3 +1,9 @@
+import '../../models/partners/partner_profile.dart';
+import '../../models/partners/partner_job.dart';
+import '../../models/partners/partner_wallet.dart';
+import '../../models/partners/partner_withdrawal_request.dart';
+import '../../models/partners/partner_review.dart';
+import '../../models/partners/partner_dispute.dart';
 import '../../models/domain_event_model.dart';
 import 'firebase_auth_guard.dart';
 import 'dart:async';
@@ -595,5 +601,93 @@ class FirebaseSyncService {
       return 0;
     }
   }
-}
 
+  /// Syncs TMG Partner Network entities (profiles, jobs, wallets, withdrawals, reviews, disputes, revenue) to Firestore.
+  static Future<bool> pushPartnerEcosystem({
+    required List<PartnerProfile> partners,
+    required List<PartnerJob> jobs,
+    required Map<String, PartnerWallet> wallets,
+    required List<PartnerWithdrawalRequest> withdrawals,
+    required List<PartnerReview> reviews,
+    required List<PartnerDispute> disputes,
+    required List<Map<String, dynamic>> revenueLedger,
+  }) async {
+    if (!isFirebaseReady) return false;
+    try {
+      final db = FirebaseFirestore.instance;
+      var batch = db.batch();
+      int opCount = 0;
+
+      Future<void> enqueue(DocumentReference<Map<String, dynamic>> ref, Map<String, dynamic> data) async {
+        batch.set(ref, data, SetOptions(merge: true));
+        opCount++;
+        if (opCount >= 400) {
+          await batch.commit();
+          batch = db.batch();
+          opCount = 0;
+        }
+      }
+
+      for (final p in partners) {
+        await enqueue(db.collection('marketplace_partners').doc(p.partnerId), p.toJson());
+      }
+      for (final j in jobs) {
+        await enqueue(db.collection('marketplace_partner_jobs').doc(j.jobId), j.toJson());
+      }
+      for (final entry in wallets.entries) {
+        await enqueue(db.collection('marketplace_partner_wallets').doc(entry.key), entry.value.toJson());
+      }
+      for (final wReq in withdrawals) {
+        await enqueue(db.collection('marketplace_partner_withdrawals').doc(wReq.requestId), wReq.toJson());
+      }
+      for (final rev in reviews) {
+        await enqueue(db.collection('marketplace_partner_reviews').doc(rev.reviewId), rev.toJson());
+      }
+      for (final dsp in disputes) {
+        await enqueue(db.collection('marketplace_partner_disputes').doc(dsp.disputeId), dsp.toJson());
+      }
+      for (final entry in revenueLedger) {
+        final revId = (entry['revId'] ?? '').toString();
+        if (revId.isNotEmpty) {
+          await enqueue(db.collection('marketplace_partner_revenue').doc(revId), entry);
+        }
+      }
+
+      if (opCount > 0) {
+        await batch.commit();
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Pulls latest Partner Network collections from Firestore for cross-device hydration.
+  static Future<Map<String, dynamic>?> pullPartnerEcosystem() async {
+    if (!isFirebaseReady) return null;
+    try {
+      final db = FirebaseFirestore.instance;
+      final partnersSnap = await db.collection('marketplace_partners').get();
+      final jobsSnap = await db.collection('marketplace_partner_jobs').get();
+      final walletsSnap = await db.collection('marketplace_partner_wallets').get();
+      final withdrawalsSnap = await db.collection('marketplace_partner_withdrawals').get();
+      final reviewsSnap = await db.collection('marketplace_partner_reviews').get();
+      final disputesSnap = await db.collection('marketplace_partner_disputes').get();
+      final revSnap = await db.collection('marketplace_partner_revenue').get();
+
+      return {
+        'partners': partnersSnap.docs.map((d) => PartnerProfile.fromJson(d.data())).toList(),
+        'jobs': jobsSnap.docs.map((d) => PartnerJob.fromJson(d.data())).toList(),
+        'wallets': {
+          for (final d in walletsSnap.docs) d.id: PartnerWallet.fromJson(d.data()),
+        },
+        'withdrawals': withdrawalsSnap.docs.map((d) => PartnerWithdrawalRequest.fromJson(d.data())).toList(),
+        'reviews': reviewsSnap.docs.map((d) => PartnerReview.fromJson(d.data())).toList(),
+        'disputes': disputesSnap.docs.map((d) => PartnerDispute.fromJson(d.data())).toList(),
+        'revenueLedger': revSnap.docs.map((d) => d.data()).toList(),
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+}

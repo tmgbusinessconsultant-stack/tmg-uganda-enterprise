@@ -1,3 +1,6 @@
+import '../../models/partners/partner_review.dart';
+import '../../models/partners/partner_dispute.dart';
+import '../../models/partners/partner_withdrawal_request.dart';
 import '../pos/pos_receipt_security_service.dart';
 import '../../core/utils/product_photo_helper.dart';
 import '../monitoring/app_telemetry_service.dart';
@@ -44,6 +47,11 @@ import '../../models/payroll_model.dart';
 import '../../models/inventory_v2_model.dart';
 import '../../models/sacco_model.dart';
 import '../../models/rental_model.dart';
+import 'package:crypto/crypto.dart';
+import '../../models/partners/partner_profile.dart';
+import '../../models/partners/partner_job.dart';
+import '../../models/partners/partner_wallet.dart';
+import '../partners/partner_trust_service.dart';
 import '../../models/v4_sectors_model.dart';
 import '../firebase/firebase_sync_service.dart';
 import 'alert_engine.dart';
@@ -829,7 +837,10 @@ generateWaterBillForReading(readingId: r.id, branchId: branchId);
     allSupplierOrders.removeWhere((o) => o.companyId == businessId);
     allWaterCustomers.removeWhere((w) => w.companyId == businessId);
     allWaterReadings.removeWhere((r) => r.companyId == businessId);
-    allWaterBills.removeWhere((b) => b.companyId == businessId);
+    allWaterBills.removeWhere((b) => b.companyId == businessId);    allPartnerJobs.removeWhere((j) => j.businessId == businessId);
+    allPartnerDisputes.removeWhere((d) => d.businessId == businessId);
+    allPartnerReviews.removeWhere((r) => r.businessId == businessId);
+    allPartnerRevenueLedger.removeWhere((e) => (e['businessId'] ?? '') == businessId);
     if (activeBusinessId == businessId) {
       activeBusinessId = businesses.first.id;
     }
@@ -3921,7 +3932,46 @@ if (savedMessages is String) { final list = jsonDecode(savedMessages) as List; a
     if (savedPTier is String && savedPTier.isNotEmpty) {
       activePersonalTier = savedPTier;
     }
-    final rawWpay = _box!.get('water_payments_v2') as List?; if (rawWpay != null) { allWaterPayments..clear()..addAll(rawWpay.map((e) { final m = Map<String, dynamic>.from(e as Map); return WaterPaymentModel(id: (m['id'] as String?) ?? '', companyId: (m['companyId'] as String?) ?? activeBusinessId, billId: (m['billId'] as String?) ?? '', customerId: (m['customerId'] as String?) ?? '', amount: (m['amount'] as num?)?.toDouble() ?? 0, currencyCode: (m['currencyCode'] as String?) ?? 'UGX', method: (m['method'] as String?) ?? 'Cash', reference: (m['reference'] as String?) ?? '', paidAt: m['paidAt'] != null ? DateTime.tryParse(m['paidAt'] as String) : null, recordedBy: (m['recordedBy'] as String?) ?? ''); })); }notifyListeners();
+    final rawWpay = _box!.get('water_payments_v2') as List?; if (rawWpay != null) { allWaterPayments..clear()..addAll(rawWpay.map((e) { final m = Map<String, dynamic>.from(e as Map); return WaterPaymentModel(id: (m['id'] as String?) ?? '', companyId: (m['companyId'] as String?) ?? activeBusinessId, billId: (m['billId'] as String?) ?? '', customerId: (m['customerId'] as String?) ?? '', amount: (m['amount'] as num?)?.toDouble() ?? 0, currencyCode: (m['currencyCode'] as String?) ?? 'UGX', method: (m['method'] as String?) ?? 'Cash', reference: (m['reference'] as String?) ?? '', paidAt: m['paidAt'] != null ? DateTime.tryParse(m['paidAt'] as String) : null, recordedBy: (m['recordedBy'] as String?) ?? ''); })); }
+    final rawPartners = _box!.get('partners_v2') as List?;
+    if (rawPartners != null) {
+      allPartners..clear()..addAll(rawPartners.map((e) => PartnerProfile.fromJson(Map<String, dynamic>.from(e as Map))));
+    }
+    final rawPartnerJobs = _box!.get('partner_jobs_v2') as List?;
+    if (rawPartnerJobs != null) {
+      allPartnerJobs..clear()..addAll(rawPartnerJobs.map((e) => PartnerJob.fromJson(Map<String, dynamic>.from(e as Map))));
+    }
+    final rawPartnerWallets = _box!.get('partner_wallets_v2') as Map?;
+    if (rawPartnerWallets != null) {
+      allPartnerWallets.clear();
+      rawPartnerWallets.forEach((k, v) {
+        allPartnerWallets[k.toString()] = PartnerWallet.fromJson(Map<String, dynamic>.from(v as Map));
+      });
+    }
+    final rawWithdrawals = _box!.get('partner_withdrawals_v2') as List?;
+    if (rawWithdrawals != null) {
+      allPartnerWithdrawals
+        ..clear()
+        ..addAll(rawWithdrawals.map((e) => PartnerWithdrawalRequest.fromJson(Map<String, dynamic>.from(e as Map))));
+    }
+    final rawRevLedger = _box!.get('partner_revenue_ledger_v2') as List?;
+    if (rawRevLedger != null) {
+      allPartnerRevenueLedger
+        ..clear()
+        ..addAll(rawRevLedger.map((e) => Map<String, dynamic>.from(e as Map)));
+    }    final rawReviews = _box!.get('partner_reviews_v2') as List?;
+    if (rawReviews != null) {
+      allPartnerReviews
+        ..clear()
+        ..addAll(rawReviews.map((e) => PartnerReview.fromJson(Map<String, dynamic>.from(e as Map))));
+    }
+    final rawDisputes = _box!.get('partner_disputes_v2') as List?;
+    if (rawDisputes != null) {
+      allPartnerDisputes
+        ..clear()
+        ..addAll(rawDisputes.map((e) => PartnerDispute.fromJson(Map<String, dynamic>.from(e as Map))));
+    }
+    notifyListeners();
 }
 Future<void>? _activeSaveFuture;
   bool _saveAgainRequested = false;
@@ -3978,7 +4028,13 @@ await _box!.put('pending_sync_count', pendingSyncCount);
     await _box!.put('personal_debts_v1', allPersonalDebts.map((e) => e.toMap()).toList());
     await _box!.put('vault_documents_v1', allVaultDocuments.map((e) => e.toMap()).toList());
     await _box!.put('active_personal_tier_v1', activePersonalTier);
-    await _box!.put('water_payments_v2', allWaterPayments.map((e) => e.toMap()).toList());        if (!_applyingCloudSnapshot && FirebaseSyncService.isFirebaseReady && pendingSyncCount > 0) {
+    await _box!.put('water_payments_v2', allWaterPayments.map((e) => e.toMap()).toList());
+    await _box!.put('partners_v2', allPartners.map((e) => e.toJson()).toList());
+    await _box!.put('partner_jobs_v2', allPartnerJobs.map((e) => e.toJson()).toList());
+    await _box!.put('partner_wallets_v2', allPartnerWallets.map((k, v) => MapEntry(k, v.toJson())));
+    await _box!.put('partner_withdrawals_v2', allPartnerWithdrawals.map((e) => e.toJson()).toList());
+    await _box!.put('partner_revenue_ledger_v2', allPartnerRevenueLedger);    await _box!.put('partner_reviews_v2', allPartnerReviews.map((e) => e.toJson()).toList());
+    await _box!.put('partner_disputes_v2', allPartnerDisputes.map((e) => e.toJson()).toList());        if (!_applyingCloudSnapshot && FirebaseSyncService.isFirebaseReady && pendingSyncCount > 0) {
           _autoPushDebounce?.cancel();
           _autoPushDebounce = Timer(const Duration(milliseconds: 1500), () {
             if (!isSyncing) syncToFirebaseCloud();
@@ -5045,7 +5101,17 @@ for (final biz in businesses) { final bizRecords = allRecords.where((r) => r.bus
         }
         final res = await FirebaseSyncService.pushBusinessAndRecords(business: biz, records: bizRecords, items: bizItems,
         receipts: bizReceipts,
-        customers: bizCustomers); latest = res; if (res.success) { totalBranches += res.branchesSynced; totalRecs += res.recordsSynced; totalItems += res.itemsSynced; } }
+        customers: bizCustomers); latest = res; if (res.success) { totalBranches += res.branchesSynced; totalRecs += res.recordsSynced; totalItems += res.itemsSynced; } }        if (allPartners.isNotEmpty || allPartnerJobs.isNotEmpty || allPartnerWithdrawals.isNotEmpty) {
+          await FirebaseSyncService.pushPartnerEcosystem(
+            partners: allPartners,
+            jobs: allPartnerJobs,
+            wallets: allPartnerWallets,
+            withdrawals: allPartnerWithdrawals,
+            reviews: allPartnerReviews,
+            disputes: allPartnerDisputes,
+            revenueLedger: allPartnerRevenueLedger,
+          );
+        }
 if (latest != null && latest.success) { lastSyncResult = SyncResult(success: true, branchesSynced: totalBranches, recordsSynced: totalRecs, itemsSynced: totalItems, syncedAt: DateTime.now()); pendingSyncCount = 0; } else { lastSyncResult = latest; }
 isSyncing = false;
 await _saveToDisk();
@@ -5322,45 +5388,1225 @@ void adminUpdatePrice(double newPriceUGX, String startDateLabel, {String? busine
       await box.delete(_authDraftKey);
     } catch (_) {}
   }
+
+  // --- PHASE 2B, 2C & 2D: TMG Partner Network, Escrow, Withdrawals, Reviews, Disputes & KYC Metadata ---
+  final List<PartnerProfile> allPartners = [];
+  final List<PartnerJob> allPartnerJobs = [];
+  final Map<String, PartnerWallet> allPartnerWallets = {};
+  final List<PartnerWithdrawalRequest> allPartnerWithdrawals = [];
+  final List<Map<String, dynamic>> allPartnerRevenueLedger = [];
+  final List<PartnerReview> allPartnerReviews = [];
+  final List<PartnerDispute> allPartnerDisputes = [];
+  double defaultMarketplaceFeePercent = 10.0;
+  PartnerProfile? activePartnerSession;
+
+  double totalPlatformMarketplaceRevenue({String? currencyCode}) {
+    return allPartnerRevenueLedger
+        .where((e) => currencyCode == null || (e['currencyCode'] ?? '') == currencyCode)
+        .fold(0.0, (acc, e) => acc + ((e['platformFeeAmount'] as num?)?.toDouble() ?? 0.0));
+  }
+
+  List<PartnerReview> reviewsForPartner(String partnerId) {
+    return allPartnerReviews.where((r) => r.partnerId == partnerId).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  List<PartnerDispute> openDisputesForBusiness(String businessId) {
+    return allPartnerDisputes
+        .where((d) => d.businessId == businessId && d.isOpen)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  String _hashPartnerPin(String rawPin) {
+    final cleaned = rawPin.trim();
+    return sha256.convert(utf8.encode('tmg_partner_salt:$cleaned')).toString();
+  }
+
+  PartnerProfile registerPartnerProfile(PartnerProfile draft) {
+    final uniqueId = 'ptn_${DateTime.now().microsecondsSinceEpoch}_${allPartners.length + 1}';
+    final secured = PartnerProfile(
+      partnerId: uniqueId,
+      type: draft.type,
+      fullName: draft.fullName,
+      phone: draft.phone,
+      email: draft.email,
+      countryCode: draft.countryCode,
+      city: draft.city,
+      currencyCode: draft.currencyCode,
+      accessPin: _hashPartnerPin(draft.accessPin),
+      verificationStatus: PartnerVerificationStatus.pendingVerification,
+      nationalIdRef: draft.nationalIdRef,
+      licenseOrRegRef: draft.licenseOrRegRef,
+      vehicleType: draft.vehicleType,
+      skillsOrCategories: draft.skillsOrCategories,
+      payoutMethod: draft.payoutMethod,
+      payoutAccount: draft.payoutAccount,
+      trustScore: PartnerTrustService.calculateTrustScore(draft),
+      createdAt: draft.createdAt,
+    );
+    allPartners.insert(0, secured);
+    allPartnerWallets[uniqueId] = PartnerWallet(
+      partnerId: uniqueId,
+      currencyCode: secured.currencyCode,
+    );
+    AuditLogService.record(
+      actorRole: 'PARTNER_APPLICANT',
+      actorName: secured.fullName,
+      businessId: activeBusinessId,
+      action: 'PARTNER_REGISTERED',
+      details: 'Registered ${secured.type.label} (${secured.partnerId}) as PENDING_VERIFICATION',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return secured;
+  }
+
+  void verifyPartnerProfile(
+    String partnerId, {
+    bool approved = true,
+    String? verifiedBy,
+    String? verificationReference,
+    String? rejectionReason,
+  }) {
+    final idx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (idx == -1) return;
+    final actor = (verifiedBy != null && verifiedBy.trim().isNotEmpty)
+        ? verifiedBy.trim()
+        : (loggedInUserName.isEmpty ? 'TMG Admin' : loggedInUserName);
+    final now = DateTime.now();
+    final refCode = (verificationReference != null && verificationReference.trim().isNotEmpty)
+        ? verificationReference.trim()
+        : 'TMG-KYC-${now.millisecondsSinceEpoch}';
+    final existing = allPartners[idx];
+    final updated = PartnerProfile(
+      partnerId: existing.partnerId,
+      type: existing.type,
+      fullName: existing.fullName,
+      phone: existing.phone,
+      email: existing.email,
+      countryCode: existing.countryCode,
+      city: existing.city,
+      currencyCode: existing.currencyCode,
+      accessPin: existing.accessPin,
+      verificationStatus: approved
+          ? PartnerVerificationStatus.verified
+          : PartnerVerificationStatus.rejected,
+      verifiedAt: approved ? now : null,
+      verifiedBy: approved ? actor : null,
+      verificationReference: approved ? refCode : null,
+      rejectionReason: approved
+          ? null
+          : ((rejectionReason != null && rejectionReason.trim().isNotEmpty)
+              ? rejectionReason.trim()
+              : 'KYC verification rejected by admin'),
+      suspensionReason: null,
+      isBlacklisted: existing.isBlacklisted,
+      blacklistReason: existing.blacklistReason,
+      nationalIdRef: existing.nationalIdRef,
+      licenseOrRegRef: existing.licenseOrRegRef,
+      vehicleType: existing.vehicleType,
+      skillsOrCategories: existing.skillsOrCategories,
+      payoutMethod: existing.payoutMethod,
+      payoutAccount: existing.payoutAccount,
+      lastLat: existing.lastLat,
+      lastLng: existing.lastLng,
+      availability: existing.availability,
+      kycExpiryDate: existing.kycExpiryDate,
+      licenseExpiryDate: existing.licenseExpiryDate,
+      insuranceExpiryDate: existing.insuranceExpiryDate,
+      contractStatus: existing.contractStatus,
+      contractVersion: existing.contractVersion,
+      contractSignedAt: existing.contractSignedAt,
+      contractExpiresAt: existing.contractExpiresAt,
+      activeJobs: existing.activeJobs,
+      weeklyJobs: existing.weeklyJobs,
+      monthlyJobs: existing.monthlyJobs,
+      trustScore: existing.trustScore,
+      completedJobs: existing.completedJobs,
+      totalAssignedJobs: existing.totalAssignedJobs,
+      successfulDeliveries: existing.successfulDeliveries,
+      disputesCount: existing.disputesCount,
+      averageRating: existing.averageRating,
+      lifetimeEarnings: existing.lifetimeEarnings,
+      createdAt: existing.createdAt,
+    );
+    allPartners[idx] = updated.copyWith(
+      trustScore: PartnerTrustService.calculateTrustScore(updated),
+    );
+    AuditLogService.record(
+      actorRole: 'TMG_ADMIN',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: approved ? 'PARTNER_VERIFIED' : 'PARTNER_REJECTED',
+      details: approved
+          ? 'Verified ${updated.fullName} (${updated.partnerId}) Ref: $refCode'
+          : 'Rejected ${updated.fullName} (${updated.partnerId}): ${updated.rejectionReason}',
+    );
+    _saveToDisk();
+    notifyListeners();
+  }
+  void suspendPartnerProfile(
+    String partnerId, {
+    required String suspensionReason,
+    String? suspendedBy,
+    bool silent = false,
+  }) {
+    final idx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (idx == -1) return;
+    final actor = (suspendedBy != null && suspendedBy.trim().isNotEmpty)
+        ? suspendedBy.trim()
+        : (loggedInUserName.isEmpty ? 'TMG Admin' : loggedInUserName);
+    final reason = suspensionReason.trim().isEmpty
+        ? 'Suspended by marketplace compliance'
+        : suspensionReason.trim();
+    final existing = allPartners[idx];
+    final updated = PartnerProfile(
+      partnerId: existing.partnerId,
+      type: existing.type,
+      fullName: existing.fullName,
+      phone: existing.phone,
+      email: existing.email,
+      countryCode: existing.countryCode,
+      city: existing.city,
+      currencyCode: existing.currencyCode,
+      accessPin: existing.accessPin,
+      verificationStatus: PartnerVerificationStatus.suspended,
+      verifiedAt: null,
+      verifiedBy: null,
+      verificationReference: null,
+      rejectionReason: null,
+      suspensionReason: reason,
+      isBlacklisted: existing.isBlacklisted,
+      blacklistReason: existing.blacklistReason,
+      nationalIdRef: existing.nationalIdRef,
+      licenseOrRegRef: existing.licenseOrRegRef,
+      vehicleType: existing.vehicleType,
+      skillsOrCategories: existing.skillsOrCategories,
+      payoutMethod: existing.payoutMethod,
+      payoutAccount: existing.payoutAccount,
+      lastLat: existing.lastLat,
+      lastLng: existing.lastLng,
+      availability: existing.availability.copyWith(
+        isOnline: false,
+        isAcceptingJobs: false,
+      ),
+      kycExpiryDate: existing.kycExpiryDate,
+      licenseExpiryDate: existing.licenseExpiryDate,
+      insuranceExpiryDate: existing.insuranceExpiryDate,
+      contractStatus: existing.contractStatus,
+      contractVersion: existing.contractVersion,
+      contractSignedAt: existing.contractSignedAt,
+      contractExpiresAt: existing.contractExpiresAt,
+      activeJobs: existing.activeJobs,
+      weeklyJobs: existing.weeklyJobs,
+      monthlyJobs: existing.monthlyJobs,
+      trustScore: existing.trustScore,
+      completedJobs: existing.completedJobs,
+      totalAssignedJobs: existing.totalAssignedJobs,
+      successfulDeliveries: existing.successfulDeliveries,
+      disputesCount: existing.disputesCount,
+      averageRating: existing.averageRating,
+      lifetimeEarnings: existing.lifetimeEarnings,
+      createdAt: existing.createdAt,
+    );
+    allPartners[idx] = updated.copyWith(
+      trustScore: PartnerTrustService.calculateTrustScore(updated),
+    );
+    AuditLogService.record(
+      actorRole: 'TMG_ADMIN',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PARTNER_SUSPENDED',
+      details: 'Suspended ${updated.fullName} (${updated.partnerId}): $reason',
+    );
+    if (!silent) {
+      _saveToDisk();
+      notifyListeners();
+    }
+  }
+  /// Phase 2E.5: Reinstate a suspended partner back to verified status with audit metadata.
+  String? reinstatePartnerProfile({
+    required String partnerId,
+    String? reinstatedBy,
+    String? notes,
+    DateTime? extendedKycExpiryDate,
+    DateTime? extendedLicenseExpiryDate,
+    DateTime? extendedInsuranceExpiryDate,
+  }) {
+    final idx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (idx == -1) return 'Partner not found.';
+    final existing = allPartners[idx];
+    if (existing.isBlacklisted) {
+      return 'Blacklisted partners cannot be reinstated without compliance clearance.';
+    }
+    if (existing.verificationStatus != PartnerVerificationStatus.suspended) {
+      return 'Only suspended partners can be reinstated.';
+    }
+    final actor = (reinstatedBy != null && reinstatedBy.trim().isNotEmpty)
+        ? reinstatedBy.trim()
+        : (loggedInUserName.isEmpty ? 'TMG Admin' : loggedInUserName);
+    final now = DateTime.now();
+    final refCode = 'TMG-KYC-${now.millisecondsSinceEpoch}';
+
+    final updated = PartnerProfile(
+      partnerId: existing.partnerId,
+      type: existing.type,
+      fullName: existing.fullName,
+      phone: existing.phone,
+      email: existing.email,
+      countryCode: existing.countryCode,
+      city: existing.city,
+      currencyCode: existing.currencyCode,
+      accessPin: existing.accessPin,
+      verificationStatus: PartnerVerificationStatus.verified,
+      verifiedAt: now,
+      verifiedBy: actor,
+      verificationReference: refCode,
+      rejectionReason: null,
+      suspensionReason: null,
+      isBlacklisted: false,
+      blacklistReason: null,
+      nationalIdRef: existing.nationalIdRef,
+      licenseOrRegRef: existing.licenseOrRegRef,
+      vehicleType: existing.vehicleType,
+      skillsOrCategories: existing.skillsOrCategories,
+      payoutMethod: existing.payoutMethod,
+      payoutAccount: existing.payoutAccount,
+      lastLat: existing.lastLat,
+      lastLng: existing.lastLng,
+      availability: existing.availability,
+      kycExpiryDate: extendedKycExpiryDate ?? existing.kycExpiryDate,
+      licenseExpiryDate: extendedLicenseExpiryDate ?? existing.licenseExpiryDate,
+      insuranceExpiryDate: extendedInsuranceExpiryDate ?? existing.insuranceExpiryDate,
+      contractStatus: existing.contractStatus,
+      contractVersion: existing.contractVersion,
+      contractSignedAt: existing.contractSignedAt,
+      contractExpiresAt: existing.contractExpiresAt,
+      activeJobs: existing.activeJobs,
+      weeklyJobs: existing.weeklyJobs,
+      monthlyJobs: existing.monthlyJobs,
+      trustScore: existing.trustScore,
+      completedJobs: existing.completedJobs,
+      totalAssignedJobs: existing.totalAssignedJobs,
+      successfulDeliveries: existing.successfulDeliveries,
+      disputesCount: existing.disputesCount,
+      averageRating: existing.averageRating,
+      lifetimeEarnings: existing.lifetimeEarnings,
+      createdAt: existing.createdAt,
+    );
+    allPartners[idx] = updated.copyWith(
+      trustScore: PartnerTrustService.calculateTrustScore(updated),
+    );
+    AuditLogService.record(
+      actorRole: 'TMG_ADMIN',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PARTNER_REINSTATED',
+      details:
+          'Reinstated ${updated.fullName} (${updated.partnerId}) Ref: $refCode${notes != null && notes.trim().isNotEmpty ? ' ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${notes.trim()}' : ''}',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  /// Phase 2E.5: Permanently blacklist a partner from marketplace dispatch.
+  String? blacklistPartnerProfile({
+    required String partnerId,
+    required String reason,
+    String? blacklistedBy,
+  }) {
+    final idx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (idx == -1) return 'Partner not found.';
+    if (reason.trim().isEmpty) return 'Blacklist reason is required.';
+    final existing = allPartners[idx];
+    final actor = (blacklistedBy != null && blacklistedBy.trim().isNotEmpty)
+        ? blacklistedBy.trim()
+        : (loggedInUserName.isEmpty ? 'TMG Admin' : loggedInUserName);
+
+    final updated = existing.copyWith(
+      verificationStatus: PartnerVerificationStatus.suspended,
+      isBlacklisted: true,
+      blacklistReason: reason.trim(),
+      suspensionReason: reason.trim(),
+      availability: existing.availability.copyWith(isOnline: false, isAcceptingJobs: false),
+    );
+    allPartners[idx] = updated.copyWith(
+      trustScore: PartnerTrustService.calculateTrustScore(updated),
+    );
+    AuditLogService.record(
+      actorRole: 'TMG_ADMIN',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PARTNER_BLACKLISTED',
+      details: 'Blacklisted ${updated.fullName} (${updated.partnerId}): ${reason.trim()}',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  /// Phase 2E.5: Update partner availability, duty status, working hours, and max daily job cap.
+  String? updatePartnerAvailability({
+    required String partnerId,
+    bool? isOnline,
+    bool? isAcceptingJobs,
+    String? availableFrom,
+    String? availableUntil,
+    int? maxDailyJobs,
+  }) {
+    final idx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (idx == -1) return 'Partner not found.';
+    final p = allPartners[idx];
+    final nextAvail = p.availability.copyWith(
+      isOnline: isOnline,
+      isAcceptingJobs: isAcceptingJobs,
+      availableFrom: availableFrom,
+      availableUntil: availableUntil,
+      maxDailyJobs: maxDailyJobs,
+    );
+    allPartners[idx] = p.copyWith(availability: nextAvail);
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  /// Phase 2E.5: Set or renew partner compliance expiry dates (National ID/KYC, License, Insurance).
+  String? updatePartnerComplianceDocuments({
+    required String partnerId,
+    DateTime? kycExpiryDate,
+    DateTime? licenseExpiryDate,
+    DateTime? insuranceExpiryDate,
+  }) {
+    final idx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (idx == -1) return 'Partner not found.';
+    allPartners[idx] = allPartners[idx].copyWith(
+      kycExpiryDate: kycExpiryDate,
+      licenseExpiryDate: licenseExpiryDate,
+      insuranceExpiryDate: insuranceExpiryDate,
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  /// Phase 2E.5: Auto-suspend verified partners with expired compliance documents & flag those expiring within 30 days.
+  Map<String, dynamic> evaluatePartnerComplianceExpiries({DateTime? asOf}) {
+    final now = asOf ?? DateTime.now();
+    int autoSuspendedCount = 0;
+    final expiringSoonIds = <String>[];
+
+    for (int i = 0; i < allPartners.length; i++) {
+      final p = allPartners[i];
+      if (!p.isVerified) continue;
+      final status = p.complianceStatusAt(now);
+      if (status == PartnerComplianceStatus.expired) {
+        suspendPartnerProfile(
+          p.partnerId,
+          suspensionReason: 'Compliance document expired',
+          suspendedBy: 'TMG Compliance Engine',
+          silent: true,
+        );
+        autoSuspendedCount++;
+      } else if (status == PartnerComplianceStatus.expiringSoon) {
+        expiringSoonIds.add(p.partnerId);
+      }
+    }
+
+    if (autoSuspendedCount > 0) {
+      _saveToDisk();
+      notifyListeners();
+    }
+
+    return {
+      'suspendedCount': autoSuspendedCount,
+      'expiringSoonPartnerIds': expiringSoonIds,
+    };
+  }
+
+  /// Phase 2E.5: Record partner SLA/agreement acceptance & expiry window.
+  String? recordPartnerContractAcceptance({
+    required String partnerId,
+    required String contractVersion,
+    DateTime? signedAt,
+    DateTime? expiresAt,
+  }) {
+    final idx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (idx == -1) return 'Partner not found.';
+    if (contractVersion.trim().isEmpty) return 'Contract version is required.';
+    final signed = signedAt ?? DateTime.now();
+    allPartners[idx] = allPartners[idx].copyWith(
+      contractStatus: PartnerContractStatus.active,
+      contractVersion: contractVersion.trim(),
+      contractSignedAt: signed,
+      contractExpiresAt: expiresAt,
+    );
+    AuditLogService.record(
+      actorRole: 'PARTNER',
+      actorName: allPartners[idx].fullName,
+      businessId: activeBusinessId,
+      action: 'PARTNER_CONTRACT_SIGNED',
+      details: 'Signed partner contract ${contractVersion.trim()} for ${allPartners[idx].partnerId}.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+  void updatePartnerLocation({
+    required String partnerId,
+    required double lat,
+    required double lng,
+  }) {
+    final idx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (idx == -1) return;
+    allPartners[idx] = allPartners[idx].copyWith(lastLat: lat, lastLng: lng);
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  List<PartnerMatchResult> findNearestPartnersForJob(
+    String jobId, {
+    double? maxRadiusKm,
+    DateTime? asOf,
+  }) {
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return const [];
+    return PartnerTrustService.rankPartnersForJob(
+      candidates: allPartners,
+      job: allPartnerJobs[jIdx],
+      maxRadiusKm: maxRadiusKm,
+      asOf: asOf,
+    );
+  }
+  Future<bool> syncPartnerNetworkFromCloud() async {
+    final pulled = await FirebaseSyncService.pullPartnerEcosystem();
+    if (pulled == null) return false;
+    final cloudPartners = (pulled['partners'] as List?)?.cast<PartnerProfile>() ?? const <PartnerProfile>[];
+    final cloudJobs = (pulled['jobs'] as List?)?.cast<PartnerJob>() ?? const <PartnerJob>[];
+    final cloudWallets = (pulled['wallets'] as Map?)?.map((k, v) => MapEntry(k.toString(), v as PartnerWallet)) ?? const <String, PartnerWallet>{};
+    final cloudWithdrawals = (pulled['withdrawals'] as List?)?.cast<PartnerWithdrawalRequest>() ?? const <PartnerWithdrawalRequest>[];
+    final cloudReviews = (pulled['reviews'] as List?)?.cast<PartnerReview>() ?? const <PartnerReview>[];
+    final cloudDisputes = (pulled['disputes'] as List?)?.cast<PartnerDispute>() ?? const <PartnerDispute>[];
+    final cloudRevLedger = (pulled['revenueLedger'] as List?)?.map((e) => Map<String, dynamic>.from(e as Map)).toList() ?? const <Map<String, dynamic>>[];
+
+    final partnerMap = {for (final p in allPartners) p.partnerId: p};
+    for (final cp in cloudPartners) {
+      final local = partnerMap[cp.partnerId];
+      if (local == null) {
+        partnerMap[cp.partnerId] = cp;
+      } else {
+        final localAhead = local.completedJobs > cp.completedJobs ||
+            local.lifetimeEarnings > cp.lifetimeEarnings ||
+            (local.verifiedAt != null && (cp.verifiedAt == null || local.verifiedAt!.isAfter(cp.verifiedAt!)));
+        final winner = localAhead ? local : cp;
+        partnerMap[cp.partnerId] = winner.copyWith(
+          availability: local.availability.isOnline ? local.availability : winner.availability,
+        );
+      }
+    }
+    allPartners
+      ..clear()
+      ..addAll(partnerMap.values);
+
+    final jobMap = {for (final j in allPartnerJobs) j.jobId: j};
+    for (final cj in cloudJobs) {
+      final local = jobMap[cj.jobId];
+      if (local == null) {
+        jobMap[cj.jobId] = cj;
+      } else {
+        int jobRank(PartnerJobStatus s) {
+          if (s == PartnerJobStatus.paid) return 100;
+          if (s == PartnerJobStatus.cancelled) return 95;
+          if (s == PartnerJobStatus.disputed) return 90;
+          return s.index;
+        }
+        final localAhead = jobRank(local.status) > jobRank(cj.status) ||
+            (local.completedAt != null && (cj.completedAt == null || local.completedAt!.isAfter(cj.completedAt!)));
+        jobMap[cj.jobId] = localAhead ? local : cj;
+      }
+    }
+    allPartnerJobs
+      ..clear()
+      ..addAll(jobMap.values);
+
+    for (final entry in cloudWallets.entries) {
+      final localW = allPartnerWallets[entry.key];
+      if (localW == null ||
+          entry.value.transactions.length >= localW.transactions.length ||
+          entry.value.lifetimeEarnings >= localW.lifetimeEarnings) {
+        allPartnerWallets[entry.key] = entry.value;
+      }
+    }
+
+    final withdrawalMap = {for (final w in allPartnerWithdrawals) w.requestId: w};
+    for (final cw in cloudWithdrawals) {
+      final local = withdrawalMap[cw.requestId];
+      if (local == null) {
+        withdrawalMap[cw.requestId] = cw;
+      } else {
+        final localAhead = (local.paidAt != null && cw.paidAt == null) ||
+            local.status.index > cw.status.index;
+        withdrawalMap[cw.requestId] = localAhead ? local : cw;
+      }
+    }
+    allPartnerWithdrawals
+      ..clear()
+      ..addAll(withdrawalMap.values);
+
+    final reviewMap = {for (final r in allPartnerReviews) r.reviewId: r};
+    for (final cr in cloudReviews) {
+      reviewMap[cr.reviewId] = cr;
+    }
+    allPartnerReviews
+      ..clear()
+      ..addAll(reviewMap.values);
+
+    final disputeMap = {for (final d in allPartnerDisputes) d.disputeId: d};
+    for (final cd in cloudDisputes) {
+      final local = disputeMap[cd.disputeId];
+      if (local == null) {
+        disputeMap[cd.disputeId] = cd;
+      } else {
+        final localAhead = (local.resolvedAt != null && cd.resolvedAt == null) ||
+            local.status.index > cd.status.index;
+        disputeMap[cd.disputeId] = localAhead ? local : cd;
+      }
+    }
+    allPartnerDisputes
+      ..clear()
+      ..addAll(disputeMap.values);
+
+    final revMap = <String, Map<String, dynamic>>{
+      for (final entry in allPartnerRevenueLedger)
+        if ((entry['revId'] ?? '').toString().isNotEmpty) entry['revId'].toString(): entry,
+    };
+    for (final crev in cloudRevLedger) {
+      final id = (crev['revId'] ?? '').toString();
+      if (id.isNotEmpty) {
+        revMap[id] = crev;
+      }
+    }
+    allPartnerRevenueLedger
+      ..clear()
+      ..addAll(revMap.values);
+    _saveToDisk();
+    notifyListeners();
+    return true;
+  }
+
+  String? loginAsPartner({required String phoneOrId, required String plainPin}) {
+    final q = phoneOrId.trim().toLowerCase();
+    final hashed = _hashPartnerPin(plainPin);
+    final match = allPartners.where(
+      (p) =>
+          (p.phone.trim().toLowerCase() == q || p.partnerId.trim().toLowerCase() == q) &&
+          p.accessPin == hashed,
+    );
+    if (match.isEmpty) {
+      return 'Invalid Partner phone/ID or 4-digit PIN.';
+    }
+    activePartnerSession = match.first;
+    AuditLogService.record(
+      actorRole: 'PARTNER',
+      actorName: match.first.fullName,
+      businessId: activeBusinessId,
+      action: 'PARTNER_SIGNED_IN',
+      details: 'Partner ${match.first.fullName} (${match.first.partnerId}) signed in via PIN',
+    );
+    notifyListeners();
+    return null;
+  }
+
+  void logoutPartner() {
+    final current = activePartnerSession;
+    if (current == null) return;
+    activePartnerSession = null;
+    AuditLogService.record(
+      actorRole: 'PARTNER',
+      actorName: current.fullName,
+      businessId: activeBusinessId,
+      action: 'PARTNER_SIGNED_OUT',
+      details: 'Partner ${current.fullName} (${current.partnerId}) signed out',
+    );
+    notifyListeners();
+  }
+
+  PartnerJob createPartnerJob(PartnerJob job, {bool applyDefaultPlatformFee = false}) {
+    final effectiveJob = (applyDefaultPlatformFee && job.platformFeePercent == 0.0)
+        ? job.copyWith(platformFeePercent: defaultMarketplaceFeePercent)
+        : job;
+    allPartnerJobs.insert(0, effectiveJob);
+    _saveToDisk();
+    notifyListeners();
+    return effectiveJob;
+  }
+
+  String? acceptPartnerJob({required String jobId, required String partnerId, DateTime? asOf}) {
+    final now = asOf ?? DateTime.now();
+    final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (pIdx == -1 || !allPartners[pIdx].isVerified) {
+      return 'Only verified TMG Partners can accept open jobs.';
+    }
+    final partner = allPartners[pIdx];
+    if (partner.isBlacklisted) {
+      return 'Blacklisted partners cannot accept jobs.';
+    }
+    if (partner.complianceStatusAt(now) == PartnerComplianceStatus.expired) {
+      return 'Partner compliance documents have expired. Renew KYC/license to accept jobs.';
+    }
+    if (partner.isContractBlockedAt(now)) {
+      return 'Active partner contract is expired or terminated.';
+    }
+    if (!partner.availability.isAvailableAt(now)) {
+      return 'Partner is offline, outside shift hours, or at max daily job capacity.';
+    }
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1 || allPartnerJobs[jIdx].status != PartnerJobStatus.open) {
+      return 'This job is no longer available.';
+    }
+    allPartnerJobs[jIdx] = allPartnerJobs[jIdx].copyWith(
+      status: PartnerJobStatus.assigned,
+      assignedPartnerId: partnerId,
+    );
+    final nextActive = partner.activeJobs + 1;
+    allPartners[pIdx] = partner.copyWith(
+      totalAssignedJobs: partner.totalAssignedJobs + 1,
+      activeJobs: nextActive,
+      weeklyJobs: partner.weeklyJobs + 1,
+      monthlyJobs: partner.monthlyJobs + 1,
+      availability: partner.availability.copyWith(currentActiveJobs: nextActive),
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? submitPartnerJobForApproval({
+    required String jobId,
+    String? proofPhotoUrl,
+    String? signatureData,
+    String? qrScanToken,
+    double? arrivalLat,
+    double? arrivalLng,
+  }) {
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return 'Job not found.';
+    final job = allPartnerJobs[jIdx];
+    final partnerId = job.assignedPartnerId;
+    if (partnerId == null || partnerId.isEmpty) return 'No partner assigned.';
+    if (job.status == PartnerJobStatus.pendingApproval || job.status == PartnerJobStatus.paid) {
+      return 'Job has already been submitted or settled.';
+    }
+    final updatedJob = job.copyWith(
+      status: PartnerJobStatus.pendingApproval,
+      proofPhotoUrl: proofPhotoUrl ?? job.proofPhotoUrl,
+      signatureData: signatureData ?? job.signatureData,
+      qrScanToken: qrScanToken ?? job.qrScanToken,
+      arrivalLat: arrivalLat ?? job.arrivalLat,
+      arrivalLng: arrivalLng ?? job.arrivalLng,
+      completedAt: DateTime.now(),
+    );
+    allPartnerJobs[jIdx] = updatedJob;
+    final existingWallet = allPartnerWallets[partnerId] ??
+        PartnerWallet(partnerId: partnerId, currencyCode: updatedJob.currencyCode);
+    allPartnerWallets[partnerId] = existingWallet.holdEscrowPayout(
+      jobId: updatedJob.jobId,
+      sourceCategory: updatedJob.category.name,
+      amount: updatedJob.partnerPayoutAmount,
+    );
+    AuditLogService.record(
+      actorRole: 'PARTNER',
+      actorName: partnerId,
+      businessId: updatedJob.businessId,
+      action: 'PARTNER_JOB_ESCROW_SUBMITTED',
+      details:
+          'Job ${updatedJob.jobId} submitted for approval. Held ${updatedJob.currencyCode} ${updatedJob.partnerPayoutAmount.toStringAsFixed(2)} in escrow.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? approveAndReleasePartnerJobEscrow({
+    required String jobId,
+    String? approvedBy,
+  }) {
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return 'Job not found.';
+    final job = allPartnerJobs[jIdx];
+    if (job.status != PartnerJobStatus.pendingApproval && job.status != PartnerJobStatus.delivered) {
+      return 'Job is not awaiting escrow approval.';
+    }
+    final partnerId = job.assignedPartnerId;
+    if (partnerId == null || partnerId.isEmpty) return 'No partner assigned.';
+    final approver = (approvedBy != null && approvedBy.trim().isNotEmpty)
+        ? approvedBy.trim()
+        : (loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName);
+    allPartnerJobs[jIdx] = job.copyWith(
+      status: PartnerJobStatus.paid,
+      approvedBy: approver,
+    );
+    final netPayout = job.partnerPayoutAmount;
+    final platformFee = job.platformFeeAmount;
+    final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (pIdx != -1) {
+      final p = allPartners[pIdx];
+      final nextActive = (p.activeJobs - 1).clamp(0, 100000);
+      final nextProfile = p.copyWith(
+        activeJobs: nextActive,
+        availability: p.availability.copyWith(currentActiveJobs: nextActive),
+        completedJobs: p.completedJobs + 1,
+        successfulDeliveries: p.successfulDeliveries + 1,
+        lifetimeEarnings: double.parse((p.lifetimeEarnings + netPayout).toStringAsFixed(2)),
+      );
+      allPartners[pIdx] = nextProfile.copyWith(
+        trustScore: PartnerTrustService.calculateTrustScore(nextProfile),
+      );
+    }
+    final existingWallet = allPartnerWallets[partnerId] ??
+        PartnerWallet(partnerId: partnerId, currencyCode: job.currencyCode);
+    allPartnerWallets[partnerId] = existingWallet.releaseEscrowPayout(
+      jobId: job.jobId,
+      sourceCategory: job.category.name,
+      amount: netPayout,
+    );
+    if (platformFee > 0) {
+      allPartnerRevenueLedger.insert(0, {
+        'revId': 'rev_${DateTime.now().microsecondsSinceEpoch}',
+        'jobId': job.jobId,
+        'businessId': job.businessId,
+        'partnerId': partnerId,
+        'grossReward': job.rewardAmount,
+        'platformFeePercent': job.platformFeePercent,
+        'platformFeeAmount': platformFee,
+        'partnerPayoutAmount': netPayout,
+        'currencyCode': job.currencyCode,
+        'recordedAt': DateTime.now().toIso8601String(),
+      });
+    }
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: approver,
+      businessId: job.businessId,
+      action: 'PARTNER_ESCROW_RELEASED',
+      details:
+          'Released ${job.currencyCode} ${netPayout.toStringAsFixed(2)} to $partnerId (Platform fee: ${platformFee.toStringAsFixed(2)}) for job ${job.jobId}.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? disputePartnerJobEscrow({
+    required String jobId,
+    required String reason,
+    PartnerDisputeCategory category = PartnerDisputeCategory.serviceComplaint,
+    List<String> evidenceUrls = const [],
+    String? assignedTo,
+  }) {
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return 'Job not found.';
+    final job = allPartnerJobs[jIdx];
+    if (job.status != PartnerJobStatus.pendingApproval) {
+      return 'Only jobs awaiting escrow approval can be disputed.';
+    }
+    if (reason.trim().isEmpty) return 'Dispute reason is required.';
+    allPartnerJobs[jIdx] = job.copyWith(
+      status: PartnerJobStatus.disputed,
+      disputeReason: reason.trim(),
+    );
+    final partnerId = job.assignedPartnerId ?? '';
+    final dispute = PartnerDispute(
+      disputeId: 'dsp_${DateTime.now().microsecondsSinceEpoch}_${allPartnerDisputes.length + 1}',
+      jobId: job.jobId,
+      partnerId: partnerId,
+      businessId: job.businessId,
+      category: category,
+      description: reason.trim(),
+      evidenceUrls: evidenceUrls,
+      status: PartnerDisputeStatus.open,
+      assignedTo: assignedTo ?? 'TMG Compliance',
+      createdAt: DateTime.now(),
+    );
+    allPartnerDisputes.insert(0, dispute);
+    if (partnerId.isNotEmpty) {
+      final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+      if (pIdx != -1) {
+        final p = allPartners[pIdx];
+        final nextProfile = p.copyWith(disputesCount: p.disputesCount + 1);
+        allPartners[pIdx] = nextProfile.copyWith(
+          trustScore: PartnerTrustService.calculateTrustScore(nextProfile),
+        );
+      }
+    }
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: job.businessId,
+      action: 'PARTNER_JOB_DISPUTED',
+      details: 'Opened dispute ${dispute.disputeId} (${category.label}) on job ${job.jobId}: ${reason.trim()}',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? resolveDisputedPartnerJobEscrow({
+    required String jobId,
+    required bool releaseToPartner,
+    String? resolvedBy,
+    String? resolutionNotes,
+  }) {
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return 'Job not found.';
+    final job = allPartnerJobs[jIdx];
+    if (job.status != PartnerJobStatus.disputed) {
+      return 'Job is not currently disputed.';
+    }
+    final actor = (resolvedBy != null && resolvedBy.trim().isNotEmpty)
+        ? resolvedBy.trim()
+        : (loggedInUserName.isEmpty ? 'TMG Admin' : loggedInUserName);
+    final notes = (resolutionNotes != null && resolutionNotes.trim().isNotEmpty)
+        ? resolutionNotes.trim()
+        : (releaseToPartner
+            ? 'Resolved in partner favor; escrow released.'
+            : 'Resolved in business favor; escrow cancelled.');
+    final dIdx = allPartnerDisputes.indexWhere((d) => d.jobId == jobId && d.isOpen);
+    if (dIdx != -1) {
+      allPartnerDisputes[dIdx] = allPartnerDisputes[dIdx].copyWith(
+        status: releaseToPartner
+            ? PartnerDisputeStatus.resolvedPartnerFavored
+            : PartnerDisputeStatus.resolvedBusinessFavored,
+        assignedTo: actor,
+        resolutionNotes: notes,
+        resolvedAt: DateTime.now(),
+      );
+    }
+    if (releaseToPartner) {
+      allPartnerJobs[jIdx] = job.copyWith(status: PartnerJobStatus.pendingApproval);
+      return approveAndReleasePartnerJobEscrow(jobId: jobId, approvedBy: actor);
+    }
+    final partnerId = job.assignedPartnerId;
+    allPartnerJobs[jIdx] = job.copyWith(status: PartnerJobStatus.cancelled);
+    if (partnerId != null && partnerId.isNotEmpty) {
+      final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+      if (pIdx != -1) {
+        final p = allPartners[pIdx];
+        final nextActive = (p.activeJobs - 1).clamp(0, 100000);
+        allPartners[pIdx] = p.copyWith(
+          activeJobs: nextActive,
+          availability: p.availability.copyWith(currentActiveJobs: nextActive),
+        );
+      }
+      final wallet = allPartnerWallets[partnerId];
+      if (wallet != null) {
+        final nextPending = (wallet.pendingPayouts - job.partnerPayoutAmount).clamp(0.0, double.infinity);
+        allPartnerWallets[partnerId] = PartnerWallet(
+          partnerId: wallet.partnerId,
+          currencyCode: wallet.currencyCode,
+          availableBalance: wallet.availableBalance,
+          pendingPayouts: double.parse(nextPending.toStringAsFixed(2)),
+          lifetimeEarnings: wallet.lifetimeEarnings,
+          transactions: wallet.transactions,
+        );
+      }
+    }
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: job.businessId,
+      action: 'PARTNER_DISPUTE_REFUNDED',
+      details: 'Resolved dispute on job ${job.jobId}: $notes',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? submitPartnerReview({
+    required String jobId,
+    required double rating,
+    String comment = '',
+    String? reviewedBy,
+  }) {
+    if (rating < 1.0 || rating > 5.0) {
+      return 'Rating must be between 1.0 and 5.0 stars.';
+    }
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return 'Job not found.';
+    final job = allPartnerJobs[jIdx];
+    final partnerId = job.assignedPartnerId;
+    if (partnerId == null || partnerId.isEmpty) {
+      return 'No partner assigned to this job.';
+    }
+    if (job.status != PartnerJobStatus.paid &&
+        job.status != PartnerJobStatus.released &&
+        job.status != PartnerJobStatus.verified) {
+      return 'Reviews can only be submitted after job completion.';
+    }
+    if (allPartnerReviews.any((r) => r.jobId == jobId)) {
+      return 'A review has already been submitted for this job.';
+    }
+    final reviewer = (reviewedBy != null && reviewedBy.trim().isNotEmpty)
+        ? reviewedBy.trim()
+        : (loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName);
+    final review = PartnerReview(
+      reviewId: 'revw_${DateTime.now().microsecondsSinceEpoch}_${allPartnerReviews.length + 1}',
+      partnerId: partnerId,
+      jobId: job.jobId,
+      businessId: job.businessId,
+      rating: double.parse(rating.toStringAsFixed(2)),
+      comment: comment.trim(),
+      reviewedBy: reviewer,
+      createdAt: DateTime.now(),
+    );
+    allPartnerReviews.insert(0, review);
+    final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (pIdx != -1) {
+      final partnerReviews = allPartnerReviews.where((r) => r.partnerId == partnerId).toList();
+      final avg = partnerReviews.fold(0.0, (acc, r) => acc + r.rating) / partnerReviews.length;
+      final updated = allPartners[pIdx].copyWith(
+        averageRating: double.parse(avg.toStringAsFixed(2)),
+      );
+      allPartners[pIdx] = updated.copyWith(
+        trustScore: PartnerTrustService.calculateTrustScore(updated),
+      );
+    }
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: reviewer,
+      businessId: job.businessId,
+      action: 'PARTNER_REVIEW_SUBMITTED',
+      details: 'Rated partner $partnerId ${rating.toStringAsFixed(1)}/5 on job ${job.jobId}.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? completeAndVerifyPartnerJob({
+    required String jobId,
+    String? proofPhotoUrl,
+    String? signatureData,
+    bool requireBusinessApproval = false,
+  }) {
+    if (requireBusinessApproval) {
+      return submitPartnerJobForApproval(
+        jobId: jobId,
+        proofPhotoUrl: proofPhotoUrl,
+        signatureData: signatureData,
+      );
+    }
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return 'Job not found.';
+    final job = allPartnerJobs[jIdx];
+    final partnerId = job.assignedPartnerId;
+    if (partnerId == null || partnerId.isEmpty) return 'No partner assigned.';
+    allPartnerJobs[jIdx] = job.copyWith(
+      status: PartnerJobStatus.paid,
+      proofPhotoUrl: proofPhotoUrl ?? job.proofPhotoUrl,
+      signatureData: signatureData ?? job.signatureData,
+      completedAt: DateTime.now(),
+    );
+    final netPayout = job.partnerPayoutAmount;
+    final platformFee = job.platformFeeAmount;
+    final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (pIdx != -1) {
+      final p = allPartners[pIdx];
+      final nextActive = (p.activeJobs - 1).clamp(0, 100000);
+      final nextProfile = p.copyWith(
+        activeJobs: nextActive,
+        availability: p.availability.copyWith(currentActiveJobs: nextActive),
+        completedJobs: p.completedJobs + 1,
+        successfulDeliveries: p.successfulDeliveries + 1,
+        lifetimeEarnings: double.parse((p.lifetimeEarnings + netPayout).toStringAsFixed(2)),
+      );
+      allPartners[pIdx] = nextProfile.copyWith(
+        trustScore: PartnerTrustService.calculateTrustScore(nextProfile),
+      );
+    }
+    final existingWallet = allPartnerWallets[partnerId] ??
+        PartnerWallet(partnerId: partnerId, currencyCode: job.currencyCode);
+    allPartnerWallets[partnerId] = existingWallet.creditJobPayout(
+      jobId: job.jobId,
+      sourceCategory: job.category.name,
+      amount: netPayout,
+    );
+    if (platformFee > 0) {
+      allPartnerRevenueLedger.insert(0, {
+        'revId': 'rev_${DateTime.now().microsecondsSinceEpoch}',
+        'jobId': job.jobId,
+        'businessId': job.businessId,
+        'partnerId': partnerId,
+        'grossReward': job.rewardAmount,
+        'platformFeePercent': job.platformFeePercent,
+        'platformFeeAmount': platformFee,
+        'partnerPayoutAmount': netPayout,
+        'currencyCode': job.currencyCode,
+        'recordedAt': DateTime.now().toIso8601String(),
+      });
+    }
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  // --- PHASE 2C: Partner Withdrawal Engine ---
+  String? requestPartnerWithdrawal({
+    required String partnerId,
+    required double amount,
+    String? payoutMethod,
+    String? payoutAccount,
+  }) {
+    final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (pIdx == -1) return 'Partner not found.';
+    final partner = allPartners[pIdx];
+    if (amount <= 0) return 'Withdrawal amount must be greater than zero.';
+    final wallet = allPartnerWallets[partnerId] ??
+        PartnerWallet(partnerId: partnerId, currencyCode: partner.currencyCode);
+    if (amount > wallet.availableBalance) {
+      return 'Insufficient available balance for withdrawal.';
+    }
+    final method = (payoutMethod != null && payoutMethod.trim().isNotEmpty)
+        ? payoutMethod.trim()
+        : partner.payoutMethod;
+    final account = (payoutAccount != null && payoutAccount.trim().isNotEmpty)
+        ? payoutAccount.trim()
+        : partner.payoutAccount;
+    if (account.isEmpty) {
+      return 'Payout destination account is required.';
+    }
+    final reqId = 'pwd_${DateTime.now().microsecondsSinceEpoch}_${allPartnerWithdrawals.length + 1}';
+    final req = PartnerWithdrawalRequest(
+      requestId: reqId,
+      partnerId: partnerId,
+      partnerName: partner.fullName,
+      amount: double.parse(amount.toStringAsFixed(2)),
+      currencyCode: wallet.currencyCode,
+      payoutMethod: method,
+      payoutAccount: account,
+      status: PartnerWithdrawalStatus.pending,
+      requestedAt: DateTime.now(),
+    );
+    allPartnerWithdrawals.insert(0, req);
+    allPartnerWallets[partnerId] = wallet.reserveWithdrawal(
+      requestId: reqId,
+      method: method,
+      amount: req.amount,
+    );
+    AuditLogService.record(
+      actorRole: 'PARTNER',
+      actorName: partner.fullName,
+      businessId: activeBusinessId,
+      action: 'PARTNER_WITHDRAWAL_REQUESTED',
+      details: 'Requested withdrawal ${req.currencyCode} ${req.amount.toStringAsFixed(2)} via $method ($account).',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? approvePartnerWithdrawal({
+    required String requestId,
+    String? approvedBy,
+  }) {
+    final idx = allPartnerWithdrawals.indexWhere((w) => w.requestId == requestId);
+    if (idx == -1) return 'Withdrawal request not found.';
+    final req = allPartnerWithdrawals[idx];
+    if (req.status != PartnerWithdrawalStatus.pending) {
+      return 'Only pending withdrawals can be approved.';
+    }
+    final actor = (approvedBy != null && approvedBy.trim().isNotEmpty)
+        ? approvedBy.trim()
+        : 'TMG Admin';
+    allPartnerWithdrawals[idx] = req.copyWith(
+      status: PartnerWithdrawalStatus.approved,
+      processedBy: actor,
+    );
+    AuditLogService.record(
+      actorRole: 'TMG_ADMIN',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PARTNER_WITHDRAWAL_APPROVED',
+      details: 'Approved withdrawal ${req.requestId} for ${req.partnerName}.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? markPartnerWithdrawalPaid({
+    required String requestId,
+    required String referenceCode,
+    String? paidBy,
+  }) {
+    final idx = allPartnerWithdrawals.indexWhere((w) => w.requestId == requestId);
+    if (idx == -1) return 'Withdrawal request not found.';
+    final req = allPartnerWithdrawals[idx];
+    if (req.status != PartnerWithdrawalStatus.pending &&
+        req.status != PartnerWithdrawalStatus.approved) {
+      return 'Withdrawal cannot be marked paid from ${req.status.name}.';
+    }
+    if (referenceCode.trim().isEmpty) {
+      return 'Payout transaction reference code is required.';
+    }
+    final actor = (paidBy != null && paidBy.trim().isNotEmpty) ? paidBy.trim() : 'TMG Admin';
+    allPartnerWithdrawals[idx] = req.copyWith(
+      status: PartnerWithdrawalStatus.paid,
+      referenceCode: referenceCode.trim(),
+      processedBy: actor,
+      paidAt: DateTime.now(),
+    );
+    AuditLogService.record(
+      actorRole: 'TMG_ADMIN',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PARTNER_WITHDRAWAL_PAID',
+      details:
+          'Paid withdrawal ${req.requestId} (${req.currencyCode} ${req.amount.toStringAsFixed(2)}) Ref: ${referenceCode.trim()}.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? rejectPartnerWithdrawal({
+    required String requestId,
+    required String reason,
+    String? rejectedBy,
+  }) {
+    final idx = allPartnerWithdrawals.indexWhere((w) => w.requestId == requestId);
+    if (idx == -1) return 'Withdrawal request not found.';
+    final req = allPartnerWithdrawals[idx];
+    if (req.status != PartnerWithdrawalStatus.pending &&
+        req.status != PartnerWithdrawalStatus.approved) {
+      return 'Withdrawal cannot be rejected from ${req.status.name}.';
+    }
+    final actor = (rejectedBy != null && rejectedBy.trim().isNotEmpty)
+        ? rejectedBy.trim()
+        : 'TMG Admin';
+    allPartnerWithdrawals[idx] = req.copyWith(
+      status: PartnerWithdrawalStatus.rejected,
+      rejectionReason: reason.trim().isEmpty ? 'Rejected by admin' : reason.trim(),
+      processedBy: actor,
+    );
+    final wallet = allPartnerWallets[req.partnerId];
+    if (wallet != null) {
+      allPartnerWallets[req.partnerId] = wallet.refundWithdrawal(
+        requestId: req.requestId,
+        amount: req.amount,
+      );
+    }
+    AuditLogService.record(
+      actorRole: 'TMG_ADMIN',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PARTNER_WITHDRAWAL_REJECTED',
+      details: 'Rejected withdrawal ${req.requestId} and refunded ${req.currencyCode} ${req.amount.toStringAsFixed(2)}.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

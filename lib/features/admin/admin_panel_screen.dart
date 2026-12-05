@@ -1,4 +1,5 @@
-﻿import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
+import '../partners/partner_admin_oversight_card.dart';
+import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
 import '../platform_v2/presentation/platform_v2_admin_tab.dart';
 import '../../models/service_request_model.dart';
 import '../../core/utils/country_dial_service.dart';
@@ -108,6 +109,25 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                   selected: _adminTab == 5,
                   onSelected: (_) => setState(() => _adminTab = 5),
                 ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  avatar: Icon(
+                    Icons.verified_user,
+                    size: 15,
+                    color: _adminTab == 6 ? Colors.white : TmgColors.primaryNavy,
+                  ),
+                  label: Text(
+                    'Partners (${widget.store.allPartners.length})',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: _adminTab == 6 ? Colors.white : TmgColors.primaryNavy,
+                    ),
+                  ),
+                  selectedColor: TmgColors.primaryNavy,
+                  selected: _adminTab == 6,
+                  onSelected: (_) => setState(() => _adminTab = 6),
+                ),
               ],
             ),
           ),
@@ -168,6 +188,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
               if (_adminTab == 3) AdminAuditAndHealthCenter(store: widget.store),
               // SUB-TAB 5: PLATFORM v2.0 PLANS, FEATURE FLAGS & ENTERPRISE WATERMARKS
               if (_adminTab == 5) const PlatformV2AdminTab(),
+              if (_adminTab == 6) PartnerAdminOversightCard(store: widget.store),
 
               // SUB-TAB 4: PROFESSIONAL SERVICE REQUESTS PIPELINE (6 STATES)
               if (_adminTab == 4) ...[

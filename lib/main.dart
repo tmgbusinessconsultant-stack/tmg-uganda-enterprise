@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'services/governance/governance_automation_engine.dart';
 import 'features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
@@ -12,6 +12,7 @@ import 'features/personal/personal_workspace_shell.dart';
 import 'features/authentication/app_lock_entry_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'features/supplier/supplier_home_screen.dart';
+import 'features/partners/partner_hub_screen.dart';
 import 'services/monitoring/app_telemetry_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -146,6 +147,15 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
           final path = Uri.parse(name).path;
           if (path == '/developers' || path == '/developer-portal') {
             return MaterialPageRoute(builder: (_) => DeveloperPortalScreen(store: _store));
+          }
+          if (_store.activePartnerSession != null && !_store.canAccessRoute(name)) {
+            return MaterialPageRoute(
+              builder: (_) => PartnerHubScreen(
+                store: _store,
+                partner: _store.activePartnerSession!,
+                onSignOut: _store.logoutPartner,
+              ),
+            );
           }
           if (role == 'SUPPLIER' && !_store.canAccessRoute(name)) {
             return MaterialPageRoute(builder: (_) => SupplierHomeScreen(store: _store));

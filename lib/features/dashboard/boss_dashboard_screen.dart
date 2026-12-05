@@ -1,4 +1,5 @@
-﻿import '../../services/analytics/dashboard_intelligence_engine.dart';
+import '../partners/post_partner_job_sheet.dart';
+import '../../services/analytics/dashboard_intelligence_engine.dart';
 import '../../services/analytics/enterprise_effectiveness_scorecard.dart';
 import '../../widgets/dashboard_intelligence_approval_sheet.dart';
 import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
@@ -594,6 +595,29 @@ Row(
           context,
           MaterialPageRoute(
             builder: (_) => ReleasePackagingScreen(store: widget.store),
+          ),
+        ),
+      ),
+    ),
+  ],
+),
+const SizedBox(height: 8),
+Row(
+  children: [
+    Expanded(
+      child: _execActionTile(
+        icon: Icons.local_shipping_outlined,
+        title: 'Post Partner Job',
+        subtitle: ' dispatched •  verified partners',
+        color: Colors.green.shade800,
+        onTap: () => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => PostPartnerJobSheet(
+            store: widget.store,
+            defaultBranchId: _selectedBranchId == 'ALL' ? null : _selectedBranchId,
+            applyDefaultPlatformFee: true,
           ),
         ),
       ),
@@ -2036,6 +2060,7 @@ void _showAddBranchDialog(BuildContext context) {
 
 }
 }
+
 
 
 

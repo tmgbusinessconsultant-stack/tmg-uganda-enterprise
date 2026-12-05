@@ -1,4 +1,7 @@
-﻿import '../../services/security/enterprise_sso_service.dart';
+import '../../models/partners/partner_profile.dart';
+import '../partners/partner_onboarding_sheet.dart';
+import '../partners/partner_hub_screen.dart';
+import '../../services/security/enterprise_sso_service.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:local_auth/local_auth.dart';
@@ -342,6 +345,20 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
           () => _errorMsg =
               res.error ?? 'Invalid Supplier phone/code or 6-digit PIN.',
         );
+      }
+      return;
+    }
+    if (_role == 'PARTNER') {
+      if (pin.length != 4) {
+        setState(() => _errorMsg = 'Enter your 4-digit Partner PIN.');
+        return;
+      }
+      final err = widget.store.loginAsPartner(
+        phoneOrId: phoneInput,
+        plainPin: pin,
+      );
+      if (err != null) {
+        setState(() => _errorMsg = err);
       }
       return;
     }
@@ -958,7 +975,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                         ),
                   label: Text(
                     _cloudProvisioningBusy
-                        ? 'Connecting…'
+                        ? 'Connectingâ€¦'
                         : _cloudOwnerProvisioned
                         ? 'Owner identity connected'
                         : 'Connect verified email',
@@ -1268,6 +1285,13 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   _role = 'SUPPLIER';
                                   _errorMsg = null;
                                 }),
+                              ),                              ChoiceChip(
+                                label: const Text('Partner'),
+                                selected: _role == 'PARTNER',
+                                onSelected: (_) => setState(() {
+                                  _role = 'PARTNER';
+                                  _errorMsg = null;
+                                }),
                               ),
                               if (_showSuperAdminChip || _role == 'ADMIN')
                                 ChoiceChip(
@@ -1287,7 +1311,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               marketConfig: _marketCfg,
                               labelText: _role == 'SUPPLIER'
                                   ? 'Supplier Phone or ID *'
-                                  : 'Registered Phone *',
+                                  : (_role == 'PARTNER'
+                                        ? 'Partner Phone or ID *'
+                                        : 'Registered Phone *'),
                               onChanged: (val) =>
                                   setState(() => _fullSignInPhone = val),
                             ),
@@ -1505,7 +1531,105 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
+Container(
+  padding: const EdgeInsets.all(14),
+  decoration: BoxDecoration(
+    gradient: LinearGradient(
+      colors: [
+        TmgColors.primaryNavy.withValues(alpha: 0.06),
+        TmgColors.statusGreen.withValues(alpha: 0.08),
+      ],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(
+      color: TmgColors.primaryNavy.withValues(alpha: 0.16),
+    ),
+  ),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: TmgColors.primaryNavy,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.handshake_rounded, color: Colors.white, size: 16),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Join TMG Partner Network',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                    color: TmgColors.primaryNavy,
+                  ),
+                ),
+                Text(
+                  'Rider â€¢ Supplier â€¢ Technician â€¢ Freelancer â€¢ Agent',
+                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: TmgColors.primaryNavy,
+            backgroundColor: Colors.white,
+            side: BorderSide(color: TmgColors.primaryNavy.withValues(alpha: 0.3)),
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onPressed: () async {
+  PartnerProfile? registered;
+  await showModalBottomSheet<PartnerProfile>(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    builder: (_) => PartnerOnboardingSheet(
+      onSubmitted: (draft) {
+        registered = widget.store.registerPartnerProfile(draft);
+      },
+    ),
+  );
+  if (registered == null || !context.mounted) return;
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => PartnerHubScreen(
+        store: widget.store,
+        partner: registered!,
+        onSignOut: () => Navigator.of(context).pop(),
+      ),
+    ),
+  );
+},
+          icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
+          label: const Text(
+            'Apply to Supply, Deliver & Earn',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+          ),
+        ),
+      ),
+    ],
+  ),
+),
+const SizedBox(height: 8),
                           TextButton(
                             onPressed: () => setState(() {
                               _tab = 1;
