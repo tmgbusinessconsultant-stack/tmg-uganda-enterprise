@@ -1,4 +1,4 @@
-﻿import '../../core/utils/product_photo_helper.dart';
+import '../../core/utils/product_photo_helper.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -475,7 +475,7 @@ child: Column(
 mainAxisSize: MainAxisSize.min,
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-const Text('QUICK SETUP (Only Name & Selling Price required • Photo Optional)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+const Text('QUICK SETUP (Only Name & Selling Price required � Photo Optional)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
 const SizedBox(height: 8),
 Row(children: [
   ProductPhotoHelper.buildThumbnail(addPhotoCtrl.text, size: 48),
@@ -491,7 +491,7 @@ Row(children: [
       },
       icon: const Icon(Icons.add_a_photo_outlined, size: 16),
       label: Text(
-        addPhotoCtrl.text.isEmpty ? 'Add Photo (Optional — Not Needed for Services)' : 'Change Product Photo',
+        addPhotoCtrl.text.isEmpty ? 'Add Photo (Optional � Not Needed for Services)' : 'Change Product Photo',
         style: const TextStyle(fontSize: 11.5),
       ),
     ),
@@ -602,12 +602,30 @@ final cost = double.tryParse(costCtrl.text) ?? 0;
 final qty = int.tryParse(qtyCtrl.text) ?? 0;
 final expDays = int.tryParse(expiryDaysCtrl.text);
 final rawBarcode = barcodeCtrl.text.trim();
+final cleanName = nameCtrl.text.trim();
+final isDuplicate = widget.store.allCatalogItems.any(
+  (i) =>
+      i.businessId == widget.store.activeBusinessId &&
+      i.branchId == targetBranchId &&
+      ((rawBarcode.isNotEmpty && i.barcode == rawBarcode) ||
+          i.name.trim().toLowerCase() == cleanName.toLowerCase()),
+);
+if (isDuplicate) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('An item with this name or barcode already exists in the selected branch.'),
+      backgroundColor: Colors.orange,
+    ),
+  );
+  return;
+}
 final finalCategory = useCustomCategory && customCatCtrl.text.trim().isNotEmpty ? customCatCtrl.text.trim() : selectedCategory;
 widget.store.addCatalogItem(
 CatalogItemModel(
 id: 'itm${DateTime.now().microsecondsSinceEpoch}',
+businessId: widget.store.activeBusinessId,
 branchId: targetBranchId,
-name: nameCtrl.text.trim(),
+name: cleanName,
 category: finalCategory,
 barcode: rawBarcode.isEmpty ? null : rawBarcode,
 costPriceUGX: cost,

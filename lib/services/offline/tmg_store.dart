@@ -1,3 +1,4 @@
+import '../pos/pos_receipt_security_service.dart';
 import '../../core/utils/product_photo_helper.dart';
 import '../monitoring/app_telemetry_service.dart';
 import '../firebase/enterprise_cloud_sync_service.dart';
@@ -2865,11 +2866,18 @@ String? changeCurrentSupplierPin({
           category: srcItem.category,
           costPriceUGX: srcItem.costPriceUGX,
           sellingPriceUGX: srcItem.sellingPriceUGX,
+          currencyCode: srcItem.currencyCode,
           stockQty: srcItem.trackStock ? quantity : 0,
           reorderLevel: srcItem.reorderLevel,
           trackStock: srcItem.trackStock,
+          supplierName: srcItem.supplierName,
+          supplierPhone: srcItem.supplierPhone,
           barcode: srcItem.barcode,
+          batchNumber: srcItem.batchNumber,
           expiryDate: srcItem.expiryDate,
+          description: srcItem.description,
+          imageUrl: srcItem.imageUrl,
+          isPublishedToMarketplace: srcItem.isPublishedToMarketplace,
         ),
       );
     }
@@ -2900,6 +2908,11 @@ String? changeCurrentSupplierPin({
     required double refundAmountUGX,
     required bool isRestockable,
     String reason = '',
+    String? approvedBy,
+    String? approvedRole,
+    DateTime? approvedAtUtc,
+    String? approvalReason,
+    String? supervisorPin,
   }) {
     if (quantityReturned <= 0 || refundAmountUGX < 0) {
       return 'Enter a valid return quantity and refund amount.';
@@ -2909,6 +2922,40 @@ String? changeCurrentSupplierPin({
       return 'Original receipt not found.';
     }
     final receipt = allReceipts[rIdx];
+    if (receipt.status == ReceiptStatus.voided || receipt.status == ReceiptStatus.cancelled) {
+      return 'Cannot refund a ${receipt.status.name.toUpperCase()} receipt.';
+    }
+    final alreadyRefunded = allSaleReturns
+        .where((ret) => ret.businessId == activeBusinessId && ret.receiptId == receipt.id)
+        .fold<double>(0.0, (s, ret) => s + ret.refundAmountUGX);
+    if (alreadyRefunded + refundAmountUGX > receipt.finalTotalUGX + 0.01) {
+      final remaining = (receipt.finalTotalUGX - alreadyRefunded).clamp(0.0, double.infinity);
+      return 'Refund exceeds remaining refundable balance (${formatMoney(remaining)}).';
+    }
+    if (alreadyRefunded + refundAmountUGX >= receipt.finalTotalUGX - 0.01) {
+      allReceipts[rIdx] = receipt.copyWith(status: ReceiptStatus.refunded);
+    }
+    if (currentUserRole == 'WORKER' && (approvedBy ?? '').trim().isEmpty) {
+      final pin = (supervisorPin ?? '').trim();
+      if (!verifySupervisorOrOwnerPin(branchId: receipt.branchId, pin: pin)) {
+        return 'Supervisor or Owner 4-digit PIN approval is required to issue a refund.';
+      }
+    }
+    final approverName = (approvedBy ?? '').trim().isNotEmpty
+        ? approvedBy!.trim()
+        : (currentUserRole == 'WORKER' ? 'Supervisor (PIN-Verified)' : (loggedInUserName.isEmpty ? 'Owner' : loggedInUserName));
+    final approverRole = (approvedRole ?? '').trim().isNotEmpty
+        ? approvedRole!.trim()
+        : (currentUserRole == 'WORKER' ? 'SUPERVISOR' : (currentUserRole ?? 'BOSS'));
+    final approvedTimestamp = (approvedAtUtc ?? DateTime.now().toUtc()).toIso8601String();
+    final approvalNote = (approvalReason ?? reason).trim();
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'WORKER',
+      actorName: loggedInUserName.isEmpty ? 'Staff' : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'POS_RECEIPT_REFUNDED',
+      details: 'Refunded ${formatMoney(refundAmountUGX)} on ${receipt.receiptNumber} ($itemName x$quantityReturned) | ApprovedBy: $approverName ($approverRole) @ $approvedTimestamp | Reason: $approvalNote',
+    );
     // If restockable, add units back to the branch's catalog inventory
     if (isRestockable) {
       final itemIdx = allCatalogItems.indexWhere(
@@ -4559,11 +4606,73 @@ notifyListeners();
             r.businessId == activeBusinessId &&
             r.branchId == branchId &&
             r.paymentMethod == PaymentMethod.cash &&
+            r.status != ReceiptStatus.voided &&
+            r.status != ReceiptStatus.cancelled &&
             r.createdAt.year == now.year &&
             r.createdAt.month == now.month &&
             r.createdAt.day == now.day)
         .fold(0.0, (acc, r) => acc + r.finalTotalUGX);
-    return todayCashSales;
+    final cashReceiptIds = allReceipts
+        .where((r) => r.businessId == activeBusinessId && r.branchId == branchId && r.paymentMethod == PaymentMethod.cash)
+        .map((r) => r.id)
+        .toSet();
+    final todayCashRefunds = allSaleReturns
+        .where((ret) =>
+            ret.businessId == activeBusinessId &&
+            ret.branchId == branchId &&
+            cashReceiptIds.contains(ret.receiptId) &&
+            ret.createdAt.year == now.year &&
+            ret.createdAt.month == now.month &&
+            ret.createdAt.day == now.day)
+        .fold(0.0, (acc, ret) => acc + ret.refundAmountUGX);
+    return (todayCashSales - todayCashRefunds).clamp(0.0, double.infinity);
+  }
+
+  /// Supervisor/Owner PIN-verified voiding of a POS receipt with stock & ledger reversal.
+  String? voidPosReceipt({
+    required String receiptId,
+    required String reason,
+    String? supervisorPin,
+  }) {
+    final idx = allReceipts.indexWhere((r) => r.id == receiptId && r.businessId == activeBusinessId);
+    if (idx == -1) return 'Receipt not found.';
+    final receipt = allReceipts[idx];
+    if (receipt.status != ReceiptStatus.completed) {
+      return 'Only COMPLETED receipts can be voided (current: ${receipt.status.name.toUpperCase()}).';
+    }
+    if (currentUserRole == 'WORKER') {
+      final pin = (supervisorPin ?? '').trim();
+      if (!verifySupervisorOrOwnerPin(branchId: receipt.branchId, pin: pin)) {
+        return 'Supervisor or Owner 4-digit PIN is required to void a receipt.';
+      }
+    }
+    for (final line in receipt.items) {
+      final itemIdx = allCatalogItems.indexWhere(
+        (i) => i.businessId == activeBusinessId && i.branchId == receipt.branchId && i.id == line.itemId,
+      );
+      if (itemIdx != -1 && allCatalogItems[itemIdx].trackStock) {
+        allCatalogItems[itemIdx].stockQty += line.quantity;
+      }
+    }
+    if (receipt.isCreditSale && receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty) {
+      final cIdx = allCustomers.indexWhere((c) => c.businessId == activeBusinessId && c.phone == receipt.customerPhone);
+      if (cIdx != -1) {
+        allCustomers[cIdx].creditBalanceUGX =
+            (allCustomers[cIdx].creditBalanceUGX - receipt.finalTotalUGX).clamp(0.0, double.infinity);
+      }
+    }
+    allReceipts[idx] = receipt.copyWith(status: ReceiptStatus.voided);
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'WORKER',
+      actorName: loggedInUserName.isEmpty ? 'Staff' : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'POS_RECEIPT_VOIDED',
+      details: 'Voided ${receipt.receiptNumber}: $reason',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
   }
 
   /// AC-007 & EC-008: Close Shift with Counted Cash Variance Audit & Large-Variance Supervisor Review
@@ -4619,7 +4728,7 @@ notifyListeners();
     return (error: null, entry: entry);
   }
 
-  PosReceiptModel? checkoutCartWithReceipt({required String branchId, required String workerName, PaymentMethod paymentMethod = PaymentMethod.cash, String customerName = 'Walk-In Customer', String customerPhone = '', double discountUGX = 0, String? discountLabel, double expensesUGX = 0}) {
+  PosReceiptModel? checkoutCartWithReceipt({required String branchId, required String workerName, String? cashierUserId, String? cashierEmployeeId, PaymentMethod paymentMethod = PaymentMethod.cash, String customerName = 'Walk-In Customer', String customerPhone = '', double discountUGX = 0, String? discountLabel, double expensesUGX = 0, double taxRatePercent = 0, bool taxInclusive = false}) {
     if (activeBusiness.isBlocked || cart.isEmpty) return null;
     final branch = activeBusiness.branches.firstWhere((b) => b.id == branchId, orElse: () => activeBusiness.branches.first);
     _receiptCounter++;
@@ -4630,8 +4739,13 @@ notifyListeners();
       subtotal += ci.total;
       lines.add(ReceiptLineItem(itemId: ci.item.id, name: ci.item.name, category: ci.item.category, quantity: ci.quantity, unitPriceUGX: ci.item.sellingPriceUGX, batchNumber: ci.item.batchNumber, expiryDate: ci.item.expiryDate));
     }
-    final safeDiscount = discountUGX < 0 ? 0 : (discountUGX > subtotal ? subtotal : discountUGX);
-    final finalTotal = subtotal - safeDiscount;
+    final safeDiscount = discountUGX < 0 ? 0.0 : (discountUGX > subtotal ? subtotal : discountUGX);
+    final taxBreakdown = PosReceiptSecurityService.calculateTaxBreakdown(
+      netAfterDiscount: subtotal - safeDiscount,
+      taxRatePercent: taxRatePercent,
+      taxInclusive: taxInclusive,
+    );
+    final finalTotal = taxBreakdown.grossTotal;
     CustomerModel? customer;
     String? customerId;
     if (customerName.trim().isNotEmpty || customerPhone.trim().isNotEmpty) {
@@ -4645,7 +4759,43 @@ notifyListeners();
         customer.totalSpentUGX += finalTotal;
       }
     }
-    final receipt = PosReceiptModel(id: 'rcpt_${DateTime.now().microsecondsSinceEpoch}', receiptNumber: receiptNo, businessId: activeBusiness.id, branchId: branchId, branchName: branch.name, cashierName: workerName, customerId: customerId, customerName: customer?.name ?? customerName, customerPhone: customerPhone.isEmpty ? null : customerPhone, items: lines, subtotalUGX: subtotal, discountUGX: safeDiscount.toDouble(), discountLabel: safeDiscount > 0 ? (discountLabel ?? 'Promo') : null, finalTotalUGX: finalTotal.toDouble(), paymentMethod: paymentMethod, createdAt: DateTime.now());
+    final now = DateTime.now();
+    final receipt = PosReceiptModel(
+      id: 'rcpt_${now.microsecondsSinceEpoch}',
+      receiptNumber: receiptNo,
+      businessId: activeBusiness.id,
+      businessName: activeBusiness.businessName,
+      branchId: branchId,
+      branchName: branch.name,
+      cashierName: workerName,
+      cashierUserId: cashierUserId ?? cashierEmployeeId ?? '_user',
+      cashierEmployeeId: cashierEmployeeId,
+      customerId: customerId,
+      customerName: customer?.name ?? customerName,
+      customerPhone: customerPhone.isEmpty ? null : customerPhone,
+      items: lines,
+      subtotalUGX: subtotal,
+      discountUGX: safeDiscount.toDouble(),
+      discountLabel: safeDiscount > 0 ? (discountLabel ?? 'Promo') : null,
+      taxRatePercent: taxBreakdown.taxRatePercent,
+      taxAmount: taxBreakdown.taxAmount,
+      taxInclusive: taxBreakdown.taxInclusive,
+      finalTotalUGX: finalTotal.toDouble(),
+      paymentMethod: paymentMethod,
+      currencyCode: activeBusiness.currencyCode,
+      receiptSignature: PosReceiptSecurityService.computeReceiptSignature(
+        receiptNumber: receiptNo,
+        businessId: activeBusiness.id,
+        branchId: branchId,
+        currencyCode: activeBusiness.currencyCode,
+        subtotal: subtotal,
+        discount: safeDiscount.toDouble(),
+        taxAmount: taxBreakdown.taxAmount,
+        finalTotal: finalTotal.toDouble(),
+        createdAt: now,
+      ),
+      createdAt: now,
+    );
     allReceipts.insert(0, receipt);
     final amountMinor = (receipt.finalTotalUGX * 100).round();
     final isCredit = receipt.paymentMethod == PaymentMethod.creditPayLater;
