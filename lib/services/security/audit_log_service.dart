@@ -160,68 +160,71 @@ class AuditLogService {
     return true;
   }
 
+  static Future<void> _recordQueue = Future<void>.value();
+
   static Future<AuditLogEntry> record({
     required String actorRole,
     required String actorName,
     required String businessId,
     required String action,
     required String details,
-  }) async {
-    _seq++;
-    final existing = await all(businessId: businessId);
-    final prevHash = existing.isNotEmpty && existing.first.entryHash.isNotEmpty
-        ? existing.first.entryHash
-        : 'GENESIS';
-    final id = 'aud${DateTime.now().microsecondsSinceEpoch}_$_seq';
-    final now = DateTime.now();
-    final entryHash = _computeHash(
-      id: id,
-      timestamp: now,
-      actorRole: actorRole,
-      actorName: actorName,
-      businessId: businessId,
-      action: action,
-      details: details,
-      prevHash: prevHash,
-    );
-    final entry = AuditLogEntry(
-      id: id,
-      timestamp: now,
-      actorRole: actorRole,
-      actorName: actorName,
-      businessId: businessId,
-      action: action,
-      details: details,
-      prevHash: prevHash,
-      entryHash: entryHash,
-    );
-    _memoryFallback.insert(0, entry);
-    if (_memoryFallback.length > 1000) _memoryFallback.removeLast();
-    final box = await openBox();
-    if (box != null && !box.containsKey(entry.id)) {
-      await box.put(entry.id, jsonEncode(entry.toJson()));
-    }
-    return entry;
+  }) {
+    final next = _recordQueue.then((_) async {
+      _seq++;
+      final existing = await all(businessId: businessId);
+      final prevHash = existing.isNotEmpty && existing.first.entryHash.isNotEmpty
+          ? existing.first.entryHash
+          : 'GENESIS';
+      final id = 'aud${DateTime.now().microsecondsSinceEpoch}_$_seq';
+      final now = DateTime.now();
+      final entryHash = _computeHash(
+        id: id,
+        timestamp: now,
+        actorRole: actorRole,
+        actorName: actorName,
+        businessId: businessId,
+        action: action,
+        details: details,
+        prevHash: prevHash,
+      );
+      final entry = AuditLogEntry(
+        id: id,
+        timestamp: now,
+        actorRole: actorRole,
+        actorName: actorName,
+        businessId: businessId,
+        action: action,
+        details: details,
+        prevHash: prevHash,
+        entryHash: entryHash,
+      );
+      _memoryFallback.insert(0, entry);
+      if (_memoryFallback.length > 1000) _memoryFallback.removeLast();
+      final box = await openBox();
+      if (box != null && !box.containsKey(entry.id)) {
+        await box.put(entry.id, jsonEncode(entry.toJson()));
+      }
+      return entry;
+    });
+    _recordQueue = next.then((_) {}, onError: (_) {});
+    return next;
   }
 
   static Future<List<AuditLogEntry>> all({String? businessId}) async {
     final box = await openBox();
-    List<AuditLogEntry> items;
+    final byId = <String, AuditLogEntry>{};
     if (box != null && box.isNotEmpty) {
-      items = box.values
-          .map((raw) {
-            try {
-              return AuditLogEntry.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
-            } catch (_) {
-              return null;
-            }
-          })
-          .whereType<AuditLogEntry>()
-          .toList()
-        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    } else {
-      items = List<AuditLogEntry>.from(_memoryFallback);
+      for (final raw in box.values) {
+        try {
+          final parsed = AuditLogEntry.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+          byId[parsed.id] = parsed;
+        } catch (_) {}
+      }
     }
+    for (final mem in _memoryFallback) {
+      byId.putIfAbsent(mem.id, () => mem);
+    }
+    final items = byId.values.toList()..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     if (businessId != null && businessId.isNotEmpty) {
       return items.where((e) => e.businessId == businessId).toList();
     }

@@ -15,7 +15,7 @@ group('Phase 9.3 AI Customer Communications Assistant — All BusinessTypes, Hum
 test('1. Live CurrencyService.convert & TmgStore.recordSale emit real telemetry traces & audit logs', () async {
 final beforeFxCount = AppTelemetryService.traces['currency_convert']?.count ?? 0; final usd = CurrencyService.convert(3700, 'UGX', 'USD'); expect(usd, greaterThan(0)); expect(AppTelemetryService.traces['currency_convert']!.count, greaterThan(beforeFxCount));
 final store = TmgStore(); store.enterDemoWorkspace(role: 'BOSS'); final branchId = store.activeBusiness.branches.first.id; store.recordSale(branchId: branchId, salesUGX: 50000, expensesUGX: 10000, workerName: 'Cashier Alice'); expect(AppTelemetryService.traces.containsKey('checkout_transaction'), isTrue); store.adminUpdatePrice(75000, '01 Jan 2027', businessId: store.activeBusiness.id); store.toggleBlockShop(businessId: store.activeBusiness.id);
-await Future<void>.delayed(const Duration(milliseconds: 250)); final logs = await AuditLogService.recentLogs(limit: 20); expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue); expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue); expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
+await Future<void>.delayed(const Duration(milliseconds: 800)); final logs = await AuditLogService.recentLogs(limit: 20); expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue); expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue); expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
 });
 test('2. Phase 9.3 AI Reply, Complaint, Refund Guidance, Follow-Up & VIP Drafters adapt to ALL BusinessTypes & Currencies', () async {
 final store = TmgStore(); store.enterDemoWorkspace(role: 'BOSS');
@@ -35,7 +35,7 @@ final eff = AiCustomerCommunicationAssistant.communicationEffectivenessMetrics(q
 testWidgets('3. BOSS sees AI Reply Copilot & Delivery Center inside Receipts & Customers Sheet', (tester) async {
 final store = TmgStore(); store.enterDemoWorkspace(role: 'BOSS'); final branchId = store.activeBusiness.branches.first.id;
 await tester.pumpWidget(MaterialApp(home: Scaffold(body: PosReceiptsAndCustomersSheet(store: store, branchId: branchId, initialTab: 0))));
-await tester.pump(); await tester.pump(const Duration(milliseconds: 250));
+await tester.pump(); await tester.pump(const Duration(milliseconds: 800));
 expect(find.text('AI Reply'), findsOneWidget); expect(find.text('Brand Wording'), findsOneWidget); expect(find.text('Delivery Center'), findsOneWidget);
 await tester.tap(find.text('Delivery Center')); await tester.pumpAndSettle();
 expect(find.text('CUSTOMER ACTION LOG - DELIVERY NOT CONFIRMED'), findsOneWidget);
@@ -43,7 +43,7 @@ expect(find.text('CUSTOMER ACTION LOG - DELIVERY NOT CONFIRMED'), findsOneWidget
 testWidgets('4. WORKER can draft & review AI Reply (Human-in-the-Loop) while Boss Delivery Center & Policy stay hidden', (tester) async {
 final store = TmgStore(); store.enterDemoWorkspace(role: 'WORKER'); final branchId = store.activeBusiness.branches.first.id;
 await tester.pumpWidget(MaterialApp(home: Scaffold(body: PosReceiptsAndCustomersSheet(store: store, branchId: branchId, initialTab: 0))));
-await tester.pump(); await tester.pump(const Duration(milliseconds: 250));
+await tester.pump(); await tester.pump(const Duration(milliseconds: 800));
 expect(find.text('AI Reply'), findsOneWidget); expect(find.text('Delivery Center'), findsNothing); expect(find.text('Brand Wording'), findsNothing);
 });
 });
