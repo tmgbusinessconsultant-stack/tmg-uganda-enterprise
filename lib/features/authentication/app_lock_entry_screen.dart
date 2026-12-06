@@ -975,7 +975,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                         ),
                   label: Text(
                     _cloudProvisioningBusy
-                        ? 'Connectingâ€¦'
+                        ? 'Connecting\u2026'
                         : _cloudOwnerProvisioned
                         ? 'Owner identity connected'
                         : 'Connect verified email',
@@ -1575,7 +1575,7 @@ Container(
                   ),
                 ),
                 Text(
-                  'Rider â€¢ Supplier â€¢ Technician â€¢ Freelancer â€¢ Agent',
+                  'Rider \u2022 Supplier \u2022 Technician \u2022 Freelancer \u2022 Agent',
                   style: TextStyle(fontSize: 11, color: Colors.black54),
                 ),
               ],

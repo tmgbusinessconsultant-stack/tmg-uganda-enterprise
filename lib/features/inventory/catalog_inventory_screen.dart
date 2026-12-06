@@ -271,34 +271,63 @@ final branchName = biz.branches.firstWhere((b) => b.id == item.branchId, orElse:
 final statusColor = item.isOutOfStock ? TmgColors.statusRed : (item.isLowStock || isUrgent) ? Colors.orange : TmgColors.statusGreen;
 final stockLabel = item.trackStock ? 'Stock: ${item.stockQty} ${config.unitLabel}' : 'Open / Service Item';
 return Card(
-color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null,
-child: ListTile(
-leading: ProductPhotoHelper.sanitizeImageSource(item.imageUrl).isNotEmpty
-    ? ProductPhotoHelper.buildThumbnail(item.imageUrl, size: 46)
-    : Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor),
-title: Text('${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-subtitle: Text('[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${widget.store.canViewWholesaleCosts && item.costPriceUGX > 0 ? " \u2022 Cost: ${widget.store.formatMoney(item.costPriceUGX)} \u2022 Margin: ${widget.store.formatMoney(item.unitProfitUGX)}" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " \u2022 Batch: ${item.batchNumber}" : ""}${days != null ? " \u2022 Expires in $days day(s)" : ""}'),
-trailing: Wrap(
-  spacing: 4,
-  children: [
-    IconButton(
-      tooltip: item.isPublishedToMarketplace ? 'Published on Marketplace (Tap to Edit/Unpublish)' : 'Publish to Public Marketplace',
-      icon: Icon(
-        item.isPublishedToMarketplace ? Icons.storefront : Icons.storefront_outlined,
-        color: item.isPublishedToMarketplace ? TmgColors.statusGreen : Colors.black45,
-        size: 20,
-      ),
-      onPressed: () => _showMarketplacePublishDialog(context, item),
+  color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null,
+  child: Padding(
+    padding: const EdgeInsets.all(12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ProductPhotoHelper.sanitizeImageSource(item.imageUrl).isNotEmpty
+                ? ProductPhotoHelper.buildThumbnail(item.imageUrl, size: 46)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(item.isOutOfStock || isUrgent ? Icons.warning_amber_rounded : Icons.check_circle_outline, color: statusColor),
+                  ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${widget.store.canViewWholesaleCosts && item.costPriceUGX > 0 ? " \u2022 Cost: ${widget.store.formatMoney(item.costPriceUGX)} \u2022 Margin: ${widget.store.formatMoney(item.unitProfitUGX)}" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " \u2022 Batch: ${item.batchNumber}" : ""}${days != null ? " \u2022 Expires in $days day(s)" : ""}',
+                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          alignment: WrapAlignment.end,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => _showMarketplacePublishDialog(context, item),
+              icon: Icon(
+                item.isPublishedToMarketplace ? Icons.storefront : Icons.storefront_outlined,
+                color: item.isPublishedToMarketplace ? TmgColors.statusGreen : Colors.black54,
+                size: 16,
+              ),
+              label: Text(item.isPublishedToMarketplace ? 'Published' : 'Marketplace', style: const TextStyle(fontSize: 11.5)),
+            ),
+            if (item.trackStock)
+              OutlinedButton.icon(
+                onPressed: () => _showQuickRestockDialog(context, item, config),
+                icon: const Icon(Icons.add_box_outlined, size: 15),
+                label: const Text('Restock', style: TextStyle(fontSize: 11.5)),
+              ),
+          ],
+        ),
+      ],
     ),
-    if (item.trackStock)
-      OutlinedButton.icon(
-        onPressed: () => _showQuickRestockDialog(context, item, config),
-        icon: const Icon(Icons.add_box_outlined, size: 15),
-        label: const Text('Restock', style: TextStyle(fontSize: 11)),
-      ),
-  ],
-),
-),
+  ),
 );
 }),
 ],

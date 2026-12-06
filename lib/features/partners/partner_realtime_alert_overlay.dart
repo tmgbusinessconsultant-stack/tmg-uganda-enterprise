@@ -194,7 +194,7 @@ Future<void> showPartnerJobChatSheet({
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Job Chat â€¢ ${job.title}',
+                          'Job Chat \u2022 ${job.title}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),

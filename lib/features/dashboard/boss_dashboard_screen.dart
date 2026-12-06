@@ -1049,25 +1049,33 @@ Row(
                   color: Colors.indigo.shade50,
                   child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.account_balance_wallet, color: TmgColors.primaryNavy),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                              Text(
-                                'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " \u2022 $pendingMoMoCount receipt(s) pending" : ""}',
-                                style: const TextStyle(fontSize: 11),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.account_balance_wallet, color: TmgColors.primaryNavy),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " \u2022 $pendingMoMoCount receipt(s) pending" : ""}',
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 10),
                         Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             OutlinedButton.icon(
                               onPressed: () => Navigator.of(context).push(
@@ -1080,7 +1088,7 @@ Row(
                               style: ElevatedButton.styleFrom(backgroundColor: TmgColors.accentGold, foregroundColor: Colors.black),
                               onPressed: () => _showSubmitMoMoDialog(context, biz),
                               icon: const Icon(Icons.payments, size: 16),
-                              label: const Text('Pay / Upgrade', style: TextStyle(fontWeight: FontWeight.bold)),
+                              label: const Text('Pay / Upgrade', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
                             ),
                           ],
                         ),

@@ -85,7 +85,7 @@ class PartnerAnalyticsCommandCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'â˜… ${p.averageRating.toStringAsFixed(1)} â€¢ Trust ${p.trustScore.toStringAsFixed(0)}',
+                            '\u2605 ${p.averageRating.toStringAsFixed(1)} \u2022 Trust ${p.trustScore.toStringAsFixed(0)}',
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
