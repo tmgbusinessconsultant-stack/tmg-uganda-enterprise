@@ -15,15 +15,18 @@ import '../../core/utils/country_dial_service.dart';
 import '../../widgets/country_phone_field.dart';
 import '../../widgets/currency_picker_dropdown.dart';
 import '../../core/utils/currency_service.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/config/market_config.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
 import '../../services/offline/tmg_store.dart';
+
 class TmgAuthGateScreen extends StatefulWidget {
   final TmgStore store;
   final MarketConfig marketConfig;
@@ -42,7 +45,7 @@ class TmgAuthGateScreen extends StatefulWidget {
 }
 
 class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
-String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
+  String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
 
   @override
   void initState() {
@@ -72,6 +75,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
       });
     }
   }
+
   final ScrollController _pageScrollCtrl = ScrollController();
   final GlobalKey _heroKey = GlobalKey();
   final GlobalKey _featuresKey = GlobalKey();
@@ -79,31 +83,43 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   final GlobalKey _pricingKey = GlobalKey();
   final GlobalKey _contactKey = GlobalKey();
 
-    Future<void> _launchExternalUri(Uri uri) async {
+  Future<void> _launchExternalUri(Uri uri) async {
     try {
       final launched = await launchUrl(
         uri,
-        mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+        mode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
         webOnlyWindowName: '_blank',
       );
       if (!launched && mounted) {
         Clipboard.setData(const ClipboardData(text: '+256 762 491 484'));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Copied TMG WhatsApp/Phone (+256 762 491 484) to clipboard!')),
+          const SnackBar(
+            content: Text(
+              'Copied TMG WhatsApp/Phone (+256 762 491 484) to clipboard!',
+            ),
+          ),
         );
       }
     } catch (_) {
       if (mounted) {
         Clipboard.setData(const ClipboardData(text: '+256 762 491 484'));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('TMG WhatsApp/Phone copied: +256 762 491 484 | info@tmgbusinessconsulting.com')),
+          const SnackBar(
+            content: Text(
+              'TMG WhatsApp/Phone copied: +256 762 491 484 | info@tmgbusinessconsulting.com',
+            ),
+          ),
         );
       }
     }
   }
 
   Uri buildWhatsAppUri(String message) {
-    return Uri.https('wa.me', '/${widget.marketConfig.whatsAppDigits}', {'text': message});
+    return Uri.https('wa.me', '/${widget.marketConfig.whatsAppDigits}', {
+      'text': message,
+    });
   }
 
   void _showPartnerApplicationDialog(BuildContext context) {
@@ -115,8 +131,18 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-          title: const Text('TMG Partner Program Application', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy)),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
+          title: const Text(
+            'TMG Partner Program Application',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 16,
+              color: TmgColors.primaryNavy,
+            ),
+          ),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -132,41 +158,80 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                   DropdownButtonFormField<String>(
                     isExpanded: true,
                     initialValue: tier,
-                    decoration: const InputDecoration(labelText: 'Partner Track *', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Partner Track *',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                     items: const [
-                      DropdownMenuItem(value: 'Affiliate (20% Yr 1 + 10% Renewals)', child: Text('Affiliate (20% Yr 1 + 10% Renewals)')),
-                      DropdownMenuItem(value: 'Reseller (Multi-Client Workspaces)', child: Text('Reseller (Multi-Client Workspaces)')),
-                      DropdownMenuItem(value: 'White-Label (Your Brand & Domain)', child: Text('White-Label (Your Brand & Domain)')),
+                      DropdownMenuItem(
+                        value: 'Affiliate (20% Yr 1 + 10% Renewals)',
+                        child: Text('Affiliate (20% Yr 1 + 10% Renewals)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Reseller (Multi-Client Workspaces)',
+                        child: Text('Reseller (Multi-Client Workspaces)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'White-Label (Your Brand & Domain)',
+                        child: Text('White-Label (Your Brand & Domain)'),
+                      ),
                     ],
-                    onChanged: (v) { if (v != null) setD(() => tier = v); },
+                    onChanged: (v) {
+                      if (v != null) setD(() => tier = v);
+                    },
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(labelText: 'Full Name / Agency Name *', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Full Name / Agency Name *',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: contactCtrl,
-                    decoration: const InputDecoration(labelText: 'WhatsApp Number or Email *', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: 'WhatsApp Number or Email *',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: countryCtrl,
-                    decoration: const InputDecoration(labelText: 'Country / Region', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Country / Region',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TmgColors.primaryNavy,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
-                if (nameCtrl.text.trim().isEmpty || contactCtrl.text.trim().isEmpty) {
+                if (nameCtrl.text.trim().isEmpty ||
+                    contactCtrl.text.trim().isEmpty) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Enter your name and WhatsApp/email to apply.')),
+                    const SnackBar(
+                      backgroundColor: TmgColors.statusRed,
+                      content: Text(
+                        'Enter your name and WhatsApp/email to apply.',
+                      ),
+                    ),
                   );
                   return;
                 }
@@ -188,7 +253,9 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     );
   }
 
-  void _openWhatsApp([String message = 'Hello TMG Business Suite, I would like to book a live demo and get started.']) {
+  void _openWhatsApp([
+    String message = 'Hello TMG Business Suite, I would like to book a live demo and get started.',
+  ]) {
     _launchExternalUri(buildWhatsAppUri(message));
   }
 
@@ -205,11 +272,17 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: Text(
-          isEnterpriseSales ? 'Contact Enterprise Sales' : 'Book a Live 1-on-1 Demo',
-          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy),
+          isEnterpriseSales
+              ? 'Contact Enterprise Sales'
+              : 'Book a Live 1-on-1 Demo',
+          style: const TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+            color: TmgColors.primaryNavy,
+          ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -219,19 +292,52 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
               isEnterpriseSales
                   ? 'Tell us about your organization or chat directly with our Global Enterprise Team:'
                   : 'Enter your details below or connect instantly with a TMG specialist on WhatsApp or Email:',
-              style: const TextStyle(fontSize: 12, color: Colors.black87, height: 1.35),
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.black87,
+                height: 1.35,
+              ),
             ),
             const SizedBox(height: 10),
-            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Your Name *', border: OutlineInputBorder(), isDense: true)),
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(
+                labelText: 'Your Name *',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
             const SizedBox(height: 8),
-            TextField(controller: bizCtrl, decoration: InputDecoration(labelText: 'Business / Organization Name', border: OutlineInputBorder(), isDense: true)),
+            TextField(
+              controller: bizCtrl,
+              decoration: InputDecoration(
+                labelText: 'Business / Organization Name',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
             const SizedBox(height: 8),
-            CountryPhoneField(controller: phoneCtrl, marketConfig: widget.marketConfig, labelText: 'Your Phone / WhatsApp *'),
-                const SizedBox(height: 8),
-                TextField(controller: noteCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Preferred Time or Modules Needed', border: OutlineInputBorder(), isDense: true)),
+            CountryPhoneField(
+              controller: phoneCtrl,
+              marketConfig: widget.marketConfig,
+              labelText: 'Your Phone / WhatsApp *',
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: noteCtrl,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Preferred Time or Modules Needed',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
             const SizedBox(height: 6),
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF16A34A),
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 final summary = isEnterpriseSales
                     ? 'Hello TMG Enterprise Sales, my name is ${nameCtrl.text.trim()} (${bizCtrl.text.trim()}, ${phoneCtrl.text.trim()}). ${noteCtrl.text.trim()}'
@@ -240,7 +346,13 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                 _openWhatsApp(summary);
               },
               icon: const Icon(Icons.chat, size: 18),
-              label: Text('Send & Open WhatsApp (${widget.marketConfig.supportPhoneDisplay})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              label: Text(
+                'Send & Open WhatsApp (${widget.marketConfig.supportPhoneDisplay})',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
             ),
             const SizedBox(height: 6),
             OutlinedButton.icon(
@@ -249,27 +361,45 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                 _openEmail();
               },
               icon: const Icon(Icons.email_outlined, size: 17),
-              label: const Text('Email: info@tmgbusinessconsulting.com', style: TextStyle(fontSize: 12)),
+              label: const Text(
+                'Email: info@tmgbusinessconsulting.com',
+                style: TextStyle(fontSize: 12),
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
         ],
       ),
     );
   }
 
   void _downloadWindowsZip() {
-    _launchExternalUri(Uri.https('github.com', '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0-Windows-x64.zip'));
+    _launchExternalUri(
+      Uri.https(
+        'github.com',
+        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0-Windows-x64.zip',
+      ),
+    );
   }
 
   void _downloadAndroidApk() {
-    _launchExternalUri(Uri.https('github.com', '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0.apk'));
+    _launchExternalUri(
+      Uri.https(
+        'github.com',
+        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0.apk',
+      ),
+    );
   }
 
   void _openEmail() {
-    _launchExternalUri(Uri(scheme: 'mailto', path: 'info@tmgbusinessconsulting.com'));
+    _launchExternalUri(
+      Uri(scheme: 'mailto', path: 'info@tmgbusinessconsulting.com'),
+    );
   }
 
   void _callPhone() {
@@ -279,7 +409,11 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   void _scrollToSection(GlobalKey key) {
     final ctx = key.currentContext;
     if (ctx != null) {
-      Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+      );
     }
   }
 
@@ -287,13 +421,22 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        content: Text(body, style: const TextStyle(fontSize: 12.5, height: 1.45)),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        content: Text(
+          body,
+          style: const TextStyle(fontSize: 12.5, height: 1.45),
+        ),
         actions: [
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: TmgColors.primaryNavy,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Close'),
           ),
@@ -337,7 +480,9 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
   final _regWorkerPinCtrl = TextEditingController();
   final _regMomoRefCtrl = TextEditingController();
   late String _regCurrencyCode = widget.marketConfig.currencyCode;
-  late String _regDialCode = CountryDialService.detectDefaultCountry(widget.marketConfig).dialCode;
+  late String _regDialCode = CountryDialService.detectDefaultCountry(
+    widget.marketConfig,
+  ).dialCode;
 
   String _nameForPlanKey(String key) {
     switch (key) {
@@ -376,9 +521,11 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
-        title: Text(isWorker ? 'Reset Forgotten Worker PIN' : 'Reset Forgotten Owner PIN'),
+        title: Text(
+          isWorker ? 'Reset Forgotten Worker PIN' : 'Reset Forgotten Owner PIN',
+        ),
         content: Text(
           isWorker
               ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard \u2192 Branches & Team \u2192 "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
@@ -392,10 +539,15 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           ),
           if (!isWorker)
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF16A34A),
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 Navigator.pop(ctx);
-                _openWhatsApp('Hello TMG Support, I need help resetting my 4-digit Owner PIN.');
+                _openWhatsApp(
+                  'Hello TMG Support, I need help resetting my 4-digit Owner PIN.',
+                );
               },
               icon: const Icon(Icons.chat, size: 17),
               label: const Text('Contact Support on WhatsApp'),
@@ -413,16 +565,25 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
           title: const Text('TMG Super Admin Access'),
           content: TextField(
             controller: pinCtrl,
             obscureText: true,
             keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: 'Super Admin PIN', border: OutlineInputBorder()),
+            decoration: InputDecoration(
+              labelText: 'Super Admin PIN',
+              border: OutlineInputBorder(),
+            ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () {
                 if (widget.store.loginAsAdmin(pinCtrl.text.trim())) {
@@ -443,7 +604,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Row(
           children: [
@@ -458,23 +619,53 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           children: [
             const Text(
               'Explore the unified TMG Enterprise Business OS (v5.1.0) \u2014 built for Retail, Pharmacy, Restaurant, Construction, Chemical/Process, Logistics, Manufacturing, Education, Professional Services, Distribution, NGO & Government:',
-              style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 10),
-            const Text('\u2022 Frontline POS & Barcode Checkout (Physical Stock + Services)', style: TextStyle(fontSize: 11.5)),
-            const Text('\u2022 Double-Entry General Ledger, P&L, Balance Sheet & Financial Ratios', style: TextStyle(fontSize: 11.5)),
-            const Text('\u2022 Procurement GRN 3-Way Match, HR Geofenced Attendance & Fixed Assets', style: TextStyle(fontSize: 11.5)),
-            const Text('\u2022 Executive 360\u00B0 CEO Command, 12-Role RBAC, Legal Hold & Paymob/Flutterwave/WhatsApp', style: TextStyle(fontSize: 11.5)),
+            const Text(
+              '\u2022 Frontline POS & Barcode Checkout (Physical Stock + Services)',
+              style: TextStyle(fontSize: 11.5),
+            ),
+            const Text(
+              '\u2022 Double-Entry General Ledger, P&L, Balance Sheet & Financial Ratios',
+              style: TextStyle(fontSize: 11.5),
+            ),
+            const Text(
+              '\u2022 Procurement GRN 3-Way Match, HR Geofenced Attendance & Fixed Assets',
+              style: TextStyle(fontSize: 11.5),
+            ),
+            const Text(
+              '\u2022 Executive 360\u00B0 CEO Command, 12-Role RBAC, Legal Hold & Paymob/Flutterwave/WhatsApp',
+              style: TextStyle(fontSize: 11.5),
+            ),
             const SizedBox(height: 10),
-            const Text('Choose which role workspace to preview immediately (no registration required):', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+            const Text(
+              'Choose which role workspace to preview immediately (no registration required):',
+              style: TextStyle(fontSize: 11.5, color: Colors.black54),
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           OutlinedButton.icon(
             onPressed: () {
               Navigator.pop(ctx);
-              widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'WORKER'); InternationalDemoSeeder.ensureSeeded(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, currencyCode: widget.store.currencyCode);
+              widget.store.enterDemoWorkspace(
+                market: widget.marketConfig.market,
+                role: 'WORKER',
+              );
+              InternationalDemoSeeder.ensureSeeded(
+                businessId: widget.store.activeBusiness.id,
+                businessName: widget.store.activeBusiness.businessName,
+                currencyCode: widget.store.currencyCode,
+              );
             },
             icon: const Icon(Icons.point_of_sale, size: 17),
             label: const Text('Cashier POS Terminal'),
@@ -482,16 +673,41 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           OutlinedButton.icon(
             onPressed: () {
               Navigator.pop(ctx);
-              InternationalDemoSeeder.ensureSeeded(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, currencyCode: widget.store.currencyCode); Navigator.of(context).push(MaterialPageRoute(builder: (_) => RoleTailoredWorkspaceScreen(businessId: widget.store.activeBusiness.id, actorName: 'Demo Financial Controller', roleCode: 'ACCOUNTING_MANAGER', currencyCode: widget.store.currencyCode)));
+              InternationalDemoSeeder.ensureSeeded(
+                businessId: widget.store.activeBusiness.id,
+                businessName: widget.store.activeBusiness.businessName,
+                currencyCode: widget.store.currencyCode,
+              );
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => RoleTailoredWorkspaceScreen(
+                    businessId: widget.store.activeBusiness.id,
+                    actorName: 'Demo Financial Controller',
+                    roleCode: 'ACCOUNTING_MANAGER',
+                    currencyCode: widget.store.currencyCode,
+                  ),
+                ),
+              );
             },
             icon: const Icon(Icons.account_balance, size: 17),
             label: const Text('Accountant GL Workspace'),
           ),
           ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: TmgColors.primaryNavy,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () {
               Navigator.pop(ctx);
-              widget.store.enterDemoWorkspace(market: widget.marketConfig.market, role: 'BOSS'); InternationalDemoSeeder.ensureSeeded(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, currencyCode: widget.store.currencyCode);
+              widget.store.enterDemoWorkspace(
+                market: widget.marketConfig.market,
+                role: 'BOSS',
+              );
+              InternationalDemoSeeder.ensureSeeded(
+                businessId: widget.store.activeBusiness.id,
+                businessName: widget.store.activeBusiness.businessName,
+                currencyCode: widget.store.currencyCode,
+              );
             },
             icon: const Icon(Icons.admin_panel_settings, size: 17),
             label: const Text('CEO & 12-Industry Command'),
@@ -505,7 +721,7 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         scrollable: true,
         title: const Row(
           children: [
@@ -518,21 +734,54 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('1. Android Phones & Tablets (.apk):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
+            Text(
+              '1. Android Phones & Tablets (.apk):',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 13,
+                color: TmgColors.primaryNavy,
+              ),
+            ),
             SizedBox(height: 4),
-            Text('Tap "Download Android APK" below to open Google Drive, download TMG-Enterprise-v5.3.0.apk, and tap the file to install.', style: TextStyle(fontSize: 12, height: 1.35)),
+            Text(
+              'Tap "Download Android APK" below to open Google Drive, download TMG-Enterprise-v5.3.0.apk, and tap the file to install.',
+              style: TextStyle(fontSize: 12, height: 1.35),
+            ),
             SizedBox(height: 10),
-            Text('2. Windows Laptops & Desktops (.zip / .exe):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
+            Text(
+              '2. Windows Laptops & Desktops (.zip / .exe):',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 13,
+                color: TmgColors.primaryNavy,
+              ),
+            ),
             SizedBox(height: 4),
-            Text('Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe \u2014 or click the Install icon in Chrome/Edge.', style: TextStyle(fontSize: 12, height: 1.35)),
+            Text(
+              'Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe \u2014 or click the Install icon in Chrome/Edge.',
+              style: TextStyle(fontSize: 12, height: 1.35),
+            ),
             SizedBox(height: 10),
-            Text('3. iPhone, iPad & Mac:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
+            Text(
+              '3. iPhone, iPad & Mac:',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 13,
+                color: TmgColors.primaryNavy,
+              ),
+            ),
             SizedBox(height: 4),
-            Text('Open https://tmgbusinessconsulting.com in Safari or Chrome, tap Share (or browser menu), and choose "Add to Home Screen" / "Install App".', style: TextStyle(fontSize: 12, height: 1.35)),
+            Text(
+              'Open https://tmgbusinessconsulting.com in Safari or Chrome, tap Share (or browser menu), and choose "Add to Home Screen" / "Install App".',
+              style: TextStyle(fontSize: 12, height: 1.35),
+            ),
           ],
         ),
-                actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
           if (kIsWeb ||
               (defaultTargetPlatform != TargetPlatform.android &&
                   defaultTargetPlatform != TargetPlatform.iOS)) ...[
@@ -546,8 +795,9 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF16A34A),
-                  foregroundColor: Colors.white),
+                backgroundColor: const Color(0xFF16A34A),
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 Navigator.pop(ctx);
                 _downloadAndroidApk();
@@ -560,22 +810,41 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
       ),
     );
   }
+
   void _openAuthModal({required int initialMode, String? preselectedPlanKey}) {
     final cleanKey = (preselectedPlanKey ?? '').trim().toLowerCase();
     final isPersonalPlan = cleanKey.startsWith('personal');
     final mappedPlanId = cleanKey.isEmpty
         ? null
-        : (cleanKey == 'personal' ? 'personal_premium' : (cleanKey == 'growth' ? 'business' : cleanKey));
+        : (cleanKey == 'personal'
+              ? 'personal_premium'
+              : (cleanKey == 'growth' ? 'business' : cleanKey));
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (routeCtx) => ListenableBuilder(listenable: widget.store, builder: (_, _) { if (widget.store.currentUserRole != null) { WidgetsBinding.instance.addPostFrameCallback((_) { if (Navigator.of(routeCtx).canPop()) Navigator.of(routeCtx).pop(); }); } return TmgAppLockEntryScreen(
-          store: widget.store,
-          initialMarketConfig: widget.marketConfig,
-          initialTab: initialMode,
-          initialAccountType: mappedPlanId == null ? null : (isPersonalPlan ? TmgAccountType.personal : TmgAccountType.business),
-          initialPlanId: mappedPlanId,
-          initialCurrencyCode: _displayCurrency,
-        ); }),
+        builder: (routeCtx) => ListenableBuilder(
+          listenable: widget.store,
+          builder: (_, _) {
+            if (widget.store.currentUserRole != null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (Navigator.of(routeCtx).canPop()) {
+                  Navigator.of(routeCtx).pop();
+                }
+              });
+            }
+            return TmgAppLockEntryScreen(
+              store: widget.store,
+              initialMarketConfig: widget.marketConfig,
+              initialTab: initialMode,
+              initialAccountType: mappedPlanId == null
+                  ? null
+                  : (isPersonalPlan
+                        ? TmgAccountType.personal
+                        : TmgAccountType.business),
+              initialPlanId: mappedPlanId,
+              initialCurrencyCode: _displayCurrency,
+            );
+          },
+        ),
       ),
     );
     return;
@@ -587,7 +856,8 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     _showSuccessScreen = false;
     _inlineAuthError = null;
     _regCurrencyCode = widget.marketConfig.currencyCode;
-    _regDialCode = CountryDialService.detectDefaultCountry(widget.marketConfig).dialCode;
+    _regDialCode = CountryDialService.detectDefaultCountry(widget.marketConfig)
+        .dialCode;
     _regCloseCtrl.text = widget.marketConfig.isGlobal ? '23:00' : '21:00';
     _pinCtrl.clear();
 
@@ -596,9 +866,13 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
       builder: (dialogCtx) => StatefulBuilder(
         builder: (ctx, setModalState) {
           final businesses = widget.store.businesses;
-          final stepTitles = ['Owner', 'Business & Currency', 'Plan & Branch', 'Team & Launch'];
-          final timezoneLabel =
-              ' ()';
+          final stepTitles = [
+            'Owner',
+            'Business & Currency',
+            'Plan & Branch',
+            'Team & Launch',
+          ];
+          final timezoneLabel = ' ()';
 
           double currentPlanFee(String key) {
             return CurrencyService.planFeeForCurrency(
@@ -634,13 +908,17 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             ScaffoldMessenger.of(ctx).showSnackBar(
               const SnackBar(
                 backgroundColor: TmgColors.primaryNavy,
-                content: Text('Registration draft saved offline. Resume anytime.'),
+                content: Text(
+                  'Registration draft saved offline. Resume anytime.',
+                ),
               ),
             );
           }
 
           final authCard = Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -675,20 +953,34 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                   ],
                   Container(
                     margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0A192F),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFD4AF37), width: 1.2),
+                      border: Border.all(
+                        color: const Color(0xFFD4AF37),
+                        width: 1.2,
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.public, color: Color(0xFFD4AF37), size: 17),
+                        const Icon(
+                          Icons.public,
+                          color: Color(0xFFD4AF37),
+                          size: 17,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             ' \u2022  ()',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],
@@ -705,33 +997,85 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline, color: TmgColors.statusRed, size: 18),
+                          const Icon(
+                            Icons.error_outline,
+                            color: TmgColors.statusRed,
+                            size: 18,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(_inlineAuthError!, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12)),
+                            child: Text(
+                              _inlineAuthError!,
+                              style: const TextStyle(
+                                color: TmgColors.statusRed,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ],
-                  const Text('HOW WILL YOU USE TMG?', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                  const Text(
+                    'HOW WILL YOU USE TMG?',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black54,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   SegmentedButton<TmgAccountType>(
                     segments: const [
-                      ButtonSegment(value: TmgAccountType.business, icon: Icon(Icons.business, size: 15), label: Text('I AM A BUSINESS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                      ButtonSegment(value: TmgAccountType.personal, icon: Icon(Icons.person, size: 15), label: Text('I AM AN INDIVIDUAL', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                      ButtonSegment(
+                        value: TmgAccountType.business,
+                        icon: Icon(Icons.business, size: 15),
+                        label: Text(
+                          'I AM A BUSINESS',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: TmgAccountType.personal,
+                        icon: Icon(Icons.person, size: 15),
+                        label: Text(
+                          'I AM AN INDIVIDUAL',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ],
-                    selected: {TmgPlatformV2Service.instance.pendingAccountType},
+                    selected: {
+                      TmgPlatformV2Service.instance.pendingAccountType,
+                    },
                     onSelectionChanged: (s) => setModalState(() {
-                      TmgPlatformV2Service.instance.pendingAccountType = s.first;
+                      TmgPlatformV2Service.instance.pendingAccountType =
+                          s.first;
                       _inlineAuthError = null;
                     }),
                   ),
                   const SizedBox(height: 12),
                   SegmentedButton<int>(
                     segments: const [
-                      ButtonSegment(value: 0, icon: Icon(Icons.login, size: 16), label: Text('Sign In')),
-                      ButtonSegment(value: 1, icon: Icon(Icons.app_registration, size: 16), label: Text('Register', overflow: TextOverflow.ellipsis)),
+                      ButtonSegment(
+                        value: 0,
+                        icon: Icon(Icons.login, size: 16),
+                        label: Text('Sign In'),
+                      ),
+                      ButtonSegment(
+                        value: 1,
+                        icon: Icon(Icons.app_registration, size: 16),
+                        label: Text(
+                          'Register',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                     selected: {_authMode},
                     onSelectionChanged: (s) => setModalState(() {
@@ -744,7 +1088,14 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                   const SizedBox(height: 16),
                   // TAB 0: SIGN-IN (3 FIELDS, ROLE-REACTIVE)
                   if (_authMode == 0) ...[
-                    const Text('SELECT YOUR ROLE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                    const Text(
+                      'SELECT YOUR ROLE',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black54,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
@@ -757,13 +1108,21 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                           ('SUPPLIER', 'Supplier', Icons.local_shipping),
                         ])
                           ChoiceChip(
-                            avatar: Icon(roleEntry.$3, size: 15, color: _loginRole == roleEntry.$1 ? Colors.white : TmgColors.primaryNavy),
+                            avatar: Icon(
+                              roleEntry.$3,
+                              size: 15,
+                              color: _loginRole == roleEntry.$1
+                                  ? Colors.white
+                                  : TmgColors.primaryNavy,
+                            ),
                             label: Text(
                               roleEntry.$2,
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: _loginRole == roleEntry.$1 ? Colors.white : TmgColors.primaryNavy,
+                                color: _loginRole == roleEntry.$1
+                                    ? Colors.white
+                                    : TmgColors.primaryNavy,
                               ),
                             ),
                             selected: _loginRole == roleEntry.$1,
@@ -791,7 +1150,9 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       )
                     else
                       CountryPhoneField(
-                        controller: _loginRole == 'BOSS' ? _bossPhoneCtrl : _workerCompanyPhoneCtrl,
+                        controller: _loginRole == 'BOSS'
+                            ? _bossPhoneCtrl
+                            : _workerCompanyPhoneCtrl,
                         marketConfig: widget.marketConfig,
                         externalDialCode: _regDialCode,
                         onCountryChanged: (c) => setModalState(() {
@@ -802,28 +1163,59 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                             ? 'Registered Owner Phone ($_regDialCode) or Name *'
                             : 'Company Registered Phone ($_regDialCode) *',
                       ),
-                    if (_loginRole == 'WORKER' || _loginRole == 'SUPERVISOR') ...[
+                    if (_loginRole == 'WORKER' ||
+                        _loginRole == 'SUPERVISOR') ...[
                       const SizedBox(height: 10),
                       Builder(
                         builder: (_) {
-                          final cleanQuery = _workerCompanyPhoneCtrl.text.trim().toLowerCase().replaceAll(' ', '');
+                          final cleanQuery = _workerCompanyPhoneCtrl.text
+                              .trim()
+                              .toLowerCase()
+                              .replaceAll(' ', '');
                           BusinessModel? matchedBiz;
                           if (cleanQuery.length >= 6) {
                             for (final b in businesses) {
-                              final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
-                              if (bPhone == cleanQuery || bPhone.endsWith(cleanQuery)) { matchedBiz = b; break; }
+                              final bPhone = b.phone.toLowerCase().replaceAll(
+                                ' ',
+                                '',
+                              );
+                              if (bPhone == cleanQuery ||
+                                  bPhone.endsWith(cleanQuery)) {
+                                matchedBiz = b;
+                                break;
+                              }
                             }
                           }
                           final branches = matchedBiz?.branches ?? [];
                           if (branches.isEmpty) {
-                            return Text('Enter employer phone ($_regDialCode...) to load assigned branches.', style: const TextStyle(fontSize: 11, color: Colors.black54));
+                            return Text(
+                              'Enter employer phone ($_regDialCode...) to load assigned branches.',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Colors.black54,
+                              ),
+                            );
                           }
-                          final currentBranch = branches.firstWhere((br) => br.id == _selectedBranchId, orElse: () => branches.first);
+                          final currentBranch = branches.firstWhere(
+                            (br) => br.id == _selectedBranchId,
+                            orElse: () => branches.first,
+                          );
                           return DropdownButtonFormField<String>(
                             isExpanded: true,
                             initialValue: currentBranch.id,
-                            decoration: const InputDecoration(labelText: 'Assigned Branch *', border: OutlineInputBorder(), isDense: true),
-                            items: branches.map((br) => DropdownMenuItem(value: br.id, child: Text(br.name))).toList(),
+                            decoration: const InputDecoration(
+                              labelText: 'Assigned Branch *',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            items: branches
+                                .map(
+                                  (br) => DropdownMenuItem(
+                                    value: br.id,
+                                    child: Text(br.name),
+                                  ),
+                                )
+                                .toList(),
                             onChanged: (v) {
                               if (v != null) {
                                 setModalState(() {
@@ -837,60 +1229,75 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       ),
                       Builder(
                         builder: (_) {
-                          final cleanQuery = _workerCompanyPhoneCtrl.text.trim().toLowerCase().replaceAll(' ', '');
+                          final cleanQuery = _workerCompanyPhoneCtrl.text
+                              .trim()
+                              .toLowerCase()
+                              .replaceAll(' ', '');
                           BusinessModel? matchedBiz;
                           if (cleanQuery.length >= 6) {
-                           for (final b in businesses) {
-                             final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
-                             if (bPhone == cleanQuery || bPhone.endsWith(cleanQuery)) {
-                               matchedBiz = b;
-                               break;
-                             }
-                           }
+                            for (final b in businesses) {
+                              final bPhone = b.phone.toLowerCase().replaceAll(
+                                ' ',
+                                '',
+                              );
+                              if (bPhone == cleanQuery ||
+                                  bPhone.endsWith(cleanQuery)) {
+                                matchedBiz = b;
+                                break;
+                              }
+                            }
                           }
-                          final branches = matchedBiz?.branches ?? const <BranchModel>[];
+                          final branches =
+                              matchedBiz?.branches ?? const <BranchModel>[];
                           if (branches.isEmpty) {
-                           return const SizedBox.shrink();
+                            return const SizedBox.shrink();
                           }
                           final branch = branches.firstWhere(
-                           (item) => item.id == _selectedBranchId,
-                           orElse: () => branches.first,
+                            (item) => item.id == _selectedBranchId,
+                            orElse: () => branches.first,
                           );
                           final workers = branch.workers.where((worker) {
-                           final role = worker.role.toUpperCase();
-                           return _loginRole == 'SUPERVISOR'
-                               ? const {'SUPERVISOR', 'MANAGER'}.contains(role)
-                               : role == 'WORKER';
+                            final role = worker.role.toUpperCase();
+                            return _loginRole == 'SUPERVISOR'
+                                ? const {'SUPERVISOR', 'MANAGER'}.contains(role)
+                                : role == 'WORKER';
                           }).toList();
                           if (workers.isEmpty) {
-                           return const Padding(
-                             padding: EdgeInsets.only(top: 8),
-                             child: Text(
-                               'No staff accounts are available for this role and branch.',
-                               style: TextStyle(fontSize: 11, color: Colors.black54),
-                             ),
-                           );
+                            return const Padding(
+                              padding: EdgeInsets.only(top: 8),
+                              child: Text(
+                                'No staff accounts are available for this role and branch.',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                            );
                           }
-                          final selected = workers.any((worker) => worker.id == _selectedWorkerId)
-                             ? _selectedWorkerId
-                             : workers.first.id;
+                          final selected =
+                              workers.any(
+                                (worker) => worker.id == _selectedWorkerId,
+                              )
+                              ? _selectedWorkerId
+                              : workers.first.id;
                           return DropdownButtonFormField<String>(
-                           isExpanded: true,
-                           initialValue: selected,
-                           decoration: const InputDecoration(
-                             labelText: 'Your staff account *',
-                             border: OutlineInputBorder(),
-                             isDense: true,
-                           ),
-                           items: workers
-                               .map((worker) => DropdownMenuItem(
-                                     value: worker.id,
-                                     child: Text(worker.name),
-                                   ))
-                               .toList(),
-                           onChanged: (value) => setModalState(
-                             () => _selectedWorkerId = value,
-                           ),
+                            isExpanded: true,
+                            initialValue: selected,
+                            decoration: const InputDecoration(
+                              labelText: 'Your staff account *',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            items: workers
+                                .map(
+                                  (worker) => DropdownMenuItem(
+                                    value: worker.id,
+                                    child: Text(worker.name),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) =>
+                                setModalState(() => _selectedWorkerId = value),
                           );
                         },
                       ),
@@ -902,13 +1309,23 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       maxLength: _loginRole == 'SUPPLIER' ? 6 : 4,
                       obscureText: !_showLoginPin,
                       decoration: InputDecoration(
-                        labelText: _loginRole == 'SUPPLIER' ? 'Secret 6-Digit Supplier PIN *' : (_loginRole == 'BOSS' ? 'Secret 4-Digit Owner PIN *' : 'Secret 4-Digit Cashier PIN *'),
+                        labelText: _loginRole == 'SUPPLIER'
+                            ? 'Secret 6-Digit Supplier PIN *'
+                            : (_loginRole == 'BOSS'
+                                  ? 'Secret 4-Digit Owner PIN *'
+                                  : 'Secret 4-Digit Cashier PIN *'),
                         counterText: '',
                         prefixIcon: const Icon(Icons.lock),
                         suffixIcon: IconButton(
                           tooltip: _showLoginPin ? 'Hide PIN' : 'Show PIN',
-                          icon: Icon(_showLoginPin ? Icons.visibility_off : Icons.visibility),
-                          onPressed: () => setModalState(() => _showLoginPin = !_showLoginPin),
+                          icon: Icon(
+                            _showLoginPin
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                          ),
+                          onPressed: () => setModalState(
+                            () => _showLoginPin = !_showLoginPin,
+                          ),
                         ),
                         border: const OutlineInputBorder(),
                       ),
@@ -916,235 +1333,369 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        onPressed: () async { if (_loginRole == 'SUPPLIER') { showDialog(context: context, builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),title: const Text('Reset Forgotten Supplier PIN'), content: const Text('Suppliers cannot self-reset PINs. Contact the Business Owner to issue a new temporary 6-digit PIN from Operations -> Suppliers.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got It'))])); } else { _showForgotPinDialog(isWorker: _loginRole == 'WORKER'); } },
+                        onPressed: () async {
+                          if (_loginRole == 'SUPPLIER') {
+                            showDialog(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                insetPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 18,
+                                ),
+                                title: const Text(
+                                  'Reset Forgotten Supplier PIN',
+                                ),
+                                content: const Text(
+                                  'Suppliers cannot self-reset PINs. Contact the Business Owner to issue a new temporary 6-digit PIN from Operations -> Suppliers.',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: const Text('Got It'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          } else {
+                            _showForgotPinDialog(
+                              isWorker: _loginRole == 'WORKER',
+                            );
+                          }
+                        },
                         icon: const Icon(Icons.lock_reset, size: 16),
-                        label: Text(_loginRole == 'SUPPLIER' ? 'Forgot Supplier PIN?' : (_loginRole == 'BOSS' ? 'Forgot Owner PIN?' : 'Forgot Cashier PIN?'), style: const TextStyle(fontSize: 12)),
+                        label: Text(
+                          _loginRole == 'SUPPLIER'
+                              ? 'Forgot Supplier PIN?'
+                              : (_loginRole == 'BOSS'
+                                    ? 'Forgot Owner PIN?'
+                                    : 'Forgot Cashier PIN?'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
-                      onPressed: _isSubmittingAuth ? null : () async {
-                        setModalState(() => _inlineAuthError = null);
-                        if (widget.store.isLoginLockedOut) {
-                          setModalState(() => _inlineAuthError = 'Too many failed attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.');
-                          return;
-                        }
-                        if (_loginRole == 'SUPPLIER') {
-                          if (_pinCtrl.text.trim().length != 6) {
-                            setModalState(() => _inlineAuthError = 'Enter your 6-digit Supplier PIN to continue.');
-                            return;
-                          }
-                          final res = widget.store.loginAsSupplier(phoneOrCode: _bossPhoneCtrl.text.trim(), plainPin: _pinCtrl.text.trim());
-                          if (res.success) {
-                            await FirebaseAuthGuard.signOutCurrent();
-                            if (!mounted) return;
-                            Navigator.of(context).maybePop();
-                            return;
-                          }
-                          setModalState(() => _inlineAuthError = res.error ?? 'Invalid Supplier Code/Phone or 6-digit PIN.');
-                          return;
-                        }
-                        if (_pinCtrl.text.trim().length != 4) {
-                          setModalState(() => _inlineAuthError = 'Enter your 4-digit PIN to continue.');
-                          return;
-                        }
-                        if (_loginRole == 'BOSS') {
-                          final v2Res = await TmgPlatformV2Service.instance.signInUser(
-                            identifier: _bossPhoneCtrl.text,
-                            pin: _pinCtrl.text,
-                          );
-                          if (!mounted) return;
-                          if (v2Res.error != null) {
-                            setModalState(() => _inlineAuthError = v2Res.error);
-                            return;
-                          }
-                          if (v2Res.user != null) {
-                            Navigator.of(context).maybePop();
-                            return;
-                          }
-                          final ok = widget.store.loginAsBoss(phoneOrName: _bossPhoneCtrl.text, pin: _pinCtrl.text);
-                          if (ok) {
-                            final biz = widget.store.activeBusiness;
-                            var cloudSessionReady = false;
-                            try {
-                              final serverRole = await DeviceSessionService.registerCurrentDevice(
-                                businessId: biz.id,
-                                actorId: 'owner',
-                                actorPin: _pinCtrl.text,
-                                branchId: 'ALL',
-                              );
-                              await DeviceSessionService.syncTenantActors(
-                                businessId: biz.id,
-                                actors: [
-                                  for (final branch in biz.branches)
-                                    for (final worker in branch.workers)
-                                      if (worker.pinHash.isNotEmpty &&
-                                          worker.pinSalt.isNotEmpty)
-                                        {
-                                          'actorId': worker.id,
-                                          'branchId': branch.id,
-                                          'displayName': worker.name,
-                                          'role': worker.role,
-                                          'pinHash': worker.pinHash,
-                                          'pinSalt': worker.pinSalt,
-                                          'pinIterations': worker.pinIterations,
-                                        },
-                                ],
-                              );
-                              widget.store.applyServerActorRole(serverRole);
-                              cloudSessionReady = true;
-                            } catch (error) {
-                              debugPrint('Tenant device registration failed: $error');
-                              await FirebaseAuthGuard.signOutCurrent();
-                            }
-                            if (!mounted) return;
-                            if (cloudSessionReady) {
-                              widget.store.startRealtimeCloudSync(biz.id);
-                            } else {
-                              widget.store.stopRealtimeCloudSync();
-                            }
-                            TmgPlatformV2Service.instance.bindLegacyBusinessUser(
-                              businessId: biz.id,
-                              fullName: biz.bossName,
-                              phone: biz.phone,
-                              planName: biz.planName,
-                              currencyCode: biz.currencyCode,
-                              countryCode: biz.countryCode,
-                            );
-                            Navigator.of(context).maybePop();
-                            if (!cloudSessionReady) {
-                              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Secure cloud access is unavailable; continuing offline.',
-                                  ),
-                                ),
-                              );
-                            }
-                            return;
-                          }
-                          setModalState(() {
-                            _inlineAuthError = widget.store.isLoginLockedOut
-                                ? '5 failed attempts! Login locked for 15 minutes.'
-                                : 'Phone/Email or PIN not found. Try again or Register.';
-                          });
-                        } else {
-                          final cleanQuery = _workerCompanyPhoneCtrl.text.trim().toLowerCase().replaceAll(' ', '');
-                          BusinessModel? matchedBiz;
-                          for (final b in businesses) {
-                            final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
-                            if (cleanQuery.length >= 6 && (bPhone == cleanQuery || bPhone.endsWith(cleanQuery))) { matchedBiz = b; break; }
-                          }
-                          if (matchedBiz == null) {
-                            setModalState(() => _inlineAuthError = 'Company phone not found. Check number with your Owner / Manager.');
-                            return;
-                          }
-                          if (matchedBiz.branches.isEmpty) {
-                            setModalState(() => _inlineAuthError = 'No branch is available for this account.');
-                            return;
-                          }
-                          final branch = matchedBiz.branches.firstWhere(
-                            (item) => item.id == _selectedBranchId,
-                            orElse: () => matchedBiz!.branches.first,
-                          );
-                          final eligibleWorkers = branch.workers.where((worker) {
-                            final role = worker.role.toUpperCase();
-                            return _loginRole == 'SUPERVISOR'
-                                ? const {'SUPERVISOR', 'MANAGER'}.contains(role)
-                                : role == 'WORKER';
-                          }).toList();
-                          if (eligibleWorkers.isEmpty) {
-                            setModalState(() => _inlineAuthError = 'No staff accounts are available for this role and branch.');
-                            return;
-                          }
-                          final selectedWorker = eligibleWorkers.firstWhere(
-                            (worker) => worker.id == _selectedWorkerId,
-                            orElse: () => eligibleWorkers.first,
-                          );
-                          var cloudSessionReady = false;
-                          var localSessionReady = false;
-                          try {
-                            final serverRole = await DeviceSessionService.registerCurrentDevice(
-                              businessId: matchedBiz.id,
-                              actorId: selectedWorker.id,
-                              actorPin: _pinCtrl.text,
-                              branchId: branch.id,
-                            );
-                            widget.store.loginAsServerActor(
-                              businessId: matchedBiz.id,
-                              branchId: branch.id,
-                              workerId: selectedWorker.id,
-                              role: serverRole,
-                              displayName: selectedWorker.name,
-                            );
-                            cloudSessionReady = true;
-                          } catch (error) {
-                            debugPrint('Tenant actor session failed: $error');
-                            await FirebaseAuthGuard.signOutCurrent();
-                            localSessionReady = widget.store.loginAsWorker(
-                              businessId: matchedBiz.id,
-                              branchId: branch.id,
-                              workerId: selectedWorker.id,
-                              pin: _pinCtrl.text,
-                            );
-                          }
-                          if (cloudSessionReady || localSessionReady) {
-                            if (!mounted) return;
-                            if (cloudSessionReady) {
-                              widget.store.startRealtimeCloudSync(matchedBiz.id);
-                            } else {
-                              widget.store.stopRealtimeCloudSync();
-                            }
-                            Navigator.of(context).maybePop();
-                            if (!cloudSessionReady) {
-                              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Secure cloud access is unavailable; continuing offline.',
-                                  ),
-                                ),
-                              );
-                            }
-                            return;
-                          }
-                          setModalState(
-                            () => _inlineAuthError =
-                                'Invalid staff PIN or no secure actor account is available for this branch.',
-                          );
-                        }
-                      },
-                      icon: Icon(_loginRole == 'SUPPLIER' ? Icons.local_shipping : (_loginRole == 'BOSS' ? Icons.dashboard : Icons.point_of_sale)),
-                      label: Text(_loginRole == 'SUPPLIER' ? 'SIGN IN TO SUPPLIER PORTAL' : (_loginRole == 'BOSS' ? 'SIGN IN TO EXECUTIVE DASHBOARD' : 'SIGN IN TO CASHIER POS')),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: TmgColors.primaryNavy,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: _isSubmittingAuth
+                          ? null
+                          : () async {
+                              setModalState(() => _inlineAuthError = null);
+                              if (widget.store.isLoginLockedOut) {
+                                setModalState(
+                                  () => _inlineAuthError =
+                                      'Too many failed attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.',
+                                );
+                                return;
+                              }
+                              if (_loginRole == 'SUPPLIER') {
+                                if (_pinCtrl.text.trim().length != 6) {
+                                  setModalState(
+                                    () => _inlineAuthError = 'Enter your 6-digit Supplier PIN to continue.',
+                                  );
+                                  return;
+                                }
+                                final res = widget.store.loginAsSupplier(
+                                  phoneOrCode: _bossPhoneCtrl.text.trim(),
+                                  plainPin: _pinCtrl.text.trim(),
+                                );
+                                if (res.success) {
+                                  await FirebaseAuthGuard.signOutCurrent();
+                                  if (!mounted) return;
+                                  Navigator.of(context).maybePop();
+                                  return;
+                                }
+                                setModalState(
+                                  () => _inlineAuthError = res.error ?? 'Invalid Supplier Code/Phone or 6-digit PIN.',
+                                );
+                                return;
+                              }
+                              if (_pinCtrl.text.trim().length != 4) {
+                                setModalState(
+                                  () => _inlineAuthError =
+                                      'Enter your 4-digit PIN to continue.',
+                                );
+                                return;
+                              }
+                              if (_loginRole == 'BOSS') {
+                                final v2Res = await TmgPlatformV2Service
+                                    .instance
+                                    .signInUser(
+                                      identifier: _bossPhoneCtrl.text,
+                                      pin: _pinCtrl.text,
+                                    );
+                                if (!mounted) return;
+                                if (v2Res.error != null) {
+                                  setModalState(
+                                    () => _inlineAuthError = v2Res.error,
+                                  );
+                                  return;
+                                }
+                                if (v2Res.user != null) {
+                                  Navigator.of(context).maybePop();
+                                  return;
+                                }
+                                final ok = widget.store.loginAsBoss(
+                                  phoneOrName: _bossPhoneCtrl.text,
+                                  pin: _pinCtrl.text,
+                                );
+                                if (ok) {
+                                  final biz = widget.store.activeBusiness;
+                                  var cloudSessionReady = false;
+                                  try {
+                                    final serverRole =
+                                        await DeviceSessionService.registerCurrentDevice(
+                                          businessId: biz.id,
+                                          actorId: 'owner',
+                                          actorPin: _pinCtrl.text,
+                                          branchId: 'ALL',
+                                        );
+                                    await DeviceSessionService.syncTenantActors(
+                                      businessId: biz.id,
+                                      actors: [
+                                        for (final branch in biz.branches)
+                                          for (final worker in branch.workers)
+                                            if (worker.pinHash.isNotEmpty &&
+                                                worker.pinSalt.isNotEmpty)
+                                              {
+                                                'actorId': worker.id,
+                                                'branchId': branch.id,
+                                                'displayName': worker.name,
+                                                'role': worker.role,
+                                                'pinHash': worker.pinHash,
+                                                'pinSalt': worker.pinSalt,
+                                                'pinIterations':
+                                                    worker.pinIterations,
+                                              },
+                                      ],
+                                    );
+                                    widget.store.applyServerActorRole(
+                                      serverRole,
+                                    );
+                                    cloudSessionReady = true;
+                                  } catch (error) {
+                                    debugPrint(
+                                      'Tenant device registration failed: $error',
+                                    );
+                                    await FirebaseAuthGuard.signOutCurrent();
+                                  }
+                                  if (!mounted) return;
+                                  if (cloudSessionReady) {
+                                    widget.store.startRealtimeCloudSync(biz.id);
+                                  } else {
+                                    widget.store.stopRealtimeCloudSync();
+                                  }
+                                  TmgPlatformV2Service.instance
+                                      .bindLegacyBusinessUser(
+                                        businessId: biz.id,
+                                        fullName: biz.bossName,
+                                        phone: biz.phone,
+                                        planName: biz.planName,
+                                        currencyCode: biz.currencyCode,
+                                        countryCode: biz.countryCode,
+                                      );
+                                  Navigator.of(context).maybePop();
+                                  if (!cloudSessionReady) {
+                                    ScaffoldMessenger.maybeOf(context)
+                                        ?.showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Secure cloud access is unavailable; continuing offline.',
+                                            ),
+                                          ),
+                                        );
+                                  }
+                                  return;
+                                }
+                                setModalState(() {
+                                  _inlineAuthError =
+                                      widget.store.isLoginLockedOut
+                                      ? '5 failed attempts! Login locked for 15 minutes.'
+                                      : 'Phone/Email or PIN not found. Try again or Register.';
+                                });
+                              } else {
+                                final cleanQuery = _workerCompanyPhoneCtrl.text
+                                    .trim()
+                                    .toLowerCase()
+                                    .replaceAll(' ', '');
+                                BusinessModel? matchedBiz;
+                                for (final b in businesses) {
+                                  final bPhone = b.phone
+                                      .toLowerCase()
+                                      .replaceAll(' ', '');
+                                  if (cleanQuery.length >= 6 &&
+                                      (bPhone == cleanQuery ||
+                                          bPhone.endsWith(cleanQuery))) {
+                                    matchedBiz = b;
+                                    break;
+                                  }
+                                }
+                                if (matchedBiz == null) {
+                                  setModalState(
+                                    () => _inlineAuthError = 'Company phone not found. Check number with your Owner / Manager.',
+                                  );
+                                  return;
+                                }
+                                if (matchedBiz.branches.isEmpty) {
+                                  setModalState(
+                                    () => _inlineAuthError = 'No branch is available for this account.',
+                                  );
+                                  return;
+                                }
+                                final branch = matchedBiz.branches.firstWhere(
+                                  (item) => item.id == _selectedBranchId,
+                                  orElse: () => matchedBiz!.branches.first,
+                                );
+                                final eligibleWorkers = branch.workers.where((
+                                  worker,
+                                ) {
+                                  final role = worker.role.toUpperCase();
+                                  return _loginRole == 'SUPERVISOR'
+                                      ? const {
+                                          'SUPERVISOR',
+                                          'MANAGER',
+                                        }.contains(role)
+                                      : role == 'WORKER';
+                                }).toList();
+                                if (eligibleWorkers.isEmpty) {
+                                  setModalState(
+                                    () => _inlineAuthError = 'No staff accounts are available for this role and branch.',
+                                  );
+                                  return;
+                                }
+                                final selectedWorker = eligibleWorkers
+                                    .firstWhere(
+                                      (worker) =>
+                                          worker.id == _selectedWorkerId,
+                                      orElse: () => eligibleWorkers.first,
+                                    );
+                                var cloudSessionReady = false;
+                                var localSessionReady = false;
+                                try {
+                                  final serverRole =
+                                      await DeviceSessionService.registerCurrentDevice(
+                                        businessId: matchedBiz.id,
+                                        actorId: selectedWorker.id,
+                                        actorPin: _pinCtrl.text,
+                                        branchId: branch.id,
+                                      );
+                                  widget.store.loginAsServerActor(
+                                    businessId: matchedBiz.id,
+                                    branchId: branch.id,
+                                    workerId: selectedWorker.id,
+                                    role: serverRole,
+                                    displayName: selectedWorker.name,
+                                  );
+                                  cloudSessionReady = true;
+                                } catch (error) {
+                                  debugPrint(
+                                    'Tenant actor session failed: $error',
+                                  );
+                                  await FirebaseAuthGuard.signOutCurrent();
+                                  localSessionReady = widget.store
+                                      .loginAsWorker(
+                                        businessId: matchedBiz.id,
+                                        branchId: branch.id,
+                                        workerId: selectedWorker.id,
+                                        pin: _pinCtrl.text,
+                                      );
+                                }
+                                if (cloudSessionReady || localSessionReady) {
+                                  if (!mounted) return;
+                                  if (cloudSessionReady) {
+                                    widget.store.startRealtimeCloudSync(
+                                      matchedBiz.id,
+                                    );
+                                  } else {
+                                    widget.store.stopRealtimeCloudSync();
+                                  }
+                                  Navigator.of(context).maybePop();
+                                  if (!cloudSessionReady) {
+                                    ScaffoldMessenger.maybeOf(context)
+                                        ?.showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Secure cloud access is unavailable; continuing offline.',
+                                            ),
+                                          ),
+                                        );
+                                  }
+                                  return;
+                                }
+                                setModalState(
+                                  () => _inlineAuthError = 'Invalid staff PIN or no secure actor account is available for this branch.',
+                                );
+                              }
+                            },
+                      icon: Icon(
+                        _loginRole == 'SUPPLIER'
+                            ? Icons.local_shipping
+                            : (_loginRole == 'BOSS'
+                                  ? Icons.dashboard
+                                  : Icons.point_of_sale),
+                      ),
+                      label: Text(
+                        _loginRole == 'SUPPLIER'
+                            ? 'SIGN IN TO SUPPLIER PORTAL'
+                            : (_loginRole == 'BOSS'
+                                  ? 'SIGN IN TO EXECUTIVE DASHBOARD'
+                                  : 'SIGN IN TO CASHIER POS'),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Center(
                       child: TextButton(
-                        onPressed: () => setModalState(() { _authMode = 1; _regStep = 0; _inlineAuthError = null; }),
-                        child: const Text('New here? Create Workspace \u2192', style: TextStyle(fontWeight: FontWeight.bold)),
+                        onPressed: () => setModalState(() {
+                          _authMode = 1;
+                          _regStep = 0;
+                          _inlineAuthError = null;
+                        }),
+                        child: const Text(
+                          'New here? Create Workspace \u2192',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                   ]
                   // TAB 1A: PERSONAL ACCOUNT REGISTRATION (RECOMMENDATION #3)
-                  else if (_authMode == 1 && TmgPlatformV2Service.instance.pendingAccountType == TmgAccountType.personal) ...[
+                  else if (_authMode == 1 &&
+                      TmgPlatformV2Service.instance.pendingAccountType ==
+                          TmgAccountType.personal) ...[
                     Container(
                       padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       child: const Text(
                         'Personal Workspace: Create CVs, Contracts, Proposals & AI Documents with PDF/DOCX export (No POS/Inventory clutter).',
-                        style: TextStyle(fontSize: 11.5, color: TmgColors.primaryNavy, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: TmgColors.primaryNavy,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _regCompanyCtrl,
-                      decoration: const InputDecoration(labelText: 'Full Name *', prefixIcon: Icon(Icons.person), border: OutlineInputBorder()),
+                      decoration: const InputDecoration(
+                        labelText: 'Full Name *',
+                        prefixIcon: Icon(Icons.person),
+                        border: OutlineInputBorder(),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _regPhoneCtrl,
-                      decoration: const InputDecoration(labelText: 'Phone Number or Email *', prefixIcon: Icon(Icons.contact_mail), border: OutlineInputBorder()),
+                      decoration: const InputDecoration(
+                        labelText: 'Phone Number or Email *',
+                        prefixIcon: Icon(Icons.contact_mail),
+                        border: OutlineInputBorder(),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -1152,19 +1703,30 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                       obscureText: true,
                       maxLength: 6,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Create 4-6 Digit Security PIN *', prefixIcon: Icon(Icons.lock), border: OutlineInputBorder()),
+                      decoration: const InputDecoration(
+                        labelText: 'Create 4-6 Digit Security PIN *',
+                        prefixIcon: Icon(Icons.lock),
+                        border: OutlineInputBorder(),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: TmgColors.primaryNavy,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
                       onPressed: () async {
-                        final res = await TmgPlatformV2Service.instance.registerPersonalAccount(
-                          fullName: _regCompanyCtrl.text,
-                          phoneOrEmail: _regPhoneCtrl.text,
-                          pin: _regBossPinCtrl.text,
-                          countryCode: (widget.marketConfig.isGlobal ? 'US' : 'UG'),
-                          currencyCode: _regCurrencyCode,
-                        );
+                        final res = await TmgPlatformV2Service.instance
+                            .registerPersonalAccount(
+                              fullName: _regCompanyCtrl.text,
+                              phoneOrEmail: _regPhoneCtrl.text,
+                              pin: _regBossPinCtrl.text,
+                              countryCode: (widget.marketConfig.isGlobal
+                                  ? 'US'
+                                  : 'UG'),
+                              currencyCode: _regCurrencyCode,
+                            );
                         if (!mounted) return;
                         if (res.error != null) {
                           setModalState(() => _inlineAuthError = res.error);
@@ -1173,32 +1735,80 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                         }
                       },
                       icon: const Icon(Icons.rocket_launch),
-                      label: const Text('CREATE PERSONAL ACCOUNT (FREE)', style: TextStyle(fontWeight: FontWeight.bold)),
+                      label: const Text(
+                        'CREATE PERSONAL ACCOUNT (FREE)',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ]
                   // SUCCESS SCREEN
                   else if (_showSuccessScreen) ...[
                     Container(
                       padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(14), border: Border.all(color: TmgColors.statusGreen, width: 1.5)),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: TmgColors.statusGreen,
+                          width: 1.5,
+                        ),
+                      ),
                       child: Column(
                         children: [
-                          const Icon(Icons.check_circle, color: TmgColors.statusGreen, size: 48),
+                          const Icon(
+                            Icons.check_circle,
+                            color: TmgColors.statusGreen,
+                            size: 48,
+                          ),
                           const SizedBox(height: 10),
-                          const Text('Workspace Created!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)),
+                          const Text(
+                            'Workspace Created!',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              color: TmgColors.primaryNavy,
+                            ),
+                          ),
                           const SizedBox(height: 6),
-                          Text('Welcome, ${_regBossCtrl.text.trim()}!', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                          Text(
+                            'Welcome, ${_regBossCtrl.text.trim()}!',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                           const SizedBox(height: 8),
-                          Text(_createdWorkspaceSummary, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: Colors.black87, height: 1.45)),
+                          Text(
+                            _createdWorkspaceSummary,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.black87,
+                              height: 1.45,
+                            ),
+                          ),
                           const SizedBox(height: 16),
                           ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: TmgColors.statusGreen,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 13,
+                              ),
+                            ),
                             onPressed: () {
-                            widget.store.loginAsBoss(phoneOrName: _regPhoneCtrl.text.trim(), pin: _regBossPinCtrl.text.trim());
-                            Navigator.of(context).maybePop();
-                          },
+                              widget.store.loginAsBoss(
+                                phoneOrName: _regPhoneCtrl.text.trim(),
+                                pin: _regBossPinCtrl.text.trim(),
+                              );
+                              Navigator.of(context).maybePop();
+                            },
                             icon: const Icon(Icons.dashboard),
-                            label: const Text('GO TO EXECUTIVE DASHBOARD', style: TextStyle(fontWeight: FontWeight.bold)),
+                            label: const Text(
+                              'GO TO EXECUTIVE DASHBOARD',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ],
                       ),
@@ -1209,17 +1819,48 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(child: Text('Step ${_regStep + 1} of 4 \u2022 ${stepTitles[_regStep]}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy))),
-                        TextButton.icon(onPressed: saveDraftNow, icon: const Icon(Icons.save_outlined, size: 15), label: const Text('Save Draft', style: TextStyle(fontSize: 11.5))),
+                        Expanded(
+                          child: Text(
+                            'Step ${_regStep + 1} of 4 \u2022 ${stepTitles[_regStep]}',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                              color: TmgColors.primaryNavy,
+                            ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: saveDraftNow,
+                          icon: const Icon(Icons.save_outlined, size: 15),
+                          label: const Text(
+                            'Save Draft',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                       ],
                     ),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(value: (_regStep + 1) / 4.0, minHeight: 6, backgroundColor: Colors.grey.shade200, color: TmgColors.statusGreen),
+                      child: LinearProgressIndicator(
+                        value: (_regStep + 1) / 4.0,
+                        minHeight: 6,
+                        backgroundColor: Colors.grey.shade200,
+                        color: TmgColors.statusGreen,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     if (_regStep == 0) ...[
-                      TextField(controller: _regBossCtrl, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Owner / Executive Full Name *', hintText: 'Example: Kato Musa', border: OutlineInputBorder(), isDense: true)),
+                      TextField(
+                        controller: _regBossCtrl,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Owner / Executive Full Name *',
+                          hintText: 'Example: Kato Musa',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
                       const SizedBox(height: 10),
                       CountryPhoneField(
                         controller: _regPhoneCtrl,
@@ -1228,230 +1869,666 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                         onCountryChanged: (c) => setModalState(() {
                           _regDialCode = c.dialCode;
                           _regCurrencyCode = c.currencyCode;
-                          _regCloseCtrl.text = _regCurrencyCode == 'UGX' ? '21:00' : '23:00';
+                          _regCloseCtrl.text = _regCurrencyCode == 'UGX'
+                              ? '21:00'
+                              : '23:00';
                         }),
                         labelText: 'Owner Phone Number *',
                       ),
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          Expanded(child: TextField(controller: _regBossPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegBossPin, decoration: InputDecoration(labelText: 'Owner 4-Digit PIN *', counterText: '', suffixIcon: IconButton(icon: Icon(_showRegBossPin ? Icons.visibility_off : Icons.visibility, size: 18), onPressed: () => setModalState(() => _showRegBossPin = !_showRegBossPin)), border: const OutlineInputBorder(), isDense: true))),
+                          Expanded(
+                            child: TextField(
+                              controller: _regBossPinCtrl,
+                              keyboardType: TextInputType.number,
+                              maxLength: 4,
+                              obscureText: !_showRegBossPin,
+                              decoration: InputDecoration(
+                                labelText: 'Owner 4-Digit PIN *',
+                                counterText: '',
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _showRegBossPin
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => setModalState(
+                                    () => _showRegBossPin = !_showRegBossPin,
+                                  ),
+                                ),
+                                border: const OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
                           const SizedBox(width: 8),
-                          Expanded(child: TextField(controller: _regBossPinConfirmCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegBossPin, decoration: const InputDecoration(labelText: 'Confirm Owner PIN *', counterText: '', border: OutlineInputBorder(), isDense: true))),
+                          Expanded(
+                            child: TextField(
+                              controller: _regBossPinConfirmCtrl,
+                              keyboardType: TextInputType.number,
+                              maxLength: 4,
+                              obscureText: !_showRegBossPin,
+                              decoration: const InputDecoration(
+                                labelText: 'Confirm Owner PIN *',
+                                counterText: '',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 14),
                       ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                        ),
                         onPressed: () {
                           final name = _regBossCtrl.text.trim();
                           final phone = _regPhoneCtrl.text.trim();
                           final pin = _regBossPinCtrl.text.trim();
                           final confirm = _regBossPinConfirmCtrl.text.trim();
-                          if (name.length < 3) { setModalState(() => _inlineAuthError = 'Enter Owner Full Name (at least 3 characters).'); return; }
-                          final phoneErr = CountryDialService.validatePhone(phone, dialCodeHint: _regDialCode);
-                          if (phoneErr != null) { setModalState(() => _inlineAuthError = phoneErr); return; }
-                          if (!TmgStore.isStrongPin(pin)) { setModalState(() => _inlineAuthError = 'Choose a strong 4-digit Owner PIN (avoid 1234 or 0000).'); return; }
-                          if (confirm.isNotEmpty && pin != confirm) { setModalState(() => _inlineAuthError = 'Owner PIN and Confirm PIN do not match.'); return; }
-                          setModalState(() { _inlineAuthError = null; _regStep = 1; });
+                          if (name.length < 3) {
+                            setModalState(
+                              () => _inlineAuthError = 'Enter Owner Full Name (at least 3 characters).',
+                            );
+                            return;
+                          }
+                          final phoneErr = CountryDialService.validatePhone(
+                            phone,
+                            dialCodeHint: _regDialCode,
+                          );
+                          if (phoneErr != null) {
+                            setModalState(() => _inlineAuthError = phoneErr);
+                            return;
+                          }
+                          if (!TmgStore.isStrongPin(pin)) {
+                            setModalState(
+                              () => _inlineAuthError = 'Choose a strong 4-digit Owner PIN (avoid 1234 or 0000).',
+                            );
+                            return;
+                          }
+                          if (confirm.isNotEmpty && pin != confirm) {
+                            setModalState(
+                              () => _inlineAuthError =
+                                  'Owner PIN and Confirm PIN do not match.',
+                            );
+                            return;
+                          }
+                          setModalState(() {
+                            _inlineAuthError = null;
+                            _regStep = 1;
+                          });
                         },
                         icon: const Icon(Icons.arrow_forward, size: 18),
                         label: const Text('Continue \u2192 Step 2'),
                       ),
                       const SizedBox(height: 6),
-                      Center(child: TextButton(onPressed: () => setModalState(() { _authMode = 0; _inlineAuthError = null; }), child: const Text('Already have an account? Sign In'))),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => setModalState(() {
+                            _authMode = 0;
+                            _inlineAuthError = null;
+                          }),
+                          child: const Text('Already have an account? Sign In'),
+                        ),
+                      ),
                     ],
                     if (_regStep == 1) ...[
                       DropdownButtonFormField<BusinessType>(
                         isExpanded: true,
                         initialValue: _regSector,
-                        decoration: const InputDecoration(labelText: 'Business Sector *', border: OutlineInputBorder(), isDense: true),
-                        items: BusinessType.values.map((t) => DropdownMenuItem(value: t, child: Text(BusinessTypeConfig.configs[t]!.title))).toList(),
-                        onChanged: (v) { if (v != null) setModalState(() => _regSector = v); },
+                        decoration: const InputDecoration(
+                          labelText: 'Business Sector *',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        items: BusinessType.values
+                            .map(
+                              (t) => DropdownMenuItem(
+                                value: t,
+                                child: Text(
+                                  BusinessTypeConfig.configs[t]!.title,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setModalState(() => _regSector = v);
+                        },
                       ),
                       const SizedBox(height: 10),
-                      CurrencyPickerDropdown(value: _regCurrencyCode, labelText: 'Select Your Currency *', onChanged: syncCurrency),
+                      CurrencyPickerDropdown(
+                        value: _regCurrencyCode,
+                        labelText: 'Select Your Currency *',
+                        onChanged: syncCurrency,
+                      ),
                       const SizedBox(height: 10),
-                      TextField(controller: _regCompanyCtrl, decoration: const InputDecoration(labelText: 'Business / Company Name *', hintText: 'Example: Nile Horizon Supermarket', border: OutlineInputBorder(), isDense: true)),
+                      TextField(
+                        controller: _regCompanyCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Business / Company Name *',
+                          hintText: 'Example: Nile Horizon Supermarket',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
                       const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.indigo.shade200)),
-                        child: Text('Selected: ${BusinessTypeConfig.configs[_regSector]!.title} \u2022 Currency: $_regCurrencyCode \u2022 Phone: $_regDialCode', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                        decoration: BoxDecoration(
+                          color: Colors.indigo.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.indigo.shade200),
+                        ),
+                        child: Text(
+                          'Selected: ${BusinessTypeConfig.configs[_regSector]!.title} \u2022 Currency: $_regCurrencyCode \u2022 Phone: $_regDialCode',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 14),
                       Row(
                         children: [
-                          OutlinedButton.icon(onPressed: () => setModalState(() { _inlineAuthError = null; _regStep = 0; }), icon: const Icon(Icons.arrow_back, size: 16), label: const Text('Back')),
+                          OutlinedButton.icon(
+                            onPressed: () => setModalState(() {
+                              _inlineAuthError = null;
+                              _regStep = 0;
+                            }),
+                            icon: const Icon(Icons.arrow_back, size: 16),
+                            label: const Text('Back'),
+                          ),
                           const SizedBox(width: 10),
-                          Expanded(child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
-                            onPressed: () {
-                              if (_regCompanyCtrl.text.trim().isEmpty) { setModalState(() => _inlineAuthError = 'Enter your Business / Company Name.'); return; }
-                              widget.store.updateMarketplaceStorefront(isOnMarketplace: false, locationText: _regLocationCtrl.text.trim(), whatsappPhone: _regPhoneCtrl.text.trim());
-                              setModalState(() { _inlineAuthError = null; _regStep = 2; });
-                            },
-                            icon: const Icon(Icons.arrow_forward, size: 18),
-                            label: const Text('Continue \u2192 Step 3'),
-                          )),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: TmgColors.primaryNavy,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
+                              ),
+                              onPressed: () {
+                                if (_regCompanyCtrl.text.trim().isEmpty) {
+                                  setModalState(
+                                    () => _inlineAuthError =
+                                        'Enter your Business / Company Name.',
+                                  );
+                                  return;
+                                }
+                                widget.store.updateMarketplaceStorefront(
+                                  isOnMarketplace: false,
+                                  locationText: _regLocationCtrl.text.trim(),
+                                  whatsappPhone: _regPhoneCtrl.text.trim(),
+                                );
+                                setModalState(() {
+                                  _inlineAuthError = null;
+                                  _regStep = 2;
+                                });
+                              },
+                              icon: const Icon(Icons.arrow_forward, size: 18),
+                              label: const Text('Continue \u2192 Step 3'),
+                            ),
+                          ),
                         ],
                       ),
                     ],
                     if (_regStep == 2) ...[
-                      const Text('Choose Subscription Package *', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                      const Text(
+                        'Choose Subscription Package *',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final entry in [['FREE', 'Free'], ['STARTER', 'Starter'], ['GROWTH', 'Business'], ['ENTERPRISE', 'Enterprise']])
+                          for (final entry in [
+                            ['FREE', 'Free'],
+                            ['STARTER', 'Starter'],
+                            ['GROWTH', 'Business'],
+                            ['ENTERPRISE', 'Enterprise'],
+                          ])
                             ChoiceChip(
                               selected: _regPlanKey == entry[0],
-                              label: Text('${entry[1]} (${formatRegMoney(currentPlanFee(entry[0]))}/mo)', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                              onSelected: (_) => setModalState(() { _regPlanKey = entry[0]; if (_regPlanKey == 'FREE') _regActivationMode = 0; }),
+                              label: Text(
+                                '${entry[1]} (${formatRegMoney(currentPlanFee(entry[0]))}/mo)',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              onSelected: (_) => setModalState(() {
+                                _regPlanKey = entry[0];
+                                if (_regPlanKey == 'FREE') {
+                                  _regActivationMode = 0;
+                                }
+                              }),
                             ),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(8)),
-                        child: Text(_featuresForPlanKey(_regPlanKey), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy)),
+                        decoration: BoxDecoration(
+                          color: Colors.indigo.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          _featuresForPlanKey(_regPlanKey),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 10),
-                      TextField(controller: _regBranchCtrl, decoration: InputDecoration(labelText: 'First ${BusinessTypeConfig.configs[_regSector]!.branchLabel} Name *', border: const OutlineInputBorder(), isDense: true)),
+                      TextField(
+                        controller: _regBranchCtrl,
+                        decoration: InputDecoration(
+                          labelText:
+                              'First ${BusinessTypeConfig.configs[_regSector]!.branchLabel} Name *',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
                       const SizedBox(height: 10),
-                      Row(children: [
-                        Expanded(child: TextField(controller: _regOpenCtrl, decoration: const InputDecoration(labelText: 'Open Time', border: OutlineInputBorder(), isDense: true))),
-                        const SizedBox(width: 8),
-                        Expanded(child: TextField(controller: _regCloseCtrl, decoration: const InputDecoration(labelText: 'Close Time', border: OutlineInputBorder(), isDense: true))),
-                      ]),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _regOpenCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Open Time',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _regCloseCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Close Time',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 6),
-                      Text('Auto-Detected Timezone: $timezoneLabel', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                      Text(
+                        'Auto-Detected Timezone: $timezoneLabel',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.black54,
+                        ),
+                      ),
                       const SizedBox(height: 12),
-                      Row(children: [
-                        OutlinedButton.icon(onPressed: () => setModalState(() { _inlineAuthError = null; _regStep = 1; }), icon: const Icon(Icons.arrow_back, size: 16), label: const Text('Back')),
-                        const SizedBox(width: 10),
-                        Expanded(child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
-                          onPressed: () {
-                            if (_regBranchCtrl.text.trim().isEmpty) { setModalState(() => _inlineAuthError = 'Enter your First Branch Name.'); return; }
-                            setModalState(() { _inlineAuthError = null; _regStep = 3; });
-                          },
-                          icon: const Icon(Icons.arrow_forward, size: 18),
-                          label: const Text('Continue \u2192 Step 4'),
-                        )),
-                      ]),
+                      Row(
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => setModalState(() {
+                              _inlineAuthError = null;
+                              _regStep = 1;
+                            }),
+                            icon: const Icon(Icons.arrow_back, size: 16),
+                            label: const Text('Back'),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: TmgColors.primaryNavy,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
+                              ),
+                              onPressed: () {
+                                if (_regBranchCtrl.text.trim().isEmpty) {
+                                  setModalState(
+                                    () => _inlineAuthError =
+                                        'Enter your First Branch Name.',
+                                  );
+                                  return;
+                                }
+                                setModalState(() {
+                                  _inlineAuthError = null;
+                                  _regStep = 3;
+                                });
+                              },
+                              icon: const Icon(Icons.arrow_forward, size: 18),
+                              label: const Text('Continue \u2192 Step 4'),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                     if (_regStep == 3) ...[
-                      TextField(controller: _regWorkerNameCtrl, decoration: InputDecoration(labelText: 'First ${BusinessTypeConfig.configs[_regSector]!.staffLabel} Name (Optional \u2014 Add Later)', hintText: _regSector == BusinessType.water ? 'Example: Musa (defaults to Collector 1)' : 'Example: Amina (defaults to Cashier 1)', border: const OutlineInputBorder(), isDense: true)),
+                      TextField(
+                        controller: _regWorkerNameCtrl,
+                        decoration: InputDecoration(
+                          labelText:
+                              'First ${BusinessTypeConfig.configs[_regSector]!.staffLabel} Name (Optional \u2014 Add Later)',
+                          hintText: _regSector == BusinessType.water
+                              ? 'Example: Musa (defaults to Collector 1)'
+                              : 'Example: Amina (defaults to Cashier 1)',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
                       const SizedBox(height: 10),
-                      TextField(controller: _regWorkerPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: !_showRegWorkerPin, decoration: InputDecoration(labelText: 'Cashier 4-Digit PIN *', counterText: '', suffixIcon: IconButton(icon: Icon(_showRegWorkerPin ? Icons.visibility_off : Icons.visibility, size: 18), onPressed: () => setModalState(() => _showRegWorkerPin = !_showRegWorkerPin)), border: const OutlineInputBorder(), isDense: true)),
+                      TextField(
+                        controller: _regWorkerPinCtrl,
+                        keyboardType: TextInputType.number,
+                        maxLength: 4,
+                        obscureText: !_showRegWorkerPin,
+                        decoration: InputDecoration(
+                          labelText: 'Cashier 4-Digit PIN *',
+                          counterText: '',
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _showRegWorkerPin
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              size: 18,
+                            ),
+                            onPressed: () => setModalState(
+                              () => _showRegWorkerPin = !_showRegWorkerPin,
+                            ),
+                          ),
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
                       const SizedBox(height: 8),
-                      const Text('CHOOSE ACTIVATION METHOD', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                      const Text(
+                        'CHOOSE ACTIVATION METHOD',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black54,
+                        ),
+                      ),
                       const SizedBox(height: 6),
-                      const Text('HOW WILL YOU USE TMG?', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
-                  const SizedBox(height: 6),
-                  SegmentedButton<TmgAccountType>(
-                    segments: const [
-                      ButtonSegment(value: TmgAccountType.business, icon: Icon(Icons.business, size: 15), label: Text('I AM A BUSINESS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                      ButtonSegment(value: TmgAccountType.personal, icon: Icon(Icons.person, size: 15), label: Text('I AM AN INDIVIDUAL', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                    ],
-                    selected: {TmgPlatformV2Service.instance.pendingAccountType},
-                    onSelectionChanged: (s) => setModalState(() {
-                      TmgPlatformV2Service.instance.pendingAccountType = s.first;
-                      _inlineAuthError = null;
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<int>(
+                      const Text(
+                        'HOW WILL YOU USE TMG?',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black54,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SegmentedButton<TmgAccountType>(
+                        segments: const [
+                          ButtonSegment(
+                            value: TmgAccountType.business,
+                            icon: Icon(Icons.business, size: 15),
+                            label: Text(
+                              'I AM A BUSINESS',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: TmgAccountType.personal,
+                            icon: Icon(Icons.person, size: 15),
+                            label: Text(
+                              'I AM AN INDIVIDUAL',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                        selected: {
+                          TmgPlatformV2Service.instance.pendingAccountType,
+                        },
+                        onSelectionChanged: (s) => setModalState(() {
+                          TmgPlatformV2Service.instance.pendingAccountType =
+                              s.first;
+                          _inlineAuthError = null;
+                        }),
+                      ),
+                      const SizedBox(height: 12),
+                      SegmentedButton<int>(
                         segments: [
-                          ButtonSegment(value: 0, icon: const Icon(Icons.timer, size: 16), label: Text(CurrencyService.activationLabelForPlan(planKey: _regPlanKey == 'GROWTH' ? 'business' : _regPlanKey.toLowerCase(), currencyCode: _regCurrencyCode, isPaidNow: false), style: const TextStyle(fontSize: 11))),
-                          ButtonSegment(value: 1, icon: const Icon(Icons.payments, size: 16), label: Text(CurrencyService.activationLabelForPlan(planKey: _regPlanKey == 'GROWTH' ? 'business' : _regPlanKey.toLowerCase(), currencyCode: _regCurrencyCode, isPaidNow: true), style: const TextStyle(fontSize: 11))),
+                          ButtonSegment(
+                            value: 0,
+                            icon: const Icon(Icons.timer, size: 16),
+                            label: Text(
+                              CurrencyService.activationLabelForPlan(
+                                planKey: _regPlanKey == 'GROWTH'
+                                    ? 'business'
+                                    : _regPlanKey.toLowerCase(),
+                                currencyCode: _regCurrencyCode,
+                                isPaidNow: false,
+                              ),
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: 1,
+                            icon: const Icon(Icons.payments, size: 16),
+                            label: Text(
+                              CurrencyService.activationLabelForPlan(
+                                planKey: _regPlanKey == 'GROWTH'
+                                    ? 'business'
+                                    : _regPlanKey.toLowerCase(),
+                                currencyCode: _regCurrencyCode,
+                                isPaidNow: true,
+                              ),
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
                         ],
                         selected: {_regActivationMode},
-                        onSelectionChanged: (s) => setModalState(() => _regActivationMode = s.first),
+                        onSelectionChanged: (s) =>
+                            setModalState(() => _regActivationMode = s.first),
                       ),
                       if (_regActivationMode == 1) ...[
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 6,
                           runSpacing: 4,
-                          children: PaymentProviderRouter.optionsForCurrency(_regCurrencyCode)
-                              .map((opt) => Chip(
-                                    avatar: Icon(
-                                      opt.gateway == GlobalGatewayType.mobileMoney
-                                          ? Icons.phone_android
-                                          : opt.gateway == GlobalGatewayType.paypal
-                                              ? Icons.account_balance_wallet
-                                              : opt.gateway == GlobalGatewayType.bankTransfer
-                                                  ? Icons.account_balance
-                                                  : Icons.credit_card,
-                                      size: 14,
+                          children:
+                              PaymentProviderRouter.optionsForCurrency(
+                                    _regCurrencyCode,
+                                  )
+                                  .map(
+                                    (opt) => Chip(
+                                      avatar: Icon(
+                                        opt.gateway ==
+                                                GlobalGatewayType.mobileMoney
+                                            ? Icons.phone_android
+                                            : opt.gateway ==
+                                                  GlobalGatewayType.paypal
+                                            ? Icons.account_balance_wallet
+                                            : opt.gateway ==
+                                                  GlobalGatewayType.bankTransfer
+                                            ? Icons.account_balance
+                                            : Icons.credit_card,
+                                        size: 14,
+                                      ),
+                                      label: Text(
+                                        opt.title,
+                                        style: const TextStyle(fontSize: 10),
+                                      ),
+                                      visualDensity: VisualDensity.compact,
                                     ),
-                                    label: Text(opt.title, style: const TextStyle(fontSize: 10)),
-                                    visualDensity: VisualDensity.compact,
-                                  ))
-                              .toList(),
+                                  )
+                                  .toList(),
                         ),
                         const SizedBox(height: 6),
-                        TextField(controller: _regMomoRefCtrl, decoration: InputDecoration(labelText: PaymentProviderRouter.optionsForCurrency(_regCurrencyCode).first.gateway == GlobalGatewayType.mobileMoney ? 'MTN MoMo / Airtel Money Transaction ID *' : 'Stripe / PayPal / Wire Transaction Reference *', border: const OutlineInputBorder(), isDense: true)),
+                        TextField(
+                          controller: _regMomoRefCtrl,
+                          decoration: InputDecoration(
+                            labelText:
+                                PaymentProviderRouter.optionsForCurrency(
+                                      _regCurrencyCode,
+                                    ).first.gateway ==
+                                    GlobalGatewayType.mobileMoney
+                                ? 'MTN MoMo / Airtel Money Transaction ID *'
+                                : 'Stripe / PayPal / Wire Transaction Reference *',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
                       ],
-                      CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, dense: true, value: _agreedToTerms, onChanged: (v) => setModalState(() => _agreedToTerms = v ?? false), title: const Text('I agree to TMG Terms, View-Only Trial Lock policy & 30-Day Price Notice.', style: TextStyle(fontSize: 11))),
-                      Row(children: [
-                        OutlinedButton.icon(onPressed: () => setModalState(() { _inlineAuthError = null; _regStep = 2; }), icon: const Icon(Icons.arrow_back, size: 16), label: const Text('Back')),
-                        const SizedBox(width: 8),
-                        Expanded(child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)),
-                          onPressed: () {
-                            final bossName = _regBossCtrl.text.trim();
-                            final companyName = _regCompanyCtrl.text.trim();
-                            final displayBizName = companyName.isNotEmpty ? '$companyName ($bossName)' : bossName;
-                            final phone = _regPhoneCtrl.text.trim();
-                            final bossPin = _regBossPinCtrl.text.trim();
-                            final branchName = _regBranchCtrl.text.trim();
-                            final workerName = _regWorkerNameCtrl.text.trim().isEmpty ? 'Cashier 1' : _regWorkerNameCtrl.text.trim();
-                            final workerPin = _regWorkerPinCtrl.text.trim();
-                            if (!TmgStore.isStrongPin(workerPin)) { setModalState(() => _inlineAuthError = 'Choose a strong 4-digit Cashier PIN (avoid 1234 or 0000).'); return; }
-                            if (bossPin == workerPin) { setModalState(() => _inlineAuthError = 'Owner PIN and Cashier PIN must be different.'); return; }
-                            if (_regActivationMode == 1 && _regMomoRefCtrl.text.trim().length < 5) { setModalState(() => _inlineAuthError = 'Enter a valid payment reference ID to activate.'); return; }
-                            if (!_agreedToTerms) { setModalState(() => _inlineAuthError = 'Tick the TMG Terms & 30-Day Price Notice checkbox to continue.'); return; }
-                            final planTitle = _nameForPlanKey(_regPlanKey);
-                            final planFee = currentPlanFee(_regPlanKey);
-                            final isPaidSignup = _regActivationMode == 1;
-                            final momoRefClean = _regMomoRefCtrl.text.trim().toUpperCase();
-                            final err = widget.store.tryRegisterAndLoginBoss(
-                              bossName: displayBizName,
-                              phone: phone,
-                              bossPin: bossPin,
-                              type: _regSector,
-                              planName: planTitle,
-                              feeUGX: planFee,
-                              currencyCode: _regCurrencyCode,
-                              countryCode: CountryDialService.byDialCode(_regDialCode).isoCode,
-                              dialCode: _regDialCode,
-                              branchName: branchName,
-                              openTime: _regOpenCtrl.text.trim().isEmpty ? '08:00' : _regOpenCtrl.text.trim(),
-                              closeTime: _regCloseCtrl.text.trim().isEmpty ? '21:00' : _regCloseCtrl.text.trim(),
-                              workerName: workerName,
-                              workerPin: workerPin,
-                              payNowWithMoMo: isPaidSignup,
-                              momoTransactionRef: momoRefClean,
-                              deferAutoLogin: true,
-                            );
-                            if (err != null) { setModalState(() => _inlineAuthError = err); return; }
-                            widget.store.updateMarketplaceStorefront(isOnMarketplace: false, locationText: _regLocationCtrl.text.trim(), whatsappPhone: phone);
-                            widget.store.clearAuthDraft();
-                            setModalState(() {
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        dense: true,
+                        value: _agreedToTerms,
+                        onChanged: (v) =>
+                            setModalState(() => _agreedToTerms = v ?? false),
+                        title: const Text(
+                          'I agree to TMG Terms, View-Only Trial Lock policy & 30-Day Price Notice.',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => setModalState(() {
                               _inlineAuthError = null;
-                              _showSuccessScreen = true;
-                              _createdWorkspaceSummary = 'Your $planTitle workspace is ready.\nBusiness: $displayBizName \u2022 Branch: $branchName\nCurrency: $_regCurrencyCode \u2022 Phone: $phone';
-                            });
-                          },
-                          icon: const Icon(Icons.rocket_launch, size: 17),
-                          label: Text(_regActivationMode == 1 ? 'PAY & ACTIVATE WORKSPACE' : 'CREATE ACCOUNT & START TRIAL', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                        )),
-                      ]),
+                              _regStep = 2;
+                            }),
+                            icon: const Icon(Icons.arrow_back, size: 16),
+                            label: const Text('Back'),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: TmgColors.statusGreen,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
+                              ),
+                              onPressed: () {
+                                final bossName = _regBossCtrl.text.trim();
+                                final companyName = _regCompanyCtrl.text.trim();
+                                final displayBizName = companyName.isNotEmpty
+                                    ? '$companyName ($bossName)'
+                                    : bossName;
+                                final phone = _regPhoneCtrl.text.trim();
+                                final bossPin = _regBossPinCtrl.text.trim();
+                                final branchName = _regBranchCtrl.text.trim();
+                                final workerName =
+                                    _regWorkerNameCtrl.text.trim().isEmpty
+                                    ? 'Cashier 1'
+                                    : _regWorkerNameCtrl.text.trim();
+                                final workerPin = _regWorkerPinCtrl.text.trim();
+                                if (!TmgStore.isStrongPin(workerPin)) {
+                                  setModalState(
+                                    () => _inlineAuthError = 'Choose a strong 4-digit Cashier PIN (avoid 1234 or 0000).',
+                                  );
+                                  return;
+                                }
+                                if (bossPin == workerPin) {
+                                  setModalState(
+                                    () => _inlineAuthError = 'Owner PIN and Cashier PIN must be different.',
+                                  );
+                                  return;
+                                }
+                                if (_regActivationMode == 1 &&
+                                    _regMomoRefCtrl.text.trim().length < 5) {
+                                  setModalState(
+                                    () => _inlineAuthError = 'Enter a valid payment reference ID to activate.',
+                                  );
+                                  return;
+                                }
+                                if (!_agreedToTerms) {
+                                  setModalState(
+                                    () => _inlineAuthError = 'Tick the TMG Terms & 30-Day Price Notice checkbox to continue.',
+                                  );
+                                  return;
+                                }
+                                final planTitle = _nameForPlanKey(_regPlanKey);
+                                final planFee = currentPlanFee(_regPlanKey);
+                                final isPaidSignup = _regActivationMode == 1;
+                                final momoRefClean = _regMomoRefCtrl.text
+                                    .trim()
+                                    .toUpperCase();
+                                final err = widget.store
+                                    .tryRegisterAndLoginBoss(
+                                      bossName: displayBizName,
+                                      phone: phone,
+                                      bossPin: bossPin,
+                                      type: _regSector,
+                                      planName: planTitle,
+                                      feeUGX: planFee,
+                                      currencyCode: _regCurrencyCode,
+                                      countryCode:
+                                          CountryDialService.byDialCode(
+                                            _regDialCode,
+                                          ).isoCode,
+                                      dialCode: _regDialCode,
+                                      branchName: branchName,
+                                      openTime: _regOpenCtrl.text.trim().isEmpty
+                                          ? '08:00'
+                                          : _regOpenCtrl.text.trim(),
+                                      closeTime:
+                                          _regCloseCtrl.text.trim().isEmpty
+                                          ? '21:00'
+                                          : _regCloseCtrl.text.trim(),
+                                      workerName: workerName,
+                                      workerPin: workerPin,
+                                      payNowWithMoMo: isPaidSignup,
+                                      momoTransactionRef: momoRefClean,
+                                      deferAutoLogin: true,
+                                    );
+                                if (err != null) {
+                                  setModalState(() => _inlineAuthError = err);
+                                  return;
+                                }
+                                widget.store.updateMarketplaceStorefront(
+                                  isOnMarketplace: false,
+                                  locationText: _regLocationCtrl.text.trim(),
+                                  whatsappPhone: phone,
+                                );
+                                widget.store.clearAuthDraft();
+                                setModalState(() {
+                                  _inlineAuthError = null;
+                                  _showSuccessScreen = true;
+                                  _createdWorkspaceSummary =
+                                      'Your $planTitle workspace is ready.\nBusiness: $displayBizName \u2022 Branch: $branchName\nCurrency: $_regCurrencyCode \u2022 Phone: $phone';
+                                });
+                              },
+                              icon: const Icon(Icons.rocket_launch, size: 17),
+                              label: Text(
+                                _regActivationMode == 1
+                                    ? 'PAY & ACTIVATE WORKSPACE'
+                                    : 'CREATE ACCOUNT & START TRIAL',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ],
                 ],
@@ -1460,7 +2537,10 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           );
           return Dialog(
             backgroundColor: Colors.transparent,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 20,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 500),
               child: SingleChildScrollView(
@@ -1470,7 +2550,10 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                     Align(
                       alignment: Alignment.centerRight,
                       child: IconButton.filled(
-                        style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: TmgColors.primaryNavy),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: TmgColors.primaryNavy,
+                        ),
                         onPressed: () => Navigator.pop(dialogCtx),
                         icon: const Icon(Icons.close),
                       ),
@@ -1487,139 +2570,382 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     );
   }
 
+  String _formatHeroMoney(double usdAmount) {
+    const rates = <String, double>{
+      'USD': 1.0,
+      'QAR': 3.64,
+      'AED': 3.67,
+      'SAR': 3.75,
+      'GBP': 0.79,
+      'EUR': 0.92,
+      'UGX': 3700.0,
+      'KES': 129.0,
+      'TZS': 2580.0,
+      'RWF': 1350.0,
+      'ZAR': 18.2,
+      'INR': 84.0,
+      'CAD': 1.38,
+      'AUD': 1.52,
+    };
+    final code = _displayCurrency.trim().toUpperCase();
+    final rate = rates[code] ?? 1.0;
+    return CurrencyService.format(usdAmount * rate, code);
+  }
+
   Widget _buildHeroDashboardPreview({required bool isWide}) {
-    return Container(
-      padding: EdgeInsets.all(isWide ? 22 : 16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF13263B),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: TmgColors.accentGold.withValues(alpha: 0.55), width: 1.5),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 12)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(width: 9, height: 9, decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle)),
-              const SizedBox(width: 5),
-              Container(width: 9, height: 9, decoration: const BoxDecoration(color: Colors.amberAccent, shape: BoxShape.circle)),
-              const SizedBox(width: 5),
-              Container(width: 9, height: 9, decoration: const BoxDecoration(color: Colors.greenAccent, shape: BoxShape.circle)),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'TMG DEMO SUPERMARKET \u2022 LIVE VIEW',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+    int previewMode =
+        0; // 0 = Executive BI, 1 = Cashier POS, 2 = Personal Wallet
+    return StatefulBuilder(
+      builder: (ctx, setPreview) {
+        final modeTitles = [
+          'TMG EXECUTIVE BI \u2022 LIVE VIEW',
+          'TMG FRONTLINE POS \u2022 COUNTER 01',
+          'TMG PERSONAL SPACE \u2022 PRIVATE WALLET',
+        ];
+        final kpi1Label = previewMode == 0
+            ? "TODAY'S SALES"
+            : (previewMode == 1 ? 'SHIFT CHECKOUTS' : 'NET SAVINGS');
+        final kpi1Val = previewMode == 0
+            ? _formatHeroMoney(24500)
+            : (previewMode == 1
+                  ? _formatHeroMoney(8420)
+                  : _formatHeroMoney(4200));
+        final kpi1Sub = previewMode == 0
+            ? '\u25B2 POS + Card Synced'
+            : (previewMode == 1
+                  ? '148 Receipts \u2022 1.8s Avg'
+                  : '\u25B2 +18.4% This Month');
+
+        final kpi2Label = previewMode == 0
+            ? 'NET PROFIT'
+            : (previewMode == 1 ? 'STOCK ACCURACY' : 'WELLNESS SCORE');
+        final kpi2Val = previewMode == 0
+            ? _formatHeroMoney(7800)
+            : (previewMode == 1 ? '99.4%' : '92 / 100');
+        final kpi2Sub = previewMode == 0
+            ? '31.8% Net Margin'
+            : (previewMode == 1 ? '1,420 Active SKUs' : 'Goals On Track');
+
+        final kpi3Label = previewMode == 0
+            ? 'LOW STOCK ALERTS'
+            : (previewMode == 1 ? 'OFFLINE SYNC QUEUE' : 'AI STUDIO DOCS');
+        final kpi3Val = previewMode == 0
+            ? '12 Items Reorder'
+            : (previewMode == 1
+                  ? '0 Pending \u2022 Instant'
+                  : 'CVs & Letters Ready');
+
+        final kpi4Label = previewMode == 0
+            ? 'OUTSTANDING DEBTS'
+            : (previewMode == 1 ? 'PAYMENT RAILS' : 'ENCRYPTED VAULT');
+        final kpi4Val = previewMode == 0
+            ? _formatHeroMoney(1200)
+            : (previewMode == 1
+                  ? 'Cash \u2022 Card \u2022 MoMo'
+                  : '14 Secured Files');
+
+        Widget modeChip(int idx, String label) {
+          final active = previewMode == idx;
+          return GestureDetector(
+            onTap: () => setPreview(() => previewMode = idx),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: active
+                    ? TmgColors.accentGold
+                    : Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: active ? Colors.black : Colors.white70,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
-                  child: const Text('\u25CF OFFLINE + CLOUD', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.lightGreenAccent, fontSize: 9, fontWeight: FontWeight.bold)),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text("TODAY'S SALES", style: TextStyle(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text(widget.marketConfig.isGlobal ? 'USD 24,500' : 'UGX 2,450,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
-                      SizedBox(height: 2),
-                      Text(widget.marketConfig.isGlobal ? '\u25B2 POS + Card Synced' : '\u25B2 POS + MoMo Synced', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: TmgColors.accentGold.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: TmgColors.accentGold.withValues(alpha: 0.45)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('NET PROFIT', style: TextStyle(color: Colors.amberAccent, fontSize: 10, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text(widget.marketConfig.isGlobal ? 'USD 7,800' : 'UGX 780,000', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
-                      SizedBox(height: 2),
-                      Text('31.8% Net Margin', style: TextStyle(color: Colors.amberAccent, fontSize: 10)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('LOW STOCK ALERTS', style: TextStyle(color: Colors.orangeAccent, fontSize: 9.5, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 2),
-                      Text('12 Items Reorder', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: Colors.cyan.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('OUTSTANDING DEBTS', style: TextStyle(color: Colors.cyanAccent, fontSize: 9.5, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 2),
-                      Text(widget.marketConfig.isGlobal ? 'USD 1,200' : 'UGX 1,200,000', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: TmgColors.statusGreen,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              onPressed: _showDemoPickerDialog,
-              icon: const Icon(Icons.play_circle_fill, size: 19),
-              label: const Text('OPEN INTERACTIVE DEMO NOW'),
             ),
+          );
+        }
+
+        return Container(
+          padding: EdgeInsets.all(isWide ? 18 : 14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0E223D), Color(0xFF091629)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: TmgColors.accentGold.withValues(alpha: 0.55),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 24,
+                offset: const Offset(0, 12),
+              ),
+            ],
           ),
-        ],
-      ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: const BoxDecoration(
+                      color: Colors.redAccent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: const BoxDecoration(
+                      color: Colors.amberAccent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: const BoxDecoration(
+                      color: Colors.greenAccent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      modeTitles[previewMode],
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        '\u25CF OFFLINE + CLOUD',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.lightGreenAccent,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  modeChip(0, 'Executive BI'),
+                  modeChip(1, 'Cashier POS'),
+                  modeChip(2, 'Personal Wallet'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            kpi1Label,
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            kpi1Val,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            kpi1Sub,
+                            style: const TextStyle(
+                              color: Colors.lightGreenAccent,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: TmgColors.accentGold.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: TmgColors.accentGold.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            kpi2Label,
+                            style: const TextStyle(
+                              color: Colors.amberAccent,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            kpi2Val,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            kpi2Sub,
+                            style: const TextStyle(
+                              color: Colors.amberAccent,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            kpi3Label,
+                            style: const TextStyle(
+                              color: Colors.orangeAccent,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            kpi3Val,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.cyan.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            kpi4Label,
+                            style: const TextStyle(
+                              color: Colors.cyanAccent,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            kpi4Val,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.statusGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    textStyle: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                  onPressed: _showDemoPickerDialog,
+                  icon: const Icon(Icons.play_circle_fill, size: 19),
+                  label: const Text('OPEN INTERACTIVE DEMO NOW'),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
+
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.of(context).size.width >= 920;
@@ -1644,7 +2970,10 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
           ),
         ),
         icon: const Icon(Icons.explore),
-        label: const Text('Help Me Decide', style: TextStyle(fontWeight: FontWeight.w900)),
+        label: const Text(
+          'Help Me Decide',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
       ),
       body: Column(
         children: [
@@ -1662,10 +2991,15 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
             onTapAiTools: () => _openAuthModal(initialMode: 0),
             onTapPricing: () => _scrollToSection(_pricingKey),
             onTapPartners: () => _showPartnerApplicationDialog(context),
-            onTapDevelopers: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeveloperAuthGate(store: widget.store))),
+            onTapDevelopers: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DeveloperAuthGate(store: widget.store),
+              ),
+            ),
             onTapContact: () => _scrollToSection(_contactKey),
             onTapSignIn: () => _openAuthModal(initialMode: 0),
-            onTapStartFree: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
+            onTapStartFree: () =>
+                _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -1677,9 +3011,13 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                     key: _heroKey,
                     child: UnifiedHeroSection(
                       displayCurrency: _displayCurrency,
-                      onStartFreeToday: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
+                      onStartFreeToday: () => _openAuthModal(
+                        initialMode: 1,
+                        preselectedPlanKey: 'FREE',
+                      ),
                       onTryLiveDemo: _showDemoPickerDialog,
-                      onWatchDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),
+                      onWatchDemo: () =>
+                          _showBookDemoOrSalesDialog(isEnterpriseSales: false),
                       onDownloadAndroid: _downloadAndroidApk,
                       onDownloadWindows: _downloadWindowsZip,
                       previewCard: _buildHeroDashboardPreview(isWide: isWide),
@@ -1690,8 +3028,15 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                     child: UnifiedOverviewModulesSection(
                       onTryLiveDemo: _showDemoPickerDialog,
                       onOpenAiTools: () => _openAuthModal(initialMode: 0),
-                      onBecomePartner: () => _showPartnerApplicationDialog(context),
-                      onStartFree: () => _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),                       onBookDemo: () => _showBookDemoOrSalesDialog(isEnterpriseSales: false),                       onOpenPolicy: (title) {
+                      onBecomePartner: () =>
+                          _showPartnerApplicationDialog(context),
+                      onStartFree: () => _openAuthModal(
+                        initialMode: 1,
+                        preselectedPlanKey: 'FREE',
+                      ),
+                      onBookDemo: () =>
+                          _showBookDemoOrSalesDialog(isEnterpriseSales: false),
+                      onOpenPolicy: (title) {
                         if (title == 'DOWNLOAD_ANDROID') {
                           _downloadAndroidApk();
                           return;
@@ -1700,8 +3045,102 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
                           _downloadWindowsZip();
                           return;
                         }
-                        _showPolicyDialog(                         title: title,                         body: '$title \u2014 Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',                       );                     },                     ),                   ),                   KeyedSubtree(                     key: _pricingKey,                     child: UnifiedPricingSection(                       displayCurrency: _displayCurrency,                       onSelectPlanKey: (planKey) => _openAuthModal(initialMode: 1, preselectedPlanKey: planKey),                       onContactSales: () => _showBookDemoOrSalesDialog(isEnterpriseSales: true),                     ),                   ),                   Container(                     key: _contactKey,                     color: const Color(0xFF071120),                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),                     child: Center(                       child: ConstrainedBox(                         constraints: const BoxConstraints(maxWidth: 1180),                         child: Wrap(                           spacing: 16,                           runSpacing: 8,                           alignment: WrapAlignment.spaceBetween,                           crossAxisAlignment: WrapCrossAlignment.center,                           children: [                             TextButton.icon(                               onPressed: () => _openWhatsApp(),                               icon: const Icon(Icons.chat, color: Colors.lightGreenAccent, size: 16),                               label: Text('WhatsApp: ${widget.marketConfig.supportPhoneDisplay}', style: const TextStyle(color: Colors.white, fontSize: 12)),                             ),                             TextButton.icon(                               onPressed: _callPhone, icon: const Icon(Icons.phone_in_talk, color: Colors.lightGreenAccent, size: 16), label: Text(widget.marketConfig.supportPhoneDisplay, style: const TextStyle(color: Colors.white, fontSize: 12))), TextButton.icon(onPressed: _openEmail,                               icon: const Icon(Icons.email_outlined, color: Colors.amberAccent, size: 16),                               label: const Text('info@tmgbusinessconsulting.com', style: TextStyle(color: Colors.white, fontSize: 12)),                             ),                             TextButton.icon(                               onPressed: _showInstallAppGuideDialog,                               icon: const Icon(Icons.install_mobile, color: Colors.cyanAccent, size: 16),
-                              label: const Text('Install App (Android / Windows / iOS)', style: TextStyle(color: Colors.cyanAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                        _showPolicyDialog(
+                          title: title,
+                          body:
+                              '$title \u2014 Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',
+                        );
+                      },
+                    ),
+                  ),
+                  KeyedSubtree(
+                    key: _pricingKey,
+                    child: UnifiedPricingSection(
+                      displayCurrency: _displayCurrency,
+                      onSelectPlanKey: (planKey) => _openAuthModal(
+                        initialMode: 1,
+                        preselectedPlanKey: planKey,
+                      ),
+                      onContactSales: () =>
+                          _showBookDemoOrSalesDialog(isEnterpriseSales: true),
+                    ),
+                  ),
+                  Container(
+                    key: _contactKey,
+                    color: const Color(0xFF071120),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 18,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1180),
+                        child: Wrap(
+                          spacing: 16,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () => _openWhatsApp(),
+                              icon: const Icon(
+                                Icons.chat,
+                                color: Colors.lightGreenAccent,
+                                size: 16,
+                              ),
+                              label: Text(
+                                'WhatsApp: ${widget.marketConfig.supportPhoneDisplay}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: _callPhone,
+                              icon: const Icon(
+                                Icons.phone_in_talk,
+                                color: Colors.lightGreenAccent,
+                                size: 16,
+                              ),
+                              label: Text(
+                                widget.marketConfig.supportPhoneDisplay,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: _openEmail,
+                              icon: const Icon(
+                                Icons.email_outlined,
+                                color: Colors.amberAccent,
+                                size: 16,
+                              ),
+                              label: const Text(
+                                'info@tmgbusinessconsulting.com',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: _showInstallAppGuideDialog,
+                              icon: const Icon(
+                                Icons.install_mobile,
+                                color: Colors.cyanAccent,
+                                size: 16,
+                              ),
+                              label: const Text(
+                                'Install App (Android / Windows / iOS)',
+                                style: TextStyle(
+                                  color: Colors.cyanAccent,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -1717,4 +3156,3 @@ String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
     );
   }
 }
-
