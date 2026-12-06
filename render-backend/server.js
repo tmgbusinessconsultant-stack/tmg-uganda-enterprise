@@ -487,8 +487,8 @@ function createAiProxyHandler({
       if (cleanModel.startsWith("gemini-3.5-")) {
         cleanModel = "gemini-2.5-flash";
       }
-      if (!ALLOWED_AI_MODELS.has(cleanModel)) {
-        return res.status(400).json({ error: `Disallowed AI model: ${cleanModel}` });
+      if (!/^gemini-[a-z0-9.-]{2,40}$/i.test(cleanModel)) {
+        return res.status(400).json({ error: `Invalid Gemini model identifier: ${cleanModel}` });
       }
 
       const normalizedPrompt = String(prompt || "").trim();
@@ -567,14 +567,23 @@ function createAiProxyHandler({
         },
       };
 
-      const upstream = await fetchImpl(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify(payload),
-      });
+      const modelsToTry = Array.from(new Set([cleanModel, "gemini-2.5-flash", "gemini-2.0-flash"]));
+      let upstream = null;
+      for (const candidateModel of modelsToTry) {
+        const candidateEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent`;
+        upstream = await fetchImpl(candidateEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify(payload),
+        });
+        if (upstream.ok || upstream.status !== 404) {
+          cleanModel = candidateModel;
+          break;
+        }
+      }
       const data = await upstream.json();
       if (!upstream.ok) {
         return res.status(upstream.status).json({ error: data.error || "Upstream AI error" });
