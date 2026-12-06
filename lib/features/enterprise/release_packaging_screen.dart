@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../services/governance/release_packaging_service.dart';
 import '../../services/offline/tmg_store.dart';
@@ -17,6 +18,29 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final activeRole = widget.store.currentUserRole;
+    if (activeRole != null && activeRole != 'ADMIN') {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: TmgColors.primaryNavy,
+          foregroundColor: Colors.white,
+          title: const Text('Restricted Platform Module'),
+        ),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Access Denied: Multi-Platform Release & Packaging is restricted to Platform Owner (TMG_ADMIN) accounts.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: TmgColors.statusRed,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final channel = ReleasePackagingService.activeChannel;
     final crumbs = ReleasePackagingService.recentBreadcrumbs;
 
@@ -38,9 +62,13 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
               child: ListTile(
                 dense: true,
                 leading: Icon(Icons.check_circle, color: TmgColors.statusGreen),
-                title: Text(_banner!,
-                    style: const TextStyle(
-                        fontSize: 11.5, fontWeight: FontWeight.bold)),
+                title: Text(
+                  _banner!,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -55,23 +83,24 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
                   const Text(
                     'TMG ENTERPRISE RELEASE MANIFEST',
                     style: TextStyle(
-                        color: Colors.amberAccent,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.5),
+                      color: Colors.amberAccent,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Version: v${ReleasePackagingService.semanticVersion}+${ReleasePackagingService.buildNumber} • Channel: ${channel.label}',
                     style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12),
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Crash Guard Active • Captured Diagnostics: ${crumbs.length}',
-                    style:
-                        const TextStyle(color: Colors.white70, fontSize: 11),
+                    style: const TextStyle(color: Colors.white70, fontSize: 11),
                   ),
                 ],
               ),
@@ -81,9 +110,10 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
           const Text(
             'RELEASE CHANNEL GOVERNANCE',
             style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54),
+              fontSize: 11.5,
+              fontWeight: FontWeight.bold,
+              color: Colors.black54,
+            ),
           ),
           const SizedBox(height: 6),
           Wrap(
@@ -100,7 +130,8 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
                       );
                       if (!mounted) return;
                       setState(() {
-                        _banner = 'Active release channel switched to ${c.label}.';
+                        _banner =
+                            'Active release channel switched to ${c.label}.';
                       });
                     },
                   ),
@@ -111,9 +142,10 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
           const Text(
             'PLATFORM DISTRIBUTION ARTIFACTS (WEB, ANDROID, WINDOWS)',
             style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54),
+              fontSize: 11.5,
+              fontWeight: FontWeight.bold,
+              color: Colors.black54,
+            ),
           ),
           const SizedBox(height: 6),
           ...ReleasePackagingService.enterpriseArtifacts.map(
@@ -121,11 +153,17 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
               child: ListTile(
                 dense: true,
                 leading: const Icon(Icons.install_desktop),
-                title: Text('${a.platform} (${a.format})',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 12)),
-                subtitle: Text('Artifact: ${a.outputPath}',
-                    style: const TextStyle(fontSize: 10.5)),
+                title: Text(
+                  '${a.platform} (${a.format})',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+                subtitle: Text(
+                  'Artifact: ${a.outputPath}',
+                  style: const TextStyle(fontSize: 10.5),
+                ),
                 trailing: const Chip(
                   label: Text('READY', style: TextStyle(fontSize: 9.5)),
                   visualDensity: VisualDensity.compact,

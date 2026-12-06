@@ -24,13 +24,14 @@ import '../enterprise/scheduled_executive_digests_screen.dart';
 import '../enterprise/external_api_webhooks_screen.dart';
 import '../enterprise/role_delegation_screen.dart';
 import '../enterprise/enterprise_forecasting_screen.dart';
-import '../enterprise/release_packaging_screen.dart';
 import '../../services/procurement/procurement_engine.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
 import '../../services/customers/crm_pipeline_engine.dart';
 import '../../services/governance/approval_workflow_engine.dart';
+
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../core/constants/business_types.dart';
 import '../../core/constants/bos_architecture.dart';
 import '../../services/analytics/performance_inspector_engine.dart';
@@ -46,6 +47,7 @@ import '../../services/offline/tmg_store.dart';
 import '../retail/pos_receipts_customers_sheet.dart';
 import '../../widgets/power_bi_chart.dart';
 import '../../widgets/tmg_chat_box.dart';
+
 class BossDashboardScreen extends StatefulWidget {
   final TmgStore store;
   const BossDashboardScreen({super.key, required this.store});
@@ -57,7 +59,17 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
   final DateTime _dashboardOpenedAt = DateTime.now();
   bool _loggedDashboardOpen = false;
   @override
-  void dispose() { DashboardTelemetryEngine.recordSessionDuration(businessId: widget.store.activeBusiness.id, branchId: _selectedBranchId, actorRole: 'BOSS', durationMs: DateTime.now().difference(_dashboardOpenedAt).inMilliseconds, interactionsCount: 1); super.dispose(); }
+  void dispose() {
+    DashboardTelemetryEngine.recordSessionDuration(
+      businessId: widget.store.activeBusiness.id,
+      branchId: _selectedBranchId,
+      actorRole: 'BOSS',
+      durationMs: DateTime.now().difference(_dashboardOpenedAt).inMilliseconds,
+      interactionsCount: 1,
+    );
+    super.dispose();
+  }
+
   String _selectedBranchId = 'ALL';
   String _chatTargetKey = 'ALL';
   int _subTab = 0; // 0 = Overview & BI, 1 = Branches & Team, 2 = Chat & Billing
@@ -65,681 +77,94 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
-    if (!_loggedDashboardOpen) { _loggedDashboardOpen = true; DashboardTelemetryEngine.recordDashboardOpen(businessId: biz.id, branchId: _selectedBranchId, actorRole: 'BOSS', sector: biz.businessType.name); }
-    final config = (BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!);
+    if (!_loggedDashboardOpen) {
+      _loggedDashboardOpen = true;
+      DashboardTelemetryEngine.recordDashboardOpen(
+        businessId: biz.id,
+        branchId: _selectedBranchId,
+        actorRole: 'BOSS',
+        sector: biz.businessType.name,
+      );
+    }
+    final config =
+        (BusinessTypeConfig.configs[biz.businessType] ??
+        BusinessTypeConfig.configs[BusinessType.retail]!);
     final filteredRecords = _selectedBranchId == 'ALL'
         ? widget.store.records
-        : widget.store.records.where((r) => r.branchId == _selectedBranchId).toList();
+        : widget.store.records
+              .where((r) => r.branchId == _selectedBranchId)
+              .toList();
     final branchItems = widget.store.itemsForBranch(_selectedBranchId);
-    final totalSales = filteredRecords.fold<double>(0, (s, r) => s + r.totalSalesUGX);
-    final categorizedExp = (_selectedBranchId == 'ALL' ? widget.store.expenses : widget.store.expenses.where((e) => e.branchId == _selectedBranchId)).fold<double>(0, (s, e) => s + e.amountUGX);
-    final totalExpenses = filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) + categorizedExp;
-    final pendingMoMoCount = biz.momoPayments.where((p) => !p.isVerified && p.status != 'REJECTED').length;
+    final totalSales = filteredRecords.fold<double>(
+      0,
+      (s, r) => s + r.totalSalesUGX,
+    );
+    final categorizedExp =
+        (_selectedBranchId == 'ALL'
+                ? widget.store.expenses
+                : widget.store.expenses.where(
+                    (e) => e.branchId == _selectedBranchId,
+                  ))
+            .fold<double>(0, (s, e) => s + e.amountUGX);
+    final totalExpenses =
+        filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) +
+        categorizedExp;
+    final pendingMoMoCount = biz.momoPayments
+        .where((p) => !p.isVerified && p.status != 'REJECTED')
+        .length;
 
     return Material(
       type: MaterialType.transparency,
       child: Column(
-      children: [
-        Container(
-          width: double.infinity,
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: () { DashboardTelemetryEngine.recordSearchUsage(businessId: widget.store.activeBusiness.id, branchId: _selectedBranchId, actorRole: 'BOSS', query: 'open_search', resultCount: 1); _openGlobalEnterpriseSearch(context); },
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.black12),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.search, size: 17, color: TmgColors.primaryNavy),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Global Search: Customers, Stock, Receipts, Ledger...',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12, color: Colors.black54),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Stack(
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton.outlined(
-                            onPressed: () async {
-                              final activeBiz = widget.store.activeBusiness;
-                              DashboardTelemetryEngine.recordCardClick(
-                                businessId: activeBiz.id,
-                                branchId: _selectedBranchId,
-                                actorRole: 'BOSS',
-                                widgetId: 'dashboard_intelligence_sheet',
-                              );
-                              final snap = await EnterpriseEffectivenessScorecard.evaluate(activeBiz.id);
-                              if (!context.mounted) return;
-                              showModalBottomSheet(
-                                context: context,
-                                isScrollControlled: true,
-                                builder: (_) => Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                                      child: Text(
-                                        'Effectiveness: Layout ${snap.layoutAcceptancePercent}% • AR ${snap.arabicAdoptionPercent}% • Self-Heal ${snap.selfHealingSuccessPercent}%',
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
-                                      ),
-                                    ),
-                                    DashboardIntelligenceApprovalSheet(
-                                      businessId: activeBiz.id,
-                                      targetRole: 'BOSS',
-                                      actorName: activeBiz.bossName,
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.auto_awesome, size: 20, color: TmgColors.primaryNavy),
-                            tooltip: 'AI Layout & Effectiveness',
-                          ),
-                          const SizedBox(width: 4),
-                          IconButton.outlined(
-                            onPressed: () => _openNotificationHub(context),
-                            icon: const Icon(Icons.notifications_active_outlined, size: 20, color: TmgColors.primaryNavy),
-                            tooltip: 'Notification Center',
-                          ),
-                        ],
-                      ),
-                      if (widget.store.unreadNotificationCount > 0)
-                        Positioned(
-                          right: 6,
-                          top: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: TmgColors.statusRed,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '${widget.store.unreadNotificationCount}',
-                              style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              SegmentedButton<int>(
-                segments: biz.isPersonal
-                    ? const [
-                        ButtonSegment(value: 0, icon: Icon(Icons.account_balance_wallet, size: 16), label: Text('My Wallet', style: TextStyle(fontSize: 11))),
-                        ButtonSegment(value: 2, icon: Icon(Icons.auto_awesome, size: 16), label: Text('Coach & Plan', style: TextStyle(fontSize: 11))),
-                      ]
-                    : const [
-                        ButtonSegment(value: 0, icon: Icon(Icons.insights, size: 16), label: Text('Overview & BI', style: TextStyle(fontSize: 11))),
-                        ButtonSegment(value: 1, icon: Icon(Icons.groups, size: 16), label: Text('Branches & Team', style: TextStyle(fontSize: 11))),
-                        ButtonSegment(value: 2, icon: Icon(Icons.forum, size: 16), label: Text('Chat & Billing', style: TextStyle(fontSize: 11))),
-                      ],
-                selected: {biz.isPersonal && _subTab == 1 ? 0 : _subTab},
-                onSelectionChanged: (s) => setState(() => _subTab = s.first),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(14),
-            children: [
-              if (biz.isPersonal) ...[
-                _buildPersonalWorkspaceHub(context, biz, totalSales, totalExpenses),
-                const SizedBox(height: 10),
-              ] else
-                ExecutiveQuickHubCard(store: widget.store, selectedBranchId: _selectedBranchId, onSelectBranch: (id) => setState(() => _selectedBranchId = id), onOpenBranchesTab: () => setState(() => _subTab = 1), onCurrencyChanged: () => setState(() {})),
-if (widget.store.shouldShowBroadcastAdFor(biz.id))
-Card(
-color: Colors.indigo.shade900,
-child: ListTile(
-dense: true,
-leading: const Icon(Icons.campaign, color: TmgColors.accentGold),
-title: Text(
-'TMG PLATFORM ANNOUNCEMENT',
-style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 11),
-),
-subtitle: Text(
-widget.store.clientBroadcastAd,
-style: const TextStyle(color: Colors.white, fontSize: 12),
-),
-trailing: IconButton(
-tooltip: 'Dismiss announcement',
-icon: const Icon(Icons.close, color: Colors.white70, size: 18),
-onPressed: () => widget.store.dismissBroadcastAdFor(biz.id),
-),
-),
-),
-if (biz.hasActivePriceNotice)
-                Card(
-                  color: Colors.amber.shade100,
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.campaign, color: Colors.orange),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(biz.pendingPriceNotice!, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
-                      ],
-                    ),
-                  ),
-                ),
-if (!biz.isBlocked && widget.store.recentlyUnlockedBusinessIds.contains(biz.id))
-Card(
-color: TmgColors.statusGreen,
-child: ListTile(
-dense: true,
-leading: const Icon(Icons.lock_open, color: Colors.white),
-title: const Text(
-'ACCOUNT UNLOCKED BY TMG ADMIN',
-style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
-),
-subtitle: Text(
-        'Full POS sales & branch operations have been restored. Thank you for partnering with TMG!',
-style: TextStyle(color: Colors.white, fontSize: 11),
-),
-trailing: IconButton(
-icon: const Icon(Icons.close, color: Colors.white, size: 18),
-onPressed: () => widget.store.dismissUnlockNotice(biz.id),
-),
-),
-),
-if (biz.isBlocked)
-                Card(
-                  color: TmgColors.statusRed,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            widget.store.isGlobalMarket ? 'SHOP BLOCKED: Pay TMG balance via PayPal / Card to unlock sales entry.' : 'SHOP BLOCKED: Pay TMG balance via MTN MoMo to unlock sales entry.',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: TmgColors.statusRed),
-                          onPressed: () => _showSubmitMoMoDialog(context, biz),
-                          child: Text('Pay / Unlock'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-              // SUB-TAB 0: OVERVIEW, SALES & PROFIT ANALYTICS
-              if (_subTab == 0) ...[
-                if (biz.businessType == BusinessType.water || biz.businessType == BusinessType.custom)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WaterCustomerListScreen(store: widget.store, defaultBranchId: _selectedBranchId))),
-                      icon: const Icon(Icons.water_drop, size: 16),
-                      label: Text('Water Utility (${widget.store.waterCustomersForActiveCompany().length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      ChoiceChip(
-                        label: const Text('ALL BRANCHES', style: TextStyle(fontSize: 11)),
-                        selected: _selectedBranchId == 'ALL',
-                        onSelected: (_) => setState(() => _selectedBranchId = 'ALL'),
-                      ),
-                      const SizedBox(width: 6),
-                      ...biz.branches.map((b) => Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: ChoiceChip(
-                              label: Text('${b.name} (${b.openTime}-${b.closeTime})', style: const TextStyle(fontSize: 11)),
-                              selected: _selectedBranchId == b.id,
-                              onSelected: (_) => setState(() => _selectedBranchId = b.id),
-                            ),
-                          )),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(child: _kpiCard('TOTAL SALES', widget.store.formatMoney(totalSales), TmgColors.statusGreen)),
-                    const SizedBox(width: 8),
-                    Expanded(child: _kpiCard('NET PROFIT', widget.store.formatMoney(totalSales - totalExpenses), TmgColors.primaryNavy)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(child: _kpiCard('BRANCH ITEMS', '${branchItems.length}', Colors.orange)),
-                    const SizedBox(width: 8),
-                    Expanded(child: _kpiCard('SHIFT RECORDS', '${filteredRecords.length}', Colors.teal)),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Expanded(child: Text('SALES, PROFIT & AI ANALYTICS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
-                            Flexible(
-                              child: Chip(
-                                label: Text(config.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10)),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        PowerBiSuite(store: widget.store, branchId: _selectedBranchId),
-            const SizedBox(height: 10),
-            BossEnterpriseBiAndDocsCard(
-              store: widget.store,
-              businessId: biz.id,
-              businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
-              totalSales: totalSales,
-              totalExpenses: totalExpenses,
-              recordCount: filteredRecords.length,
-              workerCount: biz.branches.fold<int>(0, (s, br) => s + br.workers.length),
-            ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
+        children: [
+          Container(
+            width: double.infinity,
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: Column(
+              children: [
                 Row(
                   children: [
                     Expanded(
-                      child: _execActionTile(
-                        icon: Icons.receipt_long,
-                        title: 'Receipts & Clients',
-                        subtitle: '${widget.store.receiptsForBranch(_selectedBranchId).length} receipts',
-                        color: TmgColors.primaryNavy,
-                        onTap: () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          builder: (_) => PosReceiptsAndCustomersSheet(store: widget.store, branchId: _selectedBranchId),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _execActionTile(
-                        icon: Icons.business_center,
-                        title: 'Operations & HR',
-                        subtitle: 'Suppliers, Expenses, Payroll',
-                        color: Colors.teal.shade700,
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessOperationsScreen(store: widget.store, branchId: _selectedBranchId))),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _execActionTile(
-                        icon: Icons.apps_rounded,
-                        title: ' Workspace',
-                        subtitle: SubSectorProfile.profilesForSector(biz.businessType).first.operationsTabLabel,
-                        color: Colors.indigo.shade700,
-                        onTap: () => _openSectorWorkspace(context, biz),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _execActionTile(
-                        icon: Icons.ios_share,
-                        title: 'Export & Share',
-                        subtitle: 'WhatsApp, PDF & Excel',
-                        color: TmgColors.statusGreen,
-                        onTap: () => _openModulesAndExportsSheet(context, biz, filteredRecords, branchItems),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                                Row(
-                  children: [
-                    Expanded(
-                      child: _execActionTile(
-                        icon: Icons.account_tree_rounded,
-                        title: 'Enterprise BOS Suite',
-                        subtitle: 'Procurement, Assets, CRM & Approvals',
-                        color: Colors.deepPurple.shade700,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => BosEnterpriseWorkspaceScreen(
-                              store: widget.store,
-                              branchId: _selectedBranchId,
-                            ),
+                      child: InkWell(
+                        onTap: () {
+                          DashboardTelemetryEngine.recordSearchUsage(
+                            businessId: widget.store.activeBusiness.id,
+                            branchId: _selectedBranchId,
+                            actorRole: 'BOSS',
+                            query: 'open_search',
+                            resultCount: 1,
+                          );
+                          _openGlobalEnterpriseSearch(context);
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
                           ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _execActionTile(
-                        icon: Icons.shield_outlined,
-                        title: 'Governance Center',
-                        subtitle: 'Health Score, Backup & Audit',
-                        color: Colors.blueGrey.shade800,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ExecutiveGovernanceCenterScreen(
-                              store: widget.store,
-                              branchId: _selectedBranchId,
-                            ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.black12),
                           ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-const SizedBox(height: 8),
-Row(
-  children: [
-    Expanded(
-      child: _execActionTile(
-        icon: Icons.hub_outlined,
-        title: 'Multi-Branch Command Center',
-        subtitle: 'Branch Health Matrix, Leaderboard & Stock Transfers',
-        color: Colors.teal.shade800,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => MultiBranchCommandCenterScreen(store: widget.store),
-          ),
-        ),
-      ),
-    ),
-    const SizedBox(width: 8),
-    Expanded(
-      child: _execActionTile(
-        icon: Icons.analytics_outlined,
-        title: 'Enterprise Reporting Hub',
-        subtitle: 'Board PDF, CSV, JSON & DOCX',
-        color: Colors.indigo.shade800,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => EnterpriseReportingHubScreen(store: widget.store),
-          ),
-        ),
-      ),
-    ),
-  ],
-),
-const SizedBox(height: 8),
-Row(
-  children: [
-    Expanded(
-      child: _execActionTile(
-        icon: Icons.psychology_outlined,
-        title: 'AI Executive Co-Pilot',
-        subtitle: 'Board Briefings, Risk Alerts & Action Recommendations',
-        color: Colors.deepPurple.shade800,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => AiExecutiveCopilotScreen(store: widget.store),
-          ),
-        ),
-      ),
-    ),
-    const SizedBox(width: 8),
-    Expanded(
-      child: _execActionTile(
-        icon: Icons.schedule_send_outlined,
-        title: 'Scheduled Executive Digests',
-        subtitle: 'Daily/Weekly WhatsApp & Email Briefs',
-        color: Colors.teal.shade900,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ScheduledExecutiveDigestsScreen(store: widget.store),
-          ),
-        ),
-      ),
-    ),
-    const SizedBox(width: 8),
-    Expanded(
-      child: _execActionTile(
-        icon: Icons.webhook_outlined,
-        title: 'External API & Webhooks',
-        subtitle: 'REST API Keys & HMAC-SHA256 Streams',
-        color: Colors.blueGrey.shade800,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ExternalApiWebhooksScreen(store: widget.store),
-          ),
-        ),
-      ),
-    ),
-    const SizedBox(width: 8),
-    Expanded(
-      child: _execActionTile(
-        icon: Icons.admin_panel_settings_outlined,
-        title: 'Role Delegation & RBAC',
-        subtitle: 'Acting Authority, Limits & Dual Sign-Off',
-        color: Colors.deepOrange.shade800,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => RoleDelegationScreen(store: widget.store),
-          ),
-        ),
-      ),
-    ),
-  ],
-),
-const SizedBox(height: 8),
-Row(
-  children: [
-    Expanded(
-      child: _execActionTile(
-        icon: Icons.trending_up_outlined,
-        title: 'Enterprise Forecasting',
-        subtitle: '30/60/90-Day Cashflow & Scenario Modeling',
-        color: Colors.cyan.shade900,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => EnterpriseForecastingScreen(store: widget.store),
-          ),
-        ),
-      ),
-    ),
-    const SizedBox(width: 8),
-    Expanded(
-      child: _execActionTile(
-        icon: Icons.install_mobile_outlined,
-        title: 'Android & Windows Releases',
-        subtitle: 'APK, Play AAB, Windows EXE & Channels',
-        color: Colors.brown.shade800,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ReleasePackagingScreen(store: widget.store),
-          ),
-        ),
-      ),
-    ),
-  ],
-),
-const SizedBox(height: 8),
-Row(
-  children: [
-    Expanded(
-      child: _execActionTile(
-        icon: Icons.local_shipping_outlined,
-        title: 'Post Partner Job',
-        subtitle: ' dispatched •  verified partners',
-        color: Colors.green.shade800,
-        onTap: () => showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          builder: (_) => PostPartnerJobSheet(
-            store: widget.store,
-            defaultBranchId: _selectedBranchId == 'ALL' ? null : _selectedBranchId,
-            applyDefaultPlatformFee: true,
-          ),
-        ),
-      ),
-    ),
-  ],
-),
-                const SizedBox(height: 12),
-                Builder(
-                  builder: (ctx) {
-                    final pendingPos = ProcurementEngine.requisitionsForBusiness(biz.id)
-                        .where((r) => r.stage != ProcurementStage.invoicedAndPaid && r.stage != ProcurementStage.rejected)
-                        .length;
-                    final dueAssets = AssetMaintenanceEngine.assetsForBusiness(biz.id)
-                        .where((a) => a.status != AssetOperationalStatus.operational || a.isServiceOverdue)
-                        .length;
-                    final openLeads = CrmPipelineEngine.opportunitiesForBusiness(biz.id)
-                        .where((l) => !l.isWon && l.stage != CrmLeadStage.lost)
-                        .length;
-                    final waitingApprovals = ApprovalWorkflowEngine.requestsForBusiness(biz.id)
-                        .where((a) => a.status == ApprovalDecisionStatus.pending)
-                        .length;
-                    return SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          ActionChip(
-                            avatar: const Icon(Icons.shopping_bag, size: 15, color: TmgColors.primaryNavy),
-                            label: Text('Pending POs: $pendingPos', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BosEnterpriseWorkspaceScreen(store: widget.store, branchId: _selectedBranchId, initialTab: BosEnterpriseTab.procurement))),
-                          ),
-                          const SizedBox(width: 6),
-                          ActionChip(
-                            avatar: const Icon(Icons.build_circle, size: 15, color: Colors.deepOrange),
-                            label: Text('Assets Due: $dueAssets', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BosEnterpriseWorkspaceScreen(store: widget.store, branchId: _selectedBranchId, initialTab: BosEnterpriseTab.assets))),
-                          ),
-                          const SizedBox(width: 6),
-                          ActionChip(
-                            avatar: const Icon(Icons.filter_alt, size: 15, color: TmgColors.statusGreen),
-                            label: Text('Open Leads: $openLeads', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BosEnterpriseWorkspaceScreen(store: widget.store, branchId: _selectedBranchId, initialTab: BosEnterpriseTab.crm))),
-                          ),
-                          const SizedBox(width: 6),
-                          ActionChip(
-                            avatar: const Icon(Icons.verified_user, size: 15, color: Colors.purple),
-                            label: Text('Approvals Waiting: $waitingApprovals', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BosEnterpriseWorkspaceScreen(store: widget.store, branchId: _selectedBranchId, initialTab: BosEnterpriseTab.approvals))),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                const Text('ACTION REQUIRED TODAY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                ...PerformanceInspectorEngine.inspect(widget.store).take(2).map(
-                      (v) => Card(
-                        color: v.severity == InspectorSeverity.critical
-                            ? Colors.red.shade50
-                            : v.severity == InspectorSeverity.warning
-                                ? Colors.amber.shade50
-                                : Colors.indigo.shade50,
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: const Row(
                             children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    v.severity == InspectorSeverity.critical
-                                        ? Icons.warning_amber_rounded
-                                        : v.severity == InspectorSeverity.warning
-                                            ? Icons.bolt
-                                            : Icons.auto_graph,
-                                    size: 18,
-                                    color: TmgColors.primaryNavy,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      v.headline,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-                                    ),
-                                  ),
-                                  Text(
-                                    v.financialImpactLabel,
-                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.statusGreen),
-                                  ),
-                                ],
+                              Icon(
+                                Icons.search,
+                                size: 17,
+                                color: TmgColors.primaryNavy,
                               ),
-                              const SizedBox(height: 4),
-                              Text(v.recommendation, style: const TextStyle(fontSize: 11.5, color: Colors.black87)),
-                              const SizedBox(height: 8),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: TmgColors.primaryNavy,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                    visualDensity: VisualDensity.compact,
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Global Search: Customers, Stock, Receipts, Ledger...',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.black54,
                                   ),
-                                  onPressed: () {
-                                    final res = ClosedLoopWorkflowEngine.executeVerdict(widget.store, v);
-                                    setState(() {});
-                                    showDialog(
-                                      context: context,
-                                      builder: (dCtx) => AlertDialog(
-                                        title: Text(res.documentTitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                                        content: SingleChildScrollView(
-                                          child: Text(res.documentBody, style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5)),
-                                        ),
-                                        actions: [
-                                          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Done')),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.play_circle_fill, size: 15),
-                                  label: Text(v.documentActionLabel, style: const TextStyle(fontSize: 11)),
                                 ),
                               ),
                             ],
@@ -747,119 +172,1160 @@ Row(
                         ),
                       ),
                     ),
-                const SizedBox(height: 12),
-                const Text('SMART SHOP-HOUR, STOCK & EXPIRY ALERTS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                ...AlertEngine.evaluateAlerts(business: biz, records: filteredRecords, items: branchItems).take(5).map(
-                      (a) => Card(
-                        color: a.severity == 'RED'
-                            ? Colors.red.shade50
-                            : a.severity == 'YELLOW'
-                                ? Colors.amber.shade50
-                                : Colors.blue.shade50,
-                        child: ListTile(
-                          dense: true,
-                          leading: Icon(
-                            Icons.notifications_active,
-                            color: a.severity == 'RED' ? TmgColors.statusRed : TmgColors.accentGold,
+                    const SizedBox(width: 8),
+                    Stack(
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton.outlined(
+                              onPressed: () async {
+                                final activeBiz = widget.store.activeBusiness;
+                                DashboardTelemetryEngine.recordCardClick(
+                                  businessId: activeBiz.id,
+                                  branchId: _selectedBranchId,
+                                  actorRole: 'BOSS',
+                                  widgetId: 'dashboard_intelligence_sheet',
+                                );
+                                final snap =
+                                    await EnterpriseEffectivenessScorecard.evaluate(
+                                      activeBiz.id,
+                                    );
+                                if (!context.mounted) return;
+                                showModalBottomSheet(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  builder: (_) => Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          16,
+                                          14,
+                                          16,
+                                          0,
+                                        ),
+                                        child: Text(
+                                          'Effectiveness: Layout ${snap.layoutAcceptancePercent}% • AR ${snap.arabicAdoptionPercent}% • Self-Heal ${snap.selfHealingSuccessPercent}%',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: TmgColors.primaryNavy,
+                                          ),
+                                        ),
+                                      ),
+                                      DashboardIntelligenceApprovalSheet(
+                                        businessId: activeBiz.id,
+                                        targetRole: 'BOSS',
+                                        actorName: activeBiz.bossName,
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.auto_awesome,
+                                size: 20,
+                                color: TmgColors.primaryNavy,
+                              ),
+                              tooltip: 'AI Layout & Effectiveness',
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton.outlined(
+                              onPressed: () => _openNotificationHub(context),
+                              icon: const Icon(
+                                Icons.notifications_active_outlined,
+                                size: 20,
+                                color: TmgColors.primaryNavy,
+                              ),
+                              tooltip: 'Notification Center',
+                            ),
+                          ],
+                        ),
+                        if (widget.store.unreadNotificationCount > 0)
+                          Positioned(
+                            right: 6,
+                            top: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: TmgColors.statusRed,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${widget.store.unreadNotificationCount}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ),
-                          title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                          subtitle: Text(a.message, style: const TextStyle(fontSize: 11)),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<int>(
+                  segments: biz.isPersonal
+                      ? const [
+                          ButtonSegment(
+                            value: 0,
+                            icon: Icon(Icons.account_balance_wallet, size: 16),
+                            label: Text(
+                              'My Wallet',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: 2,
+                            icon: Icon(Icons.auto_awesome, size: 16),
+                            label: Text(
+                              'Coach & Plan',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ]
+                      : const [
+                          ButtonSegment(
+                            value: 0,
+                            icon: Icon(Icons.insights, size: 16),
+                            label: Text(
+                              'Overview & BI',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: 1,
+                            icon: Icon(Icons.groups, size: 16),
+                            label: Text(
+                              'Branches & Team',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: 2,
+                            icon: Icon(Icons.forum, size: 16),
+                            label: Text(
+                              'Chat & Billing',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ],
+                  selected: {biz.isPersonal && _subTab == 1 ? 0 : _subTab},
+                  onSelectionChanged: (s) => setState(() => _subTab = s.first),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                if (biz.isPersonal) ...[
+                  _buildPersonalWorkspaceHub(
+                    context,
+                    biz,
+                    totalSales,
+                    totalExpenses,
+                  ),
+                  const SizedBox(height: 10),
+                ] else
+                  ExecutiveQuickHubCard(
+                    store: widget.store,
+                    selectedBranchId: _selectedBranchId,
+                    onSelectBranch: (id) =>
+                        setState(() => _selectedBranchId = id),
+                    onOpenBranchesTab: () => setState(() => _subTab = 1),
+                    onCurrencyChanged: () => setState(() {}),
+                  ),
+                if (widget.store.shouldShowBroadcastAdFor(biz.id))
+                  Card(
+                    color: Colors.indigo.shade900,
+                    child: ListTile(
+                      dense: true,
+                      leading: const Icon(
+                        Icons.campaign,
+                        color: TmgColors.accentGold,
+                      ),
+                      title: Text(
+                        'TMG PLATFORM ANNOUNCEMENT',
+                        style: TextStyle(
+                          color: Colors.amberAccent,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
                         ),
                       ),
+                      subtitle: Text(
+                        widget.store.clientBroadcastAd,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Dismiss announcement',
+                        icon: const Icon(
+                          Icons.close,
+                          color: Colors.white70,
+                          size: 18,
+                        ),
+                        onPressed: () =>
+                            widget.store.dismissBroadcastAdFor(biz.id),
+                      ),
                     ),
-              ],
-              // SUB-TAB 1: BRANCHES, STAFF PIN CONTROL & AUDIT LOG
-              if (_subTab == 1) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ElevatedButton.icon(
+                  ),
+                if (biz.hasActivePriceNotice)
+                  Card(
+                    color: Colors.amber.shade100,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.campaign, color: Colors.orange),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              biz.pendingPriceNotice!,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (!biz.isBlocked &&
+                    widget.store.recentlyUnlockedBusinessIds.contains(biz.id))
+                  Card(
+                    color: TmgColors.statusGreen,
+                    child: ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.lock_open, color: Colors.white),
+                      title: const Text(
+                        'ACCOUNT UNLOCKED BY TMG ADMIN',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Full POS sales & branch operations have been restored. Thank you for partnering with TMG!',
+                        style: TextStyle(color: Colors.white, fontSize: 11),
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        onPressed: () =>
+                            widget.store.dismissUnlockNotice(biz.id),
+                      ),
+                    ),
+                  ),
+                if (biz.isBlocked)
+                  Card(
+                    color: TmgColors.statusRed,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              widget.store.isGlobalMarket
+                                  ? 'SHOP BLOCKED: Pay TMG balance via PayPal / Card to unlock sales entry.'
+                                  : 'SHOP BLOCKED: Pay TMG balance via MTN MoMo to unlock sales entry.',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: TmgColors.statusRed,
+                            ),
+                            onPressed: () =>
+                                _showSubmitMoMoDialog(context, biz),
+                            child: Text('Pay / Unlock'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // SUB-TAB 0: OVERVIEW, SALES & PROFIT ANALYTICS
+                if (_subTab == 0) ...[
+                  if (biz.businessType == BusinessType.water ||
+                      biz.businessType == BusinessType.custom)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.primaryNavy,
                           foregroundColor: Colors.white,
                         ),
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => DataManagementScreen(store: widget.store),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => WaterCustomerListScreen(
+                              store: widget.store,
+                              defaultBranchId: _selectedBranchId,
                             ),
-                          );
-                        },
-                        icon: const Icon(Icons.enhanced_encryption, size: 16, color: TmgColors.accentGold),
-                        label: const Text('Data Management & Encrypted Backup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      ),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: TmgColors.statusRed,
-                          side: const BorderSide(color: TmgColors.statusRed),
+                          ),
                         ),
-                        onPressed: () {
-                          widget.store.logoutAllDevices();
-                        },
-                        icon: const Icon(Icons.logout, size: 16),
-                        label: const Text('Logout All Devices', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        icon: const Icon(Icons.water_drop, size: 16),
+                        label: Text(
+                          'Water Utility (${widget.store.waterCustomersForActiveCompany().length})',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                    ],
+                    ),
+
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ChoiceChip(
+                          label: const Text(
+                            'ALL BRANCHES',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          selected: _selectedBranchId == 'ALL',
+                          onSelected: (_) =>
+                              setState(() => _selectedBranchId = 'ALL'),
+                        ),
+                        const SizedBox(width: 6),
+                        ...biz.branches.map(
+                          (b) => Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Text(
+                                '${b.name} (${b.openTime}-${b.closeTime})',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              selected: _selectedBranchId == b.id,
+                              onSelected: (_) =>
+                                  setState(() => _selectedBranchId = b.id),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.indigo.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: TmgColors.primaryNavy.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  const SizedBox(height: 10),
+                  Row(
                     children: [
-                      Text(
-                        '${biz.planName.toUpperCase()} QUOTA:',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.primaryNavy),
+                      Expanded(
+                        child: _kpiCard(
+                          'TOTAL SALES',
+                          widget.store.formatMoney(totalSales),
+                          TmgColors.statusGreen,
+                        ),
                       ),
-                      Text(
-                        'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  \u2022  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _kpiCard(
+                          'NET PROFIT',
+                          widget.store.formatMoney(totalSales - totalExpenses),
+                          TmgColors.primaryNavy,
+                        ),
                       ),
                     ],
                   ),
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                        onPressed: () => _showAddBranchDialog(context),
-                        icon: const Icon(Icons.add_business, size: 18),
-                        label: const Text('+ Add Branch'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _kpiCard(
+                          'BRANCH ITEMS',
+                          '${branchItems.length}',
+                          Colors.orange,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _kpiCard(
+                          'SHIFT RECORDS',
+                          '${filteredRecords.length}',
+                          Colors.teal,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'SALES, PROFIT & AI ANALYTICS',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              Flexible(
+                                child: Chip(
+                                  label: Text(
+                                    config.title,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 10),
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          PowerBiSuite(
+                            store: widget.store,
+                            branchId: _selectedBranchId,
+                          ),
+                          const SizedBox(height: 10),
+                          BossEnterpriseBiAndDocsCard(
+                            store: widget.store,
+                            businessId: biz.id,
+                            businessName: biz.businessName.trim().isNotEmpty
+                                ? biz.businessName.trim()
+                                : biz.bossName,
+                            totalSales: totalSales,
+                            totalExpenses: totalExpenses,
+                            recordCount: filteredRecords.length,
+                            workerCount: biz.branches.fold<int>(
+                              0,
+                              (s, br) => s + br.workers.length,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
-                        onPressed: () => _showAddWorkerDialog(context, biz),
-                        icon: const Icon(Icons.person_add, size: 18),
-                        label: const Text('+ Hire Worker'),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.receipt_long,
+                          title: 'Receipts & Clients',
+                          subtitle:
+                              '${widget.store.receiptsForBranch(_selectedBranchId).length} receipts',
+                          color: TmgColors.primaryNavy,
+                          onTap: () => showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (_) => PosReceiptsAndCustomersSheet(
+                              store: widget.store,
+                              branchId: _selectedBranchId,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.business_center,
+                          title: 'Operations & HR',
+                          subtitle: 'Suppliers, Expenses, Payroll',
+                          color: Colors.teal.shade700,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => BusinessOperationsScreen(
+                                store: widget.store,
+                                branchId: _selectedBranchId,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.apps_rounded,
+                          title: ' Workspace',
+                          subtitle: SubSectorProfile.profilesForSector(
+                            biz.businessType,
+                          ).first.operationsTabLabel,
+                          color: Colors.indigo.shade700,
+                          onTap: () => _openSectorWorkspace(context, biz),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.ios_share,
+                          title: 'Export & Share',
+                          subtitle: 'WhatsApp, PDF & Excel',
+                          color: TmgColors.statusGreen,
+                          onTap: () => _openModulesAndExportsSheet(
+                            context,
+                            biz,
+                            filteredRecords,
+                            branchItems,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.account_tree_rounded,
+                          title: 'Enterprise BOS Suite',
+                          subtitle: 'Procurement, Assets, CRM & Approvals',
+                          color: Colors.deepPurple.shade700,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => BosEnterpriseWorkspaceScreen(
+                                store: widget.store,
+                                branchId: _selectedBranchId,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.shield_outlined,
+                          title: 'Governance Center',
+                          subtitle: 'Health Score, Backup & Audit',
+                          color: Colors.blueGrey.shade800,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ExecutiveGovernanceCenterScreen(
+                                store: widget.store,
+                                branchId: _selectedBranchId,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.hub_outlined,
+                          title: 'Multi-Branch Command Center',
+                          subtitle: 'Branch Health Matrix, Leaderboard & Stock Transfers',
+                          color: Colors.teal.shade800,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => MultiBranchCommandCenterScreen(
+                                store: widget.store,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.analytics_outlined,
+                          title: 'Enterprise Reporting Hub',
+                          subtitle: 'Board PDF, CSV, JSON & DOCX',
+                          color: Colors.indigo.shade800,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => EnterpriseReportingHubScreen(
+                                store: widget.store,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.psychology_outlined,
+                          title: 'AI Executive Co-Pilot',
+                          subtitle: 'Board Briefings, Risk Alerts & Action Recommendations',
+                          color: Colors.deepPurple.shade800,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  AiExecutiveCopilotScreen(store: widget.store),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.schedule_send_outlined,
+                          title: 'Scheduled Executive Digests',
+                          subtitle: 'Daily/Weekly WhatsApp & Email Briefs',
+                          color: Colors.teal.shade900,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ScheduledExecutiveDigestsScreen(
+                                store: widget.store,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.webhook_outlined,
+                          title: 'External API & Webhooks',
+                          subtitle: 'REST API Keys & HMAC-SHA256 Streams',
+                          color: Colors.blueGrey.shade800,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ExternalApiWebhooksScreen(
+                                store: widget.store,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.admin_panel_settings_outlined,
+                          title: 'Role Delegation & RBAC',
+                          subtitle: 'Acting Authority, Limits & Dual Sign-Off',
+                          color: Colors.deepOrange.shade800,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  RoleDelegationScreen(store: widget.store),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.trending_up_outlined,
+                          title: 'Enterprise Forecasting',
+                          subtitle: '30/60/90-Day Cashflow & Scenario Modeling',
+                          color: Colors.cyan.shade900,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => EnterpriseForecastingScreen(
+                                store: widget.store,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _execActionTile(
+                          icon: Icons.local_shipping_outlined,
+                          title: 'Post Partner Job',
+                          subtitle: 'Dispatch verified partners & deliveries',
+                          color: Colors.green.shade800,
+                          onTap: () => showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            useSafeArea: true,
+                            builder: (_) => PostPartnerJobSheet(
+                              store: widget.store,
+                              defaultBranchId: _selectedBranchId == 'ALL'
+                                  ? null
+                                  : _selectedBranchId,
+                              applyDefaultPlatformFee: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Builder(
+                    builder: (ctx) {
+                      final pendingPos =
+                          ProcurementEngine.requisitionsForBusiness(biz.id)
+                              .where(
+                                (r) =>
+                                    r.stage !=
+                                        ProcurementStage.invoicedAndPaid &&
+                                    r.stage != ProcurementStage.rejected,
+                              )
+                              .length;
+                      final dueAssets =
+                          AssetMaintenanceEngine.assetsForBusiness(biz.id)
+                              .where(
+                                (a) =>
+                                    a.status !=
+                                        AssetOperationalStatus.operational ||
+                                    a.isServiceOverdue,
+                              )
+                              .length;
+                      final openLeads =
+                          CrmPipelineEngine.opportunitiesForBusiness(biz.id)
+                              .where(
+                                (l) => !l.isWon && l.stage != CrmLeadStage.lost,
+                              )
+                              .length;
+                      final waitingApprovals =
+                          ApprovalWorkflowEngine.requestsForBusiness(biz.id)
+                              .where(
+                                (a) =>
+                                    a.status == ApprovalDecisionStatus.pending,
+                              )
+                              .length;
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            ActionChip(
+                              avatar: const Icon(
+                                Icons.shopping_bag,
+                                size: 15,
+                                color: TmgColors.primaryNavy,
+                              ),
+                              label: Text(
+                                'Pending POs: $pendingPos',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => BosEnterpriseWorkspaceScreen(
+                                    store: widget.store,
+                                    branchId: _selectedBranchId,
+                                    initialTab: BosEnterpriseTab.procurement,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            ActionChip(
+                              avatar: const Icon(
+                                Icons.build_circle,
+                                size: 15,
+                                color: Colors.deepOrange,
+                              ),
+                              label: Text(
+                                'Assets Due: $dueAssets',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => BosEnterpriseWorkspaceScreen(
+                                    store: widget.store,
+                                    branchId: _selectedBranchId,
+                                    initialTab: BosEnterpriseTab.assets,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            ActionChip(
+                              avatar: const Icon(
+                                Icons.filter_alt,
+                                size: 15,
+                                color: TmgColors.statusGreen,
+                              ),
+                              label: Text(
+                                'Open Leads: $openLeads',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => BosEnterpriseWorkspaceScreen(
+                                    store: widget.store,
+                                    branchId: _selectedBranchId,
+                                    initialTab: BosEnterpriseTab.crm,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            ActionChip(
+                              avatar: const Icon(
+                                Icons.verified_user,
+                                size: 15,
+                                color: Colors.purple,
+                              ),
+                              label: Text(
+                                'Approvals Waiting: $waitingApprovals',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => BosEnterpriseWorkspaceScreen(
+                                    store: widget.store,
+                                    branchId: _selectedBranchId,
+                                    initialTab: BosEnterpriseTab.approvals,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'ACTION REQUIRED TODAY',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  ...PerformanceInspectorEngine.inspect(widget.store)
+                      .take(2)
+                      .map(
+                        (v) => Card(
+                          color: v.severity == InspectorSeverity.critical
+                              ? Colors.red.shade50
+                              : v.severity == InspectorSeverity.warning
+                              ? Colors.amber.shade50
+                              : Colors.indigo.shade50,
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      v.severity == InspectorSeverity.critical
+                                          ? Icons.warning_amber_rounded
+                                          : v.severity ==
+                                                InspectorSeverity.warning
+                                          ? Icons.bolt
+                                          : Icons.auto_graph,
+                                      size: 18,
+                                      color: TmgColors.primaryNavy,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        v.headline,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      v.financialImpactLabel,
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: TmgColors.statusGreen,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  v.recommendation,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: TmgColors.primaryNavy,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    onPressed: () {
+                                      final res =
+                                          ClosedLoopWorkflowEngine.executeVerdict(
+                                            widget.store,
+                                            v,
+                                          );
+                                      setState(() {});
+                                      showDialog(
+                                        context: context,
+                                        builder: (dCtx) => AlertDialog(
+                                          title: Text(
+                                            res.documentTitle,
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          content: SingleChildScrollView(
+                                            child: Text(
+                                              res.documentBody,
+                                              style: const TextStyle(
+                                                fontFamily: 'monospace',
+                                                fontSize: 11.5,
+                                              ),
+                                            ),
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(dCtx),
+                                              child: const Text('Done'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.play_circle_fill,
+                                      size: 15,
+                                    ),
+                                    label: Text(
+                                      v.documentActionLabel,
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'SMART SHOP-HOUR, STOCK & EXPIRY ALERTS',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  ...AlertEngine.evaluateAlerts(
+                        business: biz,
+                        records: filteredRecords,
+                        items: branchItems,
+                      )
+                      .take(5)
+                      .map(
+                        (a) => Card(
+                          color: a.severity == 'RED'
+                              ? Colors.red.shade50
+                              : a.severity == 'YELLOW'
+                              ? Colors.amber.shade50
+                              : Colors.blue.shade50,
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(
+                              Icons.notifications_active,
+                              color: a.severity == 'RED'
+                                  ? TmgColors.statusRed
+                                  : TmgColors.accentGold,
+                            ),
+                            title: Text(
+                              a.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            subtitle: Text(
+                              a.message,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ),
+                      ),
+                ],
+                // SUB-TAB 1: BRANCHES, STAFF PIN CONTROL & AUDIT LOG
+                if (_subTab == 1) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    DataManagementScreen(store: widget.store),
+                              ),
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.enhanced_encryption,
+                            size: 16,
+                            color: TmgColors.accentGold,
+                          ),
+                          label: const Text(
+                            'Data Management & Encrypted Backup',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: TmgColors.statusRed,
+                            side: const BorderSide(color: TmgColors.statusRed),
+                          ),
+                          onPressed: () {
+                            widget.store.logoutAllDevices();
+                          },
+                          icon: const Icon(Icons.logout, size: 16),
+                          label: const Text(
+                            'Logout All Devices',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.indigo.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: TmgColors.primaryNavy.withValues(alpha: 0.25),
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'STAFF ACCESS & PIN SECURITY (BOSS CONTROLLED)',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54),
-                ),
-                const Text(
-                  'If a worker leaves or is dismissed, tap "Change PIN / Replace" to assign a new worker & PIN, or tap "Revoke" to remove access immediately.',
-                  style: TextStyle(fontSize: 11, color: Colors.black54),
-                ),
-                const SizedBox(height: 8),
-                ...biz.branches.map((branch) => Card(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${biz.planName.toUpperCase()} QUOTA:',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
+                        Text(
+                          'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  \u2022  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () => _showAddBranchDialog(context),
+                          icon: const Icon(Icons.add_business, size: 18),
+                          label: const Text('+ Add Branch'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.statusGreen,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () => _showAddWorkerDialog(context, biz),
+                          icon: const Icon(Icons.person_add, size: 18),
+                          label: const Text('+ Hire Worker'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'STAFF ACCESS & PIN SECURITY (BOSS CONTROLLED)',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  const Text(
+                    'If a worker leaves or is dismissed, tap "Change PIN / Replace" to assign a new worker & PIN, or tap "Revoke" to remove access immediately.',
+                    style: TextStyle(fontSize: 11, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 8),
+                  ...biz.branches.map(
+                    (branch) => Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -869,373 +1335,542 @@ Row(
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Expanded(child: Text(branch.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+                                Expanded(
+                                  child: Text(
+                                    branch.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
                                 Chip(
-                                  label: Text('${branch.openTime} - ${branch.closeTime}', style: const TextStyle(fontSize: 11)),
+                                  label: Text(
+                                    '${branch.openTime} - ${branch.closeTime}',
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                 ),
                               ],
                             ),
                             const Divider(),
                             if (branch.workers.isEmpty)
-                              const Text('No workers assigned yet. Tap "+ Hire Worker" above.', style: TextStyle(fontSize: 12, color: Colors.grey))
+                              const Text(
+                                'No workers assigned yet. Tap "+ Hire Worker" above.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                              )
                             else
-                              ...branch.workers.map((w) => Container(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    padding: const EdgeInsets.all(10),
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey.shade50,
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: Colors.black12),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            CircleAvatar(
-                                              radius: 15,
-                                              backgroundColor: w.role == 'SUPERVISOR' ? TmgColors.executiveGold : TmgColors.primaryNavy,
-                                              child: Icon(w.role == 'SUPERVISOR' ? Icons.verified_user : Icons.person, color: Colors.white, size: 16),
+                              ...branch.workers.map(
+                                (w) => Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: Colors.black12),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          CircleAvatar(
+                                            radius: 15,
+                                            backgroundColor:
+                                                w.role == 'SUPERVISOR'
+                                                ? TmgColors.executiveGold
+                                                : TmgColors.primaryNavy,
+                                            child: Icon(
+                                              w.role == 'SUPERVISOR'
+                                                  ? Icons.verified_user
+                                                  : Icons.person,
+                                              color: Colors.white,
+                                              size: 16,
                                             ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(w.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    '${w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'CASHIER POS'} \u2022 Active PIN: ${w.pin}',
-                                                    style: const TextStyle(fontSize: 11.5, color: TmgColors.statusGreen, fontWeight: FontWeight.w700),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  w.name,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 13.5,
                                                   ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Wrap(
-                                          spacing: 8,
-                                          runSpacing: 6,
-                                          children: [
-                                            OutlinedButton.icon(
-                                              onPressed: () => _showReplaceOrResetWorkerDialog(context, branch, w),
-                                              icon: const Icon(Icons.key, size: 14),
-                                              label: const Text('Change PIN / Replace', style: TextStyle(fontSize: 11.5)),
-                                            ),
-                                            OutlinedButton.icon(
-                                              style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed),
-                                              icon: const Icon(Icons.person_remove, size: 14),
-                                              label: const Text('Revoke', style: TextStyle(fontSize: 11.5)),
-                                              onPressed: () {
-                                                widget.store.removeWorkerByBoss(branchId: branch.id, workerId: w.id);
-                                                ScaffoldMessenger.of(context).showSnackBar(
-                                                  SnackBar(
-                                                    backgroundColor: TmgColors.statusRed,
-                                                    content: Text('Access revoked for ${w.name}. Their old PIN is now invalid.'),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  '${w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'CASHIER POS'} \u2022 Active PIN: ${w.pin}',
+                                                  style: const TextStyle(
+                                                    fontSize: 11.5,
+                                                    color:
+                                                        TmgColors.statusGreen,
+                                                    fontWeight: FontWeight.w700,
                                                   ),
-                                                );
-                                              },
+                                                ),
+                                              ],
                                             ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  )),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        children: [
+                                          OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _showReplaceOrResetWorkerDialog(
+                                                  context,
+                                                  branch,
+                                                  w,
+                                                ),
+                                            icon: const Icon(
+                                              Icons.key,
+                                              size: 14,
+                                            ),
+                                            label: const Text(
+                                              'Change PIN / Replace',
+                                              style: TextStyle(fontSize: 11.5),
+                                            ),
+                                          ),
+                                          OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor:
+                                                  TmgColors.statusRed,
+                                            ),
+                                            icon: const Icon(
+                                              Icons.person_remove,
+                                              size: 14,
+                                            ),
+                                            label: const Text(
+                                              'Revoke',
+                                              style: TextStyle(fontSize: 11.5),
+                                            ),
+                                            onPressed: () {
+                                              widget.store.removeWorkerByBoss(
+                                                branchId: branch.id,
+                                                workerId: w.id,
+                                              );
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  backgroundColor:
+                                                      TmgColors.statusRed,
+                                                  content: Text(
+                                                    'Access revoked for ${w.name}. Their old PIN is now invalid.',
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
-                    )),
-                                const SizedBox(height: 10),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.devices_other, color: TmgColors.primaryNavy, size: 18),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Text(
-                                'ACTIVE DEVICES & SECURITY CENTER',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.devices_other,
+                                color: TmgColors.primaryNavy,
+                                size: 18,
                               ),
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: Text(
+                                  'ACTIVE DEVICES & SECURITY CENTER',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              FutureBuilder<String>(
+                                future:
+                                    DeviceSessionService.getOrCreateDeviceId(),
+                                builder: (_, snap) => Text(
+                                  snap.hasData
+                                      ? 'This ID: ${snap.data!.substring(0, 10)}...'
+                                      : '',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Monitor phones & browsers signed into your business. Tap Revoke to immediately lock out a lost or dismissed staff device.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.black54,
                             ),
-                            FutureBuilder<String>(
-                              future: DeviceSessionService.getOrCreateDeviceId(),
-                              builder: (_, snap) => Text(
-                                snap.hasData ? 'This ID: ${snap.data!.substring(0, 10)}...' : '',
-                                style: const TextStyle(fontSize: 10.5, color: Colors.black54, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Monitor phones & browsers signed into your business. Tap Revoke to immediately lock out a lost or dismissed staff device.',
-                          style: TextStyle(fontSize: 11.5, color: Colors.black54),
-                        ),
-                        const SizedBox(height: 8),
-                        FutureBuilder<String>(
-                          future: DeviceSessionService.getOrCreateDeviceId(),
-                          builder: (context, devSnap) {
-                            final currentId = devSnap.data ?? 'local_device';
-                            return Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade50,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.black12),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.verified_user, color: TmgColors.statusGreen, size: 20),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '${DeviceSessionService.detectPlatformLabel()} (Current Session)',
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-                                        ),
-                                        Text(
-                                          'Device ID: $currentId \u2022 Status: TRUSTED',
-                                          style: const TextStyle(fontSize: 11, color: TmgColors.statusGreen, fontWeight: FontWeight.w700),
-                                        ),
-                                      ],
+                          ),
+                          const SizedBox(height: 8),
+                          FutureBuilder<String>(
+                            future: DeviceSessionService.getOrCreateDeviceId(),
+                            builder: (context, devSnap) {
+                              final currentId = devSnap.data ?? 'local_device';
+                              return Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.black12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.verified_user,
+                                      color: TmgColors.statusGreen,
+                                      size: 20,
                                     ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ],
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '${DeviceSessionService.detectPlatformLabel()} (Current Session)',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12.5,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Device ID: $currentId \u2022 Status: TRUSTED',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: TmgColors.statusGreen,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                const Text('DAILY ATTENDANCE & AUDIT LOG (GREEN / GREY / RED)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                ...filteredRecords.map((rec) {
-                  final status = rec.computedStatus;
-                  final color = status == DayStatus.greenOpen
-                      ? TmgColors.statusGreen
-                      : status == DayStatus.greyClosedValid
-                          ? TmgColors.statusGrey
-                          : TmgColors.statusRed;
-                  final label = status == DayStatus.greenOpen
-                      ? 'GREEN \u2022 OPEN'
-                      : status == DayStatus.greyClosedValid
-                          ? 'GREY \u2022 CLOSED (${rec.closedReason})'
-                          : 'RED \u2022 MISSING / NO REASON';
-                  return Card(
-                    child: ListTile(
-                      dense: true,
-                      leading: CircleAvatar(backgroundColor: color, radius: 10),
-                      title: Text('${widget.store.formatMoney(rec.totalSalesUGX)} \u2022 Worker: ${rec.recordedByWorkerName}'),
-                      subtitle: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
-                    ),
-                  );
-                }),
-              ],
-              // SUB-TAB 2: MULTIMEDIA CHAT & MOMO BILLING
-              if (_subTab == 2) ...[
-                Card(
-                  color: Colors.indigo.shade50,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Icons.account_balance_wallet, color: TmgColors.primaryNavy),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " \u2022 $pendingMoMoCount receipt(s) pending" : ""}',
-                                    style: const TextStyle(fontSize: 11.5),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (ctx) => BillingCenterScreen(store: widget.store)),
-                              ),
-                              icon: const Icon(Icons.receipt_long, size: 15),
-                              label: const Text('Invoices', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
-                            ),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.accentGold, foregroundColor: Colors.black),
-                              onPressed: () => _showSubmitMoMoDialog(context, biz),
-                              icon: const Icon(Icons.payments, size: 16),
-                              label: const Text('Pay / Upgrade', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'DAILY ATTENDANCE & AUDIT LOG (GREEN / GREY / RED)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
-                ),
-                if (biz.momoPayments.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  ...[biz.momoPayments.first]
-                      .where((p) =>
-                          p.status != 'VERIFIED' ||
-                          p.verifiedAt == null ||
-                          DateTime.now().difference(p.verifiedAt!).inDays < 7)
-                      .map((p) {
-                    final isRejected = p.status == 'REJECTED';
-                    final isVerified = p.isVerified || p.status == 'VERIFIED';
-                    final badgeColor = isRejected
-                        ? TmgColors.statusRed
-                        : isVerified
-                            ? TmgColors.statusGreen
-                            : TmgColors.statusYellow;
-                    final statusLabel = isRejected
-                        ? 'FAILED / REJECTED'
-                        : isVerified
-                            ? 'VERIFIED & PAID'
-                            : 'PENDING ADMIN CHECK';
+                  ...filteredRecords.map((rec) {
+                    final status = rec.computedStatus;
+                    final color = status == DayStatus.greenOpen
+                        ? TmgColors.statusGreen
+                        : status == DayStatus.greyClosedValid
+                        ? TmgColors.statusGrey
+                        : TmgColors.statusRed;
+                    final label = status == DayStatus.greenOpen
+                        ? 'GREEN \u2022 OPEN'
+                        : status == DayStatus.greyClosedValid
+                        ? 'GREY \u2022 CLOSED (${rec.closedReason})'
+                        : 'RED \u2022 MISSING / NO REASON';
                     return Card(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      color: isRejected
-                          ? Colors.red.shade50
-                          : isVerified
-                              ? Colors.green.shade50
-                              : Colors.amber.shade50,
                       child: ListTile(
                         dense: true,
-                        leading: Icon(
-                          isRejected
-                              ? Icons.cancel
-                              : isVerified
-                                  ? Icons.check_circle
-                                  : Icons.hourglass_top,
-                          color: badgeColor,
+                        leading: CircleAvatar(
+                          backgroundColor: color,
+                          radius: 10,
                         ),
                         title: Text(
-                          'Ref: ${p.transactionRef} \u2022 ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
+                          '${widget.store.formatMoney(rec.totalSalesUGX)} \u2022 Worker: ${rec.recordedByWorkerName}',
                         ),
                         subtitle: Text(
-                          isRejected
-                              ? 'Status: $statusLabel \u2014 Invalid Transaction ID. Tap Pay / Upgrade to resubmit.'
-                              : isVerified
-                                  ? 'Status: $statusLabel \u2014 Credited to your account.'
-                                  : 'Status: $statusLabel \u2014 Will auto-activate once verified.',
-                          style: TextStyle(fontSize: 10.5, color: badgeColor, fontWeight: FontWeight.w600),
+                          label,
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                          ),
                         ),
                       ),
                     );
                   }),
                 ],
-                const SizedBox(height: 14),
-                Builder(builder: (_) {
-                  final targets = <DropdownMenuItem<String>>[
-                    const DropdownMenuItem(
-                      value: 'ALL',
-                      child: Text('Broadcast to All Branches & Workers'),
+                // SUB-TAB 2: MULTIMEDIA CHAT & MOMO BILLING
+                if (_subTab == 2) ...[
+                  Card(
+                    color: Colors.indigo.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.account_balance_wallet,
+                                color: TmgColors.primaryNavy,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " \u2022 $pendingMoMoCount receipt(s) pending" : ""}',
+                                      style: const TextStyle(fontSize: 11.5),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (ctx) => BillingCenterScreen(
+                                      store: widget.store,
+                                    ),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.receipt_long, size: 15),
+                                label: const Text(
+                                  'Invoices',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: TmgColors.accentGold,
+                                  foregroundColor: Colors.black,
+                                ),
+                                onPressed: () =>
+                                    _showSubmitMoMoDialog(context, biz),
+                                icon: const Icon(Icons.payments, size: 16),
+                                label: const Text(
+                                  'Pay / Upgrade',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ];
-                  for (final br in biz.branches) {
-                    targets.add(
-                      DropdownMenuItem(
-                        value: '${br.id}|ALL',
-                        child: Text('Branch Only: ${br.name} (All Staff)'),
-                      ),
-                    );
-                    for (final w in br.workers) {
-                      targets.add(
-                        DropdownMenuItem(
-                          value: '${br.id}|${w.name}',
-                          child: Text('Worker: ${w.name} (${br.name})'),
+                  ),
+                  if (biz.momoPayments.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    ...[biz.momoPayments.first]
+                        .where(
+                          (p) =>
+                              p.status != 'VERIFIED' ||
+                              p.verifiedAt == null ||
+                              DateTime.now().difference(p.verifiedAt!).inDays <
+                                  7,
+                        )
+                        .map((p) {
+                          final isRejected = p.status == 'REJECTED';
+                          final isVerified =
+                              p.isVerified || p.status == 'VERIFIED';
+                          final badgeColor = isRejected
+                              ? TmgColors.statusRed
+                              : isVerified
+                              ? TmgColors.statusGreen
+                              : TmgColors.statusYellow;
+                          final statusLabel = isRejected
+                              ? 'FAILED / REJECTED'
+                              : isVerified
+                              ? 'VERIFIED & PAID'
+                              : 'PENDING ADMIN CHECK';
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 6),
+                            color: isRejected
+                                ? Colors.red.shade50
+                                : isVerified
+                                ? Colors.green.shade50
+                                : Colors.amber.shade50,
+                            child: ListTile(
+                              dense: true,
+                              leading: Icon(
+                                isRejected
+                                    ? Icons.cancel
+                                    : isVerified
+                                    ? Icons.check_circle
+                                    : Icons.hourglass_top,
+                                color: badgeColor,
+                              ),
+                              title: Text(
+                                'Ref: ${p.transactionRef} \u2022 ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                              subtitle: Text(
+                                isRejected
+                                    ? 'Status: $statusLabel \u2014 Invalid Transaction ID. Tap Pay / Upgrade to resubmit.'
+                                    : isVerified
+                                    ? 'Status: $statusLabel \u2014 Credited to your account.'
+                                    : 'Status: $statusLabel \u2014 Will auto-activate once verified.',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: badgeColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                  ],
+                  const SizedBox(height: 14),
+                  Builder(
+                    builder: (_) {
+                      final targets = <DropdownMenuItem<String>>[
+                        const DropdownMenuItem(
+                          value: 'ALL',
+                          child: Text('Broadcast to All Branches & Workers'),
                         ),
-                      );
-                    }
-                  }
-                  final validValue = targets.any((t) => t.value == _chatTargetKey) ? _chatTargetKey : 'ALL';
-                  final parts = validValue.split('|');
-                  final targetBranchId = parts[0];
-                  final targetWorkerName = parts.length > 1 ? parts[1] : 'ALL';
-                  final senderLabel = targetWorkerName == 'ALL'
-                      ? biz.bossName
-                      : '${biz.bossName} \u2192 @$targetWorkerName';
-                  final chatTitle = targetWorkerName == 'ALL'
-                      ? (targetBranchId == 'ALL' ? 'BOSS \u2194 ALL WORKERS CHAT' : 'BOSS \u2194 BRANCH CHAT')
-                      : 'DIRECT CHAT WITH $targetWorkerName';
+                      ];
+                      for (final br in biz.branches) {
+                        targets.add(
+                          DropdownMenuItem(
+                            value: '${br.id}|ALL',
+                            child: Text('Branch Only: ${br.name} (All Staff)'),
+                          ),
+                        );
+                        for (final w in br.workers) {
+                          targets.add(
+                            DropdownMenuItem(
+                              value: '${br.id}|${w.name}',
+                              child: Text('Worker: ${w.name} (${br.name})'),
+                            ),
+                          );
+                        }
+                      }
+                      final validValue =
+                          targets.any((t) => t.value == _chatTargetKey)
+                          ? _chatTargetKey
+                          : 'ALL';
+                      final parts = validValue.split('|');
+                      final targetBranchId = parts[0];
+                      final targetWorkerName = parts.length > 1
+                          ? parts[1]
+                          : 'ALL';
+                      final senderLabel = targetWorkerName == 'ALL'
+                          ? biz.bossName
+                          : '${biz.bossName} \u2192 @$targetWorkerName';
+                      final chatTitle = targetWorkerName == 'ALL'
+                          ? (targetBranchId == 'ALL'
+                                ? 'BOSS \u2194 ALL WORKERS CHAT'
+                                : 'BOSS \u2194 BRANCH CHAT')
+                          : 'DIRECT CHAT WITH $targetWorkerName';
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      DropdownButtonFormField<String>(
-                        initialValue: validValue,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: 'Select Specific Worker or Branch to Message',
-                          prefixIcon: Icon(Icons.person_search),
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        items: targets,
-                        onChanged: (v) {
-                          if (v != null) setState(() => _chatTargetKey = v);
-                        },
-                      ),
-                      TmgChatBox(
-                        store: widget.store,
-                        channel: MessageChannel.bossToWorker,
-                        branchId: targetBranchId,
-                        currentRole: 'BOSS',
-                        currentSenderName: senderLabel,
-                        title: chatTitle,
-                      ),
-                    ],
-                  );
-                }),
-                TmgChatBox(
-                  store: widget.store,
-                  channel: MessageChannel.adminToBoss,
-                  branchId: 'ALL',
-                  currentRole: 'BOSS',
-                  currentSenderName: biz.bossName,
-                  title: 'TMG ADMIN SUPPORT & CONSULTING CHAT',
-                ),
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          DropdownButtonFormField<String>(
+                            initialValue: validValue,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText:
+                                  'Select Specific Worker or Branch to Message',
+                              prefixIcon: Icon(Icons.person_search),
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            items: targets,
+                            onChanged: (v) {
+                              if (v != null) setState(() => _chatTargetKey = v);
+                            },
+                          ),
+                          TmgChatBox(
+                            store: widget.store,
+                            channel: MessageChannel.bossToWorker,
+                            branchId: targetBranchId,
+                            currentRole: 'BOSS',
+                            currentSenderName: senderLabel,
+                            title: chatTitle,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  TmgChatBox(
+                    store: widget.store,
+                    channel: MessageChannel.adminToBoss,
+                    branchId: 'ALL',
+                    currentRole: 'BOSS',
+                    currentSenderName: biz.bossName,
+                    title: 'TMG ADMIN SUPPORT & CONSULTING CHAT',
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
       ),
     );
   }
 
-  void _showReplaceOrResetWorkerDialog(BuildContext context, BranchModel branch, WorkerModel worker) {
+  void _showReplaceOrResetWorkerDialog(
+    BuildContext context,
+    BranchModel branch,
+    WorkerModel worker,
+  ) {
     final nameCtrl = TextEditingController(text: worker.name);
     final pinCtrl = TextEditingController();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: Text('CHANGE PIN / REPLACE (${branch.name})'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1245,20 +1880,31 @@ Row(
               style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 10),
-            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Worker Full Name *')),
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(labelText: 'Worker Full Name *'),
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: pinCtrl,
               keyboardType: TextInputType.number,
               maxLength: 4,
-              decoration: InputDecoration(labelText: 'New 4-Digit Worker PIN *'),
+              decoration: InputDecoration(
+                labelText: 'New 4-Digit Worker PIN *',
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: TmgColors.primaryNavy,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () {
               final ok = widget.store.updateWorkerCredentialsByBoss(
                 branchId: branch.id,
@@ -1271,7 +1917,9 @@ Row(
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   backgroundColor: TmgColors.statusGreen,
-                  content: Text('Updated ${nameCtrl.text.trim()} with new PIN! Old PIN is locked out.'),
+                  content: Text(
+                    'Updated ${nameCtrl.text.trim()} with new PIN! Old PIN is locked out.',
+                  ),
                 ),
               );
             },
@@ -1306,24 +1954,35 @@ Row(
       },
       {
         'name': 'Enterprise Plan',
-        'fee': CurrencyService.planFeeForCurrency('enterprise', biz.currencyCode),
+        'fee': CurrencyService.planFeeForCurrency(
+          'enterprise',
+          biz.currencyCode,
+        ),
         'desc': 'Unlimited Branches & Workers \u2022 Priority Support',
       },
     ];
 
     if (!planOptions.any((p) => p['name'] == selectedTargetPlan)) {
       selectedTargetPlan = 'Business Plan';
-      selectedTargetFee = CurrencyService.planFeeForCurrency('business', biz.currencyCode);
+      selectedTargetFee = CurrencyService.planFeeForCurrency(
+        'business',
+        biz.currencyCode,
+      );
     }
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) {
-          final currentOpt = planOptions.firstWhere((p) => p['name'] == selectedTargetPlan);
+          final currentOpt = planOptions.firstWhere(
+            (p) => p['name'] == selectedTargetPlan,
+          );
           final isUpgrade = selectedTargetPlan != biz.planName;
           return AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 18,
+            ),
             title: Text('PAY OR UPGRADE SUBSCRIPTION (${biz.currencyCode})'),
             content: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
@@ -1340,13 +1999,21 @@ Row(
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
                         onPressed: () {
                           Navigator.pop(ctx);
-                          showSubscriptionUpgradeDialog(context: context, currencyCode: biz.currencyCode);
+                          showSubscriptionUpgradeDialog(
+                            context: context,
+                            currencyCode: biz.currencyCode,
+                          );
                         },
                         icon: const Icon(Icons.flash_on, size: 16),
-                        label: const Text('Instant Checkout (PayPal / MTN MoMo)'),
+                        label: const Text(
+                          'Instant Checkout (PayPal / MTN MoMo)',
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -1362,17 +2029,23 @@ Row(
                           .map(
                             (p) => DropdownMenuItem<String>(
                               value: p['name'] as String,
-                              child: Text('${p['name']} - ${widget.store.formatMoney(p['fee'])}/mo'),
+                              child: Text(
+                                '${p['name']} - ${widget.store.formatMoney(p['fee'])}/mo',
+                              ),
                             ),
                           )
                           .toList(),
                       onChanged: (val) {
                         if (val == null) return;
-                        final picked = planOptions.firstWhere((p) => p['name'] == val);
+                        final picked = planOptions.firstWhere(
+                          (p) => p['name'] == val,
+                        );
                         setD(() {
                           selectedTargetPlan = val;
                           selectedTargetFee = (picked['fee'] as double);
-                          amountCtrl.text = selectedTargetFee.toStringAsFixed(0);
+                          amountCtrl.text = selectedTargetFee.toStringAsFixed(
+                            0,
+                          );
                         });
                       },
                     ),
@@ -1381,7 +2054,9 @@ Row(
                       width: double.infinity,
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: isUpgrade ? Colors.green.shade50 : Colors.indigo.shade50,
+                        color: isUpgrade
+                            ? Colors.green.shade50
+                            : Colors.indigo.shade50,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -1389,7 +2064,9 @@ Row(
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: isUpgrade ? TmgColors.statusGreen : TmgColors.primaryNavy,
+                          color: isUpgrade
+                              ? TmgColors.statusGreen
+                              : TmgColors.primaryNavy,
                         ),
                       ),
                     ),
@@ -1398,75 +2075,92 @@ Row(
                       controller: phoneCtrl,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
-                        labelText: widget.store.isGlobalMarket ? 'Payer Phone / Account' : 'Sender Mobile Money Phone',
+                        labelText: widget.store.isGlobalMarket
+                            ? 'Payer Phone / Account'
+                            : 'Sender Mobile Money Phone',
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
-const SizedBox(height: 8),
-TextField(
-controller: amountCtrl,
-keyboardType: TextInputType.number,
-decoration: InputDecoration(
-          labelText: 'Amount Sent (${biz.currencyCode}) *',
-border: OutlineInputBorder(),
-isDense: true,
-),
-),
-const SizedBox(height: 8),
-TextField(
-controller: refCtrl,
-decoration: InputDecoration(
-labelText: biz.currencyCode == 'UGX' ? 'MTN MoMo / Airtel Transaction ID *' : 'PayPal / Stripe / Card Reference ID *',
-border: OutlineInputBorder(),
-isDense: true,
-),
-),
-],
-),
-),
-),
-actions: [
-TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
-onPressed: () {
-final amt = double.tryParse(amountCtrl.text) ?? 0;
-if (amt <= 0 || refCtrl.text.trim().isEmpty) return;
-widget.store.submitMoMoPayment(
-payerPhone: phoneCtrl.text.trim(),
-transactionRef: refCtrl.text.trim(),
-amountUGX: amt,
-requestedPlanName: selectedTargetPlan,
-requestedPlanFeeUGX: selectedTargetFee,
-);
-Navigator.pop(ctx);
-ScaffoldMessenger.of(context).showSnackBar(
-SnackBar(
-backgroundColor: TmgColors.statusGreen,
-content: Text(
-isUpgrade
-? 'Upgrade to $selectedTargetPlan submitted! Auto-activates once TMG Admin verifies Ref: ${refCtrl.text.trim().toUpperCase()}.'
-: 'MoMo receipt submitted! Status: PENDING VERIFICATION.',
-),
-),
-);
-},
-child: Text(isUpgrade ? 'Submit Upgrade Receipt' : 'Submit Payment Receipt'),
-),
-],
-);
-},
-),
-);
-}
-void _showAddBranchDialog(BuildContext context) {
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: amountCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Amount Sent (${biz.currencyCode}) *',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: refCtrl,
+                      decoration: InputDecoration(
+                        labelText: biz.currencyCode == 'UGX'
+                            ? 'MTN MoMo / Airtel Transaction ID *'
+                            : 'PayPal / Stripe / Card Reference ID *',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: TmgColors.statusGreen,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () {
+                  final amt = double.tryParse(amountCtrl.text) ?? 0;
+                  if (amt <= 0 || refCtrl.text.trim().isEmpty) return;
+                  widget.store.submitMoMoPayment(
+                    payerPhone: phoneCtrl.text.trim(),
+                    transactionRef: refCtrl.text.trim(),
+                    amountUGX: amt,
+                    requestedPlanName: selectedTargetPlan,
+                    requestedPlanFeeUGX: selectedTargetFee,
+                  );
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: TmgColors.statusGreen,
+                      content: Text(
+                        isUpgrade
+                            ? 'Upgrade to $selectedTargetPlan submitted! Auto-activates once TMG Admin verifies Ref: ${refCtrl.text.trim().toUpperCase()}.'
+                            : 'MoMo receipt submitted! Status: PENDING VERIFICATION.',
+                      ),
+                    ),
+                  );
+                },
+                child: Text(
+                  isUpgrade
+                      ? 'Submit Upgrade Receipt'
+                      : 'Submit Payment Receipt',
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showAddBranchDialog(BuildContext context) {
     final biz = widget.store.activeBusiness;
     if (biz.branches.length >= biz.maxBranchesAllowed) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: TmgColors.statusRed,
-          content: Text('${biz.planName} allows max ${biz.maxBranchesAllowed} branch(es). Upgrade your plan in Chat & Billing to add more branches!'),
+          content: Text(
+            '${biz.planName} allows max ${biz.maxBranchesAllowed} branch(es). Upgrade your plan in Chat & Billing to add more branches!',
+          ),
         ),
       );
       return;
@@ -1477,24 +2171,44 @@ void _showAddBranchDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: const Text('+ ADD NEW BRANCH'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Branch Name (e.g. Ntinda Shop)')),
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(
+                labelText: 'Branch Name (e.g. Ntinda Shop)',
+              ),
+            ),
             const SizedBox(height: 8),
-            TextField(controller: openCtrl, decoration: InputDecoration(labelText: 'Open Time (e.g. 07:00)')),
+            TextField(
+              controller: openCtrl,
+              decoration: InputDecoration(labelText: 'Open Time (e.g. 07:00)'),
+            ),
             const SizedBox(height: 8),
-            TextField(controller: closeCtrl, decoration: InputDecoration(labelText: 'Close Time (e.g. 23:00 or 00:00)')),
+            TextField(
+              controller: closeCtrl,
+              decoration: InputDecoration(
+                labelText: 'Close Time (e.g. 23:00 or 00:00)',
+              ),
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               if (nameCtrl.text.trim().isEmpty) return;
-              widget.store.addBranch(nameCtrl.text.trim(), openCtrl.text.trim(), closeCtrl.text.trim());
+              widget.store.addBranch(
+                nameCtrl.text.trim(),
+                openCtrl.text.trim(),
+                closeCtrl.text.trim(),
+              );
               Navigator.pop(ctx);
             },
             child: const Text('Save Branch'),
@@ -1509,7 +2223,9 @@ void _showAddBranchDialog(BuildContext context) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: TmgColors.statusRed,
-          content: Text('${biz.planName} allows max ${biz.maxWorkersAllowed} staff member(s). Upgrade your plan in Chat & Billing to hire more staff!'),
+          content: Text(
+            '${biz.planName} allows max ${biz.maxWorkersAllowed} staff member(s). Upgrade your plan in Chat & Billing to hire more staff!',
+          ),
         ),
       );
       return;
@@ -1522,7 +2238,10 @@ void _showAddBranchDialog(BuildContext context) {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
           title: const Text('+ HIRE STAFF & ASSIGN 4-DIGIT PIN'),
           content: SingleChildScrollView(
             child: Column(
@@ -1532,51 +2251,105 @@ void _showAddBranchDialog(BuildContext context) {
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: branchId,
-                  decoration: const InputDecoration(labelText: 'Assigned Branch / Store', border: OutlineInputBorder(), isDense: true),
-                  items: biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
+                  decoration: const InputDecoration(
+                    labelText: 'Assigned Branch / Store',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: biz.branches
+                      .map(
+                        (b) =>
+                            DropdownMenuItem(value: b.id, child: Text(b.name)),
+                      )
+                      .toList(),
                   onChanged: (v) {
                     if (v != null) setD(() => branchId = v);
                   },
                 ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          showSubscriptionUpgradeDialog(context: context, currencyCode: biz.currencyCode);
-                        },
-                        icon: const Icon(Icons.flash_on, size: 16),
-                        label: const Text('Instant Checkout (PayPal / MTN MoMo)'),
-                      ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: TmgColors.primaryNavy,
+                      foregroundColor: Colors.white,
                     ),
-                    const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      showSubscriptionUpgradeDialog(
+                        context: context,
+                        currencyCode: biz.currencyCode,
+                      );
+                    },
+                    icon: const Icon(Icons.flash_on, size: 16),
+                    label: const Text('Instant Checkout (PayPal / MTN MoMo)'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: selectedRole,
-                  decoration: const InputDecoration(labelText: 'Staff Role & Permissions', border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Staff Role & Permissions',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                   items: const [
-                    DropdownMenuItem(value: 'WORKER', child: Text('Cashier POS (Sales & Shift Close)')),
-                    DropdownMenuItem(value: 'SUPERVISOR', child: Text('Supervisor (Restock, Transfers & Approvals)')),
+                    DropdownMenuItem(
+                      value: 'WORKER',
+                      child: Text('Cashier POS (Sales & Shift Close)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'SUPERVISOR',
+                      child: Text(
+                        'Supervisor (Restock, Transfers & Approvals)',
+                      ),
+                    ),
                   ],
                   onChanged: (v) {
                     if (v != null) setD(() => selectedRole = v);
                   },
                 ),
                 const SizedBox(height: 10),
-                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Staff Full Name *', border: OutlineInputBorder(), isDense: true)),
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Staff Full Name *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
                 const SizedBox(height: 10),
-                TextField(controller: pinCtrl, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: '4-Digit Branch PIN (e.g. 4321) *', border: OutlineInputBorder(), isDense: true)),
+                TextField(
+                  controller: pinCtrl,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  decoration: const InputDecoration(
+                    labelText: '4-Digit Branch PIN (e.g. 4321) *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () {
-                if (nameCtrl.text.trim().isEmpty || pinCtrl.text.trim().length != 4) return;
-                widget.store.addWorkerToBranch(branchId, nameCtrl.text.trim(), pinCtrl.text.trim(), role: selectedRole);
+                if (nameCtrl.text.trim().isEmpty ||
+                    pinCtrl.text.trim().length != 4) {
+                  return;
+                }
+                widget.store.addWorkerToBranch(
+                  branchId,
+                  nameCtrl.text.trim(),
+                  pinCtrl.text.trim(),
+                  role: selectedRole,
+                );
                 Navigator.pop(ctx);
               },
               child: const Text('Assign Staff'),
@@ -1586,20 +2359,35 @@ void _showAddBranchDialog(BuildContext context) {
       ),
     );
   }
+
   Widget _kpiCard(String title, String value, Color color) => Card(
-        color: color,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(value, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-            ],
+    color: color,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-      );
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   void _openGlobalEnterpriseSearch(BuildContext context) {
     final searchCtrl = TextEditingController();
@@ -1616,7 +2404,12 @@ void _showAddBranchDialog(BuildContext context) {
             categoryFilter: filter,
           );
           return Padding(
-            padding: EdgeInsets.fromLTRB(14, 14, 14, MediaQuery.of(ctx).viewInsets.bottom + 14),
+            padding: EdgeInsets.fromLTRB(
+              14,
+              14,
+              14,
+              MediaQuery.of(ctx).viewInsets.bottom + 14,
+            ),
             child: SizedBox(
               height: MediaQuery.of(ctx).size.height * 0.78,
               child: Column(
@@ -1624,10 +2417,24 @@ void _showAddBranchDialog(BuildContext context) {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.travel_explore, color: TmgColors.primaryNavy),
+                      const Icon(
+                        Icons.travel_explore,
+                        color: TmgColors.primaryNavy,
+                      ),
                       const SizedBox(width: 8),
-                      const Expanded(child: Text('Global Enterprise Search', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
-                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                      const Expanded(
+                        child: Text(
+                          'Global Enterprise Search',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -1636,7 +2443,8 @@ void _showAddBranchDialog(BuildContext context) {
                     autofocus: true,
                     onChanged: (_) => setModalState(() {}),
                     decoration: const InputDecoration(
-                      hintText: 'Search customer, supplier, staff, SKU, receipt #...',
+                      hintText:
+                          'Search customer, supplier, staff, SKU, receipt #...',
                       prefixIcon: Icon(Icons.search),
                       border: OutlineInputBorder(),
                       isDense: true,
@@ -1647,13 +2455,22 @@ void _showAddBranchDialog(BuildContext context) {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final entry in const [('ALL', 'All'), ('ENTITIES', 'People & Branches'), ('PRODUCTS', 'Stock'), ('FINANCE', 'Receipts & Ledger')])
+                        for (final entry in const [
+                          ('ALL', 'All'),
+                          ('ENTITIES', 'People & Branches'),
+                          ('PRODUCTS', 'Stock'),
+                          ('FINANCE', 'Receipts & Ledger'),
+                        ])
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: ChoiceChip(
-                              label: Text(entry.$2, style: const TextStyle(fontSize: 11.5)),
+                              label: Text(
+                                entry.$2,
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
                               selected: filter == entry.$1,
-                              onSelected: (_) => setModalState(() => filter = entry.$1),
+                              onSelected: (_) =>
+                                  setModalState(() => filter = entry.$1),
                             ),
                           ),
                       ],
@@ -1662,22 +2479,52 @@ void _showAddBranchDialog(BuildContext context) {
                   const SizedBox(height: 8),
                   Expanded(
                     child: results.isEmpty
-                        ? const Center(child: Text('No matching records found.', style: TextStyle(color: Colors.black54)))
+                        ? const Center(
+                            child: Text(
+                              'No matching records found.',
+                              style: TextStyle(color: Colors.black54),
+                            ),
+                          )
                         : ListView.separated(
                             itemCount: results.length,
-                            separatorBuilder: (context, index) => const Divider(height: 1),
+                            separatorBuilder: (context, index) =>
+                                const Divider(height: 1),
                             itemBuilder: (context, idx) {
                               final hit = results[idx];
                               return ListTile(
                                 dense: true,
                                 leading: CircleAvatar(
                                   radius: 15,
-                                  backgroundColor: TmgColors.primaryNavy.withValues(alpha: 0.12),
-                                  child: Text(hit.type.code.substring(0, 2), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                                  backgroundColor: TmgColors.primaryNavy
+                                      .withValues(alpha: 0.12),
+                                  child: Text(
+                                    hit.type.code.substring(0, 2),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: TmgColors.primaryNavy,
+                                    ),
+                                  ),
                                 ),
-                                title: Text(hit.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                subtitle: Text("${hit.type.label} \u2022 ${hit.subtitle}", style: const TextStyle(fontSize: 11.5)),
-                                trailing: Text(hit.amountOrMeta, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: TmgColors.statusGreen)),
+                                title: Text(
+                                  hit.title,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  "${hit.type.label} \u2022 ${hit.subtitle}",
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                                trailing: Text(
+                                  hit.amountOrMeta,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11.5,
+                                    color: TmgColors.statusGreen,
+                                  ),
+                                ),
                               );
                             },
                           ),
@@ -1693,7 +2540,9 @@ void _showAddBranchDialog(BuildContext context) {
 
   void _openNotificationHub(BuildContext context) {
     widget.store.markAllNotificationsOpened();
-    final items = widget.store.notificationOutbox.where((n) => n['businessId'] == widget.store.activeBusinessId).toList();
+    final items = widget.store.notificationOutbox
+        .where((n) => n['businessId'] == widget.store.activeBusinessId)
+        .toList();
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
@@ -1705,37 +2554,77 @@ void _showAddBranchDialog(BuildContext context) {
           children: [
             Row(
               children: [
-                const Icon(Icons.notifications_active, color: TmgColors.primaryNavy),
+                const Icon(
+                  Icons.notifications_active,
+                  color: TmgColors.primaryNavy,
+                ),
                 const SizedBox(width: 8),
-                const Expanded(child: Text('Notification Center Outbox', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
-                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                const Expanded(
+                  child: Text(
+                    'Notification Center Outbox',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  icon: const Icon(Icons.close),
+                ),
               ],
             ),
-            const Text('Local notification outbox only. WhatsApp, SMS and email delivery are not connected or confirmed.', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+            const Text(
+              'Local notification outbox only. WhatsApp, SMS and email delivery are not connected or confirmed.',
+              style: TextStyle(fontSize: 11.5, color: Colors.black54),
+            ),
             const SizedBox(height: 10),
             Flexible(
               child: items.isEmpty
-                  ? const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: Text('No notifications dispatched yet.', style: TextStyle(color: Colors.black54))))
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(
+                        child: Text(
+                          'No notifications dispatched yet.',
+                          style: TextStyle(color: Colors.black54),
+                        ),
+                      ),
+                    )
                   : ListView.separated(
                       shrinkWrap: true,
                       itemCount: items.length,
-                      separatorBuilder: (context, index) => const Divider(height: 1),
+                      separatorBuilder: (context, index) =>
+                          const Divider(height: 1),
                       itemBuilder: (context, idx) {
                         final n = items[idx];
                         return ListTile(
                           dense: true,
                           leading: Icon(
-                            n['channel'] == 'IN_APP' ? Icons.notifications : Icons.schedule,
-                            color: n['channel'] == 'IN_APP' ? TmgColors.statusGreen : Colors.deepOrange,
+                            n['channel'] == 'IN_APP'
+                                ? Icons.notifications
+                                : Icons.schedule,
+                            color: n['channel'] == 'IN_APP'
+                                ? TmgColors.statusGreen
+                                : Colors.deepOrange,
                             size: 18,
                           ),
-                          title: Text("${n['title']} (${n['channel']})", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                          subtitle: Text(n['body']?.toString() ?? '', style: const TextStyle(fontSize: 11.5)),
+                          title: Text(
+                            "${n['title']} (${n['channel']})",
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          subtitle: Text(
+                            n['body']?.toString() ?? '',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
                           trailing: Text(
                             n['channel'] == 'IN_APP'
                                 ? (n['status']?.toString() ?? 'LOCAL')
                                 : 'QUEUED • NOT CONFIRMED',
-                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.deepOrange),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.deepOrange,
+                            ),
                           ),
                         );
                       },
@@ -1763,7 +2652,13 @@ void _showAddBranchDialog(BuildContext context) {
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color.withValues(alpha: 0.25)),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 4, offset: const Offset(0, 2))],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -1777,9 +2672,25 @@ void _showAddBranchDialog(BuildContext context) {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: Colors.black54,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1792,22 +2703,60 @@ void _showAddBranchDialog(BuildContext context) {
   void _openSectorWorkspace(BuildContext context, BusinessModel biz) {
     final s = biz.businessType;
     if (s == BusinessType.sacco) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => SaccoManagementScreen(store: widget.store)));
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SaccoManagementScreen(store: widget.store),
+        ),
+      );
     } else if (s == BusinessType.rentals) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => RentalManagementScreen(store: widget.store)));
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => RentalManagementScreen(store: widget.store),
+        ),
+      );
     } else if (s == BusinessType.water) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => WaterCustomerListScreen(store: widget.store)));
-    } else if (s == BusinessType.pharmacy || s == BusinessType.school || s == BusinessType.restaurant || s == BusinessType.custom) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => IndustryModulesScreen(store: widget.store)));
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => WaterCustomerListScreen(store: widget.store),
+        ),
+      );
+    } else if (s == BusinessType.pharmacy ||
+        s == BusinessType.school ||
+        s == BusinessType.restaurant ||
+        s == BusinessType.custom) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => IndustryModulesScreen(store: widget.store),
+        ),
+      );
     } else {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => BusinessOperationsScreen(store: widget.store, branchId: _selectedBranchId)));
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BusinessOperationsScreen(
+            store: widget.store,
+            branchId: _selectedBranchId,
+          ),
+        ),
+      );
     }
   }
 
-  void _openModulesAndExportsSheet(BuildContext context, BusinessModel biz, List<DailyRecordModel> filteredRecords, List<CatalogItemModel> branchItems) {
+  void _openModulesAndExportsSheet(
+    BuildContext context,
+    BusinessModel biz,
+    List<DailyRecordModel> filteredRecords,
+    List<CatalogItemModel> branchItems,
+  ) {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
@@ -1815,65 +2764,144 @@ void _showAddBranchDialog(BuildContext context) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('EXECUTIVE MODULES & CONSULTING EXPORTS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: TmgColors.primaryNavy)),
+              const Text(
+                'EXECUTIVE MODULES & CONSULTING EXPORTS',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13.5,
+                  color: TmgColors.primaryNavy,
+                ),
+              ),
               const SizedBox(height: 10),
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.share, color: TmgColors.statusGreen),
-                title: const Text('Share WhatsApp Daily Executive Summary', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: const Text(
+                  'Share WhatsApp Daily Executive Summary',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
-                  final summary = ConsultingExportService.buildWhatsAppDailySummary(business: biz, records: filteredRecords, items: branchItems);
+                  final summary =
+                      ConsultingExportService.buildWhatsAppDailySummary(
+                        business: biz,
+                        records: filteredRecords,
+                        items: branchItems,
+                      );
                   SharePlus.instance.share(ShareParams(text: summary));
                 },
               ),
               ListTile(
                 dense: true,
-                leading: const Icon(Icons.picture_as_pdf, color: Colors.redAccent),
-                title: const Text('Export Consulting PDF Report', style: TextStyle(fontWeight: FontWeight.w600)),
+                leading: const Icon(
+                  Icons.picture_as_pdf,
+                  color: Colors.redAccent,
+                ),
+                title: const Text(
+                  'Export Consulting PDF Report',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
-                  ConsultingExportService.exportConsultingPdf(business: biz, records: filteredRecords, items: branchItems);
+                  ConsultingExportService.exportConsultingPdf(
+                    business: biz,
+                    records: filteredRecords,
+                    items: branchItems,
+                  );
                 },
               ),
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.table_chart, color: Colors.teal),
-                title: const Text('Export Excel Workbook (.xlsx)', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: const Text(
+                  'Export Excel Workbook (.xlsx)',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
-                  ConsultingExportService.exportConsultingExcel(business: biz, records: filteredRecords, items: branchItems);
+                  ConsultingExportService.exportConsultingExcel(
+                    business: biz,
+                    records: filteredRecords,
+                    items: branchItems,
+                  );
                 },
               ),
               const Divider(),
               if (BosGovernanceGuard.isModuleAllowed(biz.businessType, 'sacco'))
                 ListTile(
                   dense: true,
-                  leading: const Icon(Icons.account_balance, color: TmgColors.primaryNavy),
-                  title: const Text('SACCO & Microfinance Ledger', style: TextStyle(fontWeight: FontWeight.w600)),
+                  leading: const Icon(
+                    Icons.account_balance,
+                    color: TmgColors.primaryNavy,
+                  ),
+                  title: const Text(
+                    'SACCO & Microfinance Ledger',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => SaccoManagementScreen(store: widget.store)));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            SaccoManagementScreen(store: widget.store),
+                      ),
+                    );
                   },
                 ),
-              if (BosGovernanceGuard.isModuleAllowed(biz.businessType, 'rentals'))
+              if (BosGovernanceGuard.isModuleAllowed(
+                biz.businessType,
+                'rentals',
+              ))
                 ListTile(
                   dense: true,
                   leading: const Icon(Icons.apartment, color: Colors.indigo),
-                  title: const Text('Real Estate & Property Rentals', style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: const Text(
+                    'Real Estate & Property Rentals',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => RentalManagementScreen(store: widget.store)));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            RentalManagementScreen(store: widget.store),
+                      ),
+                    );
                   },
                 ),
-              if (BosGovernanceGuard.isModuleAllowed(biz.businessType, 'pharmacy') || BosGovernanceGuard.isModuleAllowed(biz.businessType, 'school') || BosGovernanceGuard.isModuleAllowed(biz.businessType, 'restaurant'))
+              if (BosGovernanceGuard.isModuleAllowed(
+                    biz.businessType,
+                    'pharmacy',
+                  ) ||
+                  BosGovernanceGuard.isModuleAllowed(
+                    biz.businessType,
+                    'school',
+                  ) ||
+                  BosGovernanceGuard.isModuleAllowed(
+                    biz.businessType,
+                    'restaurant',
+                  ))
                 ListTile(
                   dense: true,
-                  leading: const Icon(Icons.medical_services, color: Colors.deepOrange),
-                  title: Text(' Dedicated Module', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  leading: const Icon(
+                    Icons.medical_services,
+                    color: Colors.deepOrange,
+                  ),
+                  title: Text(
+                    ' Dedicated Module',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => IndustryModulesScreen(store: widget.store)));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            IndustryModulesScreen(store: widget.store),
+                      ),
+                    );
                   },
                 ),
             ],
@@ -1883,9 +2911,16 @@ void _showAddBranchDialog(BuildContext context) {
     );
   }
 
-  Widget _buildPersonalWorkspaceHub(BuildContext context, BusinessModel biz, double income, double expenses) {
+  Widget _buildPersonalWorkspaceHub(
+    BuildContext context,
+    BusinessModel biz,
+    double income,
+    double expenses,
+  ) {
     final netSavings = (income - expenses).clamp(0.0, double.infinity);
-    final score = income <= 0 ? 78 : ((netSavings / income) * 100).clamp(40, 98).round();
+    final score = income <= 0
+        ? 78
+        : ((netSavings / income) * 100).clamp(40, 98).round();
     final ccy = biz.currencyCode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1902,23 +2937,38 @@ void _showAddBranchDialog(BuildContext context) {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.account_balance_wallet, color: TmgColors.accentGold, size: 20),
+                  const Icon(
+                    Icons.account_balance_wallet,
+                    color: TmgColors.accentGold,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Personal Workspace \u2022 My Wallet ($ccy)',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13.5,
+                      ),
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF24A148),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       'Score: $score/100',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ],
@@ -1926,7 +2976,11 @@ void _showAddBranchDialog(BuildContext context) {
               const SizedBox(height: 8),
               Text(
                 'Income: ${CurrencyService.format(income, ccy)}  \u2022  Expenses: ${CurrencyService.format(expenses, ccy)}  \u2022  Net Saved: ${CurrencyService.format(netSavings, ccy)}',
-                style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -1937,7 +2991,9 @@ void _showAddBranchDialog(BuildContext context) {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF0F62FE).withValues(alpha: 0.4)),
+            border: Border.all(
+              color: const Color(0xFF0F62FE).withValues(alpha: 0.4),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1949,7 +3005,11 @@ void _showAddBranchDialog(BuildContext context) {
                   Expanded(
                     child: Text(
                       'Business Operations Locked (Personal Mode)',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                        color: TmgColors.primaryNavy,
+                      ),
                     ),
                   ),
                 ],
@@ -1957,19 +3017,31 @@ void _showAddBranchDialog(BuildContext context) {
               const SizedBox(height: 4),
               const Text(
                 'POS Terminal, Barcode Inventory, Staff & Cashier PINs, Multi-Branch, and Marketplace Seller are locked on Personal accounts. Upgrade anytime without losing any of your data.',
-                style: TextStyle(fontSize: 11.5, color: Colors.black54, height: 1.3),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: Colors.black54,
+                  height: 1.3,
+                ),
               ),
               const SizedBox(height: 10),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0F62FE),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
                 onPressed: () => _openUpgradeToBusinessDialog(context),
                 icon: const Icon(Icons.upgrade, size: 18),
-                label: const Text('Upgrade to Business \u2014 Keep All Your Data', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                label: const Text(
+                  'Upgrade to Business \u2014 Keep All Your Data',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -1988,8 +3060,18 @@ void _showAddBranchDialog(BuildContext context) {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-          title: const Text('Upgrade Personal to Business Workspace', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
+          title: const Text(
+            'Upgrade Personal to Business Workspace',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+              color: TmgColors.primaryNavy,
+            ),
+          ),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: SingleChildScrollView(
@@ -2005,26 +3087,52 @@ void _showAddBranchDialog(BuildContext context) {
                   if (err != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(err!, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12)),
+                      child: Text(
+                        err!,
+                        style: const TextStyle(
+                          color: TmgColors.statusRed,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
                   TextField(
                     controller: bizNameCtrl,
-                    decoration: const InputDecoration(labelText: '1. Business / Company Name *', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: '1. Business / Company Name *',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField(
                     isExpanded: true,
                     initialValue: selectedSector,
-                    decoration: const InputDecoration(labelText: '2. Business Sector *', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: '2. Business Sector *',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                     items: BusinessType.values
-                        .map((bt) => DropdownMenuItem(value: bt, child: Text(bt.name.toUpperCase())))
+                        .map(
+                          (bt) => DropdownMenuItem(
+                            value: bt,
+                            child: Text(bt.name.toUpperCase()),
+                          ),
+                        )
                         .toList(),
-                    onChanged: (v) { if (v != null) setD(() => selectedSector = v); },
+                    onChanged: (v) {
+                      if (v != null) setD(() => selectedSector = v);
+                    },
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: branchCtrl,
-                    decoration: const InputDecoration(labelText: '3. Main Branch Name *', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: '3. Main Branch Name *',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
@@ -2032,16 +3140,26 @@ void _showAddBranchDialog(BuildContext context) {
                     maxLength: 4,
                     keyboardType: TextInputType.number,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: '4. Cashier POS 4-Digit PIN *', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: '4. Cashier POS 4-Digit PIN *',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F62FE), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F62FE),
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 final res = widget.store.upgradePersonalToBusiness(
                   businessName: bizNameCtrl.text.trim(),
@@ -2055,7 +3173,12 @@ void _showAddBranchDialog(BuildContext context) {
                   Navigator.pop(ctx);
                   setState(() {});
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(backgroundColor: Color(0xFF24A148), content: Text('Upgraded to Business Workspace! All your previous data was preserved.')),
+                    const SnackBar(
+                      backgroundColor: Color(0xFF24A148),
+                      content: Text(
+                        'Upgraded to Business Workspace! All your previous data was preserved.',
+                      ),
+                    ),
                   );
                 }
               },
@@ -2065,37 +3188,5 @@ void _showAddBranchDialog(BuildContext context) {
         ),
       ),
     );
-
+  }
 }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
