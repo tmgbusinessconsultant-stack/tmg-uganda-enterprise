@@ -467,8 +467,10 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
 
                 // SUB-TAB 0: OVERVIEW, SALES & PROFIT ANALYTICS
                 if (_subTab == 0) ...[
-                  if (biz.businessType == BusinessType.water ||
-                      biz.businessType == BusinessType.custom)
+                  if (BosGovernanceGuard.isModuleAllowed(
+                    biz.businessType,
+                    'water',
+                  ))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: ElevatedButton.icon(
