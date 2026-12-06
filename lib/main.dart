@@ -5,23 +5,31 @@ import 'features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import 'features/ai_center/domain/document_permissions.dart';
 import 'widgets/demo_workspace_banner.dart';
 import 'features/platform_v2/presentation/subscription_upgrade_dialog.dart';
+
 import 'package:flutter_quill/flutter_quill.dart';
+
 import 'features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
 import 'features/personal/personal_workspace_shell.dart';
 import 'features/authentication/app_lock_entry_screen.dart';
+
 import 'package:flutter/foundation.dart';
+
 import 'features/supplier/supplier_home_screen.dart';
 import 'features/partners/partner_hub_screen.dart';
 import 'features/partners/partner_realtime_alert_overlay.dart';
 import 'services/partners/partner_live_production_bridge.dart';
 import 'services/monitoring/app_telemetry_service.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+
 import 'models/ai_history_item.dart';
+
 import 'package:flutter/material.dart';
+
 import 'firebase_options.dart';
 import 'core/config/market_config.dart';
 import 'core/theme/app_theme.dart';
@@ -40,10 +48,14 @@ import 'features/admin/admin_panel_screen.dart';
 import 'features/enterprise/developer_portal_screen.dart';
 
 @pragma('vm:entry-point')
-Future<void> _tmgFirebaseMessagingBackgroundHandler(RemoteMessage message) async {
+Future<void> _tmgFirebaseMessagingBackgroundHandler(
+  RemoteMessage message,
+) async {
   if (Firebase.apps.isEmpty && DefaultFirebaseOptions.isConfigured) {
     try {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
     } catch (_) {}
   }
 }
@@ -57,7 +69,9 @@ Future<void> main() async {
         options: DefaultFirebaseOptions.currentPlatform,
       );
       await FirebaseAuthGuard.ensureSilentSession();
-      FirebaseMessaging.onBackgroundMessage(_tmgFirebaseMessagingBackgroundHandler);
+      FirebaseMessaging.onBackgroundMessage(
+        _tmgFirebaseMessagingBackgroundHandler,
+      );
     } catch (_) {
       // Offline-first fallback when Firebase keys or internet are pending
     }
@@ -74,8 +88,13 @@ Future<void> main() async {
   final platform = TmgPlatformV2Service.instance;
   await platform.ensureHydrated();
   unawaited(platform.syncPlansFromCloud());
-  await GovernanceAutomationEngine.hydrateOnStartup(businessId: store.activeBusiness.id, actorName: store.activeBusiness.bossName);
-  if (!Hive.isAdapterRegistered(40)) { Hive.registerAdapter(AiHistoryItemAdapter()); }
+  await GovernanceAutomationEngine.hydrateOnStartup(
+    businessId: store.activeBusiness.id,
+    actorName: store.activeBusiness.bossName,
+  );
+  if (!Hive.isAdapterRegistered(40)) {
+    Hive.registerAdapter(AiHistoryItemAdapter());
+  }
   await Hive.openBox<AiHistoryItem>('ai_documents');
   runApp(TmgEnterpriseApp(store: store));
 }
@@ -93,99 +112,134 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
   late final Listenable _appState = Listenable.merge([_store, _platform]);
   int _selectedIndex = 0;
   final TmgMarket? _selectedMarket = MarketConfig.initialWebMarket;
-  late final TmgMarket _detectedMarket = MarketConfig.initialWebMarket ?? MarketConfig.detectMarketFromDeviceLocale();
+  late final TmgMarket _detectedMarket =
+      MarketConfig.initialWebMarket ??
+      MarketConfig.detectMarketFromDeviceLocale();
   String? _activeEcosystemSection = MarketConfig.initialWebSection;
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(listenable: _appState, builder: (context, _) {
-      final v2 = _platform;
-      final isPersonal = v2.isPersonalWorkspace;
-      final role = _store.currentUserRole;
-      final activeCfg = MarketConfig.forMarket(_selectedMarket ?? _detectedMarket);
-      return MaterialApp(
-        title: 'TMG Enterprise - POS, Inventory, Payroll & AI Consulting',
-        debugShowCheckedModeBanner: false,
-        localizationsDelegates: const [FlutterQuillLocalizations.delegate],
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy).copyWith(
-            primary: TmgColors.primaryNavy,
-            secondary: TmgColors.executiveGold,
-            surface: Colors.white,
-            onSurface: TmgColors.textDark,
-          ),
-          scaffoldBackgroundColor: TmgColors.bgLight,
-          useMaterial3: true,
-          appBarTheme: const AppBarTheme(
-            backgroundColor: TmgColors.primaryNavy,
-            foregroundColor: Colors.white,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-          ),
-          cardTheme: CardThemeData(
-            color: Colors.white,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: TmgColors.borderSubtle),
+    return ListenableBuilder(
+      listenable: _appState,
+      builder: (context, _) {
+        final v2 = _platform;
+        final isPersonal = v2.isPersonalWorkspace || _store.isPersonalWorkspace;
+        final role = _store.currentUserRole;
+        final activeCfg = MarketConfig.forMarket(
+          _selectedMarket ?? _detectedMarket,
+        );
+        return MaterialApp(
+          title: 'TMG Enterprise - POS, Inventory, Payroll & AI Consulting',
+          debugShowCheckedModeBanner: false,
+          localizationsDelegates: const [FlutterQuillLocalizations.delegate],
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy)
+                .copyWith(
+                  primary: TmgColors.primaryNavy,
+                  secondary: TmgColors.executiveGold,
+                  surface: Colors.white,
+                  onSurface: TmgColors.textDark,
+                ),
+            scaffoldBackgroundColor: TmgColors.bgLight,
+            useMaterial3: true,
+            appBarTheme: const AppBarTheme(
+              backgroundColor: TmgColors.primaryNavy,
+              foregroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
             ),
-          ),
-          inputDecorationTheme: InputDecorationTheme(
-            isDense: true,
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: TmgColors.borderSubtle),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: TmgColors.borderSubtle),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: TmgColors.primaryNavy, width: 1.5),
-            ),
-          ),
-          navigationBarTheme: const NavigationBarThemeData(
-            backgroundColor: Colors.white,
-            indicatorColor: TmgColors.activeSurface,
-            elevation: 0,
-          ),
-          navigationRailTheme: const NavigationRailThemeData(
-            backgroundColor: TmgColors.bgLight,
-            indicatorColor: TmgColors.activeSurface,
-            selectedIconTheme: IconThemeData(color: TmgColors.primaryNavy),
-            unselectedIconTheme: IconThemeData(color: TmgColors.textMuted),
-            selectedLabelTextStyle: TextStyle(color: TmgColors.primaryNavy, fontWeight: FontWeight.bold, fontSize: 11),
-            unselectedLabelTextStyle: TextStyle(color: TmgColors.textMuted, fontSize: 11),
-          ),
-        ),
-        onGenerateRoute: (settings) {
-          final name = settings.name ?? '/';
-          final path = Uri.parse(name).path;
-          if (path == '/developers' || path == '/developer-portal') {
-            return MaterialPageRoute(builder: (_) => DeveloperPortalScreen(store: _store));
-          }
-          if (_store.activePartnerSession != null && !_store.canAccessRoute(name)) {
-            return MaterialPageRoute(
-              builder: (_) => PartnerHubScreen(
-                store: _store,
-                partner: _store.activePartnerSession!,
-                onSignOut: _store.logoutPartner,
+            cardTheme: CardThemeData(
+              color: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: TmgColors.borderSubtle),
               ),
-            );
-          }
-          if (role == 'SUPPLIER' && !_store.canAccessRoute(name)) {
-            return MaterialPageRoute(builder: (_) => SupplierHomeScreen(store: _store));
-          }
-          return null;
-        },
-        builder: (context, child) => PartnerRealtimeAlertOverlay(store: _store, child: child ?? const SizedBox.shrink()),
-        home: _buildRemoteControlledHome(isPersonal: isPersonal, v2: v2, role: role, activeCfg: activeCfg),
-      );
-    });
+            ),
+            inputDecorationTheme: InputDecorationTheme(
+              isDense: true,
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: TmgColors.borderSubtle),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: TmgColors.borderSubtle),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: TmgColors.primaryNavy,
+                  width: 1.5,
+                ),
+              ),
+            ),
+            navigationBarTheme: const NavigationBarThemeData(
+              backgroundColor: Colors.white,
+              indicatorColor: TmgColors.activeSurface,
+              elevation: 0,
+            ),
+            navigationRailTheme: const NavigationRailThemeData(
+              backgroundColor: TmgColors.bgLight,
+              indicatorColor: TmgColors.activeSurface,
+              selectedIconTheme: IconThemeData(color: TmgColors.primaryNavy),
+              unselectedIconTheme: IconThemeData(color: TmgColors.textMuted),
+              selectedLabelTextStyle: TextStyle(
+                color: TmgColors.primaryNavy,
+                fontWeight: FontWeight.bold,
+                fontSize: 11,
+              ),
+              unselectedLabelTextStyle: TextStyle(
+                color: TmgColors.textMuted,
+                fontSize: 11,
+              ),
+            ),
+          ),
+          onGenerateRoute: (settings) {
+            final name = settings.name ?? '/';
+            final path = Uri.parse(name).path;
+            if (!isPersonal &&
+                (path == '/developers' || path == '/developer-portal')) {
+              return MaterialPageRoute(
+                builder: (_) => DeveloperPortalScreen(store: _store),
+              );
+            }
+            if (_store.activePartnerSession != null &&
+                !_store.canAccessRoute(name)) {
+              return MaterialPageRoute(
+                builder: (_) => PartnerHubScreen(
+                  store: _store,
+                  partner: _store.activePartnerSession!,
+                  onSignOut: _store.logoutPartner,
+                ),
+              );
+            }
+            if (role == 'SUPPLIER' && !_store.canAccessRoute(name)) {
+              return MaterialPageRoute(
+                builder: (_) => SupplierHomeScreen(store: _store),
+              );
+            }
+            return null;
+          },
+          builder: (context, child) => PartnerRealtimeAlertOverlay(
+            store: _store,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: _buildRemoteControlledHome(
+            isPersonal: isPersonal,
+            v2: v2,
+            role: role,
+            activeCfg: activeCfg,
+          ),
+        );
+      },
+    );
   }
 
   static const int _kCurrentAppBuild = 1;
@@ -201,45 +255,93 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             appBar: AppBar(
               backgroundColor: TmgColors.primaryNavy,
               foregroundColor: Colors.white,
-              title: Text('TMG PERSONAL \u2022 ${v2.activeUser?.fullName ?? "Workspace"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              title: Text(
+                'TMG PERSONAL \u2022 ${v2.activeUser?.fullName ?? "Workspace"}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
               actions: [
-                Padding(padding: const EdgeInsets.only(right: 6), child: Center(child: ActionChip(backgroundColor: TmgColors.executiveGold, onPressed: () => showSubscriptionUpgradeDialog(context: context, currencyCode: v2.activeUser?.currencyCode ?? _store.currencyCode), label: Text(' \u2022 UPGRADE', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10))))),
-                IconButton(tooltip: 'Logout', icon: const Icon(Icons.logout, color: Colors.amberAccent), onPressed: () { v2.clearActiveUser(); _store.logout(); }),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Center(
+                    child: ActionChip(
+                      backgroundColor: TmgColors.executiveGold,
+                      onPressed: () => showSubscriptionUpgradeDialog(
+                        context: context,
+                        currencyCode:
+                            v2.activeUser?.currencyCode ?? _store.currencyCode,
+                      ),
+                      label: Text(
+                        '${(_store.activeBusiness.planName.isNotEmpty ? _store.activeBusiness.planName : "PERSONAL FREE").toUpperCase()} \u2022 UPGRADE',
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Logout',
+                  icon: const Icon(Icons.logout, color: Colors.amberAccent),
+                  onPressed: () {
+                    v2.clearActiveUser();
+                    _store.logout();
+                  },
+                ),
               ],
             ),
             body: PersonalWorkspaceShell(
-  store: _store,
-  userId: v2.activeUser?.email ?? (_store.loggedInUserName.isNotEmpty ? _store.loggedInUserName : 'local_user'),
-  onUpgradePressed: () => showSubscriptionUpgradeDialog(
-    context: context,
-    currencyCode: v2.activeUser?.currencyCode ?? _store.currencyCode,
-  ),
-),
+              store: _store,
+              userId:
+                  v2.activeUser?.email ??
+                  (_store.loggedInUserName.isNotEmpty
+                      ? _store.loggedInUserName
+                      : 'local_user'),
+              onUpgradePressed: () => showSubscriptionUpgradeDialog(
+                context: context,
+                currencyCode:
+                    v2.activeUser?.currencyCode ?? _store.currencyCode,
+              ),
+            ),
           )
         : role == 'SUPPLIER'
         ? SupplierHomeScreen(store: _store)
         : (role != null
-        ? Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role))
-        : (_activeEcosystemSection != null
-            ? TmgEcosystemHubScreen(
-                initialSection: _activeEcosystemSection!,
-                marketConfig: activeCfg,
-                onBackToGate: () => setState(() => _activeEcosystemSection = null),
-              )
-            : (!kIsWeb && _selectedMarket == null
-                ? TmgAppLockEntryScreen(store: _store, initialMarketConfig: activeCfg)
-                : TmgAuthGateScreen(
-                    store: _store,
-                    marketConfig: activeCfg,
-                    onOpenEcosystemSection: (sec) => setState(() => _activeEcosystemSection = sec),
-                  ))));
+              ? Builder(builder: (appCtx) => _buildRoleWorkspace(appCtx, role))
+              : (_activeEcosystemSection != null
+                    ? TmgEcosystemHubScreen(
+                        initialSection: _activeEcosystemSection!,
+                        marketConfig: activeCfg,
+                        onBackToGate: () =>
+                            setState(() => _activeEcosystemSection = null),
+                      )
+                    : (!kIsWeb && _selectedMarket == null
+                          ? TmgAppLockEntryScreen(
+                              store: _store,
+                              initialMarketConfig: activeCfg,
+                            )
+                          : TmgAuthGateScreen(
+                              store: _store,
+                              marketConfig: activeCfg,
+                              onOpenEcosystemSection: (sec) =>
+                                  setState(() => _activeEcosystemSection = sec),
+                            ))));
 
-    if (!DefaultFirebaseOptions.isConfigured || Firebase.apps.isEmpty || role == 'ADMIN') {
+    if (!DefaultFirebaseOptions.isConfigured ||
+        Firebase.apps.isEmpty ||
+        role == 'ADMIN') {
       return coreScreen;
     }
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('config').doc('platform_control').snapshots(),
+      stream: FirebaseFirestore.instance
+          .collection('config')
+          .doc('platform_control')
+          .snapshots(),
       builder: (context, snap) {
         if (!snap.hasData || !snap.data!.exists) {
           return coreScreen;
@@ -248,20 +350,28 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
         final maintenanceMode = data['maintenanceMode'] == true;
         final minBuild = (data['minBuildNumber'] as num?)?.toInt() ?? 1;
         final suspendedIds = (data['suspendedBusinessIds'] is List)
-            ? (data['suspendedBusinessIds'] as List).map((e) => e.toString()).toSet()
+            ? (data['suspendedBusinessIds'] as List)
+                  .map((e) => e.toString())
+                  .toSet()
             : const <String>{};
         final activeBizId = _store.activeBusinessId;
-        final isWorkspaceSuspended = role != null && suspendedIds.contains(activeBizId);
+        final isWorkspaceSuspended =
+            role != null && suspendedIds.contains(activeBizId);
 
-        if (maintenanceMode || _kCurrentAppBuild < minBuild || isWorkspaceSuspended) {
+        if (maintenanceMode ||
+            _kCurrentAppBuild < minBuild ||
+            isWorkspaceSuspended) {
           final title = isWorkspaceSuspended
               ? 'Workspace Access Suspended'
-              : (_kCurrentAppBuild < minBuild ? 'App Update Required' : 'Scheduled Platform Upgrade');
+              : (_kCurrentAppBuild < minBuild
+                    ? 'App Update Required'
+                    : 'Scheduled Platform Upgrade');
           final message = isWorkspaceSuspended
               ? 'This workspace has been paused by TMG Global Platform Administration. Contact support@tmgbusinessconsulting.com.'
-              : (data['maintenanceMessage']?.toString().trim().isNotEmpty == true
-                  ? data['maintenanceMessage'].toString().trim()
-                  : 'TMG Enterprise is applying a global security and performance update. Please check back shortly.');
+              : (data['maintenanceMessage']?.toString().trim().isNotEmpty ==
+                        true
+                    ? data['maintenanceMessage'].toString().trim()
+                    : 'TMG Enterprise is applying a global security and performance update. Please check back shortly.');
           return Scaffold(
             backgroundColor: TmgColors.primaryNavy,
             body: Center(
@@ -269,17 +379,38 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Card(
                   margin: const EdgeInsets.all(20),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.admin_panel_settings, size: 48, color: TmgColors.primaryNavy),
+                        const Icon(
+                          Icons.admin_panel_settings,
+                          size: 48,
+                          color: TmgColors.primaryNavy,
+                        ),
                         const SizedBox(height: 12),
-                        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)),
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Colors.black87)),
+                        Text(
+                          message,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.black87,
+                          ),
+                        ),
                         if (isWorkspaceSuspended) ...[
                           const SizedBox(height: 16),
                           ElevatedButton(
@@ -305,33 +436,149 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
     final isWorker = role == 'WORKER';
     final isSupervisor = role == 'SUPERVISOR';
     final isAccountant = role == 'ACCOUNTANT' || role == 'FINANCE';
-    final marketTab = P3MarketplaceGrowthTab(store: _store, user: TmgUserContext.fromStore(_store), market: _store.isGlobalMarket ? MarketConfig.globalConfig : MarketConfig.ugandaConfig, onDocumentCloned: () {});
+    final marketTab = P3MarketplaceGrowthTab(
+      store: _store,
+      user: TmgUserContext.fromStore(_store),
+      market: _store.isGlobalMarket
+          ? MarketConfig.globalConfig
+          : MarketConfig.ugandaConfig,
+      onDocumentCloned: () {},
+    );
     final pages = isWorker
-        ? <Widget>[WorkerTerminalScreen(store: _store), TmgAiCenterScreen(store: _store)]
+        ? <Widget>[
+            WorkerTerminalScreen(store: _store),
+            TmgAiCenterScreen(store: _store),
+          ]
         : isSupervisor
-            ? <Widget>[CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)]
-            : isAccountant
-                ? <Widget>[ExecutiveGovernanceCenterScreen(store: _store, branchId: 'ALL', initialSection: 'finance'), BossDashboardScreen(store: _store), TmgAiCenterScreen(store: _store)]
-                : isAdmin
-                    ? <Widget>[TmgAdminPanelScreen(store: _store), BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), WorkerTerminalScreen(store: _store)]
-                    : <Widget>[BossDashboardScreen(store: _store), CatalogInventoryScreen(store: _store), TmgAiCenterScreen(store: _store), marketTab, WorkerTerminalScreen(store: _store)];
+        ? <Widget>[
+            CatalogInventoryScreen(store: _store),
+            TmgAiCenterScreen(store: _store),
+            marketTab,
+            WorkerTerminalScreen(store: _store),
+          ]
+        : isAccountant
+        ? <Widget>[
+            ExecutiveGovernanceCenterScreen(
+              store: _store,
+              branchId: 'ALL',
+              initialSection: 'finance',
+            ),
+            BossDashboardScreen(store: _store),
+            TmgAiCenterScreen(store: _store),
+          ]
+        : isAdmin
+        ? <Widget>[
+            TmgAdminPanelScreen(store: _store),
+            BossDashboardScreen(store: _store),
+            CatalogInventoryScreen(store: _store),
+            TmgAiCenterScreen(store: _store),
+            WorkerTerminalScreen(store: _store),
+          ]
+        : <Widget>[
+            BossDashboardScreen(store: _store),
+            CatalogInventoryScreen(store: _store),
+            TmgAiCenterScreen(store: _store),
+            marketTab,
+            WorkerTerminalScreen(store: _store),
+          ];
     final navDestinations = isAdmin
-        ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.admin_panel_settings), label: 'TMG Admin'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Clients'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')]
+        ? const <NavigationDestination>[
+            NavigationDestination(
+              icon: Icon(Icons.admin_panel_settings),
+              label: 'TMG Admin',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.analytics),
+              label: 'Clients',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.inventory_2),
+              label: 'Operations',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.auto_awesome_mosaic),
+              label: 'AI Center',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.point_of_sale),
+              label: 'POS',
+            ),
+          ]
         : isSupervisor
-            ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Operations'), NavigationDestination(icon: Icon(Icons.folder_shared), label: 'Documents'), NavigationDestination(icon: Icon(Icons.storefront), label: 'Market'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')]
-            : isAccountant
-                ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.account_balance), label: 'Ledger & Tax'), NavigationDestination(icon: Icon(Icons.analytics), label: 'Reports'), NavigationDestination(icon: Icon(Icons.folder_shared), label: 'Documents')]
-                : isWorker
-                    ? const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS'), NavigationDestination(icon: Icon(Icons.menu_book), label: 'My Docs')]
-                    : const <NavigationDestination>[NavigationDestination(icon: Icon(Icons.analytics), label: 'Dashboard'), NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Stock'), NavigationDestination(icon: Icon(Icons.auto_awesome_mosaic), label: 'AI Center'), NavigationDestination(icon: Icon(Icons.storefront), label: 'Market'), NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'POS')];
+        ? const <NavigationDestination>[
+            NavigationDestination(
+              icon: Icon(Icons.inventory_2),
+              label: 'Operations',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.folder_shared),
+              label: 'Documents',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.storefront),
+              label: 'Market',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.point_of_sale),
+              label: 'POS',
+            ),
+          ]
+        : isAccountant
+        ? const <NavigationDestination>[
+            NavigationDestination(
+              icon: Icon(Icons.account_balance),
+              label: 'Ledger & Tax',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.analytics),
+              label: 'Reports',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.folder_shared),
+              label: 'Documents',
+            ),
+          ]
+        : isWorker
+        ? const <NavigationDestination>[
+            NavigationDestination(
+              icon: Icon(Icons.point_of_sale),
+              label: 'POS',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book),
+              label: 'My Docs',
+            ),
+          ]
+        : const <NavigationDestination>[
+            NavigationDestination(
+              icon: Icon(Icons.analytics),
+              label: 'Dashboard',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.inventory_2),
+              label: 'Stock',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.auto_awesome_mosaic),
+              label: 'AI Center',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.storefront),
+              label: 'Market',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.point_of_sale),
+              label: 'POS',
+            ),
+          ];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
     final roleTitle = isAdmin
         ? 'TMG ADMIN \u2022 ${_store.activeBusiness.bossName.toUpperCase()}'
         : isWorker
-            ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 POS (${_store.loggedInUserName})'
-            : isAccountant
-                ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 FINANCE & LEDGER'
-                : 'TMG ENTERPRISE \u2022 ${_store.activeBusiness.bossName.toUpperCase()}';
+        ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 POS (${_store.loggedInUserName})'
+        : isAccountant
+        ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 FINANCE & LEDGER'
+        : 'TMG ENTERPRISE \u2022 ${_store.activeBusiness.bossName.toUpperCase()}';
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compactToolbar = screenWidth < 960;
     final minimalToolbar = screenWidth < 600;
@@ -339,12 +586,12 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
     final compactRoleTitle = isAdmin
         ? 'TMG ADMIN'
         : isWorker
-            ? 'POS'
-            : isAccountant
-                ? 'FINANCE'
-                : _store.isGlobalMarket
-                    ? 'TMG GLOBAL'
-                    : 'TMG ENTERPRISE';
+        ? 'POS'
+        : isAccountant
+        ? 'FINANCE'
+        : _store.isGlobalMarket
+        ? 'TMG GLOBAL'
+        : 'TMG ENTERPRISE';
     final paymentStatus = _store.activeBusiness.paymentStatusBadge;
 
     Future<void> syncWorkspace() async {
@@ -357,23 +604,25 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
           : 'Saved safely offline in Hive (Cloud sync will retry when online).';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: result != null && result.success ? TmgColors.statusGreen : TmgColors.primaryNavy,
+          backgroundColor: result != null && result.success
+              ? TmgColors.statusGreen
+              : TmgColors.primaryNavy,
           content: Text(message),
         ),
       );
     }
 
     void openAiCopilot() => showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          builder: (_) => TmgAiCopilotSheet(store: _store),
-        );
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TmgAiCopilotSheet(store: _store),
+    );
 
     void openSettings() => showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          builder: (_) => TmgRoleSettingsSheet(store: _store),
-        );
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TmgRoleSettingsSheet(store: _store),
+    );
 
     void logout() {
       setState(() => _selectedIndex = 0);
@@ -390,7 +639,10 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             compactToolbar ? compactRoleTitle : roleTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: compactToolbar ? 13 : 14),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: compactToolbar ? 13 : 14,
+            ),
           ),
         ),
         actions: [
@@ -398,7 +650,11 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             IconButton(
               tooltip: 'Ask AI Copilot',
               onPressed: openAiCopilot,
-              icon: const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 18),
+              icon: const Icon(
+                Icons.auto_awesome,
+                color: Colors.amberAccent,
+                size: 18,
+              ),
             )
           else
             TextButton.icon(
@@ -407,26 +663,71 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
               ),
               onPressed: openAiCopilot,
-              icon: const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 18),
-              label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+              icon: const Icon(
+                Icons.auto_awesome,
+                color: Colors.amberAccent,
+                size: 18,
+              ),
+              label: const Text(
+                'Ask AI',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+              ),
             ),
           if (compactToolbar)
             IconButton(
               tooltip: _store.isSyncing ? 'Syncing' : 'Sync to cloud',
               onPressed: _store.isSyncing ? null : syncWorkspace,
               icon: _store.isSyncing
-                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.amberAccent))
-                  : Icon(_store.pendingSyncCount == 0 ? Icons.cloud_done : Icons.cloud_upload, color: _store.pendingSyncCount == 0 ? Colors.greenAccent : Colors.amberAccent, size: 18),
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.amberAccent,
+                      ),
+                    )
+                  : Icon(
+                      _store.pendingSyncCount == 0
+                          ? Icons.cloud_done
+                          : Icons.cloud_upload,
+                      color: _store.pendingSyncCount == 0
+                          ? Colors.greenAccent
+                          : Colors.amberAccent,
+                      size: 18,
+                    ),
             )
           else
             TextButton.icon(
               onPressed: _store.isSyncing ? null : syncWorkspace,
               icon: _store.isSyncing
-                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.amberAccent))
-                  : Icon(_store.pendingSyncCount == 0 ? Icons.cloud_done : Icons.cloud_upload, color: _store.pendingSyncCount == 0 ? Colors.greenAccent : Colors.amberAccent, size: 18),
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.amberAccent,
+                      ),
+                    )
+                  : Icon(
+                      _store.pendingSyncCount == 0
+                          ? Icons.cloud_done
+                          : Icons.cloud_upload,
+                      color: _store.pendingSyncCount == 0
+                          ? Colors.greenAccent
+                          : Colors.amberAccent,
+                      size: 18,
+                    ),
               label: Text(
-                _store.isSyncing ? 'SYNCING...' : _store.pendingSyncCount == 0 ? 'SYNCED' : 'SYNC (${_store.pendingSyncCount})',
-                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                _store.isSyncing
+                    ? 'SYNCING...'
+                    : _store.pendingSyncCount == 0
+                    ? 'SYNCED'
+                    : 'SYNC (${_store.pendingSyncCount})',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           if (!isWorker && !minimalToolbar)
@@ -435,7 +736,14 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
               child: Center(
                 child: Chip(
                   backgroundColor: _badgeColor(paymentStatus),
-                  label: Text(paymentStatus, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10)),
+                  label: Text(
+                    paymentStatus,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -462,7 +770,13 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                     children: [
                       Icon(Icons.settings, size: 20),
                       SizedBox(width: 12),
-                      Flexible(child: Text('Role & App Settings', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      Flexible(
+                        child: Text(
+                          'Role & App Settings',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -472,7 +786,13 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                     children: [
                       Icon(Icons.logout, size: 20),
                       SizedBox(width: 12),
-                      Flexible(child: Text('Logout / Switch Account', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      Flexible(
+                        child: Text(
+                          'Logout / Switch Account',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -501,10 +821,17 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                 : Container(
                     width: double.infinity,
                     color: Colors.amber.shade800,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     child: Text(
                       bState.bannerMessage!,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ),
           ),
@@ -516,13 +843,21 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                       NavigationRail(
                         selectedIndex: safeIndex,
                         labelType: NavigationRailLabelType.all,
-                        onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+                        onDestinationSelected: (idx) =>
+                            setState(() => _selectedIndex = idx),
                         destinations: navDestinations
-                            .map((destination) => NavigationRailDestination(icon: destination.icon, label: Text(destination.label)))
+                            .map(
+                              (destination) => NavigationRailDestination(
+                                icon: destination.icon,
+                                label: Text(destination.label),
+                              ),
+                            )
                             .toList(),
                       ),
                       const VerticalDivider(width: 1),
-                      Expanded(child: IndexedStack(index: safeIndex, children: pages)),
+                      Expanded(
+                        child: IndexedStack(index: safeIndex, children: pages),
+                      ),
                     ],
                   )
                 : IndexedStack(index: safeIndex, children: pages),
@@ -533,32 +868,23 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
           ? null
           : NavigationBar(
               selectedIndex: safeIndex,
-              onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+              onDestinationSelected: (idx) =>
+                  setState(() => _selectedIndex = idx),
               destinations: navDestinations,
             ),
     );
   }
 
   Color _badgeColor(String status) {
-    if (status.startsWith('ACTIVE') || status == 'GREEN') return TmgColors.statusGreen;
-    if (status.startsWith('PENDING') || status.startsWith('PARTIAL') || status == 'YELLOW') return TmgColors.statusYellow;
+    if (status.startsWith('ACTIVE') || status == 'GREEN') {
+      return TmgColors.statusGreen;
+    }
+    if (status.startsWith('PENDING') ||
+        status.startsWith('PARTIAL') ||
+        status == 'YELLOW') {
+      return TmgColors.statusYellow;
+    }
     if (status.startsWith('TRIAL (')) return Colors.blue.shade700;
     return TmgColors.statusRed;
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

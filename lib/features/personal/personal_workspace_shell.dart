@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../models/personal_finance_models.dart';
 import '../../services/automation/personal_automation_service.dart';
@@ -48,51 +49,121 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
       listenable: widget.store,
       builder: (context, _) {
         return Material(
-      type: MaterialType.transparency,
-      child: Column(
-          children: [
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
+          type: MaterialType.transparency,
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [TmgColors.primaryNavy, Color(0xFF1A3A5C)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Personal',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                        color: TmgColors.primaryNavy,
-                      ),
+                    Row(
+                      children: [
+                        const CircleAvatar(
+                          radius: 16,
+                          backgroundColor: TmgColors.executiveGold,
+                          child: Icon(
+                            Icons.person,
+                            size: 18,
+                            color: Colors.black,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Welcome back, ${widget.store.loggedInUserName.trim().isNotEmpty ? widget.store.loggedInUserName.trim() : "Personal Member"}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const Text(
+                                'Private Personal Space \u2022 Wallets, Vault & AI Studio',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (widget.onUpgradePressed != null)
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.14,
+                              ),
+                              foregroundColor: TmgColors.executiveGold,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                            ),
+                            onPressed: widget.onUpgradePressed,
+                            icon: const Icon(Icons.rocket_launch, size: 14),
+                            label: const Text(
+                              'Start Business',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    _navChip(0, Icons.account_balance_wallet, 'Finance Hub'),
-                  const SizedBox(width: 8),
-                  _navChip(1, Icons.folder_special, 'Document Vault'),
-                  const SizedBox(width: 8),
-                    _navChip(2, Icons.auto_awesome, 'AI Tools'),
                   ],
                 ),
               ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: IndexedStack(
-                index: _tabIndex,
-                children: [
-                  _buildFinanceTab(context),
-                  _buildVaultTab(context),
-                  if (_tabIndex == 2)
-                    TmgAiCenterScreen(store: widget.store)
-                  else
-                    const SizedBox.shrink(),
-                ],
+              Container(
+                color: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _navChip(0, Icons.account_balance_wallet, 'Finance Hub'),
+                      const SizedBox(width: 8),
+                      _navChip(1, Icons.folder_special, 'Document Vault'),
+                      const SizedBox(width: 8),
+                      _navChip(2, Icons.auto_awesome, 'AI Studio'),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
-        )
-    );
+              const Divider(height: 1),
+              Expanded(
+                child: IndexedStack(
+                  index: _tabIndex,
+                  children: [
+                    _buildFinanceTab(context),
+                    _buildVaultTab(context),
+                    if (_tabIndex == 2)
+                      TmgAiCenterScreen(store: widget.store)
+                    else
+                      const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }
@@ -122,11 +193,16 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
 
   Widget _buildFinanceTab(BuildContext context) {
     final wallets = widget.store.personalWalletsForUser(widget.userId);
-    final txs = widget.store.personalTransactionsForUser(widget.userId).reversed.toList();
+    final txs = widget.store
+        .personalTransactionsForUser(widget.userId)
+        .reversed
+        .toList();
     final goals = widget.store.personalGoalsForUser(widget.userId);
     final debts = widget.store.personalDebtsForUser(widget.userId);
     final netWorth = widget.store.personalNetWorth(widget.userId);
-    final cur = wallets.isNotEmpty ? wallets.first.currencyCode : widget.store.currencyCode;
+    final cur = wallets.isNotEmpty
+        ? wallets.first.currencyCode
+        : widget.store.currencyCode;
 
     final totalIncome = txs
         .where((t) => t.type == 'income')
@@ -169,13 +245,21 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                     Expanded(
                       child: Text(
                         'Income: $cur ${totalIncome.toStringAsFixed(2)}',
-                        style: const TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          color: Colors.greenAccent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Text(
                         'Expenses: $cur ${totalExpense.toStringAsFixed(2)}',
-                        style: const TextStyle(color: Colors.amberAccent, fontSize: 12, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          color: Colors.amberAccent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -212,37 +296,56 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
           ],
         ),
         const SizedBox(height: 16),
-        const Text('Wallets', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const Text(
+          'Wallets',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        ),
         const SizedBox(height: 8),
-        ...wallets.map((w) => Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: TmgColors.activeSurface,
-                  child: Icon(Icons.wallet, color: TmgColors.primaryNavy),
-                ),
-                title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(w.type),
-                trailing: Text(
-                  '${w.currencyCode} ${w.balance.toStringAsFixed(2)}',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+        ...wallets.map(
+          (w) => Card(
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: TmgColors.activeSurface,
+                child: Icon(Icons.wallet, color: TmgColors.primaryNavy),
+              ),
+              title: Text(
+                w.name,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(w.type),
+              trailing: Text(
+                '${w.currencyCode} ${w.balance.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
                 ),
               ),
-            )),
+            ),
+          ),
+        ),
         const SizedBox(height: 16),
-        const Text('Savings Goals', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const Text(
+          'Savings Goals',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        ),
         const SizedBox(height: 8),
         if (goals.isEmpty)
-          const Text('No savings goals yet. Tap "Add Goal" to start tracking.', style: TextStyle(color: TmgColors.textMuted, fontSize: 12)),
+          const Text(
+            'No savings goals yet. Tap "Add Goal" to start tracking.',
+            style: TextStyle(color: TmgColors.textMuted, fontSize: 12),
+          ),
         const SizedBox(height: 12),
         Builder(
           builder: (context) {
-            final aiInsights = PersonalFinanceIntelligenceService.generateInsights(
-              transactions: txs,
-              debts: debts,
-              goals: goals,
-              currencyCode: cur,
-            );
-            final leaks = PersonalFinanceIntelligenceService.detectSubscriptionLeaks(txs);
+            final aiInsights =
+                PersonalFinanceIntelligenceService.generateInsights(
+                  transactions: txs,
+                  debts: debts,
+                  goals: goals,
+                  currencyCode: cur,
+                );
+            final leaks =
+                PersonalFinanceIntelligenceService.detectSubscriptionLeaks(txs);
             if (aiInsights.isEmpty && leaks.isEmpty) {
               return const SizedBox.shrink();
             }
@@ -255,16 +358,25 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.psychology, color: TmgColors.primaryNavy, size: 18),
+                        Icon(
+                          Icons.psychology,
+                          color: TmgColors.primaryNavy,
+                          size: 18,
+                        ),
                         SizedBox(width: 6),
                         Text(
                           'AI Finance Insights & Leak Detector',
-                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    ...aiInsights.take(2).map(
+                    ...aiInsights
+                        .take(2)
+                        .map(
                           (ins) => Padding(
                             padding: const EdgeInsets.only(bottom: 6),
                             child: Text(
@@ -279,72 +391,129 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
             );
           },
         ),
-        ...goals.map((g) => Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(g.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('${g.currencyCode} ${g.savedAmount.toStringAsFixed(0)} / ${g.targetAmount.toStringAsFixed(0)}'),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(value: g.progressRatio, minHeight: 8),
-                  ],
-                ),
+        ...goals.map(
+          (g) => Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        g.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        '${g.currencyCode} ${g.savedAmount.toStringAsFixed(0)} / ${g.targetAmount.toStringAsFixed(0)}',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(value: g.progressRatio, minHeight: 8),
+                ],
               ),
-            )),
+            ),
+          ),
+        ),
         const SizedBox(height: 16),
-        const Text('Debts & Loans', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const Text(
+          'Debts & Loans',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        ),
         const SizedBox(height: 8),
         if (debts.isEmpty)
-          const Text('No personal debts or loans tracked.', style: TextStyle(color: TmgColors.textMuted, fontSize: 12)),
-        ...debts.map((d) => Card(
-              child: ListTile(
-                leading: Icon(
-                  d.direction == 'owed_to_me' ? Icons.arrow_downward : Icons.arrow_upward,
-                  color: d.direction == 'owed_to_me' ? Colors.green : Colors.redAccent,
-                ),
-                title: Text(d.counterparty, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(d.direction == 'owed_to_me' ? 'Owed to me' : 'Owed by me'),
-                trailing: Text('${d.currencyCode} ${d.remainingAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const Text(
+            'No personal debts or loans tracked.',
+            style: TextStyle(color: TmgColors.textMuted, fontSize: 12),
+          ),
+        ...debts.map(
+          (d) => Card(
+            child: ListTile(
+              leading: Icon(
+                d.direction == 'owed_to_me'
+                    ? Icons.arrow_downward
+                    : Icons.arrow_upward,
+                color: d.direction == 'owed_to_me'
+                    ? Colors.green
+                    : Colors.redAccent,
               ),
-            )),
+              title: Text(
+                d.counterparty,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                d.direction == 'owed_to_me' ? 'Owed to me' : 'Owed by me',
+              ),
+              trailing: Text(
+                '${d.currencyCode} ${d.remainingAmount.toStringAsFixed(2)}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height: 16),
-        const Text('Recent Personal Transactions', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const Text(
+          'Recent Personal Transactions',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        ),
         const SizedBox(height: 8),
         if (txs.isEmpty)
-          const Text('No transactions recorded yet.', style: TextStyle(color: TmgColors.textMuted, fontSize: 12)),
-        ...txs.take(15).map((t) => Card(
-              child: ListTile(
-                leading: Icon(
-                  t.type == 'income' ? Icons.south_west : Icons.north_east,
-                  color: t.type == 'income' ? Colors.green : Colors.deepOrange,
-                ),
-                title: Text('${t.category}${t.note.isNotEmpty ? " ? ${t.note}" : ""}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                trailing: Text(
-                  '${t.type == 'income' ? '+' : '-'}${t.currencyCode} ${t.amount.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: t.type == 'income' ? Colors.green : Colors.redAccent,
+          const Text(
+            'No transactions recorded yet.',
+            style: TextStyle(color: TmgColors.textMuted, fontSize: 12),
+          ),
+        ...txs
+            .take(15)
+            .map(
+              (t) => Card(
+                child: ListTile(
+                  leading: Icon(
+                    t.type == 'income' ? Icons.south_west : Icons.north_east,
+                    color: t.type == 'income'
+                        ? Colors.green
+                        : Colors.deepOrange,
+                  ),
+                  title: Text(
+                    '${t.category}${t.note.isNotEmpty ? " ? ${t.note}" : ""}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                  trailing: Text(
+                    '${t.type == 'income' ? '+' : '-'}${t.currencyCode} ${t.amount.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: t.type == 'income'
+                          ? Colors.green
+                          : Colors.redAccent,
+                    ),
                   ),
                 ),
               ),
-            )),
+            ),
       ],
     );
   }
 
   Widget _buildVaultTab(BuildContext context) {
-    final docs = widget.store.vaultDocumentsForScope(scope: 'personal', ownerId: widget.userId);
-    final spec = TmgDynamicQuotaService.resolveTier(widget.store.activePersonalTier);
+    final docs = widget.store.vaultDocumentsForScope(
+      scope: 'personal',
+      ownerId: widget.userId,
+    );
+    final spec = TmgDynamicQuotaService.resolveTier(
+      widget.store.activePersonalTier,
+    );
     final now = DateTime.now();
     final scansThisMonth = docs
-        .where((d) => d.isScannedOcr && d.createdAt.year == now.year && d.createdAt.month == now.month)
+        .where(
+          (d) =>
+              d.isScannedOcr &&
+              d.createdAt.year == now.year &&
+              d.createdAt.month == now.month,
+        )
         .length;
     final filtered = docs.where((d) {
       if (_docFolder != 'All' && d.folder != _docFolder) return false;
@@ -372,7 +541,10 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                   children: [
                     Text(
                       'Plan: ${spec.displayName}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
                     ),
                     if (!spec.isUnlimitedDocuments)
                       TextButton(
@@ -386,7 +558,10 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                   spec.isUnlimitedDocuments
                       ? 'Documents: ${docs.length} (Unlimited) ? Monthly OCR Scans: $scansThisMonth (Unlimited)'
                       : 'Documents: ${docs.length} / ${spec.maxDocuments} ? Monthly OCR Scans: $scansThisMonth / ${spec.maxScansPerMonth}',
-                  style: const TextStyle(fontSize: 12, color: TmgColors.textMuted),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: TmgColors.textMuted,
+                  ),
                 ),
                 if (!spec.isUnlimitedDocuments) ...[
                   const SizedBox(height: 8),
@@ -428,16 +603,19 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: ['All', 'General', 'Receipts', 'IDs & Legal', 'Tax & Finance']
-                .map((f) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        label: Text(f),
-                        selected: _docFolder == f,
-                        onSelected: (_) => setState(() => _docFolder = f),
+            children:
+                ['All', 'General', 'Receipts', 'IDs & Legal', 'Tax & Finance']
+                    .map(
+                      (f) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(f),
+                          selected: _docFolder == f,
+                          onSelected: (_) => setState(() => _docFolder = f),
+                        ),
                       ),
-                    ))
-                .toList(),
+                    )
+                    .toList(),
           ),
         ),
         const SizedBox(height: 12),
@@ -445,26 +623,36 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(
-              child: Text('No documents match your filter.', style: TextStyle(color: TmgColors.textMuted)),
+              child: Text(
+                'No documents match your filter.',
+                style: TextStyle(color: TmgColors.textMuted),
+              ),
             ),
           ),
-        ...filtered.reversed.map((doc) => Card(
-              child: ListTile(
-                leading: Icon(
-                  doc.isScannedOcr ? Icons.receipt_long : Icons.description,
-                  color: TmgColors.primaryNavy,
-                ),
-                title: Text(doc.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(
-                  '${doc.folder}${doc.extractedText.isNotEmpty ? " ? ${doc.extractedText}" : ""}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: doc.isScannedOcr
-                    ? const Chip(label: Text('OCR', style: TextStyle(fontSize: 10)))
-                    : null,
+        ...filtered.reversed.map(
+          (doc) => Card(
+            child: ListTile(
+              leading: Icon(
+                doc.isScannedOcr ? Icons.receipt_long : Icons.description,
+                color: TmgColors.primaryNavy,
               ),
-            )),
+              title: Text(
+                doc.title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                '${doc.folder}${doc.extractedText.isNotEmpty ? " ? ${doc.extractedText}" : ""}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: doc.isScannedOcr
+                  ? const Chip(
+                      label: Text('OCR', style: TextStyle(fontSize: 10)),
+                    )
+                  : null,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -480,13 +668,20 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Wallet Name')),
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(labelText: 'Wallet Name'),
+            ),
             const SizedBox(height: 8),
             DropdownButtonFormField(
               value: type,
-              items: ['Cash', 'Bank', 'MobileMoney', 'Savings', 'Card']
-                  .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                  .toList(),
+              items: [
+                'Cash',
+                'Bank',
+                'MobileMoney',
+                'Savings',
+                'Card',
+              ].map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
               onChanged: (v) => type = v ?? 'Bank',
               decoration: const InputDecoration(labelText: 'Account Type'),
             ),
@@ -499,7 +694,10 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               widget.store.addPersonalWallet(
@@ -519,7 +717,9 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
   }
 
   Future<void> _showAddTransactionDialog(
-      BuildContext context, List<PersonalWallet> wallets) async {
+    BuildContext context,
+    List<PersonalWallet> wallets,
+  ) async {
     if (wallets.isEmpty) return;
     String selectedWalletId = wallets.first.id;
     String type = 'expense';
@@ -535,7 +735,9 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
             DropdownButtonFormField(
               value: selectedWalletId,
               items: wallets
-                  .map((w) => DropdownMenuItem(value: w.id, child: Text(w.name)))
+                  .map(
+                    (w) => DropdownMenuItem(value: w.id, child: Text(w.name)),
+                  )
                   .toList(),
               onChanged: (v) => selectedWalletId = v ?? selectedWalletId,
               decoration: const InputDecoration(labelText: 'Wallet'),
@@ -566,11 +768,17 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               final amt = double.tryParse(amountCtrl.text) ?? 0;
-              final cat = PersonalAutomationService.suggestCategory(noteCtrl.text, type: type);
+              final cat = PersonalAutomationService.suggestCategory(
+                noteCtrl.text,
+                type: type,
+              );
               widget.store.recordPersonalTransaction(
                 walletId: selectedWalletId,
                 type: type,
@@ -588,7 +796,10 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
     );
   }
 
-  Future<void> _showAddGoalDialog(BuildContext context, String currencyCode) async {
+  Future<void> _showAddGoalDialog(
+    BuildContext context,
+    String currencyCode,
+  ) async {
     final titleCtrl = TextEditingController();
     final targetCtrl = TextEditingController();
     final savedCtrl = TextEditingController(text: '0');
@@ -599,15 +810,29 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Goal Title')),
+            TextField(
+              controller: titleCtrl,
+              decoration: const InputDecoration(labelText: 'Goal Title'),
+            ),
             const SizedBox(height: 8),
-            TextField(controller: targetCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Target Amount')),
+            TextField(
+              controller: targetCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Target Amount'),
+            ),
             const SizedBox(height: 8),
-            TextField(controller: savedCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Already Saved')),
+            TextField(
+              controller: savedCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Already Saved'),
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               widget.store.addPersonalGoal(
@@ -626,7 +851,10 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
     );
   }
 
-  Future<void> _showAddDebtDialog(BuildContext context, String currencyCode) async {
+  Future<void> _showAddDebtDialog(
+    BuildContext context,
+    String currencyCode,
+  ) async {
     final partyCtrl = TextEditingController();
     final amtCtrl = TextEditingController();
     String direction = 'owed_by_me';
@@ -637,23 +865,41 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: partyCtrl, decoration: const InputDecoration(labelText: 'Person / Institution')),
+            TextField(
+              controller: partyCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Person / Institution',
+              ),
+            ),
             const SizedBox(height: 8),
             DropdownButtonFormField(
               value: direction,
               items: const [
-                DropdownMenuItem(value: 'owed_by_me', child: Text('Owed by me')),
-                DropdownMenuItem(value: 'owed_to_me', child: Text('Owed to me')),
+                DropdownMenuItem(
+                  value: 'owed_by_me',
+                  child: Text('Owed by me'),
+                ),
+                DropdownMenuItem(
+                  value: 'owed_to_me',
+                  child: Text('Owed to me'),
+                ),
               ],
               onChanged: (v) => direction = v ?? 'owed_by_me',
               decoration: const InputDecoration(labelText: 'Direction'),
             ),
             const SizedBox(height: 8),
-            TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount')),
+            TextField(
+              controller: amtCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Amount'),
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               widget.store.addPersonalDebt(
@@ -683,22 +929,36 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Document Title')),
+            TextField(
+              controller: titleCtrl,
+              decoration: const InputDecoration(labelText: 'Document Title'),
+            ),
             const SizedBox(height: 8),
             DropdownButtonFormField(
               value: folder,
-              items: ['General', 'Receipts', 'IDs & Legal', 'Tax & Finance']
-                  .map((f) => DropdownMenuItem(value: f, child: Text(f)))
-                  .toList(),
+              items: [
+                'General',
+                'Receipts',
+                'IDs & Legal',
+                'Tax & Finance',
+              ].map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
               onChanged: (v) => folder = v ?? 'General',
               decoration: const InputDecoration(labelText: 'Folder'),
             ),
             const SizedBox(height: 8),
-            TextField(controller: textCtrl, decoration: const InputDecoration(labelText: 'Summary / Searchable Notes')),
+            TextField(
+              controller: textCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Summary / Searchable Notes',
+              ),
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               final res = widget.store.addVaultDocument(
@@ -710,7 +970,10 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
               );
               Navigator.pop(ctx);
               if (!res.allowed && mounted) {
-                _showQuotaBlockedSnackBar(context, res.blockReason ?? 'Quota reached');
+                _showQuotaBlockedSnackBar(
+                  context,
+                  res.blockReason ?? 'Quota reached',
+                );
               }
             },
             child: const Text('Save'),
@@ -732,40 +995,60 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Receipt / Scan Title')),
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Receipt / Scan Title',
+                ),
+              ),
               const SizedBox(height: 8),
               TextField(
                 controller: ocrCtrl,
                 maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Captured OCR Text (e.g. Carrefour Total: USD 45.50)',
+                  labelText:
+                      'Captured OCR Text (e.g. Carrefour Total: USD 45.50)',
                 ),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: autoLogExpense,
-                title: const Text('Auto-log detected amount as expense', style: TextStyle(fontSize: 12)),
-                onChanged: (v) => setDialogState(() => autoLogExpense = v ?? true),
+                title: const Text(
+                  'Auto-log detected amount as expense',
+                  style: TextStyle(fontSize: 12),
+                ),
+                onChanged: (v) =>
+                    setDialogState(() => autoLogExpense = v ?? true),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () {
-                final wallets = widget.store.personalWalletsForUser(widget.userId);
+                final wallets = widget.store.personalWalletsForUser(
+                  widget.userId,
+                );
                 final res = PersonalAutomationService.ingestScannedReceipt(
                   store: widget.store,
                   userId: widget.userId,
-                  title: titleCtrl.text.trim().isEmpty ? 'Scanned Receipt' : titleCtrl.text.trim(),
+                  title: titleCtrl.text.trim().isEmpty
+                      ? 'Scanned Receipt'
+                      : titleCtrl.text.trim(),
                   ocrText: ocrCtrl.text,
-                  autoExpenseWalletId: autoLogExpense && wallets.isNotEmpty ? wallets.first.id : null,
+                  autoExpenseWalletId: autoLogExpense && wallets.isNotEmpty
+                      ? wallets.first.id
+                      : null,
                 );
                 Navigator.pop(ctx);
                 if (!res.quotaResult.allowed && mounted) {
                   _showQuotaBlockedSnackBar(
                     context,
-                    res.quotaResult.blockReason ?? 'Monthly OCR scan quota reached',
+                    res.quotaResult.blockReason ??
+                        'Monthly OCR scan quota reached',
                   );
                 }
               },
