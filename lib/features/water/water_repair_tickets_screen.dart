@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 
@@ -200,6 +201,41 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
     );
   }
 
+  Future<void> _notifyCustomerWhatsApp(WaterRepairTicket t) async {
+    final customers = widget.store.waterCustomersForActiveCompany();
+    final match = customers.where((c) => c.id == t.customerId).toList();
+    final rawPhone = match.isNotEmpty ? match.first.phone : '';
+    final digits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    final techNote = t.assignedTechnician.trim().isNotEmpty
+        ? '\nTechnician: ${t.assignedTechnician.trim()}'
+        : '';
+    final resNote = (t.resolutionNotes ?? '').trim().isNotEmpty
+        ? '\nUpdate: ${t.resolutionNotes!.trim()}'
+        : '';
+    final text =
+        'TMG Water Utility Update\n'
+        'Ticket: ${t.ticketNumber} (${t.category.label})\n'
+        'Customer: ${t.customerName} | Meter: ${t.meterNumber}\n'
+        'Status: ${t.status.label}$techNote$resNote';
+    final uri = Uri(
+      scheme: 'https',
+      host: 'wa.me',
+      path: digits.isEmpty ? '' : '/$digits',
+      queryParameters: {'text': text},
+    );
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Prepared customer update for ${t.customerName} (${t.ticketNumber})',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -266,16 +302,17 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
-                                        '${t.ticketNumber} \u2022 ${t.category.label}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                          color: TmgColors.primaryNavy,
+                                      Expanded(
+                                        child: Text(
+                                          '${t.ticketNumber} \u2022 ${t.category.label}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                            color: TmgColors.primaryNavy,
+                                          ),
                                         ),
                                       ),
+                                      const SizedBox(width: 6),
                                       Chip(
                                         label: Text(
                                           t.status.label,
@@ -325,6 +362,19 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
                                           onPressed: () =>
                                               _openResolveDialog(t),
                                           child: const Text('Resolve Ticket'),
+                                          OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _notifyCustomerWhatsApp(t),
+                                            icon: const Icon(
+                                              Icons.chat,
+                                              size: 15,
+                                              color: TmgColors.statusGreen,
+                                            ),
+                                            label: const Text(
+                                              'Notify Customer',
+                                              style: TextStyle(fontSize: 11.5),
+                                            ),
+                                          ),
                                         ),
                                     ],
                                   ),
