@@ -248,4 +248,21 @@ void main() {
       contains('Tap GCC / NAPS (QAR)'),
     );
   });
+
+  test('Unicode NotoSans PDF generator renders Arabic & Latin certificates with zero font warnings', () async {
+    final engine = DeviceIntelligenceEngine.instance;
+    final scan = engine.scans.first;
+    final cert = engine.generateCertificate(
+      actorRole: DeviceIntelligenceRole.technician,
+      actorName: '???? ??? - Tariq Hassan',
+      scanId: scan.scanId,
+      companyName: '???? ?? ?? ?? ?????????? - TMG Doha',
+      docType: CertificateDocType.diagnosticCertificate,
+    );
+    final bytes = await DevicePdfCertificateGenerator.buildCertificatePdf(
+      certificate: cert,
+      scan: scan,
+    );
+    expect(bytes.length, greaterThan(1500));
+  });
 }

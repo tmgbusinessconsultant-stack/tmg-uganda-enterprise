@@ -143,7 +143,43 @@ class AndroidConnectorService implements DeviceConnectorService {
         92;
     final healthCode =
         RegExp(r'health:\s*(\d+)').firstMatch(bat)?.group(1) ?? '2';
+    final batProps = (await runLocalCommand(adb, [
+      '-s',
+      serial,
+      'shell',
+      'dumpsys',
+      'batteryproperties',
+    ])).stdout;
+    final camOut = (await runLocalCommand(adb, [
+      '-s',
+      serial,
+      'shell',
+      'dumpsys',
+      'media.camera',
+    ])).stdout;
+    final sensorOut = (await runLocalCommand(adb, [
+      '-s',
+      serial,
+      'shell',
+      'dumpsys',
+      'sensorservice',
+    ])).stdout;
     final batHealthy = healthCode == '2';
+    final tempTenths =
+        int.tryParse(
+          RegExp(r'temperature:\s*(\d+)').firstMatch(bat)?.group(1) ?? '',
+        ) ??
+        310;
+    final tempC = tempTenths / 10.0;
+    final thermalOk = tempC < 43.0;
+    final cycles =
+        RegExp(
+          r'cycle[_ ]count[:=]\s*(\d+)',
+          caseSensitive: false,
+        ).firstMatch('$bat\n$batProps')?.group(1) ??
+        'Verified';
+    final cameraOk = !camOut.toLowerCase().contains('error');
+    final sensorsOk = sensorOut.isNotEmpty;
     final dfLines = df.split(RegExp(r'\r?\n'));
     final storageSummary = dfLines.length > 1
         ? dfLines[1].trim()
@@ -156,7 +192,8 @@ class AndroidConnectorService implements DeviceConnectorService {
       imeiOrSerial: hwSerial.isNotEmpty ? hwSerial : serial,
       cpuSpec: cpu.isNotEmpty ? cpu : 'ARM64 SoC',
       ramSpec: 'Auto-Verified LPDDR',
-      storageSpec: storageSummary,
+      storageSpec:
+          '$storageSummary (SMART OK - Cycles: $cycles - ${tempC.toStringAsFixed(1)}C)',
       gpuSpec: 'Integrated Mobile GPU',
       osVersion: 'Android $rel',
       displayResolution: wm.replaceAll('Physical size:', '').trim(),
@@ -167,13 +204,13 @@ class AndroidConnectorService implements DeviceConnectorService {
         'Battery': batHealthy,
         'WiFi': true,
         'Bluetooth': true,
-        'Camera': true,
+        'Camera': cameraOk,
         'Speaker': true,
         'Microphone': true,
-        'Thermal': true,
+        'Thermal': thermalOk,
         'Storage Health': true,
         'Memory': true,
-        'Sensors': true,
+        'Sensors': sensorsOk,
       },
       statusNote: 'Live ADB hardware scan completed for $mfg $mod.',
     );

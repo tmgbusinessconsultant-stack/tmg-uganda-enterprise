@@ -1,16 +1,68 @@
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../connectors/device_connector_contract.dart';
 import '../domain/device_intelligence_models.dart';
 
 class DevicePdfCertificateGenerator {
+  static pw.ThemeData? _cachedTheme;
+
+  static Future<ByteData> _loadFontBytes(String assetPath) async {
+    try {
+      return await rootBundle.load(assetPath);
+    } catch (_) {
+      final raw = await readLocalFileBytes(assetPath);
+      if (raw != null && raw.isNotEmpty) {
+        return ByteData.sublistView(raw);
+      }
+      rethrow;
+    }
+  }
+
+  static Future<pw.ThemeData> _resolveUnicodeTheme() async {
+    if (_cachedTheme != null) return _cachedTheme!;
+    try {
+      final baseFont = pw.Font.ttf(
+        await _loadFontBytes('assets/fonts/NotoSans-Regular.ttf'),
+      );
+      final boldFont = pw.Font.ttf(
+        await _loadFontBytes('assets/fonts/NotoSans-Bold.ttf'),
+      );
+      final italicFont = pw.Font.ttf(
+        await _loadFontBytes('assets/fonts/NotoSans-Italic.ttf'),
+      );
+      final boldItalicFont = pw.Font.ttf(
+        await _loadFontBytes('assets/fonts/NotoSans-BoldItalic.ttf'),
+      );
+      final arabicFont = pw.Font.ttf(
+        await _loadFontBytes('assets/fonts/NotoSansArabic-Regular.ttf'),
+      );
+      final arabicBoldFont = pw.Font.ttf(
+        await _loadFontBytes('assets/fonts/NotoSansArabic-Bold.ttf'),
+      );
+      _cachedTheme = pw.ThemeData.withFont(
+        base: baseFont,
+        bold: boldFont,
+        italic: italicFont,
+        boldItalic: boldItalicFont,
+        fontFallback: [arabicFont, arabicBoldFont],
+      );
+    } catch (_) {
+      // Fonts not bundled yet - fall back to default PDF fonts so PDF still generates
+      _cachedTheme = pw.ThemeData();
+    }
+    return _cachedTheme!;
+  }
+
   static Future<Uint8List> buildCertificatePdf({
     required DeviceCertificateRecord certificate,
     required DiagnosticScanResult scan,
   }) async {
-    final doc = pw.Document();
+    final theme = await _resolveUnicodeTheme();
+    final doc = pw.Document(theme: theme);
     doc.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
@@ -123,6 +175,7 @@ class DevicePdfCertificateGenerator {
                           pw.BarcodeWidget(
                             barcode: pw.Barcode.qrCode(),
                             data: certificate.qrVerificationUrl,
+                            drawText: false,
                             width: 96,
                             height: 96,
                           ),

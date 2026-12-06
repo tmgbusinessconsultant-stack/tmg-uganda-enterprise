@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:io';
 
 class LocalProcessResult {
@@ -24,3 +25,8 @@ Future<LocalProcessResult> runLocalCommand(
 }
 
 bool localFileExists(String path) => File(path).existsSync();
+
+Future<Uint8List?> readLocalFileBytes(String path) async {
+  final f = File(path);
+  return f.existsSync() ? f.readAsBytes() : null;
+}

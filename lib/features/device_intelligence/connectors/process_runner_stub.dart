@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 class LocalProcessResult {
   final int exitCode;
   final String stdout;
@@ -17,3 +19,5 @@ Future<LocalProcessResult> runLocalCommand(
 }
 
 bool localFileExists(String path) => false;
+
+Future<Uint8List?> readLocalFileBytes(String path) async => null;

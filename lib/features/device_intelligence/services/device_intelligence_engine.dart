@@ -528,34 +528,53 @@ class DeviceIntelligenceEngine {
   }
 
   AiDeviceValuationInsight analyzeDeviceWithAi(DiagnosticScanResult scan) {
+    final cohort = scans.where((s) => s.os == scan.os).toList();
+    final cohortAvgScore = cohort.isEmpty
+        ? scan.overallHealthScore.toDouble()
+        : cohort.fold<int>(0, (sum, s) => sum + s.overallHealthScore) /
+              cohort.length;
+    final cohortAvgBattery = cohort.isEmpty
+        ? scan.batteryHealthPercent.toDouble()
+        : cohort.fold<int>(0, (sum, s) => sum + s.batteryHealthPercent) /
+              cohort.length;
+
     final baseVal =
         scan.os == TargetDeviceOs.ios || scan.os == TargetDeviceOs.macos
         ? 680.0
         : 480.0;
-    final multiplier = (scan.overallHealthScore / 100.0).clamp(0.35, 1.0);
+    final cohortAdjustment = (scan.overallHealthScore >= cohortAvgScore)
+        ? 1.04
+        : 0.94;
+    final multiplier = ((scan.overallHealthScore / 100.0) * cohortAdjustment)
+        .clamp(0.35, 1.05);
     final tradeIn = double.parse(
       (baseVal * multiplier * 0.72).toStringAsFixed(2),
     );
     final resale = double.parse((baseVal * multiplier).toStringAsFixed(2));
-    final needsBattery = scan.batteryHealthPercent < 82;
+
+    final batteryRisk = (100 - scan.batteryHealthPercent) * 1.15;
+    final hwRisk = scan.failuresFound.length * 22.0;
+    final failureProbPct = (batteryRisk + hwRisk).clamp(4.0, 96.0).round();
+    final needsBattery =
+        scan.batteryHealthPercent < 82 ||
+        scan.batteryHealthPercent < (cohortAvgBattery - 10);
+
     return AiDeviceValuationInsight(
       deviceModel: scan.model,
       currentHealthScore: scan.overallHealthScore,
-      failurePrediction: needsBattery
-          ? 'Battery degradation risk within 60-90 days (${scan.batteryHealthPercent}% capacity).'
-          : scan.failuresFound.isNotEmpty
-          ? 'Immediate component attention needed: ${scan.failuresFound.join(", ")}.'
-          : 'Low failure risk over next 12 months.',
+      failurePrediction:
+          '90-Day Failure Probability: $failureProbPct% (Cohort Avg Health: ${cohortAvgScore.toStringAsFixed(1)}/100). '
+          '${needsBattery ? "Battery replacement advised soon (${scan.batteryHealthPercent}% vs cohort ${cohortAvgBattery.toStringAsFixed(0)}%)." : (scan.failuresFound.isNotEmpty ? "Faults: ${scan.failuresFound.join(", ")}." : "Optimal hardware stability.")}',
       recommendedRepair: needsBattery
-          ? 'OEM Battery Replacement + Thermal Paste Calibration'
+          ? 'OEM Battery Pack Replacement + Thermal Calibration'
           : scan.failuresFound.isNotEmpty
-          ? 'Replace/calibrate ${scan.failuresFound.first}'
-          : 'No repair required ? Ready for Certified Resale',
+          ? 'OEM Component Replacement: ${scan.failuresFound.first}'
+          : 'Certified Grade-A Ready (No Repair Needed)',
       suggestedParts: [
-        if (needsBattery) 'OEM Li-Ion Battery Pack (${scan.model})',
-        ...scan.failuresFound.map((f) => 'OEM $f Module'),
+        if (needsBattery) 'OEM Battery Assembly (${scan.model})',
+        ...scan.failuresFound.map((f) => 'OEM $f Replacement Kit'),
         if (!needsBattery && scan.failuresFound.isEmpty)
-          'Protective Tempered Kit (Optional)',
+          'OEM Certified Packaging & Seal',
       ],
       estimatedTradeInUsd: tradeIn,
       estimatedResaleUsd: resale,
