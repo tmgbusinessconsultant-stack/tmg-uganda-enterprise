@@ -72,17 +72,22 @@ class BiFilterContext extends ChangeNotifier {
 
   List applyTo(List records) {
     return records.where((r) {
-      if (_selectedBranch != null && (r.branch ?? '') != _selectedBranch)
+      if (_selectedBranch != null && (r.branch ?? '') != _selectedBranch) {
         return false;
-      if (_selectedCategory != null && (r.category ?? '') != _selectedCategory)
+      }
+      if (_selectedCategory != null && (r.category ?? '') != _selectedCategory) {
         return false;
-      if (_selectedProduct != null && (r.product ?? '') != _selectedProduct)
+      }
+      if (_selectedProduct != null && (r.product ?? '') != _selectedProduct) {
         return false;
-      if (_selectedStaff != null && (r.employee ?? '') != _selectedStaff)
+      }
+      if (_selectedStaff != null && (r.employee ?? '') != _selectedStaff) {
         return false;
+      }
       if (_selectedPaymentMethod != null &&
-          (r.paymentMethod ?? '') != _selectedPaymentMethod)
+          (r.paymentMethod ?? '') != _selectedPaymentMethod) {
         return false;
+      }
       return true;
     }).toList();
   }

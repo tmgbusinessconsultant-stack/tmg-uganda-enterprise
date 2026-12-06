@@ -78,8 +78,9 @@ class DashboardWidgetDescriptor {
     final normalized = role.trim().toUpperCase();
     if (normalized == 'WORKER' ||
         normalized == 'STAFF' ||
-        normalized == 'CASHIER')
+        normalized == 'CASHIER') {
       return workerRoleWeight;
+    }
     return bossRoleWeight;
   }
 }
@@ -447,7 +448,7 @@ class DashboardTelemetryEngine {
       targetId: featureId,
       metadata: {'completed': completedPrimaryAction, 'dwellMs': dwellMs},
     );
-    if (!completedPrimaryAction)
+    if (!completedPrimaryAction) {
       recordAbandonment(
         businessId: businessId,
         branchId: branchId,
@@ -456,6 +457,7 @@ class DashboardTelemetryEngine {
         reason: 'feature_exit_incomplete',
         dwellMs: dwellMs,
       );
+    }
   }
 
   static void recordSessionDuration({
@@ -477,7 +479,7 @@ class DashboardTelemetryEngine {
         'interactionsCount': interactionsCount,
       },
     );
-    if (durationMs < 3000 && interactionsCount == 0)
+    if (durationMs < 3000 && interactionsCount == 0) {
       recordAbandonment(
         businessId: businessId,
         branchId: branchId,
@@ -486,6 +488,7 @@ class DashboardTelemetryEngine {
         reason: 'bounce_under_3s',
         dwellMs: durationMs,
       );
+    }
   }
 
   static void recordAbandonment({
@@ -580,8 +583,9 @@ class LayoutRecommendationEngine {
     int totalDwellMs = 0;
     for (final e in roleEvents) {
       if (e.targetId == widget.widgetId &&
-          e.type == DashboardEventType.featureExit)
+          e.type == DashboardEventType.featureExit) {
         totalDwellMs += (e.metadata['dwellMs'] as num?)?.toInt() ?? 0;
+      }
     }
     final tickets = CustomerServiceHubEngine.ticketsForBusiness(businessId)
         .where(
@@ -806,8 +810,9 @@ class BossLayoutGovernanceStore {
         !LayoutSafetyPolicyGate.isActionAllowed(
           widget: desc,
           action: proposal.action,
-        ))
+        )) {
       return current;
+    }
     final nextOrder = List<String>.from(current.orderedWidgetIds);
     final nextPinned = Set<String>.from(current.pinnedWidgetIds);
     final nextCollapsed = Set<String>.from(current.collapsedWidgetIds);
@@ -816,8 +821,9 @@ class BossLayoutGovernanceStore {
       nextOrder.remove(proposal.widgetId);
       final insertIdx = (proposal.proposedRank - 1).clamp(2, nextOrder.length);
       nextOrder.insert(insertIdx, proposal.widgetId);
-      if (proposal.action == LayoutRecommendationAction.promotePin)
+      if (proposal.action == LayoutRecommendationAction.promotePin) {
         nextPinned.add(proposal.widgetId);
+      }
       nextCollapsed.remove(proposal.widgetId);
     } else if (proposal.action == LayoutRecommendationAction.collapsePanel) {
       nextCollapsed.add(proposal.widgetId);

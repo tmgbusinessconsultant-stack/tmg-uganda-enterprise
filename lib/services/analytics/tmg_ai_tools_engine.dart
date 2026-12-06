@@ -185,7 +185,7 @@ class TmgAiToolsEngine {
     try {
       final text = await TmgAiGatewayClient.generateText(
         businessId: businessId,
-        model: 'gemini-3.5-flash-lite',
+        model: 'gemini-2.5-flash',
         prompt: cleanInput,
         systemInstruction:
             '${tool.systemPrompt} Region: ${marketConfig.regionLabel} (${marketConfig.currencyCode}), HQ: ${marketConfig.hqLocationLabel}.',

@@ -174,8 +174,9 @@ class AiGovernancePolicyService {
   static String inferProvider(String model) {
     final m = model.trim().toLowerCase();
     if (m.startsWith('gemini')) return 'google';
-    if (m.startsWith('gpt') || m.startsWith('o1') || m.startsWith('o3'))
+    if (m.startsWith('gpt') || m.startsWith('o1') || m.startsWith('o3')) {
       return 'openai';
+    }
     if (m.startsWith('claude')) return 'anthropic';
     return 'unknown';
   }
