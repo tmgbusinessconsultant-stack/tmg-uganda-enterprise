@@ -399,7 +399,7 @@ app.post("/api/verify-domain", async (req, res) => {
   } catch (err) { return res.status(500).json({ error: String(err) }); }
 });
 
-const ALLOWED_AI_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-flash-lite"]);
+const ALLOWED_AI_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"]);
 const MAX_AI_PROMPT_CHARS = 12000;
 const MAX_AI_SYSTEM_CHARS = 8000;
 
@@ -501,7 +501,7 @@ function createAiProxyHandler({
         return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
       }
 
-      const endpoint = `https://://googleapis.com{encodeURIComponent(cleanModel)}:generateContent`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
       const upstreamContents = hasContents
         ? contents.slice(-20)
         : [{ role: "user", parts: [{ text: normalizedPrompt }] }];
