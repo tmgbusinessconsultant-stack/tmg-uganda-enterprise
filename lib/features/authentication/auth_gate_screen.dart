@@ -3026,6 +3026,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                   KeyedSubtree(
                     key: _featuresKey,
                     child: UnifiedOverviewModulesSection(
+                      industriesKey: _modulesKey,
                       onTryLiveDemo: _showDemoPickerDialog,
                       onOpenAiTools: () => _openAuthModal(initialMode: 0),
                       onBecomePartner: () =>

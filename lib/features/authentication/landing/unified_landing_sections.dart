@@ -1,6 +1,8 @@
-﻿import '../../platform_v2/domain/platform_v2_models.dart';
+import '../../platform_v2/domain/platform_v2_models.dart';
 import '../../platform_v2/services/tmg_platform_v2_service.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/business_types.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_service.dart';
@@ -36,7 +38,16 @@ class UnifiedTopNavBar extends StatelessWidget {
     required this.onTapStartFree,
   });
 
-  static const List<String> quickCurrencies = ['USD', 'QAR', 'UGX', 'KES', 'AED', 'SAR', 'GBP', 'EUR'];
+  static const List<String> quickCurrencies = [
+    'USD',
+    'QAR',
+    'UGX',
+    'KES',
+    'AED',
+    'SAR',
+    'GBP',
+    'EUR',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -51,20 +62,34 @@ class UnifiedTopNavBar extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: TmgColors.executiveGold.withValues(alpha: 0.5)),
+            border: Border.all(
+              color: TmgColors.executiveGold.withValues(alpha: 0.5),
+            ),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               isDense: true,
-              value: quickCurrencies.contains(displayCurrency) ? displayCurrency : 'USD',
+              value: quickCurrencies.contains(displayCurrency)
+                  ? displayCurrency
+                  : 'USD',
               dropdownColor: const Color(0xFF0F1E36),
-              icon: const Icon(Icons.expand_more, color: Colors.amberAccent, size: 15),
-              style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w800, fontSize: 11.5),
+              icon: const Icon(
+                Icons.expand_more,
+                color: Colors.amberAccent,
+                size: 15,
+              ),
+              style: const TextStyle(
+                color: Colors.amberAccent,
+                fontWeight: FontWeight.w800,
+                fontSize: 11.5,
+              ),
               items: quickCurrencies
-                  .map((code) => DropdownMenuItem(
-                        value: code,
-                        child: Text(CurrencyService.byCode(code).code),
-                      ))
+                  .map(
+                    (code) => DropdownMenuItem(
+                      value: code,
+                      child: Text(CurrencyService.byCode(code).code),
+                    ),
+                  )
                   .toList(),
               onChanged: (val) {
                 if (val != null) onCurrencyChanged(val);
@@ -77,28 +102,45 @@ class UnifiedTopNavBar extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             foregroundColor: Colors.white,
             side: const BorderSide(color: Colors.white38),
-            padding: EdgeInsets.symmetric(horizontal: isCompact ? 10 : 14, vertical: 9),
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? 10 : 14,
+              vertical: 9,
+            ),
           ),
           onPressed: onTapSignIn,
-          child: const Text('Sign In', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          child: const Text(
+            'Sign In',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+          ),
         );
 
         final startFreeBtn = ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: TmgColors.executiveGold,
             foregroundColor: Colors.black,
-            padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 16, vertical: 9),
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? 12 : 16,
+              vertical: 9,
+            ),
           ),
           onPressed: onTapStartFree,
-          child: const Text('Start Free', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+          child: const Text(
+            'Start Free',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+          ),
         );
 
         return Container(
           width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 16, vertical: 9),
+          padding: EdgeInsets.symmetric(
+            horizontal: isCompact ? 12 : 16,
+            vertical: 9,
+          ),
           decoration: BoxDecoration(
             color: const Color(0xFF071120),
-            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
+            border: Border(
+              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+            ),
           ),
           child: Center(
             child: ConstrainedBox(
@@ -128,37 +170,162 @@ class UnifiedTopNavBar extends StatelessWidget {
                         Wrap(
                           spacing: 8,
                           runSpacing: 6,
-                          children: [signInBtn, startFreeBtn],
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            signInBtn,
+                            startFreeBtn,
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.amberAccent,
+                                side: BorderSide(
+                                  color: TmgColors.executiveGold.withValues(
+                                    alpha: 0.55,
+                                  ),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                              ),
+                              onPressed: () => _openMobileNavSheet(context),
+                              icon: const Icon(Icons.menu_rounded, size: 16),
+                              label: const Text(
+                                'Menu',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _mobileQuickPill(
+                                'Platform',
+                                Icons.dashboard_customize_outlined,
+                                onTapPlatform,
+                              ),
+                              _mobileQuickPill(
+                                'Industries',
+                                Icons.category_outlined,
+                                onTapIndustries,
+                              ),
+                              _mobileQuickPill(
+                                'Pricing',
+                                Icons.payments_outlined,
+                                onTapPricing,
+                              ),
+                              _mobileQuickPill(
+                                'Partners',
+                                Icons.handshake_outlined,
+                                onTapPartners,
+                              ),
+                              if (onTapDevelopers != null)
+                                _mobileQuickPill(
+                                  'Developers',
+                                  Icons.code_rounded,
+                                  onTapDevelopers!,
+                                ),
+                              _mobileQuickPill(
+                                'Contact',
+                                Icons.support_agent_outlined,
+                                onTapContact,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     )
-                  : Row(
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: onLogoTap,
-                            child: const TmgBrandLogo(
-                              variant: TmgBrandVariant.consultingDark,
-                              size: 34,
-                              subtitle: 'Global Business OS',
-                              wordmarkFontSize: 14,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: onLogoTap,
+                                child: const TmgBrandLogo(
+                                  variant: TmgBrandVariant.consultingDark,
+                                  size: 34,
+                                  subtitle: 'Global Business OS',
+                                  wordmarkFontSize: 14,
+                                ),
+                              ),
+                            ),
+                            if (isWide) ...[
+                              _navLink('Platform', onTapPlatform),
+                              _navLink('Industries', onTapIndustries),
+                              _navLink('Pricing', onTapPricing),
+                              _navLink('Partners', onTapPartners),
+                              if (onTapDevelopers != null)
+                                _navLink('Developers', onTapDevelopers!),
+                              _navLink('Contact', onTapContact),
+                              const SizedBox(width: 8),
+                            ],
+                            currencyPill,
+                            const SizedBox(width: 8),
+                            signInBtn,
+                            const SizedBox(width: 8),
+                            startFreeBtn,
+                            if (!isWide) ...[
+                              const SizedBox(width: 4),
+                              IconButton(
+                                tooltip: 'Navigation Menu',
+                                icon: const Icon(
+                                  Icons.menu_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                                onPressed: () => _openMobileNavSheet(context),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (!isWide) ...[
+                          const SizedBox(height: 8),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _mobileQuickPill(
+                                  'Platform',
+                                  Icons.dashboard_customize_outlined,
+                                  onTapPlatform,
+                                ),
+                                _mobileQuickPill(
+                                  'Industries',
+                                  Icons.category_outlined,
+                                  onTapIndustries,
+                                ),
+                                _mobileQuickPill(
+                                  'Pricing',
+                                  Icons.payments_outlined,
+                                  onTapPricing,
+                                ),
+                                _mobileQuickPill(
+                                  'Partners',
+                                  Icons.handshake_outlined,
+                                  onTapPartners,
+                                ),
+                                if (onTapDevelopers != null)
+                                  _mobileQuickPill(
+                                    'Developers',
+                                    Icons.code_rounded,
+                                    onTapDevelopers!,
+                                  ),
+                                _mobileQuickPill(
+                                  'Contact',
+                                  Icons.support_agent_outlined,
+                                  onTapContact,
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                        if (isWide) ...[
-                          _navLink('Platform', onTapPlatform),
-                          _navLink('Industries', onTapIndustries),
-                          _navLink('Pricing', onTapPricing),
-                          _navLink('Partners', onTapPartners),
-                          if (onTapDevelopers != null) _navLink('Developers', onTapDevelopers!),
-                          _navLink('Contact', onTapContact),
-                          const SizedBox(width: 8),
                         ],
-                        currencyPill,
-                        const SizedBox(width: 8),
-                        signInBtn,
-                        const SizedBox(width: 8),
-                        startFreeBtn,
                       ],
                     ),
             ),
@@ -167,10 +334,239 @@ class UnifiedTopNavBar extends StatelessWidget {
       },
     );
   }
+
   Widget _navLink(String label, VoidCallback onTap) {
     return TextButton(
       onPressed: onTap,
-      child: Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white70,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Widget _mobileQuickPill(String label, IconData icon, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: Colors.amberAccent),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openMobileNavSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0A1628),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'TMG ENTERPRISE NAVIGATION',
+                    style: TextStyle(
+                      color: Colors.amberAccent,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.close,
+                      color: Colors.white70,
+                      size: 20,
+                    ),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const Divider(color: Colors.white12),
+              ListTile(
+                dense: true,
+                leading: const Icon(
+                  Icons.dashboard_customize_outlined,
+                  color: Colors.amberAccent,
+                ),
+                title: const Text(
+                  'Platform & Departments',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onTapPlatform();
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(
+                  Icons.category_outlined,
+                  color: Colors.amberAccent,
+                ),
+                title: const Text(
+                  '12 Built-In Industries',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onTapIndustries();
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(
+                  Icons.payments_outlined,
+                  color: Colors.amberAccent,
+                ),
+                title: const Text(
+                  'Global Plans & Pricing',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onTapPricing();
+                },
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(
+                  Icons.handshake_outlined,
+                  color: Colors.amberAccent,
+                ),
+                title: const Text(
+                  'Partner Economy',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onTapPartners();
+                },
+              ),
+              if (onTapDevelopers != null)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(
+                    Icons.code_rounded,
+                    color: Colors.amberAccent,
+                  ),
+                  title: const Text(
+                    'Developers & API Portal',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onTapDevelopers!();
+                  },
+                ),
+              ListTile(
+                dense: true,
+                leading: const Icon(
+                  Icons.support_agent_outlined,
+                  color: Colors.amberAccent,
+                ),
+                title: const Text(
+                  'Contact & Enterprise Sales',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onTapContact();
+                },
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white38),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        onTapSignIn();
+                      },
+                      child: const Text('Sign In'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: TmgColors.executiveGold,
+                        foregroundColor: Colors.black,
+                      ),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        onTapStartFree();
+                      },
+                      child: const Text(
+                        'Start Free',
+                        style: TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -198,7 +594,13 @@ class UnifiedHeroSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 920;
-    const badges = ['Offline & Online', 'Multi-Currency', 'AI Powered', 'Multi-Branch', 'Secure Cloud Sync'];
+    const badges = [
+      'Offline & Online',
+      'Multi-Currency',
+      'AI Powered',
+      'Multi-Branch',
+      'Secure Cloud Sync',
+    ];
 
     final leftColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,11 +610,18 @@ class UnifiedHeroSection extends StatelessWidget {
           decoration: BoxDecoration(
             color: TmgColors.executiveGold.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: TmgColors.executiveGold.withValues(alpha: 0.5)),
+            border: Border.all(
+              color: TmgColors.executiveGold.withValues(alpha: 0.5),
+            ),
           ),
           child: const Text(
             'GLOBAL SME OPERATING SYSTEM \u2022 190+ CURRENCIES',
-            style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.6),
+            style: TextStyle(
+              color: Colors.amberAccent,
+              fontWeight: FontWeight.w800,
+              fontSize: 11,
+              letterSpacing: 0.6,
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -236,15 +645,27 @@ class UnifiedHeroSection extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: badges
-              .map((b) => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white12),
+              .map(
+                (b) => Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: Text(
+                    '\u2713 $b',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
                     ),
-                    child: Text('\u2713 $b', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
-                  ))
+                  ),
+                ),
+              )
               .toList(),
         ),
         const SizedBox(height: 22),
@@ -256,38 +677,63 @@ class UnifiedHeroSection extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.executiveGold,
                 foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
               ),
               onPressed: onStartFreeToday,
               icon: const Icon(Icons.rocket_launch, size: 18),
-              label: const Text('Start Free Today', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
+              label: const Text(
+                'Start Free Today',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
+              ),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF16A34A),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
               ),
               onPressed: onTryLiveDemo,
               icon: const Icon(Icons.play_circle_filled, size: 18),
-              label: const Text('Try Live Demo', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+              label: const Text(
+                'Try Live Demo',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+              ),
             ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
                 side: const BorderSide(color: Colors.white38),
-                padding: EdgeInsets.symmetric(horizontal: isWide ? 18 : 11, vertical: 13),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isWide ? 18 : 11,
+                  vertical: 13,
+                ),
               ),
               onPressed: onWatchDemo,
               icon: const Icon(Icons.ondemand_video, size: 18),
-              label: Text('Watch 2-Minute Demo', style: TextStyle(fontWeight: FontWeight.w700, fontSize: isWide ? 13 : 11.5)),
+              label: Text(
+                'Watch 2-Minute Demo',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: isWide ? 13 : 11.5,
+                ),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 10),
         const Text(
           'No credit card required. Setup in minutes.',
-          style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w500),
+          style: TextStyle(
+            color: Colors.white54,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         if (onDownloadAndroid != null || onDownloadWindows != null) ...[
           const SizedBox(height: 14),
@@ -299,23 +745,39 @@ class UnifiedHeroSection extends StatelessWidget {
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.greenAccent,
-                    side: BorderSide(color: Colors.greenAccent.withValues(alpha: 0.6)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    side: BorderSide(
+                      color: Colors.greenAccent.withValues(alpha: 0.6),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                   ),
                   onPressed: onDownloadAndroid,
                   icon: const Icon(Icons.android, size: 17),
-                  label: const Text('Download Android (.apk)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  label: const Text(
+                    'Download Android (.apk)',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                  ),
                 ),
               if (onDownloadWindows != null)
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.lightBlueAccent,
-                    side: BorderSide(color: Colors.lightBlueAccent.withValues(alpha: 0.6)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    side: BorderSide(
+                      color: Colors.lightBlueAccent.withValues(alpha: 0.6),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                   ),
                   onPressed: onDownloadWindows,
                   icon: const Icon(Icons.desktop_windows, size: 17),
-                  label: const Text('Download Windows (.zip)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  label: const Text(
+                    'Download Windows (.zip)',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                  ),
                 ),
             ],
           ),
@@ -354,7 +816,10 @@ class UnifiedHeroSection extends StatelessWidget {
               const SizedBox(height: 26),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(12),
@@ -363,7 +828,11 @@ class UnifiedHeroSection extends StatelessWidget {
                 child: const Text(
                   'Trusted by businesses across Africa, the Middle East, and beyond.  \u2022  Retail  \u2022  Restaurants  \u2022  Pharmacies  \u2022  Schools  \u2022  SACCOs  \u2022  Service Companies',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -373,6 +842,7 @@ class UnifiedHeroSection extends StatelessWidget {
     );
   }
 }
+
 class UnifiedPricingSection extends StatelessWidget {
   final String displayCurrency;
   final ValueChanged onSelectPlanKey;
@@ -387,7 +857,19 @@ class UnifiedPricingSection extends StatelessWidget {
     final fee = CurrencyService.planFeeForCurrency(planKey, displayCurrency);
     return CurrencyService.format(fee, displayCurrency);
   }
-    List<({String key, String title, String price, String subtitle, List<String> features, String cta, bool highlight})> _buildDynamicPlans() {
+
+  List<
+    ({
+      String key,
+      String title,
+      String price,
+      String subtitle,
+      List<String> features,
+      String cta,
+      bool highlight,
+    })
+  >
+  _buildDynamicPlans() {
     final v2 = TmgPlatformV2Service.instance;
     const orderedKeys = [
       'personal_free',
@@ -402,7 +884,9 @@ class UnifiedPricingSection extends StatelessWidget {
         .where((p) => p.isEnabled && !p.isArchived)
         .map((plan) {
           final isFreeBiz = plan.planId == 'free';
-          final displayTitle = isFreeBiz ? 'BUSINESS FREE' : plan.name.toUpperCase();
+          final displayTitle = isFreeBiz
+              ? 'BUSINESS FREE'
+              : plan.name.toUpperCase();
           return (
             key: plan.planId,
             title: displayTitle,
@@ -430,7 +914,11 @@ class UnifiedPricingSection extends StatelessWidget {
             children: [
               const Text(
                 'SIMPLE, TRANSPARENT GLOBAL PRICING',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: TmgColors.primaryNavy),
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 24,
+                  color: TmgColors.primaryNavy,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
@@ -441,8 +929,11 @@ class UnifiedPricingSection extends StatelessWidget {
               const SizedBox(height: 22),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final cols = constraints.maxWidth >= 1020 ? 3 : (constraints.maxWidth >= 620 ? 2 : 1);
-                  final cardWidth = (constraints.maxWidth - ((cols - 1) * 14)) / cols;
+                  final cols = constraints.maxWidth >= 1020
+                      ? 3
+                      : (constraints.maxWidth >= 620 ? 2 : 1);
+                  final cardWidth =
+                      (constraints.maxWidth - ((cols - 1) * 14)) / cols;
                   return Wrap(
                     spacing: 14,
                     runSpacing: 14,
@@ -451,10 +942,14 @@ class UnifiedPricingSection extends StatelessWidget {
                         width: cardWidth,
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: p.highlight ? const Color(0xFF0B1C32) : Colors.grey.shade50,
+                          color: p.highlight
+                              ? const Color(0xFF0B1C32)
+                              : Colors.grey.shade50,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: p.highlight ? TmgColors.executiveGold : Colors.black12,
+                            color: p.highlight
+                                ? TmgColors.executiveGold
+                                : Colors.black12,
                             width: p.highlight ? 2 : 1,
                           ),
                         ),
@@ -471,15 +966,30 @@ class UnifiedPricingSection extends StatelessWidget {
                                     style: TextStyle(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 14,
-                                      color: p.highlight ? Colors.amberAccent : TmgColors.primaryNavy,
+                                      color: p.highlight
+                                          ? Colors.amberAccent
+                                          : TmgColors.primaryNavy,
                                     ),
                                   ),
                                 ),
                                 if (p.highlight)
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(color: TmgColors.executiveGold, borderRadius: BorderRadius.circular(12)),
-                                    child: const Text('MOST POPULAR', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 9.5)),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: TmgColors.executiveGold,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Text(
+                                      'MOST POPULAR',
+                                      style: TextStyle(
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 9.5,
+                                      ),
+                                    ),
                                   ),
                               ],
                             ),
@@ -489,39 +999,65 @@ class UnifiedPricingSection extends StatelessWidget {
                               style: TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 22,
-                                color: p.highlight ? Colors.white : Colors.black87,
+                                color: p.highlight
+                                    ? Colors.white
+                                    : Colors.black87,
                               ),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               p.subtitle,
-                              style: TextStyle(fontSize: 11, color: p.highlight ? Colors.white60 : Colors.black54),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: p.highlight
+                                    ? Colors.white60
+                                    : Colors.black54,
+                              ),
                             ),
                             const Divider(height: 22),
-                            ...p.features.map((f) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Icon(Icons.check_circle, size: 15, color: p.highlight ? Colors.lightGreenAccent : TmgColors.statusGreen),
-                                      const SizedBox(width: 7),
-                                      Expanded(
-                                        child: Text(
-                                          f,
-                                          style: TextStyle(fontSize: 12, color: p.highlight ? Colors.white : Colors.black87),
+                            ...p.features.map(
+                              (f) => Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle,
+                                      size: 15,
+                                      color: p.highlight
+                                          ? Colors.lightGreenAccent
+                                          : TmgColors.statusGreen,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Expanded(
+                                      child: Text(
+                                        f,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: p.highlight
+                                              ? Colors.white
+                                              : Colors.black87,
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                )),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                             const SizedBox(height: 14),
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: p.highlight ? TmgColors.executiveGold : TmgColors.primaryNavy,
-                                  foregroundColor: p.highlight ? Colors.black : Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  backgroundColor: p.highlight
+                                      ? TmgColors.executiveGold
+                                      : TmgColors.primaryNavy,
+                                  foregroundColor: p.highlight
+                                      ? Colors.black
+                                      : Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
                                 ),
                                 onPressed: () {
                                   if (p.key == 'ENTERPRISE') {
@@ -530,7 +1066,13 @@ class UnifiedPricingSection extends StatelessWidget {
                                     onSelectPlanKey(p.key);
                                   }
                                 },
-                                child: Text(p.cta, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                                child: Text(
+                                  p.cta,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -547,7 +1089,9 @@ class UnifiedPricingSection extends StatelessWidget {
     );
   }
 }
+
 class UnifiedOverviewModulesSection extends StatelessWidget {
+  final Key? industriesKey;
   final VoidCallback onTryLiveDemo;
   final VoidCallback onOpenAiTools;
   final VoidCallback onBecomePartner;
@@ -556,6 +1100,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
   final ValueChanged onOpenPolicy;
   const UnifiedOverviewModulesSection({
     super.key,
+    this.industriesKey,
     required this.onTryLiveDemo,
     required this.onOpenAiTools,
     required this.onBecomePartner,
@@ -566,20 +1111,62 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final departments = [
-      ('SALES & POS', 'Fast checkout, Receipts, Discounts, Returns, Mobile & Card payments', Icons.point_of_sale),
-      ('INVENTORY', 'Stock tracking, Purchase orders, Supplier management, Low-stock alerts', Icons.inventory_2),
-      ('PAYROLL & HR', 'Employee management, Attendance, Payroll processing, Salary reports', Icons.badge),
-      ('CRM', 'Customer profiles, Loyalty tracking, Sales history, Follow-ups', Icons.groups),
-      ('ACCOUNTING', 'Double-entry ledger, Expenses, Profit reports, Audit-ready records', Icons.account_balance_wallet),
-      ('AI ASSISTANT', 'Business insights, Forecasting, Document generation, Marketplace discovery', Icons.auto_awesome),
+      (
+        'SALES & POS',
+        'Fast checkout, Receipts, Discounts, Returns, Mobile & Card payments',
+        Icons.point_of_sale,
+      ),
+      (
+        'INVENTORY',
+        'Stock tracking, Purchase orders, Supplier management, Low-stock alerts',
+        Icons.inventory_2,
+      ),
+      (
+        'PAYROLL & HR',
+        'Employee management, Attendance, Payroll processing, Salary reports',
+        Icons.badge,
+      ),
+      (
+        'CRM',
+        'Customer profiles, Loyalty tracking, Sales history, Follow-ups',
+        Icons.groups,
+      ),
+      (
+        'ACCOUNTING',
+        'Double-entry ledger, Expenses, Profit reports, Audit-ready records',
+        Icons.account_balance_wallet,
+      ),
+      (
+        'AI ASSISTANT',
+        'Business insights, Forecasting, Document generation, Marketplace discovery',
+        Icons.auto_awesome,
+      ),
     ];
     final whyTmg = [
-      ('Offline First', 'Continue selling without internet and auto-sync when reconnected.'),
-      ('AI Powered', 'Built-in AI Auditor, Business Advisor, Document Studio & Public Marketplace.'),
-      ('Multi-Currency 190+', 'Canonical USD analytics with automatic local display conversion.'),
-      ('Multi-Branch', 'Manage 1 to unlimited locations with branch-level stock & PIN isolation.'),
-      ('Enterprise Security', 'Role permissions, SHA-256 PIN hashing, audit logs & device locks.'),
-      ('Global Ready', 'Runs natively across Web, Windows Desktop, Android, iPhone & Tablet.'),
+      (
+        'Offline First',
+        'Continue selling without internet and auto-sync when reconnected.',
+      ),
+      (
+        'AI Powered',
+        'Built-in AI Auditor, Business Advisor, Document Studio & Public Marketplace.',
+      ),
+      (
+        'Multi-Currency 190+',
+        'Canonical USD analytics with automatic local display conversion.',
+      ),
+      (
+        'Multi-Branch',
+        'Manage 1 to unlimited locations with branch-level stock & PIN isolation.',
+      ),
+      (
+        'Enterprise Security',
+        'Role permissions, SHA-256 PIN hashing, audit logs & device locks.',
+      ),
+      (
+        'Global Ready',
+        'Runs natively across Web, Windows Desktop, Android, iPhone & Tablet.',
+      ),
     ];
     final aiCapabilities = [
       'AI Business Advisor',
@@ -589,11 +1176,26 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
       'AI Analytics & Anomaly Auditor',
     ];
     final faqs = [
-      ('Can TMG work without internet?', 'Yes. TMG is built offline-first with local Hive storage and an idempotent sync outbox that automatically reconciles when you reconnect.'),
-      ('Does TMG support my currency?', 'Yes. TMG supports 190+ global currencies (USD, QAR, UGX, KES, AED, SAR, GBP, EUR, and more) with automatic conversion.'),
-      ('Can I manage multiple branches?', 'Yes. Business and Enterprise plans support multi-branch operations with separate staff PINs, stock transfers, and consolidated reports.'),
-      ('Is there a free plan?', 'Yes. Start immediately on the Free Plan (USD 0/month) or launch an instant 24-hour Live Demo Workspace with zero registration.'),
-      ('How long does setup take?', 'Minutes. Choose your industry, enter your business details, and start selling or generating documents right away.'),
+      (
+        'Can TMG work without internet?',
+        'Yes. TMG is built offline-first with local Hive storage and an idempotent sync outbox that automatically reconciles when you reconnect.',
+      ),
+      (
+        'Does TMG support my currency?',
+        'Yes. TMG supports 190+ global currencies (USD, QAR, UGX, KES, AED, SAR, GBP, EUR, and more) with automatic conversion.',
+      ),
+      (
+        'Can I manage multiple branches?',
+        'Yes. Business and Enterprise plans support multi-branch operations with separate staff PINs, stock transfers, and consolidated reports.',
+      ),
+      (
+        'Is there a free plan?',
+        'Yes. Start immediately on the Free Plan (USD 0/month) or launch an instant 24-hour Live Demo Workspace with zero registration.',
+      ),
+      (
+        'How long does setup take?',
+        'Minutes. Choose your industry, enter your business details, and start selling or generating documents right away.',
+      ),
     ];
     return Column(
       children: [
@@ -606,39 +1208,84 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1180),
               child: Column(
                 children: [
-                  const Text('ONE PLATFORM. EVERY DEPARTMENT.', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 23, color: TmgColors.primaryNavy)),
+                  const Text(
+                    'ONE PLATFORM. EVERY DEPARTMENT.',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 23,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
                   const SizedBox(height: 6),
-                  const Text('Replace disconnected spreadsheets, cashbooks, and point tools with one unified Business Operating System.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13.5)),
+                  const Text(
+                    'Replace disconnected spreadsheets, cashbooks, and point tools with one unified Business Operating System.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black54, fontSize: 13.5),
+                  ),
                   const SizedBox(height: 22),
                   LayoutBuilder(
                     builder: (context, c) {
-                      final cols = c.maxWidth >= 920 ? 3 : (c.maxWidth >= 600 ? 2 : 1);
+                      final cols = c.maxWidth >= 920
+                          ? 3
+                          : (c.maxWidth >= 600 ? 2 : 1);
                       final w = (c.maxWidth - ((cols - 1) * 14)) / cols;
                       return Wrap(
                         spacing: 14,
                         runSpacing: 14,
-                        children: departments.map((d) => Container(
-                              width: w,
-                              padding: const EdgeInsets.all(18),
-                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.black12)),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  CircleAvatar(radius: 19, backgroundColor: TmgColors.primaryNavy.withValues(alpha: 0.1), child: Icon(d.$3, color: TmgColors.primaryNavy, size: 19)),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(d.$1, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy)),
-                                        const SizedBox(height: 4),
-                                        Text(d.$2, style: const TextStyle(fontSize: 12, color: Colors.black87, height: 1.4)),
-                                      ],
+                        children: departments
+                            .map(
+                              (d) => Container(
+                                width: w,
+                                padding: const EdgeInsets.all(18),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: Colors.black12),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 19,
+                                      backgroundColor: TmgColors.primaryNavy
+                                          .withValues(alpha: 0.1),
+                                      child: Icon(
+                                        d.$3,
+                                        color: TmgColors.primaryNavy,
+                                        size: 19,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            d.$1,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 13,
+                                              color: TmgColors.primaryNavy,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            d.$2,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.black87,
+                                              height: 1.4,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            )).toList(),
+                            )
+                            .toList(),
                       );
                     },
                   ),
@@ -648,6 +1295,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
           ),
         ),
         Container(
+          key: industriesKey,
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
           color: Colors.white,
@@ -656,9 +1304,20 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1180),
               child: Column(
                 children: [
-                  const Text('BUILT FOR YOUR INDUSTRY', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 23, color: TmgColors.primaryNavy)),
+                  const Text(
+                    'BUILT FOR YOUR INDUSTRY',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 23,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
                   const SizedBox(height: 6),
-                  const Text('Choose your business type and start immediately\u2014zero custom development required.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13.5)),
+                  const Text(
+                    'Choose your business type and start immediately\u2014zero custom development required.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black54, fontSize: 13.5),
+                  ),
                   const SizedBox(height: 20),
                   Wrap(
                     spacing: 10,
@@ -667,13 +1326,23 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                     children: BusinessType.values.map((t) {
                       final cfg = BusinessTypeConfig.configs[t]!;
                       return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: Colors.black12),
                         ),
-                        child: Text(cfg.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                        child: Text(
+                          cfg.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
                       );
                     }).toList(),
                   ),
@@ -691,28 +1360,59 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1180),
               child: Column(
                 children: [
-                  const Text('WHY GLOBAL ENTERPRISES CHOOSE TMG', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: Colors.white)),
+                  const Text(
+                    'WHY GLOBAL ENTERPRISES CHOOSE TMG',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 22,
+                      color: Colors.white,
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   LayoutBuilder(
                     builder: (context, c) {
-                      final cols = c.maxWidth >= 920 ? 3 : (c.maxWidth >= 600 ? 2 : 1);
+                      final cols = c.maxWidth >= 920
+                          ? 3
+                          : (c.maxWidth >= 600 ? 2 : 1);
                       final w = (c.maxWidth - ((cols - 1) * 14)) / cols;
                       return Wrap(
                         spacing: 14,
                         runSpacing: 14,
-                        children: whyTmg.map((item) => Container(
-                              width: w,
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12)),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('\u2605 ${item.$1}', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 13.5)),
-                                  const SizedBox(height: 5),
-                                  Text(item.$2, style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
-                                ],
+                        children: whyTmg
+                            .map(
+                              (item) => Container(
+                                width: w,
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: Colors.white12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '\u2605 ${item.$1}',
+                                      style: const TextStyle(
+                                        color: Colors.amberAccent,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      item.$2,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            )).toList(),
+                            )
+                            .toList(),
                       );
                     },
                   ),
@@ -721,9 +1421,13 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFF132A4A), Color(0xFF0F3D3E)]),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF132A4A), Color(0xFF0F3D3E)],
+                      ),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.5)),
+                      border: Border.all(
+                        color: Colors.greenAccent.withValues(alpha: 0.5),
+                      ),
                     ),
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
@@ -734,16 +1438,42 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                         const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('EXPERIENCE TMG INSTANTLY \u2014 24-HOUR LIVE DEMO', style: TextStyle(color: Colors.lightGreenAccent, fontWeight: FontWeight.w900, fontSize: 15)),
+                            Text(
+                              'EXPERIENCE TMG INSTANTLY \u2014 24-HOUR LIVE DEMO',
+                              style: TextStyle(
+                                color: Colors.lightGreenAccent,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 15,
+                              ),
+                            ),
                             SizedBox(height: 4),
-                            Text('Fully populated workspace: Products, Customers, Employees, Sales Data, Reports & Dashboards. No signup required.', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+                            Text(
+                              'Fully populated workspace: Products, Customers, Employees, Sales Data, Reports & Dashboards. No signup required.',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12.5,
+                              ),
+                            ),
                           ],
                         ),
                         ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF16A34A),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 22,
+                              vertical: 14,
+                            ),
+                          ),
                           onPressed: onTryLiveDemo,
                           icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                          label: const Text('TRY LIVE DEMO', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                          label: const Text(
+                            'TRY LIVE DEMO',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -762,24 +1492,55 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1180),
               child: Column(
                 children: [
-                  const Text('MEET YOUR BUSINESS AI ASSISTANT', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: TmgColors.primaryNavy)),
+                  const Text(
+                    'MEET YOUR BUSINESS AI ASSISTANT',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 22,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
                   const SizedBox(height: 14),
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
                     alignment: WrapAlignment.center,
-                    children: aiCapabilities.map((cap) => Chip(
-                          backgroundColor: Colors.white,
-                          side: const BorderSide(color: TmgColors.primaryNavy),
-                          avatar: const Icon(Icons.auto_awesome, size: 16, color: TmgColors.primaryNavy),
-                          label: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 250), child: Text(cap, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-                        )).toList(),
+                    children: aiCapabilities
+                        .map(
+                          (cap) => Chip(
+                            backgroundColor: Colors.white,
+                            side: const BorderSide(
+                              color: TmgColors.primaryNavy,
+                            ),
+                            avatar: const Icon(
+                              Icons.auto_awesome,
+                              size: 16,
+                              color: TmgColors.primaryNavy,
+                            ),
+                            label: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 250),
+                              child: Text(
+                                cap,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
                   ),
                   const SizedBox(height: 28),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.black12)),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.black12),
+                    ),
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -791,17 +1552,43 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                           child: const Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('PARTNER PROGRAM \u2014 EARN WITH TMG', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy)),
+                              Text(
+                                'PARTNER PROGRAM \u2014 EARN WITH TMG',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  color: TmgColors.primaryNavy,
+                                ),
+                              ),
                               SizedBox(height: 4),
-                              Text('Affiliate: Share link & earn 20% Year 1 + 10% renewal commissions. Reseller: Manage client workspaces. White-Label: Offer TMG under your brand.', style: TextStyle(fontSize: 12.5, color: Colors.black87)),
+                              Text(
+                                'Affiliate: Share link & earn 20% Year 1 + 10% renewal commissions. Reseller: Manage client workspaces. White-Label: Offer TMG under your brand.',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Colors.black87,
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 13,
+                            ),
+                          ),
                           onPressed: onBecomePartner,
                           icon: const Icon(Icons.handshake, size: 17),
-                          label: const Text('BECOME A PARTNER', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                          label: const Text(
+                            'BECOME A PARTNER',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -820,30 +1607,69 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 960),
               child: Column(
                 children: [
-                  const Text('FREQUENTLY ASKED QUESTIONS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: TmgColors.primaryNavy)),
+                  const Text(
+                    'FREQUENTLY ASKED QUESTIONS',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 22,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
                   const SizedBox(height: 16),
-                  ...faqs.map((f) => Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ExpansionTile(
-                          title: Text(f.$1, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                              child: Text(f.$2, style: const TextStyle(fontSize: 12.5, color: Colors.black87, height: 1.4)),
-                            ),
-                          ],
+                  ...faqs.map(
+                    (f) => Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ExpansionTile(
+                        title: Text(
+                          f.$1,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
                         ),
-                      )),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                            child: Text(
+                              f.$2,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.black87,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 26),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(color: const Color(0xFF071120), borderRadius: BorderRadius.circular(18)),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF071120),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                     child: Column(
                       children: [
-                        const Text('READY TO GROW?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)),
+                        const Text(
+                          'READY TO GROW?',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 24,
+                          ),
+                        ),
                         const SizedBox(height: 6),
-                        const Text('TMG ENTERPRISE \u2014 One Platform. Unlimited Possibilities.', style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w700, fontSize: 13)),
+                        const Text(
+                          'TMG ENTERPRISE \u2014 One Platform. Unlimited Possibilities.',
+                          style: TextStyle(
+                            color: Colors.amberAccent,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
                         const SizedBox(height: 16),
                         Wrap(
                           spacing: 10,
@@ -851,31 +1677,89 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                           alignment: WrapAlignment.center,
                           children: [
                             ElevatedButton(
-                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGold, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: TmgColors.executiveGold,
+                                foregroundColor: Colors.black,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 13,
+                                ),
+                              ),
                               onPressed: onStartFree,
-                              child: const Text('Register Business', style: TextStyle(fontWeight: FontWeight.w900)),
+                              child: const Text(
+                                'Register Business',
+                                style: TextStyle(fontWeight: FontWeight.w900),
+                              ),
                             ),
                             ElevatedButton(
-                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF16A34A),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 13,
+                                ),
+                              ),
                               onPressed: onTryLiveDemo,
-                              child: const Text('Try Live Demo', style: TextStyle(fontWeight: FontWeight.w800)),
+                              child: const Text(
+                                'Try Live Demo',
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
                             ),
                             OutlinedButton(
-                              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: Colors.white38),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 13,
+                                ),
+                              ),
                               onPressed: onBookDemo,
-                              child: const Text('Book Demo', style: TextStyle(fontWeight: FontWeight.w700)),
+                              child: const Text(
+                                'Book Demo',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
                             ),
                             OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(foregroundColor: Colors.greenAccent, side: BorderSide(color: Colors.greenAccent.withValues(alpha: 0.6)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.greenAccent,
+                                side: BorderSide(
+                                  color: Colors.greenAccent.withValues(
+                                    alpha: 0.6,
+                                  ),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
                               onPressed: () => onOpenPolicy('DOWNLOAD_ANDROID'),
                               icon: const Icon(Icons.android, size: 17),
-                              label: const Text('Download Android (.apk)', style: TextStyle(fontWeight: FontWeight.w800)),
+                              label: const Text(
+                                'Download Android (.apk)',
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
                             ),
                             OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(foregroundColor: Colors.lightBlueAccent, side: BorderSide(color: Colors.lightBlueAccent.withValues(alpha: 0.6)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.lightBlueAccent,
+                                side: BorderSide(
+                                  color: Colors.lightBlueAccent.withValues(
+                                    alpha: 0.6,
+                                  ),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
                               onPressed: () => onOpenPolicy('DOWNLOAD_WINDOWS'),
                               icon: const Icon(Icons.desktop_windows, size: 17),
-                              label: const Text('Download Windows (.zip)', style: TextStyle(fontWeight: FontWeight.w800)),
+                              label: const Text(
+                                'Download Windows (.zip)',
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
                             ),
                           ],
                         ),
@@ -888,15 +1772,30 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                     runSpacing: 6,
                     alignment: WrapAlignment.center,
                     children: [
-                      for (final link in ['Privacy Policy', 'Terms', 'Refund Policy', 'Security Center', 'Contact Us'])
+                      for (final link in [
+                        'Privacy Policy',
+                        'Terms',
+                        'Refund Policy',
+                        'Security Center',
+                        'Contact Us',
+                      ])
                         TextButton(
                           onPressed: () => onOpenPolicy(link),
-                          child: Text(link, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                          child: Text(
+                            link,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.black54,
+                            ),
+                          ),
                         ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text('\u00A9 TMG Enterprise. All Rights Reserved.', style: TextStyle(fontSize: 11.5, color: Colors.black45)),
+                  const Text(
+                    '\u00A9 TMG Enterprise. All Rights Reserved.',
+                    style: TextStyle(fontSize: 11.5, color: Colors.black45),
+                  ),
                 ],
               ),
             ),
