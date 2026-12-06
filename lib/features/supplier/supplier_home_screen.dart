@@ -1,6 +1,10 @@
-﻿import '../../widgets/tmg_ai_copilot_sheet.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../widgets/tmg_ai_copilot_sheet.dart';
+
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
@@ -76,12 +80,19 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                         children: [
                           Text(
                             'Welcome, ${supplier.name} (${supplier.supplierCode})',
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                              color: TmgColors.primaryNavy,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           const Text(
                             'For your account security, you must replace your temporary initial PIN with a personal 6-digit PIN before viewing orders.',
-                            style: TextStyle(fontSize: 12.5, color: Colors.black87),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.black87,
+                            ),
                           ),
                           const SizedBox(height: 14),
                           TextField(
@@ -89,7 +100,11 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                             keyboardType: TextInputType.number,
                             maxLength: 6,
                             obscureText: true,
-                            decoration: const InputDecoration(labelText: 'Temporary Initial PIN *', counterText: '', border: OutlineInputBorder()),
+                            decoration: const InputDecoration(
+                              labelText: 'Temporary Initial PIN *',
+                              counterText: '',
+                              border: OutlineInputBorder(),
+                            ),
                           ),
                           const SizedBox(height: 10),
                           TextField(
@@ -97,7 +112,11 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                             keyboardType: TextInputType.number,
                             maxLength: 6,
                             obscureText: true,
-                            decoration: const InputDecoration(labelText: 'New 6-Digit PIN *', counterText: '', border: OutlineInputBorder()),
+                            decoration: const InputDecoration(
+                              labelText: 'New 6-Digit PIN *',
+                              counterText: '',
+                              border: OutlineInputBorder(),
+                            ),
                           ),
                           const SizedBox(height: 10),
                           TextField(
@@ -105,18 +124,37 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                             keyboardType: TextInputType.number,
                             maxLength: 6,
                             obscureText: true,
-                            decoration: const InputDecoration(labelText: 'Confirm New 6-Digit PIN *', counterText: '', border: OutlineInputBorder()),
+                            decoration: const InputDecoration(
+                              labelText: 'Confirm New 6-Digit PIN *',
+                              counterText: '',
+                              border: OutlineInputBorder(),
+                            ),
                           ),
                           if (_pinError != null) ...[
                             const SizedBox(height: 8),
-                            Text(_pinError!, style: const TextStyle(color: TmgColors.statusRed, fontWeight: FontWeight.bold, fontSize: 12)),
+                            Text(
+                              _pinError!,
+                              style: const TextStyle(
+                                color: TmgColors.statusRed,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                           const SizedBox(height: 14),
                           ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: TmgColors.executiveGreen,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
                             onPressed: () {
-                              if (_newPinCtrl.text.trim() != _confirmPinCtrl.text.trim()) {
-                                setState(() => _pinError = 'New PIN and Confirm PIN do not match.');
+                              if (_newPinCtrl.text.trim() !=
+                                  _confirmPinCtrl.text.trim()) {
+                                setState(
+                                  () => _pinError =
+                                      'New PIN and Confirm PIN do not match.',
+                                );
                                 return;
                               }
                               final err = widget.store.changeCurrentSupplierPin(
@@ -141,8 +179,11 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
             ),
           );
         }
-        final linkedClients = widget.store.linkedSupplierAccountsForCurrentSupplier();
-        final myOrders = widget.store.supplierOrdersForCurrentSupplier(filterBusinessId: _selectedClientBizId);
+        final linkedClients = widget.store
+            .linkedSupplierAccountsForCurrentSupplier();
+        final myOrders = widget.store.supplierOrdersForCurrentSupplier(
+          filterBusinessId: _selectedClientBizId,
+        );
         final filtered = _statusFilter == 'ALL'
             ? myOrders
             : myOrders.where((o) => o.status == _statusFilter).toList();
@@ -156,14 +197,24 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
             ),
             actions: [
               TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: Colors.amberAccent, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.amberAccent,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
                 onPressed: () => showModalBottomSheet(
                   context: context,
                   isScrollControlled: true,
                   builder: (_) => TmgAiCopilotSheet(store: widget.store),
                 ),
-                icon: const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 17),
-                label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                icon: const Icon(
+                  Icons.auto_awesome,
+                  color: Colors.amberAccent,
+                  size: 17,
+                ),
+                label: const Text(
+                  'Ask AI',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                ),
               ),
               IconButton(
                 tooltip: 'Logout',
@@ -185,17 +236,28 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
                                 selected: _selectedClientBizId == 'ALL',
-                                label: Text('All Clients (${linkedClients.length})'),
-                                onSelected: (_) => setState(() => _selectedClientBizId = 'ALL'),
+                                label: Text(
+                                  'All Clients (${linkedClients.length})',
+                                ),
+                                onSelected: (_) => setState(
+                                  () => _selectedClientBizId = 'ALL',
+                                ),
                               ),
                             ),
                             for (final cl in linkedClients)
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: ChoiceChip(
-                                  selected: _selectedClientBizId == cl.businessId,
-                                  label: Text(widget.store.clientBusinessNameForId(cl.businessId)),
-                                  onSelected: (_) => setState(() => _selectedClientBizId = cl.businessId),
+                                  selected:
+                                      _selectedClientBizId == cl.businessId,
+                                  label: Text(
+                                    widget.store.clientBusinessNameForId(
+                                      cl.businessId,
+                                    ),
+                                  ),
+                                  onSelected: (_) => setState(
+                                    () => _selectedClientBizId = cl.businessId,
+                                  ),
                                 ),
                               ),
                           ],
@@ -203,7 +265,10 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                       ),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       child: Row(
                         children: [
                           for (final f in [
@@ -219,42 +284,203 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
                                 selected: _statusFilter == f,
-                                label: Text(f == 'ALL' ? 'All (${myOrders.length})' : SupplierOrderStatus.label(f)),
-                                onSelected: (_) => setState(() => _statusFilter = f),
+                                label: Text(
+                                  f == 'ALL'
+                                      ? 'All (${myOrders.length})'
+                                      : SupplierOrderStatus.label(f),
+                                ),
+                                onSelected: (_) =>
+                                    setState(() => _statusFilter = f),
                               ),
                             ),
                         ],
                       ),
                     ),
+                    Builder(
+                      builder: (ctx) {
+                        final deliveredTotal = myOrders
+                            .where(
+                              (o) => o.status == SupplierOrderStatus.delivered,
+                            )
+                            .fold<double>(0.0, (s, o) => s + o.totalAmount);
+                        final pipelineTotal = myOrders
+                            .where(
+                              (o) =>
+                                  o.status != SupplierOrderStatus.delivered &&
+                                  o.status != SupplierOrderStatus.cancelled,
+                            )
+                            .fold<double>(0.0, (s, o) => s + o.totalAmount);
+                        final nonCancelled = myOrders
+                            .where(
+                              (o) => o.status != SupplierOrderStatus.cancelled,
+                            )
+                            .length;
+                        final deliveredCount = myOrders
+                            .where(
+                              (o) => o.status == SupplierOrderStatus.delivered,
+                            )
+                            .length;
+                        final slaPct = nonCancelled == 0
+                            ? 100
+                            : ((deliveredCount / nonCancelled) * 100).round();
+                        final dispCurrency = myOrders.isNotEmpty
+                            ? myOrders.first.currencyCode
+                            : widget.store.currencyCode;
+
+                        Widget kpiPill(String label, String val, Color accent) {
+                          return Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: accent.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    val,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        return Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                          child: Row(
+                            children: [
+                              kpiPill(
+                                'DELIVERED',
+                                CurrencyService.format(
+                                  deliveredTotal,
+                                  dispCurrency,
+                                ),
+                                TmgColors.statusGreen,
+                              ),
+                              const SizedBox(width: 6),
+                              kpiPill(
+                                'ACTIVE POs',
+                                CurrencyService.format(
+                                  pipelineTotal,
+                                  dispCurrency,
+                                ),
+                                TmgColors.primaryNavy,
+                              ),
+                              const SizedBox(width: 6),
+                              kpiPill(
+                                'FULFILL SLA',
+                                '$slaPct% ($deliveredCount/$nonCancelled)',
+                                Colors.teal.shade800,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                     Expanded(
                       child: filtered.isEmpty
-                          ? const Center(child: Text('No assigned orders in this status.'))
+                          ? const Center(
+                              child: Text('No assigned orders in this status.'),
+                            )
                           : ListView.builder(
                               padding: const EdgeInsets.all(12),
                               itemCount: filtered.length,
                               itemBuilder: (context, idx) {
                                 final o = filtered[idx];
                                 return Card(
-                                  child: ListTile(
-                                    title: Text('${o.id} \u2022 ${o.branchName}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                    subtitle: Text(
-                                      '${SupplierOrderStatus.label(o.status)} \u2022 Needed ${DateFormat('dd MMM').format(o.neededBy)} \u2022 ${o.items.length} item(s)',
-                                    ),
-                                    trailing: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      crossAxisAlignment: CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          CurrencyService.format(o.totalAmount, o.currencyCode),
-                                          style: const TextStyle(fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
-                                        ),
-                                        const Text('Open ->', style: TextStyle(fontSize: 11, color: TmgColors.executiveGreen)),
-                                      ],
-                                    ),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(12),
                                     onTap: () => Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) => SupplierOrderDetailScreen(store: widget.store, orderId: o.id),
+                                        builder: (_) =>
+                                            SupplierOrderDetailScreen(
+                                              store: widget.store,
+                                              orderId: o.id,
+                                            ),
+                                      ),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(12),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  '${o.id} \u2022 ${o.branchName}',
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 13.5,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  '${SupplierOrderStatus.label(o.status)} \u2022 Needed ${DateFormat('dd MMM').format(o.neededBy)} \u2022 ${o.items.length} item(s)',
+                                                  style: const TextStyle(
+                                                    fontSize: 11.5,
+                                                    color: Colors.black87,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            children: [
+                                              Text(
+                                                CurrencyService.format(
+                                                  o.totalAmount,
+                                                  o.currencyCode,
+                                                ),
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w900,
+                                                  color: TmgColors.primaryNavy,
+                                                  fontSize: 13,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              const Text(
+                                                'Open ->',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color:
+                                                      TmgColors.executiveGreen,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -273,18 +499,74 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(supplier.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: TmgColors.primaryNavy)),
+                            Text(
+                              supplier.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 18,
+                                color: TmgColors.primaryNavy,
+                              ),
+                            ),
                             const SizedBox(height: 6),
                             Text('Supplier ID: ${supplier.supplierCode}'),
                             Text('Phone: ${supplier.phone}'),
                             Text('Category: ${supplier.category}'),
                             Text('Account Status: ${supplier.status}'),
                             const SizedBox(height: 14),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusRed, foregroundColor: Colors.white),
-                              onPressed: widget.store.logout,
-                              icon: const Icon(Icons.logout),
-                              label: const Text('LOGOUT'),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: TmgColors.primaryNavy,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  onPressed: () {
+                                    final delivered = myOrders
+                                        .where(
+                                          (o) =>
+                                              o.status ==
+                                              SupplierOrderStatus.delivered,
+                                        )
+                                        .fold(0.0, (s, o) => s + o.totalAmount);
+                                    final active = myOrders
+                                        .where(
+                                          (o) =>
+                                              o.status !=
+                                                  SupplierOrderStatus
+                                                      .delivered &&
+                                              o.status !=
+                                                  SupplierOrderStatus.cancelled,
+                                        )
+                                        .fold(0.0, (s, o) => s + o.totalAmount);
+                                    final code = myOrders.isNotEmpty
+                                        ? myOrders.first.currencyCode
+                                        : widget.store.currencyCode;
+                                    final report =
+                                        'TMG SUPPLIER B2B STATEMENT\n'
+                                        'Supplier: ${supplier.name} (${supplier.supplierCode})\n'
+                                        'Linked Clients: ${linkedClients.length}\n'
+                                        'Total Orders: ${myOrders.length}\n'
+                                        'Delivered Value: ${CurrencyService.format(delivered, code)}\n'
+                                        'Active PO Pipeline: ${CurrencyService.format(active, code)}';
+                                    SharePlus.instance.share(
+                                      ShareParams(text: report),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.share, size: 16),
+                                  label: const Text('SHARE STATEMENT'),
+                                ),
+                                ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: TmgColors.statusRed,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  onPressed: widget.store.logout,
+                                  icon: const Icon(Icons.logout, size: 16),
+                                  label: const Text('LOGOUT'),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -296,7 +578,10 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
             selectedIndex: _tab,
             onDestinationSelected: (idx) => setState(() => _tab = idx),
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.shopping_bag), label: 'My Orders'),
+              NavigationDestination(
+                icon: Icon(Icons.shopping_bag),
+                label: 'My Orders',
+              ),
               NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
             ],
           ),
@@ -305,4 +590,3 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
     );
   }
 }
-
