@@ -567,7 +567,7 @@ function createAiProxyHandler({
         },
       };
 
-      const modelsToTry = Array.from(new Set([cleanModel, "gemini-2.5-flash", "gemini-2.0-flash"]));
+      const modelsToTry = Array.from(new Set([cleanModel, "gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.8-pro", "gemini-2.5-pro"]));
       let upstream = null;
       for (const candidateModel of modelsToTry) {
         const candidateEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent`;
@@ -583,6 +583,36 @@ function createAiProxyHandler({
           cleanModel = candidateModel;
           break;
         }
+      }
+
+      if (upstream && upstream.status === 404) {
+        try {
+          const listRes = await fetchImpl("https://generativelanguage.googleapis.com/v1beta/models", {
+            method: "GET",
+            headers: { "x-goog-api-key": apiKey },
+          });
+          if (listRes.ok) {
+            const listData = await listRes.json();
+            const liveModel = (listData.models || []).find(
+              (m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent") && String(m.name || "").includes("flash")
+            ) || (listData.models || []).find(
+              (m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent")
+            );
+            if (liveModel && liveModel.name) {
+              const shortName = String(liveModel.name).replace(/^models\//, "");
+              const dynEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(shortName)}:generateContent`;
+              upstream = await fetchImpl(dynEndpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "x-goog-api-key": apiKey,
+                },
+                body: JSON.stringify(payload),
+              });
+              cleanModel = shortName;
+            }
+          }
+        } catch (_) {}
       }
       const data = await upstream.json();
       if (!upstream.ok) {
