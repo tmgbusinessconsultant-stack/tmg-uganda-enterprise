@@ -8,6 +8,7 @@ class TmgAiGatewayClient {
   static const String defaultGatewayUrl = 'https://tmg-render-backend.onrender.com/api/ai-proxy';
 
   static String gatewayUrlOverride = '';
+  static String? lastGatewayError;
   static http.Client? httpClientOverride;
   static Future<String?> Function()? idTokenProviderOverride;
 
@@ -49,7 +50,7 @@ class TmgAiGatewayClient {
       if (!check.allowed) return null;
     }
     final idToken = await resolveFirebaseIdToken();
-    if (idToken == null || idToken.trim().isEmpty) return null;
+    if (idToken == null || idToken.trim().isEmpty) { lastGatewayError = 'No active Firebase ID token'; return null; }
     final client = httpClientOverride ?? http.Client();
     final shouldClose = httpClientOverride == null;
     try {
@@ -74,6 +75,7 @@ class TmgAiGatewayClient {
         final reply = (decoded['reply'] as String?)?.trim() ?? '';
         return reply.isEmpty ? null : reply;
       }
+      lastGatewayError = 'HTTP ${response.statusCode}: ${response.body}';
       return null;
     } finally {
       if (shouldClose) {

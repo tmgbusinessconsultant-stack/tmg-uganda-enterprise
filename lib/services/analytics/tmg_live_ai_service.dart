@@ -12,7 +12,7 @@ import 'tmg_offline_feature_coach.dart';
 
 class AiModels {
   static const String primary = 'gemini-3.5-flash-lite';
-  static const String fallback = 'gemini-3.5-flash-lite';
+  static const String fallback = 'gemini-3.5-flash';
   static const List<String> productionChain = [primary, fallback];
 }
 
@@ -146,7 +146,7 @@ class TmgLiveAiService {
           prompt: cleanQuestion,
           contents: contents,
           systemInstruction: systemInstruction,
-          timeout: const Duration(seconds: 35),
+          timeout: const Duration(seconds: 55),
         );
         if (replyText != null && replyText.isNotEmpty) {
           sw.stop();
@@ -162,7 +162,7 @@ class TmgLiveAiService {
           ));
           return AiCoPilotReply(text: replyText, isLiveOnline: true);
         }
-        lastReason = '$model gateway returned empty or unauthorized response';
+        lastReason = TmgAiGatewayClient.lastGatewayError ?? '$model gateway returned empty or unauthorized response';
       } catch (e) {
         lastReason = '$model gateway error: $e';
       }
