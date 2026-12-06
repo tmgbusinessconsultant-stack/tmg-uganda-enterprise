@@ -209,8 +209,8 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
     final techNote = t.assignedTechnician.trim().isNotEmpty
         ? '\nTechnician: ${t.assignedTechnician.trim()}'
         : '';
-    final resNote = (t.resolutionNotes ?? '').trim().isNotEmpty
-        ? '\nUpdate: ${t.resolutionNotes!.trim()}'
+    final resNote = t.resolutionNotes.trim().isNotEmpty
+        ? '\nUpdate: ${t.resolutionNotes.trim()}'
         : '';
     final text =
         'TMG Water Utility Update\n'
@@ -362,20 +362,20 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
                                           onPressed: () =>
                                               _openResolveDialog(t),
                                           child: const Text('Resolve Ticket'),
-                                          OutlinedButton.icon(
-                                            onPressed: () =>
-                                                _notifyCustomerWhatsApp(t),
-                                            icon: const Icon(
-                                              Icons.chat,
-                                              size: 15,
-                                              color: TmgColors.statusGreen,
-                                            ),
-                                            label: const Text(
-                                              'Notify Customer',
-                                              style: TextStyle(fontSize: 11.5),
-                                            ),
-                                          ),
                                         ),
+                                      OutlinedButton.icon(
+                                        onPressed: () =>
+                                            _notifyCustomerWhatsApp(t),
+                                        icon: const Icon(
+                                          Icons.chat,
+                                          size: 15,
+                                          color: TmgColors.statusGreen,
+                                        ),
+                                        label: const Text(
+                                          'Notify Customer',
+                                          style: TextStyle(fontSize: 11.5),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ],
