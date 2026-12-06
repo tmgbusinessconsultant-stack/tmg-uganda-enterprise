@@ -1016,6 +1016,43 @@ function startPartnerPushListeners() {
 }
 
 // ===== TMG DEVICE INTELLIGENCE ? STATION ACTIVATION & HEARTBEAT =====
+
+// ===== ADMIN PORTAL SERVER-SIDE STATION & LICENSE PROVISIONING =====
+app.post("/api/device-intel/provision", async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || "");
+    if (!authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ ok: false, error: "Missing Firebase Bearer token." });
+    }
+    const idToken = authHeader.slice(7).trim();
+    const decoded = await admin.auth().verifyIdToken(idToken);
+    const uid = decoded.uid;
+
+    const adminSnap = await db.collection("tmg_platform_admins").doc(uid).get();
+    if (!adminSnap.exists || String((adminSnap.data() || {}).status || "").toLowerCase() !== "active") {
+      return res.status(403).json({ ok: false, error: "Platform Owner access required." });
+    }
+
+    const body = req.body || {};
+    const lic = body.license || {};
+    const st = body.station || {};
+    if (!st.stationId || !st.companyId || !st.licenseId) {
+      return res.status(400).json({ ok: false, error: "station.stationId, companyId & licenseId required." });
+    }
+
+    const batch = db.batch();
+    if (lic.licenseId) {
+      batch.set(db.collection("device_licenses").doc(String(lic.licenseId)), lic, { merge: true });
+    }
+    batch.set(db.collection("device_stations").doc(String(st.stationId)), st, { merge: true });
+    await batch.commit();
+
+    return res.status(200).json({ ok: true, stationId: st.stationId, licenseId: st.licenseId });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+
 app.post("/api/device-intel/activate", async (req, res) => {
   try {
     const body = req.body || {};

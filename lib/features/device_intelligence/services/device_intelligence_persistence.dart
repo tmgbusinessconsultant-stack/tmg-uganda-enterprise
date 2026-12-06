@@ -1,3 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
+
+import '../../../services/partners/partner_live_production_bridge.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -412,6 +417,57 @@ class DeviceIntelligencePersistence {
       }
       for (final s in e.stations) {
         await syncStationToCloud(s);
+        try {
+          final user = FirebaseAuth.instance.currentUser;
+          if (user != null) {
+            final token = await user.getIdToken();
+            final lic =
+                e.licenses.where((l) => l.licenseId == s.licenseId).isNotEmpty
+                ? e.licenses.firstWhere((l) => l.licenseId == s.licenseId)
+                : null;
+            final uri = Uri.parse(
+              '${PartnerLiveProductionBridge.functionsBaseUrl}/api/device-intel/provision',
+            );
+            await http.post(
+              uri,
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $token',
+              },
+              body: jsonEncode({
+                'license': lic == null
+                    ? null
+                    : {
+                        'licenseId': lic.licenseId,
+                        'companyId': lic.companyId,
+                        'companyName': lic.companyName,
+                        'tier': lic.tier.name,
+                        'deviceLimit': lic.deviceLimit,
+                        'isEnabled': lic.isEnabled,
+                        'recoveryEnabled': lic.recoveryEnabled,
+                        'aiIntelligenceEnabled': lic.aiIntelligenceEnabled,
+                        'issuedAtUtc': lic.issuedAtUtc.toIso8601String(),
+                        'expiresAtUtc': lic.expiresAtUtc.toIso8601String(),
+                        'provisionedBy': lic.provisionedBy,
+                      },
+                'station': {
+                  'stationId': s.stationId,
+                  'companyId': s.companyId,
+                  'branchId': s.branchId,
+                  'stationName': s.stationName,
+                  'licenseId': s.licenseId,
+                  'licenseTier': s.licenseTier.name,
+                  'deviceLimit': s.deviceLimit,
+                  'status': s.status.name,
+                  'assignedTechnician': s.assignedTechnician,
+                  'installerFileName': s.installerFileName,
+                  'installerBindingSignature': s.installerBindingSignature,
+                  'createdAtUtc': s.createdAtUtc.toIso8601String(),
+                },
+              }),
+            );
+          }
+        } catch (_) {}
       }
       for (final sc in e.scans) {
         await fs.collection('device_diagnostics').doc(sc.scanId).set({

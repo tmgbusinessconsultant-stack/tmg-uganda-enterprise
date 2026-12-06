@@ -605,6 +605,7 @@ class DeviceIntelligenceEngine {
       ),
     );
     unawaited(DeviceIntelligencePersistence.persistSnapshot());
+    unawaited(DeviceIntelligencePersistence.syncAllToCloud());
   }
 
   void _appendRegistryTimeline({
