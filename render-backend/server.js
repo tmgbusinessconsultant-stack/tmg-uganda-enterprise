@@ -444,19 +444,28 @@ function createAiProxyHandler({
   return async (req, res) => {
     try {
       const authHeader = String(req.headers.authorization || "");
-      const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-      const adminPinHeader = String(req.headers["x-tmg-admin-pin"] || "").trim();
+      const bearerVal = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
       const expectedAdminPin = String(process.env.TMG_ADMIN_MASTER_PIN || "849271").trim();
 
       let decoded;
-      if (idToken) {
+      let isPlatformAdminActor = false;
+      if (bearerVal.startsWith("tmg-admin-pin:")) {
+        const suppliedPin = bearerVal.slice("tmg-admin-pin:".length).trim();
+        if (!safeCompare(suppliedPin, expectedAdminPin)) {
+          return res.status(401).json({ error: "Invalid Admin PIN token" });
+        }
+        decoded = { uid: "tmg_super_admin_pin", email: "admin@tmgbusinessconsulting.com", role: "ADMIN" };
+        isPlatformAdminActor = true;
+      } else if (bearerVal) {
         try {
-          decoded = await authClient.verifyIdToken(idToken, true);
+          decoded = await authClient.verifyIdToken(bearerVal, true);
+          const adminDoc = await firestoreDb.collection("tmg_platform_admins").doc(String(decoded.uid)).get();
+          if (adminDoc.exists && String((adminDoc.data() || {}).status || "").toLowerCase() === "active") {
+            isPlatformAdminActor = true;
+          }
         } catch (_) {
           return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
         }
-      } else if (adminPinHeader && safeCompare(adminPinHeader, expectedAdminPin)) {
-        decoded = { uid: "tmg_super_admin_pin", email: "admin@tmgbusinessconsulting.com", role: "ADMIN" };
       } else {
         return res.status(401).json({ error: "Missing Firebase ID token" });
       }
@@ -494,15 +503,17 @@ function createAiProxyHandler({
         tenantRef.collection("members").doc(String(decoded.uid)).get(),
       ]);
 
-      if (!tenantSnap.exists) {
-        return res.status(404).json({ error: "Workspace not found" });
-      }
-      const tenantData = tenantSnap.data() || {};
-      if (tenantData.isBlocked === true) {
-        return res.status(403).json({ error: "Workspace is suspended" });
-      }
-      if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
-        return res.status(403).json({ error: "Active tenant membership required for AI access" });
+      const tenantData = tenantSnap.exists ? (tenantSnap.data() || {}) : { planName: "Enterprise HQ", isBlocked: false };
+      if (!isPlatformAdminActor) {
+        if (!tenantSnap.exists) {
+          return res.status(404).json({ error: "Workspace not found" });
+        }
+        if (tenantData.isBlocked === true) {
+          return res.status(403).json({ error: "Workspace is suspended" });
+        }
+        if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
+          return res.status(403).json({ error: "Active tenant membership required for AI access" });
+        }
       }
 
       const planLower = String(tenantData.planName || "").toLowerCase();
