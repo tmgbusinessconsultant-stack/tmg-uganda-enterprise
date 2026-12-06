@@ -33,8 +33,8 @@ class TenantAiGovernancePolicy {
     this.retentionDays = 30,
     this.allowedProviders = const ['google'],
     this.allowedModels = const [
-      'gemini-2.5-flash',
-      'gemini-2.5-pro',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-pro',
     ],
     this.updatedBy = 'SYSTEM',
     required this.updatedAt,
@@ -86,7 +86,7 @@ class TenantAiGovernancePolicy {
         ),
         allowedModels: List<String>.from(
           (m['allowedModels'] as List?)?.map((e) => e.toString()) ??
-              const ['gemini-2.5-flash', 'gemini-2.5-pro'],
+              const ['gemini-3.5-flash-lite', 'gemini-3.5-pro'],
         ),
         updatedBy: (m['updatedBy'] ?? 'SYSTEM').toString(),
         updatedAt: DateTime.tryParse((m['updatedAt'] ?? '').toString()) ?? DateTime.now().toUtc(),
@@ -235,10 +235,10 @@ class AiGovernancePolicyService {
     required AiTaskTier tier,
   }) {
     final preferred = switch (tier) {
-      AiTaskTier.fast => 'gemini-2.5-flash',
-      AiTaskTier.balanced => 'gemini-2.5-flash',
-      AiTaskTier.reasoning => 'gemini-2.5-pro',
-      AiTaskTier.forecasting => 'gemini-2.5-pro',
+      AiTaskTier.fast => 'gemini-3.5-flash-lite',
+      AiTaskTier.balanced => 'gemini-3.5-flash-lite',
+      AiTaskTier.reasoning => 'gemini-3.5-pro',
+      AiTaskTier.forecasting => 'gemini-3.5-pro',
     };
     if (policy.allowedModels.contains(preferred)) {
       return preferred;

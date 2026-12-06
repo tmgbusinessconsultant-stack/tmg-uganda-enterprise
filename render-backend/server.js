@@ -399,7 +399,7 @@ app.post("/api/verify-domain", async (req, res) => {
   } catch (err) { return res.status(500).json({ error: String(err) }); }
 });
 
-const ALLOWED_AI_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"]);
+const ALLOWED_AI_MODELS = new Set(["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-pro"]);
 const MAX_AI_PROMPT_CHARS = 12000;
 const MAX_AI_SYSTEM_CHARS = 8000;
 
@@ -429,7 +429,7 @@ function createAiProxyHandler({
         prompt,
         contents,
         systemInstruction = "",
-        model = "gemini-2.5-flash",
+        model = "gemini-3.5-flash-lite",
       } = req.body || {};
 
       const cleanBizId = String(businessId || "").trim();

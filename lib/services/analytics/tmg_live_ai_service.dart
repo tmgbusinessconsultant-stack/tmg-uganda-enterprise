@@ -11,8 +11,8 @@ import 'tmg_ai_analyst.dart';
 import 'tmg_offline_feature_coach.dart';
 
 class AiModels {
-  static const String primary = 'gemini-2.5-flash';
-  static const String fallback = 'gemini-2.5-flash-lite';
+  static const String primary = 'gemini-3.5-flash-lite';
+  static const String fallback = 'gemini-3.5-flash-lite';
   static const List<String> productionChain = [primary, fallback];
 }
 
