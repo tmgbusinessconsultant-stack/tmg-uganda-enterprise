@@ -11,6 +11,7 @@ import 'device_intelligence_engine.dart';
 class DeviceIntelligencePersistence {
   static const String _boxName = 'tmg_device_intel_v1';
   static Box<dynamic>? _box;
+  static bool _hiveReady = false;
 
   static Future<void> initializeAndHydrate() async {
     try {
@@ -19,6 +20,7 @@ class DeviceIntelligencePersistence {
       } else {
         _box = Hive.box(_boxName);
       }
+      _hiveReady = true;
       final raw = _box?.get('snapshot_json');
       if (raw is String && raw.trim().isNotEmpty) {
         final map = jsonDecode(raw) as Map<String, dynamic>;
@@ -30,12 +32,14 @@ class DeviceIntelligencePersistence {
   }
 
   static Future<void> persistSnapshot() async {
+    if (!_hiveReady) return;
     try {
       if (_box == null || !_box!.isOpen) {
         _box = await Hive.openBox(_boxName);
       }
       await _box!.put('snapshot_json', jsonEncode(exportToMap()));
       await _box!.flush();
+      unawaited(syncAllToCloud());
     } catch (_) {}
   }
 
@@ -383,6 +387,66 @@ class DeviceIntelligencePersistence {
             'createdAtUtc': s.createdAtUtc.toIso8601String(),
             'lastHeartbeatUtc': s.lastHeartbeatUtc?.toIso8601String(),
           }, SetOptions(merge: true));
+    } catch (_) {}
+  }
+
+  static Future<void> syncAllToCloud() async {
+    if (Firebase.apps.isEmpty) return;
+    final e = DeviceIntelligenceEngine.instance;
+    final fs = FirebaseFirestore.instance;
+    try {
+      for (final l in e.licenses) {
+        await fs.collection('device_licenses').doc(l.licenseId).set({
+          'licenseId': l.licenseId,
+          'companyId': l.companyId,
+          'companyName': l.companyName,
+          'tier': l.tier.name,
+          'deviceLimit': l.deviceLimit,
+          'isEnabled': l.isEnabled,
+          'recoveryEnabled': l.recoveryEnabled,
+          'aiIntelligenceEnabled': l.aiIntelligenceEnabled,
+          'issuedAtUtc': l.issuedAtUtc.toIso8601String(),
+          'expiresAtUtc': l.expiresAtUtc.toIso8601String(),
+          'provisionedBy': l.provisionedBy,
+        }, SetOptions(merge: true));
+      }
+      for (final s in e.stations) {
+        await syncStationToCloud(s);
+      }
+      for (final sc in e.scans) {
+        await fs.collection('device_diagnostics').doc(sc.scanId).set({
+          'scanId': sc.scanId,
+          'companyId': sc.companyId,
+          'branchId': sc.branchId,
+          'stationId': sc.stationId,
+          'technicianName': sc.technicianName,
+          'os': sc.os.name,
+          'model': sc.model,
+          'imeiOrSerial': sc.imeiOrSerial,
+          'overallHealthScore': sc.overallHealthScore,
+          'batteryHealthPercent': sc.batteryHealthPercent,
+          'serviceFeeUsd': sc.serviceFeeUsd,
+          'scannedAtUtc': sc.scannedAtUtc.toIso8601String(),
+        }, SetOptions(merge: true));
+      }
+      for (final c in e.certificates) {
+        await fs.collection('device_certificates').doc(c.certificateId).set({
+          'certificateId': c.certificateId,
+          'scanId': c.scanId,
+          'companyId': c.companyId,
+          'companyName': c.companyName,
+          'stationId': c.stationId,
+          'docType': c.docType.label,
+          'deviceModel': c.deviceModel,
+          'imeiOrSerial': c.imeiOrSerial,
+          'healthScore': c.healthScore,
+          'technicianSignature': c.technicianSignature,
+          'digitalSignatureHash': c.digitalSignatureHash,
+          'qrVerificationUrl': c.qrVerificationUrl,
+          'issuedAtUtc': c.issuedAtUtc.toIso8601String(),
+          'status': 'VALID',
+        }, SetOptions(merge: true));
+      }
     } catch (_) {}
   }
 }
