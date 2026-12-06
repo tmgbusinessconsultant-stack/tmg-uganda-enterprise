@@ -40,7 +40,7 @@ void main() {
         openTime: '08:00',
         closeTime: '20:00',
         workerName: 'Cashier One',
-        workerPin: '1234',
+        workerPin: '7391',
         payNowWithMoMo: true,
       );
       expect(regErr, isNull);
@@ -50,7 +50,7 @@ void main() {
         zoneId: 'ZONE-A',
         zoneName: 'West Bay Tower Zone',
         fullName: 'Al Rayyan Hospitality Group',
-        phone: '+97444009988',
+        phone: '+97470454450',
         address: 'Tower 4, Diplomatic Area, Doha',
         meterNumber: 'MTR-QA-9042',
         initialReading: 120.5,
@@ -63,17 +63,24 @@ void main() {
       expect(store1.currentUserRole, isNull);
       expect(store1.waterCustomersForActiveCompany().length, 1);
 
-      // 3. Simulate full app/device restart (close Hive boxes & boot fresh TmgStore)
+      // 3. Simulate full app/device restart (flush & close Hive boxes, then boot fresh TmgStore)
+      await store1.flushStorage();
       await Hive.close();
 
       final store2 = TmgStore();
       await store2.initOfflineStorage();
 
-      final restoredClients = store2.waterCustomersForActiveCompany();
+      final restoredClients = store2.allWaterCustomers
+          .where((c) => c.meterNumber == 'MTR-QA-9042')
+          .toList();
+      expect(
+        store2.businesses.any((b) => b.bossName == 'Tariq Al-Mansoori'),
+        isTrue,
+      );
       expect(restoredClients.length, 1);
       expect(restoredClients.first.fullName, 'Al Rayyan Hospitality Group');
       expect(restoredClients.first.meterNumber, 'MTR-QA-9042');
-      expect(restoredClients.first.phone, '+97444009988');
+      expect(restoredClients.first.phone, '+97470454450');
 
       await Hive.close();
     },

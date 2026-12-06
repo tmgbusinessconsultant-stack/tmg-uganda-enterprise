@@ -5594,6 +5594,18 @@ class TmgStore extends ChangeNotifier {
           ),
         );
     }
+    final savedWaterCust = _box!.get('water_customers_v2');
+    if (savedWaterCust is String) {
+      final list = jsonDecode(savedWaterCust) as List;
+      allWaterCustomers
+        ..clear()
+        ..addAll(
+          list.map(
+            (e) => WaterCustomerModel.fromMap(e as Map<String, dynamic>),
+          ),
+        );
+    }
+
     final rawPartnerWallets = _box!.get('partner_wallets_v2') as Map?;
     if (rawPartnerWallets != null) {
       allPartnerWallets.clear();
@@ -5670,6 +5682,10 @@ class TmgStore extends ChangeNotifier {
           jsonEncode(businesses.map(_businessToMap).toList()),
         );
         await _box!.put('active_business_id', activeBusinessId);
+        await _box!.put(
+          'water_customers_v2',
+          jsonEncode(allWaterCustomers.map((e) => e.toMap()).toList()),
+        );
         final recList = allRecords
             .map(
               (r) => {
@@ -5730,7 +5746,10 @@ class TmgStore extends ChangeNotifier {
             .toList();
         await _box!.put('messages_json', jsonEncode(msgList));
         await _box!.put('pending_sync_count', pendingSyncCount);
-        await _box!.put('locked_financial_periods_v1', lockedFinancialPeriods);
+        await _box!.put(
+          'locked_financial_periods_v1',
+          lockedFinancialPeriods.toList(),
+        );
         await _box!.put(
           'domain_events_outbox_v1',
           jsonEncode(allDomainEvents.map((e) => e.toJson()).toList()),
@@ -5825,6 +5844,7 @@ class TmgStore extends ChangeNotifier {
           'water_payments_v2',
           allWaterPayments.map((e) => e.toMap()).toList(),
         );
+
         await _box!.put(
           'partners_v2',
           allPartners.map((e) => e.toJson()).toList(),
