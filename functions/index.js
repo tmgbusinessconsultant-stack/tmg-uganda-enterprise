@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const dns = require("dns").promises;
 const { onRequest } = require("firebase-functions/v2/https");
-const { onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
 
@@ -1767,3 +1767,74 @@ exports.escrowDepositWebhook = onRequest(async (req, res) => {
     return res.status(500).json({ ok: false, error: String(err) });
   }
 });
+
+/**
+ * Real-Time OS Bell Push Dispatch: sends FCM push notifications to installed Android/iOS/Web clients
+ * whenever a notification document is created in marketplace_partner_notifications.
+ */
+exports.onMarketplaceNotificationSendPush = onDocumentCreated(
+  "marketplace_partner_notifications/{notificationId}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const data = snap.data() || {};
+    const recipientRole = String(data.recipientRole || "").toUpperCase();
+    const recipientId = String(data.recipientId || "").trim();
+    if (!recipientId) return;
+
+    const title = String(data.title || "TMG Enterprise Alert");
+    const body = String(data.body || data.message || "You have a new notification in TMG.");
+
+    let tokenSnap;
+    if (recipientRole === "PARTNER") {
+      tokenSnap = await db.collection("partner_fcm_tokens").where("partnerId", "==", recipientId).get();
+    } else if (recipientRole === "BUSINESS") {
+      tokenSnap = await db.collection("business_fcm_tokens").where("businessId", "==", recipientId).get();
+    } else {
+      return;
+    }
+
+    if (!tokenSnap || tokenSnap.empty) return;
+    const tokens = [];
+    const docRefs = [];
+    tokenSnap.forEach((d) => {
+      const t = String((d.data() || {}).token || "").trim();
+      if (t) {
+        tokens.push(t);
+        docRefs.push(d.ref);
+      }
+    });
+    if (tokens.length === 0) return;
+
+    const resp = await admin.messaging().sendEachForMulticast({
+      tokens,
+      notification: { title, body },
+      data: {
+        notificationId: String(event.params.notificationId || ""),
+        recipientRole,
+        recipientId,
+        title,
+        body,
+      },
+      android: {
+        priority: "high",
+        notification: { sound: "default", channelId: "tmg_alerts" },
+      },
+      webpush: {
+        notification: { icon: "/favicon.png", badge: "/favicon.png" },
+      },
+    });
+
+    // Clean up expired/uninstalled device tokens automatically
+    const cleanup = [];
+    resp.responses.forEach((r, idx) => {
+      if (!r.success && r.error) {
+        const code = r.error.code || "";
+        if (code.includes("registration-token-not-registered") || code.includes("invalid-registration-token")) {
+          cleanup.push(docRefs[idx].delete().catch(() => {}));
+        }
+      }
+    });
+    if (cleanup.length > 0) await Promise.all(cleanup);
+  }
+);

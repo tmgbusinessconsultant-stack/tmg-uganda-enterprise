@@ -53,6 +53,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   String? _errorMsg;
   bool _showSuperAdminChip = false;
   bool _biometricAvailable = false;
+  String _biometricLabel = 'Unlock with Fingerprint / Face ID';
   final LocalAuthentication _localAuth = LocalAuthentication();
 
   TmgAccountType _regAccountType = TmgAccountType.business;
@@ -226,8 +227,23 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     try {
       final supported = await _localAuth.isDeviceSupported();
       final canCheck = await _localAuth.canCheckBiometrics;
-      if (mounted && (supported || canCheck)) {
-        setState(() => _biometricAvailable = true);
+      if (!supported && !canCheck) return;
+      final enrolled = await _localAuth.getAvailableBiometrics();
+      if (enrolled.isEmpty && !supported) return;
+      final hasFace = enrolled.contains(BiometricType.face);
+      final hasFinger = enrolled.contains(BiometricType.fingerprint);
+      final label = hasFace && hasFinger
+          ? 'Unlock with Face ID / Fingerprint'
+          : hasFace
+          ? 'Unlock with Face ID'
+          : hasFinger
+          ? 'Unlock with Fingerprint'
+          : 'Unlock with Device Biometrics';
+      if (mounted) {
+        setState(() {
+          _biometricAvailable = true;
+          _biometricLabel = label;
+        });
       }
     } catch (_) {}
   }
@@ -279,6 +295,13 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
         businessId: target.id,
         authMethod: 'biometric',
       );
+      if (ok) {
+        if (FirebaseAuthGuard.isFirebaseReady &&
+            FirebaseAuthGuard.hasVerifiedEmailIdentity) {
+          widget.store.startRealtimeCloudSync(target.id);
+        }
+        return;
+      }
       if (!ok && mounted) {
         setState(
           () => _errorMsg =
@@ -565,8 +588,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     }
     if (!FirebaseAuthGuard.isFirebaseReady) {
       setState(
-        () => _cloudProvisioningMessage =
-            'Firebase is unavailable in this app build. The workspace remains local/offline.',
+        () => _cloudProvisioningMessage = 'Firebase is unavailable in this app build. The workspace remains local/offline.',
       );
       return;
     }
@@ -1285,7 +1307,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   _role = 'SUPPLIER';
                                   _errorMsg = null;
                                 }),
-                              ),                              ChoiceChip(
+                              ),
+                              ChoiceChip(
                                 label: const Text('Partner'),
                                 selected: _role == 'PARTNER',
                                 onSelected: (_) => setState(() {
@@ -1506,130 +1529,171 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               _role == 'BOSS' &&
                               widget.store.businesses.isNotEmpty) ...[
                             const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: TmgColors.primaryNavy,
-                                side: const BorderSide(
-                                  color: TmgColors.primaryNavy,
-                                  width: 1.3,
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: TmgColors.primaryNavy,
+                                  side: const BorderSide(
+                                    color: TmgColors.primaryNavy,
+                                    width: 1.3,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
                                 ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              onPressed: _handleBiometricUnlock,
-                              icon: const Icon(Icons.fingerprint, size: 20),
-                              label: const Text(
-                                'UNLOCK WITH FINGERPRINT / FACEID',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12,
+                                onPressed: _handleBiometricUnlock,
+                                icon: const Icon(Icons.fingerprint, size: 20),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    _biometricLabel,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ],
                           const SizedBox(height: 12),
-Container(
-  padding: const EdgeInsets.all(14),
-  decoration: BoxDecoration(
-    gradient: LinearGradient(
-      colors: [
-        TmgColors.primaryNavy.withValues(alpha: 0.06),
-        TmgColors.statusGreen.withValues(alpha: 0.08),
-      ],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-    borderRadius: BorderRadius.circular(16),
-    border: Border.all(
-      color: TmgColors.primaryNavy.withValues(alpha: 0.16),
-    ),
-  ),
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: TmgColors.primaryNavy,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.handshake_rounded, color: Colors.white, size: 16),
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Join TMG Partner Network',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                    color: TmgColors.primaryNavy,
-                  ),
-                ),
-                Text(
-                  'Rider \u2022 Supplier \u2022 Technician \u2022 Freelancer \u2022 Agent',
-                  style: TextStyle(fontSize: 11, color: Colors.black54),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 10),
-      SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: TmgColors.primaryNavy,
-            backgroundColor: Colors.white,
-            side: BorderSide(color: TmgColors.primaryNavy.withValues(alpha: 0.3)),
-            padding: const EdgeInsets.symmetric(vertical: 11),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          onPressed: () async {
-  PartnerProfile? registered;
-  await showModalBottomSheet<PartnerProfile>(
-    context: context,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-    ),
-    builder: (_) => PartnerOnboardingSheet(
-      onSubmitted: (draft) {
-        registered = widget.store.registerPartnerProfile(draft);
-      },
-    ),
-  );
-  if (registered == null || !context.mounted) return;
-  Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => PartnerHubScreen(
-        store: widget.store,
-        partner: registered!,
-        onSignOut: () => Navigator.of(context).pop(),
-      ),
-    ),
-  );
-},
-          icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
-          label: const Text(
-            'Apply to Supply, Deliver & Earn',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
-          ),
-        ),
-      ),
-    ],
-  ),
-),
-const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  TmgColors.primaryNavy.withValues(alpha: 0.06),
+                                  TmgColors.statusGreen.withValues(alpha: 0.08),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: TmgColors.primaryNavy.withValues(
+                                  alpha: 0.16,
+                                ),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(7),
+                                      decoration: BoxDecoration(
+                                        color: TmgColors.primaryNavy,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Icon(
+                                        Icons.handshake_rounded,
+                                        color: Colors.white,
+                                        size: 16,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    const Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Join TMG Partner Network',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13.5,
+                                              color: TmgColors.primaryNavy,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Rider \u2022 Supplier \u2022 Technician \u2022 Freelancer \u2022 Agent',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.black54,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: TmgColors.primaryNavy,
+                                      backgroundColor: Colors.white,
+                                      side: BorderSide(
+                                        color: TmgColors.primaryNavy.withValues(
+                                          alpha: 0.3,
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 11,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    onPressed: () async {
+                                      PartnerProfile? registered;
+                                      await showModalBottomSheet<
+                                        PartnerProfile
+                                      >(
+                                        context: context,
+                                        isScrollControlled: true,
+                                        shape: const RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.vertical(
+                                            top: Radius.circular(22),
+                                          ),
+                                        ),
+                                        builder: (_) => PartnerOnboardingSheet(
+                                          onSubmitted: (draft) {
+                                            registered = widget.store
+                                                .registerPartnerProfile(draft);
+                                          },
+                                        ),
+                                      );
+                                      if (registered == null ||
+                                          !context.mounted) {
+                                        return;
+                                      }
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => PartnerHubScreen(
+                                            store: widget.store,
+                                            partner: registered!,
+                                            onSignOut: () =>
+                                                Navigator.of(context).pop(),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.person_add_alt_1_rounded,
+                                      size: 17,
+                                    ),
+                                    label: const Text(
+                                      'Apply to Supply, Deliver & Earn',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
                           TextButton(
                             onPressed: () => setState(() {
                               _tab = 1;

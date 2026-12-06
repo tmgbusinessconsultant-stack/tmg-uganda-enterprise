@@ -459,6 +459,26 @@ service cloud.firestore {
         (request.resource.data.partnerId is string && isPartnerActor(request.resource.data.partnerId));
       allow update, delete: if isPlatformAdmin();
     }
+    match /business_fcm_tokens/{tokenId} {
+      allow read: if isPlatformAdmin();
+      allow create, update: if isSignedIn() &&
+        request.resource.data.businessId is string &&
+        request.resource.data.token is string &&
+        isActiveTenantMember(request.resource.data.businessId);
+      allow delete: if isPlatformAdmin() ||
+        (resource.data.businessId is string && isActiveTenantMember(resource.data.businessId));
+    }
+
+    match /partner_fcm_tokens/{tokenId} {
+      allow read: if isPlatformAdmin();
+      allow create, update: if isSignedIn() &&
+        request.resource.data.partnerId is string &&
+        request.resource.data.token is string &&
+        isPartnerActor(request.resource.data.partnerId);
+      allow delete: if isPlatformAdmin() ||
+        (resource.data.partnerId is string && isPartnerActor(resource.data.partnerId));
+    }
+
     // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;
