@@ -278,6 +278,72 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
           child: ListView(
             padding: const EdgeInsets.all(14),
             children: [
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: widget.store.isPlatformGovernanceMode
+                      ? const Color(0xFF0A1628)
+                      : Colors.amber.shade900,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      widget.store.isPlatformGovernanceMode
+                          ? Icons.admin_panel_settings
+                          : Icons.business_center,
+                      color: Colors.amberAccent,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        widget.store.isPlatformGovernanceMode
+                            ? 'PLATFORM GOVERNANCE MODE (HQ) - Controlling Global Licenses, Stations & Policies'
+                            : 'CLIENT INSPECTION MODE: ${widget.store.activeBusiness.businessName} (${widget.store.activeBusiness.id})',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    if (!widget.store.isPlatformGovernanceMode)
+                      TextButton(
+                        onPressed: () => setState(
+                          () => widget.store.exitClientInspectionMode(),
+                        ),
+                        child: const Text(
+                          'Return to HQ Governance',
+                          style: TextStyle(
+                            color: Colors.amberAccent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      )
+                    else
+                      TextButton(
+                        onPressed: () async {
+                          await widget.store.loadRealCloudBusinessesForAdmin();
+                          if (mounted) setState(() {});
+                        },
+                        child: const Text(
+                          'Sync Real Clients',
+                          style: TextStyle(
+                            color: Colors.amberAccent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               AdminExecutiveQuickHubCard(
                 totalClients: clients.length,
                 pendingMoMoCount: allPendingMoMo.length,

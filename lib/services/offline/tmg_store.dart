@@ -281,7 +281,74 @@ class TmgStore extends ChangeNotifier {
   Timer? _autoPushDebounce;
   bool _applyingCloudSnapshot = false;
   String activeBusinessId = 'biz_001';
+  String?
+  inspectedClientBusinessId; // null = Platform Governance Mode for ADMIN
   String? currentUserRole; // 'ADMIN', 'BOSS', 'WORKER', or null (logged out)
+
+  bool get isPlatformGovernanceMode =>
+      currentUserRole == 'ADMIN' &&
+      (inspectedClientBusinessId == null || inspectedClientBusinessId!.isEmpty);
+
+  void inspectClientWorkspace(String businessId) {
+    if (currentUserRole != 'ADMIN') return;
+    final cleanId = businessId.trim();
+    if (cleanId.isEmpty) return;
+    inspectedClientBusinessId = cleanId;
+    activeBusinessId = cleanId;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  void exitClientInspectionMode() {
+    if (currentUserRole != 'ADMIN') return;
+    inspectedClientBusinessId = null;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  Future<void> loadRealCloudBusinessesForAdmin() async {
+    if (currentUserRole != 'ADMIN' || Firebase.apps.isEmpty) return;
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('businesses')
+          .get();
+      if (snap.docs.isEmpty) return;
+      for (final doc in snap.docs) {
+        final d = doc.data();
+        final id = doc.id;
+        if (id == 'biz_demo_sandbox') continue;
+        final name = (d['businessName'] ?? d['name'] ?? id).toString();
+        final owner = (d['ownerName'] ?? 'Business Owner').toString();
+        final country = (d['country'] ?? 'Qatar').toString();
+        final currency = (d['currencyCode'] ?? 'QAR').toString();
+        final plan = (d['subscriptionPlan'] ?? 'business').toString();
+        final status = (d['subscriptionStatus'] ?? 'active').toString();
+        final idx = businesses.indexWhere((b) => b.id == id);
+        if (idx == -1) {
+          businesses.add(
+            BusinessModel(
+              id: id,
+              businessName: name,
+              ownerName: owner,
+              country: country,
+              currencyCode: currency,
+              subscriptionPlan: plan,
+              subscriptionStatus: status,
+              branches: [
+                BranchModel(
+                  id: '${id}_br_1',
+                  name: 'Main Branch',
+                  location: country,
+                ),
+              ],
+            ),
+          );
+        }
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
   String? activeWorkerId;
   String loggedInUserName = '';
   String? loggedInBranchId;
@@ -2103,10 +2170,14 @@ class TmgStore extends ChangeNotifier {
     }
     _clearFailedAttempts();
     stopRealtimeCloudSync();
+    _purgeDemoData();
     currentUserRole = 'ADMIN';
+    inspectedClientBusinessId =
+        null; // Always start Admin in Platform Governance HQ Mode
     activeWorkerId = null;
     loggedInUserName = 'TMG Super Admin';
     loggedInBranchId = null;
+    unawaited(loadRealCloudBusinessesForAdmin());
     _saveToDisk();
     notifyListeners();
     return true;
