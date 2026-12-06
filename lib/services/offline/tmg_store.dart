@@ -1,3 +1,4 @@
+import '../../features/device_intelligence/services/device_intelligence_persistence.dart';
 import '../partners/partner_live_production_bridge.dart';
 import '../../models/partners/partner_review.dart';
 import '../../models/partners/partner_dispute.dart';
@@ -4625,6 +4626,7 @@ class TmgStore extends ChangeNotifier {
     await Hive.initFlutter();
     _box = await Hive.openBox(_boxName);
     _loadFromDisk();
+    DeviceIntelligencePersistence.initializeAndHydrate();
     await EnterprisePersistenceService.initializeAndHydrate();
     await EnterpriseCloudSyncService.startRealtimeListeners(
       businessId: activeBusinessId,

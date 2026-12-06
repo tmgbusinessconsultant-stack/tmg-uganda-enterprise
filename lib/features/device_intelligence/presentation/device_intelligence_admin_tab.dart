@@ -2,11 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../services/offline/tmg_store.dart';
+import '../connectors/device_hardware_probe_hub.dart';
 import '../domain/device_intelligence_models.dart';
 import '../services/device_intelligence_engine.dart';
+import '../services/pdf_certificate_generator.dart';
 
 class DeviceIntelligenceAdminTab extends StatefulWidget {
   final TmgStore store;
@@ -61,7 +64,7 @@ class _DeviceIntelligenceAdminTabState
         child: Padding(
           padding: EdgeInsets.all(16),
           child: Text(
-            'RESTRICTED MODULE ? TMG PLATFORM OWNER ACCESS ONLY',
+            'RESTRICTED MODULE - TMG PLATFORM OWNER ACCESS ONLY',
             style: TextStyle(
               color: TmgColors.statusRed,
               fontWeight: FontWeight.w900,
@@ -70,13 +73,11 @@ class _DeviceIntelligenceAdminTabState
         ),
       );
     }
-
     final engine = DeviceIntelligenceEngine.instance;
     final biz = widget.store.activeBusiness;
     final actorName = widget.store.loggedInUserName.isEmpty
         ? 'TMG Platform Owner'
         : widget.store.loggedInUserName;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -97,7 +98,7 @@ class _DeviceIntelligenceAdminTabState
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
-                        'TMG DEVICE INTELLIGENCE ? ADMIN-CONTROLLED MODULE',
+                        'TMG DEVICE INTELLIGENCE - ADMIN-CONTROLLED MODULE',
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,
@@ -122,7 +123,7 @@ class _DeviceIntelligenceAdminTabState
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Private Enterprise Module ? Zero Public Downloads ? License & Station Bound ? Full Audit Governance',
+                  'Private Enterprise Module - Zero Public Downloads - License & Station Bound - Full Audit Governance',
                   style: TextStyle(color: Colors.white70, fontSize: 11.5),
                 ),
                 const SizedBox(height: 10),
@@ -365,14 +366,14 @@ class _DeviceIntelligenceAdminTabState
                     ],
                   ),
                   Text(
-                    'Installer: ${s.installerFileName} ? Limit: ${s.deviceLimit} devices (${s.licenseTier.label})',
+                    'Installer: ${s.installerFileName} - Limit: ${s.deviceLimit} devices (${s.licenseTier.label})',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
-                    'Company: ${s.companyId} ? License: ${s.licenseId} ? Tech: ${s.assignedTechnician}',
+                    'Company: ${s.companyId} - License: ${s.licenseId} - Tech: ${s.assignedTechnician}',
                     style: const TextStyle(
                       fontSize: 11.5,
                       color: Colors.black54,
@@ -381,7 +382,7 @@ class _DeviceIntelligenceAdminTabState
                   Text(
                     s.registeredDeviceUuid == null
                         ? 'Cloud Activation: Awaiting first station registration'
-                        : 'Bound Hardware: ${s.registeredComputerName} ? UUID ${s.registeredDeviceUuid} ? WinID ${s.registeredWindowsId}',
+                        : 'Bound Hardware: ${s.registeredComputerName} - UUID ${s.registeredDeviceUuid} - WinID ${s.registeredWindowsId}',
                     style: const TextStyle(
                       fontSize: 11.5,
                       color: TmgColors.primaryNavy,
@@ -515,9 +516,59 @@ class _DeviceIntelligenceAdminTabState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'MULTI-OS DIAGNOSTIC & AUTHORIZED RECOVERY WORKBENCH',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'MULTI-OS DIAGNOSTIC & AUTHORIZED RECOVERY WORKBENCH',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final snap =
+                            await DeviceHardwareProbeHub.autoDiscoverFirstConnected();
+                        if (!mounted) return;
+                        if (snap == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'No USB/local hardware bridge responded - enter specs manually or connect USB.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        setState(() {
+                          _selectedOs = snap.os;
+                          _modelCtrl.text = snap.model;
+                          _imeiCtrl.text = snap.imeiOrSerial;
+                          _batteryCtrl.text = snap.batteryHealthPercent
+                              .toString();
+                          _checks
+                            ..clear()
+                            ..addAll(snap.hardwareChecks);
+                        });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: TmgColors.statusGreen,
+                            content: Text(snap.statusNote),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.usb, size: 16),
+                      label: const Text(
+                        'Auto-Detect USB Device',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -732,15 +783,37 @@ class _DeviceIntelligenceAdminTabState
                 size: 32,
               ),
               title: Text(
-                '${c.docType.label} ? ${c.certificateId}',
+                '${c.docType.label} - ${c.certificateId}',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
               ),
               subtitle: Text(
-                '${c.deviceModel} (${c.imeiOrSerial}) ? Score: ${c.healthScore}/100\nSig: ${c.digitalSignatureHash} ? QR: ${c.qrVerificationUrl}',
+                '${c.deviceModel} (${c.imeiOrSerial}) - Score: ${c.healthScore}/100\nSig: ${c.digitalSignatureHash} - QR: ${c.qrVerificationUrl}',
                 style: const TextStyle(fontSize: 11),
+              ),
+              trailing: IconButton(
+                tooltip: 'Export QR Certificate PDF',
+                icon: const Icon(
+                  Icons.picture_as_pdf,
+                  color: TmgColors.primaryNavy,
+                ),
+                onPressed: () async {
+                  final scan = engine.scans.firstWhere(
+                    (s) => s.scanId == c.scanId,
+                    orElse: () => engine.scans.first,
+                  );
+                  final bytes =
+                      await DevicePdfCertificateGenerator.buildCertificatePdf(
+                        certificate: c,
+                        scan: scan,
+                      );
+                  await Printing.sharePdf(
+                    bytes: bytes,
+                    filename: '${c.certificateId}.pdf',
+                  );
+                },
               ),
             ),
           ),
@@ -787,14 +860,14 @@ class _DeviceIntelligenceAdminTabState
             child: ListTile(
               leading: const Icon(Icons.devices, color: TmgColors.primaryNavy),
               title: Text(
-                '${a.assetId} ? ${a.deviceModel} (${a.imeiOrSerial})',
+                '${a.assetId} - ${a.deviceModel} (${a.imeiOrSerial})',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
               ),
               subtitle: Text(
-                'Owner: ${a.ownerName} ? Dept: ${a.department} ? Location: ${a.locationBranch}\nHealth: ${a.healthScore}/100 ? Warranty: ${a.warrantyStatus}',
+                'Owner: ${a.ownerName} - Dept: ${a.department} - Location: ${a.locationBranch}\nHealth: ${a.healthScore}/100 - Warranty: ${a.warrantyStatus}',
                 style: const TextStyle(fontSize: 11.5),
               ),
             ),
@@ -855,7 +928,7 @@ class _DeviceIntelligenceAdminTabState
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  'Diagnostic Revenue: \$${revenue.toStringAsFixed(2)}',
+                  'Diagnostic Revenue: USD ${revenue.toStringAsFixed(2)}',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: TmgColors.statusGreen,
@@ -874,7 +947,7 @@ class _DeviceIntelligenceAdminTabState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'AI INTELLIGENCE LAYER ? PREDICTIVE MAINTENANCE & VALUATION',
+                    'AI INTELLIGENCE LAYER - PREDICTIVE MAINTENANCE & VALUATION',
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 12.5,
@@ -899,7 +972,7 @@ class _DeviceIntelligenceAdminTabState
                     style: const TextStyle(fontSize: 12),
                   ),
                   Text(
-                    'Est. Trade-In Value: \$${ai.estimatedTradeInUsd} ? Est. Certified Resale Value: \$${ai.estimatedResaleUsd}',
+                    'Est. Trade-In Value: USD ${ai.estimatedTradeInUsd} - Est. Certified Resale Value: USD ${ai.estimatedResaleUsd}',
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
                       color: TmgColors.statusGreen,
@@ -927,14 +1000,14 @@ class _DeviceIntelligenceAdminTabState
                   color: TmgColors.primaryNavy,
                 ),
                 title: Text(
-                  '${log.action} ? ${log.actorName} (${log.actorRole.label})',
+                  '${log.action} - ${log.actorName} (${log.actorRole.label})',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                   ),
                 ),
                 subtitle: Text(
-                  '${log.details}\nStation: ${log.stationId} ? ${log.timestampUtc.toIso8601String()}',
+                  '${log.details}\nStation: ${log.stationId} - ${log.timestampUtc.toIso8601String()}',
                   style: const TextStyle(fontSize: 11),
                 ),
               ),

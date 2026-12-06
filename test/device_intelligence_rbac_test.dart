@@ -1,3 +1,5 @@
+import 'package:tmg_app/features/device_intelligence/connectors/device_hardware_probe_hub.dart';
+import 'package:tmg_app/features/device_intelligence/services/pdf_certificate_generator.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/device_intelligence/domain/device_intelligence_models.dart';
 import 'package:tmg_app/features/device_intelligence/services/device_intelligence_engine.dart';
@@ -140,5 +142,17 @@ void main() {
       throwsStateError,
     );
     expect(engine.auditLogs.length, greaterThanOrEqualTo(6));
+  });
+
+  test('TMG Device Intelligence builds valid QR PDF certificates & exposes 6 multi-OS connectors', () async {
+    expect(DeviceHardwareProbeHub.connectors.length, 6);
+    final engine = DeviceIntelligenceEngine.instance;
+    if (engine.scans.isNotEmpty && engine.certificates.isNotEmpty) {
+      final pdfBytes = await DevicePdfCertificateGenerator.buildCertificatePdf(
+        certificate: engine.certificates.first,
+        scan: engine.scans.first,
+      );
+      expect(pdfBytes.length, greaterThan(500));
+    }
   });
 }

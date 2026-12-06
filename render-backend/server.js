@@ -1014,6 +1014,146 @@ function startPartnerPushListeners() {
     }
   }, (err) => console.error("marketplace_partner_notifications FCM listener error:", err));
 }
+
+// ===== TMG DEVICE INTELLIGENCE ? STATION ACTIVATION & HEARTBEAT =====
+app.post("/api/device-intel/activate", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const companyId = String(body.companyId || "").trim();
+    const stationId = String(body.stationId || "").trim();
+    const licenseId = String(body.licenseId || "").trim();
+    const bindingSignature = String(body.bindingSignature || "").trim();
+    const deviceUuid = String(body.deviceUuid || "").trim();
+    const computerName = String(body.computerName || "").trim();
+    const windowsId = String(body.windowsId || "").trim();
+    if (!companyId || !stationId || !licenseId || !bindingSignature || !deviceUuid) {
+      return res.status(400).json({ ok: false, error: "companyId, stationId, licenseId, bindingSignature, and deviceUuid are required." });
+    }
+    const expectedSig = crypto
+      .createHash("sha256")
+      .update(`TMG_DI_BIND|${companyId}|${stationId}|${licenseId}`, "utf8")
+      .digest("hex")
+      .substring(0, 24)
+      .toUpperCase();
+    if (bindingSignature.toUpperCase() !== expectedSig) {
+      return res.status(403).json({ ok: false, error: "Installer binding signature mismatch." });
+    }
+    const stationRef = db.collection("device_stations").doc(stationId);
+    const licRef = db.collection("device_licenses").doc(licenseId);
+    const nowIso = new Date().toISOString();
+    const clientIp = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "");
+    const outcome = await db.runTransaction(async (tx) => {
+      const [stSnap, licSnap] = await Promise.all([tx.get(stationRef), tx.get(licRef)]);
+      if (!stSnap.exists) {
+        return { code: 404, error: "Station not provisioned in TMG Admin Portal." };
+      }
+      const st = stSnap.data() || {};
+      if (st.companyId !== companyId || st.licenseId !== licenseId) {
+        return { code: 403, error: "Station license/company binding mismatch." };
+      }
+      if (["revoked", "locked", "suspended"].includes(String(st.status || "").toLowerCase())) {
+        return { code: 403, error: `Station is ${st.status}. Contact Platform Owner.` };
+      }
+      if (licSnap.exists && licSnap.data().isEnabled === false) {
+        return { code: 403, error: "Device Intelligence license is disabled." };
+      }
+      if (st.registeredDeviceUuid && st.registeredDeviceUuid !== deviceUuid) {
+        return { code: 409, error: "Station already bound to a different hardware Device UUID." };
+      }
+      tx.set(stationRef, {
+        status: "online",
+        registeredDeviceUuid: deviceUuid,
+        registeredComputerName: computerName || "UNKNOWN-PC",
+        registeredWindowsId: windowsId || "UNKNOWN-WIN",
+        lastHeartbeatUtc: nowIso,
+        lastClientIp: clientIp,
+      }, { merge: true });
+      tx.set(db.collection("device_audit_logs").doc(), {
+        companyId,
+        branchId: st.branchId || "ALL",
+        stationId,
+        actorName: computerName || deviceUuid,
+        actorRole: "technician",
+        action: "STATION_CLOUD_ACTIVATED",
+        details: `Station ${stationId} activated on ${computerName} (UUID: ${deviceUuid}, IP: ${clientIp}).`,
+        timestampUtc: nowIso,
+      });
+      return { code: 200, stationId, status: "online", deviceLimit: st.deviceLimit || 25 };
+    });
+    if (outcome.code !== 200) {
+      return res.status(outcome.code).json({ ok: false, error: outcome.error });
+    }
+    return res.status(200).json({ ok: true, ...outcome });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+app.post("/api/device-intel/heartbeat", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const stationId = String(body.stationId || "").trim();
+    const deviceUuid = String(body.deviceUuid || "").trim();
+    if (!stationId || !deviceUuid) {
+      return res.status(400).json({ ok: false, error: "stationId and deviceUuid required." });
+    }
+    const ref = db.collection("device_stations").doc(stationId);
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ ok: false, error: "Station not found." });
+    const st = snap.data() || {};
+    if (st.registeredDeviceUuid !== deviceUuid) {
+      return res.status(403).json({ ok: false, error: "Hardware UUID mismatch." });
+    }
+    const blocked = ["revoked", "locked", "suspended"].includes(String(st.status || "").toLowerCase());
+    if (!blocked) {
+      await ref.set({ status: "online", lastHeartbeatUtc: new Date().toISOString() }, { merge: true });
+    }
+    return res.status(200).json({ ok: true, status: st.status, allowed: !blocked });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+
+
+// ===== PHASE 6: PUBLIC QR CERTIFICATE VERIFICATION PORTAL (/verify/:certificateId) =====
+app.get("/verify/:certificateId", async (req, res) => {
+  try {
+    const certId = String(req.params.certificateId || "").trim();
+    const sigQuery = String(req.query.sig || "").trim().toUpperCase();
+    if (!certId) {
+      return res.status(400).send("INVALID CERTIFICATE ID");
+    }
+    const snap = await db.collection("device_certificates").doc(certId).get();
+    if (!snap.exists) {
+      return res.status(404).send(`
+        <html><body>
+        <h2>STATUS: INVALID CERTIFICATE</h2>
+        <p>Certificate ${certId} was not found in the TMG Device Intelligence registry.</p>
+        </body></html>
+      `);
+    }
+    const c = snap.data() || {};
+    const isRevoked = String(c.status || "VALID").toUpperCase() === "REVOKED";
+    const sigMatches = !sigQuery || String(c.digitalSignatureHash || "").toUpperCase() === sigQuery;
+    const statusLabel = isRevoked ? "REVOKED" : (sigMatches ? "VALID" : "INVALID SIGNATURE");
+    const badgeColor = statusLabel === "VALID" ? "#16a34a" : "#dc2626";
+    return res.status(200).send(`
+      <html><body>
+      <h1>TMG DEVICE INTELLIGENCE</h1>
+      <h2 style="color:${badgeColor}">${statusLabel}</h2>
+      <p>${c.docType || "Diagnostic Certificate"}</p>
+      <p>Certificate ID: ${certId}</p>
+      <p>Issuing Company: ${c.companyName || "TMG Verified Partner"}</p>
+      <p>Device Model: ${c.deviceModel || "Verified Device"}</p>
+      <p>Health Score: ${c.healthScore || 0} / 100</p>
+      <p>Issued Date (UTC): ${c.issuedAtUtc || ""}</p>
+      <p>Digital Signature: ${c.digitalSignatureHash || ""}</p>
+      </body></html>
+    `);
+  } catch (err) {
+    return res.status(500).send("Verification service error");
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });

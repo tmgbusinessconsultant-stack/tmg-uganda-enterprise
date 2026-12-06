@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'device_intelligence_persistence.dart';
+
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -9,6 +13,7 @@ class DeviceIntelligenceEngine {
   DeviceIntelligenceEngine._();
   bool _moduleEnabledGlobally = false;
   bool get isModuleEnabledGlobally => _moduleEnabledGlobally;
+  void restoreGlobalFlag(bool v) => _moduleEnabledGlobally = v;
   final List<DeviceLicenseRecord> licenses = [];
   final List<RepairStationRecord> stations = [];
   final List<DiagnosticScanResult> scans = [];
@@ -538,5 +543,6 @@ class DeviceIntelligenceEngine {
         timestampUtc: DateTime.now().toUtc(),
       ),
     );
+    unawaited(DeviceIntelligencePersistence.persistSnapshot());
   }
 }
