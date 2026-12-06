@@ -59,6 +59,38 @@ async function activateVerifiedSubscription({ eventId, provider, reference, uid,
 
 app.get("/health", (_req, res) => { res.status(200).json({ status: "ok", service: "tmg-render-backend", timestampUtc: new Date().toISOString() }); });
 
+app.get("/health/config", async (_req, res) => {
+  const hasServiceAccount = Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim());
+  let firestoreReachable = false;
+  let firestoreError = null;
+  try {
+    await db.collection("tmg_platform_control").limit(1).get();
+    firestoreReachable = true;
+  } catch (err) {
+    firestoreError = String(err && err.message ? err.message : err);
+  }
+  res.status(200).json({
+    status: "ok",
+    service: "tmg-render-backend",
+    firebaseAdminInitialized: admin.apps.length > 0,
+    firestoreReachable,
+    firestoreError,
+    configured: {
+      FIREBASE_SERVICE_ACCOUNT_JSON: hasServiceAccount,
+      GEMINI_API_KEY: Boolean((process.env.GEMINI_API_KEY || "").trim()),
+      STRIPE_SECRET_KEY: Boolean((process.env.STRIPE_SECRET_KEY || "").trim()),
+      STRIPE_WEBHOOK_SECRET: Boolean((process.env.STRIPE_WEBHOOK_SECRET || "").trim()),
+      PAYPAL_CLIENT_ID: Boolean((process.env.PAYPAL_CLIENT_ID || "").trim()),
+      TAP_SECRET_KEY: Boolean((process.env.TAP_SECRET_KEY || "").trim()),
+      MYFATOORAH_API_KEY: Boolean((process.env.MYFATOORAH_API_KEY || "").trim()),
+      ESCROW_WEBHOOK_SECRET: Boolean((process.env.ESCROW_WEBHOOK_SECRET || "").trim()),
+      MOMO_API_KEY: Boolean((process.env.MOMO_API_KEY || "").trim()),
+      FLW_SECRET_HASH: Boolean((process.env.FLW_SECRET_HASH || "").trim()),
+    },
+    timestampUtc: new Date().toISOString(),
+  });
+});
+
 app.post("/webhooks/stripe", async (req, res) => {
   try {
     const secret = process.env.STRIPE_WEBHOOK_SECRET || "";
