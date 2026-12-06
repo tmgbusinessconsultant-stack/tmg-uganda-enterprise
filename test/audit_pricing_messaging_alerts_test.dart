@@ -190,7 +190,7 @@ void main() {
       final store = TmgStore();
       expect(store.isAppUpdateAvailable, isFalse);
 
-      store.setLatestCloudAppVersion('1.1.0');
+      store.setLatestCloudAppVersion('5.2.0');
       expect(store.isAppUpdateAvailable, isTrue);
 
       store.setLatestCloudAppVersion('1.0.0');

@@ -1,5 +1,7 @@
-﻿import 'country_phone_field.dart';
+import 'country_phone_field.dart';
+
 import 'package:flutter/material.dart';
+
 import '../core/config/market_config.dart';
 import '../core/theme/app_theme.dart';
 import '../models/service_request_model.dart';
@@ -61,7 +63,8 @@ const List<OutcomeCardSpec> kSixOutcomeCards = [
   OutcomeCardSpec(
     id: 'website',
     title: 'Website',
-    subtitle: 'High-converting company website, domain setup & online storefront.',
+    subtitle:
+        'High-converting company website, domain setup & online storefront.',
     badge: 'WEB PRESENCE',
     icon: Icons.language,
     recommendedToolName: 'Instant Website Builder',
@@ -97,7 +100,6 @@ void showOutcomeActionSheet({
   required MarketConfig marketConfig,
   required VoidCallback onUseTool,
 }) {
-
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -121,16 +123,40 @@ void showOutcomeActionSheet({
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(outcome.badge, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: TmgColors.statusGreen)),
-                    Text(outcome.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy)),
+                    Text(
+                      outcome.badge,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: TmgColors.statusGreen,
+                      ),
+                    ),
+                    Text(
+                      outcome.title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: TmgColors.primaryNavy,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+              IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(ctx),
+              ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(outcome.subtitle, style: const TextStyle(fontSize: 13, color: Colors.black87, height: 1.4)),
+          Text(
+            outcome.subtitle,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Colors.black87,
+              height: 1.4,
+            ),
+          ),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
@@ -142,52 +168,49 @@ void showOutcomeActionSheet({
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('DIY Tool Option: ${outcome.recommendedToolName} (Included)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                Text(
+                  'DIY Tool Option: ${outcome.recommendedToolName} (Included)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12.5,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text('Done-For-You Service: ${outcome.servicePackageTitle}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                Text(
+                  'Done-For-You Service: ${outcome.servicePackageTitle}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12.5,
+                    color: TmgColors.primaryNavy,
+                  ),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: TmgColors.primaryNavy,
-                    side: const BorderSide(color: TmgColors.primaryNavy, width: 1.5),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    onUseTool();
-                  },
-                  icon: const Icon(Icons.auto_awesome, size: 18),
-                  label: const Text('Use Tool', style: TextStyle(fontWeight: FontWeight.w800)),
-                ),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TmgColors.executiveGreen,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: TmgColors.executiveGreen,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    showServiceRequestDialog(
-                      context: context,
-                      store: store,
-                      marketConfig: marketConfig,
-                      initialOutcome: outcome,
-                    );
-                  },
-                  icon: const Icon(Icons.handshake, size: 18),
-                  label: const Text('Request Service', style: TextStyle(fontWeight: FontWeight.w800)),
-                ),
+              onPressed: () {
+                Navigator.pop(ctx);
+                showServiceRequestDialog(
+                  context: context,
+                  store: store,
+                  marketConfig: marketConfig,
+                  initialOutcome: outcome,
+                );
+              },
+              icon: const Icon(Icons.handshake, size: 18),
+              label: const Text(
+                'Request Professional Service',
+                style: TextStyle(fontWeight: FontWeight.w800),
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -203,6 +226,7 @@ void showServiceRequestDialog({
 }) {
   OutcomeCardSpec selected = initialOutcome ?? kSixOutcomeCards.first;
   final nameCtrl = TextEditingController();
+  final emailCtrl = TextEditingController();
   final phoneCtrl = TextEditingController();
   String fullPhone = '';
   final detailsCtrl = TextEditingController();
@@ -212,11 +236,18 @@ void showServiceRequestDialog({
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) {
-              final estAmount = selected.baseUsdQuote;
+        final estAmount = selected.baseUsdQuote;
 
         return AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
-          title: Text(submitted == null ? 'Request Professional Service' : 'Service Request Submitted'),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 20,
+          ),
+          title: Text(
+            submitted == null
+                ? 'Request Professional Service'
+                : 'Service Request Submitted',
+          ),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
@@ -225,15 +256,39 @@ void showServiceRequestDialog({
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.check_circle, color: TmgColors.statusGreen, size: 42),
+                        const Icon(
+                          Icons.check_circle,
+                          color: TmgColors.statusGreen,
+                          size: 42,
+                        ),
                         const SizedBox(height: 10),
-                        Text('Reference: ${submitted!.id}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        Text(
+                          'Reference: ${submitted!.id}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
                         const SizedBox(height: 6),
-                        Text('Service: ${submitted!.serviceTitle}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                        Text('Status: ${submitted!.status.label}', style: const TextStyle(color: TmgColors.statusGreen, fontWeight: FontWeight.bold)),
-                        Text('', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(
+                          'Service: ${submitted!.serviceTitle}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        Text(
+                          'Status: ${submitted!.status.label}',
+                          style: const TextStyle(
+                            color: TmgColors.statusGreen,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        const Text('A TMG consultant will review your brief and update your quote & deliverables right inside the app.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                        const Text(
+                          'A TMG consultant will review your brief and update your quote & deliverables right inside the app.',
+                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                        ),
                       ],
                     )
                   : Column(
@@ -243,10 +298,31 @@ void showServiceRequestDialog({
                         DropdownButtonFormField(
                           isExpanded: true,
                           initialValue: selected,
-                          decoration: const InputDecoration(labelText: '1. Choose Service Outcome', border: OutlineInputBorder(), isDense: true),
-                          selectedItemBuilder: (ctx) => kSixOutcomeCards.map((o) => Text('${o.title} - ${o.servicePackageTitle}', maxLines: 1, overflow: TextOverflow.ellipsis)).toList(),
+                          decoration: const InputDecoration(
+                            labelText: '1. Choose Service Outcome',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          selectedItemBuilder: (ctx) => kSixOutcomeCards
+                              .map(
+                                (o) => Text(
+                                  '${o.title} - ${o.servicePackageTitle}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              )
+                              .toList(),
                           items: kSixOutcomeCards
-                              .map((o) => DropdownMenuItem(value: o, child: Text('${o.title} - ${o.servicePackageTitle}', maxLines: 1, overflow: TextOverflow.ellipsis)))
+                              .map(
+                                (o) => DropdownMenuItem(
+                                  value: o,
+                                  child: Text(
+                                    '${o.title} - ${o.servicePackageTitle}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
                               .toList(),
                           onChanged: (v) {
                             if (v != null) setD(() => selected = v);
@@ -255,40 +331,78 @@ void showServiceRequestDialog({
                         const SizedBox(height: 10),
                         TextField(
                           controller: nameCtrl,
-                          decoration: const InputDecoration(labelText: '2. Your Full Name / Company *', border: OutlineInputBorder(), isDense: true),
+                          decoration: const InputDecoration(
+                            labelText: '2. Your Full Name / Company *',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: emailCtrl,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(
+                            labelText: '3. Work Email (Optional)',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
                         ),
                         const SizedBox(height: 10),
                         CountryPhoneField(
                           controller: phoneCtrl,
                           marketConfig: marketConfig,
-                          initialDialCode: marketConfig.isGlobal ? '+974' : '+256',
-                          labelText: '3. Phone / WhatsApp (Local Number) *',
+                          initialDialCode: marketConfig.isGlobal
+                              ? '+974'
+                              : '+256',
+                          labelText: '4. Phone / WhatsApp (Local Number) *',
                           onChanged: (val) => fullPhone = val,
                         ),
                         const SizedBox(height: 10),
                         TextField(
                           controller: detailsCtrl,
                           maxLines: 3,
-                          decoration: const InputDecoration(labelText: '4. Business Goals & Deliverables Needed *', border: OutlineInputBorder(), isDense: true),
+                          decoration: const InputDecoration(
+                            labelText:
+                                '5. Business Goals & Deliverables Needed *',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
                         ),
                       ],
                     ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(submitted == null ? 'Cancel' : 'Done')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(submitted == null ? 'Cancel' : 'Done'),
+            ),
             if (submitted == null)
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: TmgColors.executiveGreen,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: () {
-                  final phoneToUse = fullPhone.trim().isNotEmpty ? fullPhone.trim() : phoneCtrl.text.trim();
-                  if (nameCtrl.text.trim().isEmpty || phoneToUse.isEmpty) return;
+                  final phoneToUse = fullPhone.trim().isNotEmpty
+                      ? fullPhone.trim()
+                      : phoneCtrl.text.trim();
+                  if (nameCtrl.text.trim().isEmpty || phoneToUse.isEmpty) {
+                    return;
+                  }
+                  final rawDetails = detailsCtrl.text.trim().isEmpty
+                      ? selected.subtitle
+                      : detailsCtrl.text.trim();
+                  final emailText = emailCtrl.text.trim();
+                  final enrichedDetails = emailText.isEmpty
+                      ? rawDetails
+                      : '$rawDetails (Email: $emailText)';
                   final created = store.submitServiceRequest(
                     serviceCategory: selected.title,
                     serviceTitle: selected.servicePackageTitle,
                     clientName: nameCtrl.text.trim(),
                     clientPhone: phoneToUse,
-                    businessDetails: detailsCtrl.text.trim().isEmpty ? selected.subtitle : detailsCtrl.text.trim(),
+                    businessDetails: enrichedDetails,
                     currencyCode: marketConfig.currencyCode,
                     estimatedQuote: estAmount,
                   );
@@ -311,18 +425,25 @@ void showHelpMeDecideWizard({
 }) {
   int step = 0;
   OutcomeCardSpec chosenOutcome = kSixOutcomeCards.first;
-  bool preferDoneForYou = false;
   showDialog(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) {
         return AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
           title: const Row(
             children: [
               Icon(Icons.explore, color: TmgColors.primaryNavy),
               SizedBox(width: 8),
-              Expanded(child: Text('Help Me Decide', style: TextStyle(fontWeight: FontWeight.w900))),
+              Expanded(
+                child: Text(
+                  'Help Me Decide',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ),
             ],
           ),
           content: ConstrainedBox(
@@ -332,7 +453,10 @@ void showHelpMeDecideWizard({
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (step == 0) ...[
-                  const Text('Step 1 of 2: What is your #1 priority right now?', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Step 1 of 2: What is your #1 priority right now?',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -347,21 +471,30 @@ void showHelpMeDecideWizard({
                     }).toList(),
                   ),
                 ] else ...[
-                  const Text('Step 2 of 2: How would you like to get it done?', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  ListTile(
-                    selected: !preferDoneForYou,
-                    leading: Icon(!preferDoneForYou ? Icons.radio_button_checked : Icons.radio_button_off, color: TmgColors.primaryNavy),
-                    title: const Text('Use Tools Myself (Fastest \u2022 Included)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    subtitle: Text('Generate with ${chosenOutcome.recommendedToolName} in seconds.'),
-                    onTap: () => setD(() => preferDoneForYou = false),
+                  const Text(
+                    'Step 2 of 2: Recommended TMG Consulting Package',
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  ListTile(
-                    selected: preferDoneForYou,
-                    leading: Icon(preferDoneForYou ? Icons.radio_button_checked : Icons.radio_button_off, color: TmgColors.executiveGreen),
-                    title: const Text('Request Professional Service (Done-For-You)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    subtitle: Text('${chosenOutcome.servicePackageTitle}.'),
-                    onTap: () => setD(() => preferDoneForYou = true),
+                  const SizedBox(height: 10),
+                  Card(
+                    color: Colors.green.shade50,
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.handshake,
+                        color: TmgColors.executiveGreen,
+                      ),
+                      title: Text(
+                        chosenOutcome.servicePackageTitle,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                      subtitle: Text(
+                        chosenOutcome.subtitle,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -369,28 +502,33 @@ void showHelpMeDecideWizard({
           ),
           actions: [
             if (step > 0)
-              TextButton(onPressed: () => setD(() => step = 0), child: const Text('Back')),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+              TextButton(
+                onPressed: () => setD(() => step = 0),
+                child: const Text('Back'),
+              ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TmgColors.executiveGreen,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 if (step == 0) {
                   setD(() => step = 1);
                 } else {
                   Navigator.pop(ctx);
-                  if (preferDoneForYou) {
-                    showServiceRequestDialog(
-                      context: context,
-                      store: store,
-                      marketConfig: marketConfig,
-                      initialOutcome: chosenOutcome,
-                    );
-                  } else {
-                    onOpenTools();
-                  }
+                  showServiceRequestDialog(
+                    context: context,
+                    store: store,
+                    marketConfig: marketConfig,
+                    initialOutcome: chosenOutcome,
+                  );
                 }
               },
-              child: Text(step == 0 ? 'Next' : (preferDoneForYou ? 'Request Service' : 'Launch Tool')),
+              child: Text(step == 0 ? 'Next' : 'Request Service'),
             ),
           ],
         );
@@ -398,5 +536,3 @@ void showHelpMeDecideWizard({
     ),
   );
 }
-
-
