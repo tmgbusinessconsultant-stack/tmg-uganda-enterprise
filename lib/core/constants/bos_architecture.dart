@@ -1,4 +1,4 @@
-﻿import 'business_types.dart';
+import 'business_types.dart';
 
 /// The 8 universal Business Operating System (BOS) pillars across every sector.
 enum BosModule {
@@ -23,14 +23,42 @@ class BosModuleMeta {
   });
 
   static const List<BosModuleMeta> shell = [
-    BosModuleMeta(module: BosModule.operations, key: 'operations', defaultTitle: 'Operations'),
-    BosModuleMeta(module: BosModule.customers, key: 'customers', defaultTitle: 'Customers'),
-    BosModuleMeta(module: BosModule.finance, key: 'finance', defaultTitle: 'Finance'),
+    BosModuleMeta(
+      module: BosModule.operations,
+      key: 'operations',
+      defaultTitle: 'Operations',
+    ),
+    BosModuleMeta(
+      module: BosModule.customers,
+      key: 'customers',
+      defaultTitle: 'Customers',
+    ),
+    BosModuleMeta(
+      module: BosModule.finance,
+      key: 'finance',
+      defaultTitle: 'Finance',
+    ),
     BosModuleMeta(module: BosModule.staff, key: 'staff', defaultTitle: 'Staff'),
-    BosModuleMeta(module: BosModule.marketplace, key: 'marketplace', defaultTitle: 'Marketplace'),
-    BosModuleMeta(module: BosModule.documents, key: 'documents', defaultTitle: 'Documents'),
-    BosModuleMeta(module: BosModule.inspectorAi, key: 'inspector_ai', defaultTitle: 'Inspector AI'),
-    BosModuleMeta(module: BosModule.settings, key: 'settings', defaultTitle: 'Settings'),
+    BosModuleMeta(
+      module: BosModule.marketplace,
+      key: 'marketplace',
+      defaultTitle: 'Marketplace',
+    ),
+    BosModuleMeta(
+      module: BosModule.documents,
+      key: 'documents',
+      defaultTitle: 'Documents',
+    ),
+    BosModuleMeta(
+      module: BosModule.inspectorAi,
+      key: 'inspector_ai',
+      defaultTitle: 'Inspector AI',
+    ),
+    BosModuleMeta(
+      module: BosModule.settings,
+      key: 'settings',
+      defaultTitle: 'Settings',
+    ),
   ];
 }
 
@@ -78,7 +106,11 @@ class RegionalExpansionSpec {
       defaultCurrency: 'QAR',
       primaryPaymentRails: 'Card POS • Bank Transfer • Payment Link • Cash',
       taxComplianceLabel: 'CR Number & GCC VAT Ready',
-      communicationChannels: ['WhatsApp Business', 'SMS', 'Bilingual EN/AR Receipt'],
+      communicationChannels: [
+        'WhatsApp Business',
+        'SMS',
+        'Bilingual EN/AR Receipt',
+      ],
     ),
     RegionalExpansionSpec(
       phase: TmgExpansionPhase.phase3India,
@@ -100,12 +132,19 @@ class RegionalExpansionSpec {
     ),
   ];
 
-  static RegionalExpansionSpec forCountryOrCurrency({String? countryCode, String? currencyCode}) {
+  static RegionalExpansionSpec forCountryOrCurrency({
+    String? countryCode,
+    String? currencyCode,
+  }) {
     final cc = (countryCode ?? '').trim().toUpperCase();
     final curr = (currencyCode ?? '').trim().toUpperCase();
     if (cc == 'IN' || curr == 'INR') return phases[2];
-    if (['QA', 'AE', 'SA'].contains(cc) || ['QAR', 'AED', 'SAR'].contains(curr)) return phases[1];
-    if (['UG', 'KE', 'TZ', 'RW', 'BI', 'SS'].contains(cc) || ['UGX', 'KES', 'TZS', 'RWF'].contains(curr)) {
+    if (['QA', 'AE', 'SA'].contains(cc) ||
+        ['QAR', 'AED', 'SAR'].contains(curr)) {
+      return phases[1];
+    }
+    if (['UG', 'KE', 'TZ', 'RW', 'BI', 'SS'].contains(cc) ||
+        ['UGX', 'KES', 'TZS', 'RWF'].contains(curr)) {
       return phases[0];
     }
     return phases[3];
@@ -132,7 +171,8 @@ class SubSectorProfile {
     required this.blockedSectorModules,
   });
 
-  bool isModuleBlocked(String moduleKey) => blockedSectorModules.contains(moduleKey);
+  bool isModuleBlocked(String moduleKey) =>
+      blockedSectorModules.contains(moduleKey);
 
   static const List<SubSectorProfile> allProfiles = [
     // Hardware Sub-Sectors
@@ -140,10 +180,19 @@ class SubSectorProfile {
       id: 'hardware_retail',
       sector: BusinessType.hardware,
       title: 'Retail Hardware Shop',
-      subtitle: 'Counter POS, box-to-piece unit conversion & fast reorder alerts',
+      subtitle:
+          'Counter POS, box-to-piece unit conversion & fast reorder alerts',
       operationsTabLabel: 'Counter & Unit POS',
       enabledCapabilities: ['pos', 'unit_conversion', 'low_stock_alerts'],
-      blockedSectorModules: ['water', 'sacco', 'pharmacy', 'restaurant', 'school', 'rentals', 'fuel'],
+      blockedSectorModules: [
+        'water',
+        'sacco',
+        'pharmacy',
+        'restaurant',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     SubSectorProfile(
       id: 'hardware_depot',
@@ -151,8 +200,21 @@ class SubSectorProfile {
       title: 'Building Materials Yard Depot',
       subtitle: 'Heavy yard stock (cement, steel, timber), delivery gate passes & breakage log',
       operationsTabLabel: 'Yard & Gate Pass',
-      enabledCapabilities: ['pos', 'delivery_notes', 'breakage_log', 'bulk_stock'],
-      blockedSectorModules: ['water', 'sacco', 'pharmacy', 'restaurant', 'school', 'rentals', 'fuel'],
+      enabledCapabilities: [
+        'pos',
+        'delivery_notes',
+        'breakage_log',
+        'bulk_stock',
+      ],
+      blockedSectorModules: [
+        'water',
+        'sacco',
+        'pharmacy',
+        'restaurant',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     SubSectorProfile(
       id: 'hardware_contractor',
@@ -160,8 +222,21 @@ class SubSectorProfile {
       title: 'Wholesale & Contractor Supply',
       subtitle: 'Tiered pricing (Retail/Fundi/Wholesale), proforma LPOs & 30-day contractor credit',
       operationsTabLabel: 'Contractor & LPO Desk',
-      enabledCapabilities: ['pos', 'tiered_pricing', 'contractor_credit', 'proforma_lpo'],
-      blockedSectorModules: ['water', 'sacco', 'pharmacy', 'restaurant', 'school', 'rentals', 'fuel'],
+      enabledCapabilities: [
+        'pos',
+        'tiered_pricing',
+        'contractor_credit',
+        'proforma_lpo',
+      ],
+      blockedSectorModules: [
+        'water',
+        'sacco',
+        'pharmacy',
+        'restaurant',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
 
     // Restaurant Sub-Sectors
@@ -169,10 +244,24 @@ class SubSectorProfile {
       id: 'restaurant_fastfood',
       sector: BusinessType.restaurant,
       title: 'Fast Food, Cafe & Takeaway',
-      subtitle: '1-tap counter queue, takeaway/delivery tickets & sold-out toggle',
+      subtitle:
+          '1-tap counter queue, takeaway/delivery tickets & sold-out toggle',
       operationsTabLabel: 'Quick Counter & Queue',
-      enabledCapabilities: ['pos', 'kitchen_tickets', 'void_pin_guard', 'wastage_log'],
-      blockedSectorModules: ['water', 'sacco', 'pharmacy', 'hardware_yard', 'school', 'rentals', 'fuel'],
+      enabledCapabilities: [
+        'pos',
+        'kitchen_tickets',
+        'void_pin_guard',
+        'wastage_log',
+      ],
+      blockedSectorModules: [
+        'water',
+        'sacco',
+        'pharmacy',
+        'hardware_yard',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     SubSectorProfile(
       id: 'restaurant_sitdown',
@@ -180,8 +269,22 @@ class SubSectorProfile {
       title: 'Sit-Down Restaurant & Bar',
       subtitle: 'Table numbers, open bar tabs, kitchen/bar routing & waiter PIN audit',
       operationsTabLabel: 'Tables & Kitchen/Bar',
-      enabledCapabilities: ['pos', 'table_service', 'kitchen_tickets', 'void_pin_guard', 'wastage_log'],
-      blockedSectorModules: ['water', 'sacco', 'pharmacy', 'hardware_yard', 'school', 'rentals', 'fuel'],
+      enabledCapabilities: [
+        'pos',
+        'table_service',
+        'kitchen_tickets',
+        'void_pin_guard',
+        'wastage_log',
+      ],
+      blockedSectorModules: [
+        'water',
+        'sacco',
+        'pharmacy',
+        'hardware_yard',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     SubSectorProfile(
       id: 'restaurant_catering',
@@ -189,8 +292,21 @@ class SubSectorProfile {
       title: 'Catering, Bakery & Cloud Kitchen',
       subtitle: 'Event pre-orders, client deposits, batch prep sheets & rider dispatch',
       operationsTabLabel: 'Orders & Batch Prep',
-      enabledCapabilities: ['pos', 'event_deposits', 'batch_production', 'wastage_log'],
-      blockedSectorModules: ['water', 'sacco', 'pharmacy', 'hardware_yard', 'school', 'rentals', 'fuel'],
+      enabledCapabilities: [
+        'pos',
+        'event_deposits',
+        'batch_production',
+        'wastage_log',
+      ],
+      blockedSectorModules: [
+        'water',
+        'sacco',
+        'pharmacy',
+        'hardware_yard',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     // Agriculture Sub-Sectors
     SubSectorProfile(
@@ -200,7 +316,15 @@ class SubSectorProfile {
       subtitle: 'Plot/acreage tracking, seed & fertilizer inputs, harvest yield & buyer sales',
       operationsTabLabel: 'Plots & Harvest Log',
       enabledCapabilities: ['plot_tracking', 'input_cost_log', 'harvest_sales'],
-      blockedSectorModules: ['water', 'sacco', 'pharmacy', 'restaurant', 'school', 'rentals', 'fuel'],
+      blockedSectorModules: [
+        'water',
+        'sacco',
+        'pharmacy',
+        'restaurant',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     SubSectorProfile(
       id: 'agri_livestock',
@@ -208,8 +332,21 @@ class SubSectorProfile {
       title: 'Livestock, Poultry & Dairy Farm',
       subtitle: 'Flock/herd counts, daily eggs/milk logs, feed conversion & mortality guard',
       operationsTabLabel: 'Herd, Milk & Eggs',
-      enabledCapabilities: ['herd_tracking', 'daily_yield_log', 'feed_conversion', 'mortality_log'],
-      blockedSectorModules: ['water', 'sacco', 'pharmacy', 'restaurant', 'school', 'rentals', 'fuel'],
+      enabledCapabilities: [
+        'herd_tracking',
+        'daily_yield_log',
+        'feed_conversion',
+        'mortality_log',
+      ],
+      blockedSectorModules: [
+        'water',
+        'sacco',
+        'pharmacy',
+        'restaurant',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     SubSectorProfile(
       id: 'agri_trader',
@@ -218,7 +355,15 @@ class SubSectorProfile {
       subtitle: 'Agro-dealer counter POS, grain weighing & farmer input-advance recovery',
       operationsTabLabel: 'Agro POS & Weighbridge',
       enabledCapabilities: ['pos', 'produce_weighing', 'farmer_advances'],
-      blockedSectorModules: ['water', 'sacco', 'pharmacy', 'restaurant', 'school', 'rentals', 'fuel'],
+      blockedSectorModules: [
+        'water',
+        'sacco',
+        'pharmacy',
+        'restaurant',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     // Water Sub-Sectors
     SubSectorProfile(
@@ -227,8 +372,20 @@ class SubSectorProfile {
       title: 'Piped Water Supply Utility',
       subtitle: 'Meter QR scanning, cubic-meter tariffs, zone collection & leak repair tickets',
       operationsTabLabel: 'Meters & Water Billing',
-      enabledCapabilities: ['water', 'meter_qr', 'leak_tickets', 'non_revenue_water'],
-      blockedSectorModules: ['sacco', 'pharmacy', 'restaurant', 'school', 'rentals', 'fuel'],
+      enabledCapabilities: [
+        'water',
+        'meter_qr',
+        'leak_tickets',
+        'non_revenue_water',
+      ],
+      blockedSectorModules: [
+        'sacco',
+        'pharmacy',
+        'restaurant',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     SubSectorProfile(
       id: 'water_borehole',
@@ -236,8 +393,19 @@ class SubSectorProfile {
       title: 'Borehole & Bulk Water Station',
       subtitle: 'Daily pump volume, jerrycan/tanker sales & station attendant cash sheet',
       operationsTabLabel: 'Pump & Bulk Water',
-      enabledCapabilities: ['water', 'bulk_water_dispense', 'attendant_cash_sheet'],
-      blockedSectorModules: ['sacco', 'pharmacy', 'restaurant', 'school', 'rentals', 'fuel'],
+      enabledCapabilities: [
+        'water',
+        'bulk_water_dispense',
+        'attendant_cash_sheet',
+      ],
+      blockedSectorModules: [
+        'sacco',
+        'pharmacy',
+        'restaurant',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
     SubSectorProfile(
       id: 'water_utility_credit',
@@ -245,14 +413,26 @@ class SubSectorProfile {
       title: 'Water Utility + Connection Loans (Opt-In)',
       subtitle: 'Full water meter billing plus installment repayment plans for new pipe connections',
       operationsTabLabel: 'Water & Connection Loans',
-      enabledCapabilities: ['water', 'meter_qr', 'connection_installment_loans'],
-      blockedSectorModules: ['pharmacy', 'restaurant', 'school', 'rentals', 'fuel'],
+      enabledCapabilities: [
+        'water',
+        'meter_qr',
+        'connection_installment_loans',
+      ],
+      blockedSectorModules: [
+        'pharmacy',
+        'restaurant',
+        'school',
+        'rentals',
+        'fuel',
+      ],
     ),
   ];
   static List<SubSectorProfile> profilesForSector(BusinessType sector) {
     final matches = allProfiles.where((p) => p.sector == sector).toList();
     if (matches.isNotEmpty) return matches;
-    final cfg = BusinessTypeConfig.configs[sector] ?? BusinessTypeConfig.configs[BusinessType.retail]!;
+    final cfg =
+        BusinessTypeConfig.configs[sector] ??
+        BusinessTypeConfig.configs[BusinessType.retail]!;
     final allOtherSectorKeys = BusinessType.values
         .where((t) => t != sector && t != BusinessType.custom)
         .map((t) => t.name)
@@ -319,20 +499,17 @@ class BosGovernanceGuard {
   }) {
     switch (sector) {
       case BusinessType.water:
-        return {
-          'water',
-          if (enableConnectionLoans) 'sacco',
-        };
+        return {'water', if (enableConnectionLoans) 'sacco'};
       case BusinessType.sacco:
         return {'sacco'};
       case BusinessType.rentals:
         return {'rentals'};
       case BusinessType.pharmacy:
-        return {'pharmacy'};
+        return {'pharmacy', 'pos'};
       case BusinessType.school:
-        return {'school'};
+        return {'school', 'pos'};
       case BusinessType.restaurant:
-        return {'restaurant'};
+        return {'restaurant', 'pos'};
       case BusinessType.hardware:
         return {'hardware', 'pos'};
       case BusinessType.agriculture:
@@ -344,9 +521,18 @@ class BosGovernanceGuard {
       case BusinessType.retail:
         return {'retail', 'pos'};
       case BusinessType.service:
-        return {'service'};
+        return {'service', 'pos'};
       case BusinessType.custom:
-        return {'retail', 'pos', 'water', 'sacco', 'rentals', 'pharmacy', 'school', 'restaurant'};
+        return {
+          'retail',
+          'pos',
+          'water',
+          'sacco',
+          'rentals',
+          'pharmacy',
+          'school',
+          'restaurant',
+        };
     }
   }
 
@@ -361,18 +547,3 @@ class BosGovernanceGuard {
     ).contains(moduleKey);
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

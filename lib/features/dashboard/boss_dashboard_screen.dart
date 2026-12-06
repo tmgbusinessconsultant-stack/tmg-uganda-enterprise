@@ -2892,7 +2892,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                     color: Colors.deepOrange,
                   ),
                   title: Text(
-                    ' Dedicated Module',
+                    '${(BusinessTypeConfig.configs[biz.businessType]?.primaryActionLabel ?? "Sector")} Module',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   onTap: () {
