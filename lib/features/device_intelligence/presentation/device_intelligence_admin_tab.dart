@@ -1,0 +1,946 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../services/offline/tmg_store.dart';
+import '../domain/device_intelligence_models.dart';
+import '../services/device_intelligence_engine.dart';
+
+class DeviceIntelligenceAdminTab extends StatefulWidget {
+  final TmgStore store;
+  const DeviceIntelligenceAdminTab({super.key, required this.store});
+
+  @override
+  State<DeviceIntelligenceAdminTab> createState() =>
+      _DeviceIntelligenceAdminTabState();
+}
+
+class _DeviceIntelligenceAdminTabState
+    extends State<DeviceIntelligenceAdminTab> {
+  int _section = 0;
+  DeviceIntelligenceRole _activeRole = DeviceIntelligenceRole.platformOwner;
+  TargetDeviceOs _selectedOs = TargetDeviceOs.android;
+  final _stationNameCtrl = TextEditingController(text: 'Doha Branch Repair 01');
+  final _techNameCtrl = TextEditingController(text: 'Tariq Hassan');
+  final _modelCtrl = TextEditingController(text: 'Samsung Galaxy S24 Ultra');
+  final _imeiCtrl = TextEditingController(text: '358910482910442');
+  final _batteryCtrl = TextEditingController(text: '94');
+  bool _ownerConsent = true;
+
+  final Map<String, bool> _checks = {
+    'Touch Screen': true,
+    'Display': true,
+    'Battery': true,
+    'WiFi': true,
+    'Bluetooth': true,
+    'Camera': true,
+    'Speaker': true,
+    'Microphone': true,
+    'Thermal': true,
+    'Storage Health': true,
+    'Memory': true,
+    'Sensors': true,
+  };
+
+  @override
+  void dispose() {
+    _stationNameCtrl.dispose();
+    _techNameCtrl.dispose();
+    _modelCtrl.dispose();
+    _imeiCtrl.dispose();
+    _batteryCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.store.currentUserRole != 'ADMIN') {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Text(
+            'RESTRICTED MODULE ? TMG PLATFORM OWNER ACCESS ONLY',
+            style: TextStyle(
+              color: TmgColors.statusRed,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final engine = DeviceIntelligenceEngine.instance;
+    final biz = widget.store.activeBusiness;
+    final actorName = widget.store.loggedInUserName.isEmpty
+        ? 'TMG Platform Owner'
+        : widget.store.loggedInUserName;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          color: const Color(0xFF0A1628),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.memory_rounded,
+                      color: Colors.amberAccent,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'TMG DEVICE INTELLIGENCE ? ADMIN-CONTROLLED MODULE',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                    Switch(
+                      value: engine.isModuleEnabledGlobally,
+                      activeThumbColor: Colors.amberAccent,
+                      onChanged: (v) {
+                        setState(() {
+                          engine.setGlobalModuleEnabled(
+                            actorRole: DeviceIntelligenceRole.platformOwner,
+                            actorName: actorName,
+                            enabled: v,
+                          );
+                        });
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Private Enterprise Module ? Zero Public Downloads ? License & Station Bound ? Full Audit Governance',
+                  style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text(
+                      'Simulate RBAC View:',
+                      style: TextStyle(
+                        color: Colors.amberAccent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    ...DeviceIntelligenceRole.values.map(
+                      (r) => ChoiceChip(
+                        label: Text(
+                          r.label,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        selected: _activeRole == r,
+                        onSelected: (_) => setState(() => _activeRole = r),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _subTabChip(
+                0,
+                'Stations & Installers (${engine.stations.length})',
+                Icons.desktop_windows,
+              ),
+              _subTabChip(
+                1,
+                'Diagnostics & Recovery (${engine.scans.length})',
+                Icons.phonelink_setup,
+              ),
+              _subTabChip(
+                2,
+                'Certificates & QR (${engine.certificates.length})',
+                Icons.qr_code_2,
+              ),
+              _subTabChip(
+                3,
+                'Assets (${engine.assets.length})',
+                Icons.inventory_2_outlined,
+              ),
+              _subTabChip(4, 'Analytics & AI', Icons.insights),
+              _subTabChip(
+                5,
+                'Audit Logs (${engine.auditLogs.length})',
+                Icons.history_edu,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (_section == 0)
+          _buildStationsAndLicensing(
+            engine,
+            biz.id,
+            biz.businessName,
+            biz.branches.first.id,
+            actorName,
+          ),
+        if (_section == 1) _buildDiagnosticsAndRecovery(engine, actorName),
+        if (_section == 2)
+          _buildCertificatesSection(engine, biz.businessName, actorName),
+        if (_section == 3)
+          _buildAssetsSection(engine, biz.branches.first.name, actorName),
+        if (_section == 4) _buildAnalyticsAndAiSection(engine),
+        if (_section == 5) _buildAuditLogsSection(engine),
+      ],
+    );
+  }
+
+  Widget _subTabChip(int idx, String label, IconData icon) {
+    final sel = _section == idx;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        avatar: Icon(
+          icon,
+          size: 15,
+          color: sel ? Colors.white : TmgColors.primaryNavy,
+        ),
+        label: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+            color: sel ? Colors.white : TmgColors.primaryNavy,
+          ),
+        ),
+        selectedColor: TmgColors.primaryNavy,
+        selected: sel,
+        onSelected: (_) => setState(() => _section = idx),
+      ),
+    );
+  }
+
+  void _runGuarded(VoidCallback fn) {
+    try {
+      setState(fn);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: TmgColors.statusRed,
+          content: Text(e.toString()),
+        ),
+      );
+    }
+  }
+
+  Widget _buildStationsAndLicensing(
+    DeviceIntelligenceEngine engine,
+    String companyId,
+    String companyName,
+    String branchId,
+    String actorName,
+  ) {
+    final companyLicenses = engine.licenses
+        .where((l) => l.companyId == companyId)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '1. PROVISION ENTERPRISE LICENSE & BOUND STATION INSTALLER',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _stationNameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Station Name (e.g. Doha Branch Repair 01)',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _techNameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Assigned Technician Name',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => _runGuarded(() {
+                    final lic = companyLicenses.isNotEmpty
+                        ? companyLicenses.first
+                        : engine.provisionLicense(
+                            actorRole: _activeRole,
+                            actorName: actorName,
+                            companyId: companyId,
+                            companyName: companyName,
+                            tier: DeviceLicenseTier.pro,
+                          );
+                    final st = engine.createStationAndGenerateInstaller(
+                      actorRole: _activeRole,
+                      actorName: actorName,
+                      companyId: companyId,
+                      branchId: branchId,
+                      stationName: _stationNameCtrl.text,
+                      licenseId: lic.licenseId,
+                      assignedTechnician: _techNameCtrl.text,
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: TmgColors.statusGreen,
+                        content: Text(
+                          'Generated bound installer: ${st.installerFileName}',
+                        ),
+                      ),
+                    );
+                  }),
+                  icon: const Icon(Icons.build_circle_outlined, size: 18),
+                  label: const Text(
+                    'Provision License & Generate Bound Installer',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...engine.stations.map(
+          (s) => Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${s.stationName} (${s.stationId})',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ),
+                      Chip(
+                        label: Text(
+                          s.status.label,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    'Installer: ${s.installerFileName} ? Limit: ${s.deviceLimit} devices (${s.licenseTier.label})',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    'Company: ${s.companyId} ? License: ${s.licenseId} ? Tech: ${s.assignedTechnician}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  Text(
+                    s.registeredDeviceUuid == null
+                        ? 'Cloud Activation: Awaiting first station registration'
+                        : 'Bound Hardware: ${s.registeredComputerName} ? UUID ${s.registeredDeviceUuid} ? WinID ${s.registeredWindowsId}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          final jsonText = const JsonEncoder.withIndent('  ')
+                              .convert(s.buildBoundInstallerManifest());
+                          Clipboard.setData(ClipboardData(text: jsonText));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Bound installer manifest copied to clipboard!',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.copy, size: 15),
+                        label: const Text(
+                          'Copy Bound Manifest',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      if (s.registeredDeviceUuid == null)
+                        OutlinedButton(
+                          onPressed: () => _runGuarded(() {
+                            engine.activateStationInstallation(
+                              companyId: s.companyId,
+                              stationId: s.stationId,
+                              licenseId: s.licenseId,
+                              bindingSignature: s.installerBindingSignature,
+                              deviceUuid: 'UUID-QA-${s.stationId}',
+                              computerName: 'DOHA-BENCH-PC01',
+                              windowsId: 'WIN11-PRO-9942',
+                            );
+                          }),
+                          child: const Text(
+                            'Simulate Station Activation',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
+                      OutlinedButton(
+                        onPressed: () => _runGuarded(
+                          () => engine.controlStation(
+                            actorRole: _activeRole,
+                            actorName: actorName,
+                            stationId: s.stationId,
+                            command: 'LOCK',
+                          ),
+                        ),
+                        child: const Text(
+                          'Lock',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => _runGuarded(
+                          () => engine.controlStation(
+                            actorRole: _activeRole,
+                            actorName: actorName,
+                            stationId: s.stationId,
+                            command: 'DISABLE',
+                          ),
+                        ),
+                        child: const Text(
+                          'Disable',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => _runGuarded(
+                          () => engine.controlStation(
+                            actorRole: _activeRole,
+                            actorName: actorName,
+                            stationId: s.stationId,
+                            command: 'ACTIVATE',
+                          ),
+                        ),
+                        child: const Text(
+                          'Activate',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => _runGuarded(
+                          () => engine.controlStation(
+                            actorRole: _activeRole,
+                            actorName: actorName,
+                            stationId: s.stationId,
+                            command: 'REVOKE',
+                          ),
+                        ),
+                        child: const Text(
+                          'Revoke',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: TmgColors.statusRed,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDiagnosticsAndRecovery(
+    DeviceIntelligenceEngine engine,
+    String actorName,
+  ) {
+    final activeStation = engine.stations.isNotEmpty
+        ? engine.stations.first
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'MULTI-OS DIAGNOSTIC & AUTHORIZED RECOVERY WORKBENCH',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  children: TargetDeviceOs.values
+                      .map(
+                        (os) => ChoiceChip(
+                          label: Text(
+                            os.label,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          selected: _selectedOs == os,
+                          onSelected: (_) => setState(() => _selectedOs = os),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _modelCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Device Model',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _imeiCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'IMEI / Serial Number',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 110,
+                      child: TextField(
+                        controller: _batteryCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Battery %',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: _checks.keys
+                      .map(
+                        (k) => FilterChip(
+                          label: Text(k, style: const TextStyle(fontSize: 11)),
+                          selected: _checks[k] ?? true,
+                          onSelected: (v) => setState(() => _checks[k] = v),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 8),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.statusGreen,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: activeStation == null
+                      ? null
+                      : () => _runGuarded(() {
+                          engine.recordDiagnosticScan(
+                            actorRole: _activeRole,
+                            actorName: actorName,
+                            stationId: activeStation.stationId,
+                            os: _selectedOs,
+                            model: _modelCtrl.text,
+                            imeiOrSerial: _imeiCtrl.text,
+                            cpuSpec: '8-Core Enterprise SoC',
+                            ramSpec: '12 GB LPDDR5X',
+                            storageSpec: '256 GB NVMe / UFS 4.0',
+                            gpuSpec: 'Integrated Hardware GPU',
+                            osVersion: '${_selectedOs.label} Official Build',
+                            batteryHealthPercent:
+                                int.tryParse(_batteryCtrl.text) ?? 90,
+                            hardwareChecks: _checks,
+                          );
+                        }),
+                  icon: const Icon(Icons.fact_check, size: 18),
+                  label: Text(
+                    activeStation == null
+                        ? 'Create a Station First'
+                        : 'Run 12-Point Hardware Diagnostic',
+                  ),
+                ),
+                const Divider(height: 20),
+                const Text(
+                  'RECOVERY CENTER (ADMIN-CONTROLLED & OWNER CONSENT REQUIRED)',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: _ownerConsent,
+                  onChanged: (v) => setState(() => _ownerConsent = v ?? false),
+                  title: const Text(
+                    'Verified Device Owner Authorization & Proof of Ownership',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children:
+                      [
+                            'RECOVERY_DETECT',
+                            'FASTBOOT_DETECT',
+                            'DOWNLOAD_MODE_DETECT',
+                            'OFFICIAL_FIRMWARE_INSTALL',
+                            'OFFICIAL_OS_RECOVERY',
+                            'AUTHORIZED_FACTORY_RESET',
+                          ]
+                          .map(
+                            (wf) => OutlinedButton(
+                              onPressed: activeStation == null
+                                  ? null
+                                  : () => _runGuarded(() {
+                                      engine.executeAuthorizedRecoveryWorkflow(
+                                        actorRole: _activeRole,
+                                        actorName: actorName,
+                                        stationId: activeStation.stationId,
+                                        deviceSerial: _imeiCtrl.text,
+                                        workflowType: wf,
+                                        ownerConsentVerified: _ownerConsent,
+                                      );
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Logged authorized workflow: $wf',
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                              child: Text(
+                                wf.replaceAll('_', ' '),
+                                style: const TextStyle(fontSize: 10.5),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCertificatesSection(
+    DeviceIntelligenceEngine engine,
+    String companyName,
+    String actorName,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (engine.scans.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: CertificateDocType.values
+                    .map(
+                      (t) => ElevatedButton.icon(
+                        onPressed: () => _runGuarded(() {
+                          engine.generateCertificate(
+                            actorRole: _activeRole,
+                            actorName: actorName,
+                            scanId: engine.scans.first.scanId,
+                            companyName: companyName,
+                            docType: t,
+                          );
+                        }),
+                        icon: const Icon(Icons.verified, size: 15),
+                        label: Text(
+                          'Issue ${t.label}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ),
+        ...engine.certificates.map(
+          (c) => Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.qr_code_2,
+                color: TmgColors.primaryNavy,
+                size: 32,
+              ),
+              title: Text(
+                '${c.docType.label} ? ${c.certificateId}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              subtitle: Text(
+                '${c.deviceModel} (${c.imeiOrSerial}) ? Score: ${c.healthScore}/100\nSig: ${c.digitalSignatureHash} ? QR: ${c.qrVerificationUrl}',
+                style: const TextStyle(fontSize: 11),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAssetsSection(
+    DeviceIntelligenceEngine engine,
+    String branchName,
+    String actorName,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (engine.scans.isNotEmpty)
+          Card(
+            child: ListTile(
+              title: Text(
+                'Convert Latest Scan (${engine.scans.first.model}) to Enterprise Asset',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              trailing: ElevatedButton(
+                onPressed: () => _runGuarded(() {
+                  engine.registerDeviceAsAsset(
+                    actorRole: _activeRole,
+                    actorName: actorName,
+                    scanId: engine.scans.first.scanId,
+                    ownerName: 'Enterprise Operations',
+                    department: 'Field Fleet',
+                    locationBranch: branchName,
+                  );
+                }),
+                child: const Text('Register Asset'),
+              ),
+            ),
+          ),
+        ...engine.assets.map(
+          (a) => Card(
+            child: ListTile(
+              leading: const Icon(Icons.devices, color: TmgColors.primaryNavy),
+              title: Text(
+                '${a.assetId} ? ${a.deviceModel} (${a.imeiOrSerial})',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              subtitle: Text(
+                'Owner: ${a.ownerName} ? Dept: ${a.department} ? Location: ${a.locationBranch}\nHealth: ${a.healthScore}/100 ? Warranty: ${a.warrantyStatus}',
+                style: const TextStyle(fontSize: 11.5),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnalyticsAndAiSection(DeviceIntelligenceEngine engine) {
+    final totalTested = engine.scans.length;
+    final phones = engine.scans
+        .where(
+          (s) => s.os == TargetDeviceOs.android || s.os == TargetDeviceOs.ios,
+        )
+        .length;
+    final computers = totalTested - phones;
+    final failures = engine.scans.fold(
+      0,
+      (sum, s) => sum + s.failuresFound.length,
+    );
+    final revenue = engine.scans.fold(0.0, (sum, s) => sum + s.serviceFeeUsd);
+    final latestScan = engine.scans.isNotEmpty ? engine.scans.first : null;
+    final ai = latestScan != null
+        ? engine.analyzeDeviceWithAi(latestScan)
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Wrap(
+              spacing: 14,
+              runSpacing: 8,
+              children: [
+                Text(
+                  'Total Devices Tested: $totalTested',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  'Phones: $phones',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  'Computers: $computers',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  'Failures Found: $failures',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: TmgColors.statusRed,
+                  ),
+                ),
+                Text(
+                  'Certificates Issued: ${engine.certificates.length}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  'Diagnostic Revenue: \$${revenue.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: TmgColors.statusGreen,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (ai != null)
+          Card(
+            color: Colors.blueGrey.shade50,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'AI INTELLIGENCE LAYER ? PREDICTIVE MAINTENANCE & VALUATION',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12.5,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Device: ${ai.deviceModel} (Health Score: ${ai.currentHealthScore}/100)',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    'Failure Prediction: ${ai.failurePrediction}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    'Suggested Repair: ${ai.recommendedRepair}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    'Suggested Parts: ${ai.suggestedParts.join(", ")}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    'Est. Trade-In Value: \$${ai.estimatedTradeInUsd} ? Est. Certified Resale Value: \$${ai.estimatedResaleUsd}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      color: TmgColors.statusGreen,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildAuditLogsSection(DeviceIntelligenceEngine engine) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: engine.auditLogs
+          .map(
+            (log) => Card(
+              child: ListTile(
+                dense: true,
+                leading: const Icon(
+                  Icons.verified_user_outlined,
+                  size: 18,
+                  color: TmgColors.primaryNavy,
+                ),
+                title: Text(
+                  '${log.action} ? ${log.actorName} (${log.actorRole.label})',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+                subtitle: Text(
+                  '${log.details}\nStation: ${log.stationId} ? ${log.timestampUtc.toIso8601String()}',
+                  style: const TextStyle(fontSize: 11),
+                ),
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+}

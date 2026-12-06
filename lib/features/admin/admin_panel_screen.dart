@@ -1,3 +1,5 @@
+import '../device_intelligence/presentation/device_intelligence_admin_tab.dart';
+
 import 'package:share_plus/share_plus.dart';
 
 import '../partners/partner_admin_oversight_card.dart';
@@ -466,6 +468,9 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
               if (_adminTab == 5) const PlatformV2AdminTab(),
               if (_adminTab == 6)
                 PartnerAdminOversightCard(store: widget.store),
+
+              if (_adminTab == 7)
+                DeviceIntelligenceAdminTab(store: widget.store),
 
               // SUB-TAB 4: PROFESSIONAL SERVICE REQUESTS PIPELINE (6 STATES)
               if (_adminTab == 4) ...[

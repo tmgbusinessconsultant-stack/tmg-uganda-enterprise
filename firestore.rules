@@ -479,6 +479,54 @@ service cloud.firestore {
         (resource.data.partnerId is string && isPartnerActor(resource.data.partnerId));
     }
 
+    // TMG Device Intelligence ? Admin-Controlled Module (Zero Public Access)
+    match /device_licenses/{licenseId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
+      allow write: if isPlatformAdmin();
+    }
+
+    match /device_stations/{stationId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
+      allow create, delete: if isPlatformAdmin();
+      allow update: if isPlatformAdmin() ||
+        (resource.data.companyId is string &&
+         hasTenantPermission(resource.data.companyId, 'governance.manage') &&
+         request.resource.data.companyId == resource.data.companyId &&
+         request.resource.data.licenseId == resource.data.licenseId);
+    }
+
+    match /device_diagnostics/{scanId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
+      allow create: if isPlatformAdmin() ||
+        (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
+      allow update, delete: if false;
+    }
+
+    match /device_certificates/{certId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
+      allow create: if isPlatformAdmin() ||
+        (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
+      allow update, delete: if false;
+    }
+
+    match /device_assets/{assetId} {
+      allow read, create, update: if isPlatformAdmin() ||
+        (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
+      allow delete: if isPlatformAdmin();
+    }
+
+    match /device_audit_logs/{auditId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && hasTenantPermission(resource.data.companyId, 'audit.read'));
+      allow create: if isPlatformAdmin() ||
+        (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
+      allow update, delete: if false;
+    }
+
     // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;
