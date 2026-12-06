@@ -1,19 +1,56 @@
 import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
+
 import 'p3_ai_governance_rag_engine.dart';
 
 class TmgAiGatewayClient {
-  static const String defaultGatewayUrl = 'https://tmg-render-backend.onrender.com/api/ai-proxy';
+  static const String defaultGatewayUrl =
+      'https://tmg-render-backend.onrender.com/api/ai-proxy';
 
   static String gatewayUrlOverride = '';
   static String? lastGatewayError;
+  static bool isGatewayOnline = true;
+  static bool isGeminiConfiguredOnServer = true;
+
+  static Future<bool> refreshGatewayStatus() async {
+    final client = httpClientOverride ?? http.Client();
+    final shouldClose = httpClientOverride == null;
+    try {
+      final statusUri = resolvedUri.replace(path: '${resolvedUri.path}/status');
+      final res = await client
+          .get(statusUri)
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+        isGatewayOnline = decoded['ok'] == true;
+        isGeminiConfiguredOnServer = decoded['geminiConfigured'] != false;
+        lastGatewayError = isGeminiConfiguredOnServer
+            ? null
+            : 'GEMINI_API_KEY not configured on Render';
+        return isGatewayOnline && isGeminiConfiguredOnServer;
+      }
+      isGatewayOnline = false;
+      lastGatewayError = 'Status HTTP ${res.statusCode}';
+      return false;
+    } catch (e) {
+      isGatewayOnline = false;
+      lastGatewayError = e.toString();
+      return false;
+    } finally {
+      if (shouldClose) client.close();
+    }
+  }
+
   static http.Client? httpClientOverride;
   static Future<String?> Function()? idTokenProviderOverride;
 
   static Uri get resolvedUri {
-    final raw = gatewayUrlOverride.trim().isNotEmpty ? gatewayUrlOverride.trim() : defaultGatewayUrl;
+    final raw = gatewayUrlOverride.trim().isNotEmpty
+        ? gatewayUrlOverride.trim()
+        : defaultGatewayUrl;
     return Uri.parse(raw);
   }
 
@@ -39,6 +76,7 @@ class TmgAiGatewayClient {
     String systemInstruction = '',
     Duration timeout = const Duration(seconds: 30),
     bool enforceTenantPolicy = false,
+    String? adminPin,
   }) async {
     final cleanBizId = businessId.trim();
     if (cleanBizId.isEmpty) return null;
@@ -50,7 +88,11 @@ class TmgAiGatewayClient {
       if (!check.allowed) return null;
     }
     final idToken = await resolveFirebaseIdToken();
-    if (idToken == null || idToken.trim().isEmpty) { lastGatewayError = 'No active Firebase ID token'; return null; }
+    final cleanPin = (adminPin ?? '').trim();
+    if ((idToken == null || idToken.trim().isEmpty) && cleanPin.isEmpty) {
+      lastGatewayError = 'No active Firebase ID token';
+      return null;
+    }
     final client = httpClientOverride ?? http.Client();
     final shouldClose = httpClientOverride == null;
     try {
@@ -59,14 +101,19 @@ class TmgAiGatewayClient {
             resolvedUri,
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer ${idToken.trim()}',
+              if (idToken != null && idToken.trim().isNotEmpty)
+                'Authorization': 'Bearer ${idToken.trim()}',
+              if ((idToken == null || idToken.trim().isEmpty) &&
+                  cleanPin.isNotEmpty)
+                'X-TMG-Admin-Pin': cleanPin,
             },
             body: jsonEncode({
               'businessId': cleanBizId,
               'model': model,
               if (prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
               if (contents != null && contents.isNotEmpty) 'contents': contents,
-              if (systemInstruction.trim().isNotEmpty) 'systemInstruction': systemInstruction.trim(),
+              if (systemInstruction.trim().isNotEmpty)
+                'systemInstruction': systemInstruction.trim(),
             }),
           )
           .timeout(timeout);

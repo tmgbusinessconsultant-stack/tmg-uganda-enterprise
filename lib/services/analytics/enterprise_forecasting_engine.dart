@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+
 import '../../core/utils/currency_service.dart';
 import '../customers/crm_pipeline_engine.dart';
 import '../exports/pdf_font_service.dart';
@@ -10,9 +11,21 @@ import '../procurement/procurement_engine.dart';
 import 'multi_branch_command_engine.dart';
 
 enum ForecastScenario {
-  bestCase('Best Case', '+18% Revenue Growth • -4% Cost Efficiency', 1.18, 0.96, 0.45),
+  bestCase(
+    'Best Case',
+    '+18% Revenue Growth • -4% Cost Efficiency',
+    1.18,
+    0.96,
+    0.45,
+  ),
   baseCase('Base Case', 'Current Run-Rate Trajectory', 1.00, 1.00, 0.28),
-  worstCase('Worst Case', '-15% Demand Contraction • +8% Cost Inflation', 0.85, 1.08, 0.12);
+  worstCase(
+    'Worst Case',
+    '-15% Demand Contraction • +8% Cost Inflation',
+    0.85,
+    1.08,
+    0.12,
+  );
 
   final String label;
   final String subtitle;
@@ -114,17 +127,29 @@ class EnterpriseForecastingEngine {
     final leads = CrmPipelineEngine.opportunitiesForBusiness(biz.id);
 
     final baselineSales = matrix.fold<double>(0, (s, b) => s + b.totalSales);
-    final baselineExpenses = matrix.fold<double>(0, (s, b) => s + b.totalExpenses);
+    final baselineExpenses = matrix.fold<double>(
+      0,
+      (s, b) => s + b.totalExpenses,
+    );
     final openPipeline = leads
         .where((l) => !l.isWon && l.stage != CrmLeadStage.lost)
         .fold<double>(0, (s, l) => s + l.estimatedValue);
     final openProcurement = prs
-        .where((p) => p.stage != ProcurementStage.invoicedAndPaid && p.stage != ProcurementStage.rejected)
+        .where(
+          (p) =>
+              p.stage != ProcurementStage.invoicedAndPaid &&
+              p.stage != ProcurementStage.rejected,
+        )
         .fold<double>(0, (s, p) => s + p.totalAmount);
 
     final effectiveMonthlyRev = baselineSales > 0 ? baselineSales : 15000000.0;
-    final effectiveMonthlyExp = baselineExpenses > 0 ? baselineExpenses : 9500000.0;
-    final startingCash = (effectiveMonthlyRev - effectiveMonthlyExp).clamp(2500000.0, double.infinity);
+    final effectiveMonthlyExp = baselineExpenses > 0
+        ? baselineExpenses
+        : 9500000.0;
+    final startingCash = (effectiveMonthlyRev - effectiveMonthlyExp).clamp(
+      2500000.0,
+      double.infinity,
+    );
 
     final dailyRevBase = effectiveMonthlyRev / 30.0;
     final dailyExpBase = effectiveMonthlyExp / 30.0;
@@ -132,9 +157,15 @@ class EnterpriseForecastingEngine {
     final horizons = <HorizonProjection>[];
     for (final days in const [30, 60, 90]) {
       final horizonFactor = days / 30.0;
-      final pipelineLift = openPipeline * scenario.pipelineConversionWeight * (horizonFactor / 3.0);
-      final rev = (dailyRevBase * days * scenario.revenueMultiplier) + pipelineLift;
-      final exp = (dailyExpBase * days * scenario.expenseMultiplier) + (openProcurement * 0.35 * horizonFactor);
+      final pipelineLift =
+          openPipeline *
+          scenario.pipelineConversionWeight *
+          (horizonFactor / 3.0);
+      final rev =
+          (dailyRevBase * days * scenario.revenueMultiplier) + pipelineLift;
+      final exp =
+          (dailyExpBase * days * scenario.expenseMultiplier) +
+          (openProcurement * 0.35 * horizonFactor);
       final net = rev - exp;
       final endingCash = startingCash + net;
       final procDemand = (exp * 0.42) + (openProcurement * 0.5);
@@ -210,9 +241,9 @@ class EnterpriseForecastingEngine {
         ForecastEarlyWarning(
           code: 'MARGIN_COMPRESSION',
           severity: 'WARNING',
-          title: 'Operating Margin Compression (${marginPct.toStringAsFixed(1)}%)',
-          detail:
-              'Projected operating margin is below the 12.0% enterprise target threshold.',
+          title:
+              'Operating Margin Compression (${marginPct.toStringAsFixed(1)}%)',
+          detail: 'Projected operating margin is below the 12.0% enterprise target threshold.',
         ),
       );
     }
@@ -231,7 +262,9 @@ class EnterpriseForecastingEngine {
 
     return EnterpriseForecastReport(
       businessId: biz.id,
-      businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+      businessName: biz.businessName.trim().isNotEmpty
+          ? biz.businessName.trim()
+          : biz.bossName,
       currencyCode: curr,
       scenario: scenario,
       generatedAt: now,
@@ -275,14 +308,18 @@ class EnterpriseForecastingEngine {
             ),
           ),
           pw.Divider(),
-          pw.Text('EXECUTIVE EARLY-WARNING ALERTS',
-              style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+          pw.Text(
+            'EXECUTIVE EARLY-WARNING ALERTS',
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+          ),
           pw.SizedBox(height: 4),
           ...report.warnings.map(
             (w) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 5),
-              child: pw.Text('• [${w.severity}] ${w.title}: ${w.detail}',
-                  style: const pw.TextStyle(fontSize: 9.5)),
+              child: pw.Text(
+                '• [${w.severity}] ${w.title}: ${w.detail}',
+                style: const pw.TextStyle(fontSize: 9.5),
+              ),
             ),
           ),
         ],

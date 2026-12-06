@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import '../../core/governance/tenant_data_context.dart';
 import '../../core/ontology/insight_evidence.dart';
 import '../../core/ontology/money.dart';
@@ -27,10 +28,12 @@ class HorizonProjection {
 }
 
 class WhatIfScenarioInput {
-  final double priceChangePercent; // e.g., +2.5 means +2.5% retail price increase
+  final double
+  priceChangePercent; // e.g., +2.5 means +2.5% retail price increase
   final double supplierCostChangePercent; // e.g., +8.0 means +8% COGS increase
   final double expenseChangePercent; // e.g., -5.0 means 5% opex reduction
-  final double volumeElasticity; // default -0.4 (a 10% price hike reduces volume by 4%)
+  final double
+  volumeElasticity; // default -0.4 (a 10% price hike reduces volume by 4%)
 
   const WhatIfScenarioInput({
     this.priceChangePercent = 0.0,
@@ -55,8 +58,10 @@ class EnterpriseForecastBundle {
     required this.evidence,
   });
 
-  HorizonProjection horizon(int days) =>
-      horizons.firstWhere((h) => h.horizonDays == days, orElse: () => horizons.first);
+  HorizonProjection horizon(int days) => horizons.firstWhere(
+    (h) => h.horizonDays == days,
+    orElse: () => horizons.first,
+  );
 }
 
 class ForecastEngine {
@@ -101,12 +106,19 @@ class ForecastEngine {
       if (denom.abs() > 0.0001) {
         final rawSlope = ((n * sumXY) - (sumX * sumY)) / denom;
         // Dampen extreme slope to keep multi-month forecasts realistic
-        dailySlope = rawSlope.clamp(-baseDailyRev * 0.015, baseDailyRev * 0.015);
+        dailySlope = rawSlope.clamp(
+          -baseDailyRev * 0.015,
+          baseDailyRev * 0.015,
+        );
       }
     }
     // Apply What-If Scenario multipliers
     final priceMult = 1.0 + (scenario.priceChangePercent / 100.0);
-    final volumeMult = (1.0 + (scenario.priceChangePercent / 100.0) * scenario.volumeElasticity).clamp(0.2, 2.0);
+    final volumeMult =
+        (1.0 +
+                (scenario.priceChangePercent / 100.0) *
+                    scenario.volumeElasticity)
+            .clamp(0.2, 2.0);
     final cogsUnitMult = 1.0 + (scenario.supplierCostChangePercent / 100.0);
     final expMult = 1.0 + (scenario.expenseChangePercent / 100.0);
     final volatilityBand = sortedDays.length >= 7 ? 0.12 : 0.25;
@@ -114,30 +126,43 @@ class ForecastEngine {
     for (final days in const [30, 60, 90, 365]) {
       double simRev = 0.0;
       for (int d = 1; d <= days; d++) {
-        final trendDayRev = math.max(0.0, baseDailyRev + (dailySlope * d * 0.35));
+        final trendDayRev = math.max(
+          0.0,
+          baseDailyRev + (dailySlope * d * 0.35),
+        );
         simRev += trendDayRev * priceMult * volumeMult;
       }
       final simCogs = (baseDailyCogs * days) * volumeMult * cogsUnitMult;
       final simExp = (baseDailyExp * days) * expMult;
       final simNet = simRev - simCogs - simExp;
       final marginPct = simRev > 0 ? (simNet / simRev) * 100.0 : 0.0;
-      horizons.add(HorizonProjection(
-        horizonDays: days,
-        projectedRevenue: Money(amount: simRev, currencyCode: curr),
-        projectedCogs: Money(amount: simCogs, currencyCode: curr),
-        projectedExpenses: Money(amount: simExp, currencyCode: curr),
-        projectedNetProfit: Money(amount: simNet, currencyCode: curr),
-        confidenceLowRevenue: Money(amount: simRev * (1.0 - volatilityBand), currencyCode: curr),
-        confidenceHighRevenue: Money(amount: simRev * (1.0 + volatilityBand), currencyCode: curr),
-        projectedNetMarginPercent: double.parse(marginPct.toStringAsFixed(1)),
-      ));
+      horizons.add(
+        HorizonProjection(
+          horizonDays: days,
+          projectedRevenue: Money(amount: simRev, currencyCode: curr),
+          projectedCogs: Money(amount: simCogs, currencyCode: curr),
+          projectedExpenses: Money(amount: simExp, currencyCode: curr),
+          projectedNetProfit: Money(amount: simNet, currencyCode: curr),
+          confidenceLowRevenue: Money(
+            amount: simRev * (1.0 - volatilityBand),
+            currencyCode: curr,
+          ),
+          confidenceHighRevenue: Money(
+            amount: simRev * (1.0 + volatilityBand),
+            currencyCode: curr,
+          ),
+          projectedNetMarginPercent: double.parse(marginPct.toStringAsFixed(1)),
+        ),
+      );
     }
-    final growthPct = baseDailyRev > 0 ? (dailySlope / baseDailyRev) * 100.0 : 0.0;
+    final growthPct = baseDailyRev > 0
+        ? (dailySlope / baseDailyRev) * 100.0
+        : 0.0;
     final confidence = sortedDays.length >= 30
         ? 0.90
         : sortedDays.length >= 7
-            ? 0.78
-            : 0.62;
+        ? 0.78
+        : 0.62;
     return EnterpriseForecastBundle(
       businessId: tenant.businessId,
       currencyCode: curr,
@@ -150,11 +175,16 @@ class ForecastEngine {
           'Daily Trend Slope: ${growthPct >= 0 ? "+" : ""}${growthPct.toStringAsFixed(2)}%/day',
         ],
         confidence: confidence,
-        explanation: 'Damped OLS trend projection across $activeDays historical day(s) with What-If elasticity modeling.',
+        explanation:
+            'Damped OLS trend projection across $activeDays historical day(s) with What-If elasticity modeling.',
         causalDrivers: {
-          if (scenario.priceChangePercent != 0) 'Price Adjustment': scenario.priceChangePercent / 100.0,
-          if (scenario.supplierCostChangePercent != 0) 'Supplier Cost Shift': -(scenario.supplierCostChangePercent / 100.0),
-          if (scenario.expenseChangePercent != 0) 'Opex Shift': -(scenario.expenseChangePercent / 100.0),
+          if (scenario.priceChangePercent != 0)
+            'Price Adjustment': scenario.priceChangePercent / 100.0,
+          if (scenario.supplierCostChangePercent != 0)
+            'Supplier Cost Shift':
+                -(scenario.supplierCostChangePercent / 100.0),
+          if (scenario.expenseChangePercent != 0)
+            'Opex Shift': -(scenario.expenseChangePercent / 100.0),
         },
       ),
     );

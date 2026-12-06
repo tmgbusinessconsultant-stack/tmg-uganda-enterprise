@@ -1,13 +1,23 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
+
 import '../../core/utils/id_generator.dart';
 import '../offline/tmg_store.dart';
 import '../security/audit_log_service.dart';
 import 'ai_executive_copilot_engine.dart';
 
 enum DigestCadence {
-  dailySummary('Daily Executive Summary', 'Daily KPI snapshot & priority risk alerts'),
-  weeklyBoard('Weekly Board Report', 'Consolidated 7-day branch ranking & narrative brief'),
-  monthlySnapshot('Monthly KPI Snapshot', 'Full monthly P&L, compliance & CRM conversion digest');
+  dailySummary(
+    'Daily Executive Summary',
+    'Daily KPI snapshot & priority risk alerts',
+  ),
+  weeklyBoard(
+    'Weekly Board Report',
+    'Consolidated 7-day branch ranking & narrative brief',
+  ),
+  monthlySnapshot(
+    'Monthly KPI Snapshot',
+    'Full monthly P&L, compliance & CRM conversion digest',
+  );
 
   final String title;
   final String description;
@@ -56,17 +66,17 @@ class ExecutiveDigestSubscription {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'recipientName': recipientName,
-        'recipientContact': recipientContact,
-        'channel': channel,
-        'cadence': cadence.name,
-        'timezoneLabel': timezoneLabel,
-        'sendHourLocal': sendHourLocal,
-        'isActive': isActive,
-        'lastSentAt': lastSentAt?.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'recipientName': recipientName,
+    'recipientContact': recipientContact,
+    'channel': channel,
+    'cadence': cadence.name,
+    'timezoneLabel': timezoneLabel,
+    'sendHourLocal': sendHourLocal,
+    'isActive': isActive,
+    'lastSentAt': lastSentAt?.toIso8601String(),
+  };
 
   factory ExecutiveDigestSubscription.fromMap(Map<String, dynamic> m) =>
       ExecutiveDigestSubscription(
@@ -80,7 +90,8 @@ class ExecutiveDigestSubscription {
           orElse: () => DigestCadence.dailySummary,
         ),
         timezoneLabel:
-            (m['timezoneLabel'] as String?) ?? 'UTC+03:00 (East Africa / Qatar)',
+            (m['timezoneLabel'] as String?) ??
+            'UTC+03:00 (East Africa / Qatar)',
         sendHourLocal: (m['sendHourLocal'] as num?)?.toInt() ?? 8,
         isActive: (m['isActive'] as bool?) ?? true,
         lastSentAt: m['lastSentAt'] != null
@@ -120,8 +131,8 @@ class ScheduledDigestEngine {
   static final List<DigestDeliveryLog> _logs = [];
 
   static List<ExecutiveDigestSubscription> subscriptionsForBusiness(
-          String businessId) =>
-      _subscriptions.where((s) => s.businessId == businessId).toList();
+    String businessId,
+  ) => _subscriptions.where((s) => s.businessId == businessId).toList();
 
   static List<DigestDeliveryLog> logsForBusiness(String businessId) =>
       _logs.where((l) => l.businessId == businessId).toList()
@@ -169,7 +180,9 @@ class ScheduledDigestEngine {
     bool simulateFailure = false,
   }) async {
     final biz = store.activeBusiness;
-    final briefing = await AiExecutiveCopilotEngine.generateBriefing(store: store);
+    final briefing = await AiExecutiveCopilotEngine.generateBriefing(
+      store: store,
+    );
     final fmt = DateFormat('dd MMM yyyy HH:mm');
     final body =
         '[${sub.cadence.title}] ${biz.bossName} (${fmt.format(briefing.generatedAt)})\n'
@@ -239,8 +252,10 @@ class ScheduledDigestEngine {
   static Future<int> retryFailedDeliveries({required TmgStore store}) async {
     final bizId = store.activeBusiness.id;
     final failedLogs = _logs
-        .where((l) =>
-            l.businessId == bizId && l.status == DigestDeliveryStatus.failed)
+        .where(
+          (l) =>
+              l.businessId == bizId && l.status == DigestDeliveryStatus.failed,
+        )
         .toList();
     int recovered = 0;
     for (final log in failedLogs) {
@@ -268,5 +283,3 @@ class ScheduledDigestEngine {
     return recovered;
   }
 }
-
-

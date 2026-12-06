@@ -26,6 +26,7 @@ class DeviceIntelligenceAdminTab extends StatefulWidget {
 class _DeviceIntelligenceAdminTabState
     extends State<DeviceIntelligenceAdminTab> {
   int _section = 0;
+  String? _selectedCompanyId;
   DeviceIntelligenceRole _activeRole = DeviceIntelligenceRole.platformOwner;
   TargetDeviceOs _selectedOs = TargetDeviceOs.android;
   final _stationNameCtrl = TextEditingController(text: 'Doha Branch Repair 01');
@@ -200,9 +201,19 @@ class _DeviceIntelligenceAdminTabState
         if (_section == 0)
           _buildStationsAndLicensing(
             engine,
-            biz.id,
-            biz.businessName,
-            biz.branches.first.id,
+            _selectedCompanyId ??
+                (widget.store.isPlatformGovernanceMode
+                    ? 'PLATFORM_HQ'
+                    : biz.id),
+            _selectedCompanyId == null && widget.store.isPlatformGovernanceMode
+                ? 'TMG Platform Governance HQ'
+                : widget.store.businesses
+                      .firstWhere(
+                        (b) => b.id == (_selectedCompanyId ?? biz.id),
+                        orElse: () => biz,
+                      )
+                      .businessName,
+            biz.branches.isNotEmpty ? biz.branches.first.id : 'br_hq_1',
             actorName,
           ),
         if (_section == 1) _buildDiagnosticsAndRecovery(engine, actorName),
@@ -276,6 +287,43 @@ class _DeviceIntelligenceAdminTabState
                 const Text(
                   '1. PROVISION ENTERPRISE LICENSE & BOUND STATION INSTALLER',
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue:
+                      _selectedCompanyId ??
+                      (widget.store.isPlatformGovernanceMode
+                          ? 'PLATFORM_HQ'
+                          : widget.store.activeBusiness.id),
+                  decoration: const InputDecoration(
+                    labelText: 'Target Governance / Client Account',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: [
+                    const DropdownMenuItem(
+                      value: 'PLATFORM_HQ',
+                      child: Text(
+                        'PLATFORM_HQ - TMG Platform Governance (Direct)',
+                      ),
+                    ),
+                    ...widget.store.businesses
+                        .where((b) => b.id != 'biz_demo_sandbox')
+                        .map(
+                          (b) => DropdownMenuItem(
+                            value: b.id,
+                            child: Text('${b.businessName} (${b.id})'),
+                          ),
+                        ),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _selectedCompanyId = v;
+                    if (v != null && v != 'PLATFORM_HQ') {
+                      widget.store.inspectClientWorkspace(v);
+                    } else {
+                      widget.store.exitClientInspectionMode();
+                    }
+                  }),
                 ),
                 const SizedBox(height: 8),
                 TextField(

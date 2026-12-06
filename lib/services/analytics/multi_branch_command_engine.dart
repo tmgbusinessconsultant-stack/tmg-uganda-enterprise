@@ -1,5 +1,7 @@
-﻿import 'dart:convert';
+import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import '../../core/utils/id_generator.dart';
 import '../../models/catalog_item_model.dart';
 import '../assets/asset_maintenance_engine.dart';
@@ -64,19 +66,20 @@ class StockTransferRecord {
   });
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'fromBranchId': fromBranchId,
-        'fromBranchName': fromBranchName,
-        'toBranchId': toBranchId,
-        'toBranchName': toBranchName,
-        'itemName': itemName,
-        'quantity': quantity,
-        'transferredBy': transferredBy,
-        'transferredAt': transferredAt.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'fromBranchId': fromBranchId,
+    'fromBranchName': fromBranchName,
+    'toBranchId': toBranchId,
+    'toBranchName': toBranchName,
+    'itemName': itemName,
+    'quantity': quantity,
+    'transferredBy': transferredBy,
+    'transferredAt': transferredAt.toIso8601String(),
+  };
 
-  factory StockTransferRecord.fromMap(Map<String, dynamic> m) => StockTransferRecord(
+  factory StockTransferRecord.fromMap(Map<String, dynamic> m) =>
+      StockTransferRecord(
         id: m['id'] as String,
         businessId: m['businessId'] as String,
         fromBranchId: m['fromBranchId'] as String,
@@ -87,7 +90,8 @@ class StockTransferRecord {
         quantity: (m['quantity'] as num?)?.toInt() ?? 0,
         transferredBy: (m['transferredBy'] as String?) ?? 'Boss',
         transferredAt: m['transferredAt'] != null
-            ? (DateTime.tryParse(m['transferredAt'] as String) ?? DateTime.now())
+            ? (DateTime.tryParse(m['transferredAt'] as String) ??
+                  DateTime.now())
             : DateTime.now(),
       );
 }
@@ -127,12 +131,17 @@ class MultiBranchCommandEngine {
     final results = <BranchCommandMetrics>[];
 
     for (final br in biz.branches) {
-      final brRecords =
-          store.records.where((r) => r.branchId == br.id).toList();
-      final sales =
-          brRecords.fold<double>(0, (sum, r) => sum + r.totalSalesUGX);
-      final recExpenses =
-          brRecords.fold<double>(0, (sum, r) => sum + r.totalExpensesUGX);
+      final brRecords = store.records
+          .where((r) => r.branchId == br.id)
+          .toList();
+      final sales = brRecords.fold<double>(
+        0,
+        (sum, r) => sum + r.totalSalesUGX,
+      );
+      final recExpenses = brRecords.fold<double>(
+        0,
+        (sum, r) => sum + r.totalExpensesUGX,
+      );
       final catExpenses = store.expenses
           .where((e) => e.branchId == br.id)
           .fold<double>(0, (sum, e) => sum + e.amountUGX);
@@ -147,28 +156,36 @@ class MultiBranchCommandEngine {
           .length;
 
       final openPos = prs
-          .where((p) =>
-              p.branchId == br.id &&
-              p.stage != ProcurementStage.invoicedAndPaid &&
-              p.stage != ProcurementStage.rejected)
+          .where(
+            (p) =>
+                p.branchId == br.id &&
+                p.stage != ProcurementStage.invoicedAndPaid &&
+                p.stage != ProcurementStage.rejected,
+          )
           .length;
 
       final assetIssues = assets
-          .where((a) =>
-              a.branchId == br.id &&
-              (a.status != AssetOperationalStatus.operational ||
-                  a.isServiceOverdue))
+          .where(
+            (a) =>
+                a.branchId == br.id &&
+                (a.status != AssetOperationalStatus.operational ||
+                    a.isServiceOverdue),
+          )
           .length;
 
       final openLeads = leads
-          .where((l) =>
-              l.branchId == br.id && !l.isWon && l.stage != CrmLeadStage.lost)
+          .where(
+            (l) =>
+                l.branchId == br.id && !l.isWon && l.stage != CrmLeadStage.lost,
+          )
           .length;
 
       final pendingApr = aprs
-          .where((a) =>
-              a.branchId == br.id &&
-              a.status == ApprovalDecisionStatus.pending)
+          .where(
+            (a) =>
+                a.branchId == br.id &&
+                a.status == ApprovalDecisionStatus.pending,
+          )
           .length;
 
       int score = 100;
@@ -218,17 +235,20 @@ class MultiBranchCommandEngine {
     }
 
     final biz = store.activeBusiness;
-    final fromBranch =
-        biz.branches.where((b) => b.id == fromBranchId).firstOrNull;
+    final fromBranch = biz.branches
+        .where((b) => b.id == fromBranchId)
+        .firstOrNull;
     final toBranch = biz.branches.where((b) => b.id == toBranchId).firstOrNull;
     if (fromBranch == null || toBranch == null) {
       return 'Invalid source or destination branch.';
     }
 
-    final srcIdx = store.allCatalogItems.indexWhere((i) =>
-        i.id == sourceItemId &&
-        i.businessId == biz.id &&
-        i.branchId == fromBranchId);
+    final srcIdx = store.allCatalogItems.indexWhere(
+      (i) =>
+          i.id == sourceItemId &&
+          i.businessId == biz.id &&
+          i.branchId == fromBranchId,
+    );
     if (srcIdx == -1) {
       return 'Item not found in ${fromBranch.name}.';
     }
@@ -242,10 +262,12 @@ class MultiBranchCommandEngine {
       srcItem.stockQty -= quantity;
     }
 
-    final dstIdx = store.allCatalogItems.indexWhere((i) =>
-        i.businessId == biz.id &&
-        i.branchId == toBranchId &&
-        i.name.trim().toLowerCase() == srcItem.name.trim().toLowerCase());
+    final dstIdx = store.allCatalogItems.indexWhere(
+      (i) =>
+          i.businessId == biz.id &&
+          i.branchId == toBranchId &&
+          i.name.trim().toLowerCase() == srcItem.name.trim().toLowerCase(),
+    );
 
     if (dstIdx != -1) {
       store.allCatalogItems[dstIdx].stockQty += quantity;
@@ -305,6 +327,7 @@ class MultiBranchCommandEngine {
     );
     return null;
   }
+
   static Future<void> clearTransfersForTest() async {
     _transfers.clear();
     if (_transferBox != null && _transferBox!.isOpen) {

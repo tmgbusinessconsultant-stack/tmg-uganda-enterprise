@@ -1,16 +1,21 @@
 import '../../core/governance/tenant_data_context.dart';
 import '../../core/ontology/money.dart';
 import '../../core/tax/jurisdiction_tax_engine.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:excel/excel.dart' as xl;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../exports/pdf_font_service.dart';
+
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+
 import '../../core/utils/currency_service.dart';
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
@@ -23,13 +28,34 @@ import '../security/audit_log_service.dart';
 import 'multi_branch_command_engine.dart';
 
 enum EnterpriseReportPack {
-  executiveBoard('Executive Board Report', 'Consolidated financials, branch rankings, health & compliance scores'),
-  monthlyBranch('Monthly Branch Report', 'Branch-by-branch sales, expenses, net profit & stock transfers'),
-  procurementRisk('Procurement Risk Report', 'Open PR/POs, supplier spend, pending approvals & delivery status'),
-  assetUtilization('Asset Utilization Report', 'Asset valuation, maintenance spend, breakdowns & service schedule'),
-  crmConversion('CRM Conversion Report', 'Lead pipeline value, stage funnel & conversion rate analysis'),
-  complianceAudit('Compliance & Audit Report', 'Governance approvals, backup status, sync events & audit trail'),
-  statutoryTaxZReport('Statutory Tax & Z-Report', 'Live POS gross sales, URA Output VAT (18%), WHT (6%) & daily reconciliation');
+  executiveBoard(
+    'Executive Board Report',
+    'Consolidated financials, branch rankings, health & compliance scores',
+  ),
+  monthlyBranch(
+    'Monthly Branch Report',
+    'Branch-by-branch sales, expenses, net profit & stock transfers',
+  ),
+  procurementRisk(
+    'Procurement Risk Report',
+    'Open PR/POs, supplier spend, pending approvals & delivery status',
+  ),
+  assetUtilization(
+    'Asset Utilization Report',
+    'Asset valuation, maintenance spend, breakdowns & service schedule',
+  ),
+  crmConversion(
+    'CRM Conversion Report',
+    'Lead pipeline value, stage funnel & conversion rate analysis',
+  ),
+  complianceAudit(
+    'Compliance & Audit Report',
+    'Governance approvals, backup status, sync events & audit trail',
+  ),
+  statutoryTaxZReport(
+    'Statutory Tax & Z-Report',
+    'Live POS gross sales, URA Output VAT (18%), WHT (6%) & daily reconciliation',
+  );
 
   final String title;
   final String subtitle;
@@ -50,11 +76,11 @@ class EnterpriseReportRow {
   });
 
   Map<String, dynamic> toMap() => {
-        'label': label,
-        'metric1': metric1,
-        'metric2': metric2,
-        'status': status,
-      };
+    'label': label,
+    'metric1': metric1,
+    'metric2': metric2,
+    'status': status,
+  };
 }
 
 class EnterpriseReportDocument {
@@ -103,7 +129,9 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty
+              ? biz.businessName.trim()
+              : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Consolidated Sales': CurrencyService.format(totalSales, curr),
@@ -112,12 +140,16 @@ class EnterpriseReportingEngine {
             'Compliance Score': '${comp.complianceScore}/100',
           },
           rows: matrix
-              .map((b) => EnterpriseReportRow(
-                    label: b.branchName,
-                    metric1: 'Sales: ${CurrencyService.format(b.totalSales, curr)}',
-                    metric2: 'Profit: ${CurrencyService.format(b.netProfit, curr)}',
-                    status: 'Score ${b.healthScore}/100',
-                  ))
+              .map(
+                (b) => EnterpriseReportRow(
+                  label: b.branchName,
+                  metric1:
+                      'Sales: ${CurrencyService.format(b.totalSales, curr)}',
+                  metric2:
+                      'Profit: ${CurrencyService.format(b.netProfit, curr)}',
+                  status: 'Score ${b.healthScore}/100',
+                ),
+              )
               .toList(),
         );
 
@@ -126,7 +158,9 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty
+              ? biz.businessName.trim()
+              : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Active Branches': '${matrix.length}',
@@ -135,26 +169,33 @@ class EnterpriseReportingEngine {
             'Stock Transfers': '${transfers.length}',
           },
           rows: matrix
-              .map((b) => EnterpriseReportRow(
-                    label: b.branchName,
-                    metric1: 'Rev: ${CurrencyService.format(b.totalSales, curr)}',
-                    metric2: 'Exp: ${CurrencyService.format(b.totalExpenses, curr)}',
-                    status: 'Low Stock: ${b.lowStockCount}',
-                  ))
+              .map(
+                (b) => EnterpriseReportRow(
+                  label: b.branchName,
+                  metric1: 'Rev: ${CurrencyService.format(b.totalSales, curr)}',
+                  metric2:
+                      'Exp: ${CurrencyService.format(b.totalExpenses, curr)}',
+                  status: 'Low Stock: ${b.lowStockCount}',
+                ),
+              )
               .toList(),
         );
 
       case EnterpriseReportPack.procurementRisk:
         final totalSpend = prs.fold<double>(0, (s, p) => s + p.totalAmount);
         final openCount = prs
-            .where((p) =>
-                p.stage != ProcurementStage.invoicedAndPaid &&
-                p.stage != ProcurementStage.rejected)
+            .where(
+              (p) =>
+                  p.stage != ProcurementStage.invoicedAndPaid &&
+                  p.stage != ProcurementStage.rejected,
+            )
             .length;
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty
+              ? biz.businessName.trim()
+              : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Total Requisitions': '${prs.length}',
@@ -163,23 +204,32 @@ class EnterpriseReportingEngine {
             'Delayed Deliveries': '${gov.delayedDeliveries}',
           },
           rows: prs
-              .map((p) => EnterpriseReportRow(
-                    label: '${p.id} • ${p.supplierName}',
-                    metric1: CurrencyService.format(p.totalAmount, curr),
-                    metric2: '${p.items.length} line(s)',
-                    status: p.stage.name.toUpperCase(),
-                  ))
+              .map(
+                (p) => EnterpriseReportRow(
+                  label: '${p.id} • ${p.supplierName}',
+                  metric1: CurrencyService.format(p.totalAmount, curr),
+                  metric2: '${p.items.length} line(s)',
+                  status: p.stage.name.toUpperCase(),
+                ),
+              )
               .toList(),
         );
 
       case EnterpriseReportPack.assetUtilization:
-        final totalValue = assets.fold<double>(0, (s, a) => s + a.currentBookValue);
-        final maintSpend =
-            assets.fold<double>(0, (s, a) => s + a.totalMaintenanceCost);
+        final totalValue = assets.fold<double>(
+          0,
+          (s, a) => s + a.currentBookValue,
+        );
+        final maintSpend = assets.fold<double>(
+          0,
+          (s, a) => s + a.totalMaintenanceCost,
+        );
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty
+              ? biz.businessName.trim()
+              : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Registered Assets': '${assets.length}',
@@ -188,12 +238,16 @@ class EnterpriseReportingEngine {
             'Work Orders': '${tickets.length}',
           },
           rows: assets
-              .map((a) => EnterpriseReportRow(
-                    label: '${a.assetCode} • ${a.name}',
-                    metric1: 'Val: ${CurrencyService.format(a.currentBookValue, curr)}',
-                    metric2: 'Maint: ${CurrencyService.format(a.totalMaintenanceCost, curr)}',
-                    status: a.status.name.toUpperCase(),
-                  ))
+              .map(
+                (a) => EnterpriseReportRow(
+                  label: '${a.assetCode} • ${a.name}',
+                  metric1:
+                      'Val: ${CurrencyService.format(a.currentBookValue, curr)}',
+                  metric2:
+                      'Maint: ${CurrencyService.format(a.totalMaintenanceCost, curr)}',
+                  status: a.status.name.toUpperCase(),
+                ),
+              )
               .toList(),
         );
 
@@ -208,7 +262,9 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty
+              ? biz.businessName.trim()
+              : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Total Opportunities': '${leads.length}',
@@ -217,12 +273,14 @@ class EnterpriseReportingEngine {
             'Conversion Rate': '${conv.toStringAsFixed(1)}%',
           },
           rows: leads
-              .map((l) => EnterpriseReportRow(
-                    label: l.contactName,
-                    metric1: CurrencyService.format(l.estimatedValue, curr),
-                    metric2: l.phone,
-                    status: l.stage.label.toUpperCase(),
-                  ))
+              .map(
+                (l) => EnterpriseReportRow(
+                  label: l.contactName,
+                  metric1: CurrencyService.format(l.estimatedValue, curr),
+                  metric2: l.phone,
+                  status: l.stage.label.toUpperCase(),
+                ),
+              )
               .toList(),
         );
 
@@ -230,7 +288,9 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty
+              ? biz.businessName.trim()
+              : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Compliance Score': '${comp.complianceScore}/100',
@@ -238,17 +298,27 @@ class EnterpriseReportingEngine {
             'Approvals Granted': '${comp.approvalsGranted}',
             'Backup Snapshots': '${comp.backupEvents}',
           },
-                    rows: aprs
-              .map((a) => EnterpriseReportRow(
-                    label: '${a.id} - ${a.title}',
-                    metric1: CurrencyService.format(a.amount, curr),
-                    metric2: 'By: ${a.requestedBy}',
-                    status: a.status.name.toUpperCase(),
-                  ))
+          rows: aprs
+              .map(
+                (a) => EnterpriseReportRow(
+                  label: '${a.id} - ${a.title}',
+                  metric1: CurrencyService.format(a.amount, curr),
+                  metric2: 'By: ${a.requestedBy}',
+                  status: a.status.name.toUpperCase(),
+                ),
+              )
               .toList(),
         );
       case EnterpriseReportPack.statutoryTaxZReport:
-        final countryGuess = curr == 'QAR' ? 'QA' : (curr == 'AED' ? 'AE' : (curr == 'SAR' ? 'SA' : (curr == 'KES' ? 'KE' : (curr == 'TZ' ? 'TZ' : 'UG'))));
+        final countryGuess = curr == 'QAR'
+            ? 'QA'
+            : (curr == 'AED'
+                  ? 'AE'
+                  : (curr == 'SAR'
+                        ? 'SA'
+                        : (curr == 'KES'
+                              ? 'KE'
+                              : (curr == 'TZ' ? 'TZ' : 'UG'))));
         final tenantCtx = TenantDataContext(
           businessId: biz.id,
           workspaceId: biz.id,
@@ -266,7 +336,9 @@ class EnterpriseReportingEngine {
         return EnterpriseReportDocument(
           pack: pack,
           businessId: biz.id,
-          businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+          businessName: biz.businessName.trim().isNotEmpty
+              ? biz.businessName.trim()
+              : biz.bossName,
           generatedAt: now,
           summaryKpis: {
             'Tax Authority': taxRes.profile.taxAuthorityName,
@@ -277,20 +349,18 @@ class EnterpriseReportingEngine {
             'Operating Expenses': CurrencyService.format(totalExpenses, curr),
             'Net Cash After Tax': CurrencyService.format(netCashAfterVat, curr),
           },
-          rows: matrix
-              .map((b) {
-                final bTax = JurisdictionTaxEngine.compute(
-                  tenant: tenantCtx,
-                  grossSales: Money(amount: b.totalSales, currencyCode: curr),
-                );
-                return EnterpriseReportRow(
-                  label: b.branchName,
-                  metric1: 'Sales: ${CurrencyService.format(b.totalSales, curr)}',
-                  metric2: '${bTax.profile.vatLabel}: ${bTax.outputVat.format()}',
-                  status: b.totalSales > 0 ? 'ACTIVE' : 'IDLE',
-                );
-              })
-              .toList(),
+          rows: matrix.map((b) {
+            final bTax = JurisdictionTaxEngine.compute(
+              tenant: tenantCtx,
+              grossSales: Money(amount: b.totalSales, currencyCode: curr),
+            );
+            return EnterpriseReportRow(
+              label: b.branchName,
+              metric1: 'Sales: ${CurrencyService.format(b.totalSales, curr)}',
+              metric2: '${bTax.profile.vatLabel}: ${bTax.outputVat.format()}',
+              status: b.totalSales > 0 ? 'ACTIVE' : 'IDLE',
+            );
+          }).toList(),
         );
     }
   }
@@ -301,7 +371,8 @@ class EnterpriseReportingEngine {
     final buf = StringBuffer();
     buf.writeln('Report,Business,GeneratedAt');
     buf.writeln(
-        '${_csvEscape(doc.pack.title)},${_csvEscape(doc.businessName)},${_csvEscape(doc.generatedAt.toIso8601String())}');
+      '${_csvEscape(doc.pack.title)},${_csvEscape(doc.businessName)},${_csvEscape(doc.generatedAt.toIso8601String())}',
+    );
     buf.writeln();
     buf.writeln('KPI,Value');
     doc.summaryKpis.forEach((k, v) {
@@ -310,15 +381,18 @@ class EnterpriseReportingEngine {
     buf.writeln();
     buf.writeln('Item,Metric 1,Metric 2,Status');
     for (final r in doc.rows) {
-      buf.writeln([
-        _csvEscape(r.label),
-        _csvEscape(r.metric1),
-        _csvEscape(r.metric2),
-        _csvEscape(r.status),
-      ].join(','));
+      buf.writeln(
+        [
+          _csvEscape(r.label),
+          _csvEscape(r.metric1),
+          _csvEscape(r.metric2),
+          _csvEscape(r.status),
+        ].join(','),
+      );
     }
     return buf.toString();
   }
+
   static String buildReportJson(EnterpriseReportDocument doc) {
     return const JsonEncoder.withIndent('  ').convert({
       'reportPack': doc.pack.name,
@@ -330,12 +404,15 @@ class EnterpriseReportingEngine {
       'rows': doc.rows.map((r) => r.toMap()).toList(),
     });
   }
+
   static String buildReportDocxContent(EnterpriseReportDocument doc) {
     final fmt = DateFormat('dd MMM yyyy HH:mm');
     final buf = StringBuffer();
     buf.writeln(doc.pack.title);
     buf.writeln('TMG ENTERPRISE — ${doc.pack.title.toUpperCase()}');
-    buf.writeln('Business: ${doc.businessName} | Generated: ${fmt.format(doc.generatedAt)}');
+    buf.writeln(
+      'Business: ${doc.businessName} | Generated: ${fmt.format(doc.generatedAt)}',
+    );
     buf.writeln('Executive Summary KPIs');
     doc.summaryKpis.forEach((k, v) {
       buf.writeln('$k: $v');
@@ -348,6 +425,7 @@ class EnterpriseReportingEngine {
     buf.writeln();
     return buf.toString();
   }
+
   static Future<void> exportReportPdf(EnterpriseReportDocument doc) async {
     final pdf = await PdfFontService.createUnicodeDocument();
     final fmt = DateFormat('dd MMM yyyy HH:mm');
@@ -368,16 +446,22 @@ class EnterpriseReportingEngine {
           ...doc.summaryKpis.entries.map(
             (e) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 3),
-              child: pw.Text('${e.key}: ${e.value}',
-                  style: pw.TextStyle(
-                      fontSize: 10.5, fontWeight: pw.FontWeight.bold)),
+              child: pw.Text(
+                '${e.key}: ${e.value}',
+                style: pw.TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
             ),
           ),
           pw.SizedBox(height: 8),
           pw.Divider(),
           if (doc.rows.isEmpty)
-            pw.Text('No line records recorded for this report pack yet.',
-                style: const pw.TextStyle(fontSize: 10))
+            pw.Text(
+              'No line records recorded for this report pack yet.',
+              style: const pw.TextStyle(fontSize: 10),
+            )
           else
             ...doc.rows.map(
               (r) => pw.Padding(
@@ -420,10 +504,7 @@ class EnterpriseReportingEngine {
       xl.TextCellValue('Value'),
     ]);
     doc.summaryKpis.forEach((k, v) {
-      kpiSheet.appendRow([
-        xl.TextCellValue(k),
-        xl.TextCellValue(v),
-      ]);
+      kpiSheet.appendRow([xl.TextCellValue(k), xl.TextCellValue(v)]);
     });
 
     final rowsSheet = workbook['Line Items'];
@@ -453,8 +534,7 @@ class EnterpriseReportingEngine {
         files: [
           XFile.fromData(
             bytes,
-            mimeType:
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             name: fileName,
           ),
         ],
@@ -493,7 +573,11 @@ class EnterpriseReportingEngine {
     final text = buildWhatsAppDailySummary(doc);
     final cleanPhone = (phoneDigits ?? '').replaceAll(RegExp(r'[^0-9]'), '');
     final encodedText = Uri.encodeComponent(text);
-    final waUri = Uri.parse(cleanPhone.isEmpty ? 'https://wa.me?text=$encodedText' : 'https://wa.me/$cleanPhone?text=$encodedText');
+    final waUri = Uri.parse(
+      cleanPhone.isEmpty
+          ? 'https://wa.me?text=$encodedText'
+          : 'https://wa.me/$cleanPhone?text=$encodedText',
+    );
     if (await canLaunchUrl(waUri)) {
       final launched = await launchUrl(
         waUri,

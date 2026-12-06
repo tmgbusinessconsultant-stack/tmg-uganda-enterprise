@@ -1,18 +1,15 @@
 import 'dart:convert';
 import 'dart:math' as math;
+
 import 'package:hive/hive.dart';
+
 import '../governance/approval_workflow_engine.dart';
 import '../offline/tmg_store.dart';
 import '../security/audit_log_service.dart';
 import 'ai_executive_copilot_engine.dart';
 import 'multi_branch_command_engine.dart';
 
-enum AiTaskTier {
-  fast,
-  balanced,
-  reasoning,
-  forecasting,
-}
+enum AiTaskTier { fast, balanced, reasoning, forecasting }
 
 class TenantAiGovernancePolicy {
   final String businessId;
@@ -32,10 +29,7 @@ class TenantAiGovernancePolicy {
     this.workflowAutomationEnabled = true,
     this.retentionDays = 30,
     this.allowedProviders = const ['google'],
-    this.allowedModels = const [
-      'gemini-3.5-flash-lite',
-      'gemini-3.5-pro',
-    ],
+    this.allowedModels = const ['gemini-3.5-flash-lite', 'gemini-3.5-pro'],
     this.updatedBy = 'SYSTEM',
     required this.updatedAt,
   });
@@ -54,7 +48,8 @@ class TenantAiGovernancePolicy {
       businessId: businessId,
       consentGranted: consentGranted ?? this.consentGranted,
       ragEnabled: ragEnabled ?? this.ragEnabled,
-      workflowAutomationEnabled: workflowAutomationEnabled ?? this.workflowAutomationEnabled,
+      workflowAutomationEnabled:
+          workflowAutomationEnabled ?? this.workflowAutomationEnabled,
       retentionDays: retentionDays ?? this.retentionDays,
       allowedProviders: allowedProviders ?? this.allowedProviders,
       allowedModels: allowedModels ?? this.allowedModels,
@@ -64,32 +59,36 @@ class TenantAiGovernancePolicy {
   }
 
   Map<String, dynamic> toMap() => {
-        'businessId': businessId,
-        'consentGranted': consentGranted,
-        'ragEnabled': ragEnabled,
-        'workflowAutomationEnabled': workflowAutomationEnabled,
-        'retentionDays': retentionDays,
-        'allowedProviders': allowedProviders,
-        'allowedModels': allowedModels,
-        'updatedBy': updatedBy,
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'businessId': businessId,
+    'consentGranted': consentGranted,
+    'ragEnabled': ragEnabled,
+    'workflowAutomationEnabled': workflowAutomationEnabled,
+    'retentionDays': retentionDays,
+    'allowedProviders': allowedProviders,
+    'allowedModels': allowedModels,
+    'updatedBy': updatedBy,
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
-  factory TenantAiGovernancePolicy.fromMap(Map<String, dynamic> m) => TenantAiGovernancePolicy(
+  factory TenantAiGovernancePolicy.fromMap(Map<String, dynamic> m) =>
+      TenantAiGovernancePolicy(
         businessId: (m['businessId'] ?? '').toString(),
         consentGranted: m['consentGranted'] == true,
         ragEnabled: m['ragEnabled'] != false,
         workflowAutomationEnabled: m['workflowAutomationEnabled'] != false,
         retentionDays: (m['retentionDays'] as num?)?.toInt() ?? 30,
         allowedProviders: List<String>.from(
-          (m['allowedProviders'] as List?)?.map((e) => e.toString()) ?? const ['google'],
+          (m['allowedProviders'] as List?)?.map((e) => e.toString()) ??
+              const ['google'],
         ),
         allowedModels: List<String>.from(
           (m['allowedModels'] as List?)?.map((e) => e.toString()) ??
               const ['gemini-3.5-flash-lite', 'gemini-3.5-pro'],
         ),
         updatedBy: (m['updatedBy'] ?? 'SYSTEM').toString(),
-        updatedAt: DateTime.tryParse((m['updatedAt'] ?? '').toString()) ?? DateTime.now().toUtc(),
+        updatedAt:
+            DateTime.tryParse((m['updatedAt'] ?? '').toString()) ??
+            DateTime.now().toUtc(),
       );
 }
 
@@ -167,14 +166,16 @@ class FinancialForecastReport {
 
 class AiGovernancePolicyService {
   static const String _boxName = 'tmg_ai_governance_policies_v1';
-  static final Map<String, TenantAiGovernancePolicy> _cache = <String, TenantAiGovernancePolicy>{};
+  static final Map<String, TenantAiGovernancePolicy> _cache =
+      <String, TenantAiGovernancePolicy>{};
 
   static void clearForTest() => _cache.clear();
 
   static String inferProvider(String model) {
     final m = model.trim().toLowerCase();
     if (m.startsWith('gemini')) return 'google';
-    if (m.startsWith('gpt') || m.startsWith('o1') || m.startsWith('o3')) return 'openai';
+    if (m.startsWith('gpt') || m.startsWith('o1') || m.startsWith('o3'))
+      return 'openai';
     if (m.startsWith('claude')) return 'anthropic';
     return 'unknown';
   }
@@ -185,7 +186,9 @@ class AiGovernancePolicyService {
       return _cache[cleanId]!;
     }
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
       final raw = box.get(cleanId);
       if (raw is String && raw.isNotEmpty) {
         final parsed = TenantAiGovernancePolicy.fromMap(
@@ -216,14 +219,18 @@ class AiGovernancePolicyService {
     );
     _cache[cleanId] = normalized;
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
       await box.put(cleanId, jsonEncode(normalized.toMap()));
     } catch (_) {}
     await AuditLogService.record(
       actorRole: actorRole,
       actorName: actorName,
       businessId: cleanId,
-      action: normalized.consentGranted ? 'AI_GOVERNANCE_UPDATED' : 'AI_CONSENT_REVOKED',
+      action: normalized.consentGranted
+          ? 'AI_GOVERNANCE_UPDATED'
+          : 'AI_CONSENT_REVOKED',
       details:
           'consent=${normalized.consentGranted}, rag=${normalized.ragEnabled}, automation=${normalized.workflowAutomationEnabled}, retentionDays=${normalized.retentionDays}, models=${normalized.allowedModels.join(",")}',
     );
@@ -243,7 +250,9 @@ class AiGovernancePolicyService {
     if (policy.allowedModels.contains(preferred)) {
       return preferred;
     }
-    return policy.allowedModels.isNotEmpty ? policy.allowedModels.first : preferred;
+    return policy.allowedModels.isNotEmpty
+        ? policy.allowedModels.first
+        : preferred;
   }
 
   static Future<AiGatewayPolicyCheck> evaluateGatewayCall({
@@ -271,7 +280,8 @@ class AiGovernancePolicyService {
         actorName: actorName,
         businessId: cleanId,
         action: 'AI_GATEWAY_BLOCKED',
-        details: 'Blocked model $requestedModel: explicit tenant AI consent not granted.',
+        details:
+            'Blocked model $requestedModel: explicit tenant AI consent not granted.',
       );
       return AiGatewayPolicyCheck(
         allowed: false,
@@ -281,13 +291,16 @@ class AiGovernancePolicyService {
       );
     }
 
-    if (!policy.allowedProviders.map((e) => e.toLowerCase()).contains(provider)) {
+    if (!policy.allowedProviders
+        .map((e) => e.toLowerCase())
+        .contains(provider)) {
       await AuditLogService.record(
         actorRole: actorRole,
         actorName: actorName,
         businessId: cleanId,
         action: 'AI_GATEWAY_BLOCKED',
-        details: 'Blocked provider $provider for model $requestedModel by tenant policy.',
+        details:
+            'Blocked provider $provider for model $requestedModel by tenant policy.',
       );
       return AiGatewayPolicyCheck(
         allowed: false,
@@ -320,6 +333,7 @@ class AiGovernancePolicyService {
     );
   }
 }
+
 class TenantScopedRagEngine {
   static final List<TenantRagDocument> _corpus = [];
   static void clearForTest() => _corpus.clear();
@@ -327,18 +341,22 @@ class TenantScopedRagEngine {
     _corpus.removeWhere((d) => d.id == doc.id);
     _corpus.add(doc);
   }
+
   static int purgeExpiredDocuments({
     required String businessId,
     required int retentionDays,
     DateTime? nowUtc,
   }) {
-    final cutoff = (nowUtc ?? DateTime.now().toUtc()).subtract(Duration(days: retentionDays));
+    final cutoff = (nowUtc ?? DateTime.now().toUtc()).subtract(
+      Duration(days: retentionDays),
+    );
     final before = _corpus.length;
     _corpus.removeWhere(
       (d) => d.businessId == businessId && d.createdAt.toUtc().isBefore(cutoff),
     );
     return before - _corpus.length;
   }
+
   static Future<RagRetrievalEvaluation> retrieveAndEvaluate({
     required String businessId,
     required String query,
@@ -356,7 +374,10 @@ class TenantScopedRagEngine {
         crossTenantLeakDetected: false,
       );
     }
-    purgeExpiredDocuments(businessId: cleanBiz, retentionDays: policy.retentionDays);
+    purgeExpiredDocuments(
+      businessId: cleanBiz,
+      retentionDays: policy.retentionDays,
+    );
     final tokens = query
         .toLowerCase()
         .split(RegExp(r'[^a-z0-9]+'))
@@ -364,14 +385,18 @@ class TenantScopedRagEngine {
         .toSet();
     final scoped = _corpus.where((doc) {
       if (doc.businessId != cleanBiz) return false;
-      if (branchId != null && branchId.isNotEmpty && doc.branchId != 'ALL' && doc.branchId != branchId) {
+      if (branchId != null &&
+          branchId.isNotEmpty &&
+          doc.branchId != 'ALL' &&
+          doc.branchId != branchId) {
         return false;
       }
       return true;
     }).toList();
     final scored = <MapEntry<TenantRagDocument, double>>[];
     for (final doc in scoped) {
-      final haystack = '${doc.title} ${doc.domain} ${doc.content}'.toLowerCase();
+      final haystack = '${doc.title} ${doc.domain} ${doc.content}'
+          .toLowerCase();
       if (tokens.isEmpty) {
         scored.add(MapEntry(doc, 0.5));
         continue;
@@ -391,7 +416,9 @@ class TenantScopedRagEngine {
     final avgScore = top.isEmpty
         ? 0.0
         : double.parse(
-            (top.fold(0.0, (s, e) => s + e.value) / top.length).clamp(0.0, 1.0).toStringAsFixed(3),
+            (top.fold(0.0, (s, e) => s + e.value) / top.length)
+                .clamp(0.0, 1.0)
+                .toStringAsFixed(3),
           );
     return RagRetrievalEvaluation(
       businessId: cleanBiz,
@@ -402,6 +429,7 @@ class TenantScopedRagEngine {
     );
   }
 }
+
 class AiForecastingAndAutomationEngine {
   static FinancialForecastReport forecastFinancials({
     required TmgStore store,
@@ -410,14 +438,21 @@ class AiForecastingAndAutomationEngine {
     final biz = store.activeBusiness;
     final matrix = MultiBranchCommandEngine.buildBranchMatrix(store);
     final totalSales = matrix.fold<double>(0.0, (s, b) => s + b.totalSales);
-    final totalExpenses = matrix.fold<double>(0.0, (s, b) => s + b.totalExpenses);
+    final totalExpenses = matrix.fold<double>(
+      0.0,
+      (s, b) => s + b.totalExpenses,
+    );
     final lowStockCount = matrix.fold(0, (s, b) => s + b.lowStockCount);
     final dailySales = totalSales / 30.0;
     final dailyExpenses = totalExpenses / 30.0;
     final scale = math.max(1, horizonDays);
     final projectedRev = double.parse((dailySales * scale).toStringAsFixed(2));
-    final projectedExp = double.parse((dailyExpenses * scale).toStringAsFixed(2));
-    final projectedNet = double.parse((projectedRev - projectedExp).toStringAsFixed(2));
+    final projectedExp = double.parse(
+      (dailyExpenses * scale).toStringAsFixed(2),
+    );
+    final projectedNet = double.parse(
+      (projectedRev - projectedExp).toStringAsFixed(2),
+    );
     final drivers = <String>[];
     double risk = 15.0;
     if (projectedNet < 0) {
@@ -430,11 +465,15 @@ class AiForecastingAndAutomationEngine {
     }
     if (lowStockCount > 0) {
       risk += math.min(25.0, lowStockCount * 5.0);
-      drivers.add('$lowStockCount low-stock SKU(s) threaten fulfillment continuity.');
+      drivers.add(
+        '$lowStockCount low-stock SKU(s) threaten fulfillment continuity.',
+      );
     }
     if (totalSales == 0) {
       risk += 15.0;
-      drivers.add('Insufficient historical sales volume; baseline confidence reduced.');
+      drivers.add(
+        'Insufficient historical sales volume; baseline confidence reduced.',
+      );
     }
     final confidence = totalSales > 0 ? 0.82 : 0.45;
     return FinancialForecastReport(
@@ -448,6 +487,7 @@ class AiForecastingAndAutomationEngine {
       riskDrivers: drivers,
     );
   }
+
   /// Stages an AI-recommended workflow action into ApprovalWorkflowEngine only when
   /// explicit tenant AI consent + workflowAutomationEnabled are active.
   static Future<GovernanceApprovalRequest?> stageApprovedWorkflowAction({
@@ -464,7 +504,8 @@ class AiForecastingAndAutomationEngine {
         actorName: 'AI Workflow Automation',
         businessId: biz.id,
         action: 'AI_WORKFLOW_BLOCKED',
-        details: 'Blocked automated staging for "${insight.title}" due to tenant AI governance policy.',
+        details:
+            'Blocked automated staging for "${insight.title}" due to tenant AI governance policy.',
       );
       return null;
     }
@@ -472,7 +513,8 @@ class AiForecastingAndAutomationEngine {
       ExecutiveActionType.createReplenishmentPo => ApprovalDomain.purchaseOrder,
       ExecutiveActionType.scheduleAssetMaintenance => ApprovalDomain.expense,
       ExecutiveActionType.approvePendingQueue => ApprovalDomain.purchaseOrder,
-      ExecutiveActionType.expediteCrmFollowUps => ApprovalDomain.discountOverride,
+      ExecutiveActionType.expediteCrmFollowUps =>
+        ApprovalDomain.discountOverride,
     };
     final req = ApprovalWorkflowEngine.submitApprovalRequest(
       store: store,
@@ -487,7 +529,8 @@ class AiForecastingAndAutomationEngine {
       actorName: 'AI Workflow Automation',
       businessId: biz.id,
       action: 'AI_WORKFLOW_STAGED',
-      details: 'Staged approval request ${req.id} for "${insight.title}" (${insight.actionType.name}).',
+      details:
+          'Staged approval request ${req.id} for "${insight.title}" (${insight.actionType.name}).',
     );
     return req;
   }

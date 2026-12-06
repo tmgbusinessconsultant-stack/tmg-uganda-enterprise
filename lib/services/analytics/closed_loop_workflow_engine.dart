@@ -1,4 +1,4 @@
-﻿import '../../core/constants/bos_architecture.dart';
+import '../../core/constants/bos_architecture.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/utils/currency_service.dart';
 import '../customers/customer_service_hub_engine.dart';
@@ -32,15 +32,18 @@ class ClosedLoopWorkflowEngine {
   ) {
     final biz = store.activeBusiness;
     final curr = biz.currencyCode;
-    final cfg = BusinessTypeConfig.configs[biz.businessType] ??
+    final cfg =
+        BusinessTypeConfig.configs[biz.businessType] ??
         BusinessTypeConfig.configs[BusinessType.retail]!;
 
     if (verdict.documentIntent == 'purchase_order') {
       final lowItems = store.allCatalogItems
-          .where((item) =>
-              item.businessId == biz.id &&
-              item.trackStock &&
-              item.stockQty <= item.reorderLevel)
+          .where(
+            (item) =>
+                item.businessId == biz.id &&
+                item.trackStock &&
+                item.stockQty <= item.reorderLevel,
+          )
           .toList();
 
       double totalPoCost = 0;
@@ -87,10 +90,11 @@ class ClosedLoopWorkflowEngine {
     }
 
     if (verdict.documentIntent == 'debt_statement') {
-      final debtors = store.allCustomers
-          .where((c) => c.businessId == biz.id && c.creditBalanceUGX > 0)
-          .toList()
-        ..sort((a, b) => b.creditBalanceUGX.compareTo(a.creditBalanceUGX));
+      final debtors =
+          store.allCustomers
+              .where((c) => c.businessId == biz.id && c.creditBalanceUGX > 0)
+              .toList()
+            ..sort((a, b) => b.creditBalanceUGX.compareTo(a.creditBalanceUGX));
 
       int queued = 0;
       double totalRecoveredTarget = 0;

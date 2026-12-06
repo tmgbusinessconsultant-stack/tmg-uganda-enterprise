@@ -1,8 +1,10 @@
 import '../exports/pdf_font_service.dart';
+
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+
 import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
 import '../assets/asset_maintenance_engine.dart';
@@ -85,7 +87,9 @@ class ExecutiveBriefingReport {
     final fmt = DateFormat('dd MMM yyyy HH:mm');
     final buf = StringBuffer();
     buf.writeln('TMG ENTERPRISE — EXECUTIVE BOARD BRIEFING');
-    buf.writeln('Business: $businessName | Generated: ${fmt.format(generatedAt)}');
+    buf.writeln(
+      'Business: $businessName | Generated: ${fmt.format(generatedAt)}',
+    );
     buf.writeln('AI Health Score: $healthScore/100 ($healthLabel)');
     buf.writeln();
     buf.writeln('1. EXECUTIVE SUMMARY');
@@ -96,7 +100,9 @@ class ExecutiveBriefingReport {
     buf.writeln();
     buf.writeln('3. OPERATIONAL RISKS & ANOMALIES');
     for (final i in insights) {
-      buf.writeln('- [${i.severity.name.toUpperCase()}] ${i.title}: ${i.finding}');
+      buf.writeln(
+        '- [${i.severity.name.toUpperCase()}] ${i.title}: ${i.finding}',
+      );
     }
     buf.writeln();
     buf.writeln('4. REQUIRED DECISIONS');
@@ -114,22 +120,34 @@ class ExecutiveBriefingReport {
   String toDocxHtml() {
     final fmt = DateFormat('dd MMM yyyy HH:mm');
     final buf = StringBuffer();
-    buf.writeln('<html><head><meta charset="utf-8"><title>Executive Board Briefing</title></head><body>');
+    buf.writeln(
+      '<html><head><meta charset="utf-8"><title>Executive Board Briefing</title></head><body>',
+    );
     buf.writeln('<h1>TMG ENTERPRISE — EXECUTIVE BOARD BRIEFING</h1>');
-    buf.writeln('<p><strong>Business:</strong> $businessName | <strong>Generated:</strong> ${fmt.format(generatedAt)} | <strong>AI Health Score:</strong> $healthScore/100 ($healthLabel)</p>');
+    buf.writeln(
+      '<p><strong>Business:</strong> $businessName | <strong>Generated:</strong> ${fmt.format(generatedAt)} | <strong>AI Health Score:</strong> $healthScore/100 ($healthLabel)</p>',
+    );
     buf.writeln('<h2>1. Executive Summary</h2><p>$executiveSummary</p>');
-    buf.writeln('<h2>2. Management Commentary</h2><p>$managementCommentary</p>');
+    buf.writeln(
+      '<h2>2. Management Commentary</h2><p>$managementCommentary</p>',
+    );
     buf.writeln('<h2>3. Operational Risks &amp; Anomalies</h2><ul>');
     for (final i in insights) {
-      buf.writeln('<li><strong>[${i.severity.name.toUpperCase()}] ${i.title}:</strong> ${i.finding}</li>');
+      buf.writeln(
+        '<li><strong>[${i.severity.name.toUpperCase()}] ${i.title}:</strong> ${i.finding}</li>',
+      );
     }
     buf.writeln('</ul><h2>4. Required Decisions</h2><ul>');
     for (final d in requiredDecisions) {
       buf.writeln('<li>$d</li>');
     }
-    buf.writeln('</ul><h2>5. Recommended Actions &amp; Estimated Impact</h2><ul>');
+    buf.writeln(
+      '</ul><h2>5. Recommended Actions &amp; Estimated Impact</h2><ul>',
+    );
     for (final i in insights) {
-      buf.writeln('<li><strong>${i.recommendedAction}</strong> — <em>Impact: ${i.estimatedImpact}</em></li>');
+      buf.writeln(
+        '<li><strong>${i.recommendedAction}</strong> — <em>Impact: ${i.estimatedImpact}</em></li>',
+      );
     }
     buf.writeln('</ul></body></html>');
     return buf.toString();
@@ -162,11 +180,15 @@ class AiExecutiveCopilotEngine {
       ..sort((a, b) => b.netProfit.compareTo(a.netProfit));
     final topBranch = sortedBranches.isNotEmpty ? sortedBranches.first : null;
 
-    final pendingApprovals =
-        aprs.where((a) => a.status == ApprovalDecisionStatus.pending).length;
+    final pendingApprovals = aprs
+        .where((a) => a.status == ApprovalDecisionStatus.pending)
+        .length;
     final overdueAssets = assets
-        .where((a) =>
-            a.status != AssetOperationalStatus.operational || a.isServiceOverdue)
+        .where(
+          (a) =>
+              a.status != AssetOperationalStatus.operational ||
+              a.isServiceOverdue,
+        )
         .length;
     final totalLowStock = matrix.fold<int>(0, (s, b) => s + b.lowStockCount);
     final convRate = CrmPipelineEngine.conversionRatePercent(biz.id);
@@ -187,14 +209,16 @@ class AiExecutiveCopilotEngine {
           title: 'Low-Stock Anomaly Detected ($totalLowStock SKU(s))',
           finding:
               '$totalLowStock item(s) across ${matrix.length} branch(es) are below reorder threshold.',
-          recommendedAction:
-              'Issue replenishment Purchase Request & route to Executive Approvals.',
-          estimatedImpact: 'Prevent stockouts within 72 hours and protect daily revenue.',
+          recommendedAction: 'Issue replenishment Purchase Request & route to Executive Approvals.',
+          estimatedImpact:
+              'Prevent stockouts within 72 hours and protect daily revenue.',
           actionType: ExecutiveActionType.createReplenishmentPo,
           actionLabel: 'Create Replenishment PO',
         ),
       );
-      decisions.add('Authorize emergency stock replenishment for $totalLowStock low-stock item(s).');
+      decisions.add(
+        'Authorize emergency stock replenishment for $totalLowStock low-stock item(s).',
+      );
     } else {
       insights.add(
         const ExecutiveInsight(
@@ -202,8 +226,10 @@ class AiExecutiveCopilotEngine {
           severity: InsightSeverity.opportunity,
           title: 'Healthy Stock Coverage Across Branches',
           finding: 'All active inventory SKUs are above minimum safety stock thresholds.',
-          recommendedAction: 'Create a proactive bulk restock PR to lock supplier pricing.',
-          estimatedImpact: 'Zero lost sales from stockouts across active branches.',
+          recommendedAction:
+              'Create a proactive bulk restock PR to lock supplier pricing.',
+          estimatedImpact:
+              'Zero lost sales from stockouts across active branches.',
           actionType: ExecutiveActionType.createReplenishmentPo,
           actionLabel: 'Create Bulk Restock PO',
         ),
@@ -220,14 +246,16 @@ class AiExecutiveCopilotEngine {
           title: 'Approval & Delivery Bottleneck ($pendingApprovals Pending)',
           finding:
               '$pendingApprovals governance approval(s) pending and ${gov.delayedDeliveries} delayed supplier delivery(s).',
-          recommendedAction:
-              'Approve pending governance queue and unblock purchase orders immediately.',
-          estimatedImpact: 'Unblock operational spend and eliminate fulfillment delays.',
+          recommendedAction: 'Approve pending governance queue and unblock purchase orders immediately.',
+          estimatedImpact:
+              'Unblock operational spend and eliminate fulfillment delays.',
           actionType: ExecutiveActionType.approvePendingQueue,
           actionLabel: 'Approve Pending Queue ($pendingApprovals)',
         ),
       );
-      decisions.add('Review and sign off on $pendingApprovals pending governance approval request(s).');
+      decisions.add(
+        'Review and sign off on $pendingApprovals pending governance approval request(s).',
+      );
     } else {
       final committedSpend = prs.fold<double>(0, (s, p) => s + p.totalAmount);
       insights.add(
@@ -237,7 +265,8 @@ class AiExecutiveCopilotEngine {
           title: 'Procurement Pipeline Clear',
           finding:
               '${prs.length} requisition(s) tracked (${CurrencyService.format(committedSpend, curr)} total spend) with zero overdue approvals.',
-          recommendedAction: 'Verify governance queue status and supplier SLA compliance.',
+          recommendedAction:
+              'Verify governance queue status and supplier SLA compliance.',
           estimatedImpact: '3%–5% procurement cost savings on repeat orders.',
           actionType: ExecutiveActionType.approvePendingQueue,
           actionLabel: 'Verify Governance Queue',
@@ -252,14 +281,16 @@ class AiExecutiveCopilotEngine {
           title: 'Asset Service & Uptime Alert ($overdueAssets Asset(s))',
           finding:
               '$overdueAssets registered asset(s) require preventive maintenance or repair.',
-          recommendedAction:
-              'Create preventive maintenance work orders before peak operating hours.',
-          estimatedImpact: 'Avoid unplanned equipment downtime and extend asset lifespan.',
+          recommendedAction: 'Create preventive maintenance work orders before peak operating hours.',
+          estimatedImpact:
+              'Avoid unplanned equipment downtime and extend asset lifespan.',
           actionType: ExecutiveActionType.scheduleAssetMaintenance,
           actionLabel: 'Create Maintenance Ticket',
         ),
       );
-      decisions.add('Approve maintenance work orders for $overdueAssets asset(s) due for service.');
+      decisions.add(
+        'Approve maintenance work orders for $overdueAssets asset(s) due for service.',
+      );
     } else {
       insights.add(
         ExecutiveInsight(
@@ -268,7 +299,8 @@ class AiExecutiveCopilotEngine {
           title: '100% Fleet & Equipment Availability',
           finding:
               'All ${assets.length} registered enterprise asset(s) are operational and within service intervals.',
-          recommendedAction: 'Log a preventive inspection work order for proactive upkeep.',
+          recommendedAction:
+              'Log a preventive inspection work order for proactive upkeep.',
           estimatedImpact: 'Maximum operational uptime across all branches.',
           actionType: ExecutiveActionType.scheduleAssetMaintenance,
           actionLabel: 'Schedule Inspection Ticket',
@@ -284,23 +316,26 @@ class AiExecutiveCopilotEngine {
         title: 'CRM Pipeline (${convRate.toStringAsFixed(1)}% Conversion)',
         finding:
             '${leads.length} active opportunity(s) with ${CurrencyService.format(pipelineVal, curr)} open pipeline value.',
-        recommendedAction:
-            'Trigger priority follow-up alerts on high-value pipeline leads within 24 hours.',
-        estimatedImpact: 'Accelerate deal closure and lift quarterly revenue conversion.',
+        recommendedAction: 'Trigger priority follow-up alerts on high-value pipeline leads within 24 hours.',
+        estimatedImpact:
+            'Accelerate deal closure and lift quarterly revenue conversion.',
         actionType: ExecutiveActionType.expediteCrmFollowUps,
         actionLabel: 'Schedule CRM Follow-Ups',
       ),
     );
     if (decisions.isEmpty) {
-      decisions.add('Maintain current operational cadence and review monthly branch targets.');
+      decisions.add(
+        'Maintain current operational cadence and review monthly branch targets.',
+      );
     }
-    final compositeScore =
-        ((gov.healthScore + comp.complianceScore) / 2).round().clamp(0, 100);
+    final compositeScore = ((gov.healthScore + comp.complianceScore) / 2)
+        .round()
+        .clamp(0, 100);
     final healthLabel = compositeScore >= 85
         ? 'STRONG'
         : compositeScore >= 65
-            ? 'STABLE'
-            : 'ATTENTION REQUIRED';
+        ? 'STABLE'
+        : 'ATTENTION REQUIRED';
     final topBranchText = topBranch != null
         ? '${topBranch.branchName} leads network profitability at ${CurrencyService.format(topBranch.netProfit, curr)} (${topBranch.healthScore}/100 health).'
         : 'Multi-branch telemetry active.';
@@ -310,7 +345,9 @@ class AiExecutiveCopilotEngine {
         'Operations across ${matrix.length} branch(es) remain synchronized in real time. Key management focus areas are clearing $pendingApprovals pending approval(s), addressing $totalLowStock low-stock item(s), and converting ${CurrencyService.format(pipelineVal, curr)} in open CRM pipeline.';
     return ExecutiveBriefingReport(
       businessId: biz.id,
-      businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+      businessName: biz.businessName.trim().isNotEmpty
+          ? biz.businessName.trim()
+          : biz.bossName,
       generatedAt: now,
       healthScore: compositeScore,
       healthLabel: healthLabel,
@@ -320,14 +357,16 @@ class AiExecutiveCopilotEngine {
       managementCommentary: managementCommentary,
     );
   }
+
   static Future<ActionExecutionOutcome> executeInsightAction({
     required TmgStore store,
     required ExecutiveInsight insight,
   }) async {
     final biz = store.activeBusiness;
     final branchId = biz.branches.isNotEmpty ? biz.branches.first.id : 'main';
-    final actor =
-        store.loggedInUserName.isNotEmpty ? store.loggedInUserName : 'Executive Co-Pilot';
+    final actor = store.loggedInUserName.isNotEmpty
+        ? store.loggedInUserName
+        : 'Executive Co-Pilot';
     final role = store.currentUserRole ?? 'BOSS';
     switch (insight.actionType) {
       case ExecutiveActionType.createReplenishmentPo:
@@ -337,13 +376,17 @@ class AiExecutiveCopilotEngine {
             .toList();
         final orderItems = lowStockItems.isNotEmpty
             ? lowStockItems
-                .take(5)
-                .map((i) => OrderItem(
+                  .take(5)
+                  .map(
+                    (i) => OrderItem(
                       name: i.name,
                       qty: (i.reorderLevel * 2).clamp(5, 100),
-                      expectedPrice: i.costPriceUGX > 0 ? i.costPriceUGX : 10000,
-                    ))
-                .toList()
+                      expectedPrice: i.costPriceUGX > 0
+                          ? i.costPriceUGX
+                          : 10000,
+                    ),
+                  )
+                  .toList()
             : [
                 const OrderItem(
                   name: 'Priority Replenishment Bundle',
@@ -367,7 +410,8 @@ class AiExecutiveCopilotEngine {
           actorName: actor,
           businessId: biz.id,
           action: 'AI_COPILOT_ACTION: Created Replenishment PO ${pr.id}',
-          details: 'Items: ${orderItems.length} • Total: ${CurrencyService.format(pr.totalAmount, biz.currencyCode)}',
+          details:
+              'Items: ${orderItems.length} • Total: ${CurrencyService.format(pr.totalAmount, biz.currencyCode)}',
         );
         return ActionExecutionOutcome(
           success: true,
@@ -393,7 +437,8 @@ class AiExecutiveCopilotEngine {
           actorRole: role,
           actorName: actor,
           businessId: biz.id,
-          action: 'AI_COPILOT_ACTION: Approved Governance Queue ($approvedCount)',
+          action:
+              'AI_COPILOT_ACTION: Approved Governance Queue ($approvedCount)',
           details: insight.title,
         );
         return ActionExecutionOutcome(
@@ -416,7 +461,8 @@ class AiExecutiveCopilotEngine {
           final ticket = AssetMaintenanceEngine.openMaintenanceTicket(
             store: store,
             assetId: reg.id,
-            issueDescription: 'Scheduled preventive inspection via AI Executive Co-Pilot',
+            issueDescription:
+                'Scheduled preventive inspection via AI Executive Co-Pilot',
             isPreventive: true,
           );
           final ticketId = ticket?.id ?? 'MNT-INIT';
@@ -430,17 +476,21 @@ class AiExecutiveCopilotEngine {
           return ActionExecutionOutcome(
             success: true,
             referenceId: ticketId,
-            summary: 'Registered baseline asset and opened maintenance ticket $ticketId.',
+            summary:
+                'Registered baseline asset and opened maintenance ticket $ticketId.',
           );
         }
         final targetAsset = assets.firstWhere(
-          (a) => a.status != AssetOperationalStatus.operational || a.isServiceOverdue,
+          (a) =>
+              a.status != AssetOperationalStatus.operational ||
+              a.isServiceOverdue,
           orElse: () => assets.first,
         );
         final ticket = AssetMaintenanceEngine.openMaintenanceTicket(
           store: store,
           assetId: targetAsset.id,
-          issueDescription: 'AI Co-Pilot triggered preventive service for ${targetAsset.name}',
+          issueDescription:
+              'AI Co-Pilot triggered preventive service for ${targetAsset.name}',
           isPreventive: true,
         );
         final ticketId = ticket?.id ?? 'MNT-EXEC';
@@ -454,7 +504,8 @@ class AiExecutiveCopilotEngine {
         return ActionExecutionOutcome(
           success: true,
           referenceId: ticketId,
-          summary: 'Created maintenance work order $ticketId for ${targetAsset.name}.',
+          summary:
+              'Created maintenance work order $ticketId for ${targetAsset.name}.',
         );
       case ExecutiveActionType.expediteCrmFollowUps:
         final openLeads = CrmPipelineEngine.opportunitiesForBusiness(biz.id)
@@ -473,7 +524,8 @@ class AiExecutiveCopilotEngine {
           actorRole: role,
           actorName: actor,
           businessId: biz.id,
-          action: 'AI_COPILOT_ACTION: Scheduled CRM Follow-Ups (${openLeads.length})',
+          action:
+              'AI_COPILOT_ACTION: Scheduled CRM Follow-Ups (${openLeads.length})',
           details: insight.title,
         );
         return ActionExecutionOutcome(
@@ -485,6 +537,7 @@ class AiExecutiveCopilotEngine {
         );
     }
   }
+
   static Future<void> exportNarrativePdf(ExecutiveBriefingReport report) async {
     final pdf = await PdfFontService.createUnicodeDocument();
     final fmt = DateFormat('dd MMM yyyy HH:mm');
@@ -506,19 +559,30 @@ class AiExecutiveCopilotEngine {
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.Divider(),
-          pw.Text('1. EXECUTIVE SUMMARY',
-              style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+          pw.Text(
+            '1. EXECUTIVE SUMMARY',
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+          ),
           pw.SizedBox(height: 3),
-          pw.Text(report.executiveSummary, style: const pw.TextStyle(fontSize: 10)),
+          pw.Text(
+            report.executiveSummary,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
           pw.SizedBox(height: 8),
-          pw.Text('2. MANAGEMENT COMMENTARY',
-              style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+          pw.Text(
+            '2. MANAGEMENT COMMENTARY',
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+          ),
           pw.SizedBox(height: 3),
-          pw.Text(report.managementCommentary,
-              style: const pw.TextStyle(fontSize: 10)),
+          pw.Text(
+            report.managementCommentary,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
           pw.SizedBox(height: 8),
-          pw.Text('3. OPERATIONAL RISKS, DECISIONS & RECOMMENDED ACTIONS',
-              style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+          pw.Text(
+            '3. OPERATIONAL RISKS, DECISIONS & RECOMMENDED ACTIONS',
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+          ),
           pw.SizedBox(height: 4),
           ...report.insights.map(
             (i) => pw.Padding(
@@ -538,5 +602,3 @@ class AiExecutiveCopilotEngine {
     );
   }
 }
-
-

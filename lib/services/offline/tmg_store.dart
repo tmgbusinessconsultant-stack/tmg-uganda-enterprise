@@ -1,3 +1,5 @@
+import 'package:firebase_core/firebase_core.dart';
+
 import '../../features/device_intelligence/services/device_intelligence_persistence.dart';
 import '../partners/partner_live_production_bridge.dart';
 import '../../models/partners/partner_review.dart';
@@ -318,27 +320,33 @@ class TmgStore extends ChangeNotifier {
         final id = doc.id;
         if (id == 'biz_demo_sandbox') continue;
         final name = (d['businessName'] ?? d['name'] ?? id).toString();
-        final owner = (d['ownerName'] ?? 'Business Owner').toString();
-        final country = (d['country'] ?? 'Qatar').toString();
+        final boss = (d['bossName'] ?? d['ownerName'] ?? name).toString();
+        final phone = (d['phone'] ?? '+974 0000 0000').toString();
         final currency = (d['currencyCode'] ?? 'QAR').toString();
-        final plan = (d['subscriptionPlan'] ?? 'business').toString();
-        final status = (d['subscriptionStatus'] ?? 'active').toString();
+        final plan = (d['planName'] ?? d['subscriptionPlan'] ?? 'Business')
+            .toString();
         final idx = businesses.indexWhere((b) => b.id == id);
         if (idx == -1) {
           businesses.add(
             BusinessModel(
               id: id,
               businessName: name,
-              ownerName: owner,
-              country: country,
+              bossName: boss,
+              phone: phone,
+              businessType: BusinessType.retail,
+              planName: plan,
+              monthlyFeeUGX: 50000,
+              amountPaidUGX: 50000,
+              isBlocked: false,
+              graceDaysRemaining: 30,
               currencyCode: currency,
-              subscriptionPlan: plan,
-              subscriptionStatus: status,
               branches: [
                 BranchModel(
                   id: '${id}_br_1',
                   name: 'Main Branch',
-                  location: country,
+                  openTime: '08:00',
+                  closeTime: '22:00',
+                  workers: const [],
                 ),
               ],
             ),
@@ -347,6 +355,25 @@ class TmgStore extends ChangeNotifier {
       }
       notifyListeners();
     } catch (_) {}
+  }
+
+  bool _isSavingOnNotify = false;
+
+  @override
+  void notifyListeners() {
+    if (!_isSavingOnNotify && !_applyingCloudSnapshot) {
+      _isSavingOnNotify = true;
+      try {
+        _saveToDisk();
+        if (_box != null && _box!.isOpen) {
+          unawaited(_box!.flush());
+        }
+      } catch (_) {
+      } finally {
+        _isSavingOnNotify = false;
+      }
+    }
+    super.notifyListeners();
   }
 
   String? activeWorkerId;

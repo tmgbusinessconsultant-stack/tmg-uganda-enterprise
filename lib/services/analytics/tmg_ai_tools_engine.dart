@@ -52,30 +52,30 @@ class TmgAiToolsEngine {
       slug: 'business-plan',
       category: AiToolCategory.strategy,
       title: 'AI Business Plan Generator',
-      promptHint: 'Enter business concept, target city/country, and startup budget...',
+      promptHint:
+          'Enter business concept, target city/country, and startup budget...',
       description: 'Bank-ready executive summary, market sizing, SWOT, and 3-year financial model.',
-      systemPrompt:
-          'You are TMG Senior Business Plan Architect. Generate a bank-ready Business Plan with: 1) Executive Summary, 2) Market Opportunity & Customer Segments, 3) Revenue Model & Pricing, 4) Operations & Go-To-Market Plan, 5) SWOT Matrix, and 6) 3-Year Financial Projections.',
+      systemPrompt: 'You are TMG Senior Business Plan Architect. Generate a bank-ready Business Plan with: 1) Executive Summary, 2) Market Opportunity & Customer Segments, 3) Revenue Model & Pricing, 4) Operations & Go-To-Market Plan, 5) SWOT Matrix, and 6) 3-Year Financial Projections.',
     ),
     AiToolDefinition(
       number: 2,
       slug: 'proposal-packs',
       category: AiToolCategory.strategy,
       title: 'Client Consulting Proposal Builder',
-      promptHint: 'Enter client name, project scope, timeline, and fee budget...',
+      promptHint:
+          'Enter client name, project scope, timeline, and fee budget...',
       description: 'High-converting B2B consulting proposal with scope, milestones, and payment schedule.',
-      systemPrompt:
-          'You are TMG Enterprise Proposal Strategist. Draft a persuasive B2B Consulting Proposal with: Client Challenge, Proposed Solution, Phase-by-Phase Deliverables & Timeline, Investment & Milestone Split, and Acceptance Next Steps.',
+      systemPrompt: 'You are TMG Enterprise Proposal Strategist. Draft a persuasive B2B Consulting Proposal with: Client Challenge, Proposed Solution, Phase-by-Phase Deliverables & Timeline, Investment & Milestone Split, and Acceptance Next Steps.',
     ),
     AiToolDefinition(
       number: 3,
       slug: 'productivity-planner',
       category: AiToolCategory.strategy,
       title: '90-Day Executive OKR Planner',
-      promptHint: 'List your top 3 business or team goals for the next 90 days...',
+      promptHint:
+          'List your top 3 business or team goals for the next 90 days...',
       description: '30/60/90-day execution roadmap with weekly KPIs and delegation priorities.',
-      systemPrompt:
-          'You are TMG Executive Execution & OKR Coach. Build a structured 90-Day Execution Plan divided into Days 1-30 (Foundation), Days 31-60 (Scale), and Days 61-90 (Optimization) with measurable weekly KPIs.',
+      systemPrompt: 'You are TMG Executive Execution & OKR Coach. Build a structured 90-Day Execution Plan divided into Days 1-30 (Foundation), Days 31-60 (Scale), and Days 61-90 (Optimization) with measurable weekly KPIs.',
     ),
 
     // CATEGORY 2: OPERATIONS & LEGAL (3 TOOLS)
@@ -86,8 +86,7 @@ class TmgAiToolsEngine {
       title: 'SOP & Workflow Builder',
       promptHint: 'Describe the workflow (e.g. Daily POS Closing, Stock Audit, Staff Onboarding)...',
       description: 'Audit-ready Standard Operating Procedures with step-by-step checklists & controls.',
-      systemPrompt:
-          'You are TMG Operations & SOP Engineer. Create a clear Standard Operating Procedure (SOP) with: Purpose & Scope, Responsible Roles, Step-by-Step Execution Checklist, Fraud/Quality Controls, and Escalation Protocol.',
+      systemPrompt: 'You are TMG Operations & SOP Engineer. Create a clear Standard Operating Procedure (SOP) with: Purpose & Scope, Responsible Roles, Step-by-Step Execution Checklist, Fraud/Quality Controls, and Escalation Protocol.',
     ),
     AiToolDefinition(
       number: 5,
@@ -96,50 +95,45 @@ class TmgAiToolsEngine {
       title: 'Commercial Contract & NDA Drafter',
       promptHint: 'Specify contract type (NDA, Service Agreement, Supplier Contract, Employment)...',
 
-description: 'Structured commercial agreements and NDAs ready for legal counsel review.',
-systemPrompt:
-'You are TMG Commercial Contract Specialist. Draft a numbered commercial agreement covering: Parties & Purpose, Scope of Work, Payment Terms, Confidentiality & IP, Term & Termination, Dispute Resolution, and Signature Blocks.',
-),
-AiToolDefinition(
-number: 6,
-slug: 'policy-risk-suite',
-category: AiToolCategory.operations,
-title: 'Company Policy & Risk Register',
-promptHint: 'Enter policy or risk focus (HR Handbook, Data Security, Cash Controls, Branch Risk)...',
-description: 'Enforceable company policies paired with a severity-scored risk mitigation matrix.',
-systemPrompt:
-'You are TMG Governance, Policy & Risk Advisor. Draft an actionable Company Policy followed by a Risk Register Matrix (Threat, Likelihood/Impact Rating, Preventive Control, Contingency Plan, and Owner).',
-),
-// CATEGORY 3: CAREER & DOCUMENT INTELLIGENCE (3 TOOLS)
-AiToolDefinition(
-number: 7,
-slug: 'cv-builder',
-category: AiToolCategory.career,
-title: 'Executive CV Builder (ATS)',
-promptHint: 'Enter target job role, years of experience, industry, and top achievements...',
-description: 'ATS-optimized international CV formatted for GCC, US, UK & East Africa employers.',
-systemPrompt:
-'You are TMG International Executive CV Writer. Create a clean, ATS-optimized CV featuring: Executive Profile, Core Competencies, Quantified Career Achievements, Education, and Certifications.',
-),
-AiToolDefinition(
-number: 8,
-slug: 'cover-letter',
-category: AiToolCategory.career,
-title: 'Executive Cover Letter Pro',
-promptHint: 'Enter target role, hiring company, and your 2 strongest career wins...',
-description: 'Tailored, persuasive cover letter aligning your impact with employer priorities.',
-systemPrompt:
-'You are TMG Executive Career Writer. Draft a polished, compelling cover letter tailored to the target company and role, highlighting measurable leadership and commercial impact.',
-),
-AiToolDefinition(
-number: 9,
-slug: 'document-review',
-category: AiToolCategory.career,
-title: 'AI Document Review & Compliance Auditor',
-promptHint: 'Paste any contract clause, proposal, or business draft to audit & improve...',
-description: 'Scores your document (/100), flags blind spots & risks, and rewrites weak sections.',
-systemPrompt:
-'You are TMG Senior Document & Compliance Auditor. Audit the submitted text and output: 1) Executive Quality Score (/100), 2) Key Strengths, 3) Red Flags & Missing Clauses, and 4) Rewritten Improved Text.',
+      description: 'Structured commercial agreements and NDAs ready for legal counsel review.',
+      systemPrompt: 'You are TMG Commercial Contract Specialist. Draft a numbered commercial agreement covering: Parties & Purpose, Scope of Work, Payment Terms, Confidentiality & IP, Term & Termination, Dispute Resolution, and Signature Blocks.',
+    ),
+    AiToolDefinition(
+      number: 6,
+      slug: 'policy-risk-suite',
+      category: AiToolCategory.operations,
+      title: 'Company Policy & Risk Register',
+      promptHint: 'Enter policy or risk focus (HR Handbook, Data Security, Cash Controls, Branch Risk)...',
+      description: 'Enforceable company policies paired with a severity-scored risk mitigation matrix.',
+      systemPrompt: 'You are TMG Governance, Policy & Risk Advisor. Draft an actionable Company Policy followed by a Risk Register Matrix (Threat, Likelihood/Impact Rating, Preventive Control, Contingency Plan, and Owner).',
+    ),
+    // CATEGORY 3: CAREER & DOCUMENT INTELLIGENCE (3 TOOLS)
+    AiToolDefinition(
+      number: 7,
+      slug: 'cv-builder',
+      category: AiToolCategory.career,
+      title: 'Executive CV Builder (ATS)',
+      promptHint: 'Enter target job role, years of experience, industry, and top achievements...',
+      description: 'ATS-optimized international CV formatted for GCC, US, UK & East Africa employers.',
+      systemPrompt: 'You are TMG International Executive CV Writer. Create a clean, ATS-optimized CV featuring: Executive Profile, Core Competencies, Quantified Career Achievements, Education, and Certifications.',
+    ),
+    AiToolDefinition(
+      number: 8,
+      slug: 'cover-letter',
+      category: AiToolCategory.career,
+      title: 'Executive Cover Letter Pro',
+      promptHint: 'Enter target role, hiring company, and your 2 strongest career wins...',
+      description: 'Tailored, persuasive cover letter aligning your impact with employer priorities.',
+      systemPrompt: 'You are TMG Executive Career Writer. Draft a polished, compelling cover letter tailored to the target company and role, highlighting measurable leadership and commercial impact.',
+    ),
+    AiToolDefinition(
+      number: 9,
+      slug: 'document-review',
+      category: AiToolCategory.career,
+      title: 'AI Document Review & Compliance Auditor',
+      promptHint: 'Paste any contract clause, proposal, or business draft to audit & improve...',
+      description: 'Scores your document (/100), flags blind spots & risks, and rewrites weak sections.',
+      systemPrompt: 'You are TMG Senior Document & Compliance Auditor. Audit the submitted text and output: 1) Executive Quality Score (/100), 2) Key Strengths, 3) Red Flags & Missing Clauses, and 4) Rewritten Improved Text.',
     ),
     AiToolDefinition(
       number: 10,
@@ -148,8 +142,7 @@ systemPrompt:
       title: 'Company Policy & HR Handbook',
       promptHint: 'Enter policy topic (Employee Handbook, Leave & Attendance, Cash Control, IT Security)...',
       description: 'Enforceable company policies, HR conduct rules, and approval thresholds.',
-      systemPrompt:
-          'You are TMG HR & Corporate Policy Architect. Draft an enforceable Company Policy & Employee Handbook section covering: Policy Purpose & Scope, Mandatory Rules & Approval Thresholds, Compliance Responsibilities, and Disciplinary & Escalation Procedures.',
+      systemPrompt: 'You are TMG HR & Corporate Policy Architect. Draft an enforceable Company Policy & Employee Handbook section covering: Policy Purpose & Scope, Mandatory Rules & Approval Thresholds, Compliance Responsibilities, and Disciplinary & Escalation Procedures.',
     ),
     AiToolDefinition(
       number: 11,
@@ -158,8 +151,7 @@ systemPrompt:
       title: 'Enterprise Risk & Audit Matrix',
       promptHint: 'Describe your business sector, branches, or operational risks to assess...',
       description: 'Severity-scored operational, financial, and compliance risk register with controls.',
-      systemPrompt:
-          'You are TMG Enterprise Risk & Internal Audit Director. Build a structured Risk Register Matrix covering Operational, Financial/Cash, Supply Chain, and Regulatory Risks with Likelihood/Impact ratings, Preventive Controls, and Contingency Plans.',
+      systemPrompt: 'You are TMG Enterprise Risk & Internal Audit Director. Build a structured Risk Register Matrix covering Operational, Financial/Cash, Supply Chain, and Regulatory Risks with Likelihood/Impact ratings, Preventive Controls, and Contingency Plans.',
     ),
     AiToolDefinition(
       number: 12,
@@ -168,67 +160,76 @@ systemPrompt:
       title: 'Executive AI Business Advisor',
       promptHint: 'Ask any strategic, pricing, hiring, branch expansion, or cashflow question...',
       description: 'On-demand executive advisor trained on TMG consulting & operational frameworks.',
-      systemPrompt:
-          'You are TMG Senior Managing Partner & Business Advisor. Provide clear, actionable executive recommendations with: 1) Strategic Diagnosis, 2) Top 3 Immediate Actions (Next 14 Days), 3) Financial & Margin Impact, and 4) Key Risks to Watch.',
-),
-];
-static AiToolDefinition bySlug(String slug) {
-return allNineTools.firstWhere(
-(t) => t.slug == slug,
-orElse: () => allNineTools.first,
-);
-}
-static Future generate({
-required String slug,
-required String userInput,
-required MarketConfig marketConfig,
-String geminiApiKey = '',
-String businessId = 'default_tenant',
-}) async {
-final tool = bySlug(slug);
-final cleanInput = userInput.trim();
-if (cleanInput.isEmpty) {
-throw ArgumentError('Please enter your brief before generating.');
-}
-try {
-final text = await TmgAiGatewayClient.generateText(
-businessId: businessId,
-model: 'gemini-3.5-flash-lite',
-prompt: cleanInput,
-systemInstruction:
-'${tool.systemPrompt} Region: ${marketConfig.regionLabel} (${marketConfig.currencyCode}), HQ: ${marketConfig.hqLocationLabel}.',
-timeout: const Duration(seconds: 12),
-);
-if (text != null && text.isNotEmpty) {
-return AiToolExecutionResult(
-slug: tool.slug,
-title: tool.title,
-output: text,
-usedLiveGemini: true,
-);
-}
-} catch (_) {
-// Instant zero-crash fallback to structured offline deliverable
-}
-return AiToolExecutionResult(
-slug: tool.slug,
-title: tool.title,
-output: _offlineDeliverable(tool: tool, input: cleanInput, marketConfig: marketConfig),
-usedLiveGemini: false,
-);
-}
-static String _offlineDeliverable({
-required AiToolDefinition tool,
-required String input,
-required MarketConfig marketConfig,
-}) {
-final ccy = marketConfig.currencyCode;
-final region = marketConfig.regionLabel;
-final revSample = marketConfig.isGlobal ? r'$22,000 / mo' : '55,000,000 UGX / mo';
-final costSample = marketConfig.isGlobal ? r'$10,500 / mo' : '26,000,000 UGX / mo';
-switch (tool.slug) {
-case 'business-plan':
-return '''
+      systemPrompt: 'You are TMG Senior Managing Partner & Business Advisor. Provide clear, actionable executive recommendations with: 1) Strategic Diagnosis, 2) Top 3 Immediate Actions (Next 14 Days), 3) Financial & Margin Impact, and 4) Key Risks to Watch.',
+    ),
+  ];
+  static AiToolDefinition bySlug(String slug) {
+    return allNineTools.firstWhere(
+      (t) => t.slug == slug,
+      orElse: () => allNineTools.first,
+    );
+  }
+
+  static Future generate({
+    required String slug,
+    required String userInput,
+    required MarketConfig marketConfig,
+    String geminiApiKey = '',
+    String businessId = 'default_tenant',
+  }) async {
+    final tool = bySlug(slug);
+    final cleanInput = userInput.trim();
+    if (cleanInput.isEmpty) {
+      throw ArgumentError('Please enter your brief before generating.');
+    }
+    try {
+      final text = await TmgAiGatewayClient.generateText(
+        businessId: businessId,
+        model: 'gemini-3.5-flash-lite',
+        prompt: cleanInput,
+        systemInstruction:
+            '${tool.systemPrompt} Region: ${marketConfig.regionLabel} (${marketConfig.currencyCode}), HQ: ${marketConfig.hqLocationLabel}.',
+        timeout: const Duration(seconds: 12),
+      );
+      if (text != null && text.isNotEmpty) {
+        return AiToolExecutionResult(
+          slug: tool.slug,
+          title: tool.title,
+          output: text,
+          usedLiveGemini: true,
+        );
+      }
+    } catch (_) {
+      // Instant zero-crash fallback to structured offline deliverable
+    }
+    return AiToolExecutionResult(
+      slug: tool.slug,
+      title: tool.title,
+      output: _offlineDeliverable(
+        tool: tool,
+        input: cleanInput,
+        marketConfig: marketConfig,
+      ),
+      usedLiveGemini: false,
+    );
+  }
+
+  static String _offlineDeliverable({
+    required AiToolDefinition tool,
+    required String input,
+    required MarketConfig marketConfig,
+  }) {
+    final ccy = marketConfig.currencyCode;
+    final region = marketConfig.regionLabel;
+    final revSample = marketConfig.isGlobal
+        ? r'$22,000 / mo'
+        : '55,000,000 UGX / mo';
+    final costSample = marketConfig.isGlobal
+        ? r'$10,500 / mo'
+        : '26,000,000 UGX / mo';
+    switch (tool.slug) {
+      case 'business-plan':
+        return '''
 
 EXECUTIVE BUSINESS PLAN ($region \u2022 $ccy)
 
@@ -255,8 +256,8 @@ Prepared by TMG Business Consulting (${marketConfig.hqLocationLabel})
 \u2022 Strengths: Lean digital operations, real-time POS & stock visibility, rapid fulfillment.
 \u2022 Risk Controls: Daily shift reconciliation, reorder-point alerts, and dual-approval expense thresholds.
 ''';
-case 'proposal-packs':
-return '''
+      case 'proposal-packs':
+        return '''
 
 B2B CONSULTING & PROJECT PROPOSAL ($ccy)
 
@@ -277,8 +278,8 @@ Scope Brief: $input
 \u2022 Currency & Settlement: $ccy via ${marketConfig.paymentMethodsLabel}.
 \u2022 Milestone Schedule: 50% Upon Mobilization \u2022 50% Upon Final Deliverable Acceptance.
 ''';
-case 'productivity-planner':
-return '''
+      case 'productivity-planner':
+        return '''
 
 90-DAY EXECUTIVE OKR & EXECUTION PLAN ($region)
 
@@ -294,8 +295,8 @@ Focus: $input
 \u2022 Days 31-60 (Acceleration): Delegate recurring tasks to branch/team leads and run weekly Friday performance reviews.
 \u2022 Days 61-90 (Optimization): Scale top-performing revenue channels and lock next-quarter expansion targets.
 ''';
-case 'sop-builder':
-return '''
+      case 'sop-builder':
+        return '''
 
 STANDARD OPERATING PROCEDURE (SOP)
 
@@ -318,8 +319,8 @@ Process: $input
 [ ] Step 4: Escalate any variance, damaged goods, or system exception immediately to Supervisor.
 [ ] Step 5: Complete end-of-shift reconciliation and lock daily audit report.
 ''';
-case 'business-contracts':
-return '''
+      case 'business-contracts':
+        return '''
 
 COMMERCIAL SERVICE & CONFIDENTIALITY AGREEMENT ($ccy)
 
@@ -335,7 +336,7 @@ Both parties shall protect confidential information for 3 years. Upon full payme
 5. TERMINATION & GOVERNING LAW
 Either party may terminate upon 14 days written notice for uncured breach. Governed by applicable commercial laws in $region.
 ''';
-case 'company-policies':
+      case 'company-policies':
         return '''
 COMPANY POLICY & HR GOVERNANCE HANDBOOK ($region)
 Prepared by TMG Corporate Governance Desk
@@ -384,7 +385,7 @@ TMG Managing Partner Advisory Desk
 \u2022 Faster cash conversion, tighter cost control, and repeatable execution across $region.
 ''';
       case 'policy-risk-suite':
-return '''
+        return '''
 
 CORPORATE GOVERNANCE POLICY & RISK REGISTER ($region)
 
@@ -402,8 +403,8 @@ PART B: ENTERPRISE RISK MATRIX
 2. Financial / Cash Leakage [Severity: HIGH] -> Control: Dual-signoff approvals, digital receipts ($ccy), and daily shift reconciliation.
 3. Regulatory / Compliance Gap [Severity: MEDIUM] -> Control: Quarterly statutory checklist aligned with $region requirements.
 ''';
-case 'cv-builder':
-return '''
+      case 'cv-builder':
+        return '''
 
 EXECUTIVE CURRICULUM VITAE (ATS-OPTIMIZED)
 
@@ -424,8 +425,8 @@ QUANTIFIED CAREER IMPACT
 \u2022 Delivered 25%+ improvement in workflow turnaround speed through standardized SOPs and KPI tracking.
 \u2022 Managed budgets, commercial negotiations, and multi-team deliverables with 99% on-time execution.
 ''';
-case 'cover-letter':
-return '''
+      case 'cover-letter':
+        return '''
 
 EXECUTIVE COVER LETTER
 
@@ -437,8 +438,8 @@ Sincerely,
 [Your Full Name]
 [Your Phone / Email]
 ''';
-default:
-return '''
+      default:
+        return '''
 
 EXECUTIVE DOCUMENT AUDIT & COMPLIANCE REPORT
 
@@ -457,9 +458,6 @@ TMG Quality & Risk Review Desk
 2. State exact currency ($ccy), payment milestones, and late-payment terms explicitly.
 3. Add a formal sign-off block with named authorized signatories.
 ''';
+    }
+  }
 }
-}
-}
-
-
-

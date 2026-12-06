@@ -1,22 +1,30 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import '../../core/constants/business_types.dart';
 import '../offline/tmg_store.dart';
 
 class AiWorkspaceMemoryEngine {
   static const String _boxName = 'tmg_ai_workspace_memory_v2';
-  static final Map<String, Map<String, dynamic>> _ramStore = <String, Map<String, dynamic>>{};
+  static final Map<String, Map<String, dynamic>> _ramStore =
+      <String, Map<String, dynamic>>{};
 
   static String _scopeKey(String businessId, String role) =>
       '${businessId.trim().isEmpty ? 'default' : businessId.trim()}::${role.trim().toUpperCase()}';
 
-  static Future<Map<String, dynamic>> loadProfile(String businessId, String role) async {
+  static Future<Map<String, dynamic>> loadProfile(
+    String businessId,
+    String role,
+  ) async {
     final key = _scopeKey(businessId, role);
     if (_ramStore.containsKey(key)) {
       return Map<String, dynamic>.from(_ramStore[key]!);
     }
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
       final raw = box.get(key);
       if (raw is String && raw.isNotEmpty) {
         final decoded = Map<String, dynamic>.from(jsonDecode(raw) as Map);
@@ -42,10 +50,15 @@ class AiWorkspaceMemoryEngine {
     };
   }
 
-  static Future<void> _saveProfile(String key, Map<String, dynamic> profile) async {
+  static Future<void> _saveProfile(
+    String key,
+    Map<String, dynamic> profile,
+  ) async {
     _ramStore[key] = profile;
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
       await box.put(key, jsonEncode(profile));
     } catch (_) {}
   }
@@ -64,18 +77,31 @@ class AiWorkspaceMemoryEngine {
     final cleanGoal = goalTitle.trim();
     if (cleanGoal.isEmpty) return;
 
-    final goals = List<String>.from((profile['businessGoals'] as List?) ?? <String>[]);
+    final goals = List<String>.from(
+      (profile['businessGoals'] as List?) ?? <String>[],
+    );
     goals.removeWhere((g) => g.toLowerCase() == cleanGoal.toLowerCase());
     goals.insert(0, cleanGoal);
     if (goals.length > 6) goals.removeRange(6, goals.length);
     profile['businessGoals'] = goals;
 
-    if (startValue != null && currentValue != null && targetValue != null && (targetValue - startValue).abs() > 0.0001) {
-      final pct = (((currentValue - startValue) / (targetValue - startValue)) * 100).clamp(0.0, 100.0);
+    if (startValue != null &&
+        currentValue != null &&
+        targetValue != null &&
+        (targetValue - startValue).abs() > 0.0001) {
+      final pct =
+          (((currentValue - startValue) / (targetValue - startValue)) * 100)
+              .clamp(0.0, 100.0);
       final progressList = List<Map<String, dynamic>>.from(
-        ((profile['goalProgress'] as List?) ?? <dynamic>[]).map((e) => Map<String, dynamic>.from(e as Map)),
+        ((profile['goalProgress'] as List?) ?? <dynamic>[]).map(
+          (e) => Map<String, dynamic>.from(e as Map),
+        ),
       );
-      progressList.removeWhere((p) => (p['goal'] ?? '').toString().toLowerCase() == cleanGoal.toLowerCase());
+      progressList.removeWhere(
+        (p) =>
+            (p['goal'] ?? '').toString().toLowerCase() ==
+            cleanGoal.toLowerCase(),
+      );
       progressList.insert(0, {
         'goal': cleanGoal,
         'startValue': startValue,
@@ -99,7 +125,9 @@ class AiWorkspaceMemoryEngine {
     final key = _scopeKey(businessId, role);
     final profile = await loadProfile(businessId, role);
     final outcomes = List<Map<String, dynamic>>.from(
-      ((profile['decisionOutcomes'] as List?) ?? <dynamic>[]).map((e) => Map<String, dynamic>.from(e as Map)),
+      ((profile['decisionOutcomes'] as List?) ?? <dynamic>[]).map(
+        (e) => Map<String, dynamic>.from(e as Map),
+      ),
     );
     outcomes.insert(0, {
       'recommendation': recommendation.trim(),
@@ -122,14 +150,18 @@ class AiWorkspaceMemoryEngine {
   }) async {
     final key = _scopeKey(businessId, role);
     final profile = await loadProfile(businessId, role);
-    final happiness = Map<String, String>.from((profile['happiness'] as Map?) ?? <String, String>{});
+    final happiness = Map<String, String>.from(
+      (profile['happiness'] as Map?) ?? <String, String>{},
+    );
     if (preferredTone != null && preferredTone.trim().isNotEmpty) {
       happiness['preferredTone'] = preferredTone.trim();
     }
-    if (preferredReportLength != null && preferredReportLength.trim().isNotEmpty) {
+    if (preferredReportLength != null &&
+        preferredReportLength.trim().isNotEmpty) {
       happiness['preferredReportLength'] = preferredReportLength.trim();
     }
-    if (preferredAdviceStyle != null && preferredAdviceStyle.trim().isNotEmpty) {
+    if (preferredAdviceStyle != null &&
+        preferredAdviceStyle.trim().isNotEmpty) {
       happiness['preferredAdviceStyle'] = preferredAdviceStyle.trim();
     }
     profile['happiness'] = happiness;
@@ -145,34 +177,67 @@ class AiWorkspaceMemoryEngine {
     final key = _scopeKey(bizId, role);
     final profile = await loadProfile(bizId, role);
 
-    profile['interactionCount'] = ((profile['interactionCount'] as num?)?.toInt() ?? 0) + 1;
+    profile['interactionCount'] =
+        ((profile['interactionCount'] as num?)?.toInt() ?? 0) + 1;
     profile['lastActiveUtc'] = DateTime.now().toUtc().toIso8601String();
     profile['sector'] = store.activeBusiness.businessType.name;
     profile['currency'] = store.currencyCode;
 
-    final topics = Map<String, int>.from((profile['topicCounts'] as Map?) ?? <String, int>{});
+    final topics = Map<String, int>.from(
+      (profile['topicCounts'] as Map?) ?? <String, int>{},
+    );
     final qLower = question.toLowerCase();
-    for (final tag in ['inventory', 'profit', 'tax', 'staff', 'supplier', 'credit', 'receipt', 'pos', 'expiry', 'loan', 'branch', 'cash']) {
+    for (final tag in [
+      'inventory',
+      'profit',
+      'tax',
+      'staff',
+      'supplier',
+      'credit',
+      'receipt',
+      'pos',
+      'expiry',
+      'loan',
+      'branch',
+      'cash',
+    ]) {
       if (qLower.contains(tag)) {
         topics[tag] = (topics[tag] ?? 0) + 1;
       }
     }
     profile['topicCounts'] = topics;
 
-    final recent = List<String>.from((profile['recentQuestions'] as List?) ?? <String>[]);
+    final recent = List<String>.from(
+      (profile['recentQuestions'] as List?) ?? <String>[],
+    );
     final trimmed = question.trim();
     if (trimmed.isNotEmpty) {
       recent.remove(trimmed);
-      recent.insert(0, trimmed.length > 90 ? '${trimmed.substring(0, 90)}...' : trimmed);
+      recent.insert(
+        0,
+        trimmed.length > 90 ? '${trimmed.substring(0, 90)}...' : trimmed,
+      );
       if (recent.length > 6) recent.removeRange(6, recent.length);
     }
     profile['recentQuestions'] = recent;
 
     // Auto-extract Business Goals from natural language ("my goal is...", "we want to...", "target is...")
-    final goalTriggers = ['my goal is ', 'our goal is ', 'goal:', 'we want to ', 'i want to open ', 'reduce expiry', 'second branch'];
+    final goalTriggers = [
+      'my goal is ',
+      'our goal is ',
+      'goal:',
+      'we want to ',
+      'i want to open ',
+      'reduce expiry',
+      'second branch',
+    ];
     if (trimmed.isNotEmpty && goalTriggers.any((t) => qLower.contains(t))) {
-      final goals = List<String>.from((profile['businessGoals'] as List?) ?? <String>[]);
-      final goalText = trimmed.length > 100 ? '${trimmed.substring(0, 100)}...' : trimmed;
+      final goals = List<String>.from(
+        (profile['businessGoals'] as List?) ?? <String>[],
+      );
+      final goalText = trimmed.length > 100
+          ? '${trimmed.substring(0, 100)}...'
+          : trimmed;
       goals.remove(goalText);
       goals.insert(0, goalText);
       if (goals.length > 6) goals.removeRange(6, goals.length);
@@ -180,10 +245,23 @@ class AiWorkspaceMemoryEngine {
     }
 
     // Auto-extract Client Preferences & Opt-Outs ("I don't want...", "don't...", "avoid...", "prefer...")
-    final boundaries = List<String>.from((profile['clientBoundaries'] as List?) ?? <String>[]);
-    final triggers = ["don't ", 'do not ', "i don't want", 'i do not want', 'stop ', 'avoid ', 'prefer ', 'only show '];
+    final boundaries = List<String>.from(
+      (profile['clientBoundaries'] as List?) ?? <String>[],
+    );
+    final triggers = [
+      "don't ",
+      'do not ',
+      "i don't want",
+      'i do not want',
+      'stop ',
+      'avoid ',
+      'prefer ',
+      'only show ',
+    ];
     if (trimmed.isNotEmpty && triggers.any((t) => qLower.contains(t))) {
-      final ruleText = trimmed.length > 110 ? '${trimmed.substring(0, 110)}...' : trimmed;
+      final ruleText = trimmed.length > 110
+          ? '${trimmed.substring(0, 110)}...'
+          : trimmed;
       boundaries.remove(ruleText);
       boundaries.insert(0, ruleText);
       if (boundaries.length > 5) boundaries.removeRange(5, boundaries.length);
@@ -191,10 +269,16 @@ class AiWorkspaceMemoryEngine {
     profile['clientBoundaries'] = boundaries;
 
     // Auto-adapt Client Happiness tone/length from user phrasing
-    final happiness = Map<String, String>.from((profile['happiness'] as Map?) ?? <String, String>{});
-    if (qLower.contains('short') || qLower.contains('brief') || qLower.contains('summary')) {
+    final happiness = Map<String, String>.from(
+      (profile['happiness'] as Map?) ?? <String, String>{},
+    );
+    if (qLower.contains('short') ||
+        qLower.contains('brief') ||
+        qLower.contains('summary')) {
       happiness['preferredReportLength'] = 'short_executive_summary';
-    } else if (qLower.contains('detail') || qLower.contains('step by step') || qLower.contains('explain')) {
+    } else if (qLower.contains('detail') ||
+        qLower.contains('step by step') ||
+        qLower.contains('explain')) {
       happiness['preferredReportLength'] = 'detailed_operational';
     }
     if (qLower.contains('kpi') || qLower.contains('numbers only')) {
@@ -202,19 +286,31 @@ class AiWorkspaceMemoryEngine {
     }
     profile['happiness'] = happiness;
 
-    final notes = List<String>.from((profile['explicitFeedbackNotes'] as List?) ?? <String>[]);
+    final notes = List<String>.from(
+      (profile['explicitFeedbackNotes'] as List?) ?? <String>[],
+    );
     final scopedBranch = store.loggedInBranchId;
-    final items = (role == 'WORKER' && scopedBranch != null && scopedBranch.isNotEmpty) ? store.itemsForBranch(scopedBranch) : store.catalogItems;
+    final items =
+        (role == 'WORKER' && scopedBranch != null && scopedBranch.isNotEmpty)
+        ? store.itemsForBranch(scopedBranch)
+        : store.catalogItems;
     final lowCount = items.where((i) => i.trackStock && i.isLowStock).length;
     if (lowCount > 0) {
-      notes.add('Client currently has $lowCount low-stock SKU(s) needing reorder attention.');
+      notes.add(
+        'Client currently has $lowCount low-stock SKU(s) needing reorder attention.',
+      );
     }
     if (store.receipts.isNotEmpty) {
-      notes.add('Active POS history: ${store.receipts.length} recorded receipt(s) in ${store.currencyCode}.');
+      notes.add(
+        'Active POS history: ${store.receipts.length} recorded receipt(s) in ${store.currencyCode}.',
+      );
     }
     if (topics.isNotEmpty) {
-      final sortedTopics = topics.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-      notes.add('Primary client focus areas: ${sortedTopics.take(3).map((e) => '${e.key} (${e.value}x)').join(', ')}.');
+      final sortedTopics = topics.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      notes.add(
+        'Primary client focus areas: ${sortedTopics.take(3).map((e) => '${e.key} (${e.value}x)').join(', ')}.',
+      );
     }
     profile['learnedNotes'] = notes;
 
@@ -230,12 +326,17 @@ class AiWorkspaceMemoryEngine {
     final key = _scopeKey(businessId, role);
     final profile = await loadProfile(businessId, role);
     if (helpful) {
-      profile['helpfulCount'] = ((profile['helpfulCount'] as num?)?.toInt() ?? 0) + 1;
+      profile['helpfulCount'] =
+          ((profile['helpfulCount'] as num?)?.toInt() ?? 0) + 1;
     } else {
-      profile['needsDetailCount'] = ((profile['needsDetailCount'] as num?)?.toInt() ?? 0) + 1;
+      profile['needsDetailCount'] =
+          ((profile['needsDetailCount'] as num?)?.toInt() ?? 0) + 1;
     }
-    if (customPreferenceNote != null && customPreferenceNote.trim().isNotEmpty) {
-      final explicit = List<String>.from((profile['explicitFeedbackNotes'] as List?) ?? <String>[]);
+    if (customPreferenceNote != null &&
+        customPreferenceNote.trim().isNotEmpty) {
+      final explicit = List<String>.from(
+        (profile['explicitFeedbackNotes'] as List?) ?? <String>[],
+      );
       explicit.insert(0, 'Client preference: ${customPreferenceNote.trim()}');
       if (explicit.length > 6) explicit.removeRange(6, explicit.length);
       profile['explicitFeedbackNotes'] = explicit;
@@ -259,8 +360,12 @@ class AiWorkspaceMemoryEngine {
       _ => 26.0,
     };
     final actualMargin = (report.netMarginPercent as num).toDouble();
-    final gap = double.parse((actualMargin - benchmarkMargin).toStringAsFixed(1));
-    final lowStockCount = store.catalogItems.where((i) => i.trackStock && i.isLowStock).length;
+    final gap = double.parse(
+      (actualMargin - benchmarkMargin).toStringAsFixed(1),
+    );
+    final lowStockCount = store.catalogItems
+        .where((i) => i.trackStock && i.isLowStock)
+        .length;
     final predictedDelta = (gap >= 0 ? 4 : -3) - (lowStockCount > 3 ? 4 : 0);
     final healthScore = (report.healthScore as num).toInt();
     final predictedHealth30d = (healthScore + predictedDelta).clamp(10, 100);
@@ -283,17 +388,25 @@ class AiWorkspaceMemoryEngine {
     final role = store.currentUserRole ?? 'BOSS';
     final profile = _ramStore[_scopeKey(store.activeBusinessId, role)];
     final interactions = (profile?['interactionCount'] as num?)?.toInt() ?? 0;
-    final lowStockCount = store.catalogItems.where((i) => i.trackStock && i.isLowStock).length;
+    final lowStockCount = store.catalogItems
+        .where((i) => i.trackStock && i.isLowStock)
+        .length;
     final alerts = <String>[];
     if ((report.healthScore as num).toInt() < 55) {
-      alerts.add('Proactive Alert: Business Health Score (${report.healthScore}/100) needs margin & cashflow stabilization.');
+      alerts.add(
+        'Proactive Alert: Business Health Score (${report.healthScore}/100) needs margin & cashflow stabilization.',
+      );
     }
     if (lowStockCount >= 2) {
-      alerts.add('Proactive Alert: $lowStockCount low-stock items risk lost daily revenue.');
+      alerts.add(
+        'Proactive Alert: $lowStockCount low-stock items risk lost daily revenue.',
+      );
     }
     return {
       'aiAdoptionInteractions': interactions,
-      'customerSuccessStatus': alerts.isEmpty ? 'THRIVING' : 'COACHING_RECOMMENDED',
+      'customerSuccessStatus': alerts.isEmpty
+          ? 'THRIVING'
+          : 'COACHING_RECOMMENDED',
       'proactiveTriggers': alerts,
     };
   }
@@ -304,58 +417,141 @@ class AiWorkspaceMemoryEngine {
       case BusinessType.pharmacy:
         return {
           'title': 'Pharmacy & Healthcare Playbook',
-          'kpis': ['Gross Margin % (Target 34%)', 'Expiry Loss % (<2%)', 'FEFO Stock Turnover', 'Prescription Repeat Rate'],
-          'risks': ['Expired Medicine Write-offs', 'FEFO Violations', 'Unverified Supplier Batches'],
-          'compliance': ['National Drug Authority Batch Traceability', 'Controlled Substance Audit Log'],
-          'bestPractices': ['FEFO First-Expire-First-Out Dispensing', 'Automated 30-Day Expiry Clearance', 'Supplier Lead-Time Ranking'],
+          'kpis': [
+            'Gross Margin % (Target 34%)',
+            'Expiry Loss % (<2%)',
+            'FEFO Stock Turnover',
+            'Prescription Repeat Rate',
+          ],
+          'risks': [
+            'Expired Medicine Write-offs',
+            'FEFO Violations',
+            'Unverified Supplier Batches',
+          ],
+          'compliance': [
+            'National Drug Authority Batch Traceability',
+            'Controlled Substance Audit Log',
+          ],
+          'bestPractices': [
+            'FEFO First-Expire-First-Out Dispensing',
+            'Automated 30-Day Expiry Clearance',
+            'Supplier Lead-Time Ranking',
+          ],
         };
       case BusinessType.restaurant:
         return {
           'title': 'Hospitality & Restaurant Playbook',
-          'kpis': ['Prime Food & Beverage Cost % (<32%)', 'Peak Meal-Hour Table Velocity', 'Daily Kitchen Wastage %'],
-          'risks': ['Ingredient Pilferage', 'Unrecorded Comps/Discounts', 'Perishable Spoilage'],
-          'compliance': ['Food Hygiene & Daily Shift Cash Z-Report', 'VAT/Service Charge Accuracy'],
-          'bestPractices': ['Recipe Portion Costing', 'Peak-Hour Prep Forecasting', 'End-of-Shift Cash Reconciliation'],
+          'kpis': [
+            'Prime Food & Beverage Cost % (<32%)',
+            'Peak Meal-Hour Table Velocity',
+            'Daily Kitchen Wastage %',
+          ],
+          'risks': [
+            'Ingredient Pilferage',
+            'Unrecorded Comps/Discounts',
+            'Perishable Spoilage',
+          ],
+          'compliance': [
+            'Food Hygiene & Daily Shift Cash Z-Report',
+            'VAT/Service Charge Accuracy',
+          ],
+          'bestPractices': [
+            'Recipe Portion Costing',
+            'Peak-Hour Prep Forecasting',
+            'End-of-Shift Cash Reconciliation',
+          ],
         };
       case BusinessType.school:
         return {
           'title': 'Education & School Playbook',
-          'kpis': ['Term Fee Collection % (>92%)', 'Fee Arrears Aging', 'Operating Cost per Student'],
-          'risks': ['Uncollected Term Balances', 'Unbudgeted Departmental Spend'],
-          'compliance': ['Receipted Tuition & Bursary Audit Trail', 'Statutory Staff Payroll Deductions'],
-          'bestPractices': ['Automated Parent Fee Reminders', 'Term-Start Cash Reserve Budgeting'],
+          'kpis': [
+            'Term Fee Collection % (>92%)',
+            'Fee Arrears Aging',
+            'Operating Cost per Student',
+          ],
+          'risks': [
+            'Uncollected Term Balances',
+            'Unbudgeted Departmental Spend',
+          ],
+          'compliance': [
+            'Receipted Tuition & Bursary Audit Trail',
+            'Statutory Staff Payroll Deductions',
+          ],
+          'bestPractices': [
+            'Automated Parent Fee Reminders',
+            'Term-Start Cash Reserve Budgeting',
+          ],
         };
       case BusinessType.sacco:
         return {
           'title': 'SACCO & Microfinance Playbook',
-          'kpis': ['Portfolio-at-Risk PAR30 (<5%)', 'Member Share Liquidity Ratio', 'Loan Recovery Velocity'],
+          'kpis': [
+            'Portfolio-at-Risk PAR30 (<5%)',
+            'Member Share Liquidity Ratio',
+            'Loan Recovery Velocity',
+          ],
           'risks': ['Overdue Loan Concentration', 'Liquidity Mismatch'],
-          'compliance': ['Member Ledger Transparency', 'Tiered Credit Approval Controls'],
-          'bestPractices': ['Automated Repayment Reminders', 'Risk-Tiered Loan Sizing'],
+          'compliance': [
+            'Member Ledger Transparency',
+            'Tiered Credit Approval Controls',
+          ],
+          'bestPractices': [
+            'Automated Repayment Reminders',
+            'Risk-Tiered Loan Sizing',
+          ],
         };
       case BusinessType.water:
         return {
           'title': 'Water Utility & Billing Playbook',
-          'kpis': ['Non-Revenue Water NRW % (<18%)', 'Meter Reading Coverage %', 'Collection Efficiency %'],
+          'kpis': [
+            'Non-Revenue Water NRW % (<18%)',
+            'Meter Reading Coverage %',
+            'Collection Efficiency %',
+          ],
           'risks': ['Unrepaired Leak Tickets', 'Unbilled Meter Connections'],
           'compliance': ['Tariff Block Accuracy', 'Field Ticket SLA Audit'],
-          'bestPractices': ['Route-Based Meter Billing', 'Rapid Leak Dispatch & Escalation'],
+          'bestPractices': [
+            'Route-Based Meter Billing',
+            'Rapid Leak Dispatch & Escalation',
+          ],
         };
       case BusinessType.hardware:
         return {
           'title': 'Hardware & Construction Playbook',
-          'kpis': ['Gross Margin % (Target 28%)', 'Contractor Credit Aging', 'Dead Stock Ratio (<8%)'],
+          'kpis': [
+            'Gross Margin % (Target 28%)',
+            'Contractor Credit Aging',
+            'Dead Stock Ratio (<8%)',
+          ],
           'risks': ['Over-Extended Contractor Credit', 'High-Value Shrinkage'],
-          'compliance': ['Tax Invoice & Delivery Note Matching', '24h Shift Closure Audit'],
-          'bestPractices': ['Tiered Bulk Pricing', 'Credit Limit Enforcement', 'Slow-SKU Clearance Bundles'],
+          'compliance': [
+            'Tax Invoice & Delivery Note Matching',
+            '24h Shift Closure Audit',
+          ],
+          'bestPractices': [
+            'Tiered Bulk Pricing',
+            'Credit Limit Enforcement',
+            'Slow-SKU Clearance Bundles',
+          ],
         };
       default:
         return {
           'title': 'Retail & Enterprise Playbook',
-          'kpis': ['Gross Margin % (Target 26%+)', 'Fast-SKU Stock Availability', 'Daily Cash/MoMo Reconciliation'],
+          'kpis': [
+            'Gross Margin % (Target 26%+)',
+            'Fast-SKU Stock Availability',
+            'Daily Cash/MoMo Reconciliation',
+          ],
           'risks': ['Stockouts on Top Sellers', 'Unexplained Shift Variances'],
-          'compliance': ['Tax-Compliant Digital Receipts', 'Immutable Audit Logs'],
-          'bestPractices': ['Automated Reorder Alerts', 'Top-Seller Margin Protection', 'Customer Loyalty Follow-up'],
+          'compliance': [
+            'Tax-Compliant Digital Receipts',
+            'Immutable Audit Logs',
+          ],
+          'bestPractices': [
+            'Automated Reorder Alerts',
+            'Top-Seller Margin Protection',
+            'Customer Loyalty Follow-up',
+          ],
         };
     }
   }
@@ -373,29 +569,48 @@ class AiWorkspaceMemoryEngine {
     final profile = _ramStore[key];
     if (profile == null) return '';
     final count = (profile['interactionCount'] as num?)?.toInt() ?? 0;
-    final notes = List<String>.from((profile['learnedNotes'] as List?) ?? <String>[]);
-    final goals = List<String>.from((profile['businessGoals'] as List?) ?? <String>[]);
+    final notes = List<String>.from(
+      (profile['learnedNotes'] as List?) ?? <String>[],
+    );
+    final goals = List<String>.from(
+      (profile['businessGoals'] as List?) ?? <String>[],
+    );
     final progress = List<Map<String, dynamic>>.from(
-      ((profile['goalProgress'] as List?) ?? <dynamic>[]).map((e) => Map<String, dynamic>.from(e as Map)),
+      ((profile['goalProgress'] as List?) ?? <dynamic>[]).map(
+        (e) => Map<String, dynamic>.from(e as Map),
+      ),
     );
     final outcomes = List<Map<String, dynamic>>.from(
-      ((profile['decisionOutcomes'] as List?) ?? <dynamic>[]).map((e) => Map<String, dynamic>.from(e as Map)),
+      ((profile['decisionOutcomes'] as List?) ?? <dynamic>[]).map(
+        (e) => Map<String, dynamic>.from(e as Map),
+      ),
     );
-    final boundaries = List<String>.from((profile['clientBoundaries'] as List?) ?? <String>[]);
+    final boundaries = List<String>.from(
+      (profile['clientBoundaries'] as List?) ?? <String>[],
+    );
 
     // Strict RBAC filter: Cashiers & Suppliers never receive executive owner goals or internal prompt metadata
     if (normalizedRole == 'WORKER' || normalizedRole == 'SUPPLIER') {
-      final safeNotes = notes.where((n) => !n.toLowerCase().contains('margin') && !n.toLowerCase().contains('profit')).toList();
+      final safeNotes = notes
+          .where(
+            (n) =>
+                !n.toLowerCase().contains('margin') &&
+                !n.toLowerCase().contains('profit'),
+          )
+          .toList();
       final parts = <String>[
         if (safeNotes.isNotEmpty) 'Branch Context: ${safeNotes.join(' ')}',
-        if (boundaries.isNotEmpty) 'Staff Preferences: ${boundaries.join(' | ')}.',
+        if (boundaries.isNotEmpty)
+          'Staff Preferences: ${boundaries.join(' | ')}.',
       ];
       return parts.join(' ');
     }
 
     final parts = <String>[
-      if (count > 0 || notes.isNotEmpty) 'Learned Client Profile ($count prior interactions): ${notes.join(' ')}',
-      if (goals.isNotEmpty) 'Active Business Goals (prioritize strategically): ${goals.join(' | ')}.',
+      if (count > 0 || notes.isNotEmpty)
+        'Learned Client Profile ($count prior interactions): ${notes.join(' ')}',
+      if (goals.isNotEmpty)
+        'Active Business Goals (prioritize strategically): ${goals.join(' | ')}.',
       if (progress.isNotEmpty)
         'Goal Progress Tracker: ${progress.map((p) => '${p['goal']}: ${p['startValue']} -> ${p['currentValue']} (Target ${p['targetValue']}, ${p['progressPercent']}% achieved)').join(' ; ')}.',
       if (outcomes.isNotEmpty)

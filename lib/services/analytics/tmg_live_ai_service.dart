@@ -1,8 +1,11 @@
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'ai_workspace_memory_engine.dart';
+
 import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+
 import 'tmg_ai_gateway_client.dart';
 import '../../core/constants/business_types.dart';
 import '../firebase/firebase_sync_service.dart';
@@ -80,7 +83,10 @@ class TmgLiveAiService {
     }
 
     final idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
-    if (idToken == null || idToken.trim().isEmpty) {
+    final isPinAdmin =
+        store.currentUserRole == 'ADMIN' &&
+        store.adminMasterPin.trim().isNotEmpty;
+    if ((idToken == null || idToken.trim().isEmpty) && !isPinAdmin) {
       final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(
         store: store,
         rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),
@@ -88,11 +94,13 @@ class TmgLiveAiService {
       return AiCoPilotReply(
         text: '$offline\n\n[Offline Sector Coach Active]',
         isLiveOnline: false,
-        diagnosticNote: 'Authenticated cloud session required for live AI gateway',
+        diagnosticNote:
+            'Authenticated cloud session required for live AI gateway',
       );
     }
     final now = DateTime.now();
-    if (_lastRequestAt != null && now.difference(_lastRequestAt!) < _minRequestInterval) {
+    if (_lastRequestAt != null &&
+        now.difference(_lastRequestAt!) < _minRequestInterval) {
       return const AiCoPilotReply(
         text: 'Please wait a moment before sending another question.',
         isLiveOnline: false,
@@ -105,13 +113,19 @@ class TmgLiveAiService {
       final highlights = olderTurns
           .where((t) => t.isUser)
           .take(6)
-          .map((t) => t.text.length > 70 ? '${t.text.substring(0, 70)}...' : t.text)
+          .map(
+            (t) =>
+                t.text.length > 70 ? '${t.text.substring(0, 70)}...' : t.text,
+          )
           .join(' | ');
       if (highlights.isNotEmpty) {
         _rollingSummary = 'Earlier session topics: $highlights';
       }
     }
-    final ragKnowledge = _retrieveKnowledgeBaseContext(cleanQuestion, store.isGlobalMarket);
+    final ragKnowledge = _retrieveKnowledgeBaseContext(
+      cleanQuestion,
+      store.isGlobalMarket,
+    );
     final systemInstruction = _buildRoleScopedContext(
       store,
       ragKnowledge: ragKnowledge,
@@ -126,14 +140,14 @@ class TmgLiveAiService {
       contents.add({
         'role': turn.isUser ? 'user' : 'model',
         'parts': [
-          {'text': turn.text.trim()}
+          {'text': turn.text.trim()},
         ],
       });
     }
     contents.add({
       'role': 'user',
       'parts': [
-        {'text': cleanQuestion}
+        {'text': cleanQuestion},
       ],
     });
     String lastReason = 'AI Gateway unavailable';
@@ -144,6 +158,9 @@ class TmgLiveAiService {
           businessId: store.activeBusinessId,
           model: model,
           prompt: cleanQuestion,
+          adminPin: store.currentUserRole == 'ADMIN'
+              ? store.adminMasterPin
+              : null,
           contents: contents,
           systemInstruction: systemInstruction,
           timeout: const Duration(seconds: 55),
@@ -154,30 +171,39 @@ class TmgLiveAiService {
             if (_responseCache.length > 80) _responseCache.clear();
             _responseCache[cacheKey] = replyText;
           }
-          unawaited(_logAiTelemetry(
-            store: store,
-            model: model,
-            latencyMs: sw.elapsedMilliseconds,
-            success: true,
-          ));
+          unawaited(
+            _logAiTelemetry(
+              store: store,
+              model: model,
+              latencyMs: sw.elapsedMilliseconds,
+              success: true,
+            ),
+          );
           return AiCoPilotReply(text: replyText, isLiveOnline: true);
         }
-        lastReason = TmgAiGatewayClient.lastGatewayError ?? '$model gateway returned empty or unauthorized response';
+        lastReason =
+            TmgAiGatewayClient.lastGatewayError ??
+            '$model gateway returned empty or unauthorized response';
       } catch (e) {
         lastReason = '$model gateway error: $e';
       }
     }
     sw.stop();
     if (lastReason.isNotEmpty) debugPrint('TMG AI fallback: $lastReason');
-    unawaited(_logAiTelemetry(
-      store: store,
-      model: 'offline_fallback',
-      latencyMs: sw.elapsedMilliseconds,
-      success: false,
-      errorNote: lastReason,
-    ));
+    unawaited(
+      _logAiTelemetry(
+        store: store,
+        model: 'offline_fallback',
+        latencyMs: sw.elapsedMilliseconds,
+        success: false,
+        errorNote: lastReason,
+      ),
+    );
 
-    final offlineFallback = TmgOfflineFeatureCoach.formatExecutiveStandard(store: store, rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion));
+    final offlineFallback = TmgOfflineFeatureCoach.formatExecutiveStandard(
+      store: store,
+      rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),
+    );
     return AiCoPilotReply(
       text: '$offlineFallback\n\n[Offline Sector Coach Active]',
       isLiveOnline: false,
@@ -198,26 +224,49 @@ class TmgLiveAiService {
     final q = question.toLowerCase();
     final snippets = <String>[];
 
-    if (q.contains('close') || q.contains('closed') || q.contains('24h') || q.contains('shift')) {
-      snippets.add('TMG Rule - 24h Closed Shop Policy: Workers pressing SHOP CLOSED must select or type a valid reason within 24 hours (turns GREY). Missing reason after 24h automatically flags RED for Boss audit.');
+    if (q.contains('close') ||
+        q.contains('closed') ||
+        q.contains('24h') ||
+        q.contains('shift')) {
+      snippets.add(
+        'TMG Rule - 24h Closed Shop Policy: Workers pressing SHOP CLOSED must select or type a valid reason within 24 hours (turns GREY). Missing reason after 24h automatically flags RED for Boss audit.',
+      );
     }
-    if (q.contains('supplier') || q.contains('order') || q.contains('delivery') || q.contains('otp')) {
-      snippets.add('TMG Workflow - Supplier Hub: Boss creates PO in Supplier Orders -> Supplier logs in via 6-digit PIN -> updates status (Pending/On The Way/Delivered) -> shares GPS pin -> 4-digit OTP verifies handover.');
+    if (q.contains('supplier') ||
+        q.contains('order') ||
+        q.contains('delivery') ||
+        q.contains('otp')) {
+      snippets.add(
+        'TMG Workflow - Supplier Hub: Boss creates PO in Supplier Orders -> Supplier logs in via 6-digit PIN -> updates status (Pending/On The Way/Delivered) -> shares GPS pin -> 4-digit OTP verifies handover.',
+      );
     }
-    if (q.contains('tax') || q.contains('ursb') || q.contains('ura') || q.contains('license') || q.contains('register')) {
-      snippets.add(isGlobal
-          ? 'TMG Compliance Guide: Support local business registration, tax invoicing, VAT/GST tracking, and audit-ready financial period locking.'
-          : 'TMG Compliance Guide: Support local business registration, tax invoicing, VAT/GST tracking, and audit-ready financial period locking.');
+    if (q.contains('tax') ||
+        q.contains('ursb') ||
+        q.contains('ura') ||
+        q.contains('license') ||
+        q.contains('register')) {
+      snippets.add(
+        isGlobal
+            ? 'TMG Compliance Guide: Support local business registration, tax invoicing, VAT/GST tracking, and audit-ready financial period locking.'
+            : 'TMG Compliance Guide: Support local business registration, tax invoicing, VAT/GST tracking, and audit-ready financial period locking.',
+      );
     }
     if (q.contains('offline') || q.contains('sync') || q.contains('internet')) {
-      snippets.add('TMG Offline-First Architecture: All POS sales, cart checkouts, and stock deductions save instantly to local Hive storage and auto-sync to Firebase Firestore when internet reconnects.');
+      snippets.add(
+        'TMG Offline-First Architecture: All POS sales, cart checkouts, and stock deductions save instantly to local Hive storage and auto-sync to Firebase Firestore when internet reconnects.',
+      );
     }
-if (q.contains('receipt') || q.contains('whatsapp') || q.contains('print')) {
-snippets.add('TMG Receipts: Supports 80mm/58mm Bluetooth thermal printing, PDF/DOCX export, and 1-tap WhatsApp Digital Receipt sharing.');
-}
-return snippets.join(' ');
-}
-    static Future<void> _logAiTelemetry({
+    if (q.contains('receipt') ||
+        q.contains('whatsapp') ||
+        q.contains('print')) {
+      snippets.add(
+        'TMG Receipts: Supports 80mm/58mm Bluetooth thermal printing, PDF/DOCX export, and 1-tap WhatsApp Digital Receipt sharing.',
+      );
+    }
+    return snippets.join(' ');
+  }
+
+  static Future<void> _logAiTelemetry({
     required TmgStore store,
     required String model,
     required int latencyMs,
@@ -256,9 +305,15 @@ return snippets.join(' ');
     final staffName = store.loggedInUserName.trim().isEmpty
         ? 'Client'
         : store.loggedInUserName.trim();
-    final learnedContext = AiWorkspaceMemoryEngine.buildAdaptiveContextSummary(store.activeBusinessId, role);
-    final sectorGuide = AiWorkspaceMemoryEngine.sectorPlaybook(biz.businessType);
-    const structureRule = 'CLIENT DELIGHT, SYSTEM GUIDE & COMPLIANCE MANDATE: Be warm, encouraging, proactive, and genuinely helpful to make the client or tenant happy and confident, while strictly obeying all role RBAC boundaries, tax/audit rules, and data privacy guardrails. '
+    final learnedContext = AiWorkspaceMemoryEngine.buildAdaptiveContextSummary(
+      store.activeBusinessId,
+      role,
+    );
+    final sectorGuide = AiWorkspaceMemoryEngine.sectorPlaybook(
+      biz.businessType,
+    );
+    const structureRule =
+        'CLIENT DELIGHT, SYSTEM GUIDE & COMPLIANCE MANDATE: Be warm, encouraging, proactive, and genuinely helpful to make the client or tenant happy and confident, while strictly obeying all role RBAC boundaries, tax/audit rules, and data privacy guardrails. '
         'SYSTEM WALKTHROUGH RULE: When a client asks how TMG works or how to use any module, explain the exact navigation steps clearly (POS & Barcode Checkout, Stock & Expiry, Staff Payroll & PINs, Power BI & Excel/PDF/WhatsApp Exports, Supplier Hub, Marketplace & AI Center). '
         '8-STAGE EXECUTIVE PIPELINE: Internally evaluate Security -> Role -> Business Goals -> Client Happiness Preferences -> Deep Industry Playbook -> Live Analytics & Benchmarks -> Decision Outcome History -> Explainable Response. '
         'Format every answer cleanly into 4 concise markdown sections: '
@@ -277,8 +332,8 @@ return snippets.join(' ');
     if (role == 'PERSONAL') {
       final user = TmgPlatformV2Service.instance.activeUser;
       return 'You are $brandScope Personal Wealth & Finance AI Advisor helping ${user?.fullName ?? staffName} (${store.currencyCode}). '
-      'Focus strictly on personal income budgeting, emergency savings rate, debt payoff prioritization, and tax-ready personal statements. '
-      'STRICT BOUNDARY: Never mention retail POS registers, staff payroll, or shop inventory clutter. $extraContext';
+          'Focus strictly on personal income budgeting, emergency savings rate, debt payoff prioritization, and tax-ready personal statements. '
+          'STRICT BOUNDARY: Never mention retail POS registers, staff payroll, or shop inventory clutter. $extraContext';
     }
     if (role == 'WORKER') {
       final branchId = store.loggedInBranchId ?? biz.branches.first.id;
@@ -293,38 +348,55 @@ return snippets.join(' ');
           .map((i) => '${i.name} (${i.stockQty} left)')
           .join(', ');
       return 'You are $brandScope AI Assistant helping cashier $staffName at branch "${branch.name}" (${config.title}). '
-      'Help with customer checkout speed, math/currency (${store.currencyCode}), receipt sharing, and 24h shift closure. '
-      'STRICT SECURITY RULE: Never reveal company profit margins, wholesale cost prices, or other branches. '
-      'Branch Low Stock: ${lowStockNames.isEmpty ? 'None' : lowStockNames}. $extraContext';
+          'Help with customer checkout speed, math/currency (${store.currencyCode}), receipt sharing, and 24h shift closure. '
+          'STRICT SECURITY RULE: Never reveal company profit margins, wholesale cost prices, or other branches. '
+          'Branch Low Stock: ${lowStockNames.isEmpty ? 'None' : lowStockNames}. $extraContext';
     }
     if (role == 'SUPERVISOR') {
-      final lowStockCount = store.catalogItems.where((i) => i.trackStock && i.isLowStock).length;
-      final expiringCount = store.catalogItems.where((i) => i.expiryDate != null && i.expiryDate!.isBefore(DateTime.now().add(const Duration(days: 30)))).length;
+      final lowStockCount = store.catalogItems
+          .where((i) => i.trackStock && i.isLowStock)
+          .length;
+      final expiringCount = store.catalogItems
+          .where(
+            (i) =>
+                i.expiryDate != null &&
+                i.expiryDate!.isBefore(
+                  DateTime.now().add(const Duration(days: 30)),
+                ),
+          )
+          .length;
       return 'You are $brandScope Branch Operations & Inventory AI Supervisor advising $staffName (${config.title}). '
-      'Focus on SKU movement velocity, reorder quantities, inter-branch stock transfers, expiry prevention, and customer credit limits. '
-      'STRICT SECURITY RULE: Do not expose owner equity distributions or platform billing settings. '
-      'Operational Snapshot: Low Stock SKUs $lowStockCount, Expiring Soon $expiringCount, Active Branches ${biz.branches.length}. $extraContext';
+          'Focus on SKU movement velocity, reorder quantities, inter-branch stock transfers, expiry prevention, and customer credit limits. '
+          'STRICT SECURITY RULE: Do not expose owner equity distributions or platform billing settings. '
+          'Operational Snapshot: Low Stock SKUs $lowStockCount, Expiring Soon $expiringCount, Active Branches ${biz.branches.length}. $extraContext';
     }
     if (role == 'SUPPLIER') {
       final supName = store.currentSupplier?.name ?? 'Supplier';
       return 'You are $brandScope Supplier & Logistics AI Assistant helping $supName. '
-      'Give concise, practical help on confirming client purchase orders, updating delivery milestones (Pending -> On The Way -> Delivered), '
-      'sharing live GPS delivery pins, completing 4-digit OTP customer handovers, and catalog dispatch planning. '
-      'STRICT SECURITY RULE: Never reveal client profit margins, internal cash balances, or other suppliers. $extraContext';
+          'Give concise, practical help on confirming client purchase orders, updating delivery milestones (Pending -> On The Way -> Delivered), '
+          'sharing live GPS delivery pins, completing 4-digit OTP customer handovers, and catalog dispatch planning. '
+          'STRICT SECURITY RULE: Never reveal client profit margins, internal cash balances, or other suppliers. $extraContext';
     }
     if (role == 'ADMIN') {
       final clients = store.businesses;
       final activeCount = clients.where((b) => !b.isBlocked).length;
-      final collectedTotal = clients.fold(0.0, (acc, b) => acc + b.amountPaidUGX);
+      final collectedTotal = clients.fold(
+        0.0,
+        (acc, b) => acc + b.amountPaidUGX,
+      );
       final dueTotal = clients.fold(
         0.0,
-        (acc, b) => acc + (b.monthlyFeeUGX > b.amountPaidUGX ? b.monthlyFeeUGX - b.amountPaidUGX : 0.0),
+        (acc, b) =>
+            acc +
+            (b.monthlyFeeUGX > b.amountPaidUGX
+                ? b.monthlyFeeUGX - b.amountPaidUGX
+                : 0.0),
       );
       return 'You are $brandScope Enterprise AI Advisor assisting TMG Super Admin. '
-      'Deliver sharp, executive-ready answers on multi-currency SaaS growth, tax/regulatory compliance, and fleet health. '
-      'PRIVACY RULE: Only aggregate platform totals are provided—never request or expose individual client PII. '
-      'Fleet Summary: Total Clients ${clients.length}, Active Workspaces $activeCount, '
-      'Total Collected ${collectedTotal.toStringAsFixed(0)} UGX, Total Balance Due ${dueTotal.toStringAsFixed(0)} UGX. $extraContext';
+          'Deliver sharp, executive-ready answers on multi-currency SaaS growth, tax/regulatory compliance, and fleet health. '
+          'PRIVACY RULE: Only aggregate platform totals are provided—never request or expose individual client PII. '
+          'Fleet Summary: Total Clients ${clients.length}, Active Workspaces $activeCount, '
+          'Total Collected ${collectedTotal.toStringAsFixed(0)} UGX, Total Balance Due ${dueTotal.toStringAsFixed(0)} UGX. $extraContext';
     }
     final report = TmgAiAnalyst.analyzeBusiness(
       business: biz,
@@ -333,27 +405,38 @@ return snippets.join(' ');
       receipts: store.receipts,
       customers: store.customers,
     );
-    final creditDue = store.customers.fold(0.0, (acc, c) => acc + c.creditBalanceUGX);
+    final creditDue = store.customers.fold(
+      0.0,
+      (acc, c) => acc + c.creditBalanceUGX,
+    );
     final lowItems = store.catalogItems
         .where((i) => i.trackStock && i.isLowStock)
         .take(8)
         .map((i) => i.name)
         .join(', ');
-    final topItems = ([...store.catalogItems]..sort((a, b) => b.unitsSold.compareTo(a.unitsSold)))
-        .take(5)
-        .map((i) => '${i.name} (${i.unitsSold} sold)')
-        .join(', ');
-    final bench = AiWorkspaceMemoryEngine.evaluateBenchmarksAndPrediction(store: store, report: report);
-    final cs = AiWorkspaceMemoryEngine.evaluateCustomerSuccess(store: store, report: report);
+    final topItems =
+        ([...store.catalogItems]
+              ..sort((a, b) => b.unitsSold.compareTo(a.unitsSold)))
+            .take(5)
+            .map((i) => '${i.name} (${i.unitsSold} sold)')
+            .join(', ');
+    final bench = AiWorkspaceMemoryEngine.evaluateBenchmarksAndPrediction(
+      store: store,
+      report: report,
+    );
+    final cs = AiWorkspaceMemoryEngine.evaluateCustomerSuccess(
+      store: store,
+      report: report,
+    );
     final lib = AiWorkspaceMemoryEngine.deepIndustryLibrary(biz.businessType);
     return 'You are $brandScope Senior Business & Power BI AI Consultant advising ${biz.bossName} (${config.title}, ${biz.branches.length} branch(es), currency ${store.currencyCode}). '
-    'Industry Benchmarks & Prediction: ${bench['benchmarkVerdict']} Predicted 30d Health Score: ${bench['predictedHealthScore30d']}/100. '
-    'Industry Risks to Watch: ${(lib['risks'] as List).join(', ')}. '
-    'Customer Success Status: ${cs['customerSuccessStatus']}. '
-    'Give concise, high-impact executive advice grounded in the live numbers below. '
-    'Live Metrics: Health ${report.healthScore}/100 (${report.healthLabel}), Gross Sales ${report.grossSalesUGX.toStringAsFixed(0)}, '
-    'COGS ${report.cogsUGX.toStringAsFixed(0)}, True Net Profit ${report.trueNetProfitUGX.toStringAsFixed(0)} (${report.netMarginPercent.toStringAsFixed(1)}%), '
-    'Peak Rush: ${report.peakHourLabel}, Busiest Day: ${report.busiestDayLabel}, Credit Due: ${creditDue.toStringAsFixed(0)}. '
-    'Top Sellers: ${topItems.isEmpty ? 'None yet' : topItems}. Low Stock: ${lowItems.isEmpty ? 'None' : lowItems}. $extraContext';
+        'Industry Benchmarks & Prediction: ${bench['benchmarkVerdict']} Predicted 30d Health Score: ${bench['predictedHealthScore30d']}/100. '
+        'Industry Risks to Watch: ${(lib['risks'] as List).join(', ')}. '
+        'Customer Success Status: ${cs['customerSuccessStatus']}. '
+        'Give concise, high-impact executive advice grounded in the live numbers below. '
+        'Live Metrics: Health ${report.healthScore}/100 (${report.healthLabel}), Gross Sales ${report.grossSalesUGX.toStringAsFixed(0)}, '
+        'COGS ${report.cogsUGX.toStringAsFixed(0)}, True Net Profit ${report.trueNetProfitUGX.toStringAsFixed(0)} (${report.netMarginPercent.toStringAsFixed(1)}%), '
+        'Peak Rush: ${report.peakHourLabel}, Busiest Day: ${report.busiestDayLabel}, Credit Due: ${creditDue.toStringAsFixed(0)}. '
+        'Top Sellers: ${topItems.isEmpty ? 'None yet' : topItems}. Low Stock: ${lowItems.isEmpty ? 'None' : lowItems}. $extraContext';
   }
 }

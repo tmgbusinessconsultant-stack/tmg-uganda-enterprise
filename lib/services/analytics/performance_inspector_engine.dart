@@ -1,11 +1,13 @@
-﻿import '../../core/constants/business_types.dart';
+import '../../core/constants/business_types.dart';
 import '../../core/utils/currency_service.dart';
 import '../../features/enterprise/bos_enterprise_workspace_screen.dart';
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
 import '../governance/approval_workflow_engine.dart';
 import '../offline/tmg_store.dart';
+
 enum InspectorSeverity { critical, warning, opportunity }
+
 class InspectorVerdict {
   final String id;
   final InspectorSeverity severity;
@@ -44,6 +46,7 @@ class InspectorVerdict {
     this.prefillLeadId,
   });
 }
+
 class PerformanceInspectorEngine {
   static List inspect(TmgStore store) {
     final biz = store.activeBusiness;
@@ -59,11 +62,11 @@ class PerformanceInspectorEngine {
         InspectorVerdict(
           id: 'governance_pending_${pendingApprovals.length}',
           severity: InspectorSeverity.critical,
-          headline: '${pendingApprovals.length} approval(s) waiting for sign-off',
+          headline:
+              '${pendingApprovals.length} approval(s) waiting for sign-off',
           diagnosis:
               'High-value operational requests totaling ${CurrencyService.format(totalApr, curr)} are paused pending Owner/Supervisor approval.',
-          recommendation:
-              'Review and approve or reject pending requests in the Governance Approval Queue.',
+          recommendation: 'Review and approve or reject pending requests in the Governance Approval Queue.',
           financialImpactLabel: CurrencyService.format(totalApr, curr),
           marketplaceActionLabel: 'Review Queue',
           marketplaceIntent: 'review_approvals',
@@ -75,16 +78,20 @@ class PerformanceInspectorEngine {
       );
     }
     final lowStockItems = store.allCatalogItems
-        .where((item) =>
-            item.businessId == biz.id &&
-            item.trackStock &&
-            item.stockQty <= item.reorderLevel)
+        .where(
+          (item) =>
+              item.businessId == biz.id &&
+              item.trackStock &&
+              item.stockQty <= item.reorderLevel,
+        )
         .toList();
     if (lowStockItems.isNotEmpty) {
       final topItem = lowStockItems.first;
       final suggestedQty = (topItem.reorderLevel * 3).clamp(10, 500);
-      final estCost =
-          CurrencyService.format(suggestedQty * topItem.costPriceUGX, curr);
+      final estCost = CurrencyService.format(
+        suggestedQty * topItem.costPriceUGX,
+        curr,
+      );
       verdicts.add(
         InspectorVerdict(
           id: 'stock_runway_${topItem.id}',
@@ -110,10 +117,12 @@ class PerformanceInspectorEngine {
       );
     }
     final assetsDue = AssetMaintenanceEngine.assetsForBusiness(biz.id)
-        .where((a) =>
-            a.status == AssetOperationalStatus.underMaintenance ||
-            a.status == AssetOperationalStatus.outOfService ||
-            a.isServiceOverdue)
+        .where(
+          (a) =>
+              a.status == AssetOperationalStatus.underMaintenance ||
+              a.status == AssetOperationalStatus.outOfService ||
+              a.isServiceOverdue,
+        )
         .toList();
     if (assetsDue.isNotEmpty) {
       final topAsset = assetsDue.first;
@@ -144,8 +153,10 @@ class PerformanceInspectorEngine {
         .toList();
     if (openLeads.isNotEmpty) {
       final topLead = openLeads.first;
-      final pipelineVal =
-          openLeads.fold<double>(0, (s, l) => s + l.estimatedValue);
+      final pipelineVal = openLeads.fold<double>(
+        0,
+        (s, l) => s + l.estimatedValue,
+      );
       verdicts.add(
         InspectorVerdict(
           id: 'crm_followup_${topLead.id}',
@@ -167,13 +178,16 @@ class PerformanceInspectorEngine {
         ),
       );
     }
-    final debtors = store.allCustomers
-        .where((c) => c.businessId == biz.id && c.creditBalanceUGX > 0)
-        .toList()
-      ..sort((a, b) => b.creditBalanceUGX.compareTo(a.creditBalanceUGX));
+    final debtors =
+        store.allCustomers
+            .where((c) => c.businessId == biz.id && c.creditBalanceUGX > 0)
+            .toList()
+          ..sort((a, b) => b.creditBalanceUGX.compareTo(a.creditBalanceUGX));
     if (debtors.isNotEmpty) {
-      final totalOwed =
-          debtors.fold<double>(0, (sum, c) => sum + c.creditBalanceUGX);
+      final totalOwed = debtors.fold<double>(
+        0,
+        (sum, c) => sum + c.creditBalanceUGX,
+      );
       final topDebtor = debtors.first;
       verdicts.add(
         InspectorVerdict(
@@ -183,8 +197,7 @@ class PerformanceInspectorEngine {
               '${debtors.length} customer(s) owe ${CurrencyService.format(totalOwed, curr)}',
           diagnosis:
               'Highest balance: ${topDebtor.name} (${CurrencyService.format(topDebtor.creditBalanceUGX, curr)}). Uncollected credit ties up working capital.',
-          recommendation:
-              'Send WhatsApp/SMS payment reminder and issue an itemized customer statement or payment plan.',
+          recommendation: 'Send WhatsApp/SMS payment reminder and issue an itemized customer statement or payment plan.',
           financialImpactLabel:
               'At Risk: ${CurrencyService.format(totalOwed, curr)}',
           marketplaceActionLabel: 'Offer Online Pay Link',
@@ -201,10 +214,8 @@ class PerformanceInspectorEngine {
             id: 'sector_restaurant_prime',
             severity: InspectorSeverity.opportunity,
             headline: 'Kitchen Prime Cost & Late-Shift Batch Control',
-            diagnosis:
-                'Late-evening batch over-cooking and unapproved voids are the #1 silent margin drain in food service.',
-            recommendation:
-                'Switch to made-to-order prep for slow dishes after 8:00 PM and enforce PIN approval on every voided order.',
+            diagnosis: 'Late-evening batch over-cooking and unapproved voids are the #1 silent margin drain in food service.',
+            recommendation: 'Switch to made-to-order prep for slow dishes after 8:00 PM and enforce PIN approval on every voided order.',
             financialImpactLabel: 'Target Food Cost < 32%',
             marketplaceActionLabel: 'Find Food Suppliers',
             marketplaceIntent: 'find_supplier',
@@ -219,10 +230,8 @@ class PerformanceInspectorEngine {
             id: 'sector_water_nrw',
             severity: InspectorSeverity.opportunity,
             headline: 'Zone Collection Efficiency & Non-Revenue Water Check',
-            diagnosis:
-                'Unbilled meter readings and delayed leak repairs reduce monthly utility cash recovery.',
-            recommendation:
-                'Dispatch field collectors to overdue meters first and assign certified plumbers to open leak tickets.',
+            diagnosis: 'Unbilled meter readings and delayed leak repairs reduce monthly utility cash recovery.',
+            recommendation: 'Dispatch field collectors to overdue meters first and assign certified plumbers to open leak tickets.',
             financialImpactLabel: 'Target Collection > 92%',
             marketplaceActionLabel: 'Find Certified Technician',
             marketplaceIntent: 'find_technician',
@@ -237,10 +246,8 @@ class PerformanceInspectorEngine {
             id: 'sector_agri_yield',
             severity: InspectorSeverity.opportunity,
             headline: 'Input-to-Harvest ROI & Direct Off-Taker Matching',
-            diagnosis:
-                'Selling at farm-gate to middlemen reduces net seasonal margin by 15%–25%.',
-            recommendation:
-                'Compare feed/fertilizer spend against weekly output and list ready harvest bags directly for institutional buyers.',
+            diagnosis: 'Selling at farm-gate to middlemen reduces net seasonal margin by 15%–25%.',
+            recommendation: 'Compare feed/fertilizer spend against weekly output and list ready harvest bags directly for institutional buyers.',
             financialImpactLabel: '+18% Direct Buyer Margin',
             marketplaceActionLabel: 'Find Buyers',
             marketplaceIntent: 'find_buyers',
@@ -250,7 +257,8 @@ class PerformanceInspectorEngine {
         );
         break;
       default:
-        final cfg = BusinessTypeConfig.configs[sector] ??
+        final cfg =
+            BusinessTypeConfig.configs[sector] ??
             BusinessTypeConfig.configs[BusinessType.retail]!;
         verdicts.add(
           InspectorVerdict(
@@ -272,5 +280,3 @@ class PerformanceInspectorEngine {
     return verdicts;
   }
 }
-
-

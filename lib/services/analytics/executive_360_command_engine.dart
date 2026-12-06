@@ -55,7 +55,8 @@ TMG ENTERPRISE — EXECUTIVE 360° CEO BRIEFING ($businessName)
 3. Assets & Supply: Fixed Asset NBV $currencyCode ${totalAssetNetBookValue.toStringAsFixed(0)} | Supplier Score $supplierAverageScore/100
 4. Workforce & Docs: HR Avg Rating $hrAverageRating/5.0 | E-Signed Docs $signedDocumentsCount | Partner Portals $activePartnerSessionsCount
 5. Governance & Action Queue: Compliance Score $enterpriseComplianceScore/100 | Open Approvals/Tasks $openApprovalsAndTasks | Unread Alerts $unreadNotificationsCount
-'''.trim();
+'''
+        .trim();
   }
 }
 
@@ -76,18 +77,25 @@ class Executive360CommandEngine {
       branches: branches,
     );
     final tasksSummary = EnterpriseTaskApprovalEngine.summarize(businessId);
-    final unreadAlerts = EnterpriseNotificationCenterEngine.unreadCount(businessId);
-    final docsSummary = EnterpriseDocumentCenterService.summarizeBusiness(businessId);
+    final unreadAlerts = EnterpriseNotificationCenterEngine.unreadCount(
+      businessId,
+    );
+    final docsSummary = EnterpriseDocumentCenterService.summarizeBusiness(
+      businessId,
+    );
     final hrSummary = EnterpriseHrWorkforceEngine.summarize(businessId);
-    final suppliers = EnterpriseProcurementIntelligenceService.evaluateSuppliers(businessId);
-    final activePortals = ExternalPartnerPortalEngine.sessionsForBusiness(businessId)
-        .where((s) => s.isActive())
-        .length;
+    final suppliers =
+        EnterpriseProcurementIntelligenceService.evaluateSuppliers(businessId);
+    final activePortals = ExternalPartnerPortalEngine.sessionsForBusiness(
+      businessId,
+    ).where((s) => s.isActive()).length;
 
     final avgSupScore = suppliers.isEmpty
         ? 100.0
         : double.parse(
-            (suppliers.fold<int>(0, (s, c) => s + c.overallScore) / suppliers.length).toStringAsFixed(1),
+            (suppliers.fold<int>(0, (s, c) => s + c.overallScore) /
+                    suppliers.length)
+                .toStringAsFixed(1),
           );
 
     return Executive360Snapshot(
@@ -101,7 +109,10 @@ class Executive360CommandEngine {
       weightedForecastValue: crm.weightedForecastValue,
       totalAssetNetBookValue: assets.totalNetBookValue,
       enterpriseComplianceScore: ops.enterpriseHealthScore,
-      openApprovalsAndTasks: tasksSummary.openTasksCount + tasksSummary.escalatedTasksCount + tasksSummary.pendingApprovalsCount,
+      openApprovalsAndTasks:
+          tasksSummary.openTasksCount +
+          tasksSummary.escalatedTasksCount +
+          tasksSummary.pendingApprovalsCount,
       unreadNotificationsCount: unreadAlerts,
       signedDocumentsCount: docsSummary.signedCount,
       hrAverageRating: hrSummary.averagePerformanceRating,
