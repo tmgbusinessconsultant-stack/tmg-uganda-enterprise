@@ -1,3 +1,5 @@
+import 'package:share_plus/share_plus.dart';
+
 import '../partners/partner_admin_oversight_card.dart';
 import '../platform_v2/presentation/admin_executive_quick_hub_card.dart';
 import '../platform_v2/presentation/platform_v2_admin_tab.dart';
@@ -260,139 +262,173 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 onCurrencyChanged: () => setState(() {}),
               ),
               const SizedBox(height: 8),
-              Builder(
-                builder: (context) {
-                  final currency = activeBiz.currencyCode;
-                  final totalMrr = clients.fold<double>(
-                    0,
-                    (acc, b) =>
-                        acc +
-                        CurrencyService.convert(
-                          b.monthlyFeeUGX,
-                          b.currencyCode,
-                          currency,
-                        ),
-                  );
-                  final totalArr = totalMrr * 12;
-                  final collected = clients.fold<double>(
-                    0,
-                    (acc, b) =>
-                        acc +
-                        CurrencyService.convert(
-                          b.amountPaidUGX,
-                          b.currencyCode,
-                          currency,
-                        ),
-                  );
-                  final activeCount = clients.where((b) => !b.isBlocked).length;
-                  final blockedCount = clients.where((b) => b.isBlocked).length;
-                  final churnPct = clients.isEmpty
-                      ? 0.0
-                      : (blockedCount / clients.length) * 100.0;
-                  final collectionPct = totalMrr > 0
-                      ? (collected / totalMrr) * 100.0
-                      : 0.0;
+              if (_adminTab == 0 || _adminTab == 1)
+                Builder(
+                  builder: (context) {
+                    final currency = activeBiz.currencyCode;
+                    final totalMrr = clients.fold<double>(
+                      0,
+                      (acc, b) =>
+                          acc +
+                          CurrencyService.convert(
+                            b.monthlyFeeUGX,
+                            b.currencyCode,
+                            currency,
+                          ),
+                    );
+                    final totalArr = totalMrr * 12;
+                    final collected = clients.fold<double>(
+                      0,
+                      (acc, b) =>
+                          acc +
+                          CurrencyService.convert(
+                            b.amountPaidUGX,
+                            b.currencyCode,
+                            currency,
+                          ),
+                    );
+                    final activeCount = clients
+                        .where((b) => !b.isBlocked)
+                        .length;
+                    final blockedCount = clients
+                        .where((b) => b.isBlocked)
+                        .length;
+                    final churnPct = clients.isEmpty
+                        ? 0.0
+                        : (blockedCount / clients.length) * 100.0;
+                    final collectionPct = totalMrr > 0
+                        ? (collected / totalMrr) * 100.0
+                        : 0.0;
 
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.analytics,
-                                color: TmgColors.primaryNavy,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 8),
-                              const Expanded(
-                                child: Text(
-                                  'TMG HQ PLATFORM ANALYTICS (MRR / ARR)',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.analytics,
+                                  color: TmgColors.primaryNavy,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                const Expanded(
+                                  child: Text(
+                                    'TMG HQ PLATFORM ANALYTICS (MRR / ARR)',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: TmgColors.primaryNavy.withValues(
-                                    alpha: 0.1,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
                                   ),
-                                  borderRadius: BorderRadius.circular(12),
+                                  decoration: BoxDecoration(
+                                    color: TmgColors.primaryNavy.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    widget.store.isGlobalMarket
+                                        ? 'REGION: GLOBAL'
+                                        : 'REGION: AFRICA',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: TmgColors.primaryNavy,
+                                    ),
+                                  ),
                                 ),
-                                child: Text(
-                                  widget.store.isGlobalMarket
-                                      ? 'REGION: GLOBAL'
-                                      : 'REGION: AFRICA',
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 6,
+                              children: [
+                                Text(
+                                  "MRR: ${CurrencyService.format(totalMrr, currency)}",
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: TmgColors.primaryNavy,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 6,
-                            children: [
-                              Text(
-                                "MRR: ${CurrencyService.format(totalMrr, currency)}",
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                                Text(
+                                  "ARR: ${CurrencyService.format(totalArr, currency)}",
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: TmgColors.statusGreen,
+                                  ),
+                                ),
+                                Text(
+                                  "Active: $activeCount / ${clients.length}",
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  "Collection: ${collectionPct.toStringAsFixed(1)}%",
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  "Churn Risk: ${churnPct.toStringAsFixed(1)}%",
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: churnPct > 15
+                                        ? TmgColors.statusRed
+                                        : Colors.black54,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  final hqSummary =
+                                      'TMG HQ EXECUTIVE REPORT\n'
+                                      'Region: ${widget.store.isGlobalMarket ? "GLOBAL" : "AFRICA"}\n'
+                                      'MRR: ${CurrencyService.format(totalMrr, currency)} | ARR: ${CurrencyService.format(totalArr, currency)}\n'
+                                      'Active Fleet: $activeCount / ${clients.length} (Blocked: $blockedCount)\n'
+                                      'Collection: ${collectionPct.toStringAsFixed(1)}% | Churn Risk: ${churnPct.toStringAsFixed(1)}%';
+                                  SharePlus.instance.share(
+                                    ShareParams(text: hqSummary),
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.share,
+                                  size: 15,
                                   color: TmgColors.primaryNavy,
                                 ),
-                              ),
-                              Text(
-                                "ARR: ${CurrencyService.format(totalArr, currency)}",
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: TmgColors.statusGreen,
+                                label: const Text(
+                                  'Share HQ Report',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                              Text(
-                                "Active: $activeCount / ${clients.length}",
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Text(
-                                "Collection: ${collectionPct.toStringAsFixed(1)}%",
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Text(
-                                "Churn Risk: ${churnPct.toStringAsFixed(1)}%",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: churnPct > 15
-                                      ? TmgColors.statusRed
-                                      : Colors.black54,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
+                    );
+                  },
+                ),
               // SUB-TAB 3: AUDIT & HEALTH CENTER
               if (_adminTab == 3) ...[
                 Card(
