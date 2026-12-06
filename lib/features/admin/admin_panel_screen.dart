@@ -247,6 +247,29 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                   selected: _adminTab == 6,
                   onSelected: (_) => setState(() => _adminTab = 6),
                 ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  avatar: Icon(
+                    Icons.memory_rounded,
+                    size: 15,
+                    color: _adminTab == 7
+                        ? Colors.white
+                        : TmgColors.primaryNavy,
+                  ),
+                  label: Text(
+                    'Device Intel',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: _adminTab == 7
+                          ? Colors.white
+                          : TmgColors.primaryNavy,
+                    ),
+                  ),
+                  selectedColor: TmgColors.primaryNavy,
+                  selected: _adminTab == 7,
+                  onSelected: (_) => setState(() => _adminTab = 7),
+                ),
               ],
             ),
           ),
