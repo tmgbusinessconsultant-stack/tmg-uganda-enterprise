@@ -948,6 +948,39 @@ function startPartnerPushListeners() {
       );
     }
   }, (err) => console.error("partner_withdrawals FCM listener error:", err));
+  let notificationsInitialized = false;
+  db.collection("marketplace_partner_notifications").onSnapshot(async (snapshot) => {
+    if (!notificationsInitialized) {
+      notificationsInitialized = true;
+      return;
+    }
+    for (const change of snapshot.docChanges()) {
+      if (change.type !== "added") continue;
+      const after = change.doc.data() || {};
+      const role = String(after.recipientRole || "").toUpperCase();
+      const recipientId = String(after.recipientId || "").trim();
+      if (!recipientId) continue;
+      const tokens = role === "PARTNER"
+        ? await collectRenderPartnerTokens(recipientId)
+        : role === "BUSINESS"
+          ? await collectRenderBusinessTokens(recipientId)
+          : [];
+      if (!tokens || tokens.length === 0) continue;
+      await sendRenderFcmToTokens(
+        tokens,
+        {
+          title: String(after.title || "TMG Enterprise Alert"),
+          body: String(after.body || after.message || "You have a new update in TMG Enterprise."),
+        },
+        {
+          type: "MARKETPLACE_NOTIFICATION",
+          notificationId: change.doc.id,
+          recipientRole: role,
+          recipientId,
+        }
+      );
+    }
+  }, (err) => console.error("marketplace_partner_notifications FCM listener error:", err));
 }
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
