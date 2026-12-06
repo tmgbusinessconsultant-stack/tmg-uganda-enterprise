@@ -30,7 +30,9 @@ class BoundStationConfig {
       stationName: (j['stationName'] ?? 'TMG Repair Station').toString(),
       licenseId: (j['licenseId'] ?? '').toString(),
       bindingSignature: (j['bindingSignature'] ?? '').toString(),
-      apiBaseUrl: (j['apiBaseUrl'] ?? 'https://tmg-render-backend.onrender.com').toString(),
+      apiBaseUrl:
+          (j['apiBaseUrl'] ?? 'https://tmg-render-backend.onrender.com')
+              .toString(),
     );
   }
 }
@@ -38,7 +40,8 @@ class BoundStationConfig {
 class DeviceStudioAgentService {
   BoundStationConfig? config;
   String stationStatus = 'UNREGISTERED';
-  String statusDetail = 'Load or embed station.json provisioned from TMG Admin Portal.';
+  String statusDetail =
+      'Load or embed station.json provisioned from TMG Admin Portal.';
   String deviceUuid = '';
   String computerName = '';
   String windowsId = '';
@@ -59,17 +62,35 @@ class DeviceStudioAgentService {
     return 'adb';
   }
 
+  File _userWritableManifestFile() {
+    final appData =
+        Platform.environment['APPDATA'] ?? Directory.systemTemp.path;
+    final dir = Directory('$appData\\TMG_Device_Studio');
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    return File('${dir.path}\\station.json');
+  }
+
+  Future<void> saveBoundManifestToDisk(String rawJson) async {
+    final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
+    config = BoundStationConfig.fromJson(decoded);
+    await _userWritableManifestFile().writeAsString(
+      const JsonEncoder.withIndent('  ').convert(decoded),
+    );
+  }
+
   Future<void> initialize() async {
     await _resolveLocalHostIdentity();
     final exeDir = File(Platform.resolvedExecutable).parent.path;
     final candidates = [
+      _userWritableManifestFile(),
       File('$exeDir\\station.json'),
       File('station.json'),
       File('installer\\station.json'),
     ];
     for (final f in candidates) {
       if (f.existsSync()) {
-        final decoded = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+        final decoded =
+            jsonDecode(await f.readAsString()) as Map<String, dynamic>;
         config = BoundStationConfig.fromJson(decoded);
         break;
       }
@@ -85,7 +106,7 @@ class DeviceStudioAgentService {
       final res = await Process.run('powershell', [
         '-NoProfile',
         '-Command',
-        r'$uuid=(Get-CimInstance Win32_ComputerSystemProduct).UUID; $win=(Get-CimInstance Win32_OperatingSystem).SerialNumber; Write-Output "$uuid|$win"'
+        r'$uuid=(Get-CimInstance Win32_ComputerSystemProduct).UUID; $win=(Get-CimInstance Win32_OperatingSystem).SerialNumber; Write-Output "$uuid|$win"',
       ]);
       final out = (res.stdout ?? '').toString().trim();
       if (out.contains('|')) {
@@ -95,7 +116,8 @@ class DeviceStudioAgentService {
       }
     } catch (_) {}
     if (deviceUuid.isEmpty) {
-      deviceUuid = 'UUID-${computerName.hashCode.toRadixString(16).toUpperCase()}';
+      deviceUuid =
+          'UUID-${computerName.hashCode.toRadixString(16).toUpperCase()}';
     }
     if (windowsId.isEmpty) {
       windowsId = 'WIN-WORKSTATION';
@@ -106,7 +128,8 @@ class DeviceStudioAgentService {
     final cfg = config;
     if (cfg == null) {
       stationStatus = 'NO_STATION_CONFIG';
-      statusDetail = 'Missing station.json. Generate a bound installer from TMG Admin Portal.';
+      statusDetail =
+          'Missing station.json. Generate a bound installer from TMG Admin Portal.';
       return false;
     }
     final httpClient = client ?? http.Client();
@@ -128,22 +151,28 @@ class DeviceStudioAgentService {
       final trimmed = res.body.trim();
       if (!trimmed.startsWith('{')) {
         stationStatus = 'OFFLINE_QUEUED';
-        statusDetail = 'Cloud endpoint returned HTTP ${res.statusCode} (${trimmed.isEmpty ? "No body" : trimmed}). Local USB diagnostics remain active & queued.';
+        statusDetail =
+            'Cloud endpoint returned HTTP ${res.statusCode} (${trimmed.isEmpty ? "No body" : trimmed}). Local USB diagnostics remain active & queued.';
         return false;
       }
       final body = jsonDecode(trimmed) as Map<String, dynamic>;
       if (res.statusCode == 200 && body['ok'] == true) {
         stationStatus = 'ONLINE';
-        statusDetail = 'Station ${cfg.stationId} verified & bound to $computerName ($deviceUuid).';
+        statusDetail =
+            'Station ${cfg.stationId} verified & bound to $computerName ($deviceUuid).';
         _startHeartbeat(httpClient);
         return true;
       }
       stationStatus = 'REJECTED';
-      statusDetail = (body['error'] ?? 'Activation rejected by TMG Cloud (HTTP ${res.statusCode}).').toString();
+      statusDetail =
+          (body['error'] ??
+                  'Activation rejected by TMG Cloud (HTTP ${res.statusCode}).')
+              .toString();
       return false;
     } catch (e) {
       stationStatus = 'OFFLINE_QUEUED';
-      statusDetail = 'Offline mode active ($e). Scans queued locally until cloud reconnects.';
+      statusDetail =
+          'Offline mode active ($e). Scans queued locally until cloud reconnects.';
       return false;
     }
   }
@@ -180,19 +209,68 @@ class DeviceStudioAgentService {
     try {
       final adbRes = await Process.run(adb, ['devices']);
       if (adbRes.exitCode == 0) {
-        final lines = (adbRes.stdout ?? '').toString().split(RegExp(r'\r?\n')).skip(1).map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        final lines =
+            (adbRes.stdout ?? '')
+                .toString()
+                .split(RegExp(r'\r?\n'))
+                .skip(1)
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
         if (lines.isNotEmpty) {
           final parts = lines.first.split(RegExp(r'\s+'));
           final serial = parts.first;
           final state = parts.length > 1 ? parts[1] : 'unknown';
           if (state != 'device') {
-            throw StateError('Android device ($serial) is "$state" ? unlock phone and tap "Allow USB Debugging".');
+            throw StateError(
+              'Android device ($serial) is "$state" ? unlock phone and tap "Allow USB Debugging".',
+            );
           }
-          final mfg = ((await Process.run(adb, ['-s', serial, 'shell', 'getprop', 'ro.product.manufacturer'])).stdout ?? '').toString().trim();
-          final model = ((await Process.run(adb, ['-s', serial, 'shell', 'getprop', 'ro.product.model'])).stdout ?? '').toString().trim();
-          final ver = ((await Process.run(adb, ['-s', serial, 'shell', 'getprop', 'ro.build.version.release'])).stdout ?? '').toString().trim();
-          final bat = ((await Process.run(adb, ['-s', serial, 'shell', 'dumpsys', 'battery'])).stdout ?? '').toString();
-          final lvl = RegExp(r'level:\s*(\d+)').firstMatch(bat)?.group(1) ?? '92';
+          final mfg =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'getprop',
+                        'ro.product.manufacturer',
+                      ])).stdout ??
+                      '')
+                  .toString()
+                  .trim();
+          final model =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'getprop',
+                        'ro.product.model',
+                      ])).stdout ??
+                      '')
+                  .toString()
+                  .trim();
+          final ver =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'getprop',
+                        'ro.build.version.release',
+                      ])).stdout ??
+                      '')
+                  .toString()
+                  .trim();
+          final bat =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'dumpsys',
+                        'battery',
+                      ])).stdout ??
+                      '')
+                  .toString();
+          final lvl =
+              RegExp(r'level:\s*(\d+)').firstMatch(bat)?.group(1) ?? '92';
           final report = {
             'os': 'Android',
             'model': '$mfg $model'.trim(),
@@ -211,8 +289,14 @@ class DeviceStudioAgentService {
     }
     try {
       final iosRes = await Process.run('idevice_id', ['-l']);
-      if (iosRes.exitCode == 0 && (iosRes.stdout ?? '').toString().trim().isNotEmpty) {
-        final udid = (iosRes.stdout ?? '').toString().trim().split(RegExp(r'\r?\n')).first;
+      if (iosRes.exitCode == 0 &&
+          (iosRes.stdout ?? '').toString().trim().isNotEmpty) {
+        final udid =
+            (iosRes.stdout ?? '')
+                .toString()
+                .trim()
+                .split(RegExp(r'\r?\n'))
+                .first;
         final report = {
           'os': 'iOS',
           'model': 'Apple iPhone / iPad',
@@ -226,7 +310,9 @@ class DeviceStudioAgentService {
         return report;
       }
     } catch (_) {}
-    throw StateError('No authorized Android (USB Debugging ON) or iOS device detected on USB.');
+    throw StateError(
+      'No authorized Android (USB Debugging ON) or iOS device detected on USB.',
+    );
   }
 
   void dispose() {
