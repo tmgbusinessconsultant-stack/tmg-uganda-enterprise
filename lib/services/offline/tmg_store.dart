@@ -281,7 +281,7 @@ String activeBusinessId = 'biz_001';
   DateTime? clientBroadcastAdExpiresAt;
   int broadcastAdDurationDays = 7;
   final Set<String> dismissedAdForBusinessIds = {};
-  static const String installedAppVersion = '1.0.0';
+  static const String installedAppVersion = '5.1.0';
   String latestCloudAppVersion = '1.0.0';
 
   bool get isAppUpdateAvailable {

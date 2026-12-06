@@ -291,7 +291,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                           isExpanded: true,
-                      initialValue: CountryDialService.countries.any((c) => c.isoCode == widget.store.defaultAdminCountryCode) ? widget.store.defaultAdminCountryCode : 'UG',
+                      initialValue: CountryDialService.countries.any((c) => c.isoCode == widget.store.defaultAdminCountryCode) ? widget.store.defaultAdminCountryCode : 'US',
                       decoration: const InputDecoration(labelText: 'Default Country', border: OutlineInputBorder(), isDense: true),
                       items: CountryDialService.countries
                           .map((c) => DropdownMenuItem(value: c.isoCode, child: Text('${c.name} (${c.dialCode})', overflow: TextOverflow.ellipsis)))
@@ -387,10 +387,10 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               ),
               const SizedBox(height: 12),
               const SizedBox(height: 14),
-              const Text('LIVE GEMINI AI ENGINE (ONLINE + OFFLINE HYBRID)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
+              const Text('LIVE CLOUD AI GATEWAY (SERVER-MANAGED GEMINI 3.5)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black54)),
               const SizedBox(height: 4),
               const Text(
-                'Paste your Google Gemini API Key to enable live conversational AI across all roles. If blank or offline, the app automatically uses the built-in Offline Sector Coach.',
+                'Live AI runs securely via the authenticated Render Cloud Gateway (gemini-3.5-flash-lite). Optional local override key below is only needed for standalone offline-gateway diagnostics.',
                 style: TextStyle(fontSize: 11, color: Colors.black54),
               ),
               const SizedBox(height: 14),
@@ -552,10 +552,10 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                       promoBanner: _promoCtrl.text,
                       broadcastAd: _clientAdCtrl.text,
                       adDurationDays: _adDurationDays,
-                      starterFee: double.tryParse(_starterFeeCtrl.text) ?? 100000,
-                      growthFee: double.tryParse(_growthFeeCtrl.text) ?? 200000,
+                      starterFee: double.tryParse(_starterFeeCtrl.text) ?? 19,
+                      growthFee: double.tryParse(_growthFeeCtrl.text) ?? 49,
                       bossFee: double.tryParse(_bossFeeCtrl.text) ?? 0,
-                      enterpriseFee: double.tryParse(_entFeeCtrl.text) ?? 500000,
+                      enterpriseFee: double.tryParse(_entFeeCtrl.text) ?? 149,
                     );
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(backgroundColor: TmgColors.statusGreen, content: Text('Landing page, subscription prices & client ads updated!')),

@@ -128,7 +128,7 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
                   children: [
                     Icon(Icons.admin_panel_settings, color: TmgColors.primaryNavy, size: 18),
                     SizedBox(width: 8),
-                    Text('PLATFORM SECURITY POLICIES & ACTIVE SESSIONS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                    Expanded(child: Text('PLATFORM SECURITY POLICIES & ACTIVE SESSIONS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy))),
                   ],
                 ),
                 const SizedBox(height: 6),
