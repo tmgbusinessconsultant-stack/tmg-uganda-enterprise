@@ -382,7 +382,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     _launchExternalUri(
       Uri.https(
         'github.com',
-        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0-Windows-x64.zip',
+        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Enterprise-Windows-Setup.exe',
       ),
     );
   }
@@ -391,7 +391,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     _launchExternalUri(
       Uri.https(
         'github.com',
-        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.3.0/TMG-Enterprise-v5.3.0.apk',
+        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Enterprise-Android.apk',
       ),
     );
   }
@@ -744,7 +744,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             ),
             SizedBox(height: 4),
             Text(
-              'Tap "Download Android APK" below to open Google Drive, download TMG-Enterprise-v5.3.0.apk, and tap the file to install.',
+              'Tap "Download Android APK" below to download the latest TMG-Enterprise-Android.apk installer directly, then tap the file to install.',
               style: TextStyle(fontSize: 12, height: 1.35),
             ),
             SizedBox(height: 10),
@@ -758,7 +758,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             ),
             SizedBox(height: 4),
             Text(
-              'Tap "Download Windows PC (.zip)" below, extract the downloaded folder on your PC, and run tmg_app.exe \u2014 or click the Install icon in Chrome/Edge.',
+              'Tap "Download Windows Installer (.exe)" below, extract the downloaded folder on your PC, and run tmg_app.exe \u2014 or click the Install icon in Chrome/Edge.',
               style: TextStyle(fontSize: 12, height: 1.35),
             ),
             SizedBox(height: 10),
@@ -791,7 +791,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                 _downloadWindowsZip();
               },
               icon: const Icon(Icons.desktop_windows, size: 17),
-              label: const Text('Download Windows PC (.zip)'),
+              label: const Text('Download Windows Installer (.exe)'),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(

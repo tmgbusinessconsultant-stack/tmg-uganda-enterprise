@@ -74,3 +74,83 @@ jobs:
       - name: Run Firestore Rules & Tenant Authorization Emulator Suite
         working-directory: functions
         run: npm run test:security
+
+
+  build-android-release:
+    name: Build Android APK & Play Store AAB
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - name: Install Dependencies
+        run: flutter pub get
+      - name: Build Android Release APK & Play AAB
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+          mkdir -p release_assets
+          cp build/app/outputs/flutter-apk/app-release.apk release_assets/TMG-Enterprise-${GITHUB_REF_NAME}.apk
+          cp build/app/outputs/flutter-apk/app-release.apk release_assets/TMG-Enterprise-Android.apk
+          cp build/app/outputs/bundle/release/app-release.aab release_assets/TMG-Enterprise-${GITHUB_REF_NAME}.aab
+      - name: Upload Android Release Assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-installers
+          path: release_assets/*
+
+  build-windows-installer:
+    name: Build 1-Click Windows Setup EXE
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - name: Install Dependencies
+        run: flutter pub get
+      - name: Build Windows Release & Compile Single Setup EXE
+        shell: pwsh
+        run: |
+          flutter build windows --release
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" windows/installer/tmg_setup.iss
+          New-Item -ItemType Directory -Force -Path release_assets | Out-Null
+          Copy-Item "build\installer\*.exe" "release_assets\"
+      - name: Upload Windows Installer Asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: release_assets/*.exe
+
+  publish-github-release:
+    name: Publish Single-File Installers to GitHub Release
+    needs: [verify-and-build, firestore-functions-security, build-android-release, build-windows-installer]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android & Windows Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all_assets
+          merge-multiple: true
+      - name: Attach Installers to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: all_assets/*
+          generate_release_notes: true

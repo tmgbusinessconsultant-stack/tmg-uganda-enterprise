@@ -775,7 +775,7 @@ class UnifiedHeroSection extends StatelessWidget {
                   onPressed: onDownloadWindows,
                   icon: const Icon(Icons.desktop_windows, size: 17),
                   label: const Text(
-                    'Download Windows (.zip)',
+                    'Download Windows (.exe)',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
                   ),
                 ),
@@ -1757,7 +1757,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                               onPressed: () => onOpenPolicy('DOWNLOAD_WINDOWS'),
                               icon: const Icon(Icons.desktop_windows, size: 17),
                               label: const Text(
-                                'Download Windows (.zip)',
+                                'Download Windows (.exe)',
                                 style: TextStyle(fontWeight: FontWeight.w800),
                               ),
                             ),
