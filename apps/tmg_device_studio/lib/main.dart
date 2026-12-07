@@ -78,6 +78,13 @@ class _DeviceStudioWorkstationScreenState
       'IR Blaster, Ultrasonic Proximity, Gyroscope & Fingerprint',
       'Main/Macro Cameras, Dual Stereo Speakers & Dual-SIM 5G',
     ],
+    'Android Universal (Oppo / Vivo / Pixel / OnePlus)': [
+      'OLED / LCD Display Panel & Multi-Touch Digitizer Integrity',
+      'Official Bootloader & Verified Boot (dm-verity) Status',
+      'Battery Health, Cycle Count & Fast-Charge Thermal Stability',
+      'Biometric Fingerprint / Face Unlock & Proximity / Gyro Sensors',
+      'Main & Front Cameras, Stereo Speakers, Mic & 5G/Wi-Fi Modem',
+    ],
     'Windows / macOS Laptop': [
       'NVMe SSD SMART Health (>= 90%) & RAM Memory Integrity',
       'Battery Full-Charge vs Design Capacity & USB-C PD Charging',
@@ -369,7 +376,7 @@ class _DeviceStudioWorkstationScreenState
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Host: ${_agent.computerName} ? UUID: ${_agent.deviceUuid} ? Audit Chain: ${_agent.auditChain.length} records',
+                    'Host: ${_agent.computerName}  |  UUID: ${_agent.deviceUuid}  |  Audit Chain: ${_agent.auditChain.length} records',
                     style: const TextStyle(
                       fontSize: 11.5,
                       color: Colors.black54,
@@ -387,7 +394,7 @@ class _DeviceStudioWorkstationScreenState
                       border: Border.all(color: const Color(0xFFA7F3D0)),
                     ),
                     child: const Text(
-                      'COMPLIANCE POLICY: Verified Owner Authorization + Official Recovery Methods + Complete Audit Trail (Zero lock bypass ? Zero personal file access)',
+                      'COMPLIANCE POLICY: Verified Owner Authorization + Official Recovery Methods + Complete Audit Trail (Zero lock bypass  |  Zero personal file access)',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -468,146 +475,424 @@ class _DeviceStudioWorkstationScreenState
     );
   }
 
-  Widget _buildDiagnosticsAndRefurbTab() {
+  static const Map<String, String> _telemetryLabels = {
+    'os': 'Operating System',
+    'model': 'Device Model',
+    'serial': 'Serial Number',
+    'osVersion': 'OS & Security Patch',
+    'firmwareBuild': 'Firmware Build ID',
+    'processor': 'Processor & Architecture',
+    'ramMemory': 'Memory (RAM)',
+    'storage': 'Internal Storage',
+    'display': 'Display & Density',
+    'bootloader': 'Bootloader Lock State',
+    'battery': 'Battery & Thermal Telemetry',
+    'healthScore': 'Hardware Health Score',
+    'scannedAtUtc': 'Scan Timestamp (UTC)',
+  };
+
+  Widget _buildTelemetryCard() {
+    final scan = _lastScan;
+    final score = int.tryParse(scan?['healthScore'] ?? '') ?? 0;
     return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'HARDWARE DIAGNOSTICS & REFURBISHMENT VERIFICATION',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Reads authorized hardware telemetry only. Personal user files, photos, messages, and locked partitions are strictly untouched.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F766E),
-                foregroundColor: Colors.white,
-              ),
-              onPressed:
-                  _busy
-                      ? null
-                      : () async {
-                        setState(() {
-                          _busy = true;
-                          _error = null;
-                        });
-                        try {
-                          final r = await _agent.scanConnectedUsbDevice();
-                          if (_serialCtrl.text.trim().isEmpty &&
-                              (r['serial'] ?? '').isNotEmpty) {
-                            _serialCtrl.text = r['serial']!;
-                          }
-                          await _agent.appendAuditRecord(
-                            technician: _techCtrl.text.trim(),
-                            action: 'USB_HARDWARE_SCAN',
-                            detail:
-                                'Scanned ${r['model']} (${r['serial']}) - Battery ${r['battery']}, Health ${r['healthScore']}/100',
-                          );
-                          setState(() {
-                            _lastScan = r;
-                            final combined =
-                                '${r['model'] ?? ''} ${r['os'] ?? ''}'
-                                    .toLowerCase();
-                            if (combined.contains('samsung') ||
-                                combined.contains('sm-')) {
-                              _applyOemProfile(
-                                'Samsung Galaxy',
-                                autoDetected: true,
-                              );
-                            } else if (combined.contains('apple') ||
-                                combined.contains('iphone') ||
-                                combined.contains('ipad') ||
-                                combined.contains('ios')) {
-                              _applyOemProfile(
-                                'Apple iPhone / iPad',
-                                autoDetected: true,
-                              );
-                            } else if (combined.contains('xiaomi') ||
-                                combined.contains('redmi') ||
-                                combined.contains('poco')) {
-                              _applyOemProfile(
-                                'Xiaomi / Redmi / POCO',
-                                autoDetected: true,
-                              );
-                            }
-                          });
-                        } catch (e) {
-                          setState(() => _error = e.toString());
-                        } finally {
-                          setState(() => _busy = false);
-                        }
-                      },
-              icon: const Icon(Icons.usb),
-              label: Text(
-                _busy ? 'Scanning USB...' : 'Scan Connected USB Device',
-              ),
-            ),
-            if (_lastScan != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children:
-                      _lastScan!.entries
-                          .map(
-                            (e) => Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2),
-                              child: Text(
-                                '${e.key.toUpperCase()}: ${e.value}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                ),
-              ),
-            ],
-            const Divider(height: 24),
             Row(
               children: [
-                const Expanded(
-                  child: Text(
-                    'OEM Service Inspection Checklist',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F766E).withAlpha(30),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.usb_rounded,
+                    color: Color(0xFF0F766E),
+                    size: 20,
                   ),
                 ),
-                Chip(
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'LIVE USB HARDWARE TELEMETRY',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      Text(
+                        'Authorized hardware & OS diagnostics only | Zero personal file access',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F766E),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed:
+                      _busy
+                          ? null
+                          : () async {
+                            setState(() {
+                              _busy = true;
+                              _error = null;
+                            });
+                            try {
+                              final r = await _agent.scanConnectedUsbDevice();
+                              if (_serialCtrl.text.trim().isEmpty &&
+                                  (r['serial'] ?? '').isNotEmpty) {
+                                _serialCtrl.text = r['serial']!;
+                              }
+                              await _agent.appendAuditRecord(
+                                technician: _techCtrl.text.trim(),
+                                action: 'USB_HARDWARE_SCAN',
+                                detail:
+                                    'Scanned ${r['model']} (${r['serial']}) - Battery ${r['battery']}, Health ${r['healthScore']}/100',
+                              );
+                              setState(() {
+                                _lastScan = r;
+                                final combined =
+                                    '${r['model'] ?? ''} ${r['os'] ?? ''}'
+                                        .toLowerCase();
+                                if (combined.contains('samsung') ||
+                                    combined.contains('sm-')) {
+                                  _applyOemProfile(
+                                    'Samsung Galaxy',
+                                    autoDetected: true,
+                                  );
+                                } else if (combined.contains('apple') ||
+                                    combined.contains('iphone') ||
+                                    combined.contains('ipad') ||
+                                    combined.contains('ios')) {
+                                  _applyOemProfile(
+                                    'Apple iPhone / iPad',
+                                    autoDetected: true,
+                                  );
+                                } else if (combined.contains('xiaomi') ||
+                                    combined.contains('redmi') ||
+                                    combined.contains('poco')) {
+                                  _applyOemProfile(
+                                    'Xiaomi / Redmi / POCO',
+                                    autoDetected: true,
+                                  );
+                                }
+                              });
+                            } catch (e) {
+                              setState(() => _error = e.toString());
+                            } finally {
+                              setState(() => _busy = false);
+                            }
+                          },
+                  icon: const Icon(Icons.radar, size: 18),
                   label: Text(
+                    _busy ? 'Scanning Device...' : 'Scan Connected USB Device',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (scan == null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(
+                      Icons.devices_other,
+                      size: 34,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Ready for USB Diagnostic Scan',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Connect an authorized Android (USB Debugging ON) or trusted iOS device, then click Scan Connected USB Device.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0A1628), Color(0xFF162B4D)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.smartphone, color: Colors.white, size: 28),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            scan['model'] ?? 'Connected Device',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15,
+                            ),
+                          ),
+                          Text(
+                            'Serial: ${scan['serial'] ?? 'N/A'}  |  ${scan['os'] ?? 'OS'}',
+                            style: const TextStyle(
+                              color: Color(0xFFCBD5E1),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            score >= 85
+                                ? const Color(0xFF16A34A)
+                                : const Color(0xFFD97706),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'HEALTH $score/100',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (ctx, box) {
+                  final tileWidth =
+                      box.maxWidth > 500
+                          ? (box.maxWidth - 10) / 2
+                          : box.maxWidth;
+                  final entries =
+                      scan.entries
+                          .where(
+                            (e) =>
+                                e.key != 'model' &&
+                                e.key != 'serial' &&
+                                e.key != 'os',
+                          )
+                          .toList();
+                  return Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children:
+                        entries.map((e) {
+                          final label = _telemetryLabels[e.key] ?? e.key;
+                          final displayVal =
+                              e.key == 'healthScore'
+                                  ? '${e.value} / 100'
+                                  : e.value
+                                      .replaceAll('?C', '\u00B0C')
+                                      .replaceAll(' ? ', ' | ');
+                          return Container(
+                            width: tileWidth,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  label.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  displayVal,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOemChecklistCard() {
+    final passedCount = _refurbChecks.values.where((v) => v).length;
+    final totalCount = _refurbChecks.length;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1D4ED8).withAlpha(30),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.fact_check_rounded,
+                    color: Color(0xFF1D4ED8),
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'OEM SERVICE INSPECTION',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      Text(
+                        '$passedCount of $totalCount Hardware Gates Verified',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color:
+                        passedCount == totalCount
+                            ? const Color(0xFFDCFCE7)
+                            : const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color:
+                          passedCount == totalCount
+                              ? const Color(0xFF86EFAC)
+                              : const Color(0xFFFCD34D),
+                    ),
+                  ),
+                  child: Text(
                     _computedRefurbGrade,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
                       fontSize: 11,
+                      color:
+                          passedCount == totalCount
+                              ? const Color(0xFF166534)
+                              : const Color(0xFF92400E),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _selectedOemProfile,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText:
                     'Device OEM Service Profile (Auto-Detected or Manual)',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
                 isDense: true,
               ),
               items:
                   _oemTemplates.keys
-                      .map((k) => DropdownMenuItem(value: k, child: Text(k)))
+                      .map(
+                        (k) => DropdownMenuItem(
+                          value: k,
+                          child: Text(
+                            k,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      )
                       .toList(),
               onChanged: (v) {
                 if (v != null) {
@@ -615,27 +900,82 @@ class _DeviceStudioWorkstationScreenState
                 }
               },
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
             ..._refurbChecks.keys.map(
-              (k) => CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text(k, style: const TextStyle(fontSize: 12.5)),
-                value: _refurbChecks[k],
-                onChanged: (v) => setState(() => _refurbChecks[k] = v ?? true),
+              (k) => Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: CheckboxListTile(
+                  dense: true,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  activeColor: const Color(0xFF0F766E),
+                  title: Text(
+                    k,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  value: _refurbChecks[k],
+                  onChanged:
+                      (v) => setState(() => _refurbChecks[k] = v ?? true),
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: exportCompliancePdf,
-              icon: const Icon(Icons.picture_as_pdf),
-              label: const Text(
-                'Generate Refurbishment & Compliance Certificate (PDF)',
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0A1628),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: exportCompliancePdf,
+                icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                label: const Text(
+                  'Generate Certified Refurbishment & Compliance PDF',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildDiagnosticsAndRefurbTab() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 920) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 6, child: _buildTelemetryCard()),
+              const SizedBox(width: 14),
+              Expanded(flex: 5, child: _buildOemChecklistCard()),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            _buildTelemetryCard(),
+            const SizedBox(height: 12),
+            _buildOemChecklistCard(),
+          ],
+        );
+      },
     );
   }
 
