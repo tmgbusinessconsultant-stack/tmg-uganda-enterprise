@@ -56,13 +56,61 @@ class _DeviceStudioWorkstationScreenState
   String _consentStatus = 'NOT_REQUESTED';
   String? _consentSignature;
   String? _custodyHash;
-  final Map<String, bool> _refurbChecks = {
-    'Battery Health & Cycle Integrity': true,
-    'Front & Rear Camera Optics': true,
-    'Sensors (Gyro, Accelerometer, Proximity, Touch)': true,
-    'Network (Cellular IMEI, Wi-Fi, Bluetooth)': true,
-    'Speakers, Microphone & Charging Port': true,
+  static const Map<String, List<String>> _oemTemplates = {
+    'Samsung Galaxy': [
+      'Dynamic AMOLED Display & Touch Digitizer (Zero Burn-In)',
+      'Samsung Knox Warranty Bit Intact (0x0 Official Status)',
+      'Battery Health, Cycle Count & Super Fast Charging',
+      'Ultrasonic Fingerprint, Face Recognition & Proximity Sensor',
+      'Rear OIS Multi-Lens Cameras, Front Selfie & 5G/Wi-Fi Modem',
+    ],
+    'Apple iPhone / iPad': [
+      'Super Retina Display, True Tone & Multi-Touch Digitizer',
+      'Face ID / Touch ID Biometric Module & Genuine Parts Check',
+      'Battery Maximum Capacity (>= 85%) & MagSafe / USB-C Charge',
+      'Main/Ultra-Wide Cameras, LiDAR & Optical Image Stabilization',
+      'Taptic Engine, Dual Speakers, Microphones & Cellular/Wi-Fi',
+    ],
+    'Xiaomi / Redmi / POCO': [
+      'Official Bootloader Lock Status & HyperOS/MIUI Integrity',
+      'Battery Health & 67W/120W HyperCharge Thermal Stability',
+      'AMOLED/LCD Panel, 120Hz Refresh & Touch Sampling',
+      'IR Blaster, Ultrasonic Proximity, Gyroscope & Fingerprint',
+      'Main/Macro Cameras, Dual Stereo Speakers & Dual-SIM 5G',
+    ],
+    'Windows / macOS Laptop': [
+      'NVMe SSD SMART Health (>= 90%) & RAM Memory Integrity',
+      'Battery Full-Charge vs Design Capacity & USB-C PD Charging',
+      'IPS/OLED Display Panel, Backlight Uniformity & Hinge Torque',
+      'Full Keyboard Key-Travel, Multi-Touch Trackpad & Webcam/Mic',
+      'Cooling Fans, Thermal Paste Load & Wi-Fi/Bluetooth/Thunderbolt',
+    ],
   };
+
+  String _selectedOemProfile = 'Samsung Galaxy';
+  late Map<String, bool> _refurbChecks = {
+    for (final item in _oemTemplates['Samsung Galaxy']!) item: true,
+  };
+
+  void _applyOemProfile(String profile, {bool autoDetected = false}) {
+    final items = _oemTemplates[profile] ?? _oemTemplates['Samsung Galaxy']!;
+    _selectedOemProfile = profile;
+    _refurbChecks = {for (final item in items) item: true};
+    if (autoDetected) {
+      _infoBanner = 'Auto-selected OEM Service Checklist: $profile';
+    }
+  }
+
+  String get _computedRefurbGrade {
+    if (_refurbChecks.isEmpty) return 'PENDING';
+    final passed = _refurbChecks.values.where((v) => v).length;
+    final ratio = passed / _refurbChecks.length;
+    if (ratio == 1.0) return 'GRADE A+ (CERTIFIED)';
+    if (ratio >= 0.8) return 'GRADE A (VERIFIED)';
+    if (ratio >= 0.6) return 'GRADE B (FUNCTIONAL)';
+    return 'NEEDS REPAIR';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -194,7 +242,7 @@ class _DeviceStudioWorkstationScreenState
                 ),
                 pw.SizedBox(height: 10),
                 pw.Text(
-                  'HARDWARE & REFURBISHMENT VERIFICATION',
+                  'HARDWARE & REFURBISHMENT VERIFICATION ($_selectedOemProfile - $_computedRefurbGrade)',
                   style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                 ),
                 ...scan.entries.map(
@@ -462,7 +510,34 @@ class _DeviceStudioWorkstationScreenState
                             detail:
                                 'Scanned ${r['model']} (${r['serial']}) - Battery ${r['battery']}, Health ${r['healthScore']}/100',
                           );
-                          setState(() => _lastScan = r);
+                          setState(() {
+                            _lastScan = r;
+                            final combined =
+                                '${r['model'] ?? ''} ${r['os'] ?? ''}'
+                                    .toLowerCase();
+                            if (combined.contains('samsung') ||
+                                combined.contains('sm-')) {
+                              _applyOemProfile(
+                                'Samsung Galaxy',
+                                autoDetected: true,
+                              );
+                            } else if (combined.contains('apple') ||
+                                combined.contains('iphone') ||
+                                combined.contains('ipad') ||
+                                combined.contains('ios')) {
+                              _applyOemProfile(
+                                'Apple iPhone / iPad',
+                                autoDetected: true,
+                              );
+                            } else if (combined.contains('xiaomi') ||
+                                combined.contains('redmi') ||
+                                combined.contains('poco')) {
+                              _applyOemProfile(
+                                'Xiaomi / Redmi / POCO',
+                                autoDetected: true,
+                              );
+                            }
+                          });
                         } catch (e) {
                           setState(() => _error = e.toString());
                         } finally {
@@ -502,10 +577,45 @@ class _DeviceStudioWorkstationScreenState
               ),
             ],
             const Divider(height: 24),
-            const Text(
-              'Refurbishment Inspection Checklist',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'OEM Service Inspection Checklist',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                ),
+                Chip(
+                  label: Text(
+                    _computedRefurbGrade,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedOemProfile,
+              decoration: const InputDecoration(
+                labelText:
+                    'Device OEM Service Profile (Auto-Detected or Manual)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items:
+                  _oemTemplates.keys
+                      .map((k) => DropdownMenuItem(value: k, child: Text(k)))
+                      .toList(),
+              onChanged: (v) {
+                if (v != null) {
+                  setState(() => _applyOemProfile(v));
+                }
+              },
+            ),
+            const SizedBox(height: 6),
             ..._refurbChecks.keys.map(
               (k) => CheckboxListTile(
                 dense: true,

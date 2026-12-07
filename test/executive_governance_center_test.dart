@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:tmg_app/services/governance/executive_governance_engine.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/persistence/enterprise_persistence_service.dart';
 import 'package:tmg_app/services/procurement/procurement_engine.dart';
+
 void main() {
   group('v3.26 Executive Governance Center & Health Score', () {
     setUpAll(() async {
@@ -28,7 +30,10 @@ void main() {
       ApprovalWorkflowEngine.clearForTest();
     });
     test('1. Evaluates Business Health Score, Backup Audit Status & Attention Items', () async {
-      expect(BosGovernanceGuard.pillarForRoute('executive_governance'), equals(BosModule.settings));
+      expect(
+        BosGovernanceGuard.pillarForRoute('executive_governance'),
+        equals(BosModule.settings),
+      );
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
       final branchId = store.activeBusiness.branches.first.id;
@@ -44,57 +49,66 @@ void main() {
       expect(snap.pendingApprovals, equals(1));
       expect(snap.lastBackupAt, isNotNull);
       expect(snap.healthScore, inInclusiveRange(80, 95));
-      expect(snap.attentionToday.any((s) => s.contains('governance approval')), isTrue);
-    });
-    testWidgets('2. ExecutiveGovernanceCenterScreen renders Business Health Score, 6 Governance Cards & Instant Backup button', (tester) async {
-      final store = TmgStore();
-      store.enterDemoWorkspace(role: 'BOSS');
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ExecutiveGovernanceCenterScreen(
-            store: store,
-            branchId: 'ALL',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Executive Governance Center'), findsOneWidget);
-      expect(find.text('BUSINESS HEALTH SCORE'), findsOneWidget);
-      expect(find.text('What Needs My Attention Today:'), findsOneWidget);
-      expect(find.text('Procurement'), findsOneWidget);
-      expect(find.text('Assets'), findsOneWidget);
-      expect(find.text('CRM Pipeline'), findsOneWidget);
-      expect(find.text('Approvals'), findsOneWidget);
-      expect(find.text('Run Instant Encrypted Backup'), findsOneWidget);
-    });
-    testWidgets('3. Security & APIs Corporate SSO entry opens the demo SSO screen', (tester) async {
-      final store = TmgStore();
-      store.enterDemoWorkspace(role: 'BOSS');
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ExecutiveGovernanceCenterScreen(
-            store: store,
-            branchId: 'ALL',
-            initialSection: 'security',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Corporate SSO'),
-        400,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Enterprise SSO - DEMO'), findsOneWidget);
-      await tester.ensureVisible(find.text('Corporate SSO'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Corporate SSO'));
-      await tester.pumpAndSettle();
-      expect(find.byType(EnterpriseSsoScreen), findsOneWidget);
       expect(
-        find.text('DEMO / NOT CONNECTED TO AN IDENTITY PROVIDER'),
-        findsOneWidget,
+        snap.attentionToday.any((s) => s.contains('governance approval')),
+        isTrue,
       );
     });
+    testWidgets(
+      '2. ExecutiveGovernanceCenterScreen renders Business Health Score, 6 Governance Cards & Instant Backup button',
+      (tester) async {
+        final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ExecutiveGovernanceCenterScreen(
+              store: store,
+              branchId: 'ALL',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Executive Governance Center'), findsOneWidget);
+        expect(find.text('BUSINESS HEALTH SCORE'), findsOneWidget);
+        expect(find.text('What Needs My Attention Today:'), findsOneWidget);
+        expect(find.text('Procurement'), findsOneWidget);
+        expect(find.text('Assets'), findsOneWidget);
+        expect(find.text('CRM Pipeline'), findsOneWidget);
+        expect(find.text('Approvals'), findsOneWidget);
+        expect(find.text('Run Instant Encrypted Backup'), findsOneWidget);
+      },
+    );
+    testWidgets(
+      '3. Security & APIs Corporate SSO entry opens the demo SSO screen',
+      (tester) async {
+        final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ExecutiveGovernanceCenterScreen(
+              store: store,
+              branchId: 'ALL',
+              initialSection: 'security',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Corporate SSO'),
+          400,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Enterprise SSO - DEMO'), findsOneWidget);
+        await tester.ensureVisible(find.text('Corporate SSO'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Corporate SSO'));
+        await tester.pumpAndSettle();
+        expect(find.byType(EnterpriseSsoScreen), findsOneWidget);
+        expect(
+          find.text('DEMO / NOT CONNECTED TO AN IDENTITY PROVIDER'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }
