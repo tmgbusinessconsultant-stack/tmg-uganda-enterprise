@@ -1219,6 +1219,22 @@ class _DeviceStudioWorkstationScreenState
                           ),
                         ),
                         const SizedBox(width: 8),
+                        if (_issuedOtpPreview != null && !_isOwnerApproved) ...[
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _otpCtrl.text = _issuedOtpPreview!;
+                                if (_ownerSignCtrl.text.trim().isEmpty) {
+                                  _ownerSignCtrl.text =
+                                      _ownerNameCtrl.text.trim();
+                                }
+                              });
+                            },
+                            icon: const Icon(Icons.auto_fix_high, size: 16),
+                            label: const Text('Auto-Fill OTP & Name'),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
                         ElevatedButton(
                           onPressed: () async {
                             try {
