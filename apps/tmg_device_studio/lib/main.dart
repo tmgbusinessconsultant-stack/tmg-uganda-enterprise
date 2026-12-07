@@ -45,6 +45,7 @@ class _DeviceStudioWorkstationScreenState
   final _ownerNameCtrl = TextEditingController();
   final _ownerContactCtrl = TextEditingController();
   final _serialCtrl = TextEditingController();
+  final _remoteHostCtrl = TextEditingController();
   final _imeiCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
   final _ownerSignCtrl = TextEditingController();
@@ -538,6 +539,8 @@ class _DeviceStudioWorkstationScreenState
     'ramMemory': 'Memory (RAM)',
     'storage': 'Internal Storage',
     'storageHealth': 'Storage SMART Health',
+    'smartAdvisory': 'AI Diagnostic Advisory',
+    'driverStatus': 'Hardware Driver Health',
     'display': 'Display & Density',
     'wifiRadio': 'Wi-Fi Radio & Link',
     'cellularModem': 'Cellular & SIM Modem',
@@ -622,7 +625,33 @@ class _DeviceStudioWorkstationScreenState
                               _error = null;
                             });
                             try {
-                              final r = await _agent.scanConnectedUsbDevice();
+                              Map<String, String> r;
+                              final remoteIp = _remoteHostCtrl.text.trim();
+                              if (remoteIp.isNotEmpty && Platform.isWindows) {
+                                final winMap = await _agent
+                                    .scanWindowsWorkstation(
+                                      remoteHost: remoteIp,
+                                    );
+                                r =
+                                    winMap ??
+                                    (await _agent.scanConnectedUsbDevice());
+                              } else {
+                                final usbMap =
+                                    await _agent.scanConnectedUsbDevice();
+                                final hasUsb =
+                                    (usbMap['serial'] ?? '').isNotEmpty &&
+                                    usbMap['serial'] != 'NONE' &&
+                                    !(usbMap['model'] ?? '')
+                                        .toLowerCase()
+                                        .contains('no usb');
+                                if (!hasUsb && Platform.isWindows) {
+                                  final winMap =
+                                      await _agent.scanWindowsWorkstation();
+                                  r = winMap ?? usbMap;
+                                } else {
+                                  r = usbMap;
+                                }
+                              }
                               if (_serialCtrl.text.trim().isEmpty &&
                                   (r['serial'] ?? '').isNotEmpty) {
                                 _serialCtrl.text = r['serial']!;
@@ -1132,6 +1161,18 @@ class _DeviceStudioWorkstationScreenState
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _remoteHostCtrl,
+              decoration: const InputDecoration(
+                labelText:
+                    'Remote Wi-Fi / LAN Laptop IP (Optional - blank scans USB or this PC)',
+                hintText: 'e.g. 192.168.1.45',
+                prefixIcon: Icon(Icons.wifi_tethering, size: 18),
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: _requestedOp,
@@ -1460,6 +1501,27 @@ class _DeviceStudioWorkstationScreenState
                           : null,
                   icon: const Icon(Icons.restore),
                   label: const Text('Log Owner-Approved Factory Reset'),
+                ),
+                OutlinedButton.icon(
+                  onPressed:
+                      _isOwnerApproved
+                          ? () async {
+                            final msg = await _agent.rebootIntoWindowsRecovery(
+                              technician: _techCtrl.text.trim(),
+                              serial:
+                                  _serialCtrl.text.trim().isEmpty
+                                      ? 'LOCAL-PC'
+                                      : _serialCtrl.text.trim(),
+                            );
+                            if (!mounted) return;
+                            setState(() {});
+                            ScaffoldMessenger.of(
+                              context,
+                            ).showSnackBar(SnackBar(content: Text(msg)));
+                          }
+                          : null,
+                  icon: const Icon(Icons.laptop_windows),
+                  label: const Text('Arm Official Windows Recovery (WinRE)'),
                 ),
               ],
             ),
