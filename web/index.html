@@ -49,22 +49,27 @@
       if (el) el.remove();
     });
   </script>
-    <script>
-    if ('serviceWorker' in navigator) {
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) {
-          refreshing = true;
-          window.location.reload();
+  <script>
+    (async function () {
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const reg of regs) {
+            await reg.unregister();
+          }
         }
-      });
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.getRegistrations().then((regs) => {
-          for (const reg of regs) { reg.update(); }
-        });
-      });
-    }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          for (const k of keys) {
+            await caches.delete(k);
+          }
+        }
+      } catch (_) {}
+      var s = document.createElement('script');
+      s.src = 'flutter_bootstrap.js?v=1796619757';
+      s.async = true;
+      document.body.appendChild(s);
+    })();
   </script>
-  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
