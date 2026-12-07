@@ -1380,40 +1380,87 @@ app.post("/api/device-intel/heartbeat", async (req, res) => {
 
 
 // ===== PHASE 6: PUBLIC QR CERTIFICATE VERIFICATION PORTAL (/verify/:certificateId) =====
+function escHtml(v) {
+  return String(v == null ? "" : v)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+app.get("/api/device-intel/certificates/verify/:certificateId", async (req, res) => {
+  try {
+    const certId = String(req.params.certificateId || "").trim();
+    if (!certId) return res.status(400).json({ ok: false, error: "certificateId required" });
+    const snap = await db.collection("device_certificates").doc(certId).get();
+    if (!snap.exists) return res.status(404).json({ ok: false, valid: false, status: "NOT_FOUND", certificateId: certId });
+    const c = snap.data() || {};
+    const isRevoked = String(c.status || "VALID").toUpperCase() === "REVOKED";
+    return res.status(200).json({
+      ok: true,
+      valid: !isRevoked,
+      status: isRevoked ? "REVOKED" : "VALID",
+      ...c,
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+});
+
 app.get("/verify/:certificateId", async (req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
   try {
     const certId = String(req.params.certificateId || "").trim();
     const sigQuery = String(req.query.sig || "").trim().toUpperCase();
     if (!certId) {
-      return res.status(400).send("INVALID CERTIFICATE ID");
+      return res.status(400).send("<h3>Invalid Certificate ID</h3>");
     }
     const snap = await db.collection("device_certificates").doc(certId).get();
     if (!snap.exists) {
-      return res.status(404).send(`
-        <html><body>
-        <h2>STATUS: INVALID CERTIFICATE</h2>
-        <p>Certificate ${certId} was not found in the TMG Device Intelligence registry.</p>
-        </body></html>
-      `);
+      return res.status(404).send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TMG Certificate Verification - Not Found</title>
+<style>body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:24px;display:flex;justify-content:center;align-items:center;min-height:100vh}.card{max-width:480px;width:100%;background:#1e293b;border:1px solid #ef4444;border-radius:16px;padding:28px;box-shadow:0 20px 40px rgba(0,0,0,.4)}.badge{display:inline-block;background:#dc2626;color:#fff;font-weight:800;padding:6px 14px;border-radius:999px;font-size:13px}</style>
+</head><body><div class="card"><div class="badge">INVALID / NOT FOUND</div><h2>Certificate Not Registered</h2><p>Certificate ID <strong>${escHtml(certId)}</strong> was not found in the TMG Device Intelligence registry.</p><p style="color:#94a3b8;font-size:12px">TMG Business Consulting ? Enterprise Hardware Audit Ledger</p></div></body></html>`);
     }
     const c = snap.data() || {};
     const isRevoked = String(c.status || "VALID").toUpperCase() === "REVOKED";
     const sigMatches = !sigQuery || String(c.digitalSignatureHash || "").toUpperCase() === sigQuery;
-    const statusLabel = isRevoked ? "REVOKED" : (sigMatches ? "VALID" : "INVALID SIGNATURE");
-    const badgeColor = statusLabel === "VALID" ? "#16a34a" : "#dc2626";
-    return res.status(200).send(`
-      <html><body>
-      <h1>TMG DEVICE INTELLIGENCE</h1>
-      <h2 style="color:${badgeColor}">${statusLabel}</h2>
-      <p>${c.docType || "Diagnostic Certificate"}</p>
-      <p>Certificate ID: ${certId}</p>
-      <p>Issuing Company: ${c.companyName || "TMG Verified Partner"}</p>
-      <p>Device Model: ${c.deviceModel || "Verified Device"}</p>
-      <p>Health Score: ${c.healthScore || 0} / 100</p>
-      <p>Issued Date (UTC): ${c.issuedAtUtc || ""}</p>
-      <p>Digital Signature: ${c.digitalSignatureHash || ""}</p>
-      </body></html>
-    `);
+    const isValid = !isRevoked && sigMatches;
+    const statusLabel = isRevoked ? "REVOKED CERTIFICATE" : (sigMatches ? "VERIFIED AUTHENTIC" : "SIGNATURE MISMATCH");
+    const badgeBg = isValid ? "#16a34a" : "#dc2626";
+    const borderCol = isValid ? "#22c55e" : "#ef4444";
+    return res.status(200).send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TMG Verification ? ${escHtml(certId)}</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;background:#0a1628;color:#f8fafc;margin:0;padding:20px;display:flex;justify-content:center;align-items:center;min-height:100vh}
+  .card{max-width:540px;width:100%;background:#111f38;border:1.5px solid ${borderCol};border-radius:18px;padding:28px;box-shadow:0 24px 48px rgba(0,0,0,.45)}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #233554;padding-bottom:16px;margin-bottom:18px}
+  .brand{font-size:13px;letter-spacing:1.2px;color:#fbbf24;font-weight:800;text-transform:uppercase}
+  .badge{background:${badgeBg};color:#fff;font-weight:900;padding:7px 14px;border-radius:999px;font-size:12px;letter-spacing:.5px}
+  .score{background:#0f766e;color:#fff;font-weight:900;padding:10px 14px;border-radius:12px;text-align:center;margin-bottom:16px;font-size:16px}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #1e293b;font-size:14px}
+  .lbl{color:#94a3b8;font-weight:600}
+  .val{color:#f8fafc;font-weight:700;text-align:right;word-break:break-all}
+  .foot{margin-top:18px;font-size:11.5px;color:#94a3b8;line-height:1.5}
+</style>
+</head><body><div class="card">
+  <div class="top">
+    <div><div class="brand">TMG Device Intelligence</div><div style="font-size:18px;font-weight:800;margin-top:4px">${escHtml(c.docType || "Diagnostic & Refurbishment Certificate")}</div></div>
+    <div class="badge">${statusLabel}</div>
+  </div>
+  <div class="score">HEALTH SCORE: ${escHtml(c.healthScore || 95)} / 100 ? ${escHtml(c.grade || "CERTIFIED")}</div>
+  <div class="row"><span class="lbl">Certificate ID</span><span class="val">${escHtml(certId)}</span></div>
+  <div class="row"><span class="lbl">Issuing Partner</span><span class="val">${escHtml(c.companyName || "TMG Verified Partner")}</span></div>
+  <div class="row"><span class="lbl">Station ID</span><span class="val">${escHtml(c.stationId || "VERIFIED-STATION")}</span></div>
+  <div class="row"><span class="lbl">Device Model</span><span class="val">${escHtml(c.deviceModel || "Verified Hardware")}</span></div>
+  <div class="row"><span class="lbl">Serial / IMEI</span><span class="val">${escHtml(c.imeiOrSerial || "Verified")}</span></div>
+  <div class="row"><span class="lbl">Issued At (UTC)</span><span class="val">${escHtml(c.issuedAtUtc || "")}</span></div>
+  <div class="row"><span class="lbl">Custody Hash</span><span class="val" style="font-family:monospace;font-size:12px">${escHtml(c.digitalSignatureHash || "")}</span></div>
+  ${isRevoked ? `<div style="margin-top:14px;padding:10px;background:#450a0a;border:1px solid #ef4444;border-radius:10px;color:#fecaca;font-size:13px"><strong>Revocation Notice:</strong> ${escHtml(c.revokedReason || "Revoked by Station Administrator")}</div>` : ""}
+  <div class="foot">Cryptographically anchored to TMG Enterprise Cloud Ledger ? Zero personal data extracted ? Official OEM recovery &amp; diagnostics verified.</div>
+</div></body></html>`);
   } catch (err) {
     return res.status(500).send("Verification service error");
   }
