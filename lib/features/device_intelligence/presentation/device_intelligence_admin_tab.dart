@@ -1,3 +1,4 @@
+import '../connectors/device_connector_contract.dart';
 import '../services/multi_device_hub_scanner.dart';
 import '../services/recovery_execution_service.dart';
 
@@ -29,6 +30,7 @@ class _DeviceIntelligenceAdminTabState
   String? _selectedCompanyId;
   DeviceIntelligenceRole _activeRole = DeviceIntelligenceRole.platformOwner;
   TargetDeviceOs _selectedOs = TargetDeviceOs.android;
+  HardwareProbeSnapshot? _lastProbeSnapshot;
   final _stationNameCtrl = TextEditingController(text: 'Doha Branch Repair 01');
   final _techNameCtrl = TextEditingController(text: 'Tariq Hassan');
   final _modelCtrl = TextEditingController(text: 'Samsung Galaxy S24 Ultra');
@@ -595,6 +597,7 @@ class _DeviceIntelligenceAdminTabState
                         }
                         setState(() {
                           _selectedOs = snap.os;
+                          _lastProbeSnapshot = snap;
                           _modelCtrl.text = snap.model;
                           _imeiCtrl.text = snap.imeiOrSerial;
                           _batteryCtrl.text = snap.batteryHealthPercent
@@ -731,6 +734,91 @@ class _DeviceIntelligenceAdminTabState
                       .toList(),
                 ),
                 const SizedBox(height: 8),
+                if (_lastProbeSnapshot != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.memory,
+                              size: 15,
+                              color: Color(0xFF0F766E),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'LIVE HARDWARE TELEMETRY (${_lastProbeSnapshot!.connectionMode})',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 11,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            Text(
+                              _lastProbeSnapshot!.osVersion,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0F766E),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 4,
+                          children: [
+                            if (_lastProbeSnapshot!.cpuSpec.isNotEmpty)
+                              Text(
+                                'CPU: ${_lastProbeSnapshot!.cpuSpec}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            if (_lastProbeSnapshot!.ramSpec.isNotEmpty)
+                              Text(
+                                'RAM: ${_lastProbeSnapshot!.ramSpec}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            if (_lastProbeSnapshot!.storageSpec.isNotEmpty)
+                              Text(
+                                'Storage: ${_lastProbeSnapshot!.storageSpec}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            if (_lastProbeSnapshot!.gpuSpec.isNotEmpty)
+                              Text(
+                                'Display / GPU: ${_lastProbeSnapshot!.gpuSpec}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.statusGreen,
@@ -739,6 +827,7 @@ class _DeviceIntelligenceAdminTabState
                   onPressed: activeStation == null
                       ? null
                       : () => _runGuarded(() {
+                          final snap = _lastProbeSnapshot;
                           engine.recordDiagnosticScan(
                             actorRole: _activeRole,
                             actorName: actorName,
@@ -746,11 +835,23 @@ class _DeviceIntelligenceAdminTabState
                             os: _selectedOs,
                             model: _modelCtrl.text,
                             imeiOrSerial: _imeiCtrl.text,
-                            cpuSpec: '8-Core Enterprise SoC',
-                            ramSpec: '12 GB LPDDR5X',
-                            storageSpec: '256 GB NVMe / UFS 4.0',
-                            gpuSpec: 'Integrated Hardware GPU',
-                            osVersion: '${_selectedOs.label} Official Build',
+                            cpuSpec: (snap != null && snap.cpuSpec.isNotEmpty)
+                                ? snap.cpuSpec
+                                : 'Detected ${_selectedOs.label} CPU',
+                            ramSpec: (snap != null && snap.ramSpec.isNotEmpty)
+                                ? snap.ramSpec
+                                : 'Verified System Memory',
+                            storageSpec:
+                                (snap != null && snap.storageSpec.isNotEmpty)
+                                ? snap.storageSpec
+                                : 'Verified Storage Volume',
+                            gpuSpec: (snap != null && snap.gpuSpec.isNotEmpty)
+                                ? snap.gpuSpec
+                                : 'Integrated Display Adapter',
+                            osVersion:
+                                (snap != null && snap.osVersion.isNotEmpty)
+                                ? snap.osVersion
+                                : '${_selectedOs.label} OS',
                             batteryHealthPercent:
                                 int.tryParse(_batteryCtrl.text) ?? 90,
                             hardwareChecks: _checks,

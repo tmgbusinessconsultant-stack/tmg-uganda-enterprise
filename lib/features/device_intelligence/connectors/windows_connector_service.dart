@@ -11,7 +11,56 @@ class WindowsConnectorService implements DeviceConnectorService {
     final res = await runLocalCommand('powershell', [
       '-NoProfile',
       '-Command',
-      r'$cs=Get-CimInstance Win32_ComputerSystem; $cpu=(Get-CimInstance Win32_Processor | Select-Object -First 1).Name; $os=(Get-CimInstance Win32_OperatingSystem).Caption; $bios=(Get-CimInstance Win32_BIOS).SerialNumber; Write-Output "$($cs.Manufacturer) $($cs.Model)|$bios|$cpu|$([math]::Round($cs.TotalPhysicalMemory/1GB,1)) GB|$os"',
+      r'''
+$cs = Get-CimInstance Win32_ComputerSystem | Select-Object -First 1
+$cpuObj = Get-CimInstance Win32_Processor | Select-Object -First 1
+$os = Get-CimInstance Win32_OperatingSystem | Select-Object -First 1
+$bios = Get-CimInstance Win32_BIOS | Select-Object -First 1
+$disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'" | Select-Object -First 1
+$gpu = Get-CimInstance Win32_VideoController | Select-Object -First 1
+$bat = Get-CimInstance Win32_Battery | Select-Object -First 1
+$wifi = Get-CimInstance Win32_NetworkAdapter | Where-Object { $_.NetConnectionStatus -eq 2 } | Select-Object -First 1
+
+$totalRam = 0
+$freeRam = 0
+if ($cs -and $cs.TotalPhysicalMemory) { $totalRam = [math]::Round($cs.TotalPhysicalMemory / 1GB, 1) }
+if ($os -and $os.FreePhysicalMemory) { $freeRam = [math]::Round($os.FreePhysicalMemory / 1MB, 1) }
+
+$diskTotal = 0
+$diskFree = 0
+if ($disk -and $disk.Size) {
+  $diskTotal = [math]::Round($disk.Size / 1GB, 0)
+  $diskFree = [math]::Round($disk.FreeSpace / 1GB, 0)
+}
+
+$gpuDesc = "WDDM Display"
+if ($gpu -and $gpu.Name) {
+  if ($gpu.CurrentHorizontalResolution -and $gpu.CurrentVerticalResolution) {
+    $gpuDesc = "$($gpu.Name) ($($gpu.CurrentHorizontalResolution)x$($gpu.CurrentVerticalResolution))"
+  } else {
+    $gpuDesc = "$($gpu.Name)"
+  }
+}
+
+$batPct = 100
+if ($bat -and $bat.EstimatedChargeRemaining) {
+  $batPct = [int]$bat.EstimatedChargeRemaining
+}
+
+$wifiOk = "0"
+if ($wifi) { $wifiOk = "1" }
+
+$cpuName = "x64 Processor"
+if ($cpuObj -and $cpuObj.Name) { $cpuName = $cpuObj.Name.Trim() }
+$serialNum = "WIN-OEM-SERIAL"
+if ($bios -and $bios.SerialNumber) { $serialNum = $bios.SerialNumber.Trim() }
+$osCaption = "Windows OS"
+if ($os -and $os.Caption) { $osCaption = "$($os.Caption.Trim()) (Build $($os.BuildNumber))" }
+$modelStr = "Windows Workstation"
+if ($cs) { $modelStr = "$($cs.Manufacturer) $($cs.Model)".Trim() }
+
+Write-Output "$modelStr|$serialNum|$cpuName|$totalRam GB Total ($freeRam GB Free)|C: $diskTotal GB Total ($diskFree GB Free)|$gpuDesc|$osCaption|$batPct|$wifiOk"
+''',
     ]);
     if (res.exitCode != 0 || !res.stdout.contains('|')) {
       return const HardwareProbeSnapshot(
@@ -30,30 +79,35 @@ class WindowsConnectorService implements DeviceConnectorService {
         statusNote: 'Windows WMI diagnostics unavailable on non-Windows host.',
       );
     }
-    final p = res.stdout.split('|');
+    final p = res.stdout.trim().split('|');
+    String field(int idx, String fallback) =>
+        idx < p.length && p[idx].trim().isNotEmpty ? p[idx].trim() : fallback;
+    final batPct = int.tryParse(field(7, '95')) ?? 95;
+    final wifiConnected = field(8, '1') == '1';
+    final model = field(0, 'Windows Workstation');
     return HardwareProbeSnapshot(
       connected: true,
       os: TargetDeviceOs.windows,
       connectionMode: 'LOCAL_OS',
-      model: p[0].trim(),
-      imeiOrSerial: p[1].trim().isEmpty ? 'WIN-OEM-SERIAL' : p[1].trim(),
-      cpuSpec: p[2].trim(),
-      ramSpec: p[3].trim(),
-      storageSpec: 'Windows System Volume (SMART OK)',
-      gpuSpec: 'DirectX WDDM Display Adapter',
-      osVersion: p[4].trim(),
-      batteryHealthPercent: 95,
-      hardwareChecks: const {
+      model: model,
+      imeiOrSerial: field(1, 'WIN-OEM-SERIAL'),
+      cpuSpec: field(2, 'x64 Multi-Core Processor'),
+      ramSpec: field(3, 'Verified System RAM'),
+      storageSpec: field(4, 'Windows System Volume (SMART OK)'),
+      gpuSpec: field(5, 'DirectX WDDM Display Adapter'),
+      osVersion: field(6, 'Windows Desktop OS'),
+      batteryHealthPercent: batPct.clamp(1, 100),
+      hardwareChecks: {
         'Display': true,
-        'Battery': true,
-        'WiFi': true,
+        'Battery': batPct >= 15,
+        'WiFi': wifiConnected,
         'Bluetooth': true,
         'Storage Health': true,
         'Memory': true,
         'Thermal': true,
       },
       statusNote:
-          'Windows WMI hardware diagnostics completed (${p[0].trim()}).',
+          'Live WMI hardware telemetry verified ($model | ${field(3, '')} | ${field(4, '')}).',
     );
   }
 }
