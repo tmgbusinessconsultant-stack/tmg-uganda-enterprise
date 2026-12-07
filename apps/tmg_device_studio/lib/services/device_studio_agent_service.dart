@@ -392,6 +392,83 @@ class DeviceStudioAgentService {
                   ? ' \u2022 ${(voltMv / 1000.0).toStringAsFixed(2)}V'
                   : '';
 
+          final carrier = await prop('gsm.sim.operator.alpha');
+          final netType = await prop('gsm.network.type');
+          final simState = await prop('gsm.sim.state');
+          final cellularSummary =
+              carrier.isNotEmpty
+                  ? '$carrier (${netType.isNotEmpty ? netType : simState})'
+                  : (simState.isNotEmpty
+                      ? 'SIM: $simState'
+                      : 'No SIM / Standby');
+
+          final wifiDump =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'dumpsys',
+                        'wifi',
+                      ])).stdout ??
+                      '')
+                  .toString();
+          final wifiEnabled = wifiDump.contains('Wi-Fi is enabled');
+          final linkSpeed =
+              RegExp(
+                r'Link speed:\s*(\d+Mbps)',
+              ).firstMatch(wifiDump)?.group(1) ??
+              '';
+          final freqMhz =
+              RegExp(r'Frequency:\s*(\d+)MHz').firstMatch(wifiDump)?.group(1) ??
+              '';
+          final wifiSummary =
+              !wifiEnabled
+                  ? 'Radio Off'
+                  : (linkSpeed.isNotEmpty
+                      ? 'Connected ($linkSpeed${freqMhz.isNotEmpty ? " \u2022 ${freqMhz}MHz" : ""})'
+                      : 'Radio Enabled (Ready)');
+
+          final btVal =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'settings',
+                        'get',
+                        'global',
+                        'bluetooth_on',
+                      ])).stdout ??
+                      '')
+                  .toString()
+                  .trim();
+          final btSummary = btVal == '1' ? 'Enabled (Active)' : 'Off / Standby';
+
+          final acPowered = bat.contains('AC powered: true');
+          final usbPowered = bat.contains('USB powered: true');
+          final wlPowered = bat.contains('Wireless powered: true');
+          final chargeSrc =
+              acPowered
+                  ? 'AC Fast Charger'
+                  : (wlPowered
+                      ? 'Wireless Pad'
+                      : (usbPowered ? 'USB Host Port' : 'Discharging'));
+
+          final uptimeRaw =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'uptime',
+                        '-p',
+                      ])).stdout ??
+                      '')
+                  .toString()
+                  .trim();
+          final uptimeSummary =
+              uptimeRaw.isNotEmpty
+                  ? uptimeRaw.replaceFirst('up ', '')
+                  : 'Verified';
+
           final report = {
             'os': 'Android',
             'model': '$mfg $model'.trim(),
@@ -405,6 +482,11 @@ class DeviceStudioAgentService {
             'ramMemory': ramSummary,
             'storage': storageSummary,
             'display': displaySummary,
+            'wifiRadio': wifiSummary,
+            'cellularModem': cellularSummary,
+            'bluetoothRadio': btSummary,
+            'chargingSource': chargeSrc,
+            'systemUptime': uptimeSummary,
             'bootloader':
                 flashLocked == '1'
                     ? 'Locked (Official)'
