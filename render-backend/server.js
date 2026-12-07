@@ -1419,6 +1419,56 @@ app.get("/verify/:certificateId", async (req, res) => {
   }
 });
 
+app.post("/api/device-intel/certificates/register", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const certificateId = String(b.certificateId || "").trim();
+    if (!certificateId) {
+      return res.status(400).json({ ok: false, error: "certificateId is required." });
+    }
+    const payload = {
+      certificateId,
+      companyId: String(b.companyId || "PLATFORM_HQ").trim(),
+      companyName: String(b.companyName || "TMG Verified Partner").trim(),
+      stationId: String(b.stationId || "").trim(),
+      docType: String(b.docType || "Diagnostic & Refurbishment Certificate").trim(),
+      deviceModel: String(b.deviceModel || "Verified Device").trim(),
+      imeiOrSerial: String(b.imeiOrSerial || "").trim(),
+      healthScore: Number(b.healthScore || 95),
+      grade: String(b.grade || "GRADE A+ (CERTIFIED)").trim(),
+      digitalSignatureHash: String(b.digitalSignatureHash || "").trim(),
+      status: "VALID",
+      issuedAtUtc: String(b.issuedAtUtc || new Date().toISOString()),
+    };
+    await db.collection("device_certificates").doc(certificateId).set(payload, { merge: true });
+    return res.status(200).json({ ok: true, certificateId, verifyUrl: `/verify/${certificateId}` });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+});
+
+app.post("/api/device-intel/certificates/revoke", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const certificateId = String(b.certificateId || "").trim();
+    const reason = String(b.reason || "Revoked by Station Administrator").trim();
+    if (!certificateId) {
+      return res.status(400).json({ ok: false, error: "certificateId is required." });
+    }
+    await db.collection("device_certificates").doc(certificateId).set(
+      {
+        status: "REVOKED",
+        revokedReason: reason,
+        revokedAtUtc: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+    return res.status(200).json({ ok: true, certificateId, status: "REVOKED" });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });

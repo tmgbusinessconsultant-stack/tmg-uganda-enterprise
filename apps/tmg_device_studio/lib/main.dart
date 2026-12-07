@@ -195,6 +195,21 @@ class _DeviceStudioWorkstationScreenState
             : (scan['serial'] ?? 'UNSPECIFIED');
     final imei =
         _imeiCtrl.text.trim().isNotEmpty ? _imeiCtrl.text.trim() : 'N/A';
+    final custodyHashVal = (_custodyHash ?? _agent.lastAuditHash).trim();
+    final shortSig =
+        custodyHashVal.length >= 12
+            ? custodyHashVal.substring(0, 12).toUpperCase()
+            : custodyHashVal.toUpperCase();
+    final certId = 'TMG-CERT-$shortSig';
+    final scoreVal = int.tryParse(scan['healthScore'] ?? '') ?? 95;
+    final verifyUrl = await _agent.registerCertificateOnline(
+      certificateId: certId,
+      deviceModel: scan['model'] ?? _selectedOemProfile,
+      serial: serial,
+      healthScore: scoreVal,
+      grade: _computedRefurbGrade,
+      custodyHash: custodyHashVal,
+    );
     final doc = pw.Document();
     doc.addPage(
       pw.Page(
@@ -230,8 +245,46 @@ class _DeviceStudioWorkstationScreenState
                   'Technician: ${_techCtrl.text.trim()} | Location: ${_locCtrl.text.trim()}',
                 ),
                 pw.Text('Device Serial: $serial | IMEI: $imei'),
-                pw.Text(
-                  'Custody Hash: ${_custodyHash ?? _agent.lastAuditHash}',
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: pw.CrossAxisAlignment.center,
+                  children: [
+                    pw.Expanded(
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text(
+                            'Certificate ID: $certId',
+                            style: pw.TextStyle(
+                              fontWeight: pw.FontWeight.bold,
+                              fontSize: 10,
+                            ),
+                          ),
+                          pw.SizedBox(height: 2),
+                          pw.Text(
+                            'Custody Hash: $custodyHashVal',
+                            style: const pw.TextStyle(fontSize: 9),
+                          ),
+                          pw.SizedBox(height: 2),
+                          pw.Text(
+                            'Verify Online: $verifyUrl',
+                            style: const pw.TextStyle(
+                              fontSize: 8.5,
+                              color: PdfColors.blue900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    pw.SizedBox(width: 12),
+                    pw.BarcodeWidget(
+                      barcode: pw.Barcode.qrCode(),
+                      data: verifyUrl,
+                      drawText: false,
+                      width: 76,
+                      height: 76,
+                    ),
+                  ],
                 ),
                 pw.SizedBox(height: 10),
                 pw.Text(
@@ -484,6 +537,7 @@ class _DeviceStudioWorkstationScreenState
     'processor': 'Processor & Architecture',
     'ramMemory': 'Memory (RAM)',
     'storage': 'Internal Storage',
+    'storageHealth': 'Storage SMART Health',
     'display': 'Display & Density',
     'wifiRadio': 'Wi-Fi Radio & Link',
     'cellularModem': 'Cellular & SIM Modem',
@@ -1411,7 +1465,104 @@ class _DeviceStudioWorkstationScreenState
             ),
             const Divider(height: 24),
             const Text(
-              'Hardware Key Reference:\n? Android Recovery / Fastboot: Power + Volume Up (or Volume Down) after USB power-off; flash signed OEM images only.\n? iPhone / iPad Recovery & DFU: Quick-press Volume Up, quick-press Volume Down, hold Side button until Apple Configurator / Finder Recovery screen appears.',
+              'REMOTE & PHYSICAL IT MAINTENANCE SERVICES (BILLABLE SLA)',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Deliver official Windows Updates, Hardware Driver Audits, OS Health Checks, and Remote Support sessions with full audit logging.',
+              style: TextStyle(fontSize: 11.5, color: Colors.black54),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F766E),
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () async {
+                    final msg = await _agent.runManagedItService(
+                      technician: _techCtrl.text.trim(),
+                      serviceCode: 'REMOTE_SUPPORT',
+                      serial:
+                          _serialCtrl.text.trim().isEmpty
+                              ? 'LOCAL-PC'
+                              : _serialCtrl.text.trim(),
+                    );
+                    if (!mounted) return;
+                    setState(() {});
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(msg)));
+                  },
+                  icon: const Icon(Icons.support_agent, size: 17),
+                  label: const Text('Start Remote Support (Quick Assist)'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final msg = await _agent.runManagedItService(
+                      technician: _techCtrl.text.trim(),
+                      serviceCode: 'WINDOWS_UPDATE',
+                      serial:
+                          _serialCtrl.text.trim().isEmpty
+                              ? 'LOCAL-PC'
+                              : _serialCtrl.text.trim(),
+                    );
+                    if (!mounted) return;
+                    setState(() {});
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(msg)));
+                  },
+                  icon: const Icon(Icons.system_update_alt, size: 17),
+                  label: const Text('Windows Update & Patch Audit'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final msg = await _agent.runManagedItService(
+                      technician: _techCtrl.text.trim(),
+                      serviceCode: 'DRIVER_AUDIT',
+                      serial:
+                          _serialCtrl.text.trim().isEmpty
+                              ? 'LOCAL-PC'
+                              : _serialCtrl.text.trim(),
+                    );
+                    if (!mounted) return;
+                    setState(() {});
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(msg)));
+                  },
+                  icon: const Icon(Icons.developer_board, size: 17),
+                  label: const Text('Driver & PnP Hardware Audit'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final msg = await _agent.runManagedItService(
+                      technician: _techCtrl.text.trim(),
+                      serviceCode: 'OS_HEALTH_CHECK',
+                      serial:
+                          _serialCtrl.text.trim().isEmpty
+                              ? 'LOCAL-PC'
+                              : _serialCtrl.text.trim(),
+                    );
+                    if (!mounted) return;
+                    setState(() {});
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(msg)));
+                  },
+                  icon: const Icon(Icons.health_and_safety, size: 17),
+                  label: const Text('OS Image & Disk Health (DISM)'),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            const Text(
+              'Hardware Key Reference:\n- Android Recovery / Fastboot: Power + Volume Up (or Volume Down) after USB power-off; flash signed OEM images only.\n- iPhone / iPad Recovery & DFU: Quick-press Volume Up, quick-press Volume Down, hold Side button until Apple Configurator / Finder Recovery screen appears.',
               style: TextStyle(fontSize: 12, color: Colors.black87),
             ),
           ],
