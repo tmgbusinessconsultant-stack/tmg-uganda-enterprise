@@ -1128,6 +1128,159 @@ app.post("/api/device-intel/provision", async (req, res) => {
   }
 });
 
+
+// ===== TMG DEVICE STUDIO: OWNER AUTHORIZATION PORTAL & CHAIN-OF-CUSTODY AUDIT =====
+app.post("/api/device-intel/consent/request", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const stationId = String(b.stationId || "").trim();
+    const companyId = String(b.companyId || "PLATFORM_HQ").trim();
+    const deviceSerial = String(b.deviceSerial || "").trim();
+    const imei = String(b.imei || "").trim();
+    const ownerName = String(b.ownerName || "").trim();
+    const ownerContact = String(b.ownerContact || "").trim();
+    const technicianName = String(b.technicianName || "").trim();
+    const serviceLocation = String(b.serviceLocation || "").trim();
+    const requestedOperation = String(b.requestedOperation || "official_firmware_restore").trim();
+    if (!stationId || !deviceSerial || !ownerName || !ownerContact || !technicianName) {
+      return res.status(400).json({ ok: false, error: "stationId, deviceSerial, ownerName, ownerContact & technicianName are required." });
+    }
+    const consentId = "CNS-" + crypto.randomBytes(4).toString("hex").toUpperCase();
+    const otpCode = String(Math.floor(100000 + crypto.randomInt(900000)));
+    const otpHash = crypto.createHash("sha256").update(`${consentId}|${otpCode}`).digest("hex");
+    const createdAtUtc = new Date().toISOString();
+    const custodyHash = crypto
+      .createHash("sha256")
+      .update(`TMG_CUSTODY|${consentId}|${stationId}|${deviceSerial}|${imei}|${technicianName}|${createdAtUtc}`)
+      .digest("hex")
+      .toUpperCase();
+    const record = {
+      consentId, companyId, stationId, deviceSerial, imei, ownerName, ownerContact, technicianName, serviceLocation, requestedOperation, otpHash,
+      status: "pending_owner_verification", createdAtUtc, custodyHash,
+      policyGuarantees: ["No reading or extraction of personal files", "No screen-lock, FRP, or iCloud activation bypass", "Official OEM Recovery / Fastboot / DFU workflows only"],
+    };
+    await db.collection("device_owner_consents").doc(consentId).set(record);
+    await db.collection("device_audit_logs").doc().set({
+      companyId, stationId, actor: technicianName, action: "OWNER_CONSENT_REQUESTED",
+      detail: `Requested owner consent ${consentId} for ${deviceSerial} (${requestedOperation}) at ${serviceLocation}`,
+      custodyHash, timestampUtc: createdAtUtc,
+    });
+    const hostUrl = `${req.protocol}://${req.get("host")}`;
+    return res.status(200).json({ ok: true, consentId, otpCode, verificationUrl: `${hostUrl}/consent/${consentId}`, custodyHash, status: "pending_owner_verification" });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+
+app.get("/api/device-intel/consent/status/:consentId", async (req, res) => {
+  try {
+    const consentId = String(req.params.consentId || "").trim();
+    const snap = await db.collection("device_owner_consents").doc(consentId).get();
+    if (!snap.exists) return res.status(404).json({ ok: false, error: "Consent request not found." });
+    const d = snap.data() || {};
+    return res.status(200).json({ ok: true, consentId: d.consentId, status: d.status, ownerName: d.ownerName, deviceSerial: d.deviceSerial, imei: d.imei, requestedOperation: d.requestedOperation, approvedAtUtc: d.approvedAtUtc || null, consentSignature: d.consentSignature || null, custodyHash: d.custodyHash || null });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+
+app.post("/api/device-intel/consent/verify", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const consentId = String(b.consentId || "").trim();
+    const otpCode = String(b.otpCode || "").trim();
+    const ownerTypedName = String(b.ownerTypedName || "").trim();
+    if (!consentId || !otpCode || !ownerTypedName) return res.status(400).json({ ok: false, error: "consentId, otpCode, and ownerTypedName are required." });
+    const ref = db.collection("device_owner_consents").doc(consentId);
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ ok: false, error: "Consent request not found." });
+    const d = snap.data() || {};
+    const expectedHash = crypto.createHash("sha256").update(`${consentId}|${otpCode}`).digest("hex");
+    if (!safeCompare(expectedHash, String(d.otpHash || ""))) return res.status(403).json({ ok: false, error: "Invalid OTP verification code." });
+    const approvedAtUtc = new Date().toISOString();
+    const consentSignature = crypto.createHash("sha256").update(`TMG_OWNER_APPROVED|${consentId}|${ownerTypedName}|${approvedAtUtc}|${d.custodyHash || ""}`).digest("hex").slice(0, 32).toUpperCase();
+    await ref.set({ status: "approved", approvedAtUtc, ownerSignedName: ownerTypedName, consentSignature }, { merge: true });
+    await db.collection("device_audit_logs").doc().set({
+      companyId: d.companyId || "PLATFORM_HQ", stationId: d.stationId || "", actor: ownerTypedName, action: "OWNER_DIGITAL_CONSENT_APPROVED",
+      detail: `Owner ${ownerTypedName} verified OTP & authorized ${d.requestedOperation} on ${d.deviceSerial}`,
+      custodyHash: consentSignature, timestampUtc: approvedAtUtc,
+    });
+    return res.status(200).json({ ok: true, consentId, status: "approved", approvedAtUtc, consentSignature });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+
+app.get("/consent/:consentId", async (req, res) => {
+  const consentId = String(req.params.consentId || "").replace(/[^A-Za-z0-9_-]/g, "");
+  const snap = await db.collection("device_owner_consents").doc(consentId).get();
+  if (!snap.exists) return res.status(404).send("<h2>TMG Owner Consent Request Not Found</h2>");
+  const d = snap.data() || {};
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  return res.status(200).send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TMG Owner Authorization & Digital Consent</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;background:#0a1628;color:#0f172a;margin:0;padding:20px;display:flex;justify-content:center}
+  .card{background:#fff;max-width:520px;width:100%;border-radius:14px;padding:24px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+  .badge{display:inline-block;background:#dcfce7;color:#166534;font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px}
+  .row{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:13px}
+  input{width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd5e1;border-radius:8px;margin-top:6px;font-size:14px}
+  button{width:100%;margin-top:14px;padding:13px;background:#0a1628;color:#fff;border:0;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer}
+  ul{padding-left:18px;font-size:12.5px;color:#334155}
+</style></head><body><div class="card">
+  <span class="badge">TMG VERIFIED OWNER AUTHORIZATION</span>
+  <h2 style="margin:10px 0 4px">Device Service Consent (${consentId})</h2>
+  <p style="font-size:13px;color:#475569;margin-top:0">Please review your chain-of-custody details and confirm authorization with your 6-digit OTP.</p>
+  <div class="row"><strong>Device Serial / IMEI:</strong> ${d.deviceSerial || ""} ${d.imei ? "/ " + d.imei : ""}<br>
+  <strong>Requested Operation:</strong> ${d.requestedOperation || ""}<br>
+  <strong>Technician &amp; Location:</strong> ${d.technicianName || ""} (${d.serviceLocation || "Authorized Station"})<br>
+  <strong>Status:</strong> <span id="st">${d.status || "pending"}</span></div>
+  <ul>
+    <li><strong>Owner Data Protection:</strong> Zero reading or extraction of personal files.</li>
+    <li><strong>Strict Compliance:</strong> No screen-lock, FRP, or iCloud activation bypass.</li>
+    <li><strong>Official Methods Only:</strong> Authorized OEM Recovery / Fastboot / DFU &amp; hardware diagnostics.</li>
+  </ul>
+  <label style="font-size:12.5px;font-weight:700">6-Digit Verification OTP</label>
+  <input id="otp" placeholder="Enter 6-digit OTP">
+  <label style="font-size:12.5px;font-weight:700;display:block;margin-top:10px">Full Legal Name (Digital Signature)</label>
+  <input id="sig" placeholder="Type your full name to authorize">
+  <button onclick="approve()">Verify OTP &amp; Authorize Service</button>
+  <p id="msg" style="font-size:13px;font-weight:700;margin-top:12px"></p>
+</div>
+<script>
+async function approve(){
+  const r = await fetch('/api/device-intel/consent/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consentId:'${consentId}',otpCode:document.getElementById('otp').value,ownerTypedName:document.getElementById('sig').value})});
+  const j = await r.json();
+  const m = document.getElementById('msg');
+  if(j.ok){ document.getElementById('st').innerText='APPROVED'; m.style.color='#15803d'; m.innerText='Authorized! Signature: '+j.consentSignature; }
+  else { m.style.color='#b91c1c'; m.innerText=j.error||'Verification failed'; }
+}
+</script></body></html>`);
+});
+
+app.post("/api/device-intel/audit-chain", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const companyId = String(b.companyId || "PLATFORM_HQ").trim();
+    const stationId = String(b.stationId || "").trim();
+    const actor = String(b.actor || "Technician").trim();
+    const action = String(b.action || "CHAIN_EVENT").trim();
+    const detail = String(b.detail || "").trim();
+    const prevHash = String(b.prevHash || "GENESIS").trim();
+    const timestampUtc = new Date().toISOString();
+    const entryHash = crypto
+      .createHash("sha256")
+      .update(`${prevHash}|${companyId}|${stationId}|${actor}|${action}|${detail}|${timestampUtc}`)
+      .digest("hex")
+      .toUpperCase();
+    await db.collection("device_audit_logs").doc().set({ companyId, stationId, actor, action, detail, prevHash, entryHash, timestampUtc });
+    return res.status(200).json({ ok: true, entryHash, timestampUtc });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+
 app.post("/api/device-intel/activate", async (req, res) => {
   try {
     const body = req.body || {};

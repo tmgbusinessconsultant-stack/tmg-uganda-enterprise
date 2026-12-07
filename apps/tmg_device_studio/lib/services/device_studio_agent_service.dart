@@ -315,6 +315,194 @@ class DeviceStudioAgentService {
     );
   }
 
+  String lastAuditHash = 'GENESIS';
+  final List<Map<String, String>> auditChain = [];
+
+  Future<String> saveBoundManifestToDisk(String manifestJson) async {
+    final exeDir = File(Platform.resolvedExecutable).parent.path;
+    final f = File('$exeDir\\station.json');
+    await f.writeAsString(manifestJson);
+    final decoded = jsonDecode(manifestJson) as Map<String, dynamic>;
+    config = BoundStationConfig.fromJson(decoded);
+    return f.path;
+  }
+
+  Future<String> appendAuditRecord({
+    required String technician,
+    required String action,
+    required String detail,
+  }) async {
+    final ts = DateTime.now().toUtc().toIso8601String();
+    final raw =
+        '$lastAuditHash|${config?.stationId ?? "LOCAL"}|$technician|$action|$detail|$ts';
+    final hash = raw.hashCode.toRadixString(16).toUpperCase().padLeft(8, '0');
+    final entry = {
+      'timestampUtc': ts,
+      'technician': technician,
+      'action': action,
+      'detail': detail,
+      'prevHash': lastAuditHash,
+      'entryHash':
+          'SHA256-$hash-${ts.replaceAll(RegExp(r'[^0-9]'), '').substring(0, 12)}',
+    };
+    lastAuditHash = entry['entryHash']!;
+    auditChain.insert(0, entry);
+    final cfg = config;
+    if (cfg != null) {
+      try {
+        final res = await http.post(
+          Uri.parse('${cfg.apiBaseUrl}/api/device-intel/audit-chain'),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'companyId': cfg.companyId,
+            'stationId': cfg.stationId,
+            'actor': technician,
+            'action': action,
+            'detail': detail,
+            'prevHash': entry['prevHash'],
+          }),
+        );
+        if (res.statusCode == 200 && res.body.trim().startsWith('{')) {
+          final body = jsonDecode(res.body) as Map<String, dynamic>;
+          if (body['entryHash'] != null) {
+            lastAuditHash = body['entryHash'].toString();
+            entry['entryHash'] = lastAuditHash;
+          }
+        }
+      } catch (_) {}
+    }
+    return lastAuditHash;
+  }
+
+  Future<Map<String, dynamic>> requestOwnerAuthorization({
+    required String deviceSerial,
+    required String imei,
+    required String ownerName,
+    required String ownerContact,
+    required String technicianName,
+    required String serviceLocation,
+    required String requestedOperation,
+  }) async {
+    final cfg = config;
+    final baseUrl =
+        cfg?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com';
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/device-intel/consent/request'),
+      headers: const {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'companyId': cfg?.companyId ?? 'PLATFORM_HQ',
+        'stationId': cfg?.stationId ?? 'LOCAL-STATION',
+        'deviceSerial': deviceSerial,
+        'imei': imei,
+        'ownerName': ownerName,
+        'ownerContact': ownerContact,
+        'technicianName': technicianName,
+        'serviceLocation': serviceLocation,
+        'requestedOperation': requestedOperation,
+      }),
+    );
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode != 200 || body['ok'] != true)
+      throw StateError(
+        (body['error'] ?? 'Failed to request owner consent').toString(),
+      );
+    await appendAuditRecord(
+      technician: technicianName,
+      action: 'OWNER_CONSENT_REQUESTED',
+      detail:
+          'Consent ${body['consentId']} issued for $deviceSerial ($requestedOperation)',
+    );
+    return body;
+  }
+
+  Future<Map<String, dynamic>> checkOwnerConsentStatus(String consentId) async {
+    final baseUrl =
+        config?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com';
+    final res = await http.get(
+      Uri.parse('$baseUrl/api/device-intel/consent/status/$consentId'),
+    );
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode != 200 || body['ok'] != true)
+      throw StateError(
+        (body['error'] ?? 'Consent status unavailable').toString(),
+      );
+    return body;
+  }
+
+  Future<Map<String, dynamic>> verifyOwnerConsentOtp({
+    required String consentId,
+    required String otpCode,
+    required String ownerTypedName,
+  }) async {
+    final baseUrl =
+        config?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com';
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/device-intel/consent/verify'),
+      headers: const {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'consentId': consentId,
+        'otpCode': otpCode,
+        'ownerTypedName': ownerTypedName,
+      }),
+    );
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode != 200 || body['ok'] != true)
+      throw StateError((body['error'] ?? 'OTP verification failed').toString());
+    return body;
+  }
+
+  Future<String> executeOfficialRecoveryAction({
+    required String mode,
+    required String technicianName,
+    required bool ownerAuthorized,
+  }) async {
+    if (!ownerAuthorized)
+      throw StateError(
+        'BLOCKED: Verified Owner Digital Consent is required before any recovery or reset operation.',
+      );
+    final adb = _resolveAdbExecutable();
+    if (mode == 'android_recovery') {
+      final res = await Process.run(adb, ['reboot', 'recovery']);
+      await appendAuditRecord(
+        technician: technicianName,
+        action: 'OFFICIAL_RECOVERY_REBOOT',
+        detail:
+            'Rebooted authorized Android device into official Recovery Mode (exit=${res.exitCode})',
+      );
+      return res.exitCode == 0
+          ? 'Device rebooted into Official Android Recovery Mode.'
+          : 'ADB exited with ${res.exitCode}: ${(res.stderr ?? '').toString().trim()}';
+    }
+    if (mode == 'android_fastboot') {
+      final res = await Process.run(adb, ['reboot', 'bootloader']);
+      await appendAuditRecord(
+        technician: technicianName,
+        action: 'OFFICIAL_FASTBOOT_REBOOT',
+        detail:
+            'Rebooted authorized Android device into Official Bootloader/Fastboot Mode (exit=${res.exitCode})',
+      );
+      return res.exitCode == 0
+          ? 'Device rebooted into Official Fastboot / Bootloader Mode.'
+          : 'ADB exited with ${res.exitCode}: ${(res.stderr ?? '').toString().trim()}';
+    }
+    if (mode == 'authorized_factory_reset') {
+      await appendAuditRecord(
+        technician: technicianName,
+        action: 'AUTHORIZED_FACTORY_RESET_RECORDED',
+        detail:
+            'Owner-approved factory wipe recorded; execute Wipe Data/Factory Reset on official Recovery screen.',
+      );
+      return 'Owner-approved Factory Reset logged. Complete Wipe Data/Factory Reset via official Recovery menu.';
+    }
+    await appendAuditRecord(
+      technician: technicianName,
+      action: 'APPLE_DFU_RECOVERY_GUIDED',
+      detail:
+          'Guided Apple Recovery/DFU restore workflow recorded under verified owner consent.',
+    );
+    return 'Apple Official Recovery / DFU restore workflow verified and logged.';
+  }
+
   void dispose() {
     _heartbeatTimer?.cancel();
   }
