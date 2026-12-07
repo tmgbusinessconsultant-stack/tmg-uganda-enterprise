@@ -675,8 +675,19 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             ),
           if (compactToolbar)
             IconButton(
-              tooltip: _store.isSyncing ? 'Syncing' : 'Sync to cloud',
-              onPressed: _store.isSyncing ? null : syncWorkspace,
+              tooltip: _store.isSyncing
+                  ? 'Syncing to cloud...'
+                  : !_store.isCloudConnected
+                  ? 'Offline ? Saved locally (${_store.pendingSyncCount} queued)'
+                  : _store.pendingSyncCount == 0
+                  ? 'Online ? Synced to cloud'
+                  : 'Online ? ${_store.pendingSyncCount} pending sync',
+              onPressed: _store.isSyncing
+                  ? null
+                  : () async {
+                      await _store.checkNetworkAndSyncNow();
+                      await syncWorkspace();
+                    },
               icon: _store.isSyncing
                   ? const SizedBox(
                       width: 14,
@@ -687,46 +698,89 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                       ),
                     )
                   : Icon(
-                      _store.pendingSyncCount == 0
-                          ? Icons.cloud_done
+                      !_store.isCloudConnected
+                          ? Icons.cloud_off
+                          : _store.pendingSyncCount == 0
+                          ? Icons.done_all
                           : Icons.cloud_upload,
-                      color: _store.pendingSyncCount == 0
+                      color: !_store.isCloudConnected
+                          ? Colors.orangeAccent
+                          : _store.pendingSyncCount == 0
                           ? Colors.greenAccent
                           : Colors.amberAccent,
                       size: 18,
                     ),
             )
           else
-            TextButton.icon(
-              onPressed: _store.isSyncing ? null : syncWorkspace,
-              icon: _store.isSyncing
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.amberAccent,
-                      ),
-                    )
-                  : Icon(
-                      _store.pendingSyncCount == 0
-                          ? Icons.cloud_done
-                          : Icons.cloud_upload,
-                      color: _store.pendingSyncCount == 0
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  backgroundColor: !_store.isCloudConnected
+                      ? Colors.orange.withValues(alpha: 0.18)
+                      : _store.pendingSyncCount == 0
+                      ? Colors.green.withValues(alpha: 0.18)
+                      : Colors.amber.withValues(alpha: 0.18),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    side: BorderSide(
+                      color: !_store.isCloudConnected
+                          ? Colors.orangeAccent
+                          : _store.pendingSyncCount == 0
                           ? Colors.greenAccent
                           : Colors.amberAccent,
-                      size: 18,
+                      width: 0.8,
                     ),
-              label: Text(
-                _store.isSyncing
-                    ? 'SYNCING...'
-                    : _store.pendingSyncCount == 0
-                    ? 'SYNCED'
-                    : 'SYNC (${_store.pendingSyncCount})',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
+                  ),
+                ),
+                onPressed: _store.isSyncing
+                    ? null
+                    : () async {
+                        await _store.checkNetworkAndSyncNow();
+                        await syncWorkspace();
+                      },
+                icon: _store.isSyncing
+                    ? const SizedBox(
+                        width: 13,
+                        height: 13,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.amberAccent,
+                        ),
+                      )
+                    : Icon(
+                        !_store.isCloudConnected
+                            ? Icons.cloud_off
+                            : _store.pendingSyncCount == 0
+                            ? Icons.done_all
+                            : Icons.cloud_upload,
+                        color: !_store.isCloudConnected
+                            ? Colors.orangeAccent
+                            : _store.pendingSyncCount == 0
+                            ? Colors.greenAccent
+                            : Colors.amberAccent,
+                        size: 15,
+                      ),
+                label: Text(
+                  _store.isSyncing
+                      ? 'SYNCING...'
+                      : !_store.isCloudConnected
+                      ? (_store.pendingSyncCount > 0
+                            ? 'OFFLINE • ${_store.pendingSyncCount} QUEUED'
+                            : 'OFFLINE • SAVED LOCAL')
+                      : _store.pendingSyncCount == 0
+                      ? 'ONLINE • SYNCED'
+                      : 'ONLINE • SYNC (${_store.pendingSyncCount})',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.3,
+                  ),
                 ),
               ),
             ),

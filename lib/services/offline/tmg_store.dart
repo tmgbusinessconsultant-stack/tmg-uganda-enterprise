@@ -4751,6 +4751,9 @@ class TmgStore extends ChangeNotifier {
             businessId: activeBusinessId,
             onMerged: notifyListeners,
           );
+          if (pendingSyncCount > 0 && !isSyncing) {
+            unawaited(syncToFirebaseCloud());
+          }
         }
         lastCloudSyncAt = DateTime.now();
       }
@@ -6029,7 +6032,7 @@ class TmgStore extends ChangeNotifier {
             FirebaseSyncService.isFirebaseReady &&
             pendingSyncCount > 0) {
           _autoPushDebounce?.cancel();
-          _autoPushDebounce = Timer(const Duration(milliseconds: 1500), () {
+          _autoPushDebounce = Timer(const Duration(milliseconds: 400), () {
             if (!isSyncing) syncToFirebaseCloud();
           });
         }
