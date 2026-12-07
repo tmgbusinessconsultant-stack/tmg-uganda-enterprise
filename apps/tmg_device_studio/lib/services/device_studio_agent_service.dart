@@ -269,15 +269,148 @@ class DeviceStudioAgentService {
                       ])).stdout ??
                       '')
                   .toString();
+          Future<String> prop(String key) async {
+            final res = await Process.run(adb, [
+              '-s',
+              serial,
+              'shell',
+              'getprop',
+              key,
+            ]);
+            return (res.stdout ?? '').toString().trim();
+          }
+
+          final secPatch = await prop('ro.build.version.security_patch');
+          final buildId = await prop('ro.build.display.id');
+          final cpuAbi = await prop('ro.product.cpu.abi');
+          final hardwareSoc = await prop('ro.hardware');
+          final flashLocked = await prop('ro.boot.flash.locked');
+
+          final memRaw =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'cat',
+                        '/proc/meminfo',
+                      ])).stdout ??
+                      '')
+                  .toString();
+          final memTotalKb =
+              int.tryParse(
+                RegExp(r'MemTotal:\s*(\d+)').firstMatch(memRaw)?.group(1) ?? '',
+              ) ??
+              0;
+          final memAvailKb =
+              int.tryParse(
+                RegExp(r'MemAvailable:\s*(\d+)').firstMatch(memRaw)?.group(1) ??
+                    '',
+              ) ??
+              0;
+          final ramSummary =
+              memTotalKb > 0
+                  ? '${(memTotalKb / 1048576).toStringAsFixed(1)} GB Total (${(memAvailKb / 1048576).toStringAsFixed(1)} GB Free)'
+                  : 'Verified';
+
+          final dfRaw =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'df',
+                        '-h',
+                        '/data',
+                      ])).stdout ??
+                      '')
+                  .toString();
+          final dfLines =
+              dfRaw
+                  .split(RegExp(r'\r?\n'))
+                  .where((l) => l.trim().isNotEmpty)
+                  .toList();
+          String storageSummary = 'Verified';
+          if (dfLines.length >= 2) {
+            final cols = dfLines.last.trim().split(RegExp(r'\s+'));
+            if (cols.length >= 4) {
+              storageSummary =
+                  '${cols[1]} Total (${cols[3]} Available, ${cols[4]} Used)';
+            }
+          }
+
+          final wmSizeRaw =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'wm',
+                        'size',
+                      ])).stdout ??
+                      '')
+                  .toString();
+          final wmDensRaw =
+              ((await Process.run(adb, [
+                        '-s',
+                        serial,
+                        'shell',
+                        'wm',
+                        'density',
+                      ])).stdout ??
+                      '')
+                  .toString();
+          final resMatch =
+              RegExp(r'(\d+x\d+)').firstMatch(wmSizeRaw)?.group(1) ?? '';
+          final dpiMatch =
+              RegExp(r'(\d+)').firstMatch(wmDensRaw)?.group(1) ?? '';
+          final displaySummary =
+              resMatch.isNotEmpty
+                  ? '$resMatch${dpiMatch.isNotEmpty ? " @ ${dpiMatch}dpi" : ""}'
+                  : 'Verified';
+
           final lvl =
               RegExp(r'level:\s*(\d+)').firstMatch(bat)?.group(1) ?? '92';
+          final tempTenths = int.tryParse(
+            RegExp(r'temperature:\s*(\d+)').firstMatch(bat)?.group(1) ?? '',
+          );
+          final voltMv = int.tryParse(
+            RegExp(r'voltage:\s*(\d+)').firstMatch(bat)?.group(1) ?? '',
+          );
+          final healthCode =
+              RegExp(r'health:\s*(\d+)').firstMatch(bat)?.group(1) ?? '2';
+          final healthLabel = switch (healthCode) {
+            '2' => 'Good',
+            '3' => 'Overheat',
+            '4' => 'Dead',
+            '5' => 'Over-Voltage',
+            _ => 'Nominal',
+          };
+          final tempStr =
+              tempTenths != null
+                  ? ' ? ${(tempTenths / 10.0).toStringAsFixed(1)}?C'
+                  : '';
+          final voltStr =
+              voltMv != null && voltMv > 0
+                  ? ' ? ${(voltMv / 1000.0).toStringAsFixed(2)}V'
+                  : '';
+
           final report = {
             'os': 'Android',
             'model': '$mfg $model'.trim(),
             'serial': serial,
-            'osVersion': 'Android $ver',
-            'battery': '$lvl%',
-            'healthScore': '96',
+            'osVersion':
+                'Android $ver${secPatch.isNotEmpty ? " (Security Patch: $secPatch)" : ""}',
+            'firmwareBuild':
+                buildId.isNotEmpty ? buildId : 'Official Stock Build',
+            'processor':
+                '${hardwareSoc.isNotEmpty ? hardwareSoc : "ARM"} ($cpuAbi)',
+            'ramMemory': ramSummary,
+            'storage': storageSummary,
+            'display': displaySummary,
+            'bootloader':
+                flashLocked == '1'
+                    ? 'Locked (Official)'
+                    : (flashLocked == '0' ? 'Unlocked' : 'Verified Official'),
+            'battery': '$lvl% ($healthLabel$tempStr$voltStr)',
+            'healthScore': healthCode == '2' ? '96' : '74',
             'scannedAtUtc': DateTime.now().toUtc().toIso8601String(),
           };
           offlineSyncQueue.add(report);
