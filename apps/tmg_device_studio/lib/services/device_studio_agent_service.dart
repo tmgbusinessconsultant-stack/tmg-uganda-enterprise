@@ -385,11 +385,11 @@ class DeviceStudioAgentService {
           };
           final tempStr =
               tempTenths != null
-                  ? ' ? ${(tempTenths / 10.0).toStringAsFixed(1)}?C'
+                  ? ' \u2022 ${(tempTenths / 10.0).toStringAsFixed(1)}\u00B0C'
                   : '';
           final voltStr =
               voltMv != null && voltMv > 0
-                  ? ' ? ${(voltMv / 1000.0).toStringAsFixed(2)}V'
+                  ? ' \u2022 ${(voltMv / 1000.0).toStringAsFixed(2)}V'
                   : '';
 
           final report = {

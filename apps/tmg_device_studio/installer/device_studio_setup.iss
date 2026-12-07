@@ -27,3 +27,14 @@ Name: "{autodesktop}\TMG Device Studio"; Filename: "{app}\tmg_device_studio.exe"
 
 [Run]
 Filename: "{app}\tmg_device_studio.exe"; Description: "Launch TMG Device Studio"; Flags: nowait postinstall skipifsilent
+
+[Code]
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Exec('taskkill.exe', '/F /IM tmg_device_studio.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /IM adb.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Result := '';
+end;
