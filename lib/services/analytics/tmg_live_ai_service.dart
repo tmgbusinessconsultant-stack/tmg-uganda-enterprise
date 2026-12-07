@@ -1,3 +1,4 @@
+import '../firebase/firebase_auth_guard.dart';
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'ai_workspace_memory_engine.dart';
 
@@ -82,7 +83,11 @@ class TmgLiveAiService {
       );
     }
 
-    final idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
+    var idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
+    if (idToken == null || idToken.trim().isEmpty) {
+      await FirebaseAuthGuard.ensureSilentSession();
+      idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
+    }
     final isPinAdmin =
         store.currentUserRole == 'ADMIN' &&
         store.adminMasterPin.trim().isNotEmpty;
@@ -263,6 +268,26 @@ class TmgLiveAiService {
         'TMG Receipts: Supports 80mm/58mm Bluetooth thermal printing, PDF/DOCX export, and 1-tap WhatsApp Digital Receipt sharing.',
       );
     }
+    if (q.contains('pin') ||
+        q.contains('password') ||
+        q.contains('login') ||
+        q.contains('unlock')) {
+      snippets.add(
+        'TMG Access & PIN Guide: Owners sign in via Email/Phone & Password; Cashiers use 4-digit branch PINs; Supervisors use 5-digit PINs; Suppliers use 6-digit PINs. Owners can reset staff PINs anytime under Staff & Roles.',
+      );
+    }
+    if (q.contains('plan') ||
+        q.contains('price') ||
+        q.contains('upgrade') ||
+        q.contains('subscription') ||
+        q.contains('pay')) {
+      snippets.add(
+        'TMG Subscriptions: Start with a free trial, then upgrade to Starter, Growth, or Enterprise under Subscription & Billing via Mobile Money, Card, or Bank Transfer with instant cloud activation.',
+      );
+    }
+    snippets.add(
+      'AI Response Standard: Always answer the client\'s exact question directly first in plain, practical steps tailored to their current role and business sector, whether it is a specific TMG software how-to or a general business question.',
+    );
     return snippets.join(' ');
   }
 

@@ -58,10 +58,22 @@ class TmgOfflineFeatureCoach {
     final biz = store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
 
+    if (q.contains('offline') ||
+        q.contains('sync') ||
+        q.contains('internet') ||
+        q.contains('windows') ||
+        q.contains('phone')) {
+      return 'HOW TMG WORKS OFFLINE & ONLINE (WINDOWS & PHONE):\n'
+          '1. 100% Offline Ready: Every POS sale, stock update, expense, and receipt saves immediately to local storage on your Windows PC (%APPDATA%\\TMG_Enterprise_Data) or Phone?zero internet required during daily sales.\n'
+          '2. Automatic Reconnect Sync: Every 20 seconds, TMG checks connectivity and automatically syncs queued offline records to your cloud workspace once internet returns.\n'
+          '3. Multi-Device Sync: Sales recorded on your shop Windows PC appear automatically on the Owner\'s Phone once both devices connect online.';
+    }
+
     if (q.contains('explain the system') ||
         q.contains('how does tmg') ||
         q.contains('how do i use the system') ||
-        q.contains('overview of the system')) {
+        q.contains('overview of the system') ||
+        q.contains('help me')) {
       return 'COMPLETE TMG ENTERPRISE SYSTEM GUIDE (${config.title}):\n'
           '1. POS & Instant Receipts: Tap items or Scan Barcode, apply discounts, select Cash/Mobile Money/Card/Credit, and print thermal receipts or share via WhatsApp.\n'
           '2. Inventory & Expiry Control: Track live stock across branches with automatic low-stock and 30-day FEFO expiry alerts.\n'
@@ -367,6 +379,16 @@ class TmgOfflineFeatureCoach {
           '\u2022 Expiring Within 30 Days: ${exp.length} (${exp.map((e) => "${e.name} [${e.daysUntilExpiry}d]").join(", ")})\n'
           '\u2022 Outstanding Customer Credit: ${store.formatMoney(store.totalCreditOutstandingUGX)}\n\n'
           'Tip: Open the "Stock & Expiry" bottom tab to add items, scan new barcodes, or restock.';
+    }
+
+    if (q.contains('pin') ||
+        q.contains('password') ||
+        q.contains('forgot') ||
+        q.contains('login')) {
+      return 'LOGIN, PIN & PASSWORD HELP:\n'
+          '1. Business Owner: Sign in using your registered Email or Phone Number and Password. Use "Forgot Password" on the login screen to reset via email.\n'
+          '2. Staff & Suppliers: Cashiers use a 4-digit PIN, Supervisors use a 5-digit PIN, and Suppliers use a 6-digit PIN.\n'
+          '3. Resetting Staff PINs: Open Boss Dashboard -> Staff & Roles -> tap the staff member to issue a new PIN immediately.';
     }
 
     final report = TmgAiAnalyst.analyzeBusiness(

@@ -1,3 +1,8 @@
+import 'dart:io';
+
+import '../../firebase_options.dart';
+import '../firebase/firebase_auth_guard.dart';
+
 import 'package:firebase_core/firebase_core.dart';
 
 import '../../features/device_intelligence/services/device_intelligence_persistence.dart';
@@ -4701,15 +4706,83 @@ class TmgStore extends ChangeNotifier {
 
   CatalogItemModel? findByBarcode(String barcode) =>
       findByBarcodeForBranch(barcode, 'ALL');
+  bool isCloudConnected = false;
+  DateTime? lastCloudSyncAt;
+  Timer? _hybridSyncTimer;
+
+  Future<String?> _resolveWindowsAppDataStoragePath() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) return null;
+    try {
+      final appData = Platform.environment['APPDATA'];
+      if (appData == null || appData.trim().isEmpty) return null;
+      final dir = Directory('$appData\\TMG_Enterprise_Data');
+      if (!dir.existsSync()) {
+        dir.createSync(recursive: true);
+      }
+      return dir.path;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> checkNetworkAndSyncNow() async {
+    if (kIsWeb) {
+      isCloudConnected = Firebase.apps.isNotEmpty;
+      return isCloudConnected;
+    }
+    try {
+      final lookup = await InternetAddress.lookup('googleapis.com')
+          .timeout(const Duration(seconds: 3));
+      final online = lookup.isNotEmpty && lookup.first.rawAddress.isNotEmpty;
+      final wasOffline = !isCloudConnected;
+      isCloudConnected = online;
+      if (online) {
+        if (Firebase.apps.isEmpty && DefaultFirebaseOptions.isConfigured) {
+          try {
+            await Firebase.initializeApp(
+              options: DefaultFirebaseOptions.currentPlatform,
+            );
+            await FirebaseAuthGuard.ensureSilentSession();
+          } catch (_) {}
+        }
+        if (wasOffline && Firebase.apps.isNotEmpty) {
+          await _saveToDisk();
+          await EnterpriseCloudSyncService.startRealtimeListeners(
+            businessId: activeBusinessId,
+            onMerged: notifyListeners,
+          );
+        }
+        lastCloudSyncAt = DateTime.now();
+      }
+      return online;
+    } catch (_) {
+      isCloudConnected = false;
+      return false;
+    }
+  }
+
   Future<void> initOfflineStorage() async {
-    await Hive.initFlutter();
+    final winPath = await _resolveWindowsAppDataStoragePath();
+    if (winPath != null) {
+      Hive.init(winPath);
+    } else {
+      await Hive.initFlutter();
+    }
     _box = await Hive.openBox(_boxName);
     _loadFromDisk();
     DeviceIntelligencePersistence.initializeAndHydrate();
     await EnterprisePersistenceService.initializeAndHydrate();
-    await EnterpriseCloudSyncService.startRealtimeListeners(
-      businessId: activeBusinessId,
-      onMerged: notifyListeners,
+    await checkNetworkAndSyncNow();
+    if (Firebase.apps.isNotEmpty) {
+      await EnterpriseCloudSyncService.startRealtimeListeners(
+        businessId: activeBusinessId,
+        onMerged: notifyListeners,
+      );
+    }
+    _hybridSyncTimer?.cancel();
+    _hybridSyncTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => unawaited(checkNetworkAndSyncNow()),
     );
     _aiKeySubscription?.cancel();
     geminiApiKey = '';
@@ -4718,6 +4791,7 @@ class TmgStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    _hybridSyncTimer?.cancel();
     _aiKeySubscription?.cancel();
     EnterpriseCloudSyncService.stopRealtimeListeners();
     super.dispose();
