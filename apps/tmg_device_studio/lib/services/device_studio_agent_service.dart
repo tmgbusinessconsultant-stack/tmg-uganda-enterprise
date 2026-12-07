@@ -318,15 +318,6 @@ class DeviceStudioAgentService {
   String lastAuditHash = 'GENESIS';
   final List<Map<String, String>> auditChain = [];
 
-  Future<String> saveBoundManifestToDisk(String manifestJson) async {
-    final exeDir = File(Platform.resolvedExecutable).parent.path;
-    final f = File('$exeDir\\station.json');
-    await f.writeAsString(manifestJson);
-    final decoded = jsonDecode(manifestJson) as Map<String, dynamic>;
-    config = BoundStationConfig.fromJson(decoded);
-    return f.path;
-  }
-
   Future<String> appendAuditRecord({
     required String technician,
     required String action,
@@ -402,10 +393,11 @@ class DeviceStudioAgentService {
       }),
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode != 200 || body['ok'] != true)
+    if (res.statusCode != 200 || body['ok'] != true) {
       throw StateError(
         (body['error'] ?? 'Failed to request owner consent').toString(),
       );
+    }
     await appendAuditRecord(
       technician: technicianName,
       action: 'OWNER_CONSENT_REQUESTED',
@@ -422,10 +414,11 @@ class DeviceStudioAgentService {
       Uri.parse('$baseUrl/api/device-intel/consent/status/$consentId'),
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode != 200 || body['ok'] != true)
+    if (res.statusCode != 200 || body['ok'] != true) {
       throw StateError(
         (body['error'] ?? 'Consent status unavailable').toString(),
       );
+    }
     return body;
   }
 
@@ -446,8 +439,9 @@ class DeviceStudioAgentService {
       }),
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode != 200 || body['ok'] != true)
+    if (res.statusCode != 200 || body['ok'] != true) {
       throw StateError((body['error'] ?? 'OTP verification failed').toString());
+    }
     return body;
   }
 
@@ -456,10 +450,11 @@ class DeviceStudioAgentService {
     required String technicianName,
     required bool ownerAuthorized,
   }) async {
-    if (!ownerAuthorized)
+    if (!ownerAuthorized) {
       throw StateError(
         'BLOCKED: Verified Owner Digital Consent is required before any recovery or reset operation.',
       );
+    }
     final adb = _resolveAdbExecutable();
     if (mode == 'android_recovery') {
       final res = await Process.run(adb, ['reboot', 'recovery']);

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -224,10 +225,40 @@ class _DeviceStudioWorkstationScreenState
       detail:
           'Exported certified recovery/refurbishment PDF for $serial (Consent: ${_consentId ?? "NONE"})',
     );
-    await Printing.sharePdf(
-      bytes: await doc.save(),
-      filename: 'TMG_Compliance_Certificate_$serial.pdf',
+    final bytes = await doc.save();
+    final userProfile =
+        Platform.environment['USERPROFILE'] ?? Directory.systemTemp.path;
+    final reportsDir = Directory('$userProfile\\Documents\\TMG_Reports');
+    if (!reportsDir.existsSync()) {
+      reportsDir.createSync(recursive: true);
+    }
+    final safeSerial = serial.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final outFile = File(
+      '${reportsDir.path}\\TMG_Compliance_Certificate_$safeSerial.pdf',
     );
+    await outFile.writeAsBytes(bytes, flush: true);
+
+    if (Platform.isWindows) {
+      final shellRes = await Process.run('cmd', [
+        '/c',
+        'start',
+        '',
+        outFile.path,
+      ]);
+      if (shellRes.exitCode != 0) {
+        await Process.run('cmd', ['/c', 'start', 'msedge', outFile.path]);
+      }
+    } else {
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'TMG_Compliance_Certificate_$safeSerial.pdf',
+      );
+    }
+    if (mounted) {
+      setState(() {
+        _infoBanner = 'Saved & opened PDF Certificate: ${outFile.path}';
+      });
+    }
   }
 
   @override
@@ -422,8 +453,9 @@ class _DeviceStudioWorkstationScreenState
                         try {
                           final r = await _agent.scanConnectedUsbDevice();
                           if (_serialCtrl.text.trim().isEmpty &&
-                              (r['serial'] ?? '').isNotEmpty)
+                              (r['serial'] ?? '').isNotEmpty) {
                             _serialCtrl.text = r['serial']!;
+                          }
                           await _agent.appendAuditRecord(
                             technician: _techCtrl.text.trim(),
                             action: 'USB_HARDWARE_SCAN',

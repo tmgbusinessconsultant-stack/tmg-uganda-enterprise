@@ -86,6 +86,8 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Enterprise SSO - DEMO'), findsOneWidget);
+      await tester.ensureVisible(find.text('Corporate SSO'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Corporate SSO'));
       await tester.pumpAndSettle();
       expect(find.byType(EnterpriseSsoScreen), findsOneWidget);

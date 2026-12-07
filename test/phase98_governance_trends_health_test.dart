@@ -101,10 +101,10 @@ currencyCode: 'UGX',
 ),
 ),
 );
-await tester.runAsync(() async {
-await Future.delayed(const Duration(milliseconds: 100));
-});
-await tester.pumpAndSettle();
+for (int i = 0; i < 15; i++) {
+  await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+  await tester.pump(const Duration(milliseconds: 50));
+}
 expect(find.textContaining('4-Language Adoption: No Data'), findsOneWidget);
 expect(find.byKey(const Key('governance_health_score_banner')), findsOneWidget);
 expect(find.byKey(const ValueKey('trend_window_days30')), findsOneWidget);

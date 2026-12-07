@@ -137,10 +137,10 @@ branches: branches,
 ),
 ),
 );
-await tester.runAsync(() async {
-await Future.delayed(const Duration(milliseconds: 100));
-});
-await tester.pumpAndSettle();
+for (int i = 0; i < 15; i++) {
+  await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+  await tester.pump(const Duration(milliseconds: 50));
+}
 expect(find.byKey(const Key('multi_branch_command_center_card')), findsOneWidget);
 expect(find.textContaining('#1 Lusail Marina Branch'), findsOneWidget);
 expect(find.textContaining('#2 Nairobi Westlands'), findsOneWidget);

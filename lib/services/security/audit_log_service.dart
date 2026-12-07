@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -85,28 +86,30 @@ class AuditLogEntry {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'timestamp': timestamp.toIso8601String(),
-        'actorRole': actorRole,
-        'actorName': actorName,
-        'businessId': businessId,
-        'action': action,
-        'details': details,
-        'prevHash': prevHash,
-        'entryHash': entryHash,
-      };
+    'id': id,
+    'timestamp': timestamp.toIso8601String(),
+    'actorRole': actorRole,
+    'actorName': actorName,
+    'businessId': businessId,
+    'action': action,
+    'details': details,
+    'prevHash': prevHash,
+    'entryHash': entryHash,
+  };
 
   factory AuditLogEntry.fromJson(Map<String, dynamic> map) => AuditLogEntry(
-        id: (map['id'] ?? '').toString(),
-        timestamp: DateTime.tryParse((map['timestamp'] ?? '').toString()) ?? DateTime.now(),
-        actorRole: (map['actorRole'] ?? 'SYSTEM').toString(),
-        actorName: (map['actorName'] ?? 'System').toString(),
-        businessId: (map['businessId'] ?? 'GLOBAL').toString(),
-        action: (map['action'] ?? '').toString(),
-        details: (map['details'] ?? '').toString(),
-        prevHash: (map['prevHash'] ?? 'GENESIS').toString(),
-        entryHash: (map['entryHash'] ?? '').toString(),
-      );
+    id: (map['id'] ?? '').toString(),
+    timestamp:
+        DateTime.tryParse((map['timestamp'] ?? '').toString()) ??
+        DateTime.now(),
+    actorRole: (map['actorRole'] ?? 'SYSTEM').toString(),
+    actorName: (map['actorName'] ?? 'System').toString(),
+    businessId: (map['businessId'] ?? 'GLOBAL').toString(),
+    action: (map['action'] ?? '').toString(),
+    details: (map['details'] ?? '').toString(),
+    prevHash: (map['prevHash'] ?? 'GENESIS').toString(),
+    entryHash: (map['entryHash'] ?? '').toString(),
+  );
 }
 
 class AuditLogService {
@@ -117,6 +120,8 @@ class AuditLogService {
   static Future<Box?> openBox() async {
     try {
       if (Hive.isBoxOpen(boxName)) return Hive.box(boxName);
+      final home = (Hive as dynamic).homePath;
+      if (home == null) return null;
       return await Hive.openBox(boxName);
     } catch (_) {
       return null;
@@ -133,7 +138,8 @@ class AuditLogService {
     required String details,
     required String prevHash,
   }) {
-    final payload = '$id|${timestamp.toUtc().toIso8601String()}|$actorRole|$actorName|$businessId|$action|$details|$prevHash';
+    final payload =
+        '$id|${timestamp.toUtc().toIso8601String()}|$actorRole|$actorName|$businessId|$action|$details|$prevHash';
     return sha256.convert(utf8.encode(payload)).toString();
   }
 
@@ -169,10 +175,40 @@ class AuditLogService {
     required String action,
     required String details,
   }) {
+    _seq++;
+    final syncId = 'aud${DateTime.now().microsecondsSinceEpoch}_$_seq';
+    final syncNow = DateTime.now();
+    final syncPrev = _memoryFallback.isNotEmpty
+        ? _memoryFallback.first.entryHash
+        : 'GENESIS';
+    final syncHash = _computeHash(
+      id: syncId,
+      timestamp: syncNow,
+      actorRole: actorRole,
+      actorName: actorName,
+      businessId: businessId,
+      action: action,
+      details: details,
+      prevHash: syncPrev,
+    );
+    final syncEntry = AuditLogEntry(
+      id: syncId,
+      timestamp: syncNow,
+      actorRole: actorRole,
+      actorName: actorName,
+      businessId: businessId,
+      action: action,
+      details: details,
+      prevHash: syncPrev,
+      entryHash: syncHash,
+    );
+    _memoryFallback.insert(0, syncEntry);
+    if (_memoryFallback.length > 1000) _memoryFallback.removeLast();
+
     final next = _recordQueue.then((_) async {
-      _seq++;
-      final existing = await all(businessId: businessId);
-      final prevHash = existing.isNotEmpty && existing.first.entryHash.isNotEmpty
+      final existing = await _readAllInternal(businessId: businessId);
+      final prevHash =
+          existing.isNotEmpty && existing.first.entryHash.isNotEmpty
           ? existing.first.entryHash
           : 'GENESIS';
       final id = 'aud${DateTime.now().microsecondsSinceEpoch}_$_seq';
@@ -211,12 +247,20 @@ class AuditLogService {
   }
 
   static Future<List<AuditLogEntry>> all({String? businessId}) async {
+    return _readAllInternal(businessId: businessId);
+  }
+
+  static Future<List<AuditLogEntry>> _readAllInternal({
+    String? businessId,
+  }) async {
     final box = await openBox();
     final byId = <String, AuditLogEntry>{};
     if (box != null && box.isNotEmpty) {
       for (final raw in box.values) {
         try {
-          final parsed = AuditLogEntry.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+          final parsed = AuditLogEntry.fromJson(
+            Map<String, dynamic>.from(jsonDecode(raw) as Map),
+          );
           byId[parsed.id] = parsed;
         } catch (_) {}
       }
@@ -224,7 +268,8 @@ class AuditLogService {
     for (final mem in _memoryFallback) {
       byId.putIfAbsent(mem.id, () => mem);
     }
-    final items = byId.values.toList()..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    final items = byId.values.toList()
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     if (businessId != null && businessId.isNotEmpty) {
       return items.where((e) => e.businessId == businessId).toList();
     }
@@ -233,12 +278,17 @@ class AuditLogService {
 
   static Future<String> exportAuditJson({String? businessId}) async {
     final list = await all(businessId: businessId);
-    return const JsonEncoder.withIndent('  ').convert(list.map((e) => e.toJson()).toList());
+    return const JsonEncoder.withIndent('  ')
+        .convert(list.map((e) => e.toJson()).toList());
   }
 
-  static Future<String> exportLogsJson({String? businessId}) => exportAuditJson(businessId: businessId);
+  static Future<String> exportLogsJson({String? businessId}) =>
+      exportAuditJson(businessId: businessId);
 
-  static Future<List<AuditLogEntry>> recentLogs({int limit = 150, String? businessId}) async {
+  static Future<List<AuditLogEntry>> recentLogs({
+    int limit = 150,
+    String? businessId,
+  }) async {
     final map = <String, AuditLogEntry>{};
     for (final e in _memoryFallback) {
       map[e.id] = e;
@@ -255,13 +305,11 @@ class AuditLogService {
         } catch (_) {}
       }
     }
-    final sorted = map.values.toList()..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    final sorted = map.values.toList()
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     final scoped = (businessId != null && businessId.isNotEmpty)
         ? sorted.where((e) => e.businessId == businessId).toList()
         : sorted;
     return scoped.take(limit).toList();
   }
 }
-
-
-

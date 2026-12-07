@@ -357,25 +357,6 @@ class TmgStore extends ChangeNotifier {
     } catch (_) {}
   }
 
-  bool _isSavingOnNotify = false;
-
-  @override
-  void notifyListeners() {
-    if (!_isSavingOnNotify && !_applyingCloudSnapshot) {
-      _isSavingOnNotify = true;
-      try {
-        _saveToDisk();
-        if (_box != null && _box!.isOpen) {
-          unawaited(_box!.flush());
-        }
-      } catch (_) {
-      } finally {
-        _isSavingOnNotify = false;
-      }
-    }
-    super.notifyListeners();
-  }
-
   String? activeWorkerId;
   String loggedInUserName = '';
   String? loggedInBranchId;
