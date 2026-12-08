@@ -143,8 +143,9 @@ class MarketConfig {
   static TmgMarket? detectMarketFromUri(Uri uri) {
     final path = uri.path.toLowerCase();
     if (path == '/ug' || path.startsWith('/ug/')) return TmgMarket.uganda;
-    if (path == '/global' || path.startsWith('/global/'))
+    if (path == '/global' || path.startsWith('/global/')) {
       return TmgMarket.global;
+    }
     return null;
   }
 
@@ -152,14 +153,16 @@ class MarketConfig {
   static String? detectInitialSectionFromUri(Uri uri) {
     final path = uri.path.toLowerCase();
     if (path == '/tools' || path.startsWith('/tools/')) return 'tools';
-    if (path == '/website-builder' || path.startsWith('/website-builder/'))
+    if (path == '/website-builder' || path.startsWith('/website-builder/')) {
       return 'website-builder';
+    }
     if (path == '/shop' ||
         path.startsWith('/shop/') ||
         path == '/marketplace' ||
         path.startsWith('/marketplace/') ||
-        path == '/app-store')
+        path == '/app-store') {
       return 'marketplace';
+    }
     if (path == '/pricing' || path.startsWith('/pricing/')) return 'pricing';
     if (path == '/partners' || path.startsWith('/partners/')) return 'partners';
     if (path == '/contact' || path.startsWith('/contact/')) return 'contact';
