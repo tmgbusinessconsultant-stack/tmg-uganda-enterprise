@@ -74,7 +74,7 @@ if ($os -and $os.Caption) { $osCaption = "$($os.Caption.Trim()) (Build $($os.Bui
 $modelStr = "Windows Workstation"
 if ($cs) { $modelStr = "$($cs.Manufacturer) $($cs.Model)".Trim() }
 
-Write-Output "$modelStr|$serialNum|$cpuName|$totalRam GB Total ($freeRam GB Free)|C: $diskTotal GB Total ($diskFree GB Free | $smartState)|$gpuDesc|$osCaption|$batPct|$wifiOk|$batHealthDetail|$smartState"
+Write-Output "$modelStr|$serialNum|$cpuName|$totalRam GB Total ($freeRam GB Free)|C: $diskTotal GB Total ($diskFree GB Free - $smartState)|$gpuDesc|$osCaption|$batPct|$wifiOk|$batHealthDetail|$smartState"
 ''',
     ]);
     if (res.exitCode != 0 || !res.stdout.contains('|')) {

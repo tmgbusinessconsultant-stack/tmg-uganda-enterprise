@@ -1,5 +1,6 @@
 import '../domain/device_intelligence_models.dart';
 import 'device_connector_contract.dart';
+import 'usb_pnp_fallback.dart';
 
 class AndroidConnectorService implements DeviceConnectorService {
   @override
@@ -42,6 +43,10 @@ class AndroidConnectorService implements DeviceConnectorService {
         .where((e) => e.isNotEmpty)
         .toList();
     if (lines.isEmpty) {
+      final pnpFallback = await UsbPnpFallbackScanner.probeLockedUsbDevice(
+        targetOs: TargetDeviceOs.android,
+      );
+      if (pnpFallback != null) return pnpFallback;
       return const HardwareProbeSnapshot(
         connected: false,
         os: TargetDeviceOs.android,

@@ -1,5 +1,6 @@
 import '../domain/device_intelligence_models.dart';
 import 'device_connector_contract.dart';
+import 'usb_pnp_fallback.dart';
 
 class IosConnectorService implements DeviceConnectorService {
   @override
@@ -12,6 +13,10 @@ class IosConnectorService implements DeviceConnectorService {
   Future<HardwareProbeSnapshot> probe() async {
     final ids = await runLocalCommand('idevice_id', ['-l']);
     if (ids.exitCode != 0 || ids.stdout.isEmpty) {
+      final pnpFallback = await UsbPnpFallbackScanner.probeLockedUsbDevice(
+        targetOs: TargetDeviceOs.ios,
+      );
+      if (pnpFallback != null) return pnpFallback;
       return const HardwareProbeSnapshot(
         connected: false,
         os: TargetDeviceOs.ios,

@@ -67,6 +67,32 @@ class _DeviceIntelligenceAdminTabState
 
   @override
   Widget build(BuildContext context) {
+    final initEngine = DeviceIntelligenceEngine.instance;
+    if (widget.store.currentUserRole == 'ADMIN' &&
+        initEngine.stations.isEmpty) {
+      final initBiz = widget.store.activeBusiness;
+      final initActor = widget.store.loggedInUserName.isEmpty
+          ? 'TMG Platform Owner'
+          : widget.store.loggedInUserName;
+      final lic = initEngine.provisionLicense(
+        actorRole: _activeRole,
+        actorName: initActor,
+        companyId: initBiz.id,
+        companyName: initBiz.businessName,
+        tier: DeviceLicenseTier.pro,
+      );
+      initEngine.createStationAndGenerateInstaller(
+        actorRole: _activeRole,
+        actorName: initActor,
+        companyId: initBiz.id,
+        branchId: initBiz.branches.isNotEmpty
+            ? initBiz.branches.first.id
+            : 'br_hq_1',
+        stationName: '${initBiz.businessName} HQ Station',
+        licenseId: lic.licenseId,
+        assignedTechnician: initActor,
+      );
+    }
     if (widget.store.currentUserRole != 'ADMIN') {
       return const Card(
         child: Padding(
