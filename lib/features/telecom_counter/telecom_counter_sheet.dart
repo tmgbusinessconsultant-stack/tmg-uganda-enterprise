@@ -30,6 +30,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
   final _newPinCtrl = TextEditingController();
   final _batchCtrl = TextEditingController();
   final _commissionCtrl = TextEditingController();
+  final _customUssdCtrl = TextEditingController();
   bool _useVoucherVault = false;
   bool _showLedgerTab = false;
 
@@ -53,6 +54,10 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
       _commissionCtrl.text = TelecomCounterService.getCommissionPercent(
         widget.store.activeBusiness.id,
       ).toStringAsFixed(1);
+      _customUssdCtrl.text = TelecomCounterService.getCustomUssdCode(
+        widget.store.activeBusiness.id,
+        _operator,
+      );
     });
   }
 
@@ -64,6 +69,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
     _newPinCtrl.dispose();
     _batchCtrl.dispose();
     _commissionCtrl.dispose();
+    _customUssdCtrl.dispose();
     super.dispose();
   }
 
@@ -72,6 +78,10 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
     if (detected != null && detected != _operator) {
       setState(() {
         _operator = detected;
+        _customUssdCtrl.text = TelecomCounterService.getCustomUssdCode(
+          widget.store.activeBusiness.id,
+          _operator,
+        );
         final offers = TelecomCounterService.defaultCatalogForOperator(
           _operator,
         );
@@ -81,7 +91,17 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
   }
 
   Future<void> _launchAgentUssd() async {
-    final encoded = _operator.agentUssd.replaceAll('#', '%23');
+    final customAmt = double.tryParse(_customAmountCtrl.text.trim());
+    final double amt = (customAmt != null && customAmt > 0)
+        ? customAmt
+        : (_selectedOffer?.price ?? 0);
+    final rawUssd = TelecomCounterService.buildDialableUssd(
+      businessId: widget.store.activeBusiness.id,
+      operator: _operator,
+      customerPhone: _phoneCtrl.text,
+      amount: amt,
+    );
+    final encoded = rawUssd.replaceAll('#', '%23');
     final uri = Uri.parse('tel:$encoded');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
@@ -132,7 +152,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
     final wholesaleCost = finalPrice - commissionEarned;
     final receiptVoucherLine = consumedPin != null
         ? ' | Voucher PIN: ${consumedPin.formattedPin} | Redeem: ${_operator.voucherRedeemPrefix}${consumedPin.pinCode}#'
-        : ' | Agent USSD: ${_operator.agentUssd}';
+        : ' | Agent USSD: ${TelecomCounterService.getCustomUssdCode(biz.id, _operator)}';
     final tx = TelecomTransaction(
       id: 'ttx_${DateTime.now().millisecondsSinceEpoch}',
       businessId: biz.id,
@@ -320,6 +340,44 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _customUssdCtrl,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          labelText: '${_operator.label} Agent USSD Code',
+                          hintText: 'e.g. *140# or *126*1*{phone}*{amount}#',
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: () async {
+                        await TelecomCounterService.setCustomUssdCode(
+                          biz.id,
+                          _operator,
+                          _customUssdCtrl.text,
+                        );
+                        if (!context.mounted) {
+                          return;
+                        }
+                        setState(() {});
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Saved ${_operator.label} USSD: ${TelecomCounterService.getCustomUssdCode(biz.id, _operator)}',
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('Save USSD'),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 10),
                 if (recentTxs.isEmpty)
                   const Padding(
@@ -377,6 +435,11 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                           selected: _operator == op,
                           onSelected: (_) => setState(() {
                             _operator = op;
+                            _customUssdCtrl.text =
+                                TelecomCounterService.getCustomUssdCode(
+                                  biz.id,
+                                  op,
+                                );
                             final list =
                                 TelecomCounterService.defaultCatalogForOperator(
                                   op,
@@ -512,7 +575,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                   title: Text(
                     _useVoucherVault
                         ? 'Print Voucher PIN from Shop Vault (${availablePins.length} PINs ready)'
-                        : 'Fulfill via Shop Agent SIM USSD (${_operator.agentUssd})',
+                        : 'Fulfill via Shop Agent SIM USSD (${TelecomCounterService.getCustomUssdCode(biz.id, _operator)})',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -575,7 +638,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                       onPressed: _launchAgentUssd,
                       icon: const Icon(Icons.dialpad, size: 16),
                       label: Text(
-                        'Dial ${_operator.agentUssd}',
+                        'Dial ${TelecomCounterService.getCustomUssdCode(biz.id, _operator)}',
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),

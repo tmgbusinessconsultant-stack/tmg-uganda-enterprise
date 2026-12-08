@@ -223,6 +223,7 @@ class TelecomCounterService {
   static bool _loaded = false;
   static final Map<String, bool> _businessOverrides = <String, bool>{};
   static final Map<String, double> _commissionRates = <String, double>{};
+  static final Map<String, String> _customUssdCodes = <String, String>{};
   static final List<TelecomVoucherPin> _voucherVault = <TelecomVoucherPin>[];
   static final List<TelecomTransaction> _transactions = <TelecomTransaction>[];
 
@@ -247,6 +248,15 @@ class TelecomCounterService {
         final decoded = jsonDecode(rawRates) as Map<String, dynamic>;
         decoded.forEach((k, v) {
           if (v is num) _commissionRates[k] = v.toDouble();
+        });
+      }
+      final rawUssd = box.get('customUssd');
+      if (rawUssd is String && rawUssd.isNotEmpty) {
+        final decoded = jsonDecode(rawUssd) as Map<String, dynamic>;
+        decoded.forEach((k, v) {
+          if (v is String && v.trim().isNotEmpty) {
+            _customUssdCodes[k] = v.trim();
+          }
         });
       }
       final rawPins = box.get('pins');
@@ -282,6 +292,7 @@ class TelecomCounterService {
           : await Hive.openBox(_boxName);
       await box.put('overrides', jsonEncode(_businessOverrides));
       await box.put('rates', jsonEncode(_commissionRates));
+      await box.put('customUssd', jsonEncode(_customUssdCodes));
       await box.put(
         'pins',
         jsonEncode(_voucherVault.map((e) => e.toJson()).toList()),
@@ -317,6 +328,41 @@ class TelecomCounterService {
   ) async {
     _businessOverrides[businessId] = enabled;
     await _persist();
+  }
+
+  static String getCustomUssdCode(String businessId, TelecomOperator operator) {
+    final key = '${businessId}_${operator.name}';
+    return _customUssdCodes[key] ?? operator.agentUssd;
+  }
+
+  static Future<void> setCustomUssdCode(
+    String businessId,
+    TelecomOperator operator,
+    String code,
+  ) async {
+    final key = '${businessId}_${operator.name}';
+    final clean = code.trim();
+    if (clean.isEmpty || clean == operator.agentUssd) {
+      _customUssdCodes.remove(key);
+    } else {
+      _customUssdCodes[key] = clean;
+    }
+    await _persist();
+  }
+
+  static String buildDialableUssd({
+    required String businessId,
+    required TelecomOperator operator,
+    required String customerPhone,
+    required double amount,
+  }) {
+    var template = getCustomUssdCode(businessId, operator);
+    final digits = customerPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    final amtStr = amount > 0 ? amount.toStringAsFixed(0) : '';
+    template = template
+        .replaceAll('{phone}', digits)
+        .replaceAll('{amount}', amtStr);
+    return template;
   }
 
   static double getCommissionPercent(String businessId) {
