@@ -1,3 +1,9 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:url_launcher/url_launcher.dart';
+
+import '../connectors/oem_driver_package_service.dart';
 import '../connectors/device_connector_contract.dart';
 import '../services/multi_device_hub_scanner.dart';
 import '../services/recovery_execution_service.dart';
@@ -38,7 +44,13 @@ class _DeviceIntelligenceAdminTabState
   final _modelCtrl = TextEditingController(text: 'Samsung Galaxy S24 Ultra');
   final _imeiCtrl = TextEditingController(text: '358910482910442');
   final _batteryCtrl = TextEditingController(text: '94');
+  final _ownerPhoneCtrl = TextEditingController(text: '+974');
+  final _ownerOtpCtrl = TextEditingController();
   bool _ownerConsent = true;
+  String? _expectedOwnerOtp;
+  bool _ownerOtpVerified = false;
+  Timer? _otpAutoFillTimer;
+  List<DetectedOemDriverPackage> _oemDrivers = const [];
 
   final Map<String, bool> _checks = {
     'Touch Screen': true,
@@ -62,7 +74,70 @@ class _DeviceIntelligenceAdminTabState
     _modelCtrl.dispose();
     _imeiCtrl.dispose();
     _batteryCtrl.dispose();
+    _ownerPhoneCtrl.dispose();
+    _ownerOtpCtrl.dispose();
+    _otpAutoFillTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _refreshOemDriverPackages() async {
+    final pkgs = await OemDriverPackageService.scanAvailablePackages();
+    if (!mounted) return;
+    setState(() => _oemDrivers = pkgs);
+  }
+
+  Future<void> _sendOwnerVerificationCode() async {
+    final code = (100000 + Random().nextInt(900000)).toString();
+    final digits = _ownerPhoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+    setState(() {
+      _expectedOwnerOtp = code;
+      _ownerOtpVerified = false;
+      _ownerOtpCtrl.clear();
+    });
+    _otpAutoFillTimer?.cancel();
+    _otpAutoFillTimer = Timer.periodic(const Duration(milliseconds: 1400), (
+      timer,
+    ) async {
+      if (!mounted || _expectedOwnerOtp == null || _ownerOtpVerified) {
+        timer.cancel();
+        return;
+      }
+      final clip = await Clipboard.getData(Clipboard.kTextPlain);
+      final text = clip?.text ?? '';
+      final match = RegExp(r'\b(\d{6})\b').firstMatch(text);
+      if (match != null && match.group(1) == _expectedOwnerOtp) {
+        if (!mounted) return;
+        setState(() {
+          _ownerOtpCtrl.text = match.group(1)!;
+          _ownerOtpVerified = true;
+          _ownerConsent = true;
+        });
+        timer.cancel();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: TmgColors.statusGreen,
+            content: Text(
+              'Owner verification code auto-filled & verified! Recovery unlocked.',
+            ),
+          ),
+        );
+      }
+    });
+
+    final msg =
+        'TMG Device Studio Owner Authorization Code for ${_modelCtrl.text} (${_imeiCtrl.text}): $code';
+    final waUri = Uri.https('wa.me', digits.isNotEmpty ? '/$digits' : '/', {
+      'text': msg,
+    });
+    await launchUrl(waUri, mode: LaunchMode.externalApplication);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Sent 6-digit owner code ($code). Copy or receive it on PC to auto-fill!',
+        ),
+      ),
+    );
   }
 
   @override
@@ -649,6 +724,7 @@ class _DeviceIntelligenceAdminTabState
                     ),
                     OutlinedButton.icon(
                       onPressed: () async {
+                        unawaited(_refreshOemDriverPackages());
                         final snap =
                             await DeviceHardwareProbeHub.autoDiscoverFirstConnected();
                         if (!mounted) return;
@@ -936,14 +1012,120 @@ class _DeviceIntelligenceAdminTabState
                   'RECOVERY CENTER (ADMIN-CONTROLLED & OWNER CONSENT REQUIRED)',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
                 ),
+                if (_oemDrivers.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _oemDrivers
+                        .map(
+                          (pkg) => ActionChip(
+                            avatar: Icon(
+                              pkg.isInstalled
+                                  ? Icons.check_circle
+                                  : Icons.install_desktop,
+                              size: 15,
+                              color: pkg.isInstalled
+                                  ? TmgColors.statusGreen
+                                  : const Color(0xFF0284C7),
+                            ),
+                            label: Text(
+                              pkg.isInstalled
+                                  ? '${pkg.brandLabel} Ready'
+                                  : 'Install ${pkg.brandLabel}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            onPressed: () async {
+                              final ok =
+                                  await OemDriverPackageService.launchInstaller(
+                                    pkg.installerPath,
+                                  );
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    ok
+                                        ? 'Opened ${pkg.brandLabel} (${pkg.installerPath})'
+                                        : 'Driver path: ${pkg.driveOrPath}',
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: TextField(
+                        controller: _ownerPhoneCtrl,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          labelText: 'Owner WhatsApp / Phone',
+                          hintText: '+974...',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _ownerOtpCtrl,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        onChanged: (val) {
+                          if (_expectedOwnerOtp != null &&
+                              val.trim() == _expectedOwnerOtp) {
+                            setState(() {
+                              _ownerOtpVerified = true;
+                              _ownerConsent = true;
+                            });
+                          }
+                        },
+                        decoration: InputDecoration(
+                          isDense: true,
+                          counterText: '',
+                          labelText: _ownerOtpVerified
+                              ? 'Code Verified ?'
+                              : '6-Digit Code',
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F766E),
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: _sendOwnerVerificationCode,
+                      icon: const Icon(Icons.send_to_mobile, size: 16),
+                      label: const Text(
+                        'Send & Auto-Fill Code',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
                 CheckboxListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   value: _ownerConsent,
                   onChanged: (v) => setState(() => _ownerConsent = v ?? false),
-                  title: const Text(
-                    'Verified Device Owner Authorization & Proof of Ownership',
-                    style: TextStyle(fontSize: 12),
+                  title: Text(
+                    _ownerOtpVerified
+                        ? 'Verified Device Owner Authorization & Proof of Ownership (OTP Verified ?)'
+                        : 'Verified Device Owner Authorization & Proof of Ownership',
+                    style: const TextStyle(fontSize: 12),
                   ),
                 ),
                 Wrap(
