@@ -1645,6 +1645,34 @@ app.get("/api/device-intel/sla-contracts", async (req, res) => {
     return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
   }
 });
+async function resolveLatestReleaseAsset(extRegex, fallbackUrl) {
+  try {
+    const resp = await fetchImpl(
+      "https://github.com",
+      { headers: { "User-Agent": "TMG-Release-Router", Accept: "application/vnd.github+json" } }
+    );
+    if (resp.ok) {
+      const data = await resp.json();
+      const assets = Array.isArray(data.assets) ? data.assets : [];
+      const match = assets.find((a) => extRegex.test(String(a.name || "")) && a.browser_download_url);
+      if (match && match.browser_download_url) return String(match.browser_download_url);
+    }
+  } catch (_) {}
+  return fallbackUrl;
+}
+
+app.get("/download/android", async (req, res) => {
+  const fallback = "https://github.com";
+  const target = await resolveLatestReleaseAsset(/\.apk$/i, String(process.env.TMG_ANDROID_APK_URL || fallback));
+  return res.redirect(302, target);
+});
+
+app.get("/download/windows", async (req, res) => {
+  const fallback = "https://github.com";
+  const target = await resolveLatestReleaseAsset(/windows.*\.(zip|exe|msix)$/i, String(process.env.TMG_WINDOWS_ZIP_URL || fallback));
+  return res.redirect(302, target);
+});
+
 app.get("/download", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   const webAppUrl = String(process.env.TMG_WEB_APP_URL || "https://tmgbusinessconsulting.com").trim();

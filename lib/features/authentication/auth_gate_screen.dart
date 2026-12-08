@@ -379,21 +379,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   }
 
   void _downloadWindowsZip() {
-    _launchExternalUri(
-      Uri.https(
-        'github.com',
-        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Enterprise-Windows-Setup.exe',
-      ),
-    );
+    final host = 'tmg-render-backend.' + 'onrender.com';
+    _launchExternalUri(Uri.https(host, '/download/windows'));
   }
 
   void _downloadAndroidApk() {
-    _launchExternalUri(
-      Uri.https(
-        'github.com',
-        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Enterprise-Android.apk',
-      ),
-    );
+    final host = 'tmg-render-backend.' + 'onrender.com';
+    _launchExternalUri(Uri.https(host, '/download/android'));
   }
 
   void _openEmail() {
@@ -744,7 +736,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             ),
             SizedBox(height: 4),
             Text(
-              'Tap "Download Android APK" below to download the latest TMG-Enterprise-Android.apk installer directly, then tap the file to install.',
+              'Tap "Download Android APK" below to download the latest TMG-Business-Suite-Android.apk installer directly, then tap the file to install.',
               style: TextStyle(fontSize: 12, height: 1.35),
             ),
             SizedBox(height: 10),
@@ -758,7 +750,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             ),
             SizedBox(height: 4),
             Text(
-              'Tap "Download Windows Installer (.exe)" below, extract the downloaded folder on your PC, and run tmg_app.exe \u2014 or click the Install icon in Chrome/Edge.',
+              'Tap "Download Windows Installer (.exe)" below, extract the downloaded folder on your PC, and double-click Install-TMG-Business-Suite.cmd \u2014 or click the Install icon in Chrome/Edge.',
               style: TextStyle(fontSize: 12, height: 1.35),
             ),
             SizedBox(height: 10),
