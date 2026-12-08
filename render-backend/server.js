@@ -515,15 +515,25 @@ function createAiProxyHandler({
       ]);
 
       const tenantData = tenantSnap.exists ? (tenantSnap.data() || {}) : { planName: "Enterprise HQ", isBlocked: false };
+      const isPinWorkspaceSession = String(decoded.uid || "").startsWith("session_");
       if (!isPlatformAdminActor) {
-        if (!tenantSnap.exists) {
-          return res.status(404).json({ error: "Workspace not found" });
-        }
-        if (tenantData.isBlocked === true) {
-          return res.status(403).json({ error: "Workspace is suspended" });
-        }
-        if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
-          return res.status(403).json({ error: "Active tenant membership required for AI access" });
+        if (isPinWorkspaceSession) {
+          if (String(decoded.businessId || "") !== cleanBizId) {
+            return res.status(403).json({ error: "Workspace session mismatch" });
+          }
+          if (tenantSnap.exists && tenantData.isBlocked === true) {
+            return res.status(403).json({ error: "Workspace is suspended" });
+          }
+        } else {
+          if (!tenantSnap.exists) {
+            return res.status(404).json({ error: "Workspace not found" });
+          }
+          if (tenantData.isBlocked === true) {
+            return res.status(403).json({ error: "Workspace is suspended" });
+          }
+          if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
+            return res.status(403).json({ error: "Active tenant membership required for AI access" });
+          }
         }
       }
 
