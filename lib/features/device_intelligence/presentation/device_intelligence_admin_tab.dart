@@ -13,6 +13,7 @@ import '../../../services/offline/tmg_store.dart';
 import '../connectors/device_hardware_probe_hub.dart';
 import '../domain/device_intelligence_models.dart';
 import '../services/device_intelligence_engine.dart';
+import '../widgets/repair_job_ticket_sheet.dart';
 import '../services/pdf_certificate_generator.dart';
 
 class DeviceIntelligenceAdminTab extends StatefulWidget {
@@ -195,6 +196,28 @@ class _DeviceIntelligenceAdminTabState
                 5,
                 'Audit Logs (${engine.auditLogs.length})',
                 Icons.history_edu,
+              ),
+              const SizedBox(width: 6),
+              ActionChip(
+                avatar: const Icon(
+                  Icons.build_circle_outlined,
+                  size: 16,
+                  color: TmgColors.primaryNavy,
+                ),
+                label: const Text(
+                  'Repair Tickets',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                ),
+                onPressed: () => showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => RepairJobTicketSheet(
+                    store: widget.store,
+                    branchId: widget.store.activeBusiness.branches.isNotEmpty
+                        ? widget.store.activeBusiness.branches.first.id
+                        : 'br_hq_1',
+                  ),
+                ),
               ),
             ],
           ),

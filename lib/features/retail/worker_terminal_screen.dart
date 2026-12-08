@@ -14,6 +14,7 @@ import '../../services/offline/tmg_store.dart';
 import '../../widgets/barcode_scanner_sheet.dart';
 import '../../widgets/receipt_preview_sheet.dart';
 import '../../widgets/tmg_chat_box.dart';
+import '../device_intelligence/widgets/repair_job_ticket_sheet.dart';
 import 'pos_receipts_customers_sheet.dart';
 
 class WorkerTerminalScreen extends StatefulWidget {
@@ -258,6 +259,21 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       context: context,
                       isScrollControlled: true,
                       builder: (_) => PosReceiptsAndCustomersSheet(
+                        store: widget.store,
+                        branchId: branch.id,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.build_circle_outlined,
+                      color: TmgColors.primaryNavy,
+                    ),
+                    tooltip: 'Repair Job Tickets & Spare Parts',
+                    onPressed: () => showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => RepairJobTicketSheet(
                         store: widget.store,
                         branchId: branch.id,
                       ),

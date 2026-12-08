@@ -1572,6 +1572,29 @@ app.get("/receipt/:receiptNumber", async (req, res) => {
   }
 });
 
+app.post("/api/device-intel/repair-tickets", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const ticketId = String(b.ticketId || "").trim();
+    if (!ticketId) return res.status(400).json({ ok: false, error: "ticketId required" });
+    await db.collection("device_repair_tickets").doc(ticketId).set(
+      { ...b, ticketId, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    return res.status(200).json({ ok: true, ticketId });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+});
+app.get("/api/device-intel/repair-tickets", async (req, res) => {
+  try {
+    const snap = await db.collection("device_repair_tickets").limit(100).get();
+    const tickets = snap.docs.map((d) => d.data());
+    return res.status(200).json({ ok: true, count: tickets.length, tickets });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+});
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
