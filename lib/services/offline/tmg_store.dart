@@ -7120,6 +7120,8 @@ class TmgStore extends ChangeNotifier {
           unitPriceUGX: ci.item.sellingPriceUGX,
           batchNumber: ci.item.batchNumber,
           expiryDate: ci.item.expiryDate,
+          description: ci.item.description,
+          imageUrl: ci.item.imageUrl,
         ),
       );
     }
@@ -7677,6 +7679,8 @@ class TmgStore extends ChangeNotifier {
             unitPriceUGX: effectivePrice,
             batchNumber: catItem.batchNumber,
             expiryDate: catItem.expiryDate,
+            description: catItem.description,
+            imageUrl: catItem.imageUrl,
           ),
         );
         computedTotal += effectivePrice * qty;

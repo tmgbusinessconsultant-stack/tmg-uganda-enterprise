@@ -1516,6 +1516,62 @@ app.post("/api/device-intel/certificates/revoke", async (req, res) => {
   }
 });
 
+app.post("/api/pos/receipts/register", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const receiptNumber = String(b.receiptNumber || "").trim();
+    if (!receiptNumber) return res.status(400).json({ ok: false, error: "receiptNumber required" });
+    const payload = {
+      receiptNumber,
+      businessId: String(b.businessId || "biz_001").trim(),
+      businessName: String(b.businessName || "TMG Enterprise Partner").trim(),
+      branchName: String(b.branchName || "Main Branch").trim(),
+      cashierName: String(b.cashierName || "Cashier").trim(),
+      customerName: String(b.customerName || "Walk-In Customer").trim(),
+      currencyCode: String(b.currencyCode || "UGX").trim(),
+      subtotal: Number(b.subtotal || 0),
+      discount: Number(b.discount || 0),
+      taxAmount: Number(b.taxAmount || 0),
+      finalTotal: Number(b.finalTotal || 0),
+      paymentMethod: String(b.paymentMethod || "Cash").trim(),
+      status: String(b.status || "COMPLETED").trim(),
+      receiptSignature: String(b.receiptSignature || "").trim(),
+      createdAt: String(b.createdAt || new Date().toISOString()),
+      items: Array.isArray(b.items) ? b.items : [],
+    };
+    await db.collection("pos_receipt_passports").doc(receiptNumber).set(payload, { merge: true });
+    return res.status(200).json({ ok: true, receiptNumber, passportUrl: `https://tmg-render-backend.onrender.com/receipt/${encodeURIComponent(receiptNumber)}` });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+});
+
+app.get("/receipt/:receiptNumber", async (req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  try {
+    const receiptNumber = String(req.params.receiptNumber || "").trim();
+    if (!receiptNumber) return res.status(400).send("Invalid Receipt Number");
+    const snap = await db.collection("pos_receipt_passports").doc(receiptNumber).get();
+    if (!snap.exists) {
+      return res.status(404).send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Receipt Passport - Pending Sync</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:24px;display:flex;justify-content:center;align-items:center;min-height:100vh}.card{max-width:480px;width:100%;background:#1e293b;border:1px solid #f59e0b;border-radius:16px;padding:26px}.badge{display:inline-block;background:#d97706;color:#fff;font-weight:800;padding:6px 14px;border-radius:999px;font-size:12px}</style></head><body><div class="card"><div class="badge">OFFLINE / PENDING CLOUD SYNC</div><h2>Receipt ${escHtml(receiptNumber)}</h2><p>This receipt was issued offline on a TMG POS terminal and has not yet synced to the cloud registry.</p></div></body></html>`);
+    }
+    const r = snap.data() || {};
+    const curr = escHtml(r.currencyCode || "UGX");
+    const items = Array.isArray(r.items) ? r.items : [];
+    const itemsHtml = items.map((it) => {
+      const img = it.imageUrl ? `<img src="${escHtml(it.imageUrl)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid #334155;flex-shrink:0">` : `<div style="width:56px;height:56px;border-radius:10px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:800;color:#38bdf8;flex-shrink:0">TMG</div>`;
+      const desc = it.description ? `<div style="font-size:12.5px;color:#cbd5e1;margin-top:3px">${escHtml(it.description)}</div>` : "";
+      const batch = it.batchNumber ? `<span style="background:#1e293b;padding:2px 8px;border-radius:6px;font-size:11px;color:#93c5fd">Batch: ${escHtml(it.batchNumber)}</span>` : "";
+      const exp = it.expiryDate ? `<span style="background:#3f1d2e;padding:2px 8px;border-radius:6px;font-size:11px;color:#fda4af">Expiry: ${escHtml(String(it.expiryDate).slice(0, 10))}</span>` : "";
+      const totalLine = Number(it.quantity || 1) * Number(it.unitPriceUGX || 0);
+      return `<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #1e293b">${img}<div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><strong style="font-size:14.5px">${escHtml(it.quantity)}x ${escHtml(it.name)}</strong><strong style="color:#4ade80">${totalLine.toLocaleString()} ${curr}</strong></div><div style="font-size:12px;color:#94a3b8">Unit Price: ${Number(it.unitPriceUGX || 0).toLocaleString()} ${curr}</div>${desc}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${batch}${exp}</div></div></div>`;
+    }).join("");
+    return res.status(200).send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Receipt Passport - ${escHtml(receiptNumber)}</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0a1628;color:#f8fafc;margin:0;padding:18px;display:flex;justify-content:center}.card{max-width:560px;width:100%;background:#111f38;border:1.5px solid #22c55e;border-radius:18px;padding:24px;box-shadow:0 24px 48px rgba(0,0,0,.45)}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #233554;padding-bottom:14px}.badge{background:#16a34a;color:#fff;font-weight:900;padding:6px 12px;border-radius:999px;font-size:11.5px}</style></head><body><div class="card"><div class="top"><div><div style="font-size:12px;color:#fbbf24;font-weight:800;letter-spacing:1px">${escHtml(r.businessName || "TMG ENTERPRISE")}</div><div style="font-size:18px;font-weight:900;margin-top:2px">Digital Receipt &amp; Product Passport</div></div><div class="badge">VERIFIED RECEIPT</div></div><div style="margin-top:12px;font-size:13px;color:#cbd5e1">Receipt #: <strong>${escHtml(receiptNumber)}</strong> - Branch: <strong>${escHtml(r.branchName || "")}</strong><br>Cashier: ${escHtml(r.cashierName || "")} - Date: ${escHtml(String(r.createdAt || "").slice(0, 19).replace("T", " "))} UTC</div><div style="margin-top:14px">${itemsHtml}</div><div style="margin-top:14px;padding:12px;background:#0f766e;border-radius:12px;display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700">TOTAL PAID (${escHtml(r.paymentMethod || "Cash")})</span><span style="font-size:18px;font-weight:900">${Number(r.finalTotal || 0).toLocaleString()} ${curr}</span></div>${r.receiptSignature ? `<div style="margin-top:10px;font-size:11.5px;color:#94a3b8;font-family:monospace">Anti-Tamper Signature: ${escHtml(r.receiptSignature)}</div>` : ""}</div></body></html>`);
+  } catch (err) {
+    return res.status(500).send("Receipt verification error");
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
