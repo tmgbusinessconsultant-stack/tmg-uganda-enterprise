@@ -15,6 +15,8 @@ import '../../widgets/barcode_scanner_sheet.dart';
 import '../../widgets/receipt_preview_sheet.dart';
 import '../../widgets/tmg_chat_box.dart';
 import '../device_intelligence/widgets/repair_job_ticket_sheet.dart';
+import '../telecom_counter/telecom_counter_service.dart';
+import '../telecom_counter/telecom_counter_sheet.dart';
 import 'pos_receipts_customers_sheet.dart';
 
 class WorkerTerminalScreen extends StatefulWidget {
@@ -279,6 +281,27 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       ),
                     ),
                   ),
+                  if (TelecomCounterService.isEnabledForBusiness(
+                    businessId: widget.store.activeBusiness.id,
+                    businessType: widget.store.activeBusiness.businessType,
+                  ))
+                    IconButton(
+                      icon: const Icon(
+                        Icons.cell_tower_rounded,
+                        color: Color(0xFF0F766E),
+                      ),
+                      tooltip: 'Airtime, Data Combos & GCC/Dubai Roaming',
+                      onPressed: () => showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => TelecomCounterSheet(
+                          store: widget.store,
+                          branchId: branch.id,
+                          onAddToPosCart: (item) =>
+                              widget.store.addToCart(item, 1),
+                        ),
+                      ),
+                    ),
                   IconButton(
                     icon: const Icon(
                       Icons.draw_outlined,
