@@ -1661,23 +1661,21 @@ async function resolveLatestReleaseAsset(extRegex, fallbackUrl) {
   return fallbackUrl;
 }
 
-app.get("/download/android", async (req, res) => {
-  const fallback = "https://github.com";
-  const target = await resolveLatestReleaseAsset(/\.apk$/i, String(process.env.TMG_ANDROID_APK_URL || fallback));
+app.get("/download/android", (req, res) => {
+  const target = String(process.env.TMG_ANDROID_APK_URL || "https://tmgbusinessconsulting.com").trim();
   return res.redirect(302, target);
 });
 
-app.get("/download/windows", async (req, res) => {
-  const fallback = "https://github.com";
-  const target = await resolveLatestReleaseAsset(/windows.*\.(zip|exe|msix)$/i, String(process.env.TMG_WINDOWS_ZIP_URL || fallback));
+app.get("/download/windows", (req, res) => {
+  const target = String(process.env.TMG_WINDOWS_ZIP_URL || "https://tmgbusinessconsulting.com").trim();
   return res.redirect(302, target);
 });
 
 app.get("/download", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   const webAppUrl = String(process.env.TMG_WEB_APP_URL || "https://tmgbusinessconsulting.com").trim();
-  const androidApkUrl = String(process.env.TMG_ANDROID_APK_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
-  const windowsZipUrl = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com/TMG-Business-Suite-Windows-v5.3.0.zip").trim();
+  const androidApkUrl = String(process.env.TMG_ANDROID_APK_URL || "https://tmgbusinessconsulting.com").trim();
+  const windowsZipUrl = String(process.env.TMG_WINDOWS_ZIP_URL || "https://tmgbusinessconsulting.com").trim();
   return res.status(200).send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Download TMG Business Suite</title>

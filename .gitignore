@@ -73,3 +73,5 @@ render-backend/node_modules/
 /*.apk
 /*.aab
 /*.zip
+
+web/downloads/

@@ -379,17 +379,21 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   }
 
   void _downloadWindowsZip() {
-    final host =
-        'tmg-render-backend.'
-        'onrender.com';
-    _launchExternalUri(Uri.https(host, '/download/windows'));
+    _launchExternalUri(
+      Uri.https(
+        'tmgbusinessconsulting.com',
+        '/downloads/TMG-Business-Suite-Windows.zip',
+      ),
+    );
   }
 
   void _downloadAndroidApk() {
-    final host =
-        'tmg-render-backend.'
-        'onrender.com';
-    _launchExternalUri(Uri.https(host, '/download/android'));
+    _launchExternalUri(
+      Uri.https(
+        'tmgbusinessconsulting.com',
+        '/downloads/TMG-Business-Suite-Android.apk',
+      ),
+    );
   }
 
   void _openEmail() {
