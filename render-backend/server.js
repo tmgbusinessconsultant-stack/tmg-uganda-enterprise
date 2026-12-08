@@ -615,11 +615,15 @@ function createAiProxyHandler({
           });
           if (listRes.ok) {
             const listData = await listRes.json();
-            const liveModel = (listData.models || []).find(
-              (m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent") && String(m.name || "").includes("flash")
-            ) || (listData.models || []).find(
-              (m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent")
-            );
+            const isTextModel = (m) =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes("generateContent") &&
+              !/(tts|audio|image|embedding|aqa|robotics|computer-use|vision)/i.test(String(m.name || ""));
+            const liveModel =
+              (listData.models || []).find((m) => isTextModel(m) && String(m.name || "").includes("2.5-flash-lite")) ||
+              (listData.models || []).find((m) => isTextModel(m) && String(m.name || "").includes("2.5-flash")) ||
+              (listData.models || []).find((m) => isTextModel(m) && String(m.name || "").includes("flash")) ||
+              (listData.models || []).find((m) => isTextModel(m));
             if (liveModel && liveModel.name) {
               const shortName = String(liveModel.name).replace(/^models\//, "");
               const dynEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(shortName)}:generateContent`;
