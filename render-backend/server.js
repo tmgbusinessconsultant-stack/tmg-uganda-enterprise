@@ -1648,8 +1648,8 @@ app.get("/api/device-intel/sla-contracts", async (req, res) => {
 app.get("/download", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   const webAppUrl = String(process.env.TMG_WEB_APP_URL || "https://tmgbusinessconsulting.com").trim();
-  const androidApkUrl = String(process.env.TMG_ANDROID_APK_URL || "https://github.com").trim();
-  const windowsZipUrl = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com").trim();
+  const androidApkUrl = String(process.env.TMG_ANDROID_APK_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
+  const windowsZipUrl = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com/TMG-Business-Suite-Windows-v5.3.0.zip").trim();
   return res.status(200).send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Download TMG Business Suite</title>
