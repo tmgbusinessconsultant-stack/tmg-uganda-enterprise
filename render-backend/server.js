@@ -184,7 +184,7 @@ app.post("/webhooks/stripe", async (req, res) => {
 });
 app.get("/api/paypal/cancel-return", (req, res) => {
   const appUrl = String(req.query.appUrl || "").trim();
-  const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://tmgbusinessconsulting.com";
+  const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk";
   const redirectScript = safeRedirect
     ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1200);</script>`
     : `<script>setTimeout(() => { window.close(); }, 1500);</script>`;
@@ -207,7 +207,7 @@ app.get("/api/paypal/capture-return", async (req, res) => {
       return res.status(400).send(`Payment capture failed: ${capData.message || "Unknown error"}`);
     }
         const appUrl = String(req.query.appUrl || "").trim();
-    const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://tmgbusinessconsulting.com";
+    const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk";
     const redirectScript = safeRedirect
       ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1500);</script>`
       : `<script>setTimeout(() => { window.close(); }, 2000);</script>`;
@@ -830,7 +830,7 @@ app.post("/createEscrowDepositSession", async (req, res) => {
     const provider = String(gateway || "TAP").toUpperCase();
     const currency = String(currencyCode || "QAR").toUpperCase();
     const sessionId = `DEP_${provider}_${Date.now()}_${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-    const callbackUrl = String(returnUrl || "https://tmgbusinessconsulting.com");
+    const callbackUrl = String(returnUrl || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk");
     let checkoutUrl = `${callbackUrl}?session_id=${encodeURIComponent(sessionId)}&provider=${provider}&status=pending`;
 
     if (provider === "TAP" && process.env.TAP_SECRET_KEY) {
@@ -1662,20 +1662,20 @@ async function resolveLatestReleaseAsset(extRegex, fallbackUrl) {
 }
 
 app.get("/download/android", (req, res) => {
-  const target = String(process.env.TMG_ANDROID_APK_URL || "https://tmgbusinessconsulting.com").trim();
+  const target = String(process.env.TMG_ANDROID_APK_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
   return res.redirect(302, target);
 });
 
 app.get("/download/windows", (req, res) => {
-  const target = String(process.env.TMG_WINDOWS_ZIP_URL || "https://tmgbusinessconsulting.com").trim();
+  const target = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
   return res.redirect(302, target);
 });
 
 app.get("/download", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  const webAppUrl = String(process.env.TMG_WEB_APP_URL || "https://tmgbusinessconsulting.com").trim();
-  const androidApkUrl = String(process.env.TMG_ANDROID_APK_URL || "https://tmgbusinessconsulting.com").trim();
-  const windowsZipUrl = String(process.env.TMG_WINDOWS_ZIP_URL || "https://tmgbusinessconsulting.com").trim();
+  const webAppUrl = String(process.env.TMG_WEB_APP_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
+  const androidApkUrl = String(process.env.TMG_ANDROID_APK_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
+  const windowsZipUrl = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
   return res.status(200).send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Download TMG Business Suite</title>
