@@ -585,7 +585,7 @@ function createAiProxyHandler({
         },
       };
 
-      const modelsToTry = Array.from(new Set([cleanModel, "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-2.5-pro"]));
+      const modelsToTry = Array.from(new Set([cleanModel, "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-flash"])).filter((m) => !/(tts|audio|image|embedding|aqa)/i.test(m));
       let upstream = null;
       for (const candidateModel of modelsToTry) {
         const candidateEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent`;
@@ -601,7 +601,7 @@ function createAiProxyHandler({
           cleanModel = candidateModel;
           break;
         }
-        if (upstream.status !== 404 && upstream.status !== 503 && upstream.status !== 429) {
+        if (upstream.status !== 404 && upstream.status !== 503 && upstream.status !== 429 && upstream.status !== 400) {
           cleanModel = candidateModel;
           break;
         }
