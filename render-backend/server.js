@@ -1645,6 +1645,36 @@ app.get("/api/device-intel/sla-contracts", async (req, res) => {
     return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
   }
 });
+app.get("/download", (req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  const webAppUrl = String(process.env.TMG_WEB_APP_URL || "https://tmgbusinessconsulting.com").trim();
+  const androidApkUrl = String(process.env.TMG_ANDROID_APK_URL || "https://github.com").trim();
+  const windowsZipUrl = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com").trim();
+  return res.status(200).send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download TMG Business Suite</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;background:#0a1628;color:#f8fafc;margin:0;padding:24px;display:flex;justify-content:center;align-items:center;min-height:100vh}
+  .card{max-width:520px;width:100%;background:#111f38;border:1.5px solid #1e3a5f;border-radius:20px;padding:28px;box-shadow:0 24px 48px rgba(0,0,0,.45)}
+  .tag{display:inline-block;background:#0f766e;color:#fff;font-weight:800;font-size:11.5px;padding:5px 12px;border-radius:999px;letter-spacing:.6px}
+  h1{font-size:24px;margin:12px 0 6px}
+  p{color:#cbd5e1;font-size:14px;line-height:1.5}
+  .btn{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:15px;padding:14px 18px;border-radius:12px;margin-top:12px}
+  .btn-android{background:#16a34a;color:#fff}
+  .btn-win{background:#2563eb;color:#fff}
+  .btn-web{background:#1e293b;color:#f8fafc;border:1px solid #334155}
+  .note{margin-top:16px;font-size:12px;color:#94a3b8;text-align:center}
+</style></head><body><div class="card">
+  <span class="tag">OFFICIAL RELEASE ? v5.3.0</span>
+  <h1>TMG Business Suite</h1>
+  <p>Enterprise POS, QR Digital Product Passports, Device Diagnostics &amp; Repair Studio, and Live Gemmie AI Co-Pilot.</p>
+  <a class="btn btn-android" href="${escHtml(androidApkUrl)}">1. Download for Android (Mobile &amp; POS)</a>
+  <a class="btn btn-win" href="${escHtml(windowsZipUrl)}">2. Download for Windows PC (1-Click Setup)</a>
+  <a class="btn btn-web" href="${escHtml(webAppUrl)}">3. Launch Instant Web App</a>
+  <div class="note">After downloading on Windows, extract and double-click <strong>Install-TMG-Business-Suite.cmd</strong>.</div>
+</div></body></html>`);
+});
+
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
