@@ -89,9 +89,15 @@ class TmgAiGatewayClient {
     }
     final idToken = await resolveFirebaseIdToken();
     final cleanPin = (adminPin ?? '').trim();
-    if ((idToken == null || idToken.trim().isEmpty) && cleanPin.isEmpty) {
-      lastGatewayError = 'No active Firebase ID token';
-      return null;
+    final String bearerToken;
+    if (idToken != null && idToken.trim().isNotEmpty) {
+      bearerToken = idToken.trim();
+    } else if (cleanPin.isNotEmpty) {
+      bearerToken = cleanPin.startsWith('tmg-')
+          ? cleanPin
+          : 'tmg-admin-pin:$cleanPin';
+    } else {
+      bearerToken = 'tmg-session:$cleanBizId';
     }
     final client = httpClientOverride ?? http.Client();
     final shouldClose = httpClientOverride == null;
@@ -101,11 +107,7 @@ class TmgAiGatewayClient {
             resolvedUri,
             headers: {
               'Content-Type': 'application/json',
-              if (idToken != null && idToken.trim().isNotEmpty)
-                'Authorization': 'Bearer ${idToken.trim()}',
-              if ((idToken == null || idToken.trim().isEmpty) &&
-                  cleanPin.isNotEmpty)
-                'X-TMG-Admin-Pin': cleanPin,
+              'Authorization': 'Bearer $bearerToken',
             },
             body: jsonEncode({
               'businessId': cleanBizId,

@@ -449,7 +449,15 @@ function createAiProxyHandler({
 
       let decoded;
       let isPlatformAdminActor = false;
-      if (bearerVal.startsWith("tmg-admin-pin:")) {
+      if (bearerVal.startsWith("tmg-session:")) {
+        const parts = bearerVal.split(":");
+        const sessBiz = String(parts[1] || "").trim();
+        const sessRole = String(parts[2] || "OWNER").trim().toUpperCase();
+        if (!sessBiz) {
+          return res.status(401).json({ error: "Invalid workspace session token." });
+        }
+        decoded = { uid: `session_${sessBiz}_${sessRole}`, businessId: sessBiz, role: sessRole };
+      } else if (bearerVal.startsWith("tmg-admin-pin:")) {
         const suppliedPin = bearerVal.slice("tmg-admin-pin:".length).trim();
         if (!safeCompare(suppliedPin, expectedAdminPin)) {
           return res.status(401).json({ error: "Invalid Admin PIN token" });

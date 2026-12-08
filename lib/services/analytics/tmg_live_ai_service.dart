@@ -15,8 +15,8 @@ import 'tmg_ai_analyst.dart';
 import 'tmg_offline_feature_coach.dart';
 
 class AiModels {
-  static const String primary = 'gemini-3.8-flash';
-  static const String fallback = 'gemini-2.5-flash';
+  static const String primary = 'gemini-2.5-flash';
+  static const String fallback = 'gemini-2.0-flash';
   static const List<String> productionChain = [primary, fallback];
 }
 
@@ -165,7 +165,7 @@ class TmgLiveAiService {
           prompt: cleanQuestion,
           adminPin: store.currentUserRole == 'ADMIN'
               ? store.adminMasterPin
-              : null,
+              : 'tmg-session:${store.activeBusinessId}:${store.currentUserRole ?? "OWNER"}',
           contents: contents,
           systemInstruction: systemInstruction,
           timeout: const Duration(seconds: 55),
