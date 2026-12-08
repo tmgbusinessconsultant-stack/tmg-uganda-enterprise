@@ -379,12 +379,16 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   }
 
   void _downloadWindowsZip() {
-    final host = 'tmg-render-backend.' + 'onrender.com';
+    final host =
+        'tmg-render-backend.'
+        'onrender.com';
     _launchExternalUri(Uri.https(host, '/download/windows'));
   }
 
   void _downloadAndroidApk() {
-    final host = 'tmg-render-backend.' + 'onrender.com';
+    final host =
+        'tmg-render-backend.'
+        'onrender.com';
     _launchExternalUri(Uri.https(host, '/download/android'));
   }
 
