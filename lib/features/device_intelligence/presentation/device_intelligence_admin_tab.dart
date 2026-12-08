@@ -13,6 +13,7 @@ import '../../../services/offline/tmg_store.dart';
 import '../connectors/device_hardware_probe_hub.dart';
 import '../domain/device_intelligence_models.dart';
 import '../services/device_intelligence_engine.dart';
+import '../widgets/b2b_sla_licensing_sheet.dart';
 import '../widgets/repair_job_ticket_sheet.dart';
 import '../services/pdf_certificate_generator.dart';
 
@@ -217,6 +218,23 @@ class _DeviceIntelligenceAdminTabState
                         ? widget.store.activeBusiness.branches.first.id
                         : 'br_hq_1',
                   ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              ActionChip(
+                avatar: const Icon(
+                  Icons.business_center_outlined,
+                  size: 16,
+                  color: Color(0xFF0F766E),
+                ),
+                label: const Text(
+                  'B2B SLA & Licenses',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                ),
+                onPressed: () => showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => B2bSlaLicensingSheet(store: widget.store),
                 ),
               ),
             ],
@@ -1010,27 +1028,142 @@ class _DeviceIntelligenceAdminTabState
                 '${c.deviceModel} (${c.imeiOrSerial}) - Score: ${c.healthScore}/100\nSig: ${c.digitalSignatureHash} - QR: ${c.qrVerificationUrl}',
                 style: const TextStyle(fontSize: 11),
               ),
-              trailing: IconButton(
-                tooltip: 'Export QR Certificate PDF',
-                icon: const Icon(
-                  Icons.picture_as_pdf,
-                  color: TmgColors.primaryNavy,
-                ),
-                onPressed: () async {
-                  final scan = engine.scans.firstWhere(
-                    (s) => s.scanId == c.scanId,
-                    orElse: () => engine.scans.first,
-                  );
-                  final bytes =
-                      await DevicePdfCertificateGenerator.buildCertificatePdf(
-                        certificate: c,
-                        scan: scan,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'List Certified Device to POS Inventory',
+                    icon: const Icon(
+                      Icons.storefront,
+                      color: TmgColors.statusGreen,
+                    ),
+                    onPressed: () {
+                      final buyCtrl = TextEditingController(text: '0');
+                      final sellCtrl = TextEditingController(text: '0');
+                      showDialog(
+                        context: context,
+                        builder: (dCtx) => AlertDialog(
+                          title: Text('List Certified ${c.deviceModel} to POS'),
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Certificate ${c.certificateId} - Score ${c.healthScore}/100 - Serial ${c.imeiOrSerial}',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              const SizedBox(height: 10),
+                              TextField(
+                                controller: buyCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  labelText: 'Trade-In / Refurb Cost Price',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: sellCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  labelText: 'Certified Resale Price',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ],
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                buyCtrl.dispose();
+                                sellCtrl.dispose();
+                                Navigator.pop(dCtx);
+                              },
+                              child: const Text('Cancel'),
+                            ),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: TmgColors.statusGreen,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () {
+                                final sellPrice =
+                                    double.tryParse(sellCtrl.text.trim()) ?? 0;
+                                if (sellPrice <= 0) return;
+                                final buyPrice =
+                                    double.tryParse(buyCtrl.text.trim()) ?? 0;
+                                widget.store.restoreCatalogItem({
+                                  'id': 'cert_sku_${c.certificateId}',
+                                  'businessId': widget.store.activeBusiness.id,
+                                  'branchId':
+                                      widget
+                                          .store
+                                          .activeBusiness
+                                          .branches
+                                          .isNotEmpty
+                                      ? widget
+                                            .store
+                                            .activeBusiness
+                                            .branches
+                                            .first
+                                            .id
+                                      : 'br_hq_1',
+                                  'name':
+                                      'Certified ${c.deviceModel} (Score ${c.healthScore}/100)',
+                                  'category': 'Certified Refurbished Devices',
+                                  'costPriceUGX': buyPrice,
+                                  'sellingPriceUGX': sellPrice,
+                                  'trackStock': true,
+                                  'stockQty': 1,
+                                  'reorderLevel': 1,
+                                  'barcode': c.imeiOrSerial,
+                                  'batchNumber': c.certificateId,
+                                  'description':
+                                      'TMG Certified Refurbished - Serial: ${c.imeiOrSerial} - Verify: ${c.qrVerificationUrl}',
+                                });
+                                buyCtrl.dispose();
+                                sellCtrl.dispose();
+                                Navigator.pop(dCtx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Listed Certified ${c.deviceModel} (${c.certificateId}) in POS Inventory!',
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.check, size: 16),
+                              label: const Text('Add to POS Stock'),
+                            ),
+                          ],
+                        ),
                       );
-                  await Printing.sharePdf(
-                    bytes: bytes,
-                    filename: '${c.certificateId}.pdf',
-                  );
-                },
+                    },
+                  ),
+                  IconButton(
+                    tooltip: 'Export QR Certificate PDF',
+                    icon: const Icon(
+                      Icons.picture_as_pdf,
+                      color: TmgColors.primaryNavy,
+                    ),
+                    onPressed: () async {
+                      final scan = engine.scans.firstWhere(
+                        (s) => s.scanId == c.scanId,
+                        orElse: () => engine.scans.first,
+                      );
+                      final bytes =
+                          await DevicePdfCertificateGenerator.buildCertificatePdf(
+                            certificate: c,
+                            scan: scan,
+                          );
+                      await Printing.sharePdf(
+                        bytes: bytes,
+                        filename: '${c.certificateId}.pdf',
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ),

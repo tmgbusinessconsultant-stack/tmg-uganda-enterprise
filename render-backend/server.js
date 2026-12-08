@@ -1595,6 +1595,29 @@ app.get("/api/device-intel/repair-tickets", async (req, res) => {
     return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
   }
 });
+app.post("/api/device-intel/sla-contracts", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const contractId = String(b.contractId || "").trim();
+    if (!contractId) return res.status(400).json({ ok: false, error: "contractId required" });
+    await db.collection("device_sla_contracts").doc(contractId).set(
+      { ...b, contractId, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    return res.status(200).json({ ok: true, contractId });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+});
+app.get("/api/device-intel/sla-contracts", async (req, res) => {
+  try {
+    const snap = await db.collection("device_sla_contracts").limit(100).get();
+    const contracts = snap.docs.map((d) => d.data());
+    return res.status(200).json({ ok: true, count: contracts.length, contracts });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+});
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
