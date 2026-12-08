@@ -492,8 +492,8 @@ function createAiProxyHandler({
       }
 
       let cleanModel = String(model || "gemini-2.5-flash").trim();
-      if (cleanModel.startsWith("gemini-3.5-")) {
-        cleanModel = "gemini-2.5-flash";
+      if (cleanModel.startsWith("gemini-3.8-")) {
+        cleanModel = "gemini-3.5-flash-lite";
       }
       if (!/^gemini-[a-z0-9.-]{2,40}$/i.test(cleanModel)) {
         return res.status(400).json({ error: `Invalid Gemini model identifier: ${cleanModel}` });
@@ -585,7 +585,7 @@ function createAiProxyHandler({
         },
       };
 
-      const modelsToTry = Array.from(new Set([cleanModel, "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-flash"])).filter((m) => !/(tts|audio|image|embedding|aqa)/i.test(m));
+      const modelsToTry = Array.from(new Set([cleanModel, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.5-pro"])).filter((m) => !/(tts|audio|image|embedding|aqa)/i.test(m));
       let upstream = null;
       for (const candidateModel of modelsToTry) {
         const candidateEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent`;
@@ -620,7 +620,8 @@ function createAiProxyHandler({
               m.supportedGenerationMethods.includes("generateContent") &&
               !/(tts|audio|image|embedding|aqa|robotics|computer-use|vision)/i.test(String(m.name || ""));
             const liveModel =
-              (listData.models || []).find((m) => isTextModel(m) && String(m.name || "").includes("2.5-flash-lite")) ||
+              (listData.models || []).find((m) => isTextModel(m) && String(m.name || "").includes("3.5-flash-lite")) ||
+              (listData.models || []).find((m) => isTextModel(m) && String(m.name || "").includes("3.5-flash")) ||
               (listData.models || []).find((m) => isTextModel(m) && String(m.name || "").includes("2.5-flash")) ||
               (listData.models || []).find((m) => isTextModel(m) && String(m.name || "").includes("flash")) ||
               (listData.models || []).find((m) => isTextModel(m));
