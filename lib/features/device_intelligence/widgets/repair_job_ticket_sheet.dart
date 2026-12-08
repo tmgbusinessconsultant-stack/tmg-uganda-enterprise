@@ -211,9 +211,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
 
   void _sendTicketToPosCart(RepairTicketRecord t) {
     final messenger = ScaffoldMessenger.of(context);
-    final branchItems = widget.store.catalog
-        .where((c) => c.branchId == widget.branchId)
-        .toList();
+    final branchItems = widget.store.itemsForBranch(widget.branchId);
     int addedCount = 0;
     for (final sp in t.spareParts) {
       final match = branchItems.where((c) => c.id == sp['id']);
