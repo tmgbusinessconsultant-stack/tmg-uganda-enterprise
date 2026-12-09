@@ -7,6 +7,7 @@ import '../../services/intelligence/personal_finance_intelligence_service.dart';
 import '../../services/governance/tmg_dynamic_quota_service.dart';
 import '../../services/offline/tmg_store.dart';
 import '../ai_center/presentation/tmg_ai_center_screen.dart';
+import '../unified_agenda/presentation/unified_agenda_sheet.dart';
 
 class PersonalWorkspaceShell extends StatefulWidget {
   final TmgStore store;
@@ -99,6 +100,20 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                                 ),
                               ),
                             ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Unified Agenda & Calendar',
+                          onPressed: () => showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (_) =>
+                                UnifiedAgendaSheet(store: widget.store),
+                          ),
+                          icon: const Icon(
+                            Icons.calendar_month_rounded,
+                            color: Colors.white,
+                            size: 20,
                           ),
                         ),
                         if (widget.onUpgradePressed != null)

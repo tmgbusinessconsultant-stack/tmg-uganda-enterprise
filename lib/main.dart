@@ -11,6 +11,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 import 'features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
 import 'features/personal/personal_workspace_shell.dart';
+import 'features/unified_agenda/presentation/unified_agenda_sheet.dart';
 import 'features/authentication/app_lock_entry_screen.dart';
 
 import 'package:flutter/foundation.dart';
@@ -263,6 +264,19 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                 ),
               ),
               actions: [
+                IconButton(
+                  tooltip: 'Unified Agenda & Calendar',
+                  onPressed: () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => UnifiedAgendaSheet(store: _store),
+                  ),
+                  icon: const Icon(
+                    Icons.calendar_month_outlined,
+                    color: Colors.white,
+                    size: 19,
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: Center(
