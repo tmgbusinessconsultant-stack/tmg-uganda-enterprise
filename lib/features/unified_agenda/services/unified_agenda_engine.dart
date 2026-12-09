@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../core/config/country_holiday_service.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../domain/agenda_event_model.dart';
 
@@ -88,108 +89,26 @@ class UnifiedAgendaEngine {
     await _persist();
   }
 
-  static DateTime _secondTuesdayOfFeb(int year) {
-    // Feb 1 weekday: Mon=1..Sun=7, Tue=2. Offset to first Tuesday, +7 = second Tuesday
-    final feb1 = DateTime(year, 2, 1);
-    final offsetToTue = (2 - feb1.weekday + 7) % 7;
-    return DateTime(year, 2, 1 + offsetToTue + 7);
-  }
-
   static List<AgendaEventItem> _countryHolidaysForYear(
     int year,
     String currencyCode,
   ) {
-    final upper = currencyCode.toUpperCase();
-    final isQatarOrGcc = const {
-      'QAR',
-      'AED',
-      'SAR',
-      'KWD',
-      'BHD',
-      'OMR',
-    }.contains(upper);
-    AgendaEventItem hol(String id, String title, String sub, DateTime d) =>
-        AgendaEventItem(
-          id: id,
-          scopeId: 'COUNTRY',
-          category: AgendaEventCategory.countryHoliday,
-          title: title,
-          subtitle: sub,
-          scheduledDate: d,
-        );
-    final items = <AgendaEventItem>[
-      hol(
-        'hol_newyear_$year',
-        "New Year's Day",
-        'Public & Banking Holiday',
-        DateTime(year, 1, 1),
-      ),
-    ];
-    if (isQatarOrGcc) {
-      items.addAll([
-        hol(
-          'hol_qa_sports_$year',
-          'Qatar National Sport Day',
-          'State of Qatar Official Holiday (2nd Tuesday of Feb)',
-          _secondTuesdayOfFeb(year),
-        ),
-        // EID DATES ARE LUNAR - UPDATE EVERY YEAR from official Qatar calendar / API. 2026 values below are approximate.
-        hol(
-          'hol_eid_fitr_$year',
-          'Eid Al-Fitr (Qatar) - CHECK OFFICIAL DATE',
-          'Lunar holiday - verify official date each year',
-          DateTime(year, 3, 20),
-        ),
-        hol(
-          'hol_eid_adha_$year',
-          'Eid Al-Adha (Qatar) - CHECK OFFICIAL DATE',
-          'Lunar holiday - verify official date each year',
-          DateTime(year, 5, 27),
-        ),
-        hol(
-          'hol_qa_nat_$year',
-          'Qatar National Day',
-          'State of Qatar Official Holiday - 18 December',
-          DateTime(year, 12, 18),
-        ),
-      ]);
-    } else {
-      items.addAll([
-        hol(
-          'hol_ug_lib_$year',
-          'NRM Liberation Day (Uganda)',
-          'National Public Holiday',
-          DateTime(year, 1, 26),
-        ),
-        hol(
-          'hol_ug_martyrs_$year',
-          "Uganda Martyrs' Day",
-          'National Public Holiday',
-          DateTime(year, 6, 3),
-        ),
-        hol(
-          'hol_ug_heroes_$year',
-          'National Heroes Day (Uganda)',
-          'National Public Holiday',
-          DateTime(year, 6, 9),
-        ),
-        hol(
-          'hol_ug_indep_$year',
-          'Uganda Independence Day',
-          'National Public Holiday - 9 October',
-          DateTime(year, 10, 9),
-        ),
-      ]);
-    }
-    items.add(
-      hol(
-        'hol_xmas_$year',
-        'Christmas Day',
-        'Public Holiday',
-        DateTime(year, 12, 25),
-      ),
+    final entries = CountryHolidayService.getHolidaysForCurrencyYear(
+      currencyCode: currencyCode,
+      year: year,
     );
-    return items;
+    return entries
+        .map(
+          (e) => AgendaEventItem(
+            id: 'hol_${e.countryCode}_${e.date.toIso8601String()}_${e.title}',
+            scopeId: 'COUNTRY_${e.countryCode}',
+            category: AgendaEventCategory.countryHoliday,
+            title: e.title,
+            subtitle: e.subtitle,
+            scheduledDate: e.date,
+          ),
+        )
+        .toList();
   }
 
   static List<AgendaEventItem> collectEvents(TmgStore store) {
