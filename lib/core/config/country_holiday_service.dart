@@ -201,10 +201,19 @@ class CountryHolidayService {
           }
         }
         if (parsed.isNotEmpty) {
-          _memoryCache[cacheKey] = parsed;
+          final seen = <String>{};
+          final deduped = <CountryHolidayEntry>[];
+          for (final h in parsed) {
+            final k =
+                '${h.date.year}-${h.date.month}-${h.date.day}_${h.title.toLowerCase()}';
+            if (seen.add(k)) {
+              deduped.add(h);
+            }
+          }
+          _memoryCache[cacheKey] = deduped;
           await box.put(
             cacheKey,
-            jsonEncode(parsed.map((e) => e.toJson()).toList()),
+            jsonEncode(deduped.map((e) => e.toJson()).toList()),
           );
         }
       }

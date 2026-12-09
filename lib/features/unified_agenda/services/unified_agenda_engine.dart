@@ -179,6 +179,12 @@ class UnifiedAgendaEngine {
     return events;
   }
 
+  static int urgentCount(TmgStore store) {
+    return collectEvents(store)
+        .where((e) => e.isOverdue || e.isDueToday)
+        .length;
+  }
+
   static String buildMorningBriefingText(TmgStore store) {
     final all = collectEvents(store);
     final overdue = all.where((e) => e.isOverdue).length;

@@ -26,7 +26,8 @@ class _CopilotMsg {
 
 class TmgAiCopilotSheet extends StatefulWidget {
   final TmgStore store;
-  const TmgAiCopilotSheet({super.key, required this.store});
+  final String? initialPrompt;
+  const TmgAiCopilotSheet({super.key, required this.store, this.initialPrompt});
   @override
   State<TmgAiCopilotSheet> createState() => _TmgAiCopilotSheetState();
 }
@@ -43,6 +44,14 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
     TmgAiGatewayClient.refreshGatewayStatus().then((_) {
       if (mounted) setState(() {});
     });
+    final seedPrompt = widget.initialPrompt?.trim() ?? '';
+    if (seedPrompt.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _sendQuestion(seedPrompt);
+        }
+      });
+    }
   }
 
   void _seedWelcomeMessage() {

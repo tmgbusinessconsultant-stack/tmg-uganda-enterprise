@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../widgets/tmg_ai_copilot_sheet.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../domain/agenda_event_model.dart';
 import '../services/unified_agenda_engine.dart';
@@ -151,7 +151,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Copy Morning Briefing for Gemmie AI',
+                    tooltip: 'Ask Gemmie AI for Morning Briefing',
                     icon: const Icon(
                       Icons.auto_awesome,
                       color: Color(0xFFD97706),
@@ -161,12 +161,15 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                           UnifiedAgendaEngine.buildMorningBriefingText(
                             widget.store,
                           );
-                      Clipboard.setData(ClipboardData(text: brief));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Morning Agenda Briefing copied! Paste into Gemmie AI anytime.',
-                          ),
+                      final prompt =
+                          'Review my Unified Agenda Briefing below and give me a prioritized action plan for today and this week:\n\n$brief';
+                      Navigator.pop(context);
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => TmgAiCopilotSheet(
+                          store: widget.store,
+                          initialPrompt: prompt,
                         ),
                       );
                     },
