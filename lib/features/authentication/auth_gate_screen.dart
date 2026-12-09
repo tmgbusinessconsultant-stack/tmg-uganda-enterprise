@@ -5,6 +5,7 @@ import '../enterprise/role_tailored_workspace_screen.dart';
 import '../../services/payments/payment_provider.dart';
 import 'app_lock_entry_screen.dart';
 import 'landing/unified_landing_sections.dart';
+import '../../services/security/biometric_auth_service.dart';
 import '../../services/security/device_session_service.dart';
 import '../../services/firebase/firebase_auth_guard.dart';
 import '../platform_v2/domain/platform_v2_models.dart';
@@ -50,6 +51,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   @override
   void initState() {
     super.initState();
+    BiometricAuthService.ensureLoaded().then((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
     if (widget.store.openRegisterOnExitDemo) {
       widget.store.openRegisterOnExitDemo = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1088,6 +1094,105 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                   const SizedBox(height: 16),
                   // TAB 0: SIGN-IN (3 FIELDS, ROLE-REACTIVE)
                   if (_authMode == 0) ...[
+                    if (BiometricAuthService.savedProfile != null)
+                      FutureBuilder<bool>(
+                        future:
+                            BiometricAuthService.isBiometricHardwareAvailable(),
+                        builder: (context, bioSnap) {
+                          if (bioSnap.data != true) {
+                            return const SizedBox.shrink();
+                          }
+                          final saved = BiometricAuthService.savedProfile!;
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF0FDF4),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: TmgColors.statusGreen.withValues(
+                                  alpha: 0.4,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: TmgColors.statusGreen,
+                                  child: Icon(
+                                    Icons.fingerprint,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Welcome back, ${saved.displayName}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                      const Text(
+                                        'Tap to unlock with Fingerprint or Face ID',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.black54,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: TmgColors.statusGreen,
+                                  ),
+                                  onPressed: () async {
+                                    final ok =
+                                        await BiometricAuthService.authenticateUser(
+                                          reason:
+                                              'Unlock ${saved.displayName} workspace',
+                                        );
+                                    if (!ok || !context.mounted) return;
+                                    setModalState(() {
+                                      _loginRole = saved.role;
+                                      if (saved.role == 'WORKER' ||
+                                          saved.role == 'SUPERVISOR') {
+                                        _workerCompanyPhoneCtrl.text =
+                                            saved.companyPhone;
+                                        if (saved.branchId.isNotEmpty) {
+                                          _selectedBranchId = saved.branchId;
+                                        }
+                                        if (saved.workerId.isNotEmpty) {
+                                          _selectedWorkerId = saved.workerId;
+                                        }
+                                      } else {
+                                        _bossPhoneCtrl.text = saved.identifier;
+                                      }
+                                      _pinCtrl.text = saved.pin;
+                                    });
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        backgroundColor: TmgColors.statusGreen,
+                                        content: Text(
+                                          'Biometric verified! Tap Sign In button below to enter workspace.',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: const Text('Unlock'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     const Text(
                       'SELECT YOUR ROLE',
                       style: TextStyle(
@@ -1103,6 +1208,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       children: [
                         for (final roleEntry in const [
                           ('BOSS', 'Owner', Icons.admin_panel_settings),
+                          ('PERSONAL', 'Personal', Icons.person),
                           ('SUPERVISOR', 'Supervisor', Icons.verified_user),
                           ('WORKER', 'Cashier', Icons.point_of_sale),
                           ('SUPPLIER', 'Supplier', Icons.local_shipping),
@@ -1150,7 +1256,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       )
                     else
                       CountryPhoneField(
-                        controller: _loginRole == 'BOSS'
+                        controller:
+                            (_loginRole == 'BOSS' || _loginRole == 'PERSONAL')
                             ? _bossPhoneCtrl
                             : _workerCompanyPhoneCtrl,
                         marketConfig: widget.marketConfig,
@@ -1420,7 +1527,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 );
                                 return;
                               }
-                              if (_loginRole == 'BOSS') {
+                              if (_loginRole == 'BOSS' ||
+                                  _loginRole == 'PERSONAL') {
                                 final v2Res = await TmgPlatformV2Service
                                     .instance
                                     .signInUser(
@@ -1487,6 +1595,19 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                     widget.store.startRealtimeCloudSync(biz.id);
                                   } else {
                                     widget.store.stopRealtimeCloudSync();
+                                  }
+                                  await BiometricAuthService.rememberProfile(
+                                    SavedBiometricProfile(
+                                      displayName: biz.bossName,
+                                      role: biz.isPersonal
+                                          ? 'PERSONAL'
+                                          : 'BOSS',
+                                      identifier: _bossPhoneCtrl.text.trim(),
+                                      pin: _pinCtrl.text.trim(),
+                                    ),
+                                  );
+                                  if (!mounted) {
+                                    return;
                                   }
                                   TmgPlatformV2Service.instance
                                       .bindLegacyBusinessUser(
@@ -1605,6 +1726,21 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 }
                                 if (cloudSessionReady || localSessionReady) {
                                   if (!mounted) return;
+                                  await BiometricAuthService.rememberProfile(
+                                    SavedBiometricProfile(
+                                      displayName: selectedWorker.name,
+                                      role: _loginRole,
+                                      identifier: selectedWorker.id,
+                                      pin: _pinCtrl.text.trim(),
+                                      companyPhone: _workerCompanyPhoneCtrl.text
+                                          .trim(),
+                                      branchId: branch.id,
+                                      workerId: selectedWorker.id,
+                                    ),
+                                  );
+                                  if (!mounted) {
+                                    return;
+                                  }
                                   if (cloudSessionReady) {
                                     widget.store.startRealtimeCloudSync(
                                       matchedBiz.id,
