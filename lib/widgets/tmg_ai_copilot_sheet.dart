@@ -55,13 +55,17 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
   }
 
   void _seedWelcomeMessage() {
-    final role = widget.store.currentUserRole ?? 'BOSS';
+    final role = widget.store.isPersonalWorkspace
+        ? 'PERSONAL'
+        : (widget.store.currentUserRole ?? 'BOSS');
     final biz = widget.store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
     final hasLiveKey =
         TmgAiGatewayClient.isGatewayOnline &&
         TmgAiGatewayClient.isGeminiConfiguredOnServer;
     final welcome = switch (role) {
+      'PERSONAL' =>
+        'Hello ${biz.bossName}! I am Gemmie, your Personal Wealth, Vault & Agenda AI Assistant.\nAsk me to review your personal wallets, plan a monthly savings budget, or check your Unified Agenda & upcoming holidays.',
       'WORKER' =>
         'Hello ${widget.store.loggedInUserName}! I am your TMG POS & Sector Assistant for ${config.title}.\n'
             'Ask me how to scan barcodes, record sales, print/WhatsApp receipts, or handle customer questions.',

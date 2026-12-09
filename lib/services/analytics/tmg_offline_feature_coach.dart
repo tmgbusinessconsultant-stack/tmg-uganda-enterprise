@@ -1,11 +1,20 @@
 import 'ai_workspace_memory_engine.dart';
 import '../../core/constants/business_types.dart';
+import '../../features/unified_agenda/services/unified_agenda_engine.dart';
 import '../offline/tmg_store.dart';
 import 'tmg_ai_analyst.dart';
 
 class TmgOfflineFeatureCoach {
   /// Role-specific quick-help & analytics chips shown in the AI Co-Pilot
   static List<String> suggestedPrompts(String role, BusinessType sector) {
+    if (role == 'PERSONAL') {
+      return const [
+        'Summarize my personal wallets & budget',
+        'What is on my personal agenda & calendar?',
+        'How do I save & organize documents in my Vault?',
+        'How does my Personal Account work offline & online?',
+      ];
+    }
     final config = BusinessTypeConfig.configs[sector]!;
     if (role == 'WORKER') {
       return [
@@ -54,7 +63,43 @@ class TmgOfflineFeatureCoach {
   /// Deep offline Q&A covering live metrics, app feature walkthroughs & sector best practices
   static String answerQuestion(TmgStore store, String question) {
     final q = question.toLowerCase().trim();
-    final role = store.currentUserRole ?? 'BOSS';
+    final role = store.isPersonalWorkspace
+        ? 'PERSONAL'
+        : (store.currentUserRole ?? 'BOSS');
+
+    if (role == 'PERSONAL') {
+      final wallets = store.personalWalletsForUser(store.activeBusiness.id);
+      final walletLines = wallets.isEmpty
+          ? '- Primary Wallet: ${store.currencyCode} 0'
+          : wallets
+                .map(
+                  (w) =>
+                      '- ${w.name} (${w.type}): ${w.currencyCode} ${w.balance.toStringAsFixed(0)}',
+                )
+                .join('\n');
+      final agendaBrief = UnifiedAgendaEngine.buildMorningBriefingText(store);
+      if (q.contains('agenda') ||
+          q.contains('calendar') ||
+          q.contains('schedule') ||
+          q.contains('due') ||
+          q.contains('holiday') ||
+          q.contains('reminder')) {
+        return 'YOUR PERSONAL AGENDA & UPCOMING SCHEDULE:\n$agendaBrief\n\nTip: Tap the Calendar icon at the top of your Personal Space to view month dates, public holidays, or add personal reminders.';
+      }
+      if (q.contains('vault') ||
+          q.contains('document') ||
+          q.contains('file') ||
+          q.contains('passport') ||
+          q.contains('qid')) {
+        return 'PERSONAL DOCUMENT VAULT & AI STUDIO:\n1. Private Vault: Store personal IDs, QID/passport renewal notes, receipts, and personal records safely offline.\n2. AI Document Studio: Draft letters, CVs, personal budgets, and export clean PDF or DOCX files anytime.\n3. Renewal Reminders: Add expiry dates to your Unified Agenda so you get alerted before documents expire.';
+      }
+      if (q.contains('offline') ||
+          q.contains('sync') ||
+          q.contains('internet')) {
+        return 'HOW YOUR PERSONAL ACCOUNT WORKS OFFLINE & ONLINE:\n1. Instant Offline Access: All personal wallets, expenses, vault notes, and calendar reminders save immediately to local Hive storage with zero internet needed.\n2. Private Isolation: Your personal wallets and vault remain strictly separated from any business workspace.\n3. Upgrade Anytime: Tap "Start Business" in the header whenever you want to launch a company workspace.';
+      }
+      return 'PERSONAL WEALTH & PRODUCTIVITY SUMMARY (${store.activeBusiness.bossName}):\nActive Wallets:\n$walletLines\n\n$agendaBrief\n\n50/30/20 Personal Budget Guide:\n- 50% Essentials (housing, utilities, transport, food)\n- 30% Personal & Family Goals\n- 20% Emergency Fund & Savings Growth';
+    }
     final biz = store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
 

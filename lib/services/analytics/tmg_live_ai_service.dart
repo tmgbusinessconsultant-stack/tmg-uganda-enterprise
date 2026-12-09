@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'tmg_ai_gateway_client.dart';
 import '../../core/constants/business_types.dart';
 import '../firebase/firebase_sync_service.dart';
+import '../../features/unified_agenda/services/unified_agenda_engine.dart';
 import '../offline/tmg_store.dart';
 import 'tmg_ai_analyst.dart';
 import 'tmg_offline_feature_coach.dart';
@@ -68,7 +69,9 @@ class TmgLiveAiService {
       );
     }
 
-    final role = TmgPlatformV2Service.instance.isPersonalWorkspace
+    final role =
+        (store.isPersonalWorkspace ||
+            TmgPlatformV2Service.instance.isPersonalWorkspace)
         ? 'PERSONAL'
         : (store.currentUserRole ?? 'BOSS');
     final sector = store.activeBusiness.businessType.name;
@@ -322,7 +325,9 @@ class TmgLiveAiService {
     String ragKnowledge = '',
     String rollingSummary = '',
   }) {
-    final role = TmgPlatformV2Service.instance.isPersonalWorkspace
+    final role =
+        (store.isPersonalWorkspace ||
+            TmgPlatformV2Service.instance.isPersonalWorkspace)
         ? 'PERSONAL'
         : (store.currentUserRole ?? 'BOSS');
     final biz = store.activeBusiness;
@@ -359,8 +364,20 @@ class TmgLiveAiService {
       structureRule,
     ].join(' ');
     if (role == 'PERSONAL') {
-      final user = TmgPlatformV2Service.instance.activeUser;
-      return 'You are $brandScope Personal Wealth & Finance AI Advisor helping ${user?.fullName ?? staffName} (${store.currencyCode}). '
+      final personalUser = TmgPlatformV2Service.instance.activeUser;
+      final uid = store.activeBusiness.id;
+      final wallets = store.personalWalletsForUser(uid);
+      final walletSummary = wallets.isEmpty
+          ? 'Primary Wallet (${store.currencyCode} 0)'
+          : wallets
+                .map(
+                  (w) =>
+                      '${w.name} (${w.type}): ${w.currencyCode} ${w.balance.toStringAsFixed(0)}',
+                )
+                .join(', ');
+      final agendaBrief = UnifiedAgendaEngine.buildMorningBriefingText(store);
+      return 'You are $brandScope Personal Wealth & Finance AI Advisor helping ${personalUser?.fullName ?? staffName} (${store.currencyCode}). '
+          'Live Personal Wallets: $walletSummary. Unified Personal Agenda: $agendaBrief. '
           'Focus strictly on personal income budgeting, emergency savings rate, debt payoff prioritization, and tax-ready personal statements. '
           'STRICT BOUNDARY: Never mention retail POS registers, staff payroll, or shop inventory clutter. $extraContext';
     }
