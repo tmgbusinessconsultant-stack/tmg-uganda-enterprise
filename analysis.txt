@@ -1,9 +1,0 @@
-Analyzing tmg_app...                                            
-
-   info - Unnecessary escape in string literal. Remove the '\' escape - lib\main.dart:407:149 - unnecessary_string_escapes
-   info - Unnecessary escape in string literal. Remove the '\' escape - lib\main.dart:407:196 - unnecessary_string_escapes
-   info - Unnecessary escape in string literal. Remove the '\' escape - lib\main.dart:408:136 - unnecessary_string_escapes
-   info - Unnecessary escape in string literal. Remove the '\' escape - lib\main.dart:841:150 - unnecessary_string_escapes
-   info - Unnecessary escape in string literal. Remove the '\' escape - lib\main.dart:841:183 - unnecessary_string_escapes
-   info - Unnecessary escape in string literal. Remove the '\' escape - lib\main.dart:966:191 - unnecessary_string_escapes
-
