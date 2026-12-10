@@ -1476,9 +1476,17 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     onPressed: () => _handleEnterpriseSso(
                                       EnterpriseSsoProvider.googleWorkspace,
                                     ),
-                                    icon: const Icon(
-                                      Icons.business_center_outlined,
-                                      size: 16,
+                                    icon: const CircleAvatar(
+                                      radius: 9,
+                                      backgroundColor: Color(0xFF4285F4),
+                                      child: Text(
+                                        'G',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
                                     ),
                                     label: const Text(
                                       'Google SSO',
@@ -1510,8 +1518,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       EnterpriseSsoProvider.microsoftEntraId,
                                     ),
                                     icon: const Icon(
-                                      Icons.domain_verification_outlined,
-                                      size: 16,
+                                      Icons.window_rounded,
+                                      size: 17,
+                                      color: Color(0xFF00A4EF),
                                     ),
                                     label: const Text(
                                       'Microsoft SSO',
