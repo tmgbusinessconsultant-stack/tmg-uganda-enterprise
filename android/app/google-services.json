@@ -12,7 +12,20 @@
           "package_name": "com.tmguganda.enterprise"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "904400179396-o2gk51jkdtqtmnt90klustek3bvhsh04.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tmguganda.enterprise",
+            "certificate_hash": "df69e2ed1a7f1bbb8d4157210d33a24a5cdb3d5c"
+          }
+        },
+        {
+          "client_id": "904400179396-oaj60qvoohh6qq8oboucu1afk39m3rau.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBp7tknRhfHWv-NHmlItGG-ZAzzK0VyCX4"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "904400179396-oaj60qvoohh6qq8oboucu1afk39m3rau.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
