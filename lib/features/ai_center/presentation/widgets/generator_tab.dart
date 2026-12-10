@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../../../core/config/market_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../services/analytics/tmg_ai_tools_engine.dart';
@@ -47,10 +48,24 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
 
   String _mapCategory(AiToolDefinition tool) {
     final t = tool.title.toLowerCase();
-    if (t.contains('contract') || t.contains('nda') || t.contains('legal') || t.contains('compliance')) return 'Legal';
-    if (t.contains('hr') || t.contains('job') || t.contains('cv') || t.contains('interview') || t.contains('staff')) return 'HR';
-    if (t.contains('tax') || t.contains('financial') || t.contains('budget') || t.contains('invoice')) return 'Finance';
-    if (t.contains('sop') || t.contains('checklist') || t.contains('operation')) return 'Operations';
+    if (t.contains('contract') ||
+        t.contains('nda') ||
+        t.contains('legal') ||
+        t.contains('compliance'))
+      return 'Legal';
+    if (t.contains('hr') ||
+        t.contains('job') ||
+        t.contains('cv') ||
+        t.contains('interview') ||
+        t.contains('staff'))
+      return 'HR';
+    if (t.contains('tax') ||
+        t.contains('financial') ||
+        t.contains('budget') ||
+        t.contains('invoice'))
+      return 'Finance';
+    if (t.contains('sop') || t.contains('checklist') || t.contains('operation'))
+      return 'Operations';
     return 'Executive';
   }
 
@@ -93,7 +108,9 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
       localeSettings: locale,
       description: tpl.description,
       tags: tpl.tags,
-      autoApprove: widget.user.hasPermission(DocumentPermission.approveDocuments),
+      autoApprove: widget.user.hasPermission(
+        DocumentPermission.approveDocuments,
+      ),
     );
     if (res.document != null) {
       v2.recordDocumentCreated();
@@ -112,7 +129,10 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
     final prompt = _promptCtrl.text.trim();
     if (prompt.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(backgroundColor: TmgColors.statusRed, content: Text('Enter project or business details first.')),
+        const SnackBar(
+          backgroundColor: TmgColors.statusRed,
+          content: Text('Enter project or business details first.'),
+        ),
       );
       return;
     }
@@ -133,7 +153,8 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
       final locale = GlobalTemplateLibrary.resolveLocaleFromStore(widget.store);
       final generated = await TmgAiToolsEngine.generate(
         slug: tool.slug,
-        userInput: '$prompt (Currency: ${locale.currencyCode}, Tax: ${locale.taxLabel}, Locale: ${locale.localeCode})',
+        userInput:
+            '$prompt (Currency: ${locale.currencyCode}, Tax: ${locale.taxLabel}, Locale: ${locale.localeCode})',
         marketConfig: widget.market,
         geminiApiKey: widget.store.geminiApiKey,
       );
@@ -150,12 +171,17 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
         contentPlainText: generated.output,
         tags: [tool.category.label, _mapCategory(tool), 'AI Generated'],
         classification: _classification,
-        autoApprove: widget.user.hasPermission(DocumentPermission.approveDocuments),
+        autoApprove: widget.user.hasPermission(
+          DocumentPermission.approveDocuments,
+        ),
       );
       if (!mounted) return;
       if (res.error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: TmgColors.statusRed, content: Text(res.error!)),
+          SnackBar(
+            backgroundColor: TmgColors.statusRed,
+            content: Text(res.error!),
+          ),
         );
       } else if (res.document != null) {
         v2.recordAiGenerated();
@@ -191,40 +217,76 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(child: Text(tool.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14))),
-                  TextButton(onPressed: () => setState(() => _selectedTool = null), child: const Text('Back')),
+                  Expanded(
+                    child: Text(
+                      tool.title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _selectedTool = null),
+                    child: const Text('Back'),
+                  ),
                 ],
               ),
-              Text(tool.description, style: const TextStyle(fontSize: 12, color: Colors.black87)),
+              Text(
+                tool.description,
+                style: const TextStyle(fontSize: 12, color: Colors.black87),
+              ),
               const SizedBox(height: 10),
               TextField(
                 controller: _titleCtrl,
-                decoration: const InputDecoration(labelText: 'Document Title (Optional)', border: OutlineInputBorder(), isDense: true),
+                decoration: const InputDecoration(
+                  labelText: 'Document Title (Optional)',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<DocumentClassification>(
                 isExpanded: true,
                 initialValue: _classification,
-                decoration: const InputDecoration(labelText: 'Security Classification', border: OutlineInputBorder(), isDense: true),
+                decoration: const InputDecoration(
+                  labelText: 'Security Classification',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
                 items: DocumentClassification.values
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c.label)))
+                    .map(
+                      (c) => DropdownMenuItem(value: c, child: Text(c.label)),
+                    )
                     .toList(),
-                onChanged: (v) { if (v != null) setState(() => _classification = v); },
+                onChanged: (v) {
+                  if (v != null) setState(() => _classification = v);
+                },
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _promptCtrl,
                 maxLines: 3,
-                decoration: InputDecoration(labelText: tool.promptHint, border: const OutlineInputBorder()),
+                decoration: InputDecoration(
+                  labelText: tool.promptHint,
+                  border: const OutlineInputBorder(),
+                ),
               ),
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: Colors.white,
+                  ),
                   onPressed: _isGenerating ? null : () => _generate(tool),
                   icon: const Icon(Icons.auto_awesome, size: 17),
-                  label: Text(_isGenerating ? 'Generating Document...' : 'Generate & Open in Rich Editor'),
+                  label: Text(
+                    _isGenerating
+                        ? 'Generating Document...'
+                        : 'Generate & Open in Rich Editor',
+                  ),
                 ),
               ),
             ],
@@ -234,17 +296,25 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
     }
 
     final q = _searchQuery.trim().toLowerCase();
-    final filteredTemplates = GlobalTemplateLibrary.allTenTemplates.where((tpl) {
-      if (_selectedCategory != 'ALL' && tpl.category.toLowerCase() != _selectedCategory.toLowerCase()) return false;
+    final filteredTemplates = GlobalTemplateLibrary.allTenTemplates.where((
+      tpl,
+    ) {
+      if (_selectedCategory != 'ALL' &&
+          tpl.category.toLowerCase() != _selectedCategory.toLowerCase())
+        return false;
       if (q.isEmpty) return true;
-      return tpl.title.toLowerCase().contains(q) || tpl.description.toLowerCase().contains(q);
+      return tpl.title.toLowerCase().contains(q) ||
+          tpl.description.toLowerCase().contains(q);
     }).toList();
 
     final filteredTools = TmgAiToolsEngine.allNineTools.where((tool) {
       final cat = _mapCategory(tool);
-      if (_selectedCategory != 'ALL' && cat.toLowerCase() != _selectedCategory.toLowerCase()) return false;
+      if (_selectedCategory != 'ALL' &&
+          cat.toLowerCase() != _selectedCategory.toLowerCase())
+        return false;
       if (q.isEmpty) return true;
-      return tool.title.toLowerCase().contains(q) || tool.description.toLowerCase().contains(q);
+      return tool.title.toLowerCase().contains(q) ||
+          tool.description.toLowerCase().contains(q);
     }).toList();
 
     return Column(
@@ -252,70 +322,128 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
       children: [
         TextField(
           decoration: const InputDecoration(
-hintText: 'Filter templates & AI generators...',
-prefixIcon: Icon(Icons.search, size: 18),
-border: OutlineInputBorder(),
-isDense: true,
-),
-onChanged: (v) => setState(() => _searchQuery = v),
-),
-const SizedBox(height: 8),
-SingleChildScrollView(
-scrollDirection: Axis.horizontal,
-child: Row(
-children: ['ALL', 'Legal', 'HR', 'Finance', 'Operations', 'Executive']
-.map((cat) => Padding(
-padding: const EdgeInsets.only(right: 6),
-child: ChoiceChip(
-visualDensity: VisualDensity.compact,
-label: Text(cat, style: const TextStyle(fontSize: 11)),
-selected: _selectedCategory == cat,
-onSelected: (sel) => setState(() => _selectedCategory = cat),
-),
-))
-.toList(),
-),
-),
-const SizedBox(height: 10),
-Text(
-'GLOBAL TEMPLATE LIBRARY (${filteredTemplates.length} \u2022 ${widget.store.currencyCode})',
-style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy),
-),
-const SizedBox(height: 6),
-SingleChildScrollView(
-scrollDirection: Axis.horizontal,
-child: Row(
-children: filteredTemplates
-.map((tpl) => Padding(
-padding: const EdgeInsets.only(right: 8),
-child: ActionChip(
-avatar: const Icon(Icons.article_outlined, size: 16, color: TmgColors.primaryNavy),
-label: Text(tpl.title, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-onPressed: () => _createFromGlobalTemplate(tpl),
-),
-))
-.toList(),
-),
-),
-const SizedBox(height: 12),
-Text(
-'AI EXECUTIVE DOCUMENT GENERATORS (${filteredTools.length})',
-style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy),
-),
-const SizedBox(height: 6),
-...filteredTools.map((tool) => Card(
-child: ListTile(
-leading: CircleAvatar(
-backgroundColor: TmgColors.primaryNavy,
-child: Text('${tool.number}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-),
-title: Text(tool.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-subtitle: Text('${_mapCategory(tool)} \u2022 ${tool.description}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5)),
-trailing: const Icon(Icons.chevron_right),
-onTap: () => setState(() => _selectedTool = tool),
-),
-)),
-],
-);
-}
+            hintText: 'Filter templates & AI generators...',
+            prefixIcon: Icon(Icons.search, size: 18),
+            border: OutlineInputBorder(),
+            isDense: true,
+          ),
+          onChanged: (v) => setState(() => _searchQuery = v),
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children:
+                ['ALL', 'Legal', 'HR', 'Finance', 'Operations', 'Executive']
+                    .map(
+                      (cat) => Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(
+                            cat,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          selected: _selectedCategory == cat,
+                          onSelected: (sel) =>
+                              setState(() => _selectedCategory = cat),
+                        ),
+                      ),
+                    )
+                    .toList(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'GLOBAL TEMPLATE LIBRARY (${filteredTemplates.length} \u2022 ${widget.store.currencyCode})',
+          style: const TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 12.5,
+            color: TmgColors.primaryNavy,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ...filteredTemplates.map(
+          (tpl) => Card(
+            margin: const EdgeInsets.only(bottom: 6),
+            child: ListTile(
+              dense: true,
+              leading: const CircleAvatar(
+                radius: 16,
+                backgroundColor: Color(0xFFEFF6FF),
+                child: Icon(
+                  Icons.article_outlined,
+                  size: 17,
+                  color: TmgColors.primaryNavy,
+                ),
+              ),
+              title: Text(
+                tpl.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+              subtitle: Text(
+                '${tpl.category} \u2022 ${tpl.description}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              trailing: const Icon(
+                Icons.open_in_new,
+                size: 17,
+                color: TmgColors.primaryNavy,
+              ),
+              onTap: () => _createFromGlobalTemplate(tpl),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'AI EXECUTIVE DOCUMENT GENERATORS (${filteredTools.length})',
+          style: const TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 12.5,
+            color: TmgColors.primaryNavy,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ...filteredTools.map(
+          (tool) => Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: TmgColors.primaryNavy,
+                child: Text(
+                  '${tool.number}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              title: Text(
+                tool.title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13.5,
+                ),
+              ),
+              subtitle: Text(
+                '${_mapCategory(tool)} \u2022 ${tool.description}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => setState(() => _selectedTool = tool),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

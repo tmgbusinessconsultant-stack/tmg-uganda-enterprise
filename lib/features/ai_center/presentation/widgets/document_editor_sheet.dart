@@ -1,11 +1,14 @@
-﻿import '../../../platform_v2/services/tmg_platform_v2_service.dart';
+import '../../../platform_v2/services/tmg_platform_v2_service.dart';
 import '../../../platform_v2/domain/platform_v2_models.dart';
 import '../../services/document_governance_service.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+
 import '../../../../core/config/market_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../services/analytics/tmg_ai_tools_engine.dart';
@@ -54,10 +57,13 @@ class _EnterpriseQuillEditorModal extends StatefulWidget {
   });
 
   @override
-  State<_EnterpriseQuillEditorModal> createState() => _EnterpriseQuillEditorModalState();
+  State<_EnterpriseQuillEditorModal> createState() =>
+      _EnterpriseQuillEditorModalState();
 }
 
-class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal> with WidgetsBindingObserver {
+class _EnterpriseQuillEditorModalState
+    extends State<_EnterpriseQuillEditorModal>
+    with WidgetsBindingObserver {
   final _repo = DocumentRepository.instance;
   final _approvalSvc = DocumentApprovalService.instance;
   final _taskSvc = DocumentTaskService.instance;
@@ -78,23 +84,33 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _quillController = _buildControllerFromDelta(widget.document.contentDeltaJson, readOnly: true);
+    _quillController = _buildControllerFromDelta(
+      widget.document.contentDeltaJson,
+      readOnly: true,
+    );
     DocumentAuditService.instance.record(
       user: widget.user,
       document: widget.document,
       action: 'Opened',
-      details: '${widget.user.userName} (${widget.user.roleCode}) opened ${widget.document.title} (${widget.document.version})',
+      details:
+          '${widget.user.userName} (${widget.user.roleCode}) opened ${widget.document.title} (${widget.document.version})',
     );
     _repo.saveAndSync();
     _initLockAndRecovery();
   }
-  QuillController _buildControllerFromDelta(String deltaJson, {required bool readOnly}) {
+
+  QuillController _buildControllerFromDelta(
+    String deltaJson, {
+    required bool readOnly,
+  }) {
     Document doc;
     try {
       final decoded = jsonDecode(deltaJson);
       final List ops = decoded is List
           ? decoded
-          : (decoded is Map && decoded['ops'] is List ? decoded['ops'] as List : const []);
+          : (decoded is Map && decoded['ops'] is List
+                ? decoded['ops'] as List
+                : const []);
       doc = ops.isEmpty ? Document() : Document.fromJson(ops);
     } on Exception {
       doc = Document()..insert(0, widget.document.contentPlainText);
@@ -107,10 +123,14 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
     ctrl.addListener(_onQuillChanged);
     return ctrl;
   }
+
   Future _initLockAndRecovery() async {
     final canEdit = widget.user.hasPermission(DocumentPermission.editDocuments);
     if (canEdit) {
-      final locked = await _repo.acquireEditLock(widget.user, widget.document.id);
+      final locked = await _repo.acquireEditLock(
+        widget.user,
+        widget.document.id,
+      );
       if (mounted) {
         setState(() {
           _hasLock = locked;
@@ -118,19 +138,30 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
         });
       }
       if (locked) {
-        _autosaveTimer = Timer.periodic(const Duration(seconds: 10), (Timer _) => _runAutosave());
+        _autosaveTimer = Timer.periodic(
+          const Duration(seconds: 10),
+          (Timer _) => _runAutosave(),
+        );
       }
     }
-    final draft = await _repo.getRecoveryDraft(businessId: widget.user.businessId, documentId: widget.document.id);
-    if (mounted && draft != null && (draft['plainText'] ?? '').trim() != widget.document.contentPlainText.trim()) {
+    final draft = await _repo.getRecoveryDraft(
+      businessId: widget.user.businessId,
+      documentId: widget.document.id,
+    );
+    if (mounted &&
+        draft != null &&
+        (draft['plainText'] ?? '').trim() !=
+            widget.document.contentPlainText.trim()) {
       setState(() => _pendingRecoveryDraft = draft);
     }
   }
+
   void _onQuillChanged() {
     if (!_hasUnsavedChanges && _hasLock) {
       setState(() => _hasUnsavedChanges = true);
     }
   }
+
   Future _runAutosave() async {
     if (!_hasLock || !_hasUnsavedChanges) return;
     final deltaJson = jsonEncode(_quillController.document.toDelta().toJson());
@@ -149,6 +180,7 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
       });
     }
   }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
@@ -157,16 +189,19 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
       _runAutosave();
     }
   }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _autosaveTimer?.cancel();
     if (_hasUnsavedChanges && _hasLock) {
-      final deltaJson = jsonEncode(_quillController.document.toDelta().toJson());
+      final deltaJson = jsonEncode(
+        _quillController.document.toDelta().toJson(),
+      );
       final plainText = _quillController.document.toPlainText().trim();
       _repo.saveRecoveryDraft(
-      businessId: widget.user.businessId,
-      documentId: widget.document.id,
+        businessId: widget.user.businessId,
+        documentId: widget.document.id,
         deltaJson: deltaJson,
         plainText: plainText,
       );
@@ -182,6 +217,7 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
     _taskAssigneeCtrl.dispose();
     super.dispose();
   }
+
   Future _openAiWriterInsertDialog() async {
     final promptCtrl = TextEditingController();
     String selectedSlug = TmgAiToolsEngine.allNineTools.first.slug;
@@ -191,7 +227,10 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
           title: const Text('AI Writer -> Insert Into Document'),
           content: SingleChildScrollView(
             child: Column(
@@ -201,24 +240,39 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                 DropdownButtonFormField(
                   isExpanded: true,
                   initialValue: selectedSlug,
-                  decoration: const InputDecoration(labelText: 'AI Section Generator', border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: 'AI Section Generator',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                   items: TmgAiToolsEngine.allNineTools
-                      .map((t) => DropdownMenuItem(value: t.slug, child: Text(t.title)))
+                      .map(
+                        (t) => DropdownMenuItem(
+                          value: t.slug,
+                          child: Text(t.title),
+                        ),
+                      )
                       .toList(),
-                  onChanged: (v) { if (v != null) setD(() => selectedSlug = v); },
+                  onChanged: (v) {
+                    if (v != null) setD(() => selectedSlug = v);
+                  },
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: promptCtrl,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText: 'Describe section to draft (${widget.document.localeSettings.currencyCode})',
+                    labelText:
+                        'Describe section to draft (${widget.document.localeSettings.currencyCode})',
                     border: const OutlineInputBorder(),
                   ),
                 ),
                 if (previewText != null) ...[
                   const SizedBox(height: 10),
-                  const Text('AI Preview:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  const Text(
+                    'AI Preview:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
                   Container(
                     margin: const EdgeInsets.only(top: 4),
                     padding: const EdgeInsets.all(8),
@@ -226,25 +280,48 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                       color: Colors.blueGrey.shade50,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(previewText!, maxLines: 8, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5)),
+                    child: Text(
+                      previewText!,
+                      maxLines: 8,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
                   ),
                 ],
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                minimumSize: const Size(0, 30),
+              ),
               onPressed: generating
                   ? null
                   : () async {
                       if (promptCtrl.text.trim().isEmpty) return;
-                      final aiQuotaErr = TmgPlatformV2Service.instance.checkAiGenerationQuota();
-                      if (aiQuotaErr != null) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(aiQuotaErr))); return; }
+                      final aiQuotaErr = TmgPlatformV2Service.instance
+                          .checkAiGenerationQuota();
+                      if (aiQuotaErr != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: TmgColors.statusRed,
+                            content: Text(aiQuotaErr),
+                          ),
+                        );
+                        return;
+                      }
                       setD(() => generating = true);
                       final out = await TmgAiToolsEngine.generate(
                         slug: selectedSlug,
-                        userInput: '${promptCtrl.text.trim()} (Active Currency: ${widget.document.localeSettings.currencyCode}, Tax: ${widget.document.localeSettings.taxLabel})',
+                        userInput:
+                            '${promptCtrl.text.trim()} (Active Currency: ${widget.document.localeSettings.currencyCode}, Tax: ${widget.document.localeSettings.taxLabel})',
                         marketConfig: widget.market,
                         geminiApiKey: widget.store?.geminiApiKey ?? '',
                       );
@@ -259,12 +336,19 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
             ),
             if (previewText != null)
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: TmgColors.primaryNavy,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: () {
-                  final insertOffset = _quillController.selection.baseOffset >= 0
+                  final insertOffset =
+                      _quillController.selection.baseOffset >= 0
                       ? _quillController.selection.baseOffset
                       : _quillController.document.length - 1;
-                  _quillController.document.insert(insertOffset.clamp(0, _quillController.document.length - 1), '\n${previewText!}\n');
+                  _quillController.document.insert(
+                    insertOffset.clamp(0, _quillController.document.length - 1),
+                    '\n${previewText!}\n',
+                  );
                   _hasUnsavedChanges = true;
                   Navigator.pop(ctx);
                 },
@@ -275,9 +359,18 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
       ),
     );
   }
+
   List _computeVersionDiff(DocumentVersion older, String currentPlain) {
-    final oldLines = older.contentPlainText.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
-    final newLines = currentPlain.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
+    final oldLines = older.contentPlainText
+        .split('\n')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+    final newLines = currentPlain
+        .split('\n')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
     final diff = [];
     for (final line in newLines.difference(oldLines)) {
       diff.add('+ Added: $line');
@@ -287,6 +380,7 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
     }
     return diff;
   }
+
   @override
   Widget build(BuildContext context) {
     final doc = widget.document;
@@ -297,7 +391,10 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
     final canDelete = user.hasPermission(DocumentPermission.deleteDocuments);
     final orgName = widget.store?.activeBusiness.bossName ?? 'TMG Enterprise';
     final mq = MediaQuery.of(context);
-    final availableHeight = (mq.size.height - mq.viewInsets.bottom - 12).clamp(260.0, mq.size.height * 0.94);
+    final availableHeight = (mq.size.height - mq.viewInsets.bottom - 12).clamp(
+      260.0,
+      mq.size.height * 0.94,
+    );
     return Padding(
       padding: EdgeInsets.only(
         left: 12,
@@ -316,17 +413,30 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(doc.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy)),
+                      Text(
+                        doc.title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                          color: TmgColors.primaryNavy,
+                        ),
+                      ),
                       Text(
                         '${doc.category} \u2022 ${doc.version} \u2022 ${doc.documentStatus.label} \u2022 ${doc.localeSettings.currencyCode}',
-                        style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.black54,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
                   tooltip: 'Star Document',
-                  icon: Icon(doc.isStarred ? Icons.star : Icons.star_border, color: TmgColors.executiveGold),
+                  icon: Icon(
+                    doc.isStarred ? Icons.star : Icons.star_border,
+                    color: TmgColors.executiveGold,
+                  ),
                   onPressed: () {
                     _repo.toggleStar(user, doc.id);
                     setState(() {});
@@ -334,20 +444,45 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                 ),
                 IconButton(
                   tooltip: 'Pin Document',
-                  icon: Icon(doc.isPinned ? Icons.push_pin : Icons.push_pin_outlined, color: TmgColors.primaryNavy),
+                  icon: Icon(
+                    doc.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                    color: TmgColors.primaryNavy,
+                  ),
                   onPressed: () {
                     _repo.togglePin(user, doc.id);
                     setState(() {});
                   },
                 ),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                if (mq.viewInsets.bottom > 0)
+                  TextButton.icon(
+                    onPressed: () => FocusScope.of(context).unfocus(),
+                    icon: const Icon(Icons.keyboard_hide, size: 17),
+                    label: const Text(
+                      'Done',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ],
             ),
-            if (!_hasLock && user.hasPermission(DocumentPermission.editDocuments))
+            if (!_hasLock &&
+                user.hasPermission(DocumentPermission.editDocuments))
               Container(
                 margin: const EdgeInsets.only(top: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Row(
                   children: [
                     const Icon(Icons.lock, size: 15, color: Colors.deepOrange),
@@ -355,7 +490,10 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                     Expanded(
                       child: Text(
                         'Read-only mode: Locked for editing by ${doc.editingBy ?? "another user"}.',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -364,21 +502,41 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
             if (_pendingRecoveryDraft != null)
               Container(
                 margin: const EdgeInsets.only(top: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Row(
                   children: [
-                    const Icon(Icons.restore_page, size: 16, color: TmgColors.primaryNavy),
+                    const Icon(
+                      Icons.restore_page,
+                      size: 16,
+                      color: TmgColors.primaryNavy,
+                    ),
                     const SizedBox(width: 6),
                     const Expanded(
-                      child: Text('Recover unsaved document draft?', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      child: Text(
+                        'Recover unsaved document draft?',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                     TextButton(
                       onPressed: () {
-                        final deltaJson = _pendingRecoveryDraft!['deltaJson'] ?? '';
+                        final deltaJson =
+                            _pendingRecoveryDraft!['deltaJson'] ?? '';
                         _quillController.removeListener(_onQuillChanged);
                         _quillController.dispose();
-                        _quillController = _buildControllerFromDelta(deltaJson, readOnly: !_hasLock);
+                        _quillController = _buildControllerFromDelta(
+                          deltaJson,
+                          readOnly: !_hasLock,
+                        );
                         setState(() {
                           _pendingRecoveryDraft = null;
                           _hasUnsavedChanges = true;
@@ -388,8 +546,12 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
                     ),
                     TextButton(
                       onPressed: () async {
-                        await _repo.clearRecoveryDraft(businessId: widget.user.businessId, documentId: doc.id);
-                        if (mounted) setState(() => _pendingRecoveryDraft = null);
+                        await _repo.clearRecoveryDraft(
+                          businessId: widget.user.businessId,
+                          documentId: doc.id,
+                        );
+                        if (mounted)
+                          setState(() => _pendingRecoveryDraft = null);
                       },
                       child: const Text('Discard'),
                     ),
@@ -401,145 +563,305 @@ class _EnterpriseQuillEditorModalState extends State<_EnterpriseQuillEditorModal
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                if (_hasLock)
-                  OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
-                    onPressed: _openAiWriterInsertDialog,
-                    icon: const Icon(Icons.auto_awesome, size: 15, color: TmgColors.primaryNavy),
-                    label: const Text('AI Writer', style: TextStyle(fontSize: 11.5)),
-                  ),
-                OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
-                  onPressed: () {
-                    final err = DocumentGovernanceService.instance.signDocument(
-                      user: user,
-                      document: doc,
-                      captureType: SignatureCaptureType.typed,
-                      typedValue: user.userName,
-                    );
-                    if (err != null) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
-                    } else {
-                      setState(() {});
-                    }
-                  },
-                  icon: const Icon(Icons.draw, size: 15, color: TmgColors.executiveGreen),
-                  label: Text(
-                    DocumentGovernanceService.instance.recordFor(doc.id).signatureStatus == 'signed' ? 'Signed' : 'Sign',
-                    style: const TextStyle(fontSize: 11.5),
-),
-),
-OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
-onPressed: () {
-final gov = DocumentGovernanceService.instance;
-final current = gov.recordFor(doc.id).lifecycleState;
-final next = current == DocumentLifecycleState.legalHold
-? DocumentLifecycleState.active
-: DocumentLifecycleState.legalHold;
-gov.setLifecycleState(user: user, document: doc, newState: next);
-setState(() {});
-},
-icon: const Icon(Icons.gavel, size: 15, color: Colors.deepPurple),
-label: Text(
-DocumentGovernanceService.instance.recordFor(doc.id).lifecycleState == DocumentLifecycleState.legalHold ? 'Legal Hold ON' : 'Legal Hold',
-style: const TextStyle(fontSize: 11.5),
-),
-),
-if (canExport) ...[
-                  OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
-                    onPressed: () async {
-                      final deltaJson = jsonEncode(_quillController.document.toDelta().toJson());
-                      await QuillPdfExportService.shareOrDownloadPdf(
-                        document: doc,
-                        deltaJson: deltaJson,
-                        organizationName: orgName,
-                      );
-                      DocumentAuditService.instance.record(
-                        user: user,
-                        document: doc,
-                        action: 'Downloaded',
-                        details: 'Exported ${doc.title} (${doc.version}) as Delta->PDF',
-                      );
-                      _repo.saveAndSync();
-                    },
-                    icon: const Icon(Icons.picture_as_pdf, size: 15, color: Colors.red),
-                    label: const Text('PDF', style: TextStyle(fontSize: 11.5)),
-                  ),
-                  OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
-                    onPressed: () async {
-                      await AiDocumentDocxService.exportDocx(
-                        title: doc.title,
-                        content: _quillController.document.toPlainText().trim(),
-                        slug: doc.id,
-                      );
-                      DocumentAuditService.instance.record(
-                        user: user,
-                        document: doc,
-                        action: 'Downloaded',
-                        details: 'Exported ${doc.title} (${doc.version}) as DOCX',
-                      );
-                      _repo.saveAndSync();
-                    },
-                    icon: const Icon(Icons.description, size: 15, color: Colors.blue),
-                    label: const Text('DOCX', style: TextStyle(fontSize: 11.5)),
-                  ),
-                ],
-                if (canShare)
-                  OutlinedButton.icon(style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)), 
-                    onPressed: () => showDocumentShareDialog(
-                      context: context,
-                      user: user,
-                      document: doc,
-                      onUpdated: () => setState(() {}),
+                  if (_hasLock)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        minimumSize: const Size(0, 30),
+                      ),
+                      onPressed: _openAiWriterInsertDialog,
+                      icon: const Icon(
+                        Icons.auto_awesome,
+                        size: 15,
+                        color: TmgColors.primaryNavy,
+                      ),
+                      label: const Text(
+                        'AI Writer',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
                     ),
-                    icon: const Icon(Icons.share, size: 15),
-                    label: Text('Share (${doc.shares.where((s) => s.isActive).length})', style: const TextStyle(fontSize: 11.5)),
-                  ),
-                if (!canApprove && doc.documentStatus == DocumentWorkflowStatus.draft)
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                    onPressed: () {
-                      _approvalSvc.submitForApproval(user: user, documentId: doc.id);
-                      setState(() {});
-                    },
-                    icon: const Icon(Icons.send, size: 14),
-                    label: const Text('Submit for Approval', style: TextStyle(fontSize: 11.5)),
-                  ),
-                if (canApprove && doc.documentStatus != DocumentWorkflowStatus.approved)
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
-                    onPressed: () {
-                      _approvalSvc.decideApproval(user: user, documentId: doc.id, approve: true);
-                      setState(() {});
-                    },
-                    icon: const Icon(Icons.verified, size: 14),
-                    label: const Text('Approve', style: TextStyle(fontSize: 11.5)),
-                  ),
-                if (canApprove && doc.documentStatus == DocumentWorkflowStatus.inReview)
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      minimumSize: const Size(0, 30),
+                    ),
                     onPressed: () {
-                      _approvalSvc.decideApproval(user: user, documentId: doc.id, approve: false);
+                      final err = DocumentGovernanceService.instance
+                          .signDocument(
+                            user: user,
+                            document: doc,
+                            captureType: SignatureCaptureType.typed,
+                            typedValue: user.userName,
+                          );
+                      if (err != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: TmgColors.statusRed,
+                            content: Text(err),
+                          ),
+                        );
+                      } else {
+                        setState(() {});
+                      }
+                    },
+                    icon: const Icon(
+                      Icons.draw,
+                      size: 15,
+                      color: TmgColors.executiveGreen,
+                    ),
+                    label: Text(
+                      DocumentGovernanceService.instance
+                                  .recordFor(doc.id)
+                                  .signatureStatus ==
+                              'signed'
+                          ? 'Signed'
+                          : 'Sign',
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      minimumSize: const Size(0, 30),
+                    ),
+                    onPressed: () {
+                      final gov = DocumentGovernanceService.instance;
+                      final current = gov.recordFor(doc.id).lifecycleState;
+                      final next = current == DocumentLifecycleState.legalHold
+                          ? DocumentLifecycleState.active
+                          : DocumentLifecycleState.legalHold;
+                      gov.setLifecycleState(
+                        user: user,
+                        document: doc,
+                        newState: next,
+                      );
                       setState(() {});
                     },
-                    icon: const Icon(Icons.cancel, size: 14),
-                    label: const Text('Reject', style: TextStyle(fontSize: 11.5)),
+                    icon: const Icon(
+                      Icons.gavel,
+                      size: 15,
+                      color: Colors.deepPurple,
+                    ),
+                    label: Text(
+                      DocumentGovernanceService.instance
+                                  .recordFor(doc.id)
+                                  .lifecycleState ==
+                              DocumentLifecycleState.legalHold
+                          ? 'Legal Hold ON'
+                          : 'Legal Hold',
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
                   ),
-                if (canDelete && !doc.isDeleted)
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: const Size(0, 30)),
-                    onPressed: () {
-                      _repo.moveToRecycleBin(user: user, documentId: doc.id);
-                      Navigator.pop(context);
-                    },
-                    icon: const Icon(Icons.delete_outline, size: 14),
-                    label: const Text('Trash', style: TextStyle(fontSize: 11.5)),
-                  ),
+                  if (canExport) ...[
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        minimumSize: const Size(0, 30),
+                      ),
+                      onPressed: () async {
+                        final deltaJson = jsonEncode(
+                          _quillController.document.toDelta().toJson(),
+                        );
+                        await QuillPdfExportService.shareOrDownloadPdf(
+                          document: doc,
+                          deltaJson: deltaJson,
+                          organizationName: orgName,
+                        );
+                        DocumentAuditService.instance.record(
+                          user: user,
+                          document: doc,
+                          action: 'Downloaded',
+                          details:
+                              'Exported ${doc.title} (${doc.version}) as Delta->PDF',
+                        );
+                        _repo.saveAndSync();
+                      },
+                      icon: const Icon(
+                        Icons.picture_as_pdf,
+                        size: 15,
+                        color: Colors.red,
+                      ),
+                      label: const Text(
+                        'PDF',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        minimumSize: const Size(0, 30),
+                      ),
+                      onPressed: () async {
+                        await AiDocumentDocxService.exportDocx(
+                          title: doc.title,
+                          content: _quillController.document
+                              .toPlainText()
+                              .trim(),
+                          slug: doc.id,
+                        );
+                        DocumentAuditService.instance.record(
+                          user: user,
+                          document: doc,
+                          action: 'Downloaded',
+                          details:
+                              'Exported ${doc.title} (${doc.version}) as DOCX',
+                        );
+                        _repo.saveAndSync();
+                      },
+                      icon: const Icon(
+                        Icons.description,
+                        size: 15,
+                        color: Colors.blue,
+                      ),
+                      label: const Text(
+                        'DOCX',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                  ],
+                  if (canShare)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        minimumSize: const Size(0, 30),
+                      ),
+                      onPressed: () => showDocumentShareDialog(
+                        context: context,
+                        user: user,
+                        document: doc,
+                        onUpdated: () => setState(() {}),
+                      ),
+                      icon: const Icon(Icons.share, size: 15),
+                      label: Text(
+                        'Share (${doc.shares.where((s) => s.isActive).length})',
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                  if (!canApprove &&
+                      doc.documentStatus == DocumentWorkflowStatus.draft)
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: TmgColors.primaryNavy,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () {
+                        _approvalSvc.submitForApproval(
+                          user: user,
+                          documentId: doc.id,
+                        );
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.send, size: 14),
+                      label: const Text(
+                        'Submit for Approval',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                  if (canApprove &&
+                      doc.documentStatus != DocumentWorkflowStatus.approved)
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: TmgColors.statusGreen,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () {
+                        _approvalSvc.decideApproval(
+                          user: user,
+                          documentId: doc.id,
+                          approve: true,
+                        );
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.verified, size: 14),
+                      label: const Text(
+                        'Approve',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                  if (canApprove &&
+                      doc.documentStatus == DocumentWorkflowStatus.inReview)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: TmgColors.statusRed,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        minimumSize: const Size(0, 30),
+                      ),
+                      onPressed: () {
+                        _approvalSvc.decideApproval(
+                          user: user,
+                          documentId: doc.id,
+                          approve: false,
+                        );
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.cancel, size: 14),
+                      label: const Text(
+                        'Reject',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                  if (canDelete && !doc.isDeleted)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: TmgColors.statusRed,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        minimumSize: const Size(0, 30),
+                      ),
+                      onPressed: () {
+                        _repo.moveToRecycleBin(user: user, documentId: doc.id);
+                        Navigator.pop(context);
+                      },
+                      icon: const Icon(Icons.delete_outline, size: 14),
+                      label: const Text(
+                        'Trash',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ),
                 ],
               ),
             ),
             if (_autosaveStatus != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(_autosaveStatus!, style: const TextStyle(fontSize: 10.5, color: TmgColors.statusGreen)),
+                child: Text(
+                  _autosaveStatus!,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: TmgColors.statusGreen,
+                  ),
+                ),
               ),
             const Divider(),
             if (_hasLock)
@@ -551,16 +873,22 @@ if (canExport) ...[
               child: ListView(
                 children: [
                   Container(
-                    height: 240,
+                    height: mq.viewInsets.bottom > 0
+                        ? (availableHeight * 0.58).clamp(170.0, 320.0)
+                        : (availableHeight * 0.54).clamp(320.0, 560.0),
                     decoration: BoxDecoration(
+                      color: Colors.white,
                       border: Border.all(color: Colors.grey.shade400),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: QuillEditor.basic(
                       controller: _quillController,
                       config: const QuillEditorConfig(
-                        padding: EdgeInsets.all(10),
-                        placeholder: 'Write or format your enterprise document...',
+                        padding: EdgeInsets.all(12),
+                        expands: true,
+                        scrollable: true,
+                        placeholder:
+                            'Write or format your enterprise document...',
                       ),
                     ),
                   ),
@@ -580,10 +908,17 @@ if (canExport) ...[
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: Colors.white,
+                          ),
                           onPressed: () {
-                            final deltaJson = jsonEncode(_quillController.document.toDelta().toJson());
-                            final plainText = _quillController.document.toPlainText().trim();
+                            final deltaJson = jsonEncode(
+                              _quillController.document.toDelta().toJson(),
+                            );
+                            final plainText = _quillController.document
+                                .toPlainText()
+                                .trim();
                             _repo.saveNewVersion(
                               user: user,
                               documentId: doc.id,
@@ -603,73 +938,148 @@ if (canExport) ...[
                     ),
                   ],
                   const SizedBox(height: 12),
-                  Text('VERSION HISTORY (${doc.versions.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                  ...doc.versions.map((v) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('${v.versionLabel} \u2022 ${v.editorName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        subtitle: Text('${v.changeSummary} (${DateFormat('dd MMM HH:mm').format(v.timestampUtc)} UTC)', style: const TextStyle(fontSize: 11)),
-                        trailing: Wrap(
-                          spacing: 4,
-                          children: [
-                            if (v.versionLabel != doc.version)
-                              TextButton(
-                                onPressed: () => setState(() => _comparingVersion = _comparingVersion == v ? null : v),
-                                child: Text(_comparingVersion == v ? 'Hide Diff' : 'Compare', style: const TextStyle(fontSize: 11)),
-                              ),
-                            if (_hasLock && v.versionLabel != doc.version)
-                              TextButton(
-                                onPressed: () {
-                                  _repo.restoreVersion(user: user, documentId: doc.id, versionToRestore: v);
-                                  _quillController.removeListener(_onQuillChanged);
-                                  _quillController.dispose();
-                                  _quillController = _buildControllerFromDelta(doc.contentDeltaJson, readOnly: !_hasLock);
-                                  setState(() => _comparingVersion = null);
-                                },
-                                child: const Text('Restore', style: TextStyle(fontSize: 11)),
-                              ),
-                          ],
+                  Text(
+                    'VERSION HISTORY (${doc.versions.length})',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                  ...doc.versions.map(
+                    (v) => ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        '${v.versionLabel} \u2022 ${v.editorName}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
                         ),
-                      )),
+                      ),
+                      subtitle: Text(
+                        '${v.changeSummary} (${DateFormat('dd MMM HH:mm').format(v.timestampUtc)} UTC)',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      trailing: Wrap(
+                        spacing: 4,
+                        children: [
+                          if (v.versionLabel != doc.version)
+                            TextButton(
+                              onPressed: () => setState(
+                                () => _comparingVersion = _comparingVersion == v
+                                    ? null
+                                    : v,
+                              ),
+                              child: Text(
+                                _comparingVersion == v
+                                    ? 'Hide Diff'
+                                    : 'Compare',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ),
+                          if (_hasLock && v.versionLabel != doc.version)
+                            TextButton(
+                              onPressed: () {
+                                _repo.restoreVersion(
+                                  user: user,
+                                  documentId: doc.id,
+                                  versionToRestore: v,
+                                );
+                                _quillController.removeListener(
+                                  _onQuillChanged,
+                                );
+                                _quillController.dispose();
+                                _quillController = _buildControllerFromDelta(
+                                  doc.contentDeltaJson,
+                                  readOnly: !_hasLock,
+                                );
+                                setState(() => _comparingVersion = null);
+                              },
+                              child: const Text(
+                                'Restore',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                   if (_comparingVersion != null)
                     Container(
                       padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Comparing ${_comparingVersion!.versionLabel} vs Current (${doc.version})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                          Text(
+                            'Comparing ${_comparingVersion!.versionLabel} vs Current (${doc.version})',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11.5,
+                            ),
+                          ),
                           const SizedBox(height: 4),
-                          ..._computeVersionDiff(_comparingVersion!, _quillController.document.toPlainText().trim())
-                              .map((line) => Text(
-                                    line,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: line.startsWith('+') ? TmgColors.statusGreen : TmgColors.statusRed,
-                                    ),
-                                  )),
+                          ..._computeVersionDiff(
+                            _comparingVersion!,
+                            _quillController.document.toPlainText().trim(),
+                          ).map(
+                            (line) => Text(
+                              line,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: line.startsWith('+')
+                                    ? TmgColors.statusGreen
+                                    : TmgColors.statusRed,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   const Divider(),
-                  Text('COMMENTS (${doc.comments.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                  ...doc.comments.map((c) => Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text('\u2022 ${c.authorName} (${c.authorRole}): ${c.message}', style: const TextStyle(fontSize: 12)),
-                      )),
+                  Text(
+                    'COMMENTS (${doc.comments.length})',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                  ...doc.comments.map(
+                    (c) => Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '\u2022 ${c.authorName} (${c.authorRole}): ${c.message}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
                       Expanded(
                         child: TextField(
                           controller: _commentCtrl,
-                          decoration: const InputDecoration(labelText: 'Add comment...', border: OutlineInputBorder(), isDense: true),
+                          decoration: const InputDecoration(
+                            labelText: 'Add comment...',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.send, color: TmgColors.primaryNavy),
+                        icon: const Icon(
+                          Icons.send,
+                          color: TmgColors.primaryNavy,
+                        ),
                         onPressed: () {
-                          _taskSvc.addComment(user: user, documentId: doc.id, message: _commentCtrl.text);
+                          _taskSvc.addComment(
+                            user: user,
+                            documentId: doc.id,
+                            message: _commentCtrl.text,
+                          );
                           _commentCtrl.clear();
                           setState(() {});
                         },
@@ -677,18 +1087,41 @@ if (canExport) ...[
                     ],
                   ),
                   const Divider(),
-                  Text('DOCUMENT TASKS (${doc.tasks.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                  ...doc.tasks.map((t) => CheckboxListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        value: t.completed,
-                        title: Text(t.title, style: TextStyle(fontSize: 12, decoration: t.completed ? TextDecoration.lineThrough : null)),
-                        subtitle: Text('Assignee: ${t.assigneeLabel}', style: const TextStyle(fontSize: 11)),
-                        onChanged: (bool? _) {
-                          _taskSvc.toggleTaskCompletion(user: user, documentId: doc.id, taskId: t.id);
-                          setState(() {});
-                        },
-                      )),
+                  Text(
+                    'DOCUMENT TASKS (${doc.tasks.length})',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                  ...doc.tasks.map(
+                    (t) => CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: t.completed,
+                      title: Text(
+                        t.title,
+                        style: TextStyle(
+                          fontSize: 12,
+                          decoration: t.completed
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Assignee: ${t.assigneeLabel}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      onChanged: (bool? _) {
+                        _taskSvc.toggleTaskCompletion(
+                          user: user,
+                          documentId: doc.id,
+                          taskId: t.id,
+                        );
+                        setState(() {});
+                      },
+                    ),
+                  ),
                   if (_hasLock) ...[
                     Row(
                       children: [
@@ -696,18 +1129,29 @@ if (canExport) ...[
                           flex: 2,
                           child: TextField(
                             controller: _taskTitleCtrl,
-                            decoration: const InputDecoration(labelText: 'New Action Task', border: OutlineInputBorder(), isDense: true),
+                            decoration: const InputDecoration(
+                              labelText: 'New Action Task',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: TextField(
                             controller: _taskAssigneeCtrl,
-                            decoration: const InputDecoration(labelText: 'Assignee', border: OutlineInputBorder(), isDense: true),
+                            decoration: const InputDecoration(
+                              labelText: 'Assignee',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.add_task, color: TmgColors.executiveGreen),
+                          icon: const Icon(
+                            Icons.add_task,
+                            color: TmgColors.executiveGreen,
+                          ),
                           onPressed: () {
                             _taskSvc.addTask(
                               user: user,
@@ -731,4 +1175,3 @@ if (canExport) ...[
     );
   }
 }
-
