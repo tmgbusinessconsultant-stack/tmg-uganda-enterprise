@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,6 +9,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../firebase/firebase_auth_guard.dart';
 
 class TrustedDeviceRecord {
@@ -31,13 +33,16 @@ class TrustedDeviceRecord {
     this.riskScore = 0,
   });
 
-  factory TrustedDeviceRecord.fromMap(String id, Map<String, dynamic> map) => TrustedDeviceRecord(
+  factory TrustedDeviceRecord.fromMap(String id, Map<String, dynamic> map) =>
+      TrustedDeviceRecord(
         deviceId: id,
         platform: map['platform']?.toString() ?? 'Unknown',
         actorName: map['actorName']?.toString() ?? 'User',
         actorRole: map['actorRole']?.toString() ?? 'CASHIER',
         branchId: map['branchId']?.toString() ?? 'ALL',
-        lastLoginUtc: DateTime.tryParse(map['lastLoginUtc']?.toString() ?? '') ?? DateTime.now().toUtc(),
+        lastLoginUtc:
+            DateTime.tryParse(map['lastLoginUtc']?.toString() ?? '') ??
+            DateTime.now().toUtc(),
         revoked: map['revoked'] == true,
         riskScore: (map['riskScore'] as num?)?.toInt() ?? 0,
       );
@@ -69,6 +74,33 @@ class DeviceSessionService {
     }
   }
 
+  static String detectLocationSummary({String fallbackCountry = ''}) {
+    final now = DateTime.now();
+    final offset = now.timeZoneOffset;
+    final sign = offset.isNegative ? '-' : '+';
+    final hrs = offset.inHours.abs().toString().padLeft(2, '0');
+    final mins = (offset.inMinutes.abs() % 60).toString().padLeft(2, '0');
+    final utcTag = 'UTC$sign$hrs:$mins';
+    final tzName = now.timeZoneName.trim();
+    final locale = PlatformDispatcher.instance.locale;
+    final region = (locale.countryCode ?? '').trim().isNotEmpty
+        ? locale.countryCode!.trim().toUpperCase()
+        : fallbackCountry.trim().toUpperCase();
+    final regionLabel = switch (region) {
+      'QA' => 'Doha, Qatar (QA)',
+      'UG' => 'Kampala, Uganda (UG)',
+      'AE' => 'Dubai, UAE (AE)',
+      'SA' => 'Riyadh, Saudi Arabia (SA)',
+      'KE' => 'Nairobi, Kenya (KE)',
+      'US' => 'United States (US)',
+      'GB' => 'United Kingdom (GB)',
+      _ => region.isNotEmpty ? 'Region: $region' : 'Local Workstation',
+    };
+    return tzName.isNotEmpty
+        ? '$regionLabel • $tzName ($utcTag)'
+        : '$regionLabel ($utcTag)';
+  }
+
   static String? _fallbackDeviceId;
   static Future<String> getOrCreateDeviceId() async {
     try {
@@ -77,13 +109,15 @@ class DeviceSessionService {
       if (existing != null && existing.isNotEmpty) return existing;
       final rng = Random.secure();
       final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-      final generated = 'dev_${sha256.convert(bytes).toString().substring(0, 20)}';
+      final generated =
+          'dev_${sha256.convert(bytes).toString().substring(0, 20)}';
       await prefs.setString(_prefsDeviceIdKey, generated);
       return generated;
     } catch (_) {
       final rng = Random.secure();
       final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-      _fallbackDeviceId ??= 'dev_${sha256.convert(bytes).toString().substring(0, 20)}';
+      _fallbackDeviceId ??=
+          'dev_${sha256.convert(bytes).toString().substring(0, 20)}';
       return _fallbackDeviceId!;
     }
   }
@@ -129,7 +163,9 @@ class DeviceSessionService {
       final nextCount = (prefs.getInt(_prefsFailedPinCountKey) ?? 0) + 1;
       await prefs.setInt(_prefsFailedPinCountKey, nextCount);
       if (nextCount >= 5) {
-        final lockMs = DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch;
+        final lockMs = DateTime.now()
+            .add(const Duration(minutes: 5))
+            .millisecondsSinceEpoch;
         await prefs.setInt(_prefsLockUntilKey, lockMs);
         await prefs.setInt(_prefsFailedPinCountKey, 0);
       }
@@ -145,12 +181,15 @@ class DeviceSessionService {
     if (businessId.isEmpty) {
       throw ArgumentError.value(businessId, 'businessId', 'Must not be empty.');
     }
-    if (actorId.trim().isEmpty || !RegExp(r'^\d{4,12}$').hasMatch(actorPin.trim())) {
+    if (actorId.trim().isEmpty ||
+        !RegExp(r'^\d{4,12}$').hasMatch(actorPin.trim())) {
       throw ArgumentError('A valid local actor ID and PIN are required.');
     }
     if (FirebaseAuthGuard.currentUser == null ||
         FirebaseAuthGuard.currentUser!.isAnonymous) {
-      throw StateError('A verified cloud identity is required for actor authentication.');
+      throw StateError(
+        'A verified cloud identity is required for actor authentication.',
+      );
     }
     final deviceId = await getOrCreateDeviceId();
     final response = await _postFunction('issueTenantSession', {
@@ -163,20 +202,28 @@ class DeviceSessionService {
     });
     final customToken = response['customToken'];
     if (customToken is! String || customToken.isEmpty) {
-      throw StateError('Tenant security endpoint did not issue an actor session.');
+      throw StateError(
+        'Tenant security endpoint did not issue an actor session.',
+      );
     }
-    final signedIn = await FirebaseAuth.instance.signInWithCustomToken(customToken);
+    final signedIn = await FirebaseAuth.instance.signInWithCustomToken(
+      customToken,
+    );
     final claims = await signedIn.user?.getIdTokenResult(true);
     if (claims?.claims?['actorSession'] != true ||
         claims?.claims?['businessId'] != businessId ||
         claims?.claims?['branchId'] != branchId) {
       await FirebaseAuth.instance.signOut();
-      throw StateError('The issued cloud session does not match the local actor scope.');
+      throw StateError(
+        'The issued cloud session does not match the local actor scope.',
+      );
     }
     final role = claims?.claims?['role'];
     if (role is! String || role.isEmpty) {
       await FirebaseAuth.instance.signOut();
-      throw StateError('The issued cloud session has no server-authorized role.');
+      throw StateError(
+        'The issued cloud session has no server-authorized role.',
+      );
     }
     return role;
   }
@@ -199,14 +246,17 @@ class DeviceSessionService {
     required String revokedBy,
   }) async {
     final user = FirebaseAuthGuard.currentUser;
-    final claims = (await user?.getIdTokenResult())?.claims ?? const <String, dynamic>{};
+    final claims =
+        (await user?.getIdTokenResult())?.claims ?? const <String, dynamic>{};
     if (user == null ||
         user.isAnonymous ||
         claims['actorSession'] != true ||
         claims['businessId'] != businessId ||
         businessId.isEmpty ||
         targetDeviceId.isEmpty) {
-      throw StateError('An active tenant actor and target device are required.');
+      throw StateError(
+        'An active tenant actor and target device are required.',
+      );
     }
     if (revokedBy.trim().isEmpty) {
       throw ArgumentError.value(revokedBy, 'revokedBy', 'Must not be empty.');
@@ -250,7 +300,9 @@ class DeviceSessionService {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) return decoded;
-      throw StateError('Tenant security endpoint returned an invalid response.');
+      throw StateError(
+        'Tenant security endpoint returned an invalid response.',
+      );
     }
     var message = 'Tenant security request failed.';
     try {

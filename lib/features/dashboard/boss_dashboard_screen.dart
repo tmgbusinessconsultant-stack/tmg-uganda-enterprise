@@ -1721,7 +1721,19 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                 ),
                                               ),
                                               Text(
+                                                'Location: ${DeviceSessionService.detectLocationSummary(fallbackCountry: biz.countryCode)}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  color: TmgColors.primaryNavy,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              Text(
                                                 'Device ID: $currentId \u2022 Status: TRUSTED',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   fontSize: 11,
                                                   color: TmgColors.statusGreen,
