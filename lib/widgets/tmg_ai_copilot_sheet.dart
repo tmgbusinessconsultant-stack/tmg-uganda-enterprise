@@ -208,7 +208,6 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                   ),
                 ),
                 Chip(
-                  visualDensity: VisualDensity.compact,
                   backgroundColor: hasLiveKey
                       ? TmgColors.statusGreen
                       : TmgColors.primaryNavy,
