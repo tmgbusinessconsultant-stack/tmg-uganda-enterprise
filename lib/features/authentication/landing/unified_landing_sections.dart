@@ -1251,17 +1251,38 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                     ),
                                     child: Icon(
                                       switch (t.name.toLowerCase()) {
-                                        case final n when n.contains('retail') => Icons.storefront,
-                                        case final n when n.contains('pharm') => Icons.local_pharmacy,
-                                        case final n when n.contains('rest') || n.contains('cafe') => Icons.restaurant,
-                                        case final n when n.contains('hard') => Icons.hardware,
-                                        case final n when n.contains('serv') => Icons.handyman,
-                                        case final n when n.contains('water') => Icons.water_drop,
-                                        case final n when n.contains('estate') || n.contains('rent') => Icons.apartment,
-                                        case final n when n.contains('sacco') || n.contains('micro') => Icons.account_balance,
-                                        case final n when n.contains('school') => Icons.school,
-                                        case final n when n.contains('fuel') || n.contains('energy') => Icons.local_gas_station,
-                                        case final n when n.contains('agri') || n.contains('farm') => Icons.agriculture,
+                                        final n when n.contains('retail') =>
+                                          Icons.storefront,
+                                        final n when n.contains('pharm') =>
+                                          Icons.local_pharmacy,
+                                        final n
+                                            when n.contains('rest') ||
+                                                n.contains('cafe') =>
+                                          Icons.restaurant,
+                                        final n when n.contains('hard') =>
+                                          Icons.hardware,
+                                        final n when n.contains('serv') =>
+                                          Icons.handyman,
+                                        final n when n.contains('water') =>
+                                          Icons.water_drop,
+                                        final n
+                                            when n.contains('estate') ||
+                                                n.contains('rent') =>
+                                          Icons.apartment,
+                                        final n
+                                            when n.contains('sacco') ||
+                                                n.contains('micro') =>
+                                          Icons.account_balance,
+                                        final n when n.contains('school') =>
+                                          Icons.school,
+                                        final n
+                                            when n.contains('fuel') ||
+                                                n.contains('energy') =>
+                                          Icons.local_gas_station,
+                                        final n
+                                            when n.contains('agri') ||
+                                                n.contains('farm') =>
+                                          Icons.agriculture,
                                         _ => Icons.business_center,
                                       },
                                       size: 16,

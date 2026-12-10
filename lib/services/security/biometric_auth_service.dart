@@ -78,6 +78,16 @@ class BiometricAuthService {
     } catch (_) {}
   }
 
+  static Future<void> clearProfile() async {
+    _cachedProfile = null;
+    try {
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
+      await box.delete('lastProfile');
+    } catch (_) {}
+  }
+
   static Future<bool> isBiometricHardwareAvailable() async {
     if (kIsWeb) return false;
     try {

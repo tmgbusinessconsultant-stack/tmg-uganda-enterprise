@@ -35,7 +35,7 @@ import 'firebase_options.dart';
 import 'core/config/market_config.dart';
 import 'core/theme/app_theme.dart';
 import 'services/firebase/firebase_auth_guard.dart';
-import 'services/analytics/tmg_ai_gateway_client.dart';
+
 import 'services/offline/tmg_store.dart';
 import 'widgets/tmg_ai_copilot_sheet.dart';
 import 'widgets/tmg_role_settings_sheet.dart';
