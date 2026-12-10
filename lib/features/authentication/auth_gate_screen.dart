@@ -408,10 +408,6 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     );
   }
 
-  void _callPhone() {
-    _launchExternalUri(Uri.parse('tel:+${widget.marketConfig.whatsAppDigits}'));
-  }
-
   void _scrollToSection(GlobalKey key) {
     final ctx = key.currentContext;
     if (ctx != null) {
@@ -3302,8 +3298,6 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       fontSize: 12,
                                     ),
                                   ),
-                                ),
-
                                 ),
                                 TextButton.icon(
                                   onPressed: _openEmail,
