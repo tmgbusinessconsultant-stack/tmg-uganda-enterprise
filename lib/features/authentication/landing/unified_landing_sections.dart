@@ -199,45 +199,6 @@ class UnifiedTopNavBar extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              _mobileQuickPill(
-                                'Platform',
-                                Icons.dashboard_customize_outlined,
-                                onTapPlatform,
-                              ),
-                              _mobileQuickPill(
-                                'Industries',
-                                Icons.category_outlined,
-                                onTapIndustries,
-                              ),
-                              _mobileQuickPill(
-                                'Pricing',
-                                Icons.payments_outlined,
-                                onTapPricing,
-                              ),
-                              _mobileQuickPill(
-                                'Partners',
-                                Icons.handshake_outlined,
-                                onTapPartners,
-                              ),
-                              if (onTapDevelopers != null)
-                                _mobileQuickPill(
-                                  'Developers',
-                                  Icons.code_rounded,
-                                  onTapDevelopers!,
-                                ),
-                              _mobileQuickPill(
-                                'Contact',
-                                Icons.support_agent_outlined,
-                                onTapContact,
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
                     )
                   : Column(
@@ -285,47 +246,6 @@ class UnifiedTopNavBar extends StatelessWidget {
                             ],
                           ],
                         ),
-                        if (!isWide) ...[
-                          const SizedBox(height: 8),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _mobileQuickPill(
-                                  'Platform',
-                                  Icons.dashboard_customize_outlined,
-                                  onTapPlatform,
-                                ),
-                                _mobileQuickPill(
-                                  'Industries',
-                                  Icons.category_outlined,
-                                  onTapIndustries,
-                                ),
-                                _mobileQuickPill(
-                                  'Pricing',
-                                  Icons.payments_outlined,
-                                  onTapPricing,
-                                ),
-                                _mobileQuickPill(
-                                  'Partners',
-                                  Icons.handshake_outlined,
-                                  onTapPartners,
-                                ),
-                                if (onTapDevelopers != null)
-                                  _mobileQuickPill(
-                                    'Developers',
-                                    Icons.code_rounded,
-                                    onTapDevelopers!,
-                                  ),
-                                _mobileQuickPill(
-                                  'Contact',
-                                  Icons.support_agent_outlined,
-                                  onTapContact,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ],
                     ),
             ),
@@ -344,39 +264,6 @@ class UnifiedTopNavBar extends StatelessWidget {
           color: Colors.white70,
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  Widget _mobileQuickPill(String label, IconData icon, VoidCallback onTap) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white12),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 13, color: Colors.amberAccent),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -1319,32 +1206,96 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                     style: TextStyle(color: Colors.black54, fontSize: 13.5),
                   ),
                   const SizedBox(height: 20),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    alignment: WrapAlignment.center,
-                    children: BusinessType.values.map((t) {
-                      final cfg = BusinessTypeConfig.configs[t]!;
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.black12),
-                        ),
-                        child: Text(
-                          cfg.title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
-                            color: TmgColors.primaryNavy,
-                          ),
-                        ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final w = constraints.maxWidth;
+                      final cols = w >= 920 ? 4 : (w >= 620 ? 3 : 2);
+                      const gap = 10.0;
+                      final cardWidth = ((w - gap * (cols - 1)) / cols).clamp(
+                        130.0,
+                        360.0,
                       );
-                    }).toList(),
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        alignment: WrapAlignment.start,
+                        children: BusinessType.values.map((t) {
+                          final cfg = BusinessTypeConfig.configs[t]!;
+                          return SizedBox(
+                            width: cardWidth,
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 58),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: TmgColors.primaryNavy.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: BoxDecoration(
+                                      color: TmgColors.primaryNavy.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(
+                                      switch (t) {
+                                        BusinessType.retail => Icons.storefront,
+                                        BusinessType.pharmacy =>
+                                          Icons.local_pharmacy,
+                                        BusinessType.restaurant =>
+                                          Icons.restaurant,
+                                        BusinessType.hardware => Icons.hardware,
+                                        BusinessType.service => Icons.handyman,
+                                        BusinessType.waterUtility =>
+                                          Icons.water_drop,
+                                        BusinessType.realEstate =>
+                                          Icons.apartment,
+                                        BusinessType.sacco =>
+                                          Icons.account_balance,
+                                        BusinessType.school => Icons.school,
+                                        BusinessType.fuelStation =>
+                                          Icons.local_gas_station,
+                                        BusinessType.agriculture =>
+                                          Icons.agriculture,
+                                        _ => Icons.business_center,
+                                      },
+                                      size: 16,
+                                      color: TmgColors.primaryNavy,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      cfg.title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.8,
+                                        height: 1.22,
+                                        color: TmgColors.primaryNavy,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      );
+                    },
                   ),
                 ],
               ),
