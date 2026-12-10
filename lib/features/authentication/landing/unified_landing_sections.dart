@@ -1766,36 +1766,6 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 22),
-                  Wrap(
-                    spacing: 14,
-                    runSpacing: 6,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      for (final link in [
-                        'Privacy Policy',
-                        'Terms',
-                        'Refund Policy',
-                        'Security Center',
-                        'Contact Us',
-                      ])
-                        TextButton(
-                          onPressed: () => onOpenPolicy(link),
-                          child: Text(
-                            link,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    '\u00A9 TMG Enterprise. All Rights Reserved.',
-                    style: TextStyle(fontSize: 11.5, color: Colors.black45),
-                  ),
                 ],
               ),
             ),

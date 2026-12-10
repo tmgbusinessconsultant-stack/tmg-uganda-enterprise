@@ -423,6 +423,33 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     }
   }
 
+  void _showEnterprisePolicySheet(String section) {
+    final supportPhone = widget.marketConfig.supportPhoneDisplay;
+    final (String title, String body) = switch (section) {
+      'Privacy Policy' => (
+        "Privacy Policy - Your Data Belongs 100% to You",
+        "1. Data Ownership: Every product, receipt, customer record, financial ledger, and document you create in TMG Enterprise belongs exclusively to your business or personal account.\n\n2. Offline-First & Encrypted Cloud Sync: Your records are stored locally on your device for instant offline speed and synced over TLS encryption to isolated tenant collections in Cloud Firestore.\n\n3. Zero Data Selling: TMG never sells, rents, or shares your business sales, customer lists, or personal wallet data with third-party advertisers.\n\n4. Export & Deletion Rights: You can export your full catalog, receipts, and reports to CSV/Excel/PDF anytime or request full account deletion via info@tmgbusinessconsulting.com.",
+      ),
+      'Terms' => (
+        "Terms of Service - Platform Usage Agreement",
+        "1. Authorized Workspaces: Business Owners, Personal Users, Suppliers, and Service Partners agree to register accurate account details and safeguard staff PINs and device sessions.\n\n2. Multi-Role Accountability: Owners control branch permissions, approvals, and device revocation. Staff actions are logged in the immutable audit trail.\n\n3. Tax & Regulatory Compliance: TMG provides configurable VAT/tax calculators, receipt numbering, and financial exports; each organization remains responsible for filing local statutory returns.\n\n4. Service Uptime: Core POS, Inventory, and Personal Wallet features operate 100% offline even during internet outages and sync automatically once reconnected.",
+      ),
+      'Refund Policy' => (
+        "Refund & Cancellation Policy - Transparent & Risk-Free",
+        "1. 30-Day Free Trial: Every new Business workspace starts with a 30-day free trial before any subscription charge applies, and Personal Free remains \$0 forever.\n\n2. Cancel Anytime: You may downgrade or cancel your monthly or annual plan at any time with zero cancellation penalties. Your workspace retains read/export access to your historical records.\n\n3. 14-Day Refund Guarantee: If you are billed in error or unsatisfied within 14 days of a new paid subscription upgrade, contact info@tmgbusinessconsulting.com with your receipt ID for a full refund to your original payment method (Card, PayPal, or Mobile Money).",
+      ),
+      'Security Center' => (
+        "TMG Security Center - Enterprise Protection Architecture",
+        "1. Strict Tenant Isolation: Server-verified ownership rules ensure one business or personal account can never view or modify another tenant's records.\n\n2. Salted PINs & Hardware Biometrics: Staff and Owner PINs are protected with salted SHA-256 hashing and 5-attempt lockout protection, paired with OS-level Fingerprint & Face ID quick-unlock.\n\n3. Live Device & Location Monitoring: Every signed-in phone, desktop, or browser records its platform, region, and timezone in Active Devices & Security Center so Owners can revoke lost devices in 1 tap.\n\n4. Report a Security Issue: Contact info@tmgbusinessconsulting.com for priority security assistance.",
+      ),
+      _ => (
+        "Contact Us - Global & Regional Support Desk",
+        "Need onboarding help, custom enterprise deployment, or billing support? Reach our team directly:\n\n- Official Email: info@tmgbusinessconsulting.com\n- Phone & WhatsApp Support: $supportPhone\n- Regional Coverage: Middle East (Doha / GCC), East Africa (Kampala / EAC) & Global Remote Onboarding\n- Support Hours: Monday - Saturday, 08:00 - 20:00 (GMT+3)",
+      ),
+    };
+    _showPolicyDialog(title: title, body: body);
+  }
+
   void _showPolicyDialog({required String title, required String body}) {
     showDialog(
       context: context,
@@ -1032,41 +1059,49 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  SegmentedButton<TmgAccountType>(
-                    segments: const [
-                      ButtonSegment(
-                        value: TmgAccountType.business,
-                        icon: Icon(Icons.business, size: 15),
-                        label: Text(
-                          'I AM A BUSINESS',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
+                  if (_authMode == 1) ...[
+                    SegmentedButton<TmgAccountType>(
+                      segments: const [
+                        ButtonSegment(
+                          value: TmgAccountType.business,
+                          icon: Icon(Icons.business, size: 15),
+                          label: Text(
+                            'BUSINESS',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                      ),
-                      ButtonSegment(
-                        value: TmgAccountType.personal,
-                        icon: Icon(Icons.person, size: 15),
-                        label: Text(
-                          'I AM AN INDIVIDUAL',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
+                        ButtonSegment(
+                          value: TmgAccountType.personal,
+                          icon: Icon(Icons.person, size: 15),
+                          label: Text(
+                            'PERSONAL',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                    selected: {
-                      TmgPlatformV2Service.instance.pendingAccountType,
-                    },
-                    onSelectionChanged: (s) => setModalState(() {
-                      TmgPlatformV2Service.instance.pendingAccountType =
-                          s.first;
-                      _inlineAuthError = null;
-                    }),
-                  ),
-                  const SizedBox(height: 12),
+                      ],
+                      selected: {
+                        TmgPlatformV2Service.instance.pendingAccountType,
+                      },
+                      onSelectionChanged: (s) => setModalState(() {
+                        TmgPlatformV2Service.instance.pendingAccountType =
+                            s.first;
+                        _inlineAuthError = null;
+                      }),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   SegmentedButton<int>(
                     segments: const [
                       ButtonSegment(
@@ -1133,14 +1168,16 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Welcome back, ${saved.displayName}',
+                                        '${saved.displayName} (${saved.role})',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
                                           fontSize: 12.5,
                                         ),
                                       ),
                                       const Text(
-                                        'Tap to unlock with Fingerprint or Face ID',
+                                        'Saved after last successful login - Tap Fingerprint / Face ID',
                                         style: TextStyle(
                                           fontSize: 11,
                                           color: Colors.black54,
@@ -1188,6 +1225,19 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   },
                                   child: const Text('Unlock'),
                                 ),
+
+                                IconButton(
+                                  tooltip: 'Forget saved biometric profile',
+                                  icon: const Icon(
+                                    Icons.close,
+                                    size: 16,
+                                    color: Colors.black45,
+                                  ),
+                                  onPressed: () async {
+                                    await BiometricAuthService.clearProfile();
+                                    setModalState(() {});
+                                  },
+                                ),
                               ],
                             ),
                           );
@@ -1202,47 +1252,68 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final roleEntry in const [
-                          ('BOSS', 'Owner', Icons.admin_panel_settings),
-                          ('PERSONAL', 'Personal', Icons.person),
-                          ('SUPERVISOR', 'Supervisor', Icons.verified_user),
-                          ('WORKER', 'Cashier', Icons.point_of_sale),
-                          ('SUPPLIER', 'Supplier', Icons.local_shipping),
-                        ])
-                          ChoiceChip(
-                            avatar: Icon(
-                              roleEntry.$3,
-                              size: 15,
-                              color: _loginRole == roleEntry.$1
-                                  ? Colors.white
-                                  : TmgColors.primaryNavy,
-                            ),
-                            label: Text(
-                              roleEntry.$2,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: _loginRole == roleEntry.$1
-                                    ? Colors.white
-                                    : TmgColors.primaryNavy,
-                              ),
-                            ),
-                            selected: _loginRole == roleEntry.$1,
-                            selectedColor: TmgColors.primaryNavy,
-                            backgroundColor: Colors.grey.shade100,
-                            showCheckmark: false,
-                            onSelected: (_) => setModalState(() {
-                              _loginRole = roleEntry.$1;
-                              _inlineAuthError = null;
-                              _selectedWorkerId = null;
-                              _pinCtrl.clear();
-                            }),
-                          ),
-                      ],
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children:
+                            [
+                                  for (final roleEntry in const [
+                                    (
+                                      'BOSS',
+                                      'Owner',
+                                      Icons.admin_panel_settings,
+                                    ),
+                                    ('PERSONAL', 'Personal', Icons.person),
+                                    (
+                                      'SUPERVISOR',
+                                      'Supervisor',
+                                      Icons.verified_user,
+                                    ),
+                                    ('WORKER', 'Cashier', Icons.point_of_sale),
+                                    (
+                                      'SUPPLIER',
+                                      'Supplier',
+                                      Icons.local_shipping,
+                                    ),
+                                  ])
+                                    ChoiceChip(
+                                      avatar: Icon(
+                                        roleEntry.$3,
+                                        size: 15,
+                                        color: _loginRole == roleEntry.$1
+                                            ? Colors.white
+                                            : TmgColors.primaryNavy,
+                                      ),
+                                      label: Text(
+                                        roleEntry.$2,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: _loginRole == roleEntry.$1
+                                              ? Colors.white
+                                              : TmgColors.primaryNavy,
+                                        ),
+                                      ),
+                                      selected: _loginRole == roleEntry.$1,
+                                      selectedColor: TmgColors.primaryNavy,
+                                      backgroundColor: Colors.grey.shade100,
+                                      showCheckmark: false,
+                                      onSelected: (_) => setModalState(() {
+                                        _loginRole = roleEntry.$1;
+                                        _inlineAuthError = null;
+                                        _selectedWorkerId = null;
+                                        _pinCtrl.clear();
+                                      }),
+                                    ),
+                                ]
+                                .map(
+                                  (w) => Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: w,
+                                  ),
+                                )
+                                .toList(),
+                      ),
                     ),
                     const SizedBox(height: 14),
                     if (_loginRole == 'SUPPLIER')
@@ -3182,11 +3253,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           _downloadWindowsZip();
                           return;
                         }
-                        _showPolicyDialog(
-                          title: title,
-                          body:
-                              '$title \u2014 Every TMG workspace is isolated, encrypted, and 100% owned by your organization. Contact info@tmgbusinessconsulting.com for compliance requests.',
-                        );
+                        _showEnterprisePolicySheet(title);
                       },
                     ),
                   ),
@@ -3212,72 +3279,112 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1180),
-                        child: Wrap(
-                          spacing: 16,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            TextButton.icon(
-                              onPressed: () => _openWhatsApp(),
-                              icon: const Icon(
-                                Icons.chat,
-                                color: Colors.lightGreenAccent,
-                                size: 16,
-                              ),
-                              label: Text(
-                                'WhatsApp: ${widget.marketConfig.supportPhoneDisplay}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
+                            Wrap(
+                              spacing: 16,
+                              runSpacing: 8,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () => _openWhatsApp(),
+                                  icon: const Icon(
+                                    Icons.chat,
+                                    color: Colors.lightGreenAccent,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    'WhatsApp: ${widget.marketConfig.supportPhoneDisplay}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                TextButton.icon(
+                                  onPressed: _callPhone,
+                                  icon: const Icon(
+                                    Icons.phone_in_talk,
+                                    color: Colors.lightGreenAccent,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    widget.marketConfig.supportPhoneDisplay,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: _openEmail,
+                                  icon: const Icon(
+                                    Icons.email_outlined,
+                                    color: Colors.amberAccent,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'info@tmgbusinessconsulting.com',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: _showInstallAppGuideDialog,
+                                  icon: const Icon(
+                                    Icons.install_mobile,
+                                    color: Colors.cyanAccent,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'Install App (Android / Windows / iOS)',
+                                    style: TextStyle(
+                                      color: Colors.cyanAccent,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            TextButton.icon(
-                              onPressed: _callPhone,
-                              icon: const Icon(
-                                Icons.phone_in_talk,
-                                color: Colors.lightGreenAccent,
-                                size: 16,
-                              ),
-                              label: Text(
-                                widget.marketConfig.supportPhoneDisplay,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
+                            const Divider(color: Colors.white12, height: 22),
+                            Wrap(
+                              spacing: 14,
+                              runSpacing: 4,
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                for (final link in const [
+                                  'Privacy Policy',
+                                  'Terms',
+                                  'Refund Policy',
+                                  'Security Center',
+                                  'Contact Us',
+                                ])
+                                  TextButton(
+                                    onPressed: () =>
+                                        _showEnterprisePolicySheet(link),
+                                    child: Text(
+                                      link,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.white70,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                const Text(
+                                  '\u00A9 2026 TMG Enterprise. All Rights Reserved.',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: Colors.white54,
+                                  ),
                                 ),
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: _openEmail,
-                              icon: const Icon(
-                                Icons.email_outlined,
-                                color: Colors.amberAccent,
-                                size: 16,
-                              ),
-                              label: const Text(
-                                'info@tmgbusinessconsulting.com',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: _showInstallAppGuideDialog,
-                              icon: const Icon(
-                                Icons.install_mobile,
-                                color: Colors.cyanAccent,
-                                size: 16,
-                              ),
-                              label: const Text(
-                                'Install App (Android / Windows / iOS)',
-                                style: TextStyle(
-                                  color: Colors.cyanAccent,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                              ],
                             ),
                           ],
                         ),
