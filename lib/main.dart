@@ -591,7 +591,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compactToolbar = screenWidth < 960;
     final minimalToolbar = screenWidth < 600;
-    final useNavigationRail = screenWidth >= 1200;
+    final useNavigationRail = screenWidth >= 900;
     final compactRoleTitle = isAdmin
         ? 'TMG ADMIN'
         : isWorker
@@ -903,19 +903,144 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             child: useNavigationRail
                 ? Row(
                     children: [
-                      NavigationRail(
-                        selectedIndex: safeIndex,
-                        labelType: NavigationRailLabelType.all,
-                        onDestinationSelected: (idx) =>
-                            setState(() => _selectedIndex = idx),
-                        destinations: navDestinations
-                            .map(
-                              (destination) => NavigationRailDestination(
-                                icon: destination.icon,
-                                label: Text(destination.label),
+                      Container(
+                        width: 224,
+                        color: Colors.white,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              margin: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: TmgColors.primaryNavy,
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                            )
-                            .toList(),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _store.activeBusiness.bossName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${(_store.currentUserRole ?? 'BOSS').toUpperCase()} \u2022 ${_store.currencyCode}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.amberAccent,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: ListView.builder(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                itemCount: navDestinations.length,
+                                itemBuilder: (context, idx) {
+                                  final dest = navDestinations[idx];
+                                  final selected = idx == safeIndex;
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 4),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? TmgColors.primaryNavy.withValues(
+                                              alpha: 0.10,
+                                            )
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border(
+                                        left: BorderSide(
+                                          color: selected
+                                              ? TmgColors.primaryNavy
+                                              : Colors.transparent,
+                                          width: 3.5,
+                                        ),
+                                      ),
+                                    ),
+                                    child: ListTile(
+                                      dense: true,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      leading: IconTheme(
+                                        data: IconThemeData(
+                                          size: 20,
+                                          color: selected
+                                              ? TmgColors.primaryNavy
+                                              : Colors.black54,
+                                        ),
+                                        child: dest.icon,
+                                      ),
+                                      title: Text(
+                                        dest.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: selected
+                                              ? FontWeight.w800
+                                              : FontWeight.w600,
+                                          color: selected
+                                              ? TmgColors.primaryNavy
+                                              : Colors.black87,
+                                        ),
+                                      ),
+                                      onTap: () =>
+                                          setState(() => _selectedIndex = idx),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              dense: true,
+                              leading: const Icon(
+                                Icons.auto_awesome,
+                                size: 18,
+                                color: TmgColors.executiveGold,
+                              ),
+                              title: const Text(
+                                'Ask Gemmie AI',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              onTap: openAiCopilot,
+                            ),
+                            ListTile(
+                              dense: true,
+                              leading: const Icon(
+                                Icons.settings,
+                                size: 18,
+                                color: Colors.black54,
+                              ),
+                              title: const Text(
+                                'Workspace Settings',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              onTap: openSettings,
+                            ),
+                          ],
+                        ),
                       ),
                       const VerticalDivider(width: 1),
                       Expanded(

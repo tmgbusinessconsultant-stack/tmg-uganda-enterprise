@@ -1,13 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+
 import '../offline/tmg_store.dart';
 import 'audit_log_service.dart';
 
-enum EnterpriseSsoProvider {
-  googleWorkspace,
-  microsoftEntraId,
-}
+enum EnterpriseSsoProvider { googleWorkspace, microsoftEntraId }
 
 class EnterpriseSsoResult {
   final bool success;
@@ -41,7 +39,8 @@ class EnterpriseSsoService {
     if (!isFirebaseAuthAvailable) {
       return EnterpriseSsoResult(
         success: false,
-        message: '$label SSO requires active Firebase Cloud Auth on this device.',
+        message:
+            '$label SSO requires active Firebase Cloud Auth on this device.',
       );
     }
 
@@ -92,7 +91,8 @@ class EnterpriseSsoService {
           );
           return EnterpriseSsoResult(
             success: true,
-            message: 'Signed in via $label as ${email.isNotEmpty ? email : displayName}',
+            message:
+                'Signed in via $label as ${email.isNotEmpty ? email : displayName}',
             email: email,
           );
         }
@@ -105,9 +105,30 @@ class EnterpriseSsoService {
         email: email,
       );
     } on FirebaseAuthException catch (e) {
+      if (kIsWeb &&
+          (e.code == 'popup-blocked' ||
+              e.code == 'operation-not-supported-in-this-environment')) {
+        try {
+          final auth = FirebaseAuth.instance;
+          if (provider == EnterpriseSsoProvider.googleWorkspace) {
+            await auth.signInWithRedirect(GoogleAuthProvider());
+          } else {
+            await auth.signInWithRedirect(OAuthProvider('microsoft.com'));
+          }
+          return EnterpriseSsoResult(
+            success: true,
+            message: 'Redirecting to $label...',
+          );
+        } catch (_) {}
+      }
+      final hint = e.code == 'unauthorized-domain'
+          ? 'Add this domain (e.g. 127.0.0.1 / tmgbusinessconsulting.com) in Firebase Console -> Authentication -> Settings -> Authorized domains.'
+          : e.code == 'operation-not-allowed'
+          ? 'Enable $label in Firebase Console -> Authentication -> Sign-in method.'
+          : (e.message ?? e.code);
       return EnterpriseSsoResult(
         success: false,
-        message: '$label sign-in cancelled or failed (${e.code}).',
+        message: '$label sign-in failed (${e.code}): $hint',
       );
     } catch (e) {
       return EnterpriseSsoResult(
