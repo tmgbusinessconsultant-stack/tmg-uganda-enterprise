@@ -1,6 +1,6 @@
-﻿; TMG Enterprise 1-Click Windows Desktop Installer (Inno Setup)
+; TMG Enterprise 1-Click Windows Desktop Installer (Inno Setup)
 #define MyAppName "TMG Enterprise"
-#define MyAppVersion "5.3.0"
+#define MyAppVersion "5.4.0"
 #define MyAppPublisher "TMG Business Consulting"
 #define MyAppURL "https://tmgbusinessconsulting.com"
 #define MyAppExeName "tmg_app.exe"

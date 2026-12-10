@@ -100,7 +100,7 @@ jobs:
           flutter build apk --release
           flutter build appbundle --release
           mkdir -p release_assets
-          cp build/app/outputs/flutter-apk/app-release.apk release_assets/TMG-Enterprise-${GITHUB_REF_NAME}.apk
+          cp build/app/outputs/flutter-apk/app-release.apk release_assets/TMG-Business-Suite-Android-${GITHUB_REF_NAME}.apk
           cp build/app/outputs/flutter-apk/app-release.apk release_assets/TMG-Enterprise-Android.apk
           cp build/app/outputs/bundle/release/app-release.aab release_assets/TMG-Enterprise-${GITHUB_REF_NAME}.aab
       - name: Upload Android Release Assets
@@ -130,11 +130,17 @@ jobs:
           $iscc = @("C:\Program Files\Inno Setup 6\ISCC.exe", "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1; & $iscc windows/installer/tmg_setup.iss
           New-Item -ItemType Directory -Force -Path release_assets | Out-Null
           Copy-Item "build\installer\*.exe" "release_assets\"
+          $pkgDir = "release_assets\TMG-Business-Suite-Windows-$env:GITHUB_REF_NAME"
+          New-Item -ItemType Directory -Force -Path "$pkgDir\TMG_Business_Suite" | Out-Null
+          Copy-Item "build\windows\x64\runner\Release\*" "$pkgDir\TMG_Business_Suite\" -Recurse -Force
+          Copy-Item "dist\TMG-Business-Suite-Windows-v5.3.0\Install-TMG-Business-Suite.cmd" "$pkgDir\" -Force
+          Compress-Archive -Path "$pkgDir\*" -DestinationPath "release_assets\TMG-Business-Suite-Windows-$env:GITHUB_REF_NAME.zip" -Force
+          Remove-Item $pkgDir -Recurse -Force
       - name: Upload Windows Installer Asset
         uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: release_assets/*.exe
+          path: release_assets/*
 
   publish-github-release:
     name: Publish Single-File Installers to GitHub Release
