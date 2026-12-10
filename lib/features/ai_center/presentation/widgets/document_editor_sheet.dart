@@ -550,8 +550,9 @@ class _EnterpriseQuillEditorModalState
                           businessId: widget.user.businessId,
                           documentId: doc.id,
                         );
-                        if (mounted)
+                        if (mounted) {
                           setState(() => _pendingRecoveryDraft = null);
+                        }
                       },
                       child: const Text('Discard'),
                     ),

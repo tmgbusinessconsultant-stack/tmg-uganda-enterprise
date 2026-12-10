@@ -51,21 +51,27 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
     if (t.contains('contract') ||
         t.contains('nda') ||
         t.contains('legal') ||
-        t.contains('compliance'))
+        t.contains('compliance')) {
       return 'Legal';
+    }
     if (t.contains('hr') ||
         t.contains('job') ||
         t.contains('cv') ||
         t.contains('interview') ||
-        t.contains('staff'))
+        t.contains('staff')) {
       return 'HR';
+    }
     if (t.contains('tax') ||
         t.contains('financial') ||
         t.contains('budget') ||
-        t.contains('invoice'))
+        t.contains('invoice')) {
       return 'Finance';
-    if (t.contains('sop') || t.contains('checklist') || t.contains('operation'))
+    }
+    if (t.contains('sop') ||
+        t.contains('checklist') ||
+        t.contains('operation')) {
       return 'Operations';
+    }
     return 'Executive';
   }
 
@@ -300,8 +306,9 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
       tpl,
     ) {
       if (_selectedCategory != 'ALL' &&
-          tpl.category.toLowerCase() != _selectedCategory.toLowerCase())
+          tpl.category.toLowerCase() != _selectedCategory.toLowerCase()) {
         return false;
+      }
       if (q.isEmpty) return true;
       return tpl.title.toLowerCase().contains(q) ||
           tpl.description.toLowerCase().contains(q);
@@ -310,8 +317,9 @@ class _AiGeneratorTabState extends State<AiGeneratorTab> {
     final filteredTools = TmgAiToolsEngine.allNineTools.where((tool) {
       final cat = _mapCategory(tool);
       if (_selectedCategory != 'ALL' &&
-          cat.toLowerCase() != _selectedCategory.toLowerCase())
+          cat.toLowerCase() != _selectedCategory.toLowerCase()) {
         return false;
+      }
       if (q.isEmpty) return true;
       return tool.title.toLowerCase().contains(q) ||
           tool.description.toLowerCase().contains(q);
