@@ -3303,20 +3303,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                     ),
                                   ),
                                 ),
-                                TextButton.icon(
-                                  onPressed: _callPhone,
-                                  icon: const Icon(
-                                    Icons.phone_in_talk,
-                                    color: Colors.lightGreenAccent,
-                                    size: 16,
-                                  ),
-                                  label: Text(
-                                    widget.marketConfig.supportPhoneDisplay,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                    ),
-                                  ),
+
                                 ),
                                 TextButton.icon(
                                   onPressed: _openEmail,
