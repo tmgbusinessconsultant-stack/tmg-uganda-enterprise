@@ -1,6 +1,7 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../core/theme/app_theme.dart';
 import '../models/message_model.dart';
 import '../services/exports/receipt_print_service.dart';
@@ -97,7 +99,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
         branchId: widget.branchId,
         senderRole: widget.currentRole,
         senderName: widget.currentSenderName,
-        text: _msgCtrl.text.trim().isEmpty ? 'Sent a photo' : _msgCtrl.text.trim(),
+        text: _msgCtrl.text.trim().isEmpty
+            ? 'Sent a photo'
+            : _msgCtrl.text.trim(),
         attachmentType: ChatAttachmentType.image,
         attachmentPath: picked.path,
         attachmentBase64: b64,
@@ -118,12 +122,24 @@ class _TmgChatBoxState extends State<TmgChatBox> {
     try {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'xlsx', 'xls', 'csv', 'doc', 'docx', 'png', 'jpg', 'jpeg'],
+        allowedExtensions: [
+          'pdf',
+          'xlsx',
+          'xls',
+          'csv',
+          'doc',
+          'docx',
+          'png',
+          'jpg',
+          'jpeg',
+        ],
       );
       if (files.isEmpty) return;
 
       final file = files.first;
-      Uint8List? rawBytes = file.path != null ? await XFile(file.path!).readAsBytes() : null;
+      Uint8List? rawBytes = file.path != null
+          ? await XFile(file.path!).readAsBytes()
+          : null;
       if (rawBytes == null && !kIsWeb && file.path != null) {
         final f = File(file.path!);
         if (await f.exists()) {
@@ -137,7 +153,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
         branchId: widget.branchId,
         senderRole: widget.currentRole,
         senderName: widget.currentSenderName,
-        text: _msgCtrl.text.trim().isEmpty ? 'Shared document: ${file.name}' : _msgCtrl.text.trim(),
+        text: _msgCtrl.text.trim().isEmpty
+            ? 'Shared document: ${file.name}'
+            : _msgCtrl.text.trim(),
         attachmentType: ChatAttachmentType.file,
         attachmentPath: kIsWeb ? null : file.path,
         attachmentBase64: b64,
@@ -147,9 +165,8 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (mounted) setState(() {});
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not pick file: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not pick file: $e')));
       }
     }
   }
@@ -165,7 +182,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (!hasPerm) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Microphone permission required for voice notes.')),
+            const SnackBar(
+              content: Text('Microphone permission required for voice notes.'),
+            ),
           );
         }
         return;
@@ -221,10 +240,17 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (recordedPath == null) return;
 
       String? b64;
-      if (!kIsWeb) {
-        final f = File(recordedPath);
-        if (await f.exists()) {
-          b64 = base64Encode(await f.readAsBytes());
+      try {
+        final bytes = await XFile(recordedPath).readAsBytes();
+        if (bytes.isNotEmpty) {
+          b64 = base64Encode(bytes);
+        }
+      } catch (_) {
+        if (!kIsWeb) {
+          final f = File(recordedPath);
+          if (await f.exists()) {
+            b64 = base64Encode(await f.readAsBytes());
+          }
         }
       }
 
@@ -262,7 +288,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (m.attachmentPath != null && kIsWeb && m.attachmentPath!.isNotEmpty) {
         await _player.play(UrlSource(m.attachmentPath!));
         setState(() => _playingMessageId = m.id);
-      } else if (m.attachmentPath != null && !kIsWeb && File(m.attachmentPath!).existsSync()) {
+      } else if (m.attachmentPath != null &&
+          !kIsWeb &&
+          File(m.attachmentPath!).existsSync()) {
         await _player.play(DeviceFileSource(m.attachmentPath!));
         setState(() => _playingMessageId = m.id);
       } else if (m.attachmentBase64 != null) {
@@ -272,15 +300,16 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Audio file unavailable on this device.')),
+            const SnackBar(
+              content: Text('Audio file unavailable on this device.'),
+            ),
           );
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Audio playback error: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Audio playback error: $e')));
       }
     }
   }
@@ -292,12 +321,20 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       context: context,
       isScrollControlled: true,
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          MediaQuery.of(ctx).viewInsets.bottom + 16,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('ATTACH POS RECEIPT TO CHAT', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            const Text(
+              'ATTACH POS RECEIPT TO CHAT',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            ),
             const SizedBox(height: 8),
             if (receipts.isEmpty)
               const Padding(
@@ -314,14 +351,22 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                     final r = receipts[i];
                     return ListTile(
                       dense: true,
-                      leading: const Icon(Icons.receipt_long, color: TmgColors.primaryNavy),
-                      title: Text('${r.receiptNumber} \u2022 ${fmt.format(r.finalTotalUGX)} ${r.currencyCode}'),
-                      subtitle: Text('${r.customerName} \u2022 ${DateFormat('dd MMM HH:mm').format(r.createdAt)}'),
+                      leading: const Icon(
+                        Icons.receipt_long,
+                        color: TmgColors.primaryNavy,
+                      ),
+                      title: Text(
+                        '${r.receiptNumber} \u2022 ${fmt.format(r.finalTotalUGX)} ${r.currencyCode}',
+                      ),
+                      subtitle: Text(
+                        '${r.customerName} \u2022 ${DateFormat('dd MMM HH:mm').format(r.createdAt)}',
+                      ),
                       onTap: () {
-                        final receiptText = ReceiptPrintService.buildWhatsAppReceiptText(
-                          business: widget.store.activeBusiness,
-                          receipt: r,
-                        );
+                        final receiptText =
+                            ReceiptPrintService.buildWhatsAppReceiptText(
+                              business: widget.store.activeBusiness,
+                              receipt: r,
+                            );
                         widget.store.sendMessage(
                           channel: widget.channel,
                           branchId: widget.branchId,
@@ -355,12 +400,13 @@ class _TmgChatBoxState extends State<TmgChatBox> {
               title: Text(title, style: const TextStyle(fontSize: 13)),
               automaticallyImplyLeading: false,
               actions: [
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
               ],
             ),
-            InteractiveViewer(
-              child: Image.memory(bytes, fit: BoxFit.contain),
-            ),
+            InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain)),
           ],
         ),
       ),
@@ -388,11 +434,17 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                 Expanded(
                   child: Text(
                     widget.title,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
                 const Chip(
-                  label: Text('Photo \u2022 File \u2022 Voice', style: TextStyle(fontSize: 10)),
+                  label: Text(
+                    'Photo \u2022 File \u2022 Voice',
+                    style: TextStyle(fontSize: 10),
+                  ),
                   visualDensity: VisualDensity.compact,
                 ),
               ],
@@ -412,42 +464,153 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                         ),
                       ),
                     ...thread.map((m) {
-                      final isMe = m.senderRole == widget.currentRole;
+                      final isSameRole = m.senderRole == widget.currentRole;
+                      final isSameSender =
+                          m.senderName.trim().toLowerCase() ==
+                          widget.currentSenderName.trim().toLowerCase();
+                      final isMe = isSameRole && isSameSender;
+                      final canDelete =
+                          isMe ||
+                          widget.currentRole == 'BOSS' ||
+                          widget.currentRole == 'ADMIN';
+                      final allSynced =
+                          widget.store.isCloudConnected &&
+                          widget.store.pendingSyncCount == 0;
                       return Align(
-                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                        alignment: isMe
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
                         child: Container(
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           padding: const EdgeInsets.all(10),
                           constraints: const BoxConstraints(maxWidth: 320),
                           decoration: BoxDecoration(
-                            color: isMe ? TmgColors.primaryNavy : Colors.grey.shade200,
+                            color: isMe
+                                ? TmgColors.primaryNavy
+                                : Colors.grey.shade200,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                '${m.senderName} \u2022 ${DateFormat('HH:mm').format(m.sentAt)}',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: isMe ? Colors.amberAccent : Colors.black54,
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.max,
+                                children: [
+                                  Flexible(
+                                    fit: FlexFit.tight,
+                                    child: Text(
+                                      '${m.senderName} \u2022 ${DateFormat('HH:mm').format(m.sentAt)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: isMe
+                                            ? Colors.amberAccent
+                                            : Colors.black54,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isMe) ...[
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      allSynced ? Icons.done_all : Icons.check,
+                                      size: 13,
+                                      color: allSynced
+                                          ? Colors.lightGreenAccent
+                                          : Colors.white70,
+                                    ),
+                                  ],
+                                  if (canDelete) ...[
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: () async {
+                                        final confirm = await showDialog<bool>(
+                                          context: context,
+                                          builder: (ctx) => AlertDialog(
+                                            title: const Text(
+                                              'Delete Message?',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                            content: const Text(
+                                              'Remove this message or attachment from the chat thread?',
+                                              style: TextStyle(fontSize: 13),
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () =>
+                                                    Navigator.pop(ctx, false),
+                                                child: const Text('Cancel'),
+                                              ),
+                                              ElevatedButton(
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor:
+                                                      TmgColors.statusRed,
+                                                  foregroundColor: Colors.white,
+                                                ),
+                                                onPressed: () =>
+                                                    Navigator.pop(ctx, true),
+                                                child: const Text('Delete'),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                        if (confirm == true) {
+                                          if (_playingMessageId == m.id) {
+                                            await _player.stop();
+                                            _playingMessageId = null;
+                                          }
+                                          widget.store.deleteMessage(m.id);
+                                          if (mounted) setState(() {});
+                                        }
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(2),
+                                        child: Icon(
+                                          Icons.delete_outline,
+                                          size: 14,
+                                          color: isMe
+                                              ? Colors.white70
+                                              : Colors.black45,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                               const SizedBox(height: 4),
-                              if (m.attachmentType == ChatAttachmentType.image && m.attachmentBase64 != null) ...[
-                                Builder(builder: (_) {
-                                  final bytes = base64Decode(m.attachmentBase64!);
-                                  return GestureDetector(
-                                    onTap: () => _openImagePreview(bytes, m.attachmentName ?? 'Photo'),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: Image.memory(bytes, height: 150, width: double.infinity, fit: BoxFit.cover),
-                                    ),
-                                  );
-                                }),
+                              if (m.attachmentType ==
+                                      ChatAttachmentType.image &&
+                                  m.attachmentBase64 != null) ...[
+                                Builder(
+                                  builder: (_) {
+                                    final bytes = base64Decode(
+                                      m.attachmentBase64!,
+                                    );
+                                    return GestureDetector(
+                                      onTap: () => _openImagePreview(
+                                        bytes,
+                                        m.attachmentName ?? 'Photo',
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Image.memory(
+                                          bytes,
+                                          height: 150,
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
                                 const SizedBox(height: 6),
-                              ] else if (m.attachmentType == ChatAttachmentType.file) ...[
+                              ] else if (m.attachmentType ==
+                                  ChatAttachmentType.file) ...[
                                 Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
@@ -456,7 +619,13 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                   ),
                                   child: Row(
                                     children: [
-                                      Icon(Icons.insert_drive_file, color: isMe ? Colors.amberAccent : TmgColors.primaryNavy, size: 22),
+                                      Icon(
+                                        Icons.insert_drive_file,
+                                        color: isMe
+                                            ? Colors.amberAccent
+                                            : TmgColors.primaryNavy,
+                                        size: 22,
+                                      ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -464,23 +633,44 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.bold,
-                                            color: isMe ? Colors.white : Colors.black87,
+                                            color: isMe
+                                                ? Colors.white
+                                                : Colors.black87,
                                           ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
-                                      if (m.attachmentPath != null && !kIsWeb && File(m.attachmentPath!).existsSync())
+                                      if (m.attachmentPath != null &&
+                                          !kIsWeb &&
+                                          File(m.attachmentPath!).existsSync())
                                         IconButton(
-                                          icon: Icon(Icons.share, size: 18, color: isMe ? Colors.amberAccent : TmgColors.primaryNavy),
-                                          onPressed: () { final p = m.attachmentPath; if (p != null && p.isNotEmpty) { SharePlus.instance.share(ShareParams(files: [XFile(p)])); } },
+                                          icon: Icon(
+                                            Icons.share,
+                                            size: 18,
+                                            color: isMe
+                                                ? Colors.amberAccent
+                                                : TmgColors.primaryNavy,
+                                          ),
+                                          onPressed: () {
+                                            final p = m.attachmentPath;
+                                            if (p != null && p.isNotEmpty) {
+                                              SharePlus.instance.share(
+                                                ShareParams(files: [XFile(p)]),
+                                              );
+                                            }
+                                          },
                                         ),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                              ] else if (m.attachmentType == ChatAttachmentType.audio) ...[
+                              ] else if (m.attachmentType ==
+                                  ChatAttachmentType.audio) ...[
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: isMe ? Colors.white12 : Colors.white,
                                     borderRadius: BorderRadius.circular(8),
@@ -489,8 +679,12 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                     children: [
                                       IconButton(
                                         icon: Icon(
-                                          _playingMessageId == m.id ? Icons.stop_circle : Icons.play_circle_fill,
-                                          color: isMe ? Colors.amberAccent : TmgColors.statusGreen,
+                                          _playingMessageId == m.id
+                                              ? Icons.stop_circle
+                                              : Icons.play_circle_fill,
+                                          color: isMe
+                                              ? Colors.amberAccent
+                                              : TmgColors.statusGreen,
                                           size: 28,
                                         ),
                                         onPressed: () => _togglePlayAudio(m),
@@ -501,7 +695,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.bold,
-                                            color: isMe ? Colors.white : Colors.black87,
+                                            color: isMe
+                                                ? Colors.white
+                                                : Colors.black87,
                                           ),
                                         ),
                                       ),
@@ -533,22 +729,41 @@ class _TmgChatBoxState extends State<TmgChatBox> {
               runSpacing: 6,
               children: [
                 ActionChip(
-                  avatar: const Icon(Icons.camera_alt, size: 16, color: TmgColors.primaryNavy),
+                  avatar: const Icon(
+                    Icons.camera_alt,
+                    size: 16,
+                    color: TmgColors.primaryNavy,
+                  ),
                   label: const Text('Camera', style: TextStyle(fontSize: 11)),
                   onPressed: () => _pickPhoto(ImageSource.camera),
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.photo_library, size: 16, color: TmgColors.primaryNavy),
+                  avatar: const Icon(
+                    Icons.photo_library,
+                    size: 16,
+                    color: TmgColors.primaryNavy,
+                  ),
                   label: const Text('Gallery', style: TextStyle(fontSize: 11)),
                   onPressed: () => _pickPhoto(ImageSource.gallery),
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.attach_file, size: 16, color: TmgColors.primaryNavy),
-                  label: const Text('File / PDF', style: TextStyle(fontSize: 11)),
+                  avatar: const Icon(
+                    Icons.attach_file,
+                    size: 16,
+                    color: TmgColors.primaryNavy,
+                  ),
+                  label: const Text(
+                    'File / PDF',
+                    style: TextStyle(fontSize: 11),
+                  ),
                   onPressed: _pickDocument,
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.receipt_long, size: 16, color: TmgColors.primaryNavy),
+                  avatar: const Icon(
+                    Icons.receipt_long,
+                    size: 16,
+                    color: TmgColors.primaryNavy,
+                  ),
                   label: const Text('Receipt', style: TextStyle(fontSize: 11)),
                   onPressed: _showReceiptAttachSheet,
                 ),
@@ -560,11 +775,15 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                     color: _isRecording ? Colors.white : TmgColors.statusRed,
                   ),
                   label: Text(
-                    _isRecording ? 'Stop & Send (0:${_recordSeconds.toString().padLeft(2, '0')}/0:30)' : 'Voice Note',
+                    _isRecording
+                        ? 'Stop & Send (0:${_recordSeconds.toString().padLeft(2, '0')}/0:30)'
+                        : 'Voice Note',
                     style: TextStyle(
                       fontSize: 11,
                       color: _isRecording ? Colors.white : Colors.black87,
-                      fontWeight: _isRecording ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: _isRecording
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                   ),
                   onPressed: _toggleVoiceRecording,
@@ -587,7 +806,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  style: IconButton.styleFrom(backgroundColor: TmgColors.statusGreen),
+                  style: IconButton.styleFrom(
+                    backgroundColor: TmgColors.statusGreen,
+                  ),
                   onPressed: _submitTextMessage,
                   icon: const Icon(Icons.send),
                 ),
@@ -599,8 +820,3 @@ class _TmgChatBoxState extends State<TmgChatBox> {
     );
   }
 }
-
-
-
-
-

@@ -6315,6 +6315,16 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool deleteMessage(String messageId) {
+    final before = allMessages.length;
+    allMessages.removeWhere((m) => m.id == messageId);
+    if (allMessages.length == before) return false;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return true;
+  }
+
   void addToCart(CatalogItemModel item, int quantity) {
     if (quantity <= 0 || item.isOutOfStock) return;
     final existing = cart.where((c) => c.item.id == item.id);
