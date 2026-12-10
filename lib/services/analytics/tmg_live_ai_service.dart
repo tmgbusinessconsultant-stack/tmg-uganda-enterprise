@@ -98,7 +98,10 @@ class TmgLiveAiService {
     final isPinAdmin =
         store.currentUserRole == 'ADMIN' &&
         store.adminMasterPin.trim().isNotEmpty;
-    if ((idToken == null || idToken.trim().isEmpty) && !isPinAdmin) {
+    final hasActiveWorkspace = store.activeBusiness.id.trim().isNotEmpty;
+    if ((idToken == null || idToken.trim().isEmpty) &&
+        !isPinAdmin &&
+        !hasActiveWorkspace) {
       final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(
         store: store,
         rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),

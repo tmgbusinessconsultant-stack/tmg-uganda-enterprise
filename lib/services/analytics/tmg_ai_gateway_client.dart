@@ -22,7 +22,7 @@ class TmgAiGatewayClient {
       final statusUri = resolvedUri.replace(path: '${resolvedUri.path}/status');
       final res = await client
           .get(statusUri)
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 35));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body) as Map<String, dynamic>;
         isGatewayOnline = decoded['ok'] == true;
@@ -74,7 +74,7 @@ class TmgAiGatewayClient {
     String prompt = '',
     List<Map<String, dynamic>>? contents,
     String systemInstruction = '',
-    Duration timeout = const Duration(seconds: 30),
+    Duration timeout = const Duration(seconds: 45),
     bool enforceTenantPolicy = false,
     String? adminPin,
   }) async {
