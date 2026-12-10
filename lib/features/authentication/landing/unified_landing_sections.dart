@@ -1250,25 +1250,18 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Icon(
-                                      switch (t) {
-                                        BusinessType.retail => Icons.storefront,
-                                        BusinessType.pharmacy =>
-                                          Icons.local_pharmacy,
-                                        BusinessType.restaurant =>
-                                          Icons.restaurant,
-                                        BusinessType.hardware => Icons.hardware,
-                                        BusinessType.service => Icons.handyman,
-                                        BusinessType.waterUtility =>
-                                          Icons.water_drop,
-                                        BusinessType.realEstate =>
-                                          Icons.apartment,
-                                        BusinessType.sacco =>
-                                          Icons.account_balance,
-                                        BusinessType.school => Icons.school,
-                                        BusinessType.fuelStation =>
-                                          Icons.local_gas_station,
-                                        BusinessType.agriculture =>
-                                          Icons.agriculture,
+                                      switch (t.name.toLowerCase()) {
+                                        case final n when n.contains('retail') => Icons.storefront,
+                                        case final n when n.contains('pharm') => Icons.local_pharmacy,
+                                        case final n when n.contains('rest') || n.contains('cafe') => Icons.restaurant,
+                                        case final n when n.contains('hard') => Icons.hardware,
+                                        case final n when n.contains('serv') => Icons.handyman,
+                                        case final n when n.contains('water') => Icons.water_drop,
+                                        case final n when n.contains('estate') || n.contains('rent') => Icons.apartment,
+                                        case final n when n.contains('sacco') || n.contains('micro') => Icons.account_balance,
+                                        case final n when n.contains('school') => Icons.school,
+                                        case final n when n.contains('fuel') || n.contains('energy') => Icons.local_gas_station,
+                                        case final n when n.contains('agri') || n.contains('farm') => Icons.agriculture,
                                         _ => Icons.business_center,
                                       },
                                       size: 16,
