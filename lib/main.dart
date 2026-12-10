@@ -499,19 +499,16 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
         ? const <NavigationDestination>[
             NavigationDestination(
               icon: Icon(Icons.admin_panel_settings),
-              label: 'TMG Admin',
+              label: 'Admin',
             ),
             NavigationDestination(
               icon: Icon(Icons.analytics),
               label: 'Clients',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.inventory_2),
-              label: 'Operations',
-            ),
+            NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Ops'),
             NavigationDestination(
               icon: Icon(Icons.auto_awesome_mosaic),
-              label: 'AI Center',
+              label: 'AI Studio',
             ),
             NavigationDestination(
               icon: Icon(Icons.point_of_sale),
@@ -564,10 +561,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             ),
           ]
         : const <NavigationDestination>[
-            NavigationDestination(
-              icon: Icon(Icons.analytics),
-              label: 'Dashboard',
-            ),
+            NavigationDestination(icon: Icon(Icons.analytics), label: 'Home'),
             NavigationDestination(
               icon: Icon(Icons.inventory_2),
               label: 'Stock',

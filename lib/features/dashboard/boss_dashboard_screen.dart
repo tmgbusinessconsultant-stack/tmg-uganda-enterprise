@@ -272,7 +272,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                 const SizedBox(height: 8),
                 SegmentedButton<int>(
                   segments: biz.isPersonal
-                      ? const [
+                      ? [
                           ButtonSegment(
                             value: 0,
                             icon: Icon(Icons.account_balance_wallet, size: 16),
@@ -290,26 +290,35 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                             ),
                           ),
                         ]
-                      : const [
+                      : [
                           ButtonSegment(
                             value: 0,
-                            icon: Icon(Icons.insights, size: 15),
+                            icon: MediaQuery.sizeOf(context).width >= 430
+                                ? Icon(Icons.insights, size: 15)
+                                : null,
                             label: Text(
                               'Overview',
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 10.5),
                             ),
                           ),
                           ButtonSegment(
                             value: 3,
-                            icon: Icon(Icons.grid_view_rounded, size: 15),
+                            icon: MediaQuery.sizeOf(context).width >= 430
+                                ? Icon(Icons.grid_view_rounded, size: 15)
+                                : null,
                             label: Text(
-                              'Suite & Ops',
+                              'Suite',
                               style: TextStyle(fontSize: 10.5),
                             ),
                           ),
                           ButtonSegment(
                             value: 1,
-                            icon: Icon(Icons.groups, size: 15),
+                            icon: MediaQuery.sizeOf(context).width >= 430
+                                ? Icon(Icons.groups, size: 15)
+                                : null,
                             label: Text(
                               'Team',
                               style: TextStyle(fontSize: 10.5),
@@ -317,9 +326,11 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           ),
                           ButtonSegment(
                             value: 2,
-                            icon: Icon(Icons.forum, size: 15),
+                            icon: MediaQuery.sizeOf(context).width >= 430
+                                ? Icon(Icons.forum, size: 15)
+                                : null,
                             label: Text(
-                              'Chat & Plan',
+                              'Chat',
                               style: TextStyle(fontSize: 10.5),
                             ),
                           ),

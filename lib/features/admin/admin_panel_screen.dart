@@ -906,6 +906,8 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                                         Flexible(
                                           child: Text(
                                             b.bossName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontWeight: FontWeight.bold,
                                               fontSize: 15,
