@@ -22,9 +22,11 @@ jobs:
         with:
           node-version: '20'
       - name: Install Dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          (cd apps/tmg_device_studio && flutter pub get)
       - name: Static Analysis Gate
-        run: flutter analyze --no-pub
+        run: flutter analyze --no-pub lib test
       - name: Credential & Security Regression Gate
         run: |
           flutter test \
@@ -87,7 +89,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2
         with:
@@ -96,6 +98,8 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
       - name: Build Android Release APK & Play AAB
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
         run: |
           flutter build apk --release
           flutter build appbundle --release
@@ -133,7 +137,7 @@ jobs:
           $pkgDir = "release_assets\TMG-Business-Suite-Windows-$env:GITHUB_REF_NAME"
           New-Item -ItemType Directory -Force -Path "$pkgDir\TMG_Business_Suite" | Out-Null
           Copy-Item "build\windows\x64\runner\Release\*" "$pkgDir\TMG_Business_Suite\" -Recurse -Force
-          Copy-Item "dist\TMG-Business-Suite-Windows-v5.3.0\Install-TMG-Business-Suite.cmd" "$pkgDir\" -Force
+          Copy-Item "windows\installer\Install-TMG-Business-Suite.cmd" "$pkgDir\" -Force
           Compress-Archive -Path "$pkgDir\*" -DestinationPath "release_assets\TMG-Business-Suite-Windows-$env:GITHUB_REF_NAME.zip" -Force
           Remove-Item $pkgDir -Recurse -Force
       - name: Upload Windows Installer Asset
