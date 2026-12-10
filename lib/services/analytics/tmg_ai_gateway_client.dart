@@ -89,25 +89,20 @@ class TmgAiGatewayClient {
     }
     final idToken = await resolveFirebaseIdToken();
     final cleanPin = (adminPin ?? '').trim();
-    final String bearerToken;
-    if (idToken != null && idToken.trim().isNotEmpty) {
-      bearerToken = idToken.trim();
-    } else if (cleanPin.isNotEmpty) {
-      bearerToken = cleanPin.startsWith('tmg-')
-          ? cleanPin
-          : 'tmg-admin-pin:$cleanPin';
-    } else {
-      bearerToken = 'tmg-session:$cleanBizId';
-    }
-    final client = httpClientOverride ?? http.Client();
-    final shouldClose = httpClientOverride == null;
-    try {
-      final response = await client
+    final String? pinBearer = cleanPin.isNotEmpty
+        ? (cleanPin.startsWith('tmg-') ? cleanPin : 'tmg-admin-pin:$cleanPin')
+        : null;
+    final String primaryBearer = (idToken != null && idToken.trim().isNotEmpty)
+        ? idToken.trim()
+        : (pinBearer ?? 'tmg-session:$cleanBizId');
+
+    Future<http.Response> sendPost(http.Client client, String token) {
+      return client
           .post(
             resolvedUri,
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer $bearerToken',
+              'Authorization': 'Bearer $token',
             },
             body: jsonEncode({
               'businessId': cleanBizId,
@@ -119,6 +114,17 @@ class TmgAiGatewayClient {
             }),
           )
           .timeout(timeout);
+    }
+
+    final client = httpClientOverride ?? http.Client();
+    final shouldClose = httpClientOverride == null;
+    try {
+      var response = await sendPost(client, primaryBearer);
+      if (response.statusCode == 403 &&
+          pinBearer != null &&
+          primaryBearer != pinBearer) {
+        response = await sendPost(client, pinBearer);
+      }
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
         final reply = (decoded['reply'] as String?)?.trim() ?? '';

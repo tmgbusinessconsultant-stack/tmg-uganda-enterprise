@@ -256,7 +256,19 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     );
     if (!mounted) return;
     if (!res.success) {
-      setState(() => _errorMsg = res.message);
+      setState(() {
+        _errorMsg = res.message;
+        if (res.needsOnboarding) {
+          _tab = 1;
+          final prefillName = (res.displayName ?? '').trim();
+          if (prefillName.isNotEmpty && _regOwnerCtrl.text.trim().isEmpty) {
+            _regOwnerCtrl.text = prefillName;
+          }
+          if (prefillName.isNotEmpty && _regBizCtrl.text.trim().isEmpty) {
+            _regBizCtrl.text = '$prefillName Enterprise';
+          }
+        }
+      });
     }
   }
 

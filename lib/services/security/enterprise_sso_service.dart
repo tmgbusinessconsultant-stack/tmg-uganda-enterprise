@@ -11,11 +11,15 @@ class EnterpriseSsoResult {
   final bool success;
   final String message;
   final String? email;
+  final String? displayName;
+  final bool needsOnboarding;
 
   const EnterpriseSsoResult({
     required this.success,
     required this.message,
     this.email,
+    this.displayName,
+    this.needsOnboarding = false,
   });
 }
 
@@ -66,43 +70,119 @@ class EnterpriseSsoService {
       final user = cred.user;
       final email = (user?.email ?? '').trim();
       final displayName = (user?.displayName ?? '').trim();
+      final actorLabel = displayName.isNotEmpty ? displayName : email;
 
-      if (store.businesses.isNotEmpty) {
-        final matched = store.businesses.firstWhere(
-          (b) =>
-              (email.isNotEmpty &&
-                  (b.bossName.toLowerCase() == displayName.toLowerCase() ||
-                      b.phone.toLowerCase() == email.toLowerCase())) ||
-              (displayName.isNotEmpty &&
-                  b.bossName.toLowerCase() == displayName.toLowerCase()),
-          orElse: () => store.activeBusiness,
+      // 1. Check Super Admin custom claims or HQ admin email
+      Map<String, dynamic> claims = const {};
+      try {
+        final tokenRes = await user?.getIdTokenResult();
+        claims = tokenRes?.claims ?? const {};
+      } catch (_) {}
+
+      final rawRoles = claims['roles'];
+      final claimRoles = <String>{
+        if (rawRoles is List) ...rawRoles.map((r) => r.toString().toLowerCase()),
+        if (claims['role'] is String) (claims['role'] as String).toLowerCase(),
+      };
+      final isSuperAdmin = claims['admin'] == true ||
+          claimRoles.contains('admin') ||
+          claimRoles.contains('super_admin') ||
+          email.toLowerCase() == 'info@tmgbusinessconsulting.com';
+
+      if (isSuperAdmin && store.loginAsAdmin(store.adminMasterPin)) {
+        AuditLogService.record(
+          businessId: 'ADMIN_GLOBAL',
+          actorName: actorLabel,
+          actorRole: 'ADMIN',
+          action: 'ENTERPRISE_SSO_ADMIN_LOGIN',
+          details: 'Super Admin signed in via $label ($email)',
         );
-        final ok = store.loginAsBossWithTrustedAuth(
-          businessId: matched.id,
-          authMethod: 'enterprise_sso_${provider.name}',
+        return EnterpriseSsoResult(
+          success: true,
+          message: 'Signed in via $label as TMG Super Admin',
+          email: email,
+          displayName: displayName,
         );
-        if (ok) {
-          AuditLogService.record(
-            businessId: matched.id,
-            actorName: displayName.isNotEmpty ? displayName : email,
-            actorRole: 'BOSS',
-            action: 'ENTERPRISE_SSO_LOGIN',
-            details: 'Signed in via $label ($email)',
+      }
+
+      // 2. Strict Business Owner (BOSS) match � no shared-device fallback
+      final lowerEmail = email.toLowerCase();
+      final lowerName = displayName.toLowerCase();
+      for (final b in store.businesses) {
+        final bossLower = b.bossName.trim().toLowerCase();
+        final phoneLower = b.phone.trim().toLowerCase();
+        final isBossMatch =
+            (lowerEmail.isNotEmpty && (phoneLower == lowerEmail || bossLower == lowerEmail)) ||
+            (lowerName.isNotEmpty && bossLower == lowerName);
+        if (isBossMatch) {
+          final ok = store.loginAsBossWithTrustedAuth(
+            businessId: b.id,
+            authMethod: 'enterprise_sso_${provider.name}',
           );
-          return EnterpriseSsoResult(
-            success: true,
-            message:
-                'Signed in via $label as ${email.isNotEmpty ? email : displayName}',
-            email: email,
-          );
+          if (ok) {
+            AuditLogService.record(
+              businessId: b.id,
+              actorName: actorLabel,
+              actorRole: 'BOSS',
+              action: 'ENTERPRISE_SSO_LOGIN',
+              details: 'Owner signed in via $label ($email)',
+            );
+            return EnterpriseSsoResult(
+              success: true,
+              message: 'Signed in via $label as $actorLabel',
+              email: email,
+              displayName: displayName,
+            );
+          }
         }
       }
 
+      // 3. Verified Staff / Supervisor / Manager match -> route to assigned branch terminal
+      for (final b in store.businesses) {
+        for (final br in b.branches) {
+          for (final w in br.workers) {
+            final workerLower = w.name.trim().toLowerCase();
+            final isWorkerMatch =
+                (lowerName.isNotEmpty && workerLower == lowerName) ||
+                (lowerEmail.isNotEmpty && workerLower == lowerEmail);
+            if (isWorkerMatch) {
+              final staffRole = const {'WORKER', 'SUPERVISOR', 'MANAGER'}
+                      .contains(w.role.trim().toUpperCase())
+                  ? w.role.trim().toUpperCase()
+                  : 'WORKER';
+              store.loginAsServerActor(
+                businessId: b.id,
+                branchId: br.id,
+                workerId: w.id,
+                role: staffRole,
+                displayName: w.name,
+              );
+              AuditLogService.record(
+                businessId: b.id,
+                actorName: w.name,
+                actorRole: staffRole,
+                action: 'ENTERPRISE_SSO_STAFF_LOGIN',
+                details: 'Staff ($staffRole) signed in via $label ($email) at ${br.name}',
+              );
+              return EnterpriseSsoResult(
+                success: true,
+                message: 'Signed in via $label as ${w.name} (${br.name})',
+                email: email,
+                displayName: displayName,
+              );
+            }
+          }
+        }
+      }
+
+      // 4. New user with no linked workspace -> trigger workspace onboarding
       return EnterpriseSsoResult(
         success: false,
-        message:
-            'Authenticated with $label ($email), but no workspace is linked yet. Create a workspace first.',
+        needsOnboarding: true,
         email: email,
+        displayName: displayName,
+        message:
+            'Welcome${displayName.isNotEmpty ? ", $displayName" : ""}! Complete your Business or Personal workspace setup below to activate your account.',
       );
     } on FirebaseAuthException catch (e) {
       if (kIsWeb &&

@@ -176,20 +176,25 @@ class TmgAiToolsEngine {
     required MarketConfig marketConfig,
     String geminiApiKey = '',
     String businessId = 'default_tenant',
+    String adminPin = '',
   }) async {
     final tool = bySlug(slug);
     final cleanInput = userInput.trim();
     if (cleanInput.isEmpty) {
       throw ArgumentError('Please enter your brief before generating.');
     }
+    final fallbackBearer = adminPin.trim().isNotEmpty
+        ? adminPin.trim()
+        : 'tmg-session:${businessId.trim()}';
     try {
       final text = await TmgAiGatewayClient.generateText(
         businessId: businessId,
         model: 'gemini-2.5-flash',
         prompt: cleanInput,
+        adminPin: fallbackBearer,
         systemInstruction:
             '${tool.systemPrompt} Region: ${marketConfig.regionLabel} (${marketConfig.currencyCode}), HQ: ${marketConfig.hqLocationLabel}.',
-        timeout: const Duration(seconds: 12),
+        timeout: const Duration(seconds: 45),
       );
       if (text != null && text.isNotEmpty) {
         return AiToolExecutionResult(
