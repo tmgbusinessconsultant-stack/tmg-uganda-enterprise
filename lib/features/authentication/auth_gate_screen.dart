@@ -1103,13 +1103,20 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       ButtonSegment(
                         value: 0,
                         icon: Icon(Icons.login, size: 16),
-                        label: Text('Sign In'),
+                        label: Text(
+                          'Sign In',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                       ButtonSegment(
                         value: 1,
                         icon: Icon(Icons.app_registration, size: 16),
                         label: Text(
                           'Register',
+                          maxLines: 1,
+                          softWrap: false,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),

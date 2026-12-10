@@ -186,15 +186,19 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                     children: [
                       Text(
                         'TMG AI CO-PILOT ($role)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                          fontSize: 13.5,
                         ),
                       ),
                       Text(
                         hasLiveKey
-                            ? 'Hybrid Mode: Live Gemini 2.5 AI + Offline Coach'
-                            : '100% Offline App & Sector Coach Active',
+                            ? 'Live Gemini AI + Offline Coach'
+                            : 'Offline App & Sector Coach',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 11,
                           color: Colors.black54,
@@ -204,11 +208,12 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                   ),
                 ),
                 Chip(
+                  visualDensity: VisualDensity.compact,
                   backgroundColor: hasLiveKey
                       ? TmgColors.statusGreen
                       : TmgColors.primaryNavy,
                   label: Text(
-                    hasLiveKey ? 'LIVE + OFFLINE' : 'OFFLINE READY',
+                    hasLiveKey ? 'LIVE' : 'OFFLINE',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,

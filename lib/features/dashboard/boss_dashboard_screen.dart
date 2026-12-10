@@ -3210,24 +3210,62 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F62FE),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: TmgColors.primaryNavy,
+                      side: const BorderSide(color: TmgColors.primaryNavy),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => showSubscriptionUpgradeDialog(
+                      context: context,
+                      currencyCode: biz.currencyCode,
+                    ),
+                    icon: const Icon(Icons.workspace_premium, size: 17),
+                    label: const Text(
+                      'Upgrade Personal Premium',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                      ),
+                    ),
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F62FE),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => _openUpgradeToBusinessDialog(context),
+                    icon: const Icon(Icons.storefront, size: 17),
+                    label: const Text(
+                      'Start / Convert to Business',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                      ),
+                    ),
                   ),
-                ),
-                onPressed: () => _openUpgradeToBusinessDialog(context),
-                icon: const Icon(Icons.upgrade, size: 18),
-                label: const Text(
-                  'Upgrade to Business \u2014 Keep All Your Data',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
-                ),
+                ],
               ),
             ],
           ),
