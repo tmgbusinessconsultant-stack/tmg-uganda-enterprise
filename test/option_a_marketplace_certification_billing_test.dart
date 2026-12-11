@@ -1,3 +1,4 @@
+import 'package:tmg_app/models/developer/developer_identity_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/enterprise/developer_portal_screen.dart';
@@ -187,7 +188,7 @@ void main() {
       await tester.pumpWidget(
         wrapTestableWidget(
           Scaffold(
-            body: DeveloperPortalScreen(developerId: dev.developerId),
+            body: DeveloperPortalScreen(developerId: dev.developerId, session: DeveloperIdentity(developerId: dev.developerId, firebaseUid: 'uid_dev_01', organizationId: 'org_01', ownerUserId: 'uid_dev_01', companyName: dev.companyName, email: 'dev@tmg.test', emailVerified: true, mfaEnabled: true, status: 'APPROVED', registeredAtUtc: DateTime.utc(2026, 1, 1))),
           ),
         ),
       );

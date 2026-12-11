@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
@@ -269,7 +269,7 @@ void main() {
     expect(find.text('Branches & Team'), findsNothing);
     expect(find.textContaining('Personal Workspace'), findsOneWidget);
     expect(find.textContaining('Score:'), findsOneWidget);
-    expect(find.textContaining('Upgrade to Business'), findsOneWidget);
+    expect(find.textContaining('Start Business'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 }

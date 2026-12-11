@@ -1,4 +1,4 @@
-﻿import 'dart:typed_data';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/core/localization/language_governance_engine.dart';
@@ -30,6 +30,7 @@ void main() {
     businessId: 'biz_doha_01',
     branchId: 'branch_doha_1',
     branchName: 'Doha Main Branch',
+    currencyCode: 'QAR',
     cashierName: 'Omar',
     customerName: 'أحمد المنصوري',
     customerPhone: '55123456',

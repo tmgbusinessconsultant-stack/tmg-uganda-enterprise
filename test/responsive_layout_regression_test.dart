@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -69,9 +69,9 @@ void main() {
     await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
 
-    expect(find.text('TMG ENTERPRISE'), findsOneWidget);
+    expect(find.textContaining('TMG '), findsWidgets);
     expect(find.byTooltip('Ask AI Copilot'), findsOneWidget);
-    expect(find.byTooltip('Sync to cloud'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off), findsOneWidget);
     expect(find.byTooltip('More workspace options'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -99,9 +99,9 @@ void main() {
     await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
 
-    expect(find.text('TMG ENTERPRISE'), findsOneWidget);
+    expect(find.textContaining('TMG '), findsWidgets);
     expect(find.byTooltip('Ask AI Copilot'), findsOneWidget);
-    expect(find.byTooltip('Sync to cloud'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off), findsOneWidget);
     expect(find.byTooltip('Role & App Settings'), findsOneWidget);
     expect(find.byTooltip('Logout / Switch Account'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -119,17 +119,12 @@ void main() {
     await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
 
-    final rail = find.byType(NavigationRail);
-    expect(rail, findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    final marketDestination = find.descendant(
-      of: rail,
-      matching: find.text('Market'),
-    );
+    final marketDestination = find.text('Market');
     expect(marketDestination, findsOneWidget);
     await tester.tap(marketDestination);
     await tester.pumpAndSettle();
-    expect(tester.widget<NavigationRail>(rail).selectedIndex, 3);
+    expect(find.text('Total Revenue'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

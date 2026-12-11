@@ -272,9 +272,11 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
               foregroundColor: Colors.white,
               title: Text(
                 'TMG PERSONAL \u2022 ${v2.activeUser?.fullName ?? "Workspace"}',
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  fontSize: 13,
                 ),
               ),
               actions: [
@@ -917,10 +919,11 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             child: useNavigationRail
                 ? Row(
                     children: [
-                      Container(
-                        width: 224,
+                      Material(
                         color: Colors.white,
-                        child: Column(
+                        child: SizedBox(
+                          width: 224,
+                          child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Container(
@@ -985,9 +988,11 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                                         ),
                                       ),
                                     ),
-                                    child: ListTile(
-                                      dense: true,
-                                      shape: RoundedRectangleBorder(
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: ListTile(
+                                        dense: true,
+                                        shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       leading: IconTheme(
@@ -1013,8 +1018,9 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                                               : Colors.black87,
                                         ),
                                       ),
-                                      onTap: () =>
-                                          setState(() => _selectedIndex = idx),
+                                        onTap: () =>
+                                            setState(() => _selectedIndex = idx),
+                                      ),
                                     ),
                                   );
                                 },
@@ -1053,7 +1059,8 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                               ),
                               onTap: openSettings,
                             ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                       const VerticalDivider(width: 1),

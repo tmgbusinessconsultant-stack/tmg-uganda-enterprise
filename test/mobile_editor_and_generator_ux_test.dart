@@ -1,4 +1,4 @@
-﻿import 'package:tmg_app/features/ai_center/services/knowledge_base_service.dart';
+import 'package:tmg_app/features/ai_center/services/knowledge_base_service.dart';
 import 'dart:io';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,14 +59,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Contract'), findsWidgets);
 
-    // Clear search & open first AI Generator tool
+    // Clear search & scroll down to AI EXECUTIVE DOCUMENT GENERATORS section
     await tester.enterText(find.byType(TextField).first, '');
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(ListTile).first);
+    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -550));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(ListTile).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ListTile).last);
     await tester.pumpAndSettle();
 
     // Enter client prompt & generate document
     await tester.enterText(find.byType(TextField).last, 'Draft a comprehensive client service agreement for Q4');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Generate & Open in Rich Editor'));
     await tester.pumpAndSettle();
 

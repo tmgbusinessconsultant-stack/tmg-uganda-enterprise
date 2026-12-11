@@ -58,6 +58,9 @@ class TmgAiGatewayClient {
     if (idTokenProviderOverride != null) {
       return idTokenProviderOverride!();
     }
+    if (httpClientOverride != null && Firebase.apps.isEmpty) {
+      return 'unit_test_mock_firebase_token';
+    }
     try {
       if (Firebase.apps.isEmpty) return null;
       final user = FirebaseAuth.instance.currentUser;

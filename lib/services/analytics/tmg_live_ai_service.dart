@@ -95,13 +95,7 @@ class TmgLiveAiService {
       await FirebaseAuthGuard.ensureSilentSession();
       idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
     }
-    final isPinAdmin =
-        store.currentUserRole == 'ADMIN' &&
-        store.adminMasterPin.trim().isNotEmpty;
-    final hasActiveWorkspace = store.activeBusiness.id.trim().isNotEmpty;
-    if ((idToken == null || idToken.trim().isEmpty) &&
-        !isPinAdmin &&
-        !hasActiveWorkspace) {
+    if (idToken == null || idToken.trim().isEmpty) {
       final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(
         store: store,
         rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),

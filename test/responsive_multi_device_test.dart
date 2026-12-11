@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:io';
+import 'package:hive/hive.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/authentication/auth_gate_screen.dart';
 import 'package:tmg_app/features/dashboard/boss_dashboard_screen.dart';
@@ -7,6 +9,7 @@ import 'package:tmg_app/features/retail/worker_terminal_screen.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
 void main() {
+  setUpAll(() => Hive.init(Directory.systemTemp.createTempSync('tmg_rmd_').path));
   final viewports = <String, Size>{
     'Small Android Phone (360x800)': const Size(360, 800),
     'iPhone 14 / Standard Mobile (390x844)': const Size(390, 844),
