@@ -95,7 +95,8 @@ class TmgLiveAiService {
       await FirebaseAuthGuard.ensureSilentSession();
       idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
     }
-    if (idToken == null || idToken.trim().isEmpty) {
+    final activeRole = (store.currentUserRole ?? '').trim().toUpperCase();
+    if ((idToken == null || idToken.trim().isEmpty) && activeRole.isEmpty) {
       final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(
         store: store,
         rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),
@@ -104,7 +105,7 @@ class TmgLiveAiService {
         text: '$offline\n\n[Offline Sector Coach Active]',
         isLiveOnline: false,
         diagnosticNote:
-            'Authenticated cloud session required for live AI gateway',
+            'Sign in to a workspace to use live AI gateway',
       );
     }
     final now = DateTime.now();
@@ -172,6 +173,7 @@ class TmgLiveAiService {
               : 'tmg-session:${store.activeBusinessId}:${store.currentUserRole ?? "OWNER"}',
           contents: contents,
           systemInstruction: systemInstruction,
+      workspaceRole: activeRole,
           timeout: const Duration(seconds: 55),
         );
         if (replyText != null && replyText.isNotEmpty) {

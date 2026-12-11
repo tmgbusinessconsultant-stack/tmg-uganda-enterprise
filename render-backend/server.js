@@ -500,16 +500,17 @@ function createAiProxyHandler({
       ]);
 
       const isDemoSandbox = cleanBizId.startsWith("demo_");
+      const isPinSessionForThisBiz = Boolean(decoded.isPinWorkspaceSession && decoded.sessionBusinessId === cleanBizId);
       const isUnsyncedLocalTenant = !tenantSnap.exists && (isDemoSandbox || cleanBizId.startsWith("biz_") || cleanBizId.startsWith("personal_"));
       const tenantData = tenantSnap.exists
         ? (tenantSnap.data() || {})
         : { planName: isDemoSandbox ? "Live Demo Sandbox" : "TMG Local Workspace", isBlocked: false };
-      if (!isPlatformAdminActor && !isUnsyncedLocalTenant) {
+      if (tenantData.isBlocked === true) {
+        return res.status(403).json({ error: "Workspace is suspended" });
+      }
+      if (!isPlatformAdminActor && !isUnsyncedLocalTenant && !isPinSessionForThisBiz) {
         if (!tenantSnap.exists) {
           return res.status(404).json({ error: "Workspace not found" });
-        }
-        if (tenantData.isBlocked === true) {
-          return res.status(403).json({ error: "Workspace is suspended" });
         }
         if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
           return res.status(403).json({ error: "Active tenant membership required for AI access" });
@@ -517,7 +518,7 @@ function createAiProxyHandler({
       }
 
       const planLower = String(tenantData.planName || "").toLowerCase();
-      const dailyQuota = isUnsyncedLocalTenant ? 25 : (planLower.includes("enterprise") ? 1000 : 250);
+      const dailyQuota = (isUnsyncedLocalTenant || isPinSessionForThisBiz) ? 25 : (planLower.includes("enterprise") ? 1000 : 250);
       const todayKey = new Date().toISOString().slice(0, 10);
       const usageRef = tenantRef.collection("ai_usage").doc(todayKey);
 

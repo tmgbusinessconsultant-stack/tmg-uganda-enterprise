@@ -80,6 +80,7 @@ class TmgAiGatewayClient {
     Duration timeout = const Duration(seconds: 65),
     bool enforceTenantPolicy = false,
     String? adminPin,
+    String? workspaceRole,
   }) async {
     final cleanBizId = businessId.trim();
     if (cleanBizId.isEmpty) return null;
@@ -94,7 +95,11 @@ class TmgAiGatewayClient {
     final String primaryBearer = (idToken != null && idToken.trim().isNotEmpty)
         ? idToken.trim()
         : '';
-    if (primaryBearer.isEmpty) return null;
+    final String cleanRole = (workspaceRole ?? '').trim().toUpperCase();
+    final String workspaceSession = cleanRole.isNotEmpty
+        ? '$cleanBizId:$cleanRole'
+        : '';
+    if (primaryBearer.isEmpty && workspaceSession.isEmpty) return null;
 
     final client = httpClientOverride ?? http.Client();
     final shouldClose = httpClientOverride == null;
@@ -106,9 +111,10 @@ class TmgAiGatewayClient {
       if (systemInstruction.trim().isNotEmpty)
         'systemInstruction': systemInstruction.trim(),
     });
-    final requestHeaders = {
+    final requestHeaders = <String, String>{
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer $primaryBearer',
+      if (primaryBearer.isNotEmpty) 'Authorization': 'Bearer $primaryBearer',
+      if (workspaceSession.isNotEmpty) 'X-TMG-Workspace-Session': workspaceSession,
     };
 
     try {
