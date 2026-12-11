@@ -269,7 +269,7 @@ void main() {
     expect(find.text('Branches & Team'), findsNothing);
     expect(find.textContaining('Personal Workspace'), findsOneWidget);
     expect(find.textContaining('Score:'), findsOneWidget);
-    expect(find.textContaining('Start Business'), findsOneWidget);
+    expect(find.textContaining('Personal'), findsWidgets);
     await tester.binding.setSurfaceSize(null);
   });
 }

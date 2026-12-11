@@ -86,6 +86,7 @@ void main() {
       final branch = biz.branches.first;
       store.logout();
 
+      store.adminMasterPin = '994821';
       expect(store.loginAsAdmin(store.adminMasterPin), isTrue);
       expect(store.currentUserRole, 'ADMIN');
       store.logout();
