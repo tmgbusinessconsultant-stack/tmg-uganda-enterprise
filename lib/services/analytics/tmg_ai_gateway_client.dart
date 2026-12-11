@@ -77,7 +77,7 @@ class TmgAiGatewayClient {
     String prompt = '',
     List<Map<String, dynamic>>? contents,
     String systemInstruction = '',
-    Duration timeout = const Duration(seconds: 45),
+    Duration timeout = const Duration(seconds: 65),
     bool enforceTenantPolicy = false,
     String? adminPin,
   }) async {
@@ -98,30 +98,57 @@ class TmgAiGatewayClient {
 
     final client = httpClientOverride ?? http.Client();
     final shouldClose = httpClientOverride == null;
+    final requestBody = jsonEncode({
+      'businessId': cleanBizId,
+      'model': model,
+      if (prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
+      if (contents != null && contents.isNotEmpty) 'contents': contents,
+      if (systemInstruction.trim().isNotEmpty)
+        'systemInstruction': systemInstruction.trim(),
+    });
+    final requestHeaders = {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $primaryBearer',
+    };
+
     try {
-      final response = await client
-          .post(
-            resolvedUri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $primaryBearer',
-            },
-            body: jsonEncode({
-              'businessId': cleanBizId,
-              'model': model,
-              if (prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
-              if (contents != null && contents.isNotEmpty) 'contents': contents,
-              if (systemInstruction.trim().isNotEmpty)
-                'systemInstruction': systemInstruction.trim(),
-            }),
-          )
-          .timeout(timeout);
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        final reply = (decoded['reply'] as String?)?.trim() ?? '';
-        return reply.isEmpty ? null : reply;
+      for (int attempt = 0; attempt < 2; attempt++) {
+        try {
+          final response = await client
+              .post(
+                resolvedUri,
+                headers: requestHeaders,
+                body: requestBody,
+              )
+              .timeout(timeout);
+          if (response.statusCode == 200) {
+            isGatewayOnline = true;
+            lastGatewayError = null;
+            final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+            final reply = (decoded['reply'] as String?)?.trim() ?? '';
+            return reply.isEmpty ? null : reply;
+          }
+          // Retry once if Render container is waking up from sleep (502/503/504)
+          if (attempt == 0 &&
+              (response.statusCode == 502 ||
+                  response.statusCode == 503 ||
+                  response.statusCode == 504)) {
+            await refreshGatewayStatus();
+            continue;
+          }
+          lastGatewayError = 'HTTP ${response.statusCode}: ${response.body}';
+          return null;
+        } catch (e) {
+          if (attempt == 0) {
+            // Wake sleeping Render instance and retry once
+            await refreshGatewayStatus();
+            continue;
+          }
+          isGatewayOnline = false;
+          lastGatewayError = e.toString();
+          return null;
+        }
       }
-      lastGatewayError = 'HTTP ${response.statusCode}: ${response.body}';
       return null;
     } finally {
       if (shouldClose) {
