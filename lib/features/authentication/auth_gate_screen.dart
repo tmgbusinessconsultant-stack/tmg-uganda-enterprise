@@ -1340,9 +1340,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           _regDialCode = c.dialCode;
                           _regCurrencyCode = c.currencyCode;
                         }),
-                        labelText: _loginRole == 'BOSS'
-                            ? 'Registered Owner Phone ($_regDialCode) or Name *'
-                            : 'Company Registered Phone ($_regDialCode) *',
+                        labelText: _loginRole == 'PERSONAL'
+                            ? 'Registered Personal Phone ($_regDialCode) or Full Name *'
+                            : (_loginRole == 'BOSS'
+                                  ? 'Registered Owner Phone ($_regDialCode) or Name *'
+                                  : 'Company Registered Phone ($_regDialCode) *'),
                       ),
                     if (_loginRole == 'WORKER' ||
                         _loginRole == 'SUPERVISOR') ...[
@@ -1492,9 +1494,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       decoration: InputDecoration(
                         labelText: _loginRole == 'SUPPLIER'
                             ? 'Secret 6-Digit Supplier PIN *'
-                            : (_loginRole == 'BOSS'
-                                  ? 'Secret 4-Digit Owner PIN *'
-                                  : 'Secret 4-Digit Cashier PIN *'),
+                            : (_loginRole == 'PERSONAL'
+                                  ? 'Secret 4-Digit Personal PIN *'
+                                  : (_loginRole == 'BOSS'
+                                        ? 'Secret 4-Digit Owner PIN *'
+                                        : 'Secret 4-Digit Cashier PIN *')),
                         counterText: '',
                         prefixIcon: const Icon(Icons.lock),
                         suffixIcon: IconButton(

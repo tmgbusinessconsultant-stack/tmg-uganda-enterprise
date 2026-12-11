@@ -401,7 +401,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       setState(() => _errorMsg = 'Enter your 4-digit PIN.');
       return;
     }
-    if (_role == 'BOSS') {
+    if (_role == 'BOSS' || _role == 'PERSONAL') {
       final ok = widget.store.loginAsBoss(phoneOrName: phoneInput, pin: pin);
       if (!ok) {
         setState(
@@ -1293,6 +1293,14 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 selected: _role == 'BOSS',
                                 onSelected: (_) => setState(() {
                                   _role = 'BOSS';
+                                  _errorMsg = null;
+                                }),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Personal'),
+                                selected: _role == 'PERSONAL',
+                                onSelected: (_) => setState(() {
+                                  _role = 'PERSONAL';
                                   _errorMsg = null;
                                 }),
                               ),
