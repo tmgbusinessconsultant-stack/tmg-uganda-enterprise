@@ -500,10 +500,11 @@ function createAiProxyHandler({
       ]);
 
       const isDemoSandbox = cleanBizId.startsWith("demo_");
+      const isUnsyncedLocalTenant = !tenantSnap.exists && (isDemoSandbox || cleanBizId.startsWith("biz_") || cleanBizId.startsWith("personal_"));
       const tenantData = tenantSnap.exists
         ? (tenantSnap.data() || {})
-        : (isDemoSandbox ? { planName: "Live Demo Sandbox", isBlocked: false } : { planName: "Enterprise HQ", isBlocked: false });
-      if (!isPlatformAdminActor && !isDemoSandbox) {
+        : { planName: isDemoSandbox ? "Live Demo Sandbox" : "TMG Local Workspace", isBlocked: false };
+      if (!isPlatformAdminActor && !isUnsyncedLocalTenant) {
         if (!tenantSnap.exists) {
           return res.status(404).json({ error: "Workspace not found" });
         }
@@ -516,7 +517,7 @@ function createAiProxyHandler({
       }
 
       const planLower = String(tenantData.planName || "").toLowerCase();
-      const dailyQuota = isDemoSandbox ? 15 : (planLower.includes("enterprise") ? 1000 : 250);
+      const dailyQuota = isUnsyncedLocalTenant ? 25 : (planLower.includes("enterprise") ? 1000 : 250);
       const todayKey = new Date().toISOString().slice(0, 10);
       const usageRef = tenantRef.collection("ai_usage").doc(todayKey);
 

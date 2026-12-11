@@ -2740,7 +2740,7 @@ class TmgStore extends ChangeNotifier {
     }
   }
 
-  bool get isPersonalWorkspace => activeBusiness.isPersonal;
+  bool get isPersonalWorkspace => activeBusiness.isPersonal || (currentUserRole == 'BOSS' && activeBusiness.planName.toLowerCase().contains('personal'));
 
   void guardBusinessOnly([
     String featureName = 'Enterprise Business Operations',

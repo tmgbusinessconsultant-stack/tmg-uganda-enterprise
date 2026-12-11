@@ -1,4 +1,4 @@
-﻿import 'package:url_launcher/url_launcher.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_service.dart';
@@ -10,8 +10,8 @@ Future<void> showSubscriptionUpgradeDialog({
   required String currencyCode,
 }) async {
   final v2 = TmgPlatformV2Service.instance;
-  final user = v2.activeUser;
-  if (user == null) return;
+  if (v2.activeUser == null) { v2.bindLegacyBusinessUser(businessId: 'personal_local', fullName: 'Personal Member', phone: '', planName: 'Personal Free', currencyCode: currencyCode, countryCode: 'US'); }
+  final user = v2.activeUser!;
 
   final plans = v2.allPlans.where((p) => p.isEnabled && p.monthlyUsd > 0).toList();
   String selectedPlanId = plans.isNotEmpty ? plans.first.planId : 'personal';
