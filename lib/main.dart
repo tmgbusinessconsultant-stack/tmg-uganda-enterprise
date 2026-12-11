@@ -1,7 +1,10 @@
 import 'widgets/tmg_language_switcher_button.dart';
+
 import 'package:flutter_localizations/flutter_localizations.dart';
+
 import 'l10n/app_localizations.dart';
 import 'features/developer_auth/developer_auth_gate.dart';
+
 import 'dart:async';
 
 import 'services/governance/governance_automation_engine.dart';
@@ -135,9 +138,12 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
         return MaterialApp(
           title: 'TMG Enterprise - POS, Inventory, Payroll & AI Consulting',
           debugShowCheckedModeBanner: false,
-          locale: _store.preferredLanguageCode.trim().isNotEmpty
-              ? Locale(_store.preferredLanguageCode.trim().toLowerCase())
-              : null,
+          locale: () {
+            final code = _store.preferredLanguageCode.trim().toLowerCase();
+            if (code.isEmpty) return null;
+            if (code == 'lg') return const Locale('en');
+            return Locale(code);
+          }(),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [
             AppLocalizations.delegate,
@@ -924,141 +930,144 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                         child: SizedBox(
                           width: 224,
                           child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Container(
-                              margin: const EdgeInsets.all(12),
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: TmgColors.primaryNavy,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _store.activeBusiness.bossName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${(_store.currentUserRole ?? 'BOSS').toUpperCase()} \u2022 ${_store.currencyCode}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.amberAccent,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Expanded(
-                              child: ListView.builder(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Container(
+                                margin: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: TmgColors.primaryNavy,
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                                itemCount: navDestinations.length,
-                                itemBuilder: (context, idx) {
-                                  final dest = navDestinations[idx];
-                                  final selected = idx == safeIndex;
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 4),
-                                    decoration: BoxDecoration(
-                                      color: selected
-                                          ? TmgColors.primaryNavy.withValues(
-                                              alpha: 0.10,
-                                            )
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border(
-                                        left: BorderSide(
-                                          color: selected
-                                              ? TmgColors.primaryNavy
-                                              : Colors.transparent,
-                                          width: 3.5,
-                                        ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _store.activeBusiness.bossName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13.5,
                                       ),
                                     ),
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: ListTile(
-                                        dense: true,
-                                        shape: RoundedRectangleBorder(
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${(_store.currentUserRole ?? 'BOSS').toUpperCase()} \u2022 ${_store.currencyCode}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.amberAccent,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                child: ListView.builder(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  itemCount: navDestinations.length,
+                                  itemBuilder: (context, idx) {
+                                    final dest = navDestinations[idx];
+                                    final selected = idx == safeIndex;
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 4),
+                                      decoration: BoxDecoration(
+                                        color: selected
+                                            ? TmgColors.primaryNavy.withValues(
+                                                alpha: 0.10,
+                                              )
+                                            : Colors.transparent,
                                         borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      leading: IconTheme(
-                                        data: IconThemeData(
-                                          size: 20,
-                                          color: selected
-                                              ? TmgColors.primaryNavy
-                                              : Colors.black54,
-                                        ),
-                                        child: dest.icon,
-                                      ),
-                                      title: Text(
-                                        dest.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: selected
-                                              ? FontWeight.w800
-                                              : FontWeight.w600,
-                                          color: selected
-                                              ? TmgColors.primaryNavy
-                                              : Colors.black87,
+                                        border: Border(
+                                          left: BorderSide(
+                                            color: selected
+                                                ? TmgColors.primaryNavy
+                                                : Colors.transparent,
+                                            width: 3.5,
+                                          ),
                                         ),
                                       ),
-                                        onTap: () =>
-                                            setState(() => _selectedIndex = idx),
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        child: ListTile(
+                                          dense: true,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          leading: IconTheme(
+                                            data: IconThemeData(
+                                              size: 20,
+                                              color: selected
+                                                  ? TmgColors.primaryNavy
+                                                  : Colors.black54,
+                                            ),
+                                            child: dest.icon,
+                                          ),
+                                          title: Text(
+                                            dest.label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: selected
+                                                  ? FontWeight.w800
+                                                  : FontWeight.w600,
+                                              color: selected
+                                                  ? TmgColors.primaryNavy
+                                                  : Colors.black87,
+                                            ),
+                                          ),
+                                          onTap: () => setState(
+                                            () => _selectedIndex = idx,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            const Divider(height: 1),
-                            ListTile(
-                              dense: true,
-                              leading: const Icon(
-                                Icons.auto_awesome,
-                                size: 18,
-                                color: TmgColors.executiveGold,
-                              ),
-                              title: const Text(
-                                'Ask Gemmie AI',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12.5,
+                                    );
+                                  },
                                 ),
                               ),
-                              onTap: openAiCopilot,
-                            ),
-                            ListTile(
-                              dense: true,
-                              leading: const Icon(
-                                Icons.settings,
-                                size: 18,
-                                color: Colors.black54,
-                              ),
-                              title: const Text(
-                                'Workspace Settings',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 12.5,
+                              const Divider(height: 1),
+                              ListTile(
+                                dense: true,
+                                leading: const Icon(
+                                  Icons.auto_awesome,
+                                  size: 18,
+                                  color: TmgColors.executiveGold,
                                 ),
+                                title: const Text(
+                                  'Ask Gemmie AI',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                                onTap: openAiCopilot,
                               ),
-                              onTap: openSettings,
-                            ),
+                              ListTile(
+                                dense: true,
+                                leading: const Icon(
+                                  Icons.settings,
+                                  size: 18,
+                                  color: Colors.black54,
+                                ),
+                                title: const Text(
+                                  'Workspace Settings',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                                onTap: openSettings,
+                              ),
                             ],
                           ),
                         ),

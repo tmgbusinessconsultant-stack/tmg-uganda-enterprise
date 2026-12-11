@@ -373,6 +373,7 @@ class TmgStore extends ChangeNotifier {
     preferredLanguageCode = code.trim().toLowerCase();
     notifyListeners();
   }
+
   String adminMasterPin = defaultAdminMasterPin;
   int failedLoginAttempts = 0;
   DateTime? loginLockedUntil;
@@ -5091,6 +5092,87 @@ class TmgStore extends ChangeNotifier {
     _saveToDisk();
     notifyListeners();
     return debt;
+  }
+
+  String? contributeToPersonalGoal({
+    required String goalId,
+    required double amount,
+    String? sourceWalletId,
+    String? userId,
+  }) {
+    if (amount <= 0) return 'Contribution amount must be greater than zero';
+    final uid = userId ?? _currentPersonalUserId;
+    final gIdx = allPersonalGoals.indexWhere(
+      (g) => g.id == goalId && g.userId == uid,
+    );
+    if (gIdx == -1) return 'Goal not found';
+    if (sourceWalletId != null && sourceWalletId.isNotEmpty) {
+      final err = recordPersonalTransaction(
+        walletId: sourceWalletId,
+        type: 'expense',
+        category: 'Savings',
+        amount: amount,
+        note: 'Goal: ${allPersonalGoals[gIdx].title}',
+        userId: uid,
+      );
+      if (err != null) return err;
+    }
+    final current = allPersonalGoals[gIdx];
+    allPersonalGoals[gIdx] = current.copyWith(
+      savedAmount: (current.savedAmount + amount)
+          .clamp(0.0, current.targetAmount)
+          .toDouble(),
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? recordPersonalDebtPayment({
+    required String debtId,
+    required double amount,
+    String? walletId,
+    String? userId,
+  }) {
+    if (amount <= 0) return 'Payment amount must be greater than zero';
+    final uid = userId ?? _currentPersonalUserId;
+    final dIdx = allPersonalDebts.indexWhere(
+      (d) => d.id == debtId && d.userId == uid,
+    );
+    if (dIdx == -1) return 'Debt record not found';
+    final current = allPersonalDebts[dIdx];
+    final applied = amount > current.remainingAmount
+        ? current.remainingAmount
+        : amount;
+    if (walletId != null && walletId.isNotEmpty) {
+      final txType = current.direction == 'owed_to_me' ? 'income' : 'expense';
+      final err = recordPersonalTransaction(
+        walletId: walletId,
+        type: txType,
+        category: 'Debt Settlement',
+        amount: applied,
+        note:
+            '${current.direction == 'owed_to_me' ? 'Received from' : 'Paid to'} ${current.counterparty}',
+        userId: uid,
+      );
+      if (err != null) return err;
+    }
+    final nextRemaining = (current.remainingAmount - applied)
+        .clamp(0.0, double.infinity)
+        .toDouble();
+    allPersonalDebts[dIdx] = current.copyWith(remainingAmount: nextRemaining);
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  bool deleteVaultDocument(String docId) {
+    final before = allVaultDocuments.length;
+    allVaultDocuments.removeWhere((d) => d.id == docId);
+    if (allVaultDocuments.length == before) return false;
+    _saveToDisk();
+    notifyListeners();
+    return true;
   }
 
   void setPersonalSubscriptionTier(String tierKey) {

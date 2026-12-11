@@ -34,15 +34,18 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
   @override
   void initState() {
     super.initState();
-    if (widget.store.personalWalletsForUser(widget.userId).isEmpty) {
-      widget.store.addPersonalWallet(
-        name: 'Primary Wallet',
-        type: 'Cash',
-        currencyCode: widget.store.currencyCode,
-        initialBalance: 0,
-        userId: widget.userId,
-      );
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.store.personalWalletsForUser(widget.userId).isEmpty) {
+        widget.store.addPersonalWallet(
+          name: 'Primary Wallet',
+          type: 'Cash',
+          currencyCode: widget.store.currencyCode,
+          initialBalance: 0,
+          userId: widget.userId,
+        );
+      }
+    });
   }
 
   @override
@@ -328,6 +331,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         ...wallets.map(
           (w) => Card(
             child: ListTile(
+              onTap: () => _showEditWalletDialog(context, w),
               leading: const CircleAvatar(
                 backgroundColor: TmgColors.activeSurface,
                 child: Icon(Icons.wallet, color: TmgColors.primaryNavy),
@@ -336,7 +340,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                 w.name,
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              subtitle: Text(w.type),
+              subtitle: Text('${w.type} \u2022 Tap to edit or adjust'),
               trailing: Text(
                 '${w.currencyCode} ${w.balance.toStringAsFixed(2)}',
                 style: const TextStyle(
@@ -417,26 +421,42 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         ),
         ...goals.map(
           (g) => Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        g.title,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        '${g.currencyCode} ${g.savedAmount.toStringAsFixed(0)} / ${g.targetAmount.toStringAsFixed(0)}',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(value: g.progressRatio, minHeight: 8),
-                ],
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _showContributeGoalDialog(context, g, wallets),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            g.title,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        Text(
+                          '${g.currencyCode} ${g.savedAmount.toStringAsFixed(0)} / ${g.targetAmount.toStringAsFixed(0)}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(width: 6),
+                        TextButton.icon(
+                          onPressed: () =>
+                              _showContributeGoalDialog(context, g, wallets),
+                          icon: const Icon(Icons.add, size: 15),
+                          label: const Text('Contribute'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: g.progressRatio.clamp(0.0, 1.0),
+                      minHeight: 8,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -455,6 +475,9 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         ...debts.map(
           (d) => Card(
             child: ListTile(
+              onTap: d.remainingAmount > 0
+                  ? () => _showSettleDebtDialog(context, d, wallets)
+                  : null,
               leading: Icon(
                 d.direction == 'owed_to_me'
                     ? Icons.arrow_downward
@@ -656,6 +679,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         ...filtered.reversed.map(
           (doc) => Card(
             child: ListTile(
+              onTap: () => _showVaultDocumentDetailDialog(context, doc),
               leading: Icon(
                 doc.isScannedOcr ? Icons.receipt_long : Icons.description,
                 color: TmgColors.primaryNavy,
@@ -1092,6 +1116,318 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
           label: 'Upgrade',
           onPressed: () => widget.onUpgradePressed?.call(),
         ),
+      ),
+    );
+  }
+
+  Future<void> _showEditWalletDialog(
+    BuildContext context,
+    PersonalWallet wallet,
+  ) async {
+    final nameCtrl = TextEditingController(text: wallet.name);
+    final balCtrl = TextEditingController(
+      text: wallet.balance.toStringAsFixed(2),
+    );
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Manage Personal Wallet'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(labelText: 'Wallet Name'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: balCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Adjusted Balance (${wallet.currencyCode})',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              final err = widget.store.deletePersonalWallet(
+                walletId: wallet.id,
+                userId: widget.userId,
+              );
+              Navigator.pop(ctx);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  backgroundColor: err != null
+                      ? TmgColors.statusRed
+                      : TmgColors.statusGreen,
+                  content: Text(err ?? 'Wallet "${wallet.name}" removed.'),
+                ),
+              );
+            },
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: TmgColors.statusRed),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final parsedBal = double.tryParse(balCtrl.text);
+              widget.store.editPersonalWallet(
+                walletId: wallet.id,
+                name: nameCtrl.text,
+                balance: parsedBal,
+                userId: widget.userId,
+              );
+              Navigator.pop(ctx);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  backgroundColor: TmgColors.statusGreen,
+                  content: Text('Wallet updated.'),
+                ),
+              );
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showContributeGoalDialog(
+    BuildContext context,
+    PersonalGoal goal,
+    List<PersonalWallet> wallets,
+  ) async {
+    final amtCtrl = TextEditingController();
+    String sourceWalletId = wallets.isNotEmpty ? wallets.first.id : '';
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Contribute to ${goal.title}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: amtCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Contribution Amount (${goal.currencyCode})',
+              ),
+            ),
+            if (wallets.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: sourceWalletId,
+                items: [
+                  const DropdownMenuItem(
+                    value: '',
+                    child: Text('Track progress only (no wallet deduction)'),
+                  ),
+                  ...wallets.map(
+                    (w) => DropdownMenuItem(
+                      value: w.id,
+                      child: Text(
+                        'Deduct from ${w.name} (${w.currencyCode} ${w.balance.toStringAsFixed(0)})',
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (v) => sourceWalletId = v ?? '',
+                decoration: const InputDecoration(labelText: 'Funding Source'),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final amt = double.tryParse(amtCtrl.text) ?? 0;
+              final err = widget.store.contributeToPersonalGoal(
+                goalId: goal.id,
+                amount: amt,
+                sourceWalletId: sourceWalletId.isEmpty ? null : sourceWalletId,
+                userId: widget.userId,
+              );
+              Navigator.pop(ctx);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  backgroundColor: err != null
+                      ? TmgColors.statusRed
+                      : TmgColors.statusGreen,
+                  content: Text(
+                    err ??
+                        'Added ${goal.currencyCode} ${amt.toStringAsFixed(2)} to ${goal.title}',
+                  ),
+                ),
+              );
+            },
+            child: const Text('Add Funds'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showSettleDebtDialog(
+    BuildContext context,
+    PersonalDebt debt,
+    List<PersonalWallet> wallets,
+  ) async {
+    final amtCtrl = TextEditingController(
+      text: debt.remainingAmount.toStringAsFixed(2),
+    );
+    String walletId = wallets.isNotEmpty ? wallets.first.id : '';
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          debt.direction == 'owed_to_me'
+              ? 'Record Payment from ${debt.counterparty}'
+              : 'Pay Debt to ${debt.counterparty}',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: amtCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Settlement Amount (${debt.currencyCode})',
+              ),
+            ),
+            if (wallets.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: walletId,
+                items: [
+                  const DropdownMenuItem(
+                    value: '',
+                    child: Text('Record balance change only'),
+                  ),
+                  ...wallets.map(
+                    (w) => DropdownMenuItem(value: w.id, child: Text(w.name)),
+                  ),
+                ],
+                onChanged: (v) => walletId = v ?? '',
+                decoration: const InputDecoration(labelText: 'Wallet'),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final amt = double.tryParse(amtCtrl.text) ?? 0;
+              final err = widget.store.recordPersonalDebtPayment(
+                debtId: debt.id,
+                amount: amt,
+                walletId: walletId.isEmpty ? null : walletId,
+                userId: widget.userId,
+              );
+              Navigator.pop(ctx);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  backgroundColor: err != null
+                      ? TmgColors.statusRed
+                      : TmgColors.statusGreen,
+                  content: Text(
+                    err ??
+                        'Recorded ${debt.currencyCode} ${amt.toStringAsFixed(2)} settlement.',
+                  ),
+                ),
+              );
+            },
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showVaultDocumentDetailDialog(
+    BuildContext context,
+    TmgVaultDocument doc,
+  ) async {
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(doc.title),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Folder: ${doc.folder} \u2022 ${doc.isScannedOcr ? "OCR Scanned" : "Uploaded Document"}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: TmgColors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                doc.extractedText.trim().isNotEmpty
+                    ? doc.extractedText
+                    : 'No extracted text content recorded for this file.',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              widget.store.deleteVaultDocument(doc.id);
+              Navigator.pop(ctx);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  backgroundColor: TmgColors.statusRed,
+                  content: Text('Deleted "${doc.title}" from Vault.'),
+                ),
+              );
+            },
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: TmgColors.statusRed),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              widget.store.toggleVaultDocumentFavorite(doc.id);
+              Navigator.pop(ctx);
+            },
+            child: Text(doc.isFavorite ? 'Unfavorite' : 'Favorite'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
       ),
     );
   }
