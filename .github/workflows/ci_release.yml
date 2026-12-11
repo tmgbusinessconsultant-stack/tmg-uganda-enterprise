@@ -154,7 +154,10 @@ jobs:
       - name: Build Windows Release & Compile Single Setup EXE
         shell: pwsh
         run: |
-          flutter build windows --release
+          $ErrorActionPreference = "Stop"
+          flutter config --enable-windows-desktop
+          flutter build windows --release --verbose
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $iscc = @("C:\Program Files\Inno Setup 6\ISCC.exe", "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1; & $iscc windows/installer/tmg_setup.iss
           New-Item -ItemType Directory -Force -Path release_assets | Out-Null
           Copy-Item "build\installer\*.exe" "release_assets\"

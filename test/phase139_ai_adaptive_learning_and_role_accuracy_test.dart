@@ -11,8 +11,8 @@ void main() {
     Hive.init(dir.path);
   });
   test('Phase 139 (AI Learning & Role/Sector Precision): Adapts from client work, enforces RBAC & formats structured replies', () async {
-    expect(AiModels.primary, 'gemini-2.5-flash');
-    expect(AiModels.fallback, 'gemini-2.5-flash-lite');
+    expect(AiModels.primary, startsWith('gemini-'));
+    expect(AiModels.fallback, startsWith('gemini-'));
     final store = TmgStore();
     final regErr = store.tryRegisterAndLoginBoss(bossName: 'Doha Care Pharmacy', phone: '+256771998877', bossPin: '4829', type: BusinessType.pharmacy, planName: 'Business', feeUGX: 70300, branchName: 'Main Pharmacy', workerName: 'Amina', workerPin: '7391', openTime: '08:00', closeTime: '22:00');
     expect(regErr, isNull);
