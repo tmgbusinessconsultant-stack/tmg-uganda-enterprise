@@ -1,3 +1,4 @@
+import '../developer_auth/developer_auth_gate.dart';
 import '../../models/developer/developer_identity_model.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +10,7 @@ class DeveloperPortalScreen extends StatefulWidget {
   final TmgStore? store;
   final String developerId;
   final DeveloperIdentity? session;
-  const DeveloperPortalScreen({super.key, this.store, this.developerId = 'dev_kampala_fintech', this.session});
+  const DeveloperPortalScreen({super.key, this.store, required this.developerId, this.session});
   @override
   State<DeveloperPortalScreen> createState() => _DeveloperPortalScreenState();
 }
@@ -147,6 +148,24 @@ class _DeveloperPortalScreenState extends State<DeveloperPortalScreen> {
   }
   @override
   Widget build(BuildContext context) {
+    final activeSession = widget.session ?? DeveloperSessionManager.currentSession;
+    if (activeSession == null ||
+        !activeSession.emailVerified ||
+        !activeSession.mfaEnabled ||
+        activeSession.developerId != widget.developerId) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Developer Access Denied')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Access denied: Verified email and active multi-factor authentication (MFA) are required to access the Developer Portal.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
     final devs = EnterpriseP2Engine.developers;
     final dev = devs.firstWhere((d) => d.developerId == widget.developerId, orElse: () => devs.isNotEmpty ? devs.first : MarketplaceDeveloperProfile(developerId: widget.developerId, companyName: 'Kampala Fintech Studio', taxId: 'TIN-0000', country: 'Uganda', payoutAccount: 'Equity Bank'));
     final kyc = EnterpriseP2Engine.kycChecksForDeveloper(dev.developerId);

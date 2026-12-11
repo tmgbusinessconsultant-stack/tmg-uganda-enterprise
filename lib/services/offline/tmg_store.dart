@@ -367,7 +367,7 @@ class TmgStore extends ChangeNotifier {
   String? loggedInBranchId;
   String? currentSupplierId;
   final List _supplierOrderCache = [];
-  static const String defaultAdminMasterPin = '849271';
+  static const String defaultAdminMasterPin = '';
   String adminMasterPin = defaultAdminMasterPin;
   int failedLoginAttempts = 0;
   DateTime? loginLockedUntil;
@@ -2177,7 +2177,7 @@ class TmgStore extends ChangeNotifier {
 
   bool loginAsAdmin(String pin) {
     if (isLoginLockedOut) return false;
-    if (pin.trim() != adminMasterPin) {
+    if (adminMasterPin.trim().isEmpty || pin.trim() != adminMasterPin.trim()) {
       _registerFailedAttempt();
       return false;
     }

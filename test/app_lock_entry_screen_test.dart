@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
@@ -82,6 +82,7 @@ void main() {
   testWidgets('4. Owner Sign In succeeds with registered phone + 4-digit PIN & Recover PIN works offline', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     final store = TmgStore();
+    store.adminMasterPin = '994821';
     store.currentUserRole = null;
     await tester.pumpWidget(MaterialApp(home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig)));
     await tester.pumpAndSettle();
@@ -100,6 +101,7 @@ void main() {
   testWidgets('5. Cashier POS role signs in with Worker PIN and isolates to WORKER role', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     final store = TmgStore();
+    store.adminMasterPin = '994821';
     store.currentUserRole = null;
     final biz = store.activeBusiness;
     final w0 = biz.branches.first.workers.first;
@@ -119,6 +121,7 @@ void main() {
   testWidgets('6. Super Admin hidden behind logo long-press and unlocks ADMIN role without lockout', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     final store = TmgStore();
+    store.adminMasterPin = '994821';
     store.currentUserRole = null;
     await tester.pumpWidget(MaterialApp(home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig)));
     await tester.pumpAndSettle();
@@ -137,6 +140,7 @@ void main() {
   testWidgets('7. Guest Demo Sandbox launches isolated demo workspace safely', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     final store = TmgStore();
+    store.adminMasterPin = '994821';
     store.currentUserRole = null;
     await tester.pumpWidget(MaterialApp(home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig)));
     await tester.pumpAndSettle();

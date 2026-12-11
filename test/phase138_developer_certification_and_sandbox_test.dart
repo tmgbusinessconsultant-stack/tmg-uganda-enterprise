@@ -1,4 +1,5 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:tmg_app/models/developer/developer_identity_model.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:tmg_app/features/enterprise/developer_portal_screen.dart';
 
@@ -10,8 +11,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: DeveloperPortalScreen(),
+      MaterialApp(
+        home: DeveloperPortalScreen(developerId: 'dev_verified_01', session: DeveloperIdentity(developerId: 'dev_verified_01', firebaseUid: 'uid_dev_01', organizationId: 'org_01', ownerUserId: 'uid_dev_01', companyName: 'TMG Dev Co', email: 'dev@tmg.test', emailVerified: true, mfaEnabled: true, status: 'APPROVED', registeredAtUtc: DateTime.utc(2026, 1, 1))),
       ),
     );
     await tester.pumpAndSettle();

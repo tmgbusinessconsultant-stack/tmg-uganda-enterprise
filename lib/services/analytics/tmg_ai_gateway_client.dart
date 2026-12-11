@@ -8,7 +8,7 @@ import 'p3_ai_governance_rag_engine.dart';
 
 class TmgAiGatewayClient {
   static const String defaultGatewayUrl =
-      'https://tmg-render-backend.onrender.com/api/ai-proxy';
+      'https://https://onrender.com/api/ai-proxy';
 
   static String gatewayUrlOverride = '';
   static String? lastGatewayError;
@@ -88,21 +88,20 @@ class TmgAiGatewayClient {
       if (!check.allowed) return null;
     }
     final idToken = await resolveFirebaseIdToken();
-    final cleanPin = (adminPin ?? '').trim();
-    final String? pinBearer = cleanPin.isNotEmpty
-        ? (cleanPin.startsWith('tmg-') ? cleanPin : 'tmg-admin-pin:$cleanPin')
-        : null;
     final String primaryBearer = (idToken != null && idToken.trim().isNotEmpty)
         ? idToken.trim()
-        : (pinBearer ?? 'tmg-session:$cleanBizId');
+        : '';
+    if (primaryBearer.isEmpty) return null;
 
-    Future<http.Response> sendPost(http.Client client, String token) {
-      return client
+    final client = httpClientOverride ?? http.Client();
+    final shouldClose = httpClientOverride == null;
+    try {
+      final response = await client
           .post(
             resolvedUri,
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token',
+              'Authorization': 'Bearer $primaryBearer',
             },
             body: jsonEncode({
               'businessId': cleanBizId,
@@ -114,17 +113,6 @@ class TmgAiGatewayClient {
             }),
           )
           .timeout(timeout);
-    }
-
-    final client = httpClientOverride ?? http.Client();
-    final shouldClose = httpClientOverride == null;
-    try {
-      var response = await sendPost(client, primaryBearer);
-      if (response.statusCode == 403 &&
-          pinBearer != null &&
-          primaryBearer != pinBearer) {
-        response = await sendPost(client, pinBearer);
-      }
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
         final reply = (decoded['reply'] as String?)?.trim() ?? '';

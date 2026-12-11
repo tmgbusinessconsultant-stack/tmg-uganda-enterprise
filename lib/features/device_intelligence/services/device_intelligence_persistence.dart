@@ -419,9 +419,7 @@ class DeviceIntelligencePersistence {
         await syncStationToCloud(s);
         try {
           final user = FirebaseAuth.instance.currentUser;
-          final token = user != null
-              ? await user.getIdToken()
-              : 'tmg-admin-pin:849271';
+          final token = user != null ? await user.getIdToken() : null;
           if (token != null && token.isNotEmpty) {
             final lic =
                 e.licenses.where((l) => l.licenseId == s.licenseId).isNotEmpty

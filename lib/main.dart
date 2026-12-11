@@ -1,3 +1,4 @@
+import 'features/developer_auth/developer_auth_gate.dart';
 import 'dart:async';
 
 import 'services/governance/governance_automation_engine.dart';
@@ -47,7 +48,6 @@ import 'services/governance/platform_governance_control_service.dart';
 import 'features/inventory/catalog_inventory_screen.dart';
 import 'features/retail/worker_terminal_screen.dart';
 import 'features/admin/admin_panel_screen.dart';
-import 'features/enterprise/developer_portal_screen.dart';
 
 @pragma('vm:entry-point')
 Future<void> _tmgFirebaseMessagingBackgroundHandler(
@@ -209,7 +209,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             if (!isPersonal &&
                 (path == '/developers' || path == '/developer-portal')) {
               return MaterialPageRoute(
-                builder: (_) => DeveloperPortalScreen(store: _store),
+                builder: (_) => DeveloperAuthGate(store: _store),
               );
             }
             if (_store.activePartnerSession != null &&

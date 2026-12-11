@@ -1,5 +1,5 @@
+import '../../developer_auth/developer_auth_gate.dart';
 import '../../../services/enterprise/enterprise_p2_engine.dart';
-import '../../enterprise/developer_portal_screen.dart';
 import '../../../services/governance/platform_governance_control_service.dart';
 import '../services/subscription_payment_service.dart';
 import 'package:flutter/material.dart';
@@ -500,7 +500,7 @@ Card(
                         onPressed: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => const DeveloperPortalScreen(),
+                              builder: (_) => DeveloperAuthGate(),
                             ),
                           );
                         },

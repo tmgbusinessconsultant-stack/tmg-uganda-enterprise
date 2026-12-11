@@ -126,7 +126,7 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
         companyName: companyName,
         email: email,
         emailVerified: emailVerified,
-        mfaEnabled: true,
+        mfaEnabled: false,
         status: 'APPROVED',
         registeredAtUtc: DateTime.now().toUtc(),
       );
@@ -148,12 +148,41 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
     }
   }
 
-  void _verifyMfaAndEnter() {
+  Future<void> _verifyMfaAndEnter() async {
     final code = _mfaCodeCtrl.text.trim();
     if (code.length != 6 || int.tryParse(code) == null) {
       setState(() => _errorText = 'Enter a 6-digit MFA authenticator code.');
       return;
     }
+    final session = DeveloperSessionManager.currentSession;
+    final fbUser = FirebaseAuth.instance.currentUser;
+    if (session == null || fbUser == null || !fbUser.emailVerified) {
+      setState(() => _errorText = 'Verified Firebase account is required before MFA verification.');
+      return;
+    }
+    final tokenRes = await fbUser.getIdTokenResult(true);
+    final signInSecondFactor = tokenRes.claims?['firebase'] is Map
+        ? (tokenRes.claims!['firebase'] as Map)['sign_in_second_factor']
+        : null;
+    final enrolledFactors = await fbUser.multiFactor.getEnrolledFactors();
+    if (signInSecondFactor == null && enrolledFactors.isEmpty) {
+      setState(() => _errorText = 'Multi-factor authentication (MFA) must be enrolled and verified on your Firebase account before entering the Developer Portal.');
+      return;
+    }
+    final verifiedSession = DeveloperIdentity(
+      developerId: session.developerId,
+      firebaseUid: session.firebaseUid,
+      organizationId: session.organizationId,
+      ownerUserId: session.ownerUserId,
+      companyName: session.companyName,
+      email: session.email,
+      emailVerified: true,
+      mfaEnabled: true,
+      status: session.status,
+      registeredAtUtc: session.registeredAtUtc,
+    );
+    DeveloperSessionManager.setSession(verifiedSession);
+    if (!mounted) return;
     setState(() {
       _mfaVerified = true;
       _errorText = null;

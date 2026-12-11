@@ -445,38 +445,23 @@ function createAiProxyHandler({
     try {
       const authHeader = String(req.headers.authorization || "");
       const bearerVal = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-      const expectedAdminPin = String(process.env.TMG_ADMIN_MASTER_PIN || "849271").trim();
+      if (!bearerVal || bearerVal.startsWith("tmg-session:") || bearerVal.startsWith("tmg-admin-pin:")) {
+        return res.status(401).json({ error: "Valid Firebase ID token is required" });
+      }
 
       let decoded;
       let isPlatformAdminActor = false;
-      if (bearerVal.startsWith("tmg-session:")) {
-        const parts = bearerVal.split(":");
-        const sessBiz = String(parts[1] || "").trim();
-        const sessRole = String(parts[2] || "OWNER").trim().toUpperCase();
-        if (!sessBiz) {
-          return res.status(401).json({ error: "Invalid workspace session token." });
-        }
-        decoded = { uid: `session_${sessBiz}_${sessRole}`, businessId: sessBiz, role: sessRole };
-      } else if (bearerVal.startsWith("tmg-admin-pin:")) {
-        const suppliedPin = bearerVal.slice("tmg-admin-pin:".length).trim();
-        if (!safeCompare(suppliedPin, expectedAdminPin)) {
-          return res.status(401).json({ error: "Invalid Admin PIN token" });
-        }
-        decoded = { uid: "tmg_super_admin_pin", email: "admin@tmgbusinessconsulting.com", role: "ADMIN" };
-        isPlatformAdminActor = true;
-      } else if (bearerVal) {
-        try {
-          decoded = await authClient.verifyIdToken(bearerVal, true);
-          const adminDoc = await firestoreDb.collection("tmg_platform_admins").doc(String(decoded.uid)).get();
-          if (adminDoc.exists && String((adminDoc.data() || {}).status || "").toLowerCase() === "active") {
-            isPlatformAdminActor = true;
-          }
-        } catch (_) {
-          return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
-        }
-      } else {
-        return res.status(401).json({ error: "Missing Firebase ID token" });
+      try {
+        decoded = await authClient.verifyIdToken(bearerVal, true);
+      } catch (_) {
+        return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
       }
+      try {
+        const adminDoc = await firestoreDb.collection("tmg_platform_admins").doc(String(decoded.uid)).get();
+        if (adminDoc.exists && String((adminDoc.data() || {}).status || "").toLowerCase() === "active") {
+          isPlatformAdminActor = true;
+        }
+      } catch (_) {}
 
       const {
         businessId,
@@ -1119,20 +1104,11 @@ app.post("/api/device-intel/provision", async (req, res) => {
       return res.status(401).json({ ok: false, error: "Missing authorization Bearer token." });
     }
     const bearerVal = authHeader.slice(7).trim();
-    const expectedAdminPin = String(process.env.TMG_ADMIN_MASTER_PIN || "849271").trim();
-
-    if (bearerVal.startsWith("tmg-admin-pin:")) {
-      const suppliedPin = bearerVal.slice("tmg-admin-pin:".length).trim();
-      if (!safeCompare(suppliedPin, expectedAdminPin)) {
-        return res.status(401).json({ ok: false, error: "Invalid Admin PIN token." });
-      }
-    } else {
-      const decoded = await admin.auth().verifyIdToken(bearerVal);
-      const uid = decoded.uid;
-      const adminSnap = await db.collection("tmg_platform_admins").doc(uid).get();
-      if (!adminSnap.exists || String((adminSnap.data() || {}).status || "").toLowerCase() !== "active") {
-        return res.status(403).json({ ok: false, error: "Platform Owner access required." });
-      }
+    const decoded = await admin.auth().verifyIdToken(bearerVal);
+    const uid = decoded.uid;
+    const adminSnap = await db.collection("tmg_platform_admins").doc(uid).get();
+    if (!adminSnap.exists || String((adminSnap.data() || {}).status || "").toLowerCase() !== "active") {
+      return res.status(403).json({ ok: false, error: "Platform Owner access required." });
     }
 
     const body = req.body || {};
@@ -1157,6 +1133,9 @@ app.post("/api/device-intel/provision", async (req, res) => {
 
 
 // ===== TMG DEVICE STUDIO: OWNER AUTHORIZATION PORTAL & CHAIN-OF-CUSTODY AUDIT =====
+function escapeHtml(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
 app.post("/api/device-intel/consent/request", async (req, res) => {
   try {
     const b = req.body || {};

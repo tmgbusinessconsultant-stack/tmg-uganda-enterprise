@@ -1532,6 +1532,10 @@ exports.onPartnerWithdrawalStatusPush = onDocumentWritten("partner_withdrawals/{
  * Phase 4A-4: Authenticated Server-Side Partner Cash Disbursement Endpoint
  */
 exports.executePartnerPayout = onRequest({ cors: true }, async (req, res) => {
+  return res.status(410).json({ ok: false, error: "Deprecated endpoint. Use the canonical hardened payout endpoint with platform-admin verification." });
+});
+
+/* LEGACY BODY DISABLED - original body removed to avoid duplicate logic
   try {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
     const caller = await verifyBearerUser(req);
