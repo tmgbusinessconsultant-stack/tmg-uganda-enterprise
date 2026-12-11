@@ -17,7 +17,7 @@ class RentalUnitModel {
     required this.propertyName,
     required this.unitNumber,
     required this.monthlyRentUGX,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.tenantName = '',
     this.tenantPhone = '',
     double? totalBilledUGX,
@@ -78,7 +78,7 @@ class RentPaymentModel {
     required this.tenantName,
     required this.periodLabel,
     required this.amountUGX,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.paymentMethod = 'MTN MoMo',
     DateTime? paidAt,
   }) : paidAt = paidAt ?? DateTime.now();

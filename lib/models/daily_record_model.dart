@@ -20,7 +20,7 @@ class DailyRecordModel {
     required this.date,
     required this.totalSalesUGX,
     required this.totalExpensesUGX,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.isClosedDay = false,
     this.closedReason,
     this.closedPressedAt,

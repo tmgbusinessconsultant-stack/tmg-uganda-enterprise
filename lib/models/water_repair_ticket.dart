@@ -83,7 +83,7 @@ class WaterRepairTicket {
     required this.description,
     this.assignedTechnician = '',
     this.materialsCost = 0.0,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.status = WaterRepairStatus.open,
     this.resolutionNotes = '',
     DateTime? createdAt,

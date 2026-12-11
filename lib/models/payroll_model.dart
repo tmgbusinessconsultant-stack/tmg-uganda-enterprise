@@ -69,7 +69,7 @@ class PayslipModel {
     this.allowancesUGX = 0,
     this.advancesDeductedUGX = 0,
     this.otherDeductionsUGX = 0,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.isPaid = true,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();

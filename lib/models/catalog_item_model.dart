@@ -29,7 +29,7 @@ class CatalogItemModel {
     this.category = 'General',
     this.costPriceUGX = 0,
     required this.sellingPriceUGX,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.trackStock = true,
     this.stockQty = 0,
     this.reorderLevel = 10,

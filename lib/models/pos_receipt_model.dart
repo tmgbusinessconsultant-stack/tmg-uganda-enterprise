@@ -152,7 +152,7 @@ class PosReceiptModel {
     this.receiptSignature,
     this.synced = false,
     this.syncedAt,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.refundOfReceiptNumber,
     required this.createdAt,
   });

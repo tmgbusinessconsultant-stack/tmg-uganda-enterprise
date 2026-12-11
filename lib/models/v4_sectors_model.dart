@@ -22,7 +22,7 @@ class PharmacyPrescriptionModel {
     required this.medicinesSummary,
     this.dosageInstructions = '1x2 after meals',
     required this.totalFeeUGX,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.isDispensed = false,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -79,7 +79,7 @@ class SchoolStudentModel {
     this.guardianPhone = '',
     required this.termFeesBilledUGX,
     this.termFeesPaidUGX = 0,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     DateTime? enrolledAt,
   }) : enrolledAt = enrolledAt ?? DateTime.now();
 
@@ -132,7 +132,7 @@ class RestaurantOrderModel {
     required this.tableOrCustomer,
     required this.itemsSummary,
     required this.totalUGX,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.status = 'Pending',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();

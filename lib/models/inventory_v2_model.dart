@@ -82,7 +82,7 @@ class SaleReturnModel {
     required this.itemName,
     required this.quantityReturned,
     required this.refundAmountUGX,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.isRestockable = true,
     this.reason = '',
     required this.processedBy,

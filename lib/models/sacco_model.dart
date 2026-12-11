@@ -19,7 +19,7 @@ class SaccoMemberModel {
     this.nin = '',
     this.shareCapitalUGX = 0,
     this.savingsBalanceUGX = 0,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     DateTime? joinedAt,
   }) : joinedAt = joinedAt ?? DateTime.now();
 
@@ -69,7 +69,7 @@ class SaccoLoanModel {
     required this.memberId,
     required this.memberName,
     required this.principalUGX,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.interestRatePercent = 10.0,
     this.durationMonths = 3,
     this.amountRepaidUGX = 0,

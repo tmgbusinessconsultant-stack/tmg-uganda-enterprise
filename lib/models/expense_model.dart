@@ -18,7 +18,7 @@ class ExpenseModel {
     required this.category,
     required this.description,
     required this.amountUGX,
-    this.currencyCode = 'UGX',
+    this.currencyCode = 'USD',
     this.receiptRef = '',
     this.paymentMethod = 'Cash',
     required this.recordedBy,

@@ -368,6 +368,11 @@ class TmgStore extends ChangeNotifier {
   String? currentSupplierId;
   final List _supplierOrderCache = [];
   static const String defaultAdminMasterPin = '';
+  String preferredLanguageCode = '';
+  void setPreferredLanguageCode(String code) {
+    preferredLanguageCode = code.trim().toLowerCase();
+    notifyListeners();
+  }
   String adminMasterPin = defaultAdminMasterPin;
   int failedLoginAttempts = 0;
   DateTime? loginLockedUntil;

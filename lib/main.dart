@@ -1,3 +1,6 @@
+import 'widgets/tmg_language_switcher_button.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/app_localizations.dart';
 import 'features/developer_auth/developer_auth_gate.dart';
 import 'dart:async';
 
@@ -132,7 +135,17 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
         return MaterialApp(
           title: 'TMG Enterprise - POS, Inventory, Payroll & AI Consulting',
           debugShowCheckedModeBanner: false,
-          localizationsDelegates: const [FlutterQuillLocalizations.delegate],
+          locale: _store.preferredLanguageCode.trim().isNotEmpty
+              ? Locale(_store.preferredLanguageCode.trim().toLowerCase())
+              : null,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            FlutterQuillLocalizations.delegate,
+          ],
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy)
                 .copyWith(
@@ -244,7 +257,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
     );
   }
 
-  static const int _kCurrentAppBuild = 134;
+  static const int _kCurrentAppBuild = 135;
 
   Widget _buildRemoteControlledHome({
     required bool isPersonal,
@@ -265,6 +278,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                 ),
               ),
               actions: [
+                TmgLanguageSwitcherButton(store: _store),
                 IconButton(
                   tooltip: 'Unified Agenda & Calendar',
                   onPressed: () => showModalBottomSheet(
