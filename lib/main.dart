@@ -643,7 +643,6 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
       final m = RegExp(r'^(.+?)\s*\(\1\)$', caseSensitive: false).firstMatch(t);
       return m != null ? m.group(1)!.trim() : t;
     }
-    final cleanBizTitle = cleanProfileLabel(_store.activeBusiness.bossName).toUpperCase();
     final roleTitle = isAdmin
         ? 'TMG ADMIN'
         : isWorker
@@ -984,7 +983,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      _store.activeBusiness.bossName,
+                                      cleanProfileLabel(_store.activeBusiness.bossName),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
