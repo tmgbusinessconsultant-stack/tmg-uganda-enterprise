@@ -163,6 +163,17 @@
   </script>
 
   <script>
+    // Failsafe: remove boot overlay if first-frame event is delayed or renderer already mounted
+    setTimeout(function () {
+      var loader = document.getElementById('tmg-loader');
+      if (loader && document.querySelector('flt-glass-pane, flutter-view')) {
+        loader.remove();
+        var seo = document.getElementById('tmg-seo-content');
+        if (seo) seo.remove();
+      }
+    }, 4500);
+
+    // Non-blocking background version cache cleaner
     (async function () {
       try {
         const res = await fetch('version.json?ts=' + Date.now(), { cache: 'no-store' });
@@ -171,6 +182,7 @@
           const serverVer = String(data.version || '') + '_' + String(data.build_number || '');
           const localVer = localStorage.getItem('tmg_app_version');
           if (localVer && localVer !== serverVer) {
+            localStorage.setItem('tmg_app_version', serverVer);
             if ('serviceWorker' in navigator) {
               const regs = await navigator.serviceWorker.getRegistrations();
               for (const reg of regs) {
@@ -182,19 +194,16 @@
             }
             if ('caches' in window) {
               const keys = await caches.keys();
-              for (const k of keys) {
-                await caches.delete(k);
-              }
+              for (const k of keys) { await caches.delete(k); }
             }
+            window.location.reload();
+            return;
           }
           localStorage.setItem('tmg_app_version', serverVer);
         }
       } catch (_) {}
-      var s = document.createElement('script');
-      s.src = 'flutter_bootstrap.js';
-      s.async = true;
-      document.body.appendChild(s);
     })();
   </script>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
