@@ -2637,7 +2637,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 final bossName = _regBossCtrl.text.trim();
                                 final companyName = _regCompanyCtrl.text.trim();
                                 final displayBizName = companyName.isNotEmpty
-                                    ? '$companyName ($bossName)'
+                                    ? (companyName.toLowerCase() == bossName.toLowerCase() || bossName.isEmpty
+                                        ? companyName
+                                        : '$companyName ($bossName)')
                                     : bossName;
                                 final phone = _regPhoneCtrl.text.trim();
                                 final bossPin = _regBossPinCtrl.text.trim();

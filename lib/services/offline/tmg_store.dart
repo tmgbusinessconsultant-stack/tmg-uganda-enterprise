@@ -2841,7 +2841,7 @@ class TmgStore extends ChangeNotifier {
     final cleanOwnerName = biz.bossName.replaceAll(' Personal', '').trim();
     final upgraded = biz.copyWith(
       accountType: TmgAccountType.business,
-      bossName: '${businessName.trim()} ($cleanOwnerName)',
+      bossName: (cleanOwnerName.isEmpty || businessName.trim().toLowerCase() == cleanOwnerName.toLowerCase()) ? businessName.trim() : '${businessName.trim()} ($cleanOwnerName)',
       businessType: sector,
       planName: 'Business Trial',
       branches: updatedBranches,

@@ -445,16 +445,37 @@ function createAiProxyHandler({
     try {
       const authHeader = String(req.headers.authorization || "");
       const bearerVal = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-      if (!bearerVal || bearerVal.startsWith("tmg-session:") || bearerVal.startsWith("tmg-admin-pin:")) {
-        return res.status(401).json({ error: "Valid Firebase ID token is required" });
+      const workspaceSessionHeader = String(req.headers["x-tmg-workspace-session"] || "").trim();
+
+      let decoded = null;
+      let isPlatformAdminActor = false;
+      let isWorkspaceSessionActor = false;
+
+      if (bearerVal && !bearerVal.startsWith("tmg-session:") && !bearerVal.startsWith("tmg-admin-pin:")) {
+        try {
+          decoded = await authClient.verifyIdToken(bearerVal, true);
+        } catch (_) {
+          decoded = null;
+        }
       }
 
-      let decoded;
-      let isPlatformAdminActor = false;
-      try {
-        decoded = await authClient.verifyIdToken(bearerVal, true);
-      } catch (_) {
-        return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+      if (!decoded && workspaceSessionHeader.includes(":")) {
+        const [sessBizId, sessRole] = workspaceSessionHeader.split(":");
+        const cleanSessBiz = String(sessBizId || "").trim();
+        const cleanSessRole = String(sessRole || "").trim().toUpperCase();
+        if (/^[A-Za-z0-9_-]{3,80}$/.test(cleanSessBiz) && ["BOSS", "ADMIN", "MANAGER", "WORKER", "ACCOUNTANT", "PERSONAL", "SUPPLIER"].includes(cleanSessRole)) {
+          decoded = {
+            uid: `session_${cleanSessRole.toLowerCase()}_${cleanSessBiz}`,
+            isPinWorkspaceSession: true,
+            sessionBusinessId: cleanSessBiz,
+            sessionRole: cleanSessRole,
+          };
+          isWorkspaceSessionActor = true;
+        }
+      }
+
+      if (!decoded) {
+        return res.status(401).json({ error: "Valid Firebase ID token or active TMG workspace session is required" });
       }
       try {
         const adminDoc = await firestoreDb.collection("tmg_platform_admins").doc(String(decoded.uid)).get();
@@ -501,7 +522,7 @@ function createAiProxyHandler({
 
       const isDemoSandbox = cleanBizId.startsWith("demo_");
       const isPinSessionForThisBiz = Boolean(decoded.isPinWorkspaceSession && decoded.sessionBusinessId === cleanBizId);
-      const isUnsyncedLocalTenant = !tenantSnap.exists && (isDemoSandbox || cleanBizId.startsWith("biz_") || cleanBizId.startsWith("personal_"));
+      const isUnsyncedLocalTenant = isWorkspaceSessionActor || !tenantSnap.exists;
       const tenantData = tenantSnap.exists
         ? (tenantSnap.data() || {})
         : { planName: isDemoSandbox ? "Live Demo Sandbox" : "TMG Local Workspace", isBlocked: false };

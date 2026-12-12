@@ -638,13 +638,19 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             ),
           ];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
+    String cleanProfileLabel(String raw) {
+      final t = raw.trim();
+      final m = RegExp(r'^(.+?)\s*\(\1\)$', caseSensitive: false).firstMatch(t);
+      return m != null ? m.group(1)!.trim() : t;
+    }
+    final cleanBizTitle = cleanProfileLabel(_store.activeBusiness.bossName).toUpperCase();
     final roleTitle = isAdmin
-        ? 'TMG ADMIN \u2022 ${_store.activeBusiness.bossName.toUpperCase()}'
+        ? 'TMG ADMIN'
         : isWorker
-        ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 POS (${_store.loggedInUserName})'
+        ? 'POS TERMINAL \u2022 ${_store.loggedInUserName.toUpperCase()}'
         : isAccountant
-        ? '${_store.activeBusiness.bossName.toUpperCase()} \u2022 FINANCE & LEDGER'
-        : 'TMG ENTERPRISE \u2022 ${_store.activeBusiness.bossName.toUpperCase()}';
+        ? 'FINANCE & LEDGER'
+        : (_store.isGlobalMarket ? 'TMG GLOBAL ENTERPRISE' : 'TMG ENTERPRISE');
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compactToolbar = screenWidth < 960;
     final minimalToolbar = screenWidth < 600;
