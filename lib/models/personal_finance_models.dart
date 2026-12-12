@@ -2,9 +2,16 @@ class PersonalWallet {
   final String id;
   final String userId;
   final String name;
-  final String type; // Cash, Bank, MobileMoney, Savings, Card
+  final String type; // Cash, Bank, MobileMoney, Savings, Card, PayPal
   final String currencyCode;
   final double balance;
+  final String provider; // manual, paypal, bank, card
+  final String institutionName; // e.g., PayPal, QNB, Stanbic, Visa
+  final String accountMask; // Masked last 4 digits only (PCI-DSS safe)
+  final String accountHandle; // PayPal email or Payer ID
+  final String cardBrand; // Visa, Mastercard, Amex, UnionPay, Mada, Himyan
+  final String expiryLabel; // MM/YY
+  final bool isVerified;
   final DateTime createdAt;
 
   PersonalWallet({
@@ -14,14 +21,49 @@ class PersonalWallet {
     this.type = 'Cash',
     this.currencyCode = 'USD',
     this.balance = 0.0,
+    this.provider = 'manual',
+    this.institutionName = '',
+    this.accountMask = '',
+    this.accountHandle = '',
+    this.cardBrand = '',
+    this.expiryLabel = '',
+    this.isVerified = false,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
+
+  bool get isLinkedExternal => provider != 'manual' && provider.isNotEmpty;
+
+  String get subtitleLabel {
+    if (provider == 'paypal') {
+      final handle = accountHandle.isNotEmpty ? accountHandle : 'Linked Account';
+      return 'PayPal \u2022 $handle${isVerified ? " \u2022 Verified" : ""}';
+    }
+    if (provider == 'bank') {
+      final inst = institutionName.isNotEmpty ? institutionName : 'Bank Account';
+      final mask = accountMask.isNotEmpty ? ' \u2022\u2022\u2022\u2022 $accountMask' : '';
+      return '$inst$mask';
+    }
+    if (provider == 'card') {
+      final brand = cardBrand.isNotEmpty ? cardBrand : 'Card';
+      final mask = accountMask.isNotEmpty ? ' \u2022\u2022\u2022\u2022 $accountMask' : '';
+      final exp = expiryLabel.isNotEmpty ? ' ($expiryLabel)' : '';
+      return '$brand$mask$exp';
+    }
+    return '$type \u2022 Tap to edit or adjust';
+  }
 
   PersonalWallet copyWith({
     String? name,
     String? type,
     String? currencyCode,
     double? balance,
+    String? provider,
+    String? institutionName,
+    String? accountMask,
+    String? accountHandle,
+    String? cardBrand,
+    String? expiryLabel,
+    bool? isVerified,
   }) {
     return PersonalWallet(
       id: id,
@@ -30,6 +72,13 @@ class PersonalWallet {
       type: type ?? this.type,
       currencyCode: currencyCode ?? this.currencyCode,
       balance: balance ?? this.balance,
+      provider: provider ?? this.provider,
+      institutionName: institutionName ?? this.institutionName,
+      accountMask: accountMask ?? this.accountMask,
+      accountHandle: accountHandle ?? this.accountHandle,
+      cardBrand: cardBrand ?? this.cardBrand,
+      expiryLabel: expiryLabel ?? this.expiryLabel,
+      isVerified: isVerified ?? this.isVerified,
       createdAt: createdAt,
     );
   }
@@ -41,6 +90,13 @@ class PersonalWallet {
         'type': type,
         'currencyCode': currencyCode,
         'balance': balance,
+        'provider': provider,
+        'institutionName': institutionName,
+        'accountMask': accountMask,
+        'accountHandle': accountHandle,
+        'cardBrand': cardBrand,
+        'expiryLabel': expiryLabel,
+        'isVerified': isVerified,
         'createdAt': createdAt.toIso8601String(),
       };
 
@@ -51,6 +107,13 @@ class PersonalWallet {
         type: (m['type'] as String?) ?? 'Cash',
         currencyCode: (m['currencyCode'] as String?) ?? 'USD',
         balance: (m['balance'] as num?)?.toDouble() ?? 0.0,
+        provider: (m['provider'] as String?) ?? 'manual',
+        institutionName: (m['institutionName'] as String?) ?? '',
+        accountMask: (m['accountMask'] as String?) ?? '',
+        accountHandle: (m['accountHandle'] as String?) ?? '',
+        cardBrand: (m['cardBrand'] as String?) ?? '',
+        expiryLabel: (m['expiryLabel'] as String?) ?? '',
+        isVerified: (m['isVerified'] as bool?) ?? false,
         createdAt: m['createdAt'] != null
             ? DateTime.tryParse(m['createdAt'] as String)
             : null,

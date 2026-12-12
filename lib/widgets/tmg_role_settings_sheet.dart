@@ -1,4 +1,4 @@
-﻿import '../services/payments/payment_provider.dart';
+import '../services/payments/payment_provider.dart';
 import '../features/settings/boss_profile_editor_screen.dart';
 import '../features/settings/business_audit_history_screen.dart';
 import '../core/utils/country_dial_service.dart';
@@ -642,18 +642,12 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
                             onPressed: () => launchUrl(
-                              Uri.parse('https://google.com'),
-                              mode: LaunchMode.externalApplication,
-                            ),
-                            icon: const Icon(Icons.android, size: 16),
+                              Uri.parse('https://tmgbusinessconsulting.com'), mode: LaunchMode.platformDefault), icon: const Icon(Icons.android, size: 16),
                             label: const Text('Update Android (.apk)', style: TextStyle(fontSize: 11.5)),
                           ),
                           OutlinedButton.icon(
                             onPressed: () => launchUrl(
-                              Uri.parse('https://google.com'),
-                              mode: LaunchMode.externalApplication,
-                            ),
-                            icon: const Icon(Icons.desktop_windows, size: 16),
+                              Uri.parse('https://tmgbusinessconsulting.com'), mode: LaunchMode.platformDefault), icon: const Icon(Icons.desktop_windows, size: 16),
                             label: const Text('Update Windows (.zip)', style: TextStyle(fontSize: 11.5)),
                           ),
                         ],

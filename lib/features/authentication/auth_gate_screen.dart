@@ -386,19 +386,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
 
   void _downloadWindowsZip() {
     _launchExternalUri(
-      Uri.https(
-        'github.com',
-        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Windows-v5.4.0.zip',
-      ),
+      Uri.parse('https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Windows-v5.4.0.zip'),
     );
   }
 
   void _downloadAndroidApk() {
     _launchExternalUri(
-      Uri.https(
-        'github.com',
-        '/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk',
-      ),
+      Uri.parse('https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk'),
     );
   }
 

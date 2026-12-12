@@ -16,6 +16,7 @@ class FirebaseTenantProvisioningException implements Exception {
 class FirebaseTenantProvisioningService {
   static const _functionsBaseUrl = String.fromEnvironment(
     'TMG_FUNCTIONS_BASE_URL',
+    defaultValue: 'https://tmg-render-backend.onrender.com',
   );
 
   static bool get isEndpointConfigured => _functionsBaseUrl.trim().isNotEmpty;

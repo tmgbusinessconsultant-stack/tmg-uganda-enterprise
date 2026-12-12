@@ -16,7 +16,7 @@ $choice = Read-Host "Enter 1, 2, 3, 4, 5, or 6"
 if ($choice -eq "1") {
     flutter run -d chrome
 } elseif ($choice -eq "2") {
-    flutter build web --release --base-href "/"
+    flutter build web --wasm --release --base-href "/"
     if (Test-Path "web\CNAME") { Copy-Item "web\CNAME" "build\web\CNAME" -Force }
     if (Test-Path "web\_redirects") { Copy-Item "web\_redirects" "build\web\_redirects" -Force }
     Write-Host "Web build ready at: C:\Projects\tmg_app\build\web" -ForegroundColor Green

@@ -51,6 +51,7 @@ class TrustedDeviceRecord {
 class DeviceSessionService {
   static const _functionsBaseUrl = String.fromEnvironment(
     'TMG_FUNCTIONS_BASE_URL',
+    defaultValue: 'https://tmg-render-backend.onrender.com',
   );
   static const _prefsDeviceIdKey = 'tmg_trusted_device_id_v1';
   static const _prefsFailedPinCountKey = 'tmg_failed_pin_attempts_v1';

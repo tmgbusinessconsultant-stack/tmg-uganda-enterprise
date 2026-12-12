@@ -271,68 +271,114 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
     required MarketConfig activeCfg,
   }) {
     final coreScreen = isPersonal
-        ? Scaffold(
-            appBar: AppBar(
-              backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
-              title: Text(
-                'TMG PERSONAL \u2022 ${v2.activeUser?.fullName ?? "Workspace"}',
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-              ),
-              actions: [
-                TmgLanguageSwitcherButton(store: _store),
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Center(
-                    child: ActionChip(
-                      backgroundColor: TmgColors.executiveGold,
-                      onPressed: () => showSubscriptionUpgradeDialog(
-                        context: context,
-                        currencyCode:
-                            v2.activeUser?.currencyCode ?? _store.currencyCode,
-                      ),
-                      label: Text(
-                        '${(_store.activeBusiness.planName.isNotEmpty ? _store.activeBusiness.planName : "PERSONAL FREE").toUpperCase()} \u2022 UPGRADE',
-                        style: const TextStyle(
-                          color: Colors.black,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 10,
+        ? Builder(
+            builder: (personalCtx) {
+              final isCompactPhone = MediaQuery.sizeOf(personalCtx).width < 430;
+              final planTitle = (_store.activeBusiness.planName.isNotEmpty
+                      ? _store.activeBusiness.planName
+                      : 'FREE')
+                  .toUpperCase();
+              Future<void> handlePersonalLogout() async {
+                try {
+                  await FirebaseAuthGuard.signOutCurrent();
+                } catch (_) {}
+                v2.clearActiveUser();
+                _store.logout();
+                if (mounted) {
+                  setState(() => _selectedIndex = 0);
+                }
+              }
+
+              void handlePersonalUpgrade() {
+                showSubscriptionUpgradeDialog(
+                  context: personalCtx,
+                  currencyCode:
+                      v2.activeUser?.currencyCode ?? _store.currencyCode,
+                );
+              }
+
+              return Scaffold(
+                appBar: AppBar(
+                  backgroundColor: TmgColors.primaryNavy,
+                  foregroundColor: Colors.white,
+                  titleSpacing: isCompactPhone ? 10 : 16,
+                  title: Text(
+                    isCompactPhone
+                        ? 'TMG Personal'
+                        : 'TMG PERSONAL \u2022 ${v2.activeUser?.fullName ?? "Workspace"}',
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: isCompactPhone ? 13 : 14,
+                    ),
+                  ),
+                  actions: [
+                    TmgLanguageSwitcherButton(store: _store),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Center(
+                        child: Material(
+                          color: TmgColors.executiveGold,
+                          borderRadius: BorderRadius.circular(20),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: handlePersonalUpgrade,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isCompactPhone ? 10 : 12,
+                                vertical: 7,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.rocket_launch_rounded,
+                                    size: 13,
+                                    color: Colors.black,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    isCompactPhone
+                                        ? 'UPGRADE'
+                                        : '$planTitle \u2022 UPGRADE',
+                                    style: const TextStyle(
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 10.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    IconButton(
+                      tooltip: 'Logout',
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      icon: const Icon(
+                        Icons.logout_rounded,
+                        color: Colors.amberAccent,
+                      ),
+                      onPressed: handlePersonalLogout,
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: 'Logout',
-                  icon: const Icon(Icons.logout, color: Colors.amberAccent),
-                  onPressed: () {
-                    v2.clearActiveUser();
-                    _store.logout();
-                    setState(() => _selectedIndex = 0);
-                  },
+                body: PersonalWorkspaceShell(
+                  store: _store,
+                  userId: v2.activeUser?.email ??
+                      (_store.loggedInUserName.isNotEmpty
+                          ? _store.loggedInUserName
+                          : 'local_user'),
+                  onUpgradePressed: handlePersonalUpgrade,
                 ),
-              ],
-            ),
-            body: Builder(
-              builder: (shellCtx) => PersonalWorkspaceShell(
-                store: _store,
-                userId:
-                    v2.activeUser?.email ??
-                    (_store.loggedInUserName.isNotEmpty
-                        ? _store.loggedInUserName
-                        : 'local_user'),
-                onUpgradePressed: () => showSubscriptionUpgradeDialog(
-                  context: shellCtx,
-                  currencyCode:
-                      v2.activeUser?.currencyCode ?? _store.currencyCode,
-                ),
-              ),
-            ),
+              );
+            },
           )
         : role == 'SUPPLIER'
         ? SupplierHomeScreen(store: _store)

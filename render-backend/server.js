@@ -184,7 +184,7 @@ app.post("/webhooks/stripe", async (req, res) => {
 });
 app.get("/api/paypal/cancel-return", (req, res) => {
   const appUrl = String(req.query.appUrl || "").trim();
-  const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk";
+  const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk";
   const redirectScript = safeRedirect
     ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1200);</script>`
     : `<script>setTimeout(() => { window.close(); }, 1500);</script>`;
@@ -207,7 +207,7 @@ app.get("/api/paypal/capture-return", async (req, res) => {
       return res.status(400).send(`Payment capture failed: ${capData.message || "Unknown error"}`);
     }
         const appUrl = String(req.query.appUrl || "").trim();
-    const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk";
+    const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk";
     const redirectScript = safeRedirect
       ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1500);</script>`
       : `<script>setTimeout(() => { window.close(); }, 2000);</script>`;
@@ -810,7 +810,7 @@ app.post("/createEscrowDepositSession", async (req, res) => {
     const provider = String(gateway || "TAP").toUpperCase();
     const currency = String(currencyCode || "QAR").toUpperCase();
     const sessionId = `DEP_${provider}_${Date.now()}_${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-    const callbackUrl = String(returnUrl || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk");
+    const callbackUrl = String(returnUrl || "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk");
     let checkoutUrl = `${callbackUrl}?session_id=${encodeURIComponent(sessionId)}&provider=${provider}&status=pending`;
 
     if (provider === "TAP" && process.env.TAP_SECRET_KEY) {
@@ -1636,20 +1636,20 @@ async function resolveLatestReleaseAsset(extRegex, fallbackUrl) {
 }
 
 app.get("/download/android", (req, res) => {
-  const target = String(process.env.TMG_ANDROID_APK_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
+  const target = String(process.env.TMG_ANDROID_APK_URL || "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk").trim();
   return res.redirect(302, target);
 });
 
 app.get("/download/windows", (req, res) => {
-  const target = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
+  const target = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk").trim();
   return res.redirect(302, target);
 });
 
 app.get("/download", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  const webAppUrl = String(process.env.TMG_WEB_APP_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
-  const androidApkUrl = String(process.env.TMG_ANDROID_APK_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
-  const windowsZipUrl = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com/TMG-Business-Suite-Android-v5.3.0.apk").trim();
+  const webAppUrl = String(process.env.TMG_WEB_APP_URL || "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk").trim();
+  const androidApkUrl = String(process.env.TMG_ANDROID_APK_URL || "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk").trim();
+  const windowsZipUrl = String(process.env.TMG_WINDOWS_ZIP_URL || "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk").trim();
   return res.status(200).send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Download TMG Business Suite</title>
@@ -1665,7 +1665,7 @@ app.get("/download", (req, res) => {
   .btn-web{background:#1e293b;color:#f8fafc;border:1px solid #334155}
   .note{margin-top:16px;font-size:12px;color:#94a3b8;text-align:center}
 </style></head><body><div class="card">
-  <span class="tag">OFFICIAL RELEASE ? v5.3.0</span>
+  <span class="tag">OFFICIAL RELEASE - v5.4.0</span>
   <h1>TMG Business Suite</h1>
   <p>Enterprise POS, QR Digital Product Passports, Device Diagnostics &amp; Repair Studio, and Live Gemmie AI Co-Pilot.</p>
   <a class="btn btn-android" href="${escHtml(androidApkUrl)}">1. Download for Android (Mobile &amp; POS)</a>
@@ -1673,6 +1673,107 @@ app.get("/download", (req, res) => {
   <a class="btn btn-web" href="${escHtml(webAppUrl)}">3. Launch Instant Web App</a>
   <div class="note">After downloading on Windows, extract and double-click <strong>Install-TMG-Business-Suite.cmd</strong>.</div>
 </div></body></html>`);
+});
+
+const TENANT_OWNER_PERMISSIONS = [
+  "tenant.manage",
+  "tenant.settings.write",
+  "security.devices.manage",
+  "security.actors.manage",
+  "sales.read",
+  "sales.write",
+  "inventory.read",
+  "inventory.write",
+  "finance.read",
+  "finance.write",
+  "hr.read",
+  "hr.write",
+  "ai.use",
+];
+
+app.post("/provisionTenantOwner", async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || "");
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    if (decoded.email_verified !== true || typeof decoded.email !== "string" || decoded.firebase?.sign_in_provider === "anonymous") {
+      return res.status(403).json({ error: "A verified email identity is required" });
+    }
+
+    const body = req.body || {};
+    const authorityFields = ["ownerUid", "role", "permissions", "branchIds", "admin"];
+    if (authorityFields.some((f) => Object.prototype.hasOwnProperty.call(body, f))) {
+      return res.status(400).json({ error: "Tenant authority is assigned server-side" });
+    }
+
+    const businessId = String(body.businessId || "").trim();
+    if (!/^[A-Za-z0-9_-]{3,80}$/.test(businessId)) {
+      return res.status(400).json({ error: "A valid businessId is required" });
+    }
+    const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
+    if (!displayName || displayName.length > 160) {
+      return res.status(400).json({ error: "A valid tenant displayName is required" });
+    }
+    const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 64) : "";
+
+    const tenantRef = db.collection("businesses").doc(businessId);
+    const memberRef = tenantRef.collection("members").doc(decoded.uid);
+    const auditRef = tenantRef.collection("audit_logs").doc();
+    const FieldValue = admin.firestore.FieldValue;
+
+    await db.runTransaction(async (tx) => {
+      const tenantSnap = await tx.get(tenantRef);
+      if (tenantSnap.exists) {
+        const conflict = new Error("Tenant already exists");
+        conflict.code = "tenant-already-exists";
+        throw conflict;
+      }
+      tx.create(tenantRef, {
+        displayName,
+        ownerUid: decoded.uid,
+        workspaceOwnerId: decoded.uid,
+        createdBy: decoded.uid,
+        lifecycleState: "active",
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      tx.create(memberRef, {
+        userId: decoded.uid,
+        role: "OWNER",
+        status: "active",
+        branchIds: ["ALL"],
+        permissions: TENANT_OWNER_PERMISSIONS,
+        displayName,
+        email: decoded.email,
+        phone,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      tx.create(auditRef, {
+        action: "TENANT_OWNER_PROVISIONED",
+        actorUid: decoded.uid,
+        tenantId: businessId,
+        timestamp: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return res.status(201).json({ success: true, businessId });
+  } catch (err) {
+    if (typeof err?.code === "string" && err.code.startsWith("auth/")) {
+      return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+    }
+    if (err?.code === "tenant-already-exists") {
+      return res.status(409).json({ error: "Tenant already exists; existing ownership requires a reviewed recovery path" });
+    }
+    console.error("Render /provisionTenantOwner failed:", err);
+    return res.status(500).json({ error: "Unable to provision tenant owner" });
+  }
+});
+
+app.post("/registerTenantDevice", (_req, res) => {
+  return res.status(403).json({ error: "Device registration requires a server-verified local actor PIN" });
 });
 
 const PORT = process.env.PORT || 3000;

@@ -4875,6 +4875,13 @@ class TmgStore extends ChangeNotifier {
     String type = 'Cash',
     String currencyCode = 'USD',
     double initialBalance = 0.0,
+    String provider = 'manual',
+    String institutionName = '',
+    String accountMask = '',
+    String accountHandle = '',
+    String cardBrand = '',
+    String expiryLabel = '',
+    bool isVerified = false,
     String? userId,
   }) {
     final uid = userId ?? _currentPersonalUserId;
@@ -4885,6 +4892,13 @@ class TmgStore extends ChangeNotifier {
       type: type,
       currencyCode: currencyCode,
       balance: initialBalance,
+      provider: provider,
+      institutionName: institutionName.trim(),
+      accountMask: accountMask.trim(),
+      accountHandle: accountHandle.trim(),
+      cardBrand: cardBrand.trim(),
+      expiryLabel: expiryLabel.trim(),
+      isVerified: isVerified,
     );
     allPersonalWallets.add(wallet);
     _saveToDisk();

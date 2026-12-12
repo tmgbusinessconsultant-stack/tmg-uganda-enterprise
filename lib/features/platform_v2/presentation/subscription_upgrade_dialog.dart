@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
@@ -52,8 +53,14 @@ Future<void> showSubscriptionUpgradeDialog({
                 const SizedBox(height: 8),
                 SegmentedButton<String>(
                   segments: const [
-                    ButtonSegment(value: 'monthly', label: Text('Monthly')),
-                    ButtonSegment(value: 'yearly', label: Text('Yearly (2 Mo Free)')),
+                    ButtonSegment(
+                      value: 'monthly',
+                      label: Text('Monthly', style: TextStyle(fontSize: 11.5)),
+                    ),
+                    ButtonSegment(
+                      value: 'yearly',
+                      label: Text('Yearly (-17%)', style: TextStyle(fontSize: 11.5)),
+                    ),
                   ],
                   selected: {billingCycle},
                   onSelectionChanged: (s) => setD(() => billingCycle = s.first),
@@ -68,6 +75,19 @@ Future<void> showSubscriptionUpgradeDialog({
                       .toList(),
                   onChanged: (v) { if (v != null) setD(() => provider = v); },
                 ),
+                if (provider == PaymentGatewayProvider.mobileMoney) ...[
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: momoPhoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Mobile Money Phone Number',
+                      hintText: '+256 7XX XXX XXX',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(10),
@@ -144,7 +164,7 @@ Future<void> showSubscriptionUpgradeDialog({
                         if (pp.error == null && pp.approvalUrl != null && pp.approvalUrl!.isNotEmpty) {
                           final uri = Uri.tryParse(pp.approvalUrl!);
                           if (uri != null) {
-                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            await launchUrl(uri, mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication);
                           }
                         }
                         return;

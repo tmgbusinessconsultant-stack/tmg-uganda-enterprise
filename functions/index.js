@@ -1177,7 +1177,7 @@ exports.tmgAiProxy = onRequest(async (req, res) => {
       return res.status(400).json({ error: "Prompt is required" });
     }
 
-    const endpoint = `https://googleapis.com{encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const payload = {
       contents: [{ role: "user", parts: [{ text: String(prompt) }] }],
       ...(systemInstruction
