@@ -17,7 +17,7 @@ const app = express();
 
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key, stripe-signature, verif-hash, x-momo-signature, x-escrow-signature, hashstring");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-TMG-Workspace-Session, Idempotency-Key, stripe-signature, verif-hash, x-momo-signature, x-escrow-signature, hashstring");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   if (req.method === "OPTIONS") return res.status(204).send("");
   next();
