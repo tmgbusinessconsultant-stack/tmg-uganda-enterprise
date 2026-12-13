@@ -443,8 +443,8 @@ app.post("/api/verify-domain", async (req, res) => {
 });
 
 const ALLOWED_AI_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-pro"]);
-const MAX_AI_PROMPT_CHARS = 12000;
-const MAX_AI_SYSTEM_CHARS = 8000;
+const MAX_AI_PROMPT_CHARS = 24000;
+const MAX_AI_SYSTEM_CHARS = 32000;
 
 function createAiProxyHandler({
   authClient = admin.auth(),
