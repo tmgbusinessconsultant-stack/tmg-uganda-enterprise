@@ -1,3 +1,4 @@
+import '../../services/firebase/cloud_account_sync_service.dart';
 import '../developer_auth/developer_auth_gate.dart';
 import '../../services/platform_core/international_demo_seeder.dart';
 import '../enterprise/role_tailored_workspace_screen.dart';
@@ -51,6 +52,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   @override
   void initState() {
     super.initState();
+    CloudAccountSyncService.ensureLoaded().then((_) {
+      if (mounted && (CloudAccountSyncService.savedCloudEmail ?? '').isNotEmpty && _cloudEmailCtrl.text.isEmpty) {
+        setState(() => _cloudEmailCtrl.text = CloudAccountSyncService.savedCloudEmail!);
+      }
+    });
     BiometricAuthService.ensureLoaded().then((_) {
       if (mounted) {
         setState(() {});
@@ -1851,6 +1857,162 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             : (_loginRole == 'BOSS'
                                   ? 'SIGN IN TO EXECUTIVE DASHBOARD'
                                   : 'SIGN IN TO CASHIER POS'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0F6FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.cloud_sync, size: 17, color: TmgColors.primaryNavy),
+                              const SizedBox(width: 6),
+                              const Expanded(
+                                child: Text(
+                                  'Cloud Email Activation & Multi-Device Login',
+                                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: TmgColors.primaryNavy),
+                                ),
+                              ),
+                              if (CloudAccountSyncService.savedEmailVerified)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(color: Colors.green.shade100, borderRadius: BorderRadius.circular(6)),
+                                  child: Text('VERIFIED', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.green.shade800)),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Verify your email so you can log in the next day on any phone, laptop, or browser while keeping 100% offline PIN access.',
+                            style: TextStyle(fontSize: 10.5, color: Colors.black54),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _cloudEmailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: const InputDecoration(
+                              labelText: 'Account Email Address *',
+                              hintText: 'owner@company.com',
+                              prefixIcon: Icon(Icons.email_outlined, size: 18),
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                              filled: true,
+                              fillColor: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _cloudPassCtrl,
+                            obscureText: !_showCloudPass,
+                            decoration: InputDecoration(
+                              labelText: 'Cloud Password (min 6 chars) *',
+                              prefixIcon: const Icon(Icons.password, size: 18),
+                              suffixIcon: IconButton(
+                                icon: Icon(_showCloudPass ? Icons.visibility_off : Icons.visibility, size: 18),
+                                onPressed: () => setModalState(() => _showCloudPass = !_showCloudPass),
+                              ),
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                              filled: true,
+                              fillColor: Colors.white,
+                            ),
+                          ),
+                          if (_cloudStatusMsg != null) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: _cloudStatusError ? Colors.red.shade50 : Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: _cloudStatusError ? Colors.red.shade300 : Colors.green.shade300),
+                              ),
+                              child: Text(
+                                _cloudStatusMsg!,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: _cloudStatusError ? Colors.red.shade800 : TmgColors.statusGreen,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: TmgColors.primaryNavy,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                                ),
+                                onPressed: _cloudBusy
+                                    ? null
+                                    : () async {
+                                        setModalState(() { _cloudBusy = true; _cloudStatusMsg = null; });
+                                        final res = await CloudAccountSyncService.signInAndFetchTenants(
+                                          email: _cloudEmailCtrl.text,
+                                          password: _cloudPassCtrl.text,
+                                        );
+                                        if (!mounted) return;
+                                        if (res.ok) {
+                                          for (final t in res.tenants) {
+                                            widget.store.hydrateCloudTenantToSession(t);
+                                          }
+                                          setModalState(() { _cloudBusy = false; _cloudStatusError = false; _cloudStatusMsg = res.message; });
+                                          if (res.tenants.isNotEmpty) {
+                                            Navigator.of(context).maybePop();
+                                          }
+                                        } else {
+                                          setModalState(() { _cloudBusy = false; _cloudStatusError = true; _cloudStatusMsg = res.message; });
+                                        }
+                                      },
+                                icon: const Icon(Icons.cloud_done, size: 15),
+                                label: Text(_cloudBusy ? 'Syncing...' : 'Cloud Email Sign-In', style: const TextStyle(fontSize: 11)),
+                              ),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9)),
+                                onPressed: _cloudBusy
+                                    ? null
+                                    : () async {
+                                        setModalState(() { _cloudBusy = true; _cloudStatusMsg = null; });
+                                        final res = await CloudAccountSyncService.registerAndSendActivation(
+                                          email: _cloudEmailCtrl.text,
+                                          password: _cloudPassCtrl.text,
+                                          business: widget.store.activeBusiness,
+                                        );
+                                        if (!mounted) return;
+                                        setModalState(() { _cloudBusy = false; _cloudStatusError = !res.ok; _cloudStatusMsg = res.message; });
+                                      },
+                                icon: const Icon(Icons.mark_email_unread_outlined, size: 15),
+                                label: const Text('Send Activation Email', style: TextStyle(fontSize: 11)),
+                              ),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9)),
+                                onPressed: _cloudBusy
+                                    ? null
+                                    : () async {
+                                        setModalState(() { _cloudBusy = true; _cloudStatusMsg = null; });
+                                        final res = await CloudAccountSyncService.verifyEmailAndProvisionTenant(
+                                          business: widget.store.activeBusiness,
+                                        );
+                                        if (!mounted) return;
+                                        setModalState(() { _cloudBusy = false; _cloudStatusError = !res.ok; _cloudStatusMsg = res.message; });
+                                      },
+                                icon: const Icon(Icons.verified_outlined, size: 15),
+                                label: const Text('Verify & Activate Cloud', style: TextStyle(fontSize: 11)),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 8),

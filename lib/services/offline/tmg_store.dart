@@ -4674,7 +4674,66 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void switchActiveBusiness(String businessId) {
+      BusinessModel hydrateCloudTenantToSession(Map<String, dynamic> tenant) {
+    final id = (tenant['id'] ?? '').toString().trim();
+    final bossName = (tenant['bossName'] ?? tenant['name'] ?? 'TMG Cloud Workspace').toString().trim();
+    final phone = (tenant['phone'] ?? '').toString().trim();
+    final email = (tenant['email'] ?? '').toString().trim();
+    final planName = (tenant['planName'] ?? 'Business').toString().trim();
+    final currencyCode = (tenant['currencyCode'] ?? 'USD').toString().trim();
+    final countryCode = (tenant['countryCode'] ?? 'US').toString().trim();
+    final isPersonal = tenant['isPersonal'] == true;
+    final existingIdx = businesses.indexWhere((b) => b.id == id);
+    if (existingIdx != -1) {
+      final existing = businesses[existingIdx];
+      final updated = existing.copyWith(
+        bossName: bossName.isNotEmpty ? bossName : existing.bossName,
+        planName: planName.isNotEmpty ? planName : existing.planName,
+        currencyCode: currencyCode.isNotEmpty ? currencyCode : existing.currencyCode,
+        countryCode: countryCode.isNotEmpty ? countryCode : existing.countryCode,
+        email: email.isNotEmpty ? email : existing.email,
+      );
+      businesses[existingIdx] = updated;
+      activeBusinessId = updated.id;
+      currentUserRole = isPersonal ? 'PERSONAL' : 'BOSS';
+      loggedInUserName = updated.bossName;
+      _saveToDisk();
+      notifyListeners();
+      return updated;
+    }
+    final restored = BusinessModel(
+      id: id.isNotEmpty ? id : 'biz_cloud_${DateTime.now().millisecondsSinceEpoch}',
+      bossName: bossName,
+      phone: phone,
+      email: email,
+      bossPinHash: '',
+      bossPinSalt: '',
+      businessType: BusinessType.retail,
+      planName: planName,
+      monthlyFeeUGX: 0,
+      amountPaidUGX: 0,
+      currencyCode: currencyCode,
+      countryCode: countryCode,
+      accountType: isPersonal ? TmgAccountType.personal : TmgAccountType.business,
+      branches: [
+        BranchModel(
+          id: 'br_main_${id.isNotEmpty ? id : 'cloud'}',
+          name: 'Main Branch',
+          openTime: '08:00',
+          closeTime: '21:00',
+          workers: const [],
+        ),
+      ],
+    );
+    businesses.add(restored);
+    activeBusinessId = restored.id;
+    currentUserRole = isPersonal ? 'PERSONAL' : 'BOSS';
+    loggedInUserName = restored.bossName;
+    _saveToDisk();
+    notifyListeners();
+    return restored;
+  }
+void switchActiveBusiness(String businessId) {
     if (activeBusinessId == businessId) return;
     if (!businesses.any((b) => b.id == businessId)) return;
     stopRealtimeCloudSync();

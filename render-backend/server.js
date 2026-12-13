@@ -1723,6 +1723,28 @@ const TENANT_OWNER_PERMISSIONS = [
   "ai.use",
 ];
 
+app.get("/api/my-tenants", async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || "");
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    if (!decoded || decoded.firebase?.sign_in_provider === "anonymous") {
+      return res.status(403).json({ error: "Authenticated non-anonymous session required" });
+    }
+    const snap = await db.collection("businesses").where("ownerUid", "==", decoded.uid).get();
+    const tenants = snap.docs.map((doc) => {
+      const d = doc.data() || {};
+      return { id: doc.id, name: d.name || d.displayName || "TMG Workspace", bossName: d.bossName || d.displayName || decoded.name || "Owner", phone: d.phone || "", email: d.email || decoded.email || "", type: d.type || "RETAIL", planName: d.planName || "Business", currencyCode: d.currencyCode || "USD", countryCode: d.countryCode || "US", isPersonal: Boolean(d.isPersonal), branches: Array.isArray(d.branches) ? d.branches : [] };
+    });
+    return res.status(200).json({ ok: true, uid: decoded.uid, email: decoded.email || "", emailVerified: decoded.email_verified === true, tenants });
+  } catch (err) {
+    if (typeof err?.code === "string" && err.code.startsWith("auth/")) return res.status(401).json({ error: "Invalid or expired Firebase ID token" });
+    console.error("Render /api/my-tenants failed:", err);
+    return res.status(500).json({ error: "Unable to load user tenants" });
+  }
+});
+
 app.post("/provisionTenantOwner", async (req, res) => {
   try {
     const authHeader = String(req.headers.authorization || "");
@@ -1758,15 +1780,38 @@ app.post("/provisionTenantOwner", async (req, res) => {
     await db.runTransaction(async (tx) => {
       const tenantSnap = await tx.get(tenantRef);
       if (tenantSnap.exists) {
-        const conflict = new Error("Tenant already exists");
-        conflict.code = "tenant-already-exists";
-        throw conflict;
+        const existing = tenantSnap.data() || {};
+        if (existing.ownerUid && existing.ownerUid !== decoded.uid) {
+          const conflict = new Error("Tenant already exists");
+          conflict.code = "tenant-already-exists";
+          throw conflict;
+        }
+        tx.set(tenantRef, {
+          displayName, name: displayName, ownerUid: decoded.uid, workspaceOwnerId: decoded.uid, email: decoded.email, phone,
+          planName: typeof body.planName === "string" ? body.planName.trim().slice(0, 64) : (existing.planName || "Business"),
+          currencyCode: typeof body.currencyCode === "string" ? body.currencyCode.trim().slice(0, 8) : (existing.currencyCode || "USD"),
+          countryCode: typeof body.countryCode === "string" ? body.countryCode.trim().slice(0, 8) : (existing.countryCode || "US"),
+          isPersonal: Boolean(body.isPersonal),
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        tx.set(memberRef, {
+          userId: decoded.uid, role: "OWNER", status: "active", branchIds: ["ALL"], permissions: TENANT_OWNER_PERMISSIONS,
+          displayName, email: decoded.email, phone, updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        return;
       }
       tx.create(tenantRef, {
         displayName,
+        name: displayName,
         ownerUid: decoded.uid,
         workspaceOwnerId: decoded.uid,
         createdBy: decoded.uid,
+        email: decoded.email,
+        phone,
+        planName: typeof body.planName === "string" ? body.planName.trim().slice(0, 64) : "Business",
+        currencyCode: typeof body.currencyCode === "string" ? body.currencyCode.trim().slice(0, 8) : "USD",
+        countryCode: typeof body.countryCode === "string" ? body.countryCode.trim().slice(0, 8) : "US",
+        isPersonal: Boolean(body.isPersonal),
         lifecycleState: "active",
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
