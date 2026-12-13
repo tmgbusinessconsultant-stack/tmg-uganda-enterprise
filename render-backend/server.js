@@ -531,7 +531,7 @@ function createAiProxyHandler({
         tenantRef.collection("members").doc(String(decoded.uid)).get(),
       ]);
 
-      const isDemoSandbox = cleanBizId.startsWith("demo_");
+      const isDemoSandbox = cleanBizId.startsWith("demo_") || cleanBizId.startsWith("biz_demo_");
       const isPinSessionForThisBiz = Boolean(decoded.isPinWorkspaceSession && decoded.sessionBusinessId === cleanBizId);
       const isUnsyncedLocalTenant = isWorkspaceSessionActor || !tenantSnap.exists;
       const tenantData = tenantSnap.exists
@@ -550,7 +550,7 @@ function createAiProxyHandler({
       }
 
       const planLower = String(tenantData.planName || "").toLowerCase();
-      const dailyQuota = (isUnsyncedLocalTenant || isPinSessionForThisBiz) ? 25 : (planLower.includes("enterprise") ? 1000 : 250);
+      const dailyQuota = isDemoSandbox ? 250 : ((isUnsyncedLocalTenant || isPinSessionForThisBiz) ? 50 : (planLower.includes("enterprise") ? 1000 : 250));
       const todayKey = new Date().toISOString().slice(0, 10);
       const usageRef = tenantRef.collection("ai_usage").doc(todayKey);
 
