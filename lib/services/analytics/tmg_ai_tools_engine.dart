@@ -170,31 +170,35 @@ class TmgAiToolsEngine {
     );
   }
 
-  static Future generate({
+  static Future<AiToolExecutionResult> generate({
     required String slug,
     required String userInput,
     required MarketConfig marketConfig,
     String geminiApiKey = '',
     String businessId = 'default_tenant',
     String adminPin = '',
+    String workspaceRole = 'BOSS',
   }) async {
     final tool = bySlug(slug);
     final cleanInput = userInput.trim();
     if (cleanInput.isEmpty) {
       throw ArgumentError('Please enter your brief before generating.');
     }
+    final cleanBizId = businessId.trim().isEmpty ? 'default_tenant' : businessId.trim();
+    final cleanRole = workspaceRole.trim().isEmpty ? 'BOSS' : workspaceRole.trim().toUpperCase();
     final fallbackBearer = adminPin.trim().isNotEmpty
         ? adminPin.trim()
-        : 'tmg-session:${businessId.trim()}';
+        : 'tmg-session:$cleanBizId:$cleanRole';
     try {
       final text = await TmgAiGatewayClient.generateText(
-        businessId: businessId,
+        businessId: cleanBizId,
         model: 'gemini-2.5-flash',
         prompt: cleanInput,
         adminPin: fallbackBearer,
+        workspaceRole: cleanRole,
         systemInstruction:
             '${tool.systemPrompt} Region: ${marketConfig.regionLabel} (${marketConfig.currencyCode}), HQ: ${marketConfig.hqLocationLabel}.',
-        timeout: const Duration(seconds: 45),
+        timeout: const Duration(seconds: 65),
       );
       if (text != null && text.isNotEmpty) {
         return AiToolExecutionResult(

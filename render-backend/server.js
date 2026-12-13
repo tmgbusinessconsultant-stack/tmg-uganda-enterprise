@@ -474,7 +474,7 @@ function createAiProxyHandler({
         const [sessBizId, sessRole] = workspaceSessionHeader.split(":");
         const cleanSessBiz = String(sessBizId || "").trim();
         const cleanSessRole = String(sessRole || "").trim().toUpperCase();
-        if (/^[A-Za-z0-9_-]{3,80}$/.test(cleanSessBiz) && ["BOSS", "ADMIN", "MANAGER", "WORKER", "ACCOUNTANT", "PERSONAL", "SUPPLIER"].includes(cleanSessRole)) {
+        if (/^[A-Za-z0-9_-]{3,80}$/.test(cleanSessBiz) && ["BOSS", "OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "WORKER", "CASHIER", "ACCOUNTANT", "PERSONAL", "SUPPLIER", "EXECUTIVE"].includes(cleanSessRole)) {
           decoded = {
             uid: `session_${cleanSessRole.toLowerCase()}_${cleanSessBiz}`,
             isPinWorkspaceSession: true,
