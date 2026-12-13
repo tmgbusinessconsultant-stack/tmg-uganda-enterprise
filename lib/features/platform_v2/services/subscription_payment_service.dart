@@ -1,4 +1,4 @@
-﻿import 'package:http/http.dart' as http;
+import 'package:http/http.dart' as http;
 import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -151,6 +151,67 @@ class SubscriptionPaymentService extends ChangeNotifier {
     } on Exception catch (e) {
       return (error: 'Mobile Money connection error: $e', referenceId: null, status: null);
     }
+  }
+
+  static const String _backendBaseUrl = 'https://tmg-render-backend.onrender.com';
+
+  Future<Map<String, bool>> fetchLivePaymentGateways({
+    String backendBaseUrl = _backendBaseUrl,
+  }) async {
+    try {
+      final res = await http
+          .get(Uri.parse('$backendBaseUrl/api/payments/gateways'))
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final gw = (data['gateways'] as Map?) ?? const {};
+        return {
+          'paypal': gw['paypal'] == true,
+          'mobile_money': gw['mobile_money'] == true,
+          'stripe': gw['stripe'] == true,
+          'flutterwave': gw['flutterwave'] == true,
+        };
+      }
+    } on Exception catch (_) {}
+    return const {'paypal': true, 'mobile_money': true, 'stripe': false, 'flutterwave': false};
+  }
+
+  Future<({String status, String planId, String billingCycle})> checkOrderStatus({
+    required String reference,
+    String backendBaseUrl = _backendBaseUrl,
+  }) async {
+    try {
+      final res = await http
+          .get(Uri.parse('$backendBaseUrl/api/payments/status/${Uri.encodeComponent(reference)}'))
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        return (
+          status: (data['status'] ?? 'PENDING').toString().toUpperCase(),
+          planId: (data['planId'] ?? 'business').toString(),
+          billingCycle: (data['billingCycle'] ?? 'monthly').toString(),
+        );
+      }
+    } on Exception catch (_) {}
+    return (status: 'PENDING', planId: 'business', billingCycle: 'monthly');
+  }
+
+  void applyLocalPlanActivation({
+    required String uid,
+    required String planId,
+  }) {
+    final v2 = TmgPlatformV2Service.instance;
+    for (final u in v2.allUsers) {
+      if (u.uid == uid) {
+        u.subscriptionPlanId = planId;
+        u.status = 'ACTIVE';
+      }
+    }
+    if (v2.activeUser != null) {
+      v2.activeUser!.subscriptionPlanId = planId;
+      v2.activeUser!.status = 'ACTIVE';
+    }
+    notifyListeners();
   }
 
   Future<String> checkMobileMoneyStatus({

@@ -57,6 +57,18 @@ async function activateVerifiedSubscription({ eventId, provider, reference, uid,
   });
 }
 
+
+// SAFE Firestore write: NEVER throws, NEVER blocks PayPal. Fire-and-forget with .catch().
+function safeDbSet(collection, docId, data) {
+  try {
+    const p = db.collection(collection).doc(docId).set(data, { merge: true });
+    if (p && typeof p.catch === "function") p.catch((e) => console.warn("safeDbSet warn:", collection, docId, e && e.message));
+    return p;
+  } catch (e) { console.warn("safeDbSet sync warn:", e && e.message); return Promise.resolve(null); }
+}
+function safeDbGet(collection, docId) {
+  return db.collection(collection).doc(docId).get().catch((e) => { console.warn("safeDbGet warn:", e && e.message); return null; });
+}
 app.get("/health", (_req, res) => { res.status(200).json({ status: "ok", service: "tmg-render-backend", timestampUtc: new Date().toISOString() }); });
 
 app.get("/health/config", async (_req, res) => {
@@ -129,94 +141,93 @@ app.post("/webhooks/stripe", async (req, res) => {
    return { token: data.access_token, base };
  }
 
- app.post("/api/paypal/create-order", async (req, res) => {
+function buildSafeAppReturnUrl(rawAppUrl, params = {}) {
+  const fallbackBase = process.env.TMG_WEB_APP_URL || "https://tmgbusinessconsulting.com";
+  const baseStr = (typeof rawAppUrl === "string" && /^https?:\/\//i.test(rawAppUrl.trim())) ? rawAppUrl.trim() : fallbackBase;
+  try {
+    const u = new URL(baseStr);
+    Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && String(v).trim() !== "") u.searchParams.set(k, String(v).trim()); });
+    return u.toString();
+  } catch (_) { return fallbackBase; }
+}
+function renderReturnHtml({ title, badgeColor, heading, message, returnUrl, autoRedirectMs = 1500 }) {
+  const safeHref = String(returnUrl || "https://tmgbusinessconsulting.com").replace(/"/g, "&quot;");
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0a1628;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px}.card{max-width:460px;width:100%;background:#111f38;border:1.5px solid #1e3a5f;border-radius:18px;padding:28px;text-align:center;box-shadow:0 20px 44px rgba(0,0,0,.45)}.pill{display:inline-block;padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:800;background:${badgeColor};color:#fff}h2{margin:14px 0 8px;font-size:21px}p{color:#cbd5e1;font-size:14px;line-height:1.5}.btn{display:inline-block;margin-top:18px;padding:13px 24px;background:${badgeColor};color:#fff;text-decoration:none;border-radius:10px;font-weight:800;font-size:14px}</style></head><body><div class="card"><span class="pill">${title}</span><h2>${heading}</h2><p>${message}</p><a class="btn" href="${safeHref}">Return to TMG Platform</a></div><script>try{if(window.opener&&!window.opener.closed){window.opener.postMessage({type:"TMG_PAYMENT_RETURN",url:${JSON.stringify(returnUrl)}},"*");}}catch(_){}setTimeout(function(){window.location.href=${JSON.stringify(returnUrl)};},${autoRedirectMs});</script></body></html>`;
+}
+app.get("/api/payments/gateways", (_req, res) => {
+  return res.status(200).json({ ok: true, gateways: { paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), mobile_money: Boolean((process.env.MOMO_SUBSCRIPTION_KEY || process.env.MOMO_PRIMARY_KEY) && process.env.MOMO_API_USER && process.env.MOMO_API_KEY), stripe: Boolean(process.env.STRIPE_SECRET_KEY), flutterwave: Boolean(process.env.FLW_SECRET_KEY) } });
+});
+app.get("/api/payments/status/:reference", async (req, res) => {
+  try {
+    const ref = String(req.params.reference || "").trim();
+    if (!ref) return res.status(400).json({ error: "Missing payment reference" });
+    const ppSnap = await db.collection("paypal_pending").doc(ref).get();
+    if (ppSnap.exists) { const d = ppSnap.data() || {}; return res.status(200).json({ ok: true, provider: "paypal", reference: ref, status: d.status || "PENDING", planId: d.planId || "business", billingCycle: d.billingCycle || "monthly" }); }
+    const paySnap = await db.collection("payments").where("reference", "==", ref).limit(1).get();
+    if (!paySnap.empty) { const d = paySnap.docs[0].data() || {}; return res.status(200).json({ ok: true, provider: d.provider || "unknown", reference: ref, status: d.status || "VERIFIED", planId: d.planId || "business", billingCycle: d.billingCycle || "monthly" }); }
+    return res.status(200).json({ ok: true, reference: ref, status: "PENDING" });
+  } catch (err) { return res.status(500).json({ error: String(err) }); }
+});
+app.post("/api/paypal/create-order", async (req, res) => {
   try {
     const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amountUsd = 10, returnUrl, cancelUrl, appUrl = "" } = req.body || {};
-    const encodedApp = appUrl ? `&appUrl=${encodeURIComponent(appUrl)}` : "";
+    const cleanAppUrl = buildSafeAppReturnUrl(appUrl);
+    const encodedApp = `&appUrl=${encodeURIComponent(cleanAppUrl)}`;
     const { token, base } = await getPayPalAccessToken();
     if (!token) return res.status(500).json({ error: "Failed to authenticate with PayPal" });
-
-    // PayPal custom_id max length is 127 characters
     const customId = [uid, businessId, planId, billingCycle].join("|").slice(0, 127);
-
-    const orderRes = await fetch(`${base}/v2/checkout/orders`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        intent: "CAPTURE",
-        purchase_units: [
-          {
-            custom_id: customId,
-            description: `TMG ${planId.toUpperCase()} (${billingCycle})`,
-            amount: {
-              currency_code: "USD",
-              value: Number(amountUsd || 10).toFixed(2),
-            },
-          },
-        ],
-        application_context: {
-          brand_name: "TMG Enterprise",
-          user_action: "PAY_NOW",
-          return_url: returnUrl || `https://tmg-render-backend.onrender.com/api/paypal/capture-return?source=paypal${encodedApp}`,
-          cancel_url: cancelUrl || `https://tmg-render-backend.onrender.com/api/paypal/cancel-return?source=paypal${encodedApp}`,
-        },
-      }),
-    });
-
+    const publicBackend = process.env.RENDER_EXTERNAL_URL || "https://tmg-render-backend.onrender.com";
+    const orderRes = await fetch(`${base}/v2/checkout/orders`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ intent: "CAPTURE", purchase_units: [{ custom_id: customId, description: `TMG ${String(planId).toUpperCase()} (${billingCycle})`, amount: { currency_code: "USD", value: Number(amountUsd || 10).toFixed(2) } }], application_context: { brand_name: "TMG Enterprise", user_action: "PAY_NOW", return_url: returnUrl || `${publicBackend}/api/paypal/capture-return?source=paypal${encodedApp}`, cancel_url: cancelUrl || `${publicBackend}/api/paypal/cancel-return?source=paypal${encodedApp}` } }) });
     const orderData = await orderRes.json();
-    if (!orderRes.ok) {
-      return res.status(orderRes.status).json({ error: orderData.message || "PayPal create order failed", details: orderData });
-    }
-
+    if (!orderRes.ok) return res.status(orderRes.status).json({ error: orderData.message || "PayPal create order failed", details: orderData });
+    const orderId = String(orderData.id || "");
+    if (orderId) { safeDbSet("paypal_pending", orderId, { orderId, uid: String(uid || ""), businessId: String(businessId || ""), planId: String(planId || "business"), billingCycle: String(billingCycle || "monthly"), amountUsd: Number(amountUsd || 10), appUrl: cleanAppUrl, status: "PENDING", createdAtUtc: new Date().toISOString() }, { merge: true }); }
     const approveLink = (orderData.links || []).find((l) => l.rel === "approve")?.href || "";
-    return res.status(200).json({
-      orderId: orderData.id,
-      approvalUrl: approveLink,
-      customId,
-    });
-  } catch (err) {
-    console.error("PayPal create-order error:", err);
-    return res.status(500).json({ error: String(err) });
-  }
+    return res.status(200).json({ orderId, approvalUrl: approveLink, customId });
+  } catch (err) { console.error("PayPal create-order error:", err); return res.status(500).json({ error: String(err) }); }
 });
-app.get("/api/paypal/cancel-return", (req, res) => {
-  const appUrl = String(req.query.appUrl || "").trim();
-  const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk";
-  const redirectScript = safeRedirect
-    ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1200);</script>`
-    : `<script>setTimeout(() => { window.close(); }, 1500);</script>`;
-  const btnHtml = safeRedirect
-    ? `<a href="${safeRedirect}" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#0A2540;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Return to TMG Platform</a>`
-    : `<button onclick="window.close()" style="margin-top:16px;padding:12px 24px;background:#0A2540;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Return to TMG App</button>`;
-  return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Checkout Cancelled</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>Payment Cancelled</h2><p>No charge was made. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
+app.get("/api/paypal/cancel-return", async (req, res) => {
+  const orderId = String(req.query.token || "").trim();
+  if (orderId) { try { safeDbSet("paypal_pending", orderId, { status: "CANCELLED", cancelledAtUtc: new Date().toISOString() }, { merge: true }); } catch (_) {} }
+  const returnUrl = buildSafeAppReturnUrl(req.query.appUrl, { payment_status: "cancelled", provider: "paypal", orderId });
+  return res.status(200).send(renderReturnHtml({ title: "CHECKOUT CANCELLED", badgeColor: "#d97706", heading: "PayPal Checkout Cancelled", message: "No charge was made to your PayPal account or card. Returning you safely to the TMG Platform...", returnUrl, autoRedirectMs: 1200 }));
 });
 app.get("/api/paypal/capture-return", async (req, res) => {
+  const orderId = String(req.query.token || "").trim();
+  const baseAppUrl = String(req.query.appUrl || "").trim();
+  if (!orderId) { const failUrl = buildSafeAppReturnUrl(baseAppUrl, { payment_status: "failed", provider: "paypal", reason: "missing_order_token" }); return res.status(400).send(renderReturnHtml({ title: "CHECKOUT ERROR", badgeColor: "#dc2626", heading: "Missing PayPal Order Token", message: "We could not verify the PayPal session token. Returning you to the TMG Platform so you can retry safely...", returnUrl: failUrl })); }
   try {
-    const orderId = String(req.query.token || "");
-    if (!orderId) return res.status(400).send("Missing PayPal order token.");
+    let pendingMeta = {};
+    try { const snap = await db.collection("paypal_pending").doc(orderId).get(); if (snap.exists) pendingMeta = snap.data() || {}; } catch (_) {}
     const { token, base } = await getPayPalAccessToken();
-    const capRes = await fetch(`${base}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    });
+    const capRes = await fetch(`${base}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
     const capData = await capRes.json();
-    if (!capRes.ok && capData.name !== "UNPROCESSABLE_ENTITY") {
-      return res.status(400).send(`Payment capture failed: ${capData.message || "Unknown error"}`);
+    const isAlreadyCaptured = capData?.details?.[0]?.issue === "ORDER_ALREADY_CAPTURED";
+    const captureStatus = String(capData?.status || "").toUpperCase();
+    if ((!capRes.ok && !isAlreadyCaptured) || (!isAlreadyCaptured && captureStatus !== "COMPLETED")) {
+      const reason = capData?.details?.[0]?.issue || capData?.message || "capture_declined";
+      try { safeDbSet("paypal_pending", orderId, { status: "FAILED", failureReason: String(reason), failedAtUtc: new Date().toISOString() }, { merge: true }); } catch (_) {}
+      const failUrl = buildSafeAppReturnUrl(pendingMeta.appUrl || baseAppUrl, { payment_status: "failed", provider: "paypal", orderId, reason });
+      return res.status(200).send(renderReturnHtml({ title: "PAYMENT DECLINED", badgeColor: "#dc2626", heading: "PayPal Payment Was Not Completed", message: `PayPal reported: ${String(reason)}. No subscription charge was completed. Returning you to TMG Platform to try another card or payment method...`, returnUrl: failUrl, autoRedirectMs: 2200 }));
     }
-        const appUrl = String(req.query.appUrl || "").trim();
-    const safeRedirect = appUrl.startsWith("http") ? appUrl : "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/download/v5.4.0/TMG-Business-Suite-Android-v5.4.0.apk";
-    const redirectScript = safeRedirect
-      ? `<script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1500);</script>`
-      : `<script>setTimeout(() => { window.close(); }, 2000);</script>`;
-    const btnHtml = safeRedirect
-      ? `<a href="${safeRedirect}" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Return to TMG Platform</a>`
-      : `<button onclick="window.close()" style="margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Return to TMG App</button>`;
-    return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Payment Confirmed</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>âœ… Payment Confirmed!</h2><p>Your TMG subscription is activating automatically. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
+    const pu = (capData?.purchase_units && capData.purchase_units[0]) || {};
+    const capItem = (pu?.payments?.captures && pu.payments.captures[0]) || {};
+    const rawCustom = String(capItem.custom_id || pu.custom_id || "");
+    let parsedCustom = {};
+    if (rawCustom.includes("|")) { const [uid, businessId, planId, billingCycle] = rawCustom.split("|"); parsedCustom = { uid, businessId, planId, billingCycle }; }
+    const finalUid = pendingMeta.uid || parsedCustom.uid || "";
+    const finalBiz = pendingMeta.businessId || parsedCustom.businessId || "";
+    const finalPlan = pendingMeta.planId || parsedCustom.planId || "business";
+    const finalCycle = pendingMeta.billingCycle || parsedCustom.billingCycle || "monthly";
+    const finalAmount = Number(capItem?.amount?.value || pendingMeta.amountUsd || 0);
+    const finalCurrency = String(capItem?.amount?.currency_code || "USD");
+    await activateVerifiedSubscription({ eventId: `paypal_cap_${orderId}`, provider: "paypal", reference: capItem.id || orderId, uid: finalUid, businessId: finalBiz, planId: finalPlan, billingCycle: finalCycle, amount: finalAmount, currency: finalCurrency, rawPayload: { source: "paypal_capture_return", orderId, captureId: capItem.id || orderId } });
+    try { safeDbSet("paypal_pending", orderId, { status: "VERIFIED", captureId: capItem.id || orderId, activatedAtUtc: new Date().toISOString() }, { merge: true }); } catch (_) {}
+    const successUrl = buildSafeAppReturnUrl(pendingMeta.appUrl || baseAppUrl, { payment_status: "success", provider: "paypal", plan: finalPlan, cycle: finalCycle, orderId });
+    return res.status(200).send(renderReturnHtml({ title: "PAYMENT VERIFIED", badgeColor: "#16a34a", heading: "Payment Confirmed & Plan Activated!", message: `Your TMG ${String(finalPlan).toUpperCase()} (${finalCycle}) subscription is now active. Returning you to the TMG Platform...`, returnUrl: successUrl, autoRedirectMs: 1400 }));
   } catch (err) {
-    return res.status(500).send(`Error: ${String(err)}`);
+    const errUrl = buildSafeAppReturnUrl(baseAppUrl, { payment_status: "failed", provider: "paypal", orderId, reason: "server_error" });
+    return res.status(200).send(renderReturnHtml({ title: "VERIFICATION DELAYED", badgeColor: "#d97706", heading: "Returning You to TMG Platform", message: "We encountered a temporary network delay confirming your session. Returning you to the TMG Platform...", returnUrl: errUrl, autoRedirectMs: 1800 }));
   }
 });
 app.post("/webhooks/paypal", async (req, res) => {
