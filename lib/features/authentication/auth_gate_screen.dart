@@ -605,14 +605,83 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             vertical: 18,
           ),
           title: const Text('TMG Super Admin Access'),
-          content: TextField(
-            controller: pinCtrl,
-            obscureText: true,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: 'Super Admin PIN',
-              border: OutlineInputBorder(),
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: pinCtrl,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Super Admin PIN',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    final hqCtrl = TextEditingController();
+                    final newPinCtrl = TextEditingController();
+                    showDialog<void>(
+                      context: context,
+                      builder: (rCtx) => AlertDialog(
+                        title: const Text('Set / Reset Super Admin PIN'),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextField(
+                              controller: hqCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'HQ Master Recovery Code',
+                                hintText: 'TMG-HQ-9911',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: newPinCtrl,
+                              obscureText: true,
+                              keyboardType: TextInputType.number,
+                              maxLength: 6,
+                              decoration: const InputDecoration(
+                                labelText: 'New Super Admin PIN (4-6 digits)',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                          ],
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(rCtx),
+                            child: const Text('Cancel'),
+                          ),
+                          ElevatedButton(
+                            onPressed: () {
+                              final ok = widget.store.recoverAdminPinWithHqCode(
+                                recoveryCode: hqCtrl.text,
+                                newPin: newPinCtrl.text,
+                              );
+                              if (ok && widget.store.loginAsAdmin(newPinCtrl.text.trim())) {
+                                Navigator.pop(rCtx);
+                              } else {
+                                _showError('Invalid HQ Recovery Code or PIN (must be 4-6 digits).');
+                              }
+                            },
+                            child: const Text('Save & Unlock HQ'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.lock_reset, size: 16),
+                  label: const Text('Set / Reset Admin PIN', style: TextStyle(fontSize: 12)),
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -624,7 +693,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                 if (widget.store.loginAsAdmin(pinCtrl.text.trim())) {
                   Navigator.pop(ctx);
                 } else {
-                  _showError('Invalid Super Admin PIN.');
+                  _showError('Invalid Super Admin PIN. Tap "Set / Reset Admin PIN" if not configured yet.');
                 }
               },
               child: const Text('Unlock HQ'),
