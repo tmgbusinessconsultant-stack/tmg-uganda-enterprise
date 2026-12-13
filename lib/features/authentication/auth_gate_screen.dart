@@ -47,6 +47,12 @@ class TmgAuthGateScreen extends StatefulWidget {
 }
 
 class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
+  final TextEditingController _cloudEmailCtrl = TextEditingController();
+  final TextEditingController _cloudPassCtrl = TextEditingController();
+  bool _showCloudPass = false;
+  bool _cloudBusy = false;
+  String? _cloudStatusMsg;
+  bool _cloudStatusError = false;
   String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
 
   @override
