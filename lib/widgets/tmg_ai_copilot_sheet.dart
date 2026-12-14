@@ -1,4 +1,5 @@
-import '../services/analytics/tmg_ai_gateway_client.dart';
+import '../features/enterprise/ai_executive_copilot_screen.dart';
+import '../features/unified_agenda/presentation/unified_agenda_sheet.dart';import '../services/analytics/tmg_ai_gateway_client.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -139,6 +140,44 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
     _scrollToBottom();
   }
 
+
+
+
+  Widget _buildReplyActionChips(String replyText, String role) {
+    final lower = replyText.toLowerCase();
+    final upperRole = role.toUpperCase();
+    final buttons = <Widget>[];
+    if (upperRole == 'BOSS' || upperRole == 'ADMIN') {
+      buttons.add(ActionChip(
+        avatar: const Icon(Icons.analytics_outlined, size: 14, color: TmgColors.primaryNavy),
+        label: const Text('Executive Briefing', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+        visualDensity: VisualDensity.compact,
+        backgroundColor: Colors.white,
+        onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => AiExecutiveCopilotScreen(store: widget.store))); },
+      ));
+    }
+    if (lower.contains('agenda') || lower.contains('schedule') || lower.contains('deliver') || lower.contains('overdue') || upperRole == 'PERSONAL') {
+      buttons.add(ActionChip(
+        avatar: const Icon(Icons.event_note_outlined, size: 14, color: TmgColors.primaryNavy),
+        label: const Text('Open Agenda', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+        visualDensity: VisualDensity.compact,
+        backgroundColor: Colors.white,
+        onPressed: () { showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => UnifiedAgendaSheet(store: widget.store)); },
+      ));
+    }
+    if (lower.contains('pin') || lower.contains('worker') || lower.contains('pos')) {
+      buttons.add(ActionChip(
+        avatar: const Icon(Icons.trending_up, size: 14, color: TmgColors.statusGreen),
+        label: const Text('Audit Profit & Stock', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+        visualDensity: VisualDensity.compact,
+        backgroundColor: Colors.white,
+        onPressed: () => _sendQuestion('Analyze my profit margin & health score'),
+      ));
+    }
+    if (buttons.isEmpty) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 6, runSpacing: 4, children: buttons));
+  }
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
@@ -149,9 +188,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
         );
       }
     });
-  }
-
-  @override
+  }  @override
   Widget build(BuildContext context) {
     final role = widget.store.currentUserRole ?? 'BOSS';
     final biz = widget.store.activeBusiness;
@@ -283,7 +320,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                     child: Container(
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       padding: const EdgeInsets.all(11),
-                      constraints: const BoxConstraints(maxWidth: 360),
+                      constraints: BoxConstraints(maxWidth: (MediaQuery.of(context).size.width * 0.84).clamp(280.0, 560.0)),
                       decoration: BoxDecoration(
                         color: msg.isUser
                             ? TmgColors.primaryNavy
@@ -336,7 +373,13 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                                       color: Colors.white,
                                     ),
                                   )
-                                : _FormattedAiMarkdownBody(text: msg.text),
+                                : Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      _FormattedAiMarkdownBody(text: msg.text),
+                                      _buildReplyActionChips(msg.text, widget.store.currentUserRole ?? 'BOSS'),
+                                    ],
+                                  ),
                           ],
                         ),
                       ),
@@ -414,43 +457,91 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
 class _FormattedAiMarkdownBody extends StatelessWidget {
   final String text;
   const _FormattedAiMarkdownBody({required this.text});
+
   List<InlineSpan> _parseBoldSpans(String line, TextStyle baseStyle) {
     final spans = <InlineSpan>[];
     final parts = line.split('**');
     for (int i = 0; i < parts.length; i++) {
       if (parts[i].isEmpty) continue;
-      spans.add(TextSpan(text: parts[i], style: i.isOdd ? baseStyle.copyWith(fontWeight: FontWeight.w700) : baseStyle));
+      spans.add(
+        TextSpan(
+          text: parts[i],
+          style: i.isOdd
+              ? baseStyle.copyWith(fontWeight: FontWeight.w700)
+              : baseStyle,
+        ),
+      );
     }
     return spans;
   }
+
   @override
   Widget build(BuildContext context) {
-    final lines = text.replaceAll('[Offline Sector Coach Active]', '').trim().split('\n');
-    const baseStyle = TextStyle(fontSize: 12.5, height: 1.38, color: Colors.black87);
+    final lines = text
+        .replaceAll('[Offline Sector Coach Active]', '')
+        .trim()
+        .split('\n');
+    const baseStyle = TextStyle(
+      fontSize: 12.5,
+      height: 1.38,
+      color: Colors.black87,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final rawLine in lines)
           if (rawLine.trim().isEmpty)
             const SizedBox(height: 5)
-          else if (rawLine.trim().startsWith('###') || RegExp(r'^[1-4]\)\s*\*\*.*\*\*').hasMatch(rawLine.trim()))
+          else if (rawLine.trim().startsWith('###') ||
+              RegExp(r'^[1-4]\)\s*\*\*.*\*\*').hasMatch(rawLine.trim()))
             Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 2),
-              child: Text(rawLine.trim().replaceFirst(RegExp(r'^#+\s*'), '').replaceAll('**', ''), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: TmgColors.primaryNavy, letterSpacing: 0.1)),
+              child: Text(
+                rawLine.trim().replaceFirst(RegExp(r'^#+\s*'), '').replaceAll('**', ''),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: TmgColors.primaryNavy,
+                  letterSpacing: 0.1,
+                ),
+              ),
             )
-          else if (rawLine.trim().startsWith('- ') || rawLine.trim().startsWith('• '))
+          else if (rawLine.trim().startsWith('- ') ||
+              rawLine.trim().startsWith('• '))
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 3),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('• ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
-                  Expanded(child: RichText(text: TextSpan(children: _parseBoldSpans(rawLine.trim().replaceFirst(RegExp(r'^[-•]\s*'), ''), baseStyle)))),
+                  const Text(
+                    '• ',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text.rich( TextSpan(
+                        children: _parseBoldSpans(
+                          rawLine.trim().replaceFirst(RegExp(r'^[-•]\s*'), ''),
+                          baseStyle,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             )
           else
-            Padding(padding: const EdgeInsets.only(bottom: 2), child: RichText(text: TextSpan(children: _parseBoldSpans(rawLine.trim(), baseStyle)))),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Text.rich( TextSpan(
+                  children: _parseBoldSpans(rawLine.trim(), baseStyle),
+                ),
+              ),
+            ),
       ],
     );
   }

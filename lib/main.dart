@@ -1,3 +1,4 @@
+import 'widgets/proactive_daily_briefing_banner.dart';
 import 'widgets/tmg_language_switcher_button.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -961,6 +962,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                   ),
           ),
           if (_store.isDemoSession) DemoWorkspaceBanner(store: _store),
+          ProactiveDailyBriefingBanner(store: _store),
           Expanded(
             child: useNavigationRail
                 ? Row(
