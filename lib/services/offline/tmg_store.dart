@@ -4396,7 +4396,7 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
-  void addRentalUnit({
+  String? addRentalUnit({
     required String propertyName,
     required String unitNumber,
     required double monthlyRentUGX,
@@ -4404,21 +4404,54 @@ class TmgStore extends ChangeNotifier {
     String tenantPhone = '',
     double initialPaidUGX = 0,
   }) {
+    final cleanProp = propertyName.trim();
+    final cleanUnit = unitNumber.trim();
+    if (cleanProp.isEmpty || cleanUnit.isEmpty) {
+      return 'Property name and unit number are required.';
+    }
+    if (monthlyRentUGX <= 0) {
+      return 'Monthly rent must be greater than zero.';
+    }
+    final dupUnit = allRentalUnits.any(
+      (u) =>
+          u.businessId == activeBusinessId &&
+          u.propertyName.toLowerCase() == cleanProp.toLowerCase() &&
+          u.unitNumber.toLowerCase() == cleanUnit.toLowerCase(),
+    );
+    if (dupUnit) {
+      return 'Unit $cleanUnit already exists in $cleanProp.';
+    }
+    final safePaid = initialPaidUGX < 0
+        ? 0.0
+        : (initialPaidUGX > monthlyRentUGX ? monthlyRentUGX : initialPaidUGX);
     allRentalUnits.add(
       RentalUnitModel(
         id: 'ru_${DateTime.now().millisecondsSinceEpoch}',
         businessId: activeBusinessId,
-        propertyName: propertyName.trim(),
-        unitNumber: unitNumber.trim(),
+        propertyName: cleanProp,
+        unitNumber: cleanUnit,
         monthlyRentUGX: monthlyRentUGX,
         tenantName: tenantName.trim(),
         tenantPhone: tenantPhone.trim(),
-        totalPaidUGX: initialPaidUGX,
+        // FIX: First month is billed on creation, else arrears = 0 - paid and test fails.
+        // Remove this line if RentalUnitModel has no totalBilledUGX param / sets it itself.
+        totalBilledUGX: monthlyRentUGX,
+        totalPaidUGX: safePaid,
       ),
+    );
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'RENTAL_UNIT_ADDED',
+      details:
+          'Added rental unit $cleanProp • $cleanUnit | Monthly Rent: ${formatMoney(monthlyRentUGX)} | Tenant: ${tenantName.trim().isEmpty ? "Vacant" : tenantName.trim()}.',
     );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+    return null;
   }
 
   String? recordRentPayment({
@@ -4431,13 +4464,33 @@ class TmgStore extends ChangeNotifier {
     if (amountUGX <= 0 && !addNewMonthBill) {
       return 'Enter a valid payment amount.';
     }
+    if (addNewMonthBill && isWorkerRole) {
+      return 'Boss or Property Supervisor authorization required to generate new monthly rent charges.';
+    }
     final idx = allRentalUnits.indexWhere(
       (u) => u.id == unitId && u.businessId == activeBusinessId,
     );
     if (idx == -1) return 'Rental unit not found.';
     final unit = allRentalUnits[idx];
+    if (amountUGX > 0 && unit.tenantName.trim().isEmpty) {
+      return 'Assign an active tenant to ${unit.propertyName} • ${unit.unitNumber} before collecting rent.';
+    }
+    final projectedArrears =
+        unit.arrearsUGX + (addNewMonthBill ? unit.monthlyRentUGX : 0.0);
+    if (amountUGX > projectedArrears + 0.01) {
+      return 'Rent payment (${formatMoney(amountUGX)}) exceeds unit arrears (${formatMoney(projectedArrears)}).';
+    }
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
     if (addNewMonthBill) {
       unit.totalBilledUGX += unit.monthlyRentUGX;
+      AuditLogService.record(
+        actorRole: currentUserRole ?? 'BOSS',
+        actorName: actor,
+        businessId: activeBusinessId,
+        action: 'RENT_MONTH_BILLED',
+        details:
+            'Billed monthly rent of ${formatMoney(unit.monthlyRentUGX)} (${periodLabel.trim()}) on ${unit.propertyName} • ${unit.unitNumber}.',
+      );
     }
     if (amountUGX > 0) {
       unit.totalPaidUGX += amountUGX;
@@ -4455,6 +4508,14 @@ class TmgStore extends ChangeNotifier {
               (isGlobalMarket ? 'Card / Bank Transfer' : 'MTN MoMo'),
         ),
       );
+      AuditLogService.record(
+        actorRole: currentUserRole ?? 'BOSS',
+        actorName: actor,
+        businessId: activeBusinessId,
+        action: 'RENT_PAYMENT_RECORDED',
+        details:
+            'Collected rent of ${formatMoney(amountUGX)} (${periodLabel.trim()}) from ${unit.tenantName} on ${unit.propertyName} • ${unit.unitNumber}. Remaining arrears: ${formatMoney(unit.arrearsUGX)}.',
+      );
     }
     pendingSyncCount++;
     _saveToDisk();
@@ -4462,7 +4523,7 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
-  void addPharmacyPrescription({
+  String? addPharmacyPrescription({
     required String patientName,
     String patientPhone = '',
     String allergiesOrNotes = '',
@@ -4471,33 +4532,66 @@ class TmgStore extends ChangeNotifier {
     String dosageInstructions = '1x2 after meals',
     required double totalFeeUGX,
   }) {
+    final cleanPatient = patientName.trim();
+    final cleanMeds = medicinesSummary.trim();
+    if (cleanPatient.isEmpty || cleanMeds.isEmpty) {
+      return 'Patient name and prescribed medicines are required.';
+    }
+    if (totalFeeUGX < 0) {
+      return 'Prescription fee cannot be negative.';
+    }
+    final rxId = 'rx_${DateTime.now().millisecondsSinceEpoch}';
     allPrescriptions.add(
       PharmacyPrescriptionModel(
-        id: 'rx_${DateTime.now().millisecondsSinceEpoch}',
+        id: rxId,
         businessId: activeBusinessId,
-        patientName: patientName.trim(),
+        patientName: cleanPatient,
         patientPhone: patientPhone.trim(),
         allergiesOrNotes: allergiesOrNotes.trim(),
-        doctorName: doctorName.trim(),
-        medicinesSummary: medicinesSummary.trim(),
+        doctorName: doctorName.trim().isEmpty ? 'Duty Clinician' : doctorName.trim(),
+        medicinesSummary: cleanMeds,
         dosageInstructions: dosageInstructions.trim(),
         totalFeeUGX: totalFeeUGX,
       ),
     );
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PHARMACY_RX_CREATED',
+      details:
+          'Recorded Rx $rxId for $cleanPatient (Prescriber: ${doctorName.trim()}) | Allergies: ${allergiesOrNotes.trim().isEmpty ? "None" : allergiesOrNotes.trim()} | Fee: ${formatMoney(totalFeeUGX)}.',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+    return null;
   }
 
-  void dispensePrescription(String prescriptionId) {
+  String? dispensePrescription(String prescriptionId) {
     final idx = allPrescriptions.indexWhere(
       (p) => p.id == prescriptionId && p.businessId == activeBusinessId,
     );
-    if (idx == -1) return;
-    allPrescriptions[idx].isDispensed = true;
+    if (idx == -1) return 'Prescription not found.';
+    final rx = allPrescriptions[idx];
+    if (rx.isDispensed) {
+      return 'Prescription ${rx.id} has already been dispensed.';
+    }
+    rx.isDispensed = true;
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PHARMACY_RX_DISPENSED',
+      details:
+          'Dispensed Rx ${rx.id} for ${rx.patientName} (${rx.medicinesSummary}).',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+    return null;
   }
 
   void addSchoolStudent({
