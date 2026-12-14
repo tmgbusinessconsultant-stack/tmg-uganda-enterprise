@@ -5468,6 +5468,9 @@ void switchActiveBusiness(String businessId) {
           .toList();
 
   String? setWaterTariff({required double pricePerUnit, String? currencyCode}) {
+    if (isWorkerRole) {
+      return 'Supervisor or Boss authorization required to update water tariffs.';
+    }
     if (pricePerUnit <= 0) return 'Price per unit must be greater than 0';
     final cur = (currencyCode != null && currencyCode.trim().isNotEmpty)
         ? currencyCode.trim().toUpperCase()
@@ -5508,6 +5511,9 @@ void switchActiveBusiness(String businessId) {
     required double currentReading,
     String? photoId,
   }) {
+    if (currentReading < previousReading) {
+      return 'Current reading cannot be less than previous reading.';
+    }
     if (billingPeriod.trim().isEmpty) return 'Billing period is required';
     if (currentReading < previousReading) {
       return 'Current reading cannot be less than previous reading';
@@ -5548,6 +5554,9 @@ void switchActiveBusiness(String businessId) {
   }
 
   String? approveWaterReading({required String readingId}) {
+    if (isWorkerRole) {
+      return 'Supervisor or Boss approval required to verify water meter readings.';
+    }
     final idx = allWaterReadings.indexWhere(
       (r) => r.id == readingId && r.companyId == activeBusinessId,
     );
@@ -5562,6 +5571,13 @@ void switchActiveBusiness(String businessId) {
           ? activeBusiness.bossName
           : loggedInUserName,
     );
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'WATER_READING_APPROVED',
+      details: 'Approved meter reading ${allWaterReadings[idx].id} (${allWaterReadings[idx].customerName} - ${allWaterReadings[idx].billingPeriod}).',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
@@ -5569,6 +5585,9 @@ void switchActiveBusiness(String businessId) {
   }
 
   String? rejectWaterReading({required String readingId}) {
+    if (isWorkerRole) {
+      return 'Supervisor or Boss approval required to reject water meter readings.';
+    }
     final idx = allWaterReadings.indexWhere(
       (r) => r.id == readingId && r.companyId == activeBusinessId,
     );
@@ -5623,6 +5642,13 @@ void switchActiveBusiness(String businessId) {
     );
     if (bill == null) return 'Bill already exists for this customer and period';
     allWaterBills.add(bill);
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'WATER_BILL_GENERATED',
+      details: 'Generated water bill ${bill.id} for ${bill.customerName} (${bill.billingPeriod}) • ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(2)}.',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
@@ -5660,6 +5686,14 @@ void switchActiveBusiness(String businessId) {
       ),
     );
     allWaterBills[idx] = WaterBillingEngine.applyPayment(bill, amount);
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'WATER_PAYMENT_RECORDED',
+      details: 'Recorded payment of ${bill.currencyCode} ${amount.toStringAsFixed(2)} on bill ${bill.id} (${bill.customerName}).',
+    );
+    AuditLogService.record(actorRole: currentUserRole ?? 'BOSS', actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName, businessId: activeBusinessId, action: 'WATER_PAYMENT_RECORDED', details: 'Recorded payment on bill {bill.id}.');
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
