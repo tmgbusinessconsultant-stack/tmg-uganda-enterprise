@@ -1,4 +1,7 @@
-import '../../core/utils/product_photo_helper.dart';
+import '../../core/forms/dynamic_industry_form_renderer.dart';
+import '../../core/forms/industry_form_metadata.dart';
+import '../../core/forms/industry_validation_engine.dart';
+import '../../core/forms/responsive_form_framework.dart';import '../../core/utils/product_photo_helper.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -477,206 +480,123 @@ void _showQuickRestockDialog(BuildContext context, CatalogItemModel item, Busine
     ),
   );
 }void _showAddItemDialog(BuildContext context, BusinessModel biz, BusinessTypeConfig config) {
-final nameCtrl = TextEditingController();
-final sellCtrl = TextEditingController();
-final customCatCtrl = TextEditingController();
-final barcodeCtrl = TextEditingController();
-final costCtrl = TextEditingController();
-final qtyCtrl = TextEditingController(text: '10');
-final batchCtrl = TextEditingController();
-final expiryDaysCtrl = TextEditingController();
-final addDescCtrl = TextEditingController();
-final addPhotoCtrl = TextEditingController();
-bool publishOnCreate = false;
-String targetBranchId = _selectedBranchId == 'ALL' ? biz.branches.first.id : _selectedBranchId;
-String selectedCategory = config.defaultCategories.first;
-bool useCustomCategory = false;
-bool showAdvanced = false;
-bool trackStock = config.defaultTrackStock;
-showDialog(
-context: context,
-builder: (ctx) => StatefulBuilder(
-builder: (ctx, setDialogState) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-title: Text('+ ADD ${config.itemLabel.toUpperCase()}'),
-content: SingleChildScrollView(
-child: Column(
-mainAxisSize: MainAxisSize.min,
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-const Text('QUICK SETUP (Only Name & Selling Price required � Photo Optional)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
-const SizedBox(height: 8),
-Row(children: [
-  ProductPhotoHelper.buildThumbnail(addPhotoCtrl.text, size: 48),
-  const SizedBox(width: 8),
-  Expanded(
-    child: OutlinedButton.icon(
-      onPressed: () async {
-        final d = await ProductPhotoHelper.pickCompressedPhoto();
-        if (d != null) {
-          addPhotoCtrl.text = d;
-          setDialogState(() {});
-        }
-      },
-      icon: const Icon(Icons.add_a_photo_outlined, size: 16),
-      label: Text(
-        addPhotoCtrl.text.isEmpty ? 'Add Photo (Optional � Not Needed for Services)' : 'Change Product Photo',
-        style: const TextStyle(fontSize: 11.5),
+  final nameCtrl = TextEditingController();
+  final sellCtrl = TextEditingController();
+  final customCatCtrl = TextEditingController();
+  final barcodeCtrl = TextEditingController();
+  final costCtrl = TextEditingController();
+  final qtyCtrl = TextEditingController(text: '10');
+  final batchCtrl = TextEditingController();
+  final expiryDaysCtrl = TextEditingController();
+  final addDescCtrl = TextEditingController();
+  final addPhotoCtrl = TextEditingController();
+  final sectorSchema = IndustryFormMetadataRegistry.schemaFor(biz.businessType);
+  final sectorControllers = <String, TextEditingController>{};
+  final sectorDropdowns = <String, String>{for (final f in sectorSchema.fields) if (f.fieldType == SectorFieldType.dropdown && f.options.isNotEmpty) f.key: f.options.first};
+  bool publishOnCreate = false;
+  String targetBranchId = _selectedBranchId == 'ALL' ? biz.branches.first.id : _selectedBranchId;
+  String selectedCategory = config.defaultCategories.first;
+  bool useCustomCategory = false;
+  bool showAdvanced = sectorSchema.expandComplianceByDefault || config.trackBatchNumber;
+  bool trackStock = config.defaultTrackStock;
+  String? validationError;
+  showDialog(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        title: Row(children: [const Icon(Icons.add_box_outlined, color: TmgColors.primaryNavy, size: 20), const SizedBox(width: 8), Expanded(child: Text('ADD ${config.itemLabel.toUpperCase()}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)))]),
+        content: SizedBox(
+          width: (MediaQuery.of(ctx).size.width * 0.90).clamp(300.0, 680.0),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (validationError != null)
+                  Container(margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: TmgColors.statusRed)), child: Text(validationError!, style: const TextStyle(color: TmgColors.statusRed, fontSize: 12, fontWeight: FontWeight.w700))),
+                ResponsiveFormSection(
+                  title: 'Core ${config.itemLabel} Details',
+                  subtitle: 'Sector: ${config.title} (${biz.currencyCode})',
+                  icon: Icons.inventory_2_outlined,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(children: [ProductPhotoHelper.buildThumbnail(addPhotoCtrl.text, size: 46), const SizedBox(width: 10), Expanded(child: OutlinedButton.icon(onPressed: () async { final d = await ProductPhotoHelper.pickCompressedPhoto(); if (d != null) { addPhotoCtrl.text = d; setDialogState(() {}); } }, icon: const Icon(Icons.add_a_photo_outlined, size: 16), label: Text(addPhotoCtrl.text.isEmpty ? 'Add Photo (Optional)' : 'Change Photo', style: const TextStyle(fontSize: 11.5))))]),
+                      const SizedBox(height: 10),
+                      ResponsiveFormGrid(
+                        maxColumns: 2,
+                        children: [
+                          DropdownButtonFormField<String>(isExpanded: true, value: targetBranchId, decoration: InputDecoration(labelText: config.branchLabel, border: const OutlineInputBorder(), isDense: true), items: [...biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))), const DropdownMenuItem(value: 'ALL', child: Text('ALL BRANCHES (Shared)'))], onChanged: (v) { if (v != null) setDialogState(() => targetBranchId = v); }),
+                          if (!useCustomCategory)
+                            Row(children: [Expanded(child: DropdownButtonFormField<String>(isExpanded: true, value: selectedCategory, decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true), items: config.defaultCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) { if (v != null) setDialogState(() => selectedCategory = v); })), TextButton(onPressed: () => setDialogState(() => useCustomCategory = true), child: const Text('+ New', style: TextStyle(fontSize: 11.5)))])
+                          else
+                            Row(children: [Expanded(child: TextField(controller: customCatCtrl, decoration: const InputDecoration(labelText: 'Custom Category', border: OutlineInputBorder(), isDense: true))), IconButton(icon: const Icon(Icons.list), tooltip: 'Preset Categories', onPressed: () => setDialogState(() => useCustomCategory = false))]),
+                          TextField(controller: nameCtrl, decoration: InputDecoration(labelText: '${config.itemLabel} Name *', border: const OutlineInputBorder(), isDense: true)),
+                          TextField(controller: sellCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Selling Price (${biz.currencyCode}) *', border: const OutlineInputBorder(), isDense: true)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                DynamicIndustryFormRenderer(schema: sectorSchema, controllers: sectorControllers, dropdownValues: sectorDropdowns, onDropdownChanged: (key, val) { setDialogState(() => sectorDropdowns[key] = val); }),
+                OutlinedButton.icon(onPressed: () => setDialogState(() => showAdvanced = !showAdvanced), icon: Icon(showAdvanced ? Icons.expand_less : Icons.tune, size: 17), label: Text(showAdvanced ? 'Hide Stock, Barcode, Cost & Expiry' : 'Stock, Barcode, Cost & Expiry Controls', style: const TextStyle(fontSize: 12))),
+                if (showAdvanced) ...[
+                  const SizedBox(height: 10),
+                  ResponsiveFormSection(
+                    title: 'Inventory, Barcode & Expiry Controls',
+                    icon: Icons.qr_code_scanner,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SwitchListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(trackStock ? 'Physical Stock (Deducts Qty on Sale)' : 'Service / Non-Stock Item (Unlimited)', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)), value: trackStock, onChanged: (v) => setDialogState(() => trackStock = v)),
+                        ResponsiveFormGrid(
+                          maxColumns: 2,
+                          children: [
+                            Row(children: [Expanded(child: TextField(controller: barcodeCtrl, decoration: const InputDecoration(labelText: 'Barcode / QR', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 6), IconButton.filled(style: IconButton.styleFrom(backgroundColor: TmgColors.primaryNavy), tooltip: 'Scan Barcode', onPressed: () async { final scanned = await showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => const BarcodeScannerSheet()); if (scanned != null && scanned.isNotEmpty) { setDialogState(() => barcodeCtrl.text = scanned); } }, icon: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 18))]),
+                            TextField(controller: costCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Cost Price (${biz.currencyCode})', border: const OutlineInputBorder(), isDense: true)),
+                            if (trackStock) TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Opening Qty (${config.unitLabel})', border: const OutlineInputBorder(), isDense: true)),
+                            if (config.trackBatchNumber) TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Batch / Lot Number', border: OutlineInputBorder(), isDense: true)),
+                            if (config.trackExpiry) TextField(controller: expiryDaysCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Days Until Expiry', border: OutlineInputBorder(), isDense: true)),
+                            TextField(controller: addDescCtrl, decoration: const InputDecoration(labelText: 'Notes / Instructions (Optional)', border: OutlineInputBorder(), isDense: true)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+            onPressed: () {
+              final cleanName = nameCtrl.text.trim();
+              final sell = double.tryParse(sellCtrl.text.trim()) ?? 0;
+              final cost = double.tryParse(costCtrl.text.trim()) ?? 0;
+              final qty = int.tryParse(qtyCtrl.text.trim()) ?? 0;
+              final expDays = int.tryParse(expiryDaysCtrl.text.trim());
+              final rawBarcode = barcodeCtrl.text.trim();
+              final validation = IndustryValidationEngine.validateCatalogEntry(sector: biz.businessType, itemName: cleanName, sellingPrice: sell, costPrice: cost, trackStock: trackStock, openingQty: qty, batchNumber: batchCtrl.text.trim(), expiryDays: expDays, controllers: sectorControllers, dropdownValues: sectorDropdowns);
+              if (!validation.isValid) { setDialogState(() => validationError = validation.firstError); return; }
+              final isDuplicate = widget.store.allCatalogItems.any((i) => i.businessId == widget.store.activeBusinessId && i.branchId == targetBranchId && ((rawBarcode.isNotEmpty && i.barcode == rawBarcode) || i.name.trim().toLowerCase() == cleanName.toLowerCase()));
+              if (isDuplicate) { setDialogState(() => validationError = 'An item with this name or barcode already exists in the selected branch.'); return; }
+              final finalCategory = useCustomCategory && customCatCtrl.text.trim().isNotEmpty ? customCatCtrl.text.trim() : selectedCategory;
+              final attrMap = DynamicIndustryFormRenderer.extractAttributeMap(schema: sectorSchema, controllers: sectorControllers, dropdownValues: sectorDropdowns);
+              final serializedNotes = DynamicIndustryFormRenderer.serializeAttributes(schema: sectorSchema, controllers: sectorControllers, dropdownValues: sectorDropdowns, baseNotes: addDescCtrl.text);
+              widget.store.addCatalogItem(CatalogItemModel(id: 'itm${DateTime.now().microsecondsSinceEpoch}', businessId: widget.store.activeBusinessId, branchId: targetBranchId, name: cleanName, category: finalCategory, barcode: rawBarcode.isEmpty ? null : rawBarcode, costPriceUGX: cost, sellingPriceUGX: sell, currencyCode: biz.currencyCode, trackStock: trackStock, stockQty: trackStock ? qty : 0, batchNumber: config.trackBatchNumber && batchCtrl.text.trim().isNotEmpty ? batchCtrl.text.trim() : null, expiryDate: config.trackExpiry && expDays != null ? DateTime.now().add(Duration(days: expDays)) : null, description: serializedNotes.isEmpty ? null : serializedNotes, imageUrl: addPhotoCtrl.text.trim().isEmpty ? null : addPhotoCtrl.text.trim(), isPublishedToMarketplace: publishOnCreate, industryAttributes: attrMap));
+              Navigator.pop(ctx);
+              if (validation.complianceWarnings.isNotEmpty) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(validation.complianceWarnings.first), backgroundColor: Colors.amber.shade900, duration: const Duration(seconds: 4))); }
+            },
+            child: const Text('Save Item'),
+          ),
+        ],
       ),
     ),
-  ),
-]),
-const SizedBox(height: 8),
-DropdownButtonFormField(
-      isExpanded: true,
-initialValue: targetBranchId,
-decoration: const InputDecoration(labelText: 'Branch', border: OutlineInputBorder(), isDense: true),
-items: [
-...biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))),
-const DropdownMenuItem(value: 'ALL', child: Text('ALL BRANCHES (Shared Catalog)')),
-],
-onChanged: (v) {
-if (v != null) setDialogState(() => targetBranchId = v);
-},
-),
-const SizedBox(height: 8),
-TextField(controller: nameCtrl, decoration: InputDecoration(labelText: '${config.itemLabel} Name *', border: const OutlineInputBorder(), isDense: true)),
-const SizedBox(height: 8),
-TextField(controller: sellCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Selling Price (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true)),
-const SizedBox(height: 8),
-if (!useCustomCategory)
-Row(
-children: [
-Expanded(
-child: DropdownButtonFormField(
-      isExpanded: true,
-initialValue: selectedCategory,
-decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true),
-items: config.defaultCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-onChanged: (v) {
-if (v != null) setDialogState(() => selectedCategory = v);
-},
-),
-),
-const SizedBox(width: 6),
-TextButton(onPressed: () => setDialogState(() => useCustomCategory = true), child: const Text('+ Custom')),
-],
-)
-else
-Row(
-children: [
-Expanded(child: TextField(controller: customCatCtrl, decoration: const InputDecoration(labelText: 'Type Custom Category', border: OutlineInputBorder(), isDense: true))),
-IconButton(icon: const Icon(Icons.list), tooltip: 'Back to Preset Categories', onPressed: () => setDialogState(() => useCustomCategory = false)),
-],
-),
-const SizedBox(height: 8),
-OutlinedButton.icon(
-onPressed: () => setDialogState(() => showAdvanced = !showAdvanced),
-icon: Icon(showAdvanced ? Icons.expand_less : Icons.qr_code_scanner, size: 18),
-label: Text(showAdvanced ? 'Hide Barcode, Stock & Expiry' : '+ Barcode Scanner, Stock, Cost & Expiry (Optional)'),
-),
-if (showAdvanced) ...[
-const SizedBox(height: 8),
-Row(
-children: [
-Expanded(child: TextField(controller: barcodeCtrl, decoration: const InputDecoration(labelText: 'Barcode (Optional)', border: OutlineInputBorder(), isDense: true))),
-const SizedBox(width: 6),
-IconButton.filled(
-style: IconButton.styleFrom(backgroundColor: TmgColors.primaryNavy),
-tooltip: 'Scan Barcode with Camera / USB',
-onPressed: () async {
-final scanned = await showModalBottomSheet(
-context: context,
-isScrollControlled: true,
-builder: (_) => const BarcodeScannerSheet(),
-);
-if (scanned != null && scanned.isNotEmpty) {
-setDialogState(() => barcodeCtrl.text = scanned);
-}
-},
-icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
-),
-],
-),
-const SizedBox(height: 8),
-TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Buying / Cost Price (${widget.store.currencyCode} - Optional)', border: const OutlineInputBorder(), isDense: true)),
-SwitchListTile(
-contentPadding: EdgeInsets.zero,
-title: Text(trackStock ? 'Physical Stock (Deducts Qty on Sale)' : 'Service / Non-Stock Item (Unlimited)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-subtitle: const Text('Turn OFF for services, consultations, delivery fees or open kitchen items', style: TextStyle(fontSize: 11)),
-value: trackStock,
-onChanged: (v) => setDialogState(() => trackStock = v),
-),
-if (trackStock) TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Opening Stock (${config.unitLabel})', border: const OutlineInputBorder(), isDense: true)),
-if (config.trackBatchNumber) ...[
-const SizedBox(height: 8),
-TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Batch Number (Optional)', border: OutlineInputBorder(), isDense: true)),
-],
-if (config.trackExpiry) ...[
-const SizedBox(height: 8),
-TextField(controller: expiryDaysCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Days Until Expiry (Leave blank if none)', border: const OutlineInputBorder(), isDense: true)),
-],
-],
-],
-),
-),
-actions: [
-TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
-onPressed: () {
-final sell = double.tryParse(sellCtrl.text) ?? 0;
-if (nameCtrl.text.trim().isEmpty || sell <= 0) return;
-final cost = double.tryParse(costCtrl.text) ?? 0;
-final qty = int.tryParse(qtyCtrl.text) ?? 0;
-final expDays = int.tryParse(expiryDaysCtrl.text);
-final rawBarcode = barcodeCtrl.text.trim();
-final cleanName = nameCtrl.text.trim();
-final isDuplicate = widget.store.allCatalogItems.any(
-  (i) =>
-      i.businessId == widget.store.activeBusinessId &&
-      i.branchId == targetBranchId &&
-      ((rawBarcode.isNotEmpty && i.barcode == rawBarcode) ||
-          i.name.trim().toLowerCase() == cleanName.toLowerCase()),
-);
-if (isDuplicate) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
-      content: Text('An item with this name or barcode already exists in the selected branch.'),
-      backgroundColor: Colors.orange,
-    ),
   );
-  return;
-}
-final finalCategory = useCustomCategory && customCatCtrl.text.trim().isNotEmpty ? customCatCtrl.text.trim() : selectedCategory;
-widget.store.addCatalogItem(
-CatalogItemModel(
-id: 'itm${DateTime.now().microsecondsSinceEpoch}',
-businessId: widget.store.activeBusinessId,
-branchId: targetBranchId,
-name: cleanName,
-category: finalCategory,
-barcode: rawBarcode.isEmpty ? null : rawBarcode,
-costPriceUGX: cost,
-sellingPriceUGX: sell,
-currencyCode: widget.store.currencyCode,
-trackStock: trackStock,
-stockQty: trackStock ? qty : 0,
-batchNumber: config.trackBatchNumber && batchCtrl.text.trim().isNotEmpty ? batchCtrl.text.trim() : null,
-expiryDate: config.trackExpiry && expDays != null ? DateTime.now().add(Duration(days: expDays)) : null,
-description: addDescCtrl.text.trim().isEmpty ? null : addDescCtrl.text.trim(),
-imageUrl: addPhotoCtrl.text.trim().isEmpty ? null : addPhotoCtrl.text.trim(),
-isPublishedToMarketplace: publishOnCreate,
-),
-);
-Navigator.pop(ctx);
-},
-child: const Text('Save Item'),
-),
-],
-),
-),
-);
 }
 }
 

@@ -1,4 +1,4 @@
-﻿enum BusinessType {
+enum BusinessType {
   retail,
   pharmacy,
   restaurant,
@@ -31,6 +31,10 @@ class BusinessTypeConfig {
   final List<String> defaultCategories;
   final List<String> consultingKPIs;
 
+  final String customerLabel;
+  final String invoiceLabel;
+  final List<String> complianceChecks;
+
   const BusinessTypeConfig({
     required this.type,
     required this.title,
@@ -47,6 +51,9 @@ class BusinessTypeConfig {
     required this.defaultTrackStock,
     required this.defaultCategories,
     required this.consultingKPIs,
+    this.customerLabel = 'Customer',
+    this.invoiceLabel = 'Sales Receipt',
+    this.complianceChecks = const ['Daily Cash Reconciliation', 'Audit Trail Integrity'],
   });
 
   static const Map<BusinessType, BusinessTypeConfig> configs = {
