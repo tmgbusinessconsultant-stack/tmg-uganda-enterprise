@@ -119,6 +119,13 @@ class BusinessGraphEngine {
     List<UnifiedDataset> externalDatasets = const [],
   }) {
     tenant.assertFeatureEnabled(TmgIntelligenceFeature.businessGraph);
+    for (final ds in externalDatasets) {
+      if (ds.businessId != tenant.businessId) {
+        throw StateError(
+          'Cross-tenant dataset blocked: dataset ${ds.datasetId} belongs to ${ds.businessId}, expected ${tenant.businessId}.',
+        );
+      }
+    }
 
     final curr = tenant.currencyCode;
     final branchNameById = {for (final b in business.branches) b.id: b.name};

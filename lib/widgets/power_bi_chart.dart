@@ -1,4 +1,5 @@
-﻿import 'package:fl_chart/fl_chart.dart';
+import 'dart:convert';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/constants/business_types.dart';
@@ -15,6 +16,7 @@ import '../services/analytics/root_cause_engine.dart';
 import '../services/analytics/tmg_ai_analyst.dart';
 import '../services/graph/business_graph_engine.dart';
 import '../services/offline/tmg_store.dart';
+import '../services/security/audit_log_service.dart';
 
 class PowerBiSuite extends StatefulWidget {
   final TmgStore store;
@@ -58,26 +60,76 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
     if (mounted) setState(() {});
   }
 
+  bool get _canExportAndViewExecutiveBi {
+    final role = (widget.store.currentUserRole ?? 'WORKER').trim().toUpperCase();
+    return role == 'BOSS' || role == 'ADMIN' || role == 'SUPERVISOR' || role == 'CEO';
+  }
+
+  String _actorDisplayName(BusinessModel biz) {
+    final name = widget.store.loggedInUserName.trim();
+    return name.isNotEmpty ? name : biz.bossName;
+  }
+
   TenantDataContext _buildTenantContext(BusinessModel biz) {
     final curr = biz.currencyCode.trim().isEmpty ? 'USD' : biz.currencyCode.trim().toUpperCase();
-    final countryGuess = curr == 'QAR'
-        ? 'QA'
-        : (curr == 'AED'
-            ? 'AE'
-            : (curr == 'SAR'
-                ? 'SA'
-                : (curr == 'KES'
-                    ? 'KE'
-                    : (curr == 'TZ' ? 'TZ' : 'UG'))));
+    final resolvedCountry = biz.countryCode.trim().isNotEmpty
+        ? biz.countryCode.trim().toUpperCase()
+        : 'US';
+    final resolvedRole = (widget.store.currentUserRole ?? 'WORKER').trim().toUpperCase();
     return TenantDataContext(
       businessId: biz.id,
       workspaceId: biz.id,
       branchScope: widget.branchId,
-      countryCode: countryGuess,
+      countryCode: resolvedCountry,
       currencyCode: curr,
-      actorRole: 'CEO',
+      actorRole: resolvedRole.isEmpty ? 'WORKER' : resolvedRole,
       featureFlags: IntelligenceFeatureFlags.forPlan(biz.planName),
     );
+  }
+
+  String buildGovernedExecutiveExportJson({
+    required BusinessModel biz,
+    required AiBusinessReport report,
+    required int receiptCount,
+  }) {
+    if (!_canExportAndViewExecutiveBi) {
+      throw StateError(
+        'Access denied: Executive BI & Power BI exports require Boss or Supervisor authorization.',
+      );
+    }
+    final actor = _actorDisplayName(biz);
+    final role = (widget.store.currentUserRole ?? 'BOSS').trim().toUpperCase();
+    final payload = <String, dynamic>{
+      'schemaVersion': 'tmg.bi.export.v2',
+      'exportedAtUtc': DateTime.now().toUtc().toIso8601String(),
+      'tenant': {
+        'businessId': biz.id,
+        'businessName': biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName,
+        'countryCode': biz.countryCode,
+        'currencyCode': biz.currencyCode,
+        'branchScope': widget.branchId,
+      },
+      'exportedBy': {'actorName': actor, 'actorRole': role},
+      'metrics': {
+        'grossRevenue': report.grossSalesUGX,
+        'cogs': report.cogsUGX,
+        'grossProfit': report.grossProfitUGX,
+        'operatingExpenses': report.operatingExpensesUGX,
+        'trueNetProfit': report.trueNetProfitUGX,
+        'netMarginPercent': report.netMarginPercent,
+        'healthScore': report.healthScore,
+        'receiptCount': receiptCount,
+      },
+    };
+    AuditLogService.record(
+      actorRole: role,
+      actorName: actor,
+      businessId: biz.id,
+      action: 'REPORT_EXPORTED',
+      details:
+          'Exported Power BI executive summary (${biz.currencyCode}) for branch scope ${widget.branchId} ($receiptCount receipts).',
+    );
+    return const JsonEncoder.withIndent('  ').convert(payload);
   }
 
   AiBusinessReport _getMemoizedReport(
@@ -86,9 +138,22 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
     List branchItems,
     List branchReceipts,
   ) {
-    final extCount = BusinessGraphStore.datasetsFor(biz.id).length;
+    final tenantDatasets = BusinessGraphStore.datasetsFor(biz.id)
+        .where((d) => d.businessId == biz.id)
+        .toList();
+    final salesSum = filteredRecords.fold<double>(
+      0,
+      (s, r) => s + ((r.totalSalesUGX as num?)?.toDouble() ?? 0.0),
+    );
+    final expSum = filteredRecords.fold<double>(
+      0,
+      (s, r) => s + ((r.totalExpensesUGX as num?)?.toDouble() ?? 0.0),
+    );
+    final latestReceiptIso = branchReceipts.isNotEmpty
+        ? (branchReceipts.first.createdAt as DateTime).toIso8601String()
+        : 'none';
     final sig =
-        '${biz.id}|${widget.branchId}|${filteredRecords.length}|${branchItems.length}|${branchReceipts.length}|${widget.store.customers.length}|$extCount|${_filterCtx.selectedBranch}|${_filterCtx.selectedCategory}';
+        '${biz.id}|${widget.branchId}|${filteredRecords.length}|${salesSum.toStringAsFixed(2)}|${expSum.toStringAsFixed(2)}|${branchItems.length}|${branchReceipts.length}|$latestReceiptIso|${widget.store.customers.length}|${tenantDatasets.length}|${_filterCtx.selectedBranch}|${_filterCtx.selectedCategory}';
     if (_cachedReport != null && _cachedSignature == sig) {
       return _cachedReport!;
     }
@@ -153,7 +218,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
     final filteredReceipts = branchReceipts.where((r) {
       if (activeBranchFilterId != null && r.branchId != activeBranchFilterId) return false;
       if (_filterCtx.selectedCategory != null &&
-          !r.items.any((it) => it.category.trim() == _filterCtx.selectedCategory)) {
+          !r.items.any((it) => _filterCtx.selectedCategory != null && it.category.trim().toLowerCase() == _filterCtx.selectedCategory!.trim().toLowerCase())) {
         return false;
       }
       return true;
@@ -168,6 +233,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
         internalRecords: filteredRecords,
         internalItems: branchItems,
         internalReceipts: filteredReceipts,
+        externalDatasets: BusinessGraphStore.datasetsFor(biz.id).where((d) => d.businessId == biz.id).toList(),
       );
     } catch (_) {
       graph = null;
@@ -182,12 +248,37 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // TMG Intelligence OS Command Bar (Data Fabric + CEO Cockpit)
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
+        if (!_canExportAndViewExecutiveBi)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.amber.shade300),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.lock_outline, size: 14, color: TmgColors.primaryNavy),
+                SizedBox(width: 6),
+                Text(
+                  'Executive BI & Exports require Boss or Supervisor access',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: TmgColors.primaryNavy,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
             OutlinedButton.icon(
               onPressed: graph == null ? null : () => _openDataFabricSheet(tenant),
               icon: const Icon(Icons.hub_rounded, size: 15),
