@@ -4507,22 +4507,69 @@ class TmgStore extends ChangeNotifier {
     required double termFeesBilledUGX,
     double initialPaidUGX = 0,
   }) {
+    final cleanName = studentName.trim();
+    if (cleanName.isEmpty) return;
+    final safeBilled = termFeesBilledUGX < 0 ? 0.0 : termFeesBilledUGX;
+    final safePaid = initialPaidUGX < 0
+        ? 0.0
+        : (initialPaidUGX > safeBilled ? safeBilled : initialPaidUGX);
     final adm = 'STD-${(schoolStudents.length + 1).toString().padLeft(3, '0')}';
     allSchoolStudents.add(
       SchoolStudentModel(
         id: 'std_${DateTime.now().millisecondsSinceEpoch}',
         businessId: activeBusinessId,
         admissionNumber: adm,
-        studentName: studentName.trim(),
+        studentName: cleanName,
         className: className.trim(),
         guardianPhone: guardianPhone.trim(),
-        termFeesBilledUGX: termFeesBilledUGX,
-        termFeesPaidUGX: initialPaidUGX,
+        termFeesBilledUGX: safeBilled,
+        termFeesPaidUGX: safePaid,
       ),
+    );
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'SCHOOL_STUDENT_ENROLLED',
+      details:
+          'Enrolled student $adm ($cleanName • ${className.trim()}) | Billed: ${formatMoney(safeBilled)} | Paid: ${formatMoney(safePaid)}.',
     );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+  }
+
+  String? billNewSchoolTerm({
+    required String studentId,
+    required double additionalTermFeesUGX,
+    String termLabel = 'New Term',
+  }) {
+    if (isWorkerRole) {
+      return 'Boss or Bursar Supervisor authorization required to bill new term tuition.';
+    }
+    if (additionalTermFeesUGX <= 0) {
+      return 'Enter a valid term tuition amount.';
+    }
+    final idx = allSchoolStudents.indexWhere(
+      (s) => s.id == studentId && s.businessId == activeBusinessId,
+    );
+    if (idx == -1) return 'Student not found.';
+    final student = allSchoolStudents[idx];
+    student.termFeesBilledUGX += additionalTermFeesUGX;
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'SCHOOL_TERM_BILLED',
+      details:
+          'Billed ${formatMoney(additionalTermFeesUGX)} ($termLabel) to ${student.admissionNumber} (${student.studentName}). New balance: ${formatMoney(student.feeBalanceUGX)}.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
   }
 
   String? recordSchoolFeePayment({
@@ -4534,7 +4581,24 @@ class TmgStore extends ChangeNotifier {
       (s) => s.id == studentId && s.businessId == activeBusinessId,
     );
     if (idx == -1) return 'Student not found.';
-    allSchoolStudents[idx].termFeesPaidUGX += paymentUGX;
+    final student = allSchoolStudents[idx];
+    final remaining = student.feeBalanceUGX;
+    if (remaining <= 0) {
+      return 'Student tuition balance is already fully settled.';
+    }
+    if (paymentUGX > remaining + 0.01) {
+      return 'Fee payment (${formatMoney(paymentUGX)}) exceeds remaining student balance (${formatMoney(remaining)}).';
+    }
+    student.termFeesPaidUGX += paymentUGX;
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'SCHOOL_FEE_PAYMENT_RECORDED',
+      details:
+          'Recorded tuition payment of ${formatMoney(paymentUGX)} for ${student.admissionNumber} (${student.studentName}). Remaining balance: ${formatMoney(student.feeBalanceUGX)}.',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
