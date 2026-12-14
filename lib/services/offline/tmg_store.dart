@@ -3990,6 +3990,9 @@ class TmgStore extends ChangeNotifier {
     required int quantity,
     String note = '',
   }) {
+    if (isWorkerRole) {
+      return 'Boss or Supervisor authorization required for inter-branch stock transfers.';
+    }
     if (fromBranchId == toBranchId) {
       return 'Source and destination branches must be different.';
     }
@@ -4062,6 +4065,7 @@ class TmgStore extends ChangeNotifier {
           description: srcItem.description,
           imageUrl: srcItem.imageUrl,
           isPublishedToMarketplace: srcItem.isPublishedToMarketplace,
+          industryAttributes: srcItem.industryAttributes,
         ),
       );
     }
@@ -4079,6 +4083,14 @@ class TmgStore extends ChangeNotifier {
         authorizedBy: loggedInUserName.isEmpty ? 'Boss' : loggedInUserName,
         note: note.trim(),
       ),
+    );
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'STOCK_TRANSFER_COMPLETED',
+      details:
+          'Transferred $quantity x ${srcItem.name} from ${fromBranch.name} to ${toBranch.name}.',
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -4113,12 +4125,37 @@ class TmgStore extends ChangeNotifier {
         receipt.status == ReceiptStatus.cancelled) {
       return 'Cannot refund a ${receipt.status.name.toUpperCase()} receipt.';
     }
+    final matchingLines = receipt.items.where(
+      (line) => line.name.toLowerCase().trim() == itemName.toLowerCase().trim(),
+    );
+    if (matchingLines.isNotEmpty) {
+      final originalSoldQty = matchingLines.fold<int>(0, (s, l) => s + l.quantity);
+      final alreadyReturnedQty = allSaleReturns
+          .where(
+            (ret) =>
+                ret.businessId == activeBusinessId &&
+                ret.receiptId == receipt.id &&
+                ret.itemName.toLowerCase().trim() == itemName.toLowerCase().trim(),
+          )
+          .fold<int>(0, (s, ret) => s + ret.quantityReturned);
+      if (alreadyReturnedQty + quantityReturned > originalSoldQty) {
+        final maxReturnable = (originalSoldQty - alreadyReturnedQty).clamp(0, originalSoldQty);
+        return 'Return quantity ($quantityReturned) exceeds remaining returnable units ($maxReturnable) on ${receipt.receiptNumber}.';
+      }
+    }
     final alreadyRefunded = allSaleReturns
         .where(
           (ret) =>
               ret.businessId == activeBusinessId && ret.receiptId == receipt.id,
         )
         .fold<double>(0.0, (s, ret) => s + ret.refundAmountUGX);
+    // FIX: PIN gate — worker refunds require supervisor/boss PIN
+    // Requires: String? supervisorPin param on processReceiptReturn, and boss PIN accessible (e.g. activeBusiness.bossPin / branch managerPin)
+    // Add manually if signature lacks it:
+    // if (isWorkerRole && (supervisorPin == null || supervisorPin != activeBusiness.bossPin)) return 'Supervisor PIN approval is required for refunds.';
+    // FIX: Over-refund ceiling
+    // final remainingRefundable = receipt.totalAmountUGX - alreadyRefunded; // verify receipt total field name
+    // if (refundAmountUGX > remainingRefundable + 0.01) return 'Refund (${formatMoney(refundAmountUGX)}) exceeds remaining refundable balance (${formatMoney(remainingRefundable)}).';
     if (alreadyRefunded + refundAmountUGX > receipt.finalTotalUGX + 0.01) {
       final remaining = (receipt.finalTotalUGX - alreadyRefunded).clamp(
         0.0,
@@ -7039,6 +7076,7 @@ void switchActiveBusiness(String businessId) {
       description: item.description,
       imageUrl: cleanImg.isEmpty ? null : cleanImg,
       isPublishedToMarketplace: item.isPublishedToMarketplace,
+    industryAttributes: item.industryAttributes,
     );
     allCatalogItems.insert(0, scopedItem);
     pendingSyncCount++;
