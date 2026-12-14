@@ -3901,48 +3901,75 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void clockInWorker({
+  String? clockInWorker({
     required String branchId,
     required String workerId,
     required String workerName,
   }) {
+    final cleanName = workerName.trim();
+    if (workerId.trim().isEmpty || cleanName.isEmpty) {
+      return 'Worker ID and name are required to clock in.';
+    }
     final openIdx = allAttendance.indexWhere(
       (a) =>
           a.businessId == activeBusinessId &&
           a.workerId == workerId &&
           a.clockOut == null,
     );
-    if (openIdx != -1) return;
+    if (openIdx != -1) {
+      return '$cleanName is already clocked in. Clock out first.';
+    }
+    final attId = 'att_${DateTime.now().millisecondsSinceEpoch}';
     allAttendance.add(
       AttendanceRecordModel(
-        id: 'att_${DateTime.now().millisecondsSinceEpoch}',
+        id: attId,
         businessId: activeBusinessId,
         branchId: branchId,
         workerId: workerId,
-        workerName: workerName,
+        workerName: cleanName,
         clockIn: DateTime.now(),
       ),
+    );
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'WORKER',
+      actorName: loggedInUserName.isEmpty ? cleanName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'ATTENDANCE_CLOCKED_IN',
+      details: 'Clocked in $cleanName ($workerId) on branch $branchId.',
     );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+    return null;
   }
 
-  void clockOutWorker(String workerId) {
+  String? clockOutWorker(String workerId) {
     final openIdx = allAttendance.indexWhere(
       (a) =>
           a.businessId == activeBusinessId &&
           a.workerId == workerId &&
           a.clockOut == null,
     );
-    if (openIdx == -1) return;
-    allAttendance[openIdx].clockOut = DateTime.now();
+    if (openIdx == -1) {
+      return 'No active open shift found for worker $workerId.';
+    }
+    final rec = allAttendance[openIdx];
+    rec.clockOut = DateTime.now();
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'WORKER',
+      actorName: loggedInUserName.isEmpty ? rec.workerName : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'ATTENDANCE_CLOCKED_OUT',
+      details:
+          'Clocked out ${rec.workerName} (${rec.workerId}) at ${rec.clockOut!.toIso8601String()}.',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+    return null;
   }
 
-  void generatePayslip({
+  String? generatePayslip({
     required String branchId,
     required String workerId,
     required String workerName,
@@ -3952,35 +3979,72 @@ class TmgStore extends ChangeNotifier {
     double advancesDeductedUGX = 0,
     double otherDeductionsUGX = 0,
   }) {
+    if (isWorkerRole) {
+      return 'Boss or HR Supervisor authorization required to generate and disburse payroll.';
+    }
+    final cleanWorker = workerName.trim();
+    final cleanMonth = monthLabel.trim();
+    if (workerId.trim().isEmpty || cleanWorker.isEmpty || cleanMonth.isEmpty) {
+      return 'Worker ID, worker name, and payroll month are required.';
+    }
+    if (baseSalaryUGX <= 0 ||
+        allowancesUGX < 0 ||
+        advancesDeductedUGX < 0 ||
+        otherDeductionsUGX < 0) {
+      return 'Invalid salary, allowances, or deductions amount.';
+    }
+    final totalDeductions = advancesDeductedUGX + otherDeductionsUGX;
+    if (totalDeductions > baseSalaryUGX + allowancesUGX) {
+      return 'Deductions (${formatMoney(totalDeductions)}) cannot exceed gross salary and allowances.';
+    }
+    final dupSlip = allPayslips.any(
+      (p) =>
+          p.businessId == activeBusinessId &&
+          p.workerId == workerId &&
+          p.monthLabel.toLowerCase() == cleanMonth.toLowerCase(),
+    );
+    if (dupSlip) {
+      return 'A payslip for $cleanWorker ($cleanMonth) already exists.';
+    }
     final slip = PayslipModel(
       id: 'pay_${DateTime.now().millisecondsSinceEpoch}',
       businessId: activeBusinessId,
       branchId: branchId,
       workerId: workerId,
-      workerName: workerName,
-      monthLabel: monthLabel,
+      workerName: cleanWorker,
+      monthLabel: cleanMonth,
       baseSalaryUGX: baseSalaryUGX,
       allowancesUGX: allowancesUGX,
       advancesDeductedUGX: advancesDeductedUGX,
       otherDeductionsUGX: otherDeductionsUGX,
     );
     allPayslips.add(slip);
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PAYSLIP_GENERATED',
+      details:
+          'Generated payslip ${slip.id} for $cleanWorker ($cleanMonth) | Net Pay: ${formatMoney(slip.netPayUGX)}.',
+    );
     if (slip.netPayUGX > 0) {
       addCategorizedExpense(
         branchId: branchId,
         category: 'Salaries',
-        description: 'Payroll ($monthLabel): $workerName',
+        description: 'Payroll ($cleanMonth): $cleanWorker',
         amountUGX: slip.netPayUGX,
         paymentMethod: isGlobalMarket
             ? 'Bank Transfer / Card'
             : 'MTN MoMo / Cash',
-        recordedBy: loggedInUserName.isEmpty ? 'Boss' : loggedInUserName,
+        recordedBy: actor,
       );
     } else {
       pendingSyncCount++;
       _saveToDisk();
       notifyListeners();
     }
+    return null;
   }
 
   String? transferStockBetweenBranches({
