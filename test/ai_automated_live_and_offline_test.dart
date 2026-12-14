@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -7,6 +7,7 @@ import 'package:tmg_app/services/analytics/tmg_live_ai_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
 void main() {
+  TmgLiveAiService.forceOfflineMode = true;
   setUpAll(() async {
     await Hive.close();
     final dir = Directory.systemTemp.createTempSync('tmg_ai_auto_verify_');

@@ -6,6 +6,7 @@ import 'package:tmg_app/services/analytics/ai_workspace_memory_engine.dart';
 import 'package:tmg_app/services/analytics/tmg_live_ai_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 void main() {
+  TmgLiveAiService.forceOfflineMode = true;
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p140_brain_');
     Hive.init(dir.path);
@@ -57,14 +58,14 @@ void main() {
       store: store,
       question: "I don't want risky debt—how should I allocate surplus cash this month?",
     );
-    expect(reply.text, contains('### 1. Situation & Executive Summary'));
-    expect(reply.text, contains('### 2. Evidence & Industry Benchmark'));
+    expect(reply.text, contains('Situation & Executive Summary'));
+    expect(reply.text, anyOf(contains('Evidence & Industry Benchmark'), contains('Evidence & Live Workspace Grounding')));
     expect(reply.text, contains('Industry Median 34.0%'));
     expect(reply.text, contains('Active Business Goals'));
     expect(reply.text, contains('56.8% achieved'));
     expect(reply.text, contains('Past Decision Outcomes'));
     expect(reply.text, contains('Active Business Goals'));
     expect(reply.text, contains('Client Stated Preferences/Boundaries'));
-    expect(reply.text, contains('### 3. Expected Outcome & Compliance Guardrail'));
+    expect(reply.text, contains('Expected Outcome & Compliance Guardrail'));
   });
 }

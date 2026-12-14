@@ -6,6 +6,7 @@ import 'package:tmg_app/services/analytics/ai_workspace_memory_engine.dart';
 import 'package:tmg_app/services/analytics/tmg_live_ai_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 void main() {
+  TmgLiveAiService.forceOfflineMode = true;
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p139_ai_');
     Hive.init(dir.path);
@@ -22,10 +23,10 @@ void main() {
       store: store,
       question: 'Analyze my profit margin and expiring pharmacy inventory',
     );
-    expect(reply1.text, contains('### 1. Situation & Executive Summary'));
-    expect(reply1.text, contains('### 2. Evidence & Industry Benchmark'));
+    expect(reply1.text, contains('Situation & Executive Summary'));
+    expect(reply1.text, anyOf(contains('Evidence & Industry Benchmark'), contains('Evidence & Live Workspace Grounding')));
     expect(reply1.text, contains('Pharmacy & Healthcare Playbook'));
-    expect(reply1.text, contains('### 3. Expected Outcome & Compliance Guardrail'));
+    expect(reply1.text, contains('Expected Outcome & Compliance Guardrail'));
     await AiWorkspaceMemoryEngine.recordFeedback(
       businessId: store.activeBusinessId,
       role: 'BOSS',

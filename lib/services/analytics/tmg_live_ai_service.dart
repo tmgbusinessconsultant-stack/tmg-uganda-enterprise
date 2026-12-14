@@ -52,6 +52,9 @@ class TmgLiveAiService {
   static final Map<String, String> _responseCache = <String, String>{};
   static String _rollingSummary = '';
 
+  @visibleForTesting
+  static bool forceOfflineMode = false;
+
   static void clearSessionMemory() {
     _rollingSummary = '';
   }
@@ -90,6 +93,17 @@ class TmgLiveAiService {
       );
     }
 
+    if (forceOfflineMode) {
+      final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(
+        store: store,
+        rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),
+      );
+      return AiCoPilotReply(
+        text: '$offline\n\n[Offline Sector Coach Active]',
+        isLiveOnline: false,
+        diagnosticNote: 'Offline mode active',
+      );
+    }
     var idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
     if (idToken == null || idToken.trim().isEmpty) {
       await FirebaseAuthGuard.ensureSilentSession();

@@ -37,6 +37,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
   final _scrollCtrl = ScrollController();
   final List<_CopilotMsg> _history = [];
   bool _isThinking = false;
+  bool? _lastReplyLiveOverride;
   @override
   void initState() {
     super.initState();
@@ -60,9 +61,9 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
         : (widget.store.currentUserRole ?? 'BOSS');
     final biz = widget.store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
-    final hasLiveKey =
-        TmgAiGatewayClient.isGatewayOnline &&
-        TmgAiGatewayClient.isGeminiConfiguredOnServer;
+    final hasLiveKey = _lastReplyLiveOverride ??
+        (TmgAiGatewayClient.isGatewayOnline &&
+            TmgAiGatewayClient.isGeminiConfiguredOnServer);
     final welcome = switch (role) {
       'PERSONAL' =>
         'Hello ${biz.bossName}! I am Gemmie, your Personal Wealth, Vault & Agenda AI Assistant.\nAsk me to review your personal wallets, plan a monthly savings budget, or check your Unified Agenda & upcoming holidays.',
@@ -124,6 +125,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
     if (!mounted) return;
     setState(() {
       _isThinking = false;
+      _lastReplyLiveOverride = reply.isLiveOnline;
       _history.add(
         _CopilotMsg(
           isUser: false,
@@ -153,9 +155,9 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
   Widget build(BuildContext context) {
     final role = widget.store.currentUserRole ?? 'BOSS';
     final biz = widget.store.activeBusiness;
-    final hasLiveKey =
-        TmgAiGatewayClient.isGatewayOnline &&
-        TmgAiGatewayClient.isGeminiConfiguredOnServer;
+    final hasLiveKey = _lastReplyLiveOverride ??
+        (TmgAiGatewayClient.isGatewayOnline &&
+            TmgAiGatewayClient.isGeminiConfiguredOnServer);
     final suggestions = TmgOfflineFeatureCoach.suggestedPrompts(
       role,
       biz.businessType,
@@ -326,15 +328,15 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                                   ),
                                 ),
                               ),
-                            Text(
-                              msg.text,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: msg.isUser
-                                    ? Colors.white
-                                    : Colors.black87,
-                              ),
-                            ),
+                            msg.isUser
+                                ? Text(
+                                    msg.text,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : _FormattedAiMarkdownBody(text: msg.text),
                           ],
                         ),
                       ),
@@ -405,6 +407,51 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _FormattedAiMarkdownBody extends StatelessWidget {
+  final String text;
+  const _FormattedAiMarkdownBody({required this.text});
+  List<InlineSpan> _parseBoldSpans(String line, TextStyle baseStyle) {
+    final spans = <InlineSpan>[];
+    final parts = line.split('**');
+    for (int i = 0; i < parts.length; i++) {
+      if (parts[i].isEmpty) continue;
+      spans.add(TextSpan(text: parts[i], style: i.isOdd ? baseStyle.copyWith(fontWeight: FontWeight.w700) : baseStyle));
+    }
+    return spans;
+  }
+  @override
+  Widget build(BuildContext context) {
+    final lines = text.replaceAll('[Offline Sector Coach Active]', '').trim().split('\n');
+    const baseStyle = TextStyle(fontSize: 12.5, height: 1.38, color: Colors.black87);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final rawLine in lines)
+          if (rawLine.trim().isEmpty)
+            const SizedBox(height: 5)
+          else if (rawLine.trim().startsWith('###') || RegExp(r'^[1-4]\)\s*\*\*.*\*\*').hasMatch(rawLine.trim()))
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: Text(rawLine.trim().replaceFirst(RegExp(r'^#+\s*'), '').replaceAll('**', ''), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: TmgColors.primaryNavy, letterSpacing: 0.1)),
+            )
+          else if (rawLine.trim().startsWith('- ') || rawLine.trim().startsWith('• '))
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('• ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                  Expanded(child: RichText(text: TextSpan(children: _parseBoldSpans(rawLine.trim().replaceFirst(RegExp(r'^[-•]\s*'), ''), baseStyle)))),
+                ],
+              ),
+            )
+          else
+            Padding(padding: const EdgeInsets.only(bottom: 2), child: RichText(text: TextSpan(children: _parseBoldSpans(rawLine.trim(), baseStyle)))),
+      ],
     );
   }
 }

@@ -529,6 +529,57 @@ class TmgOfflineFeatureCoach {
     };
   }
 
+  /// Classifies user intent so system walkthroughs stay crisp while business/delivery queries get full consulting rigor
+  static String classifyQueryIntent(String question) {
+    final q = question.toLowerCase().trim();
+    final isHowTo = q.startsWith('how do i') ||
+        q.startsWith('how to') ||
+        q.startsWith('where do i') ||
+        q.startsWith('where is') ||
+        q.contains('tutorial') ||
+        q.contains('guide') ||
+        q.contains('change pin') ||
+        q.contains('fire a worker') ||
+        q.contains('hire') ||
+        q.contains('reset pin') ||
+        q.contains('barcode') ||
+        q.contains('print receipt') ||
+        q.contains('close shop');
+    if (isHowTo) return 'system_walkthrough';
+    final isDeliveryOrOps = q.contains('deliver') ||
+        q.contains('supplier') ||
+        q.contains('gps') ||
+        q.contains('dispatch') ||
+        q.contains('purchase order') ||
+        q.contains('transfer') ||
+        q.contains('restock');
+    if (isDeliveryOrOps) return 'delivery_operations';
+    return 'executive_consulting';
+  }
+
+  /// Smart UI-facing formatter: crisp walkthroughs for system how-tos, full consulting analysis for business strategy
+  static String formatAdaptiveReply({
+    required TmgStore store,
+    required String question,
+    required String rawAnswer,
+  }) {
+    final intent = classifyQueryIntent(question);
+    if (intent == 'system_walkthrough') {
+      return '$rawAnswer\n\n'
+          '### Consulting Pro-Tip\n'
+          '- Rotate staff 4-digit PINs immediately upon role changes or dismissals to maintain strict POS audit integrity.';
+    }
+    if (intent == 'delivery_operations') {
+      final biz = store.activeBusiness;
+      return '### 1. Delivery & Operations Execution\n'
+          '$rawAnswer\n\n'
+          '### 2. Live Workspace & Supply Chain Guardrail\n'
+          '- Active Branches: ${biz.branches.length} | Currency: ${biz.currencyCode}.\n'
+          '- Always verify stock quantities upon receipt and confirm 4-digit OTP / GPS handoffs to prevent shrinkage.';
+    }
+    return formatExecutiveStandard(store: store, rawAnswer: rawAnswer);
+  }
+
   static String formatExecutiveStandard({
     required TmgStore store,
     required String rawAnswer,

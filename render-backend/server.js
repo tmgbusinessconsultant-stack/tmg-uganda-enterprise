@@ -540,7 +540,7 @@ function createAiProxyHandler({
       if (tenantData.isBlocked === true) {
         return res.status(403).json({ error: "Workspace is suspended" });
       }
-      if (!isPlatformAdminActor && !isUnsyncedLocalTenant && !isPinSessionForThisBiz) {
+      if (!isPlatformAdminActor && !isUnsyncedLocalTenant && !isPinSessionForThisBiz && !isDemoSandbox) {
         if (!tenantSnap.exists) {
           return res.status(404).json({ error: "Workspace not found" });
         }
