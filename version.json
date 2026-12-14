@@ -1,6 +1,8 @@
 {
-  "latestVersion": "1.0.0",
-  "buildNumber": 1,
-  "releaseNotes": "Enterprise 12-Sector Suite, Field Meter QR Scanner, Multi-Company Supplier Hub & 8-Tab Power BI",
-  "downloadUrl": "https://github.com"
+  "latestVersion": "5.5.0",
+  "buildNumber": 136,
+  "releaseNotes": "TMG Enterprise v5.5.0: Phases 12-25 Governance Hardening, Multi-Currency Engine, Personal Workspace Logout & Mobile UI Polish",
+  "downloadUrl": "https://github.com",
+  "androidApkUrl": "https://github.com",
+  "windowsZipUrl": "https://github.com"
 }

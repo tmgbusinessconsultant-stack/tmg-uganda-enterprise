@@ -171,6 +171,7 @@ jobs:
           Copy-Item "build\windows\x64\runner\Release\*" "$pkgDir\TMG_Business_Suite\" -Recurse -Force
           Copy-Item "windows\installer\Install-TMG-Business-Suite.cmd" "$pkgDir\" -Force
           Compress-Archive -Path "$pkgDir\*" -DestinationPath "release_assets\TMG-Business-Suite-Windows-$env:GITHUB_REF_NAME.zip" -Force
+          Copy-Item "release_assets\TMG-Business-Suite-Windows-$env:GITHUB_REF_NAME.zip" "release_assets\TMG-Business-Suite-Windows.zip" -Force
           Remove-Item $pkgDir -Recurse -Force
       - name: Upload Windows Installer Asset
         uses: actions/upload-artifact@v4

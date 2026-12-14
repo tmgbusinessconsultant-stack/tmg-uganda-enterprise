@@ -263,7 +263,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
     );
   }
 
-  static const int _kCurrentAppBuild = 135;
+  static const int _kCurrentAppBuild = 136;
 
   Widget _buildRemoteControlledHome({
     required bool isPersonal,
