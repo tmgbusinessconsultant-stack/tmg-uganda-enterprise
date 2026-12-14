@@ -4229,6 +4229,10 @@ class TmgStore extends ChangeNotifier {
     double initialSharesUGX = 0,
     double initialSavingsUGX = 0,
   }) {
+    final cleanName = fullName.trim();
+    if (cleanName.isEmpty) return;
+    final safeShares = initialSharesUGX < 0 ? 0.0 : initialSharesUGX;
+    final safeSavings = initialSavingsUGX < 0 ? 0.0 : initialSavingsUGX;
     final nextNum =
         'SAC-${(saccoMembers.length + 1).toString().padLeft(3, '0')}';
     allSaccoMembers.add(
@@ -4236,12 +4240,21 @@ class TmgStore extends ChangeNotifier {
         id: 'sm_${DateTime.now().millisecondsSinceEpoch}',
         businessId: activeBusinessId,
         memberNumber: nextNum,
-        fullName: fullName.trim(),
+        fullName: cleanName,
         phone: phone.trim(),
         nin: nin.trim(),
-        shareCapitalUGX: initialSharesUGX,
-        savingsBalanceUGX: initialSavingsUGX,
+        shareCapitalUGX: safeShares,
+        savingsBalanceUGX: safeSavings,
       ),
+    );
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'SACCO_MEMBER_REGISTERED',
+      details:
+          'Registered SACCO member $nextNum ($cleanName) | Shares: ${formatMoney(safeShares)} | Initial Savings: ${formatMoney(safeSavings)}.',
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -4258,14 +4271,40 @@ class TmgStore extends ChangeNotifier {
       (m) => m.id == memberId && m.businessId == activeBusinessId,
     );
     if (idx == -1) return 'SACCO member not found.';
-    if (!isDeposit && allSaccoMembers[idx].savingsBalanceUGX < amountUGX) {
-      return 'Insufficient savings balance.';
+    final member = allSaccoMembers[idx];
+    if (!isDeposit) {
+      if (isWorkerRole) {
+        return 'Boss or Supervisor approval required for SACCO savings withdrawals.';
+      }
+      if (member.savingsBalanceUGX < amountUGX) {
+        return 'Insufficient savings balance.';
+      }
+      final activeLoanDue = allSaccoLoans
+          .where((l) => l.memberId == member.id && l.businessId == activeBusinessId)
+          .fold<double>(0, (s, l) => s + l.balanceRemainingUGX);
+      if (activeLoanDue > 0) {
+        final requiredLockedCollateral = activeLoanDue / 3.0;
+        final remainingTotalEquity =
+            (member.savingsBalanceUGX - amountUGX) + member.shareCapitalUGX;
+        if (remainingTotalEquity < requiredLockedCollateral) {
+          return 'Withdrawal blocked: member has active loan balance (${formatMoney(activeLoanDue)}) requiring collateral lock.';
+        }
+      }
     }
     if (isDeposit) {
-      allSaccoMembers[idx].savingsBalanceUGX += amountUGX;
+      member.savingsBalanceUGX += amountUGX;
     } else {
-      allSaccoMembers[idx].savingsBalanceUGX -= amountUGX;
+      member.savingsBalanceUGX -= amountUGX;
     }
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: isDeposit ? 'SACCO_SAVINGS_DEPOSIT' : 'SACCO_SAVINGS_WITHDRAWAL',
+      details:
+          '${isDeposit ? "Deposited" : "Withdrew"} ${formatMoney(amountUGX)} for ${member.memberNumber} (${member.fullName}). New savings: ${formatMoney(member.savingsBalanceUGX)}.',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
@@ -4277,16 +4316,30 @@ class TmgStore extends ChangeNotifier {
     required double principalUGX,
     double interestRatePercent = 10.0,
     int durationMonths = 3,
+    bool supervisorOverride = false,
+    double maxSavingsMultiplier = 3.0,
   }) {
     if (principalUGX <= 0) return 'Enter a valid loan principal.';
+    if (interestRatePercent < 0 || durationMonths <= 0) {
+      return 'Invalid loan interest rate or duration.';
+    }
+    if (isWorkerRole && !supervisorOverride) {
+      return 'Boss or Supervisor authorization required before issuing SACCO loans.';
+    }
     final idx = allSaccoMembers.indexWhere(
       (m) => m.id == memberId && m.businessId == activeBusinessId,
     );
     if (idx == -1) return 'SACCO member not found.';
     final member = allSaccoMembers[idx];
+    final totalEquity = member.savingsBalanceUGX + member.shareCapitalUGX;
+    final maxEligibleLoan = totalEquity * maxSavingsMultiplier;
+    if (!supervisorOverride && principalUGX > maxEligibleLoan) {
+      return 'Loan exceeds ${maxSavingsMultiplier.toStringAsFixed(0)}x savings/share limit (Max: ${formatMoney(maxEligibleLoan)}).';
+    }
+    final loanId = 'sl_${DateTime.now().millisecondsSinceEpoch}';
     allSaccoLoans.add(
       SaccoLoanModel(
-        id: 'sl_${DateTime.now().millisecondsSinceEpoch}',
+        id: loanId,
         businessId: activeBusinessId,
         memberId: member.id,
         memberName: member.fullName,
@@ -4294,6 +4347,15 @@ class TmgStore extends ChangeNotifier {
         interestRatePercent: interestRatePercent,
         durationMonths: durationMonths,
       ),
+    );
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: supervisorOverride ? 'SUPERVISOR_OVERRIDE' : (currentUserRole ?? 'BOSS'),
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'SACCO_LOAN_ISSUED',
+      details:
+          'Issued loan $loanId of ${formatMoney(principalUGX)} (${interestRatePercent.toStringAsFixed(1)}% / $durationMonths mos) to ${member.memberNumber} (${member.fullName}).',
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -4310,7 +4372,24 @@ class TmgStore extends ChangeNotifier {
       (l) => l.id == loanId && l.businessId == activeBusinessId,
     );
     if (idx == -1) return 'Loan record not found.';
-    allSaccoLoans[idx].amountRepaidUGX += paymentUGX;
+    final loan = allSaccoLoans[idx];
+    final remaining = loan.balanceRemainingUGX;
+    if (remaining <= 0) {
+      return 'This SACCO loan is already fully repaid.';
+    }
+    if (paymentUGX > remaining + 0.01) {
+      return 'Repayment (${formatMoney(paymentUGX)}) exceeds remaining loan balance (${formatMoney(remaining)}).';
+    }
+    loan.amountRepaidUGX += paymentUGX;
+    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'SACCO_LOAN_REPAYMENT',
+      details:
+          'Recorded repayment of ${formatMoney(paymentUGX)} on loan ${loan.id} (${loan.memberName}). Remaining: ${formatMoney(loan.balanceRemainingUGX)}.',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
