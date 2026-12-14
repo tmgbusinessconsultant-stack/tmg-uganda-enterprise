@@ -6304,18 +6304,22 @@ void switchActiveBusiness(String businessId) {
     } catch (_) {}
   }
 
-  void updateSellerVerificationStatus({
+  bool updateSellerVerificationStatus({
     required String businessId,
     required SellerVerificationStatus status,
     required String verifiedBy,
     String? verificationReference,
   }) {
+    if (currentUserRole != 'ADMIN') {
+      return false;
+    }
     final idx = businesses.indexWhere((b) => b.id == businessId);
-    if (idx == -1) return;
+    if (idx == -1) return false;
     final nowUtc = DateTime.now().toUtc();
     final ref = (verificationReference ?? '').trim();
     businesses[idx] = businesses[idx].copyWith(
       verificationStatus: status,
+      isOnMarketplace: status == SellerVerificationStatus.verified ? businesses[idx].isOnMarketplace : false,
       verifiedAtUtc: status == SellerVerificationStatus.verified
           ? nowUtc
           : null,
@@ -6360,6 +6364,7 @@ void switchActiveBusiness(String businessId) {
           }, SetOptions(merge: true))
           .catchError((Object _) {});
     } catch (_) {}
+    return true;
   }
 
   void updateMarketplaceStorefront({
@@ -6378,7 +6383,7 @@ void switchActiveBusiness(String businessId) {
               ? cleanWeb
               : 'https://$cleanWeb');
     businesses[idx] = businesses[idx].copyWith(
-      isOnMarketplace: isOnMarketplace,
+      isOnMarketplace: isOnMarketplace && businesses[idx].isVerifiedSeller,
       locationText: locationText.trim(),
       whatsappPhone: whatsappPhone.trim(),
       publicWebsiteUrl: normalizedWeb,
@@ -6421,6 +6426,7 @@ void switchActiveBusiness(String businessId) {
       description: description != null ? description.trim() : old.description,
       imageUrl: imageUrl != null ? imageUrl.trim() : old.imageUrl,
       isPublishedToMarketplace: publish,
+      industryAttributes: old.industryAttributes,
     );
     pendingSyncCount++;
     unawaited(syncMarketplaceItemToCloud(allCatalogItems[idx]));

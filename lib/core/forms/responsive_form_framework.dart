@@ -59,7 +59,7 @@ class ResponsiveFormSection extends StatelessWidget {
           Row(children: [Icon(icon, size: 16, color: color), const SizedBox(width: 6), Expanded(child: Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)))]),
           if (subtitle != null && subtitle!.trim().isNotEmpty) ...[const SizedBox(height: 2), Text(subtitle!, style: const TextStyle(fontSize: 11, color: Colors.black54))],
           const SizedBox(height: 10),
-          child,
+          Material(type: MaterialType.transparency, child: child),
         ],
       ),
     );

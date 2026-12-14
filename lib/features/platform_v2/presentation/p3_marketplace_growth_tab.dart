@@ -1,4 +1,5 @@
-﻿import '../../../core/utils/product_photo_helper.dart';
+import '../../../core/utils/country_dial_service.dart';
+import '../../../core/utils/product_photo_helper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
@@ -421,8 +422,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       final bizItems = _store.allCatalogItems.where((i) => i.businessId == biz.id).toList();
       for (final item in bizItems) {
         final listingId = '${biz.id}_${item.id}';
-        if (biz.isOnMarketplace &&
-            item.isPublishedToMarketplace &&
+        if (biz.isVerifiedSeller && biz.isOnMarketplace && item.isPublishedToMarketplace &&
             item.name.trim().isNotEmpty &&
             item.sellingPriceUGX > 0) {
           final listing = PublicMarketplaceListing.fromBusinessAndProduct(biz: biz, item: item);
@@ -446,7 +446,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       final items = _store.allCatalogItems.where((i) => i.businessId == b.id);
       for (final it in items) {
         final lid = '${b.id}_${it.id}';
-        if (b.isOnMarketplace && it.isPublishedToMarketplace) {
+        if (b.isVerifiedSeller && b.isOnMarketplace && it.isPublishedToMarketplace) {
           map[lid] = PublicMarketplaceListing.fromBusinessAndProduct(biz: b, item: it);
         } else if (b.id == _store.activeBusiness.id) {
           map.remove(lid);
@@ -457,6 +457,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     final myTokens = myLoc.split(RegExp(r'[,\s]+')).where((t) => t.length >= 3).toSet();
     final q = _query.trim().toLowerCase();
     return map.values.where((item) {
+      if (!item.isVerifiedSeller || !item.isApprovedForPublic) return false;
       if (_savedOnly && !_savedListingIds.contains(item.listingId)) return false;
       if (_selectedSector != 'ALL' && item.sectorType != _selectedSector) return false;
       if (_selectedCat != 'ALL' && item.category.toLowerCase() != _selectedCat.toLowerCase()) return false;
@@ -1886,6 +1887,30 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () async {
+                  if (isPublic && !biz.isVerifiedSeller) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(
+                        backgroundColor: TmgColors.statusRed,
+                        content: Text('Seller verification required before public publication.'),
+                      ),
+                    );
+                    return;
+                  }
+                  if (waCtrl.text.trim().isNotEmpty) {
+                    final waErr = CountryDialService.validatePhone(
+                      waCtrl.text.trim(),
+                      dialCodeHint: biz.dialCode,
+                    );
+                    if (waErr != null) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(
+                          backgroundColor: TmgColors.statusRed,
+                          content: Text(waErr),
+                        ),
+                      );
+                      return;
+                    }
+                  }
                   if (isPublic && (locCtrl.text.trim().isEmpty || waCtrl.text.trim().isEmpty)) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
                       const SnackBar(
