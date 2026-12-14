@@ -200,7 +200,7 @@ class TmgAiToolsEngine {
             '${tool.systemPrompt} Region: ${marketConfig.regionLabel} (${marketConfig.currencyCode}), HQ: ${marketConfig.hqLocationLabel}.',
         timeout: const Duration(seconds: 65),
       );
-      if (text != null && text.isNotEmpty) {
+      if (text != null && text.isNotEmpty && !text.startsWith('TMG AI') && !text.contains('Offline mode')) {
         return AiToolExecutionResult(
           slug: tool.slug,
           title: tool.title,

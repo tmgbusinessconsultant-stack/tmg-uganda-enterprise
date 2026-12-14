@@ -270,73 +270,55 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                SegmentedButton<int>(
-                  segments: biz.isPersonal
-                      ? [
-                          ButtonSegment(
-                            value: 0,
-                            icon: Icon(Icons.account_balance_wallet, size: 16),
-                            label: Text(
-                              'My Wallet',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                          ),
-                          ButtonSegment(
-                            value: 2,
-                            icon: Icon(Icons.auto_awesome, size: 16),
-                            label: Text(
-                              'Coach & Plan',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                          ),
-                        ]
-                      : [
-                          ButtonSegment(
-                            value: 0,
-                            icon: MediaQuery.sizeOf(context).width >= 430
-                                ? Icon(Icons.insights, size: 15)
-                                : null,
-                            label: Text(
-                              'Overview',
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 10.5),
-                            ),
-                          ),
-                          ButtonSegment(
-                            value: 3,
-                            icon: MediaQuery.sizeOf(context).width >= 430
-                                ? Icon(Icons.grid_view_rounded, size: 15)
-                                : null,
-                            label: Text(
-                              'Suite',
-                              style: TextStyle(fontSize: 10.5),
-                            ),
-                          ),
-                          ButtonSegment(
-                            value: 1,
-                            icon: MediaQuery.sizeOf(context).width >= 430
-                                ? Icon(Icons.groups, size: 15)
-                                : null,
-                            label: Text(
-                              'Team',
-                              style: TextStyle(fontSize: 10.5),
-                            ),
-                          ),
-                          ButtonSegment(
-                            value: 2,
-                            icon: MediaQuery.sizeOf(context).width >= 430
-                                ? Icon(Icons.forum, size: 15)
-                                : null,
-                            label: Text(
-                              'Chat',
-                              style: TextStyle(fontSize: 10.5),
-                            ),
-                          ),
-                        ],
-                  selected: {biz.isPersonal && _subTab == 1 ? 0 : _subTab},
-                  onSelectionChanged: (s) => setState(() => _subTab = s.first),
+                Builder(
+                  builder: (context) {
+                    final activeTab = biz.isPersonal && _subTab == 1 ? 0 : _subTab;
+                    final tabs = biz.isPersonal
+                        ? const [
+                            (value: 0, label: 'My Wallet', icon: Icons.account_balance_wallet),
+                            (value: 2, label: 'Coach & Plan', icon: Icons.auto_awesome),
+                          ]
+                        : const [
+                            (value: 0, label: 'Overview', icon: Icons.insights),
+                            (value: 3, label: 'Suite', icon: Icons.grid_view_rounded),
+                            (value: 1, label: 'Team', icon: Icons.groups),
+                            (value: 2, label: 'Chat', icon: Icons.forum),
+                          ];
+                    return Align(
+                      alignment: Alignment.centerLeft,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: tabs.map((t) {
+                            final selected = activeTab == t.value;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                avatar: Icon(
+                                  t.icon,
+                                  size: 15,
+                                  color: selected ? Colors.white : TmgColors.primaryNavy,
+                                ),
+                                label: Text(
+                                  t.label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: selected ? Colors.white : TmgColors.primaryNavy,
+                                  ),
+                                ),
+                                selected: selected,
+                                selectedColor: TmgColors.primaryNavy,
+                                backgroundColor: Colors.grey.shade100,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) => setState(() => _subTab = t.value),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

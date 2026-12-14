@@ -146,9 +146,11 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                             ),
                             onPressed: widget.onUpgradePressed,
                             icon: const Icon(Icons.rocket_launch, size: 14),
-                            label: const Text(
-                              'Start Business',
-                              style: TextStyle(
+                            label: Text(
+                              MediaQuery.sizeOf(context).width < 380
+                                  ? 'Business'
+                                  : 'Start Business',
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -644,8 +646,11 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       'Plan: ${spec.displayName}',
@@ -656,16 +661,24 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                     ),
                     if (!spec.isUnlimitedDocuments)
                       TextButton(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
                         onPressed: widget.onUpgradePressed,
-                        child: const Text('Upgrade to Premium (\$9/mo)'),
+                        child: const Text(
+                          'Upgrade to Premium (\$9/mo)',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
                       ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
                   spec.isUnlimitedDocuments
-                      ? 'Documents: ${docs.length} (Unlimited) ? Monthly OCR Scans: $scansThisMonth (Unlimited)'
-                      : 'Documents: ${docs.length} / ${spec.maxDocuments} ? Monthly OCR Scans: $scansThisMonth / ${spec.maxScansPerMonth}',
+                      ? 'Documents: ${docs.length} (Unlimited) \u2022 Monthly OCR Scans: $scansThisMonth (Unlimited)'
+                      : 'Documents: ${docs.length} / ${spec.maxDocuments} \u2022 Monthly OCR Scans: $scansThisMonth / ${spec.maxScansPerMonth}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: TmgColors.textMuted,

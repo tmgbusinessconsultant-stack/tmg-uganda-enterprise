@@ -130,7 +130,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
       listenable: _appState,
       builder: (context, _) {
         final v2 = _platform;
-        final isPersonal = v2.isPersonalWorkspace || _store.isPersonalWorkspace;
+        final isPersonal = v2.isPersonalWorkspace || (_store.currentUserRole != null && _store.isPersonalWorkspace);
         final role = _store.currentUserRole;
         final activeCfg = MarketConfig.forMarket(
           _selectedMarket ?? _detectedMarket,
@@ -705,6 +705,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
         foregroundColor: Colors.white,
+        titleSpacing: compactToolbar ? 8 : 16,
         title: Tooltip(
           message: roleTitle,
           child: Text(

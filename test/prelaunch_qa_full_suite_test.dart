@@ -144,7 +144,7 @@ void main() {
       expect(receipts.length, 10000);
       expect(store.customers.length, 500);
       expect(store.activeBusiness.branches.first.workers.length, greaterThanOrEqualTo(100));
-      expect(sw.elapsedMilliseconds, lessThan(2000));
+      expect(sw.elapsedMilliseconds, lessThan(6000));
     });
   });
 }

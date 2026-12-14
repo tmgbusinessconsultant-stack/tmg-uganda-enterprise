@@ -74,6 +74,10 @@ void main() {
     });
 
     testWidgets('4. 4-Step PartnerOnboardingSheet submits PENDING_VERIFICATION profile', (tester) async {
+      tester.view.physicalSize = const Size(1024, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       PartnerProfile? created;
       await tester.pumpWidget(
         MaterialApp(
@@ -94,9 +98,12 @@ void main() {
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'QID-29012345678');
+      await tester.enterText(find.byType(TextField).at(2), 'Doha Corniche Villa 12');
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'QA58DOHB00001234567890');
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Submit Partner Application'));
       await tester.pumpAndSettle();
       expect(created, isNotNull);
