@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/constants/business_types.dart';
+import '../../core/forms/dynamic_industry_form_renderer.dart';
+import '../../core/forms/industry_form_metadata.dart';
+import '../../core/forms/industry_validation_engine.dart';
+import '../../core/forms/responsive_form_framework.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/catalog_item_model.dart';
 import '../../services/offline/tmg_store.dart';
@@ -33,6 +38,9 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
   final _customUssdCtrl = TextEditingController();
   bool _useVoucherVault = false;
   bool _showLedgerTab = false;
+  late final IndustryFormSchema _telecomSchema;
+  final Map<String, TextEditingController> _sectorControllers = {};
+  final Map<String, String> _sectorDropdowns = {};
 
   @override
   void initState() {
@@ -44,6 +52,26 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
     if (offers.isNotEmpty) _selectedOffer = offers.first;
     _commissionCtrl.text = TelecomCounterService.getCommissionPercent(biz.id)
         .toStringAsFixed(1);
+    _telecomSchema = const IndustryFormSchema(
+      sector: BusinessType.service,
+      sectionTitle: 'Telecom Dealer & Float Compliance Metadata',
+      sectionSubtitle: 'Dealer code, float wallet & customer ID reference',
+      expandComplianceByDefault: false,
+      fields: [
+        SectorFieldSpec(key: 'dealerCode', label: 'Dealer / Agent ID', hint: 'e.g. QAT-AGT-09'),
+        SectorFieldSpec(
+          key: 'floatSource',
+          label: 'Float Wallet Source',
+          fieldType: SectorFieldType.dropdown,
+          options: ['Main Agent SIM', 'Ooredoo Money / MoMo', 'Voucher Vault Stock'],
+        ),
+      ],
+    );
+    for (final f in _telecomSchema.fields) {
+      if (f.fieldType == SectorFieldType.dropdown && f.options.isNotEmpty) {
+        _sectorDropdowns[f.key] = f.options.first;
+      }
+    }
     _initStorage();
   }
 
@@ -70,6 +98,9 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
     _batchCtrl.dispose();
     _commissionCtrl.dispose();
     _customUssdCtrl.dispose();
+    for (final c in _sectorControllers.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -170,6 +201,43 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
       timestampIso: DateTime.now().toIso8601String(),
     );
     await TelecomCounterService.recordTransaction(tx);
+    if (!mounted) return;
+    final validation = IndustryValidationEngine.validateCatalogEntry(
+      sector: _telecomSchema.sector,
+      itemName: baseTitle,
+      sellingPrice: finalPrice,
+      costPrice: wholesaleCost,
+      trackStock: false,
+      openingQty: 1,
+      controllers: _sectorControllers,
+      dropdownValues: _sectorDropdowns,
+    );
+    if (!validation.isValid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: TmgColors.statusRed,
+          content: Text(validation.firstError ?? 'Invalid telecom order.'),
+        ),
+      );
+      return;
+    }
+    final attrMap = <String, dynamic>{
+      'operator': _operator.label,
+      'fulfillmentMethod': _useVoucherVault ? 'VOUCHER_PIN' : 'AGENT_USSD',
+      if (phone.isNotEmpty) 'recipientPhone': phone,
+      ...DynamicIndustryFormRenderer.extractAttributeMap(
+        schema: _telecomSchema,
+        controllers: _sectorControllers,
+        dropdownValues: _sectorDropdowns,
+      ),
+    };
+    final serializedMeta = DynamicIndustryFormRenderer.serializeAttributes(
+      schema: _telecomSchema,
+      controllers: _sectorControllers,
+      dropdownValues: _sectorDropdowns,
+      baseNotes:
+          'Operator: ${_operator.label} | Recipient: ${phone.isEmpty ? "Counter Walk-in" : phone}$receiptVoucherLine',
+    );
     final posItem = CatalogItemModel(
       id: 'tcom_${DateTime.now().millisecondsSinceEpoch}',
       businessId: biz.id,
@@ -181,8 +249,8 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
       currencyCode: _operator.currency,
       stockQty: 1,
       trackStock: false,
-      description:
-          'Operator: ${_operator.label} | Recipient: ${phone.isEmpty ? "Counter Walk-in" : phone}$receiptVoucherLine',
+      description: serializedMeta,
+      industryAttributes: attrMap,
     );
     widget.onAddToPosCart(posItem);
     if (!mounted) return;
@@ -535,13 +603,16 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                   );
                 }),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
+                ResponsiveFormSection(
+                  title: 'Custom Top-Up & Package Note',
+                  subtitle: 'Responsive 1-col mobile / 2-col desktop layout',
+                  icon: Icons.tune,
+                  child: ResponsiveFormGrid(
+                    maxColumns: 2,
+                    children: [
+                      TextField(
                         controller: _customAmountCtrl,
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           isDense: true,
@@ -550,11 +621,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                           border: const OutlineInputBorder(),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 3,
-                      child: TextField(
+                      TextField(
                         controller: _customLabelCtrl,
                         decoration: const InputDecoration(
                           isDense: true,
@@ -563,8 +630,16 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                           border: OutlineInputBorder(),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+                DynamicIndustryFormRenderer(
+                  schema: _telecomSchema,
+                  controllers: _sectorControllers,
+                  dropdownValues: _sectorDropdowns,
+                  onDropdownChanged: (key, val) {
+                    setState(() => _sectorDropdowns[key] = val);
+                  },
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile(

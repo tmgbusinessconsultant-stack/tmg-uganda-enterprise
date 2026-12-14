@@ -6772,6 +6772,8 @@ void switchActiveBusiness(String businessId) {
   }
 
   void registerNewClient({
+    String? businessName,
+    String? bossPin,
     required String bossName,
     required String phone,
     required BusinessType type,
@@ -6801,9 +6803,15 @@ void switchActiveBusiness(String businessId) {
     final resolvedDial = (dialCode != null && dialCode.trim().isNotEmpty)
         ? dialCode.trim()
         : (resolvedCurr == 'UGX' ? '+256' : '+974');
+    final resolvedBizName = (businessName != null && businessName.trim().isNotEmpty)
+        ? businessName.trim()
+        : bossName.trim();
     final newBiz = BusinessModel(
       id: newBizId,
+      businessName: resolvedBizName,
+      legalBusinessName: resolvedBizName,
       bossName: bossName.trim(),
+      bossPin: (bossPin != null && bossPin.trim().length == 4) ? bossPin.trim() : '1234',
       phone: phone.trim(),
       businessType: type,
       planName: planName,
@@ -6833,6 +6841,9 @@ void switchActiveBusiness(String businessId) {
     );
     businesses.insert(0, newBiz);
     activeBusinessId = newBizId;
+    currentUserRole = 'BOSS';
+    loggedInUserName = bossName.trim();
+    loggedInBranchId = branchId;
     cart.clear();
     final config = BusinessTypeConfig.configs[type]!;
     _postSystemNotification(

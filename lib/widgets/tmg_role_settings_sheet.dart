@@ -1,3 +1,4 @@
+import '../services/governance/industry_migration_service.dart';
 import '../services/payments/payment_provider.dart';
 import '../features/settings/boss_profile_editor_screen.dart';
 import '../features/settings/business_audit_history_screen.dart';
@@ -197,10 +198,55 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 items: BusinessType.values
                     .map((t) => DropdownMenuItem(value: t, child: Text(BusinessTypeConfig.configs[t]!.title)))
                     .toList(),
-                onChanged: (val) {
-                  if (val != null) {
-                    widget.store.changeBusinessType(val);
-                    setState(() {});
+                onChanged: (val) async {
+                  if (val == null || val == widget.store.activeBusiness.businessType) return;
+                  final impact = IndustryMigrationService.assessImpact(store: widget.store, targetSector: val);
+                  final fromCfg = BusinessTypeConfig.configs[impact.fromSector]!;
+                  final toCfg = BusinessTypeConfig.configs[val]!;
+                  final approved = await showDialog<bool>(
+                    context: context,
+                    builder: (dCtx) => AlertDialog(
+                      title: const Row(children: [Icon(Icons.swap_horiz_rounded, color: TmgColors.primaryNavy), SizedBox(width: 8), Expanded(child: Text('Industry Sector Migration Review', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)))]),
+                      content: SizedBox(
+                        width: 440,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Switching from ${fromCfg.title} to ${toCfg.title}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                              const SizedBox(height: 8),
+                              Text('• Active Catalog Items: ${impact.activeCatalogItems}\n• Ledger & Audit Records: ${impact.activeRecords}\n• Sector-Specific Records: ${impact.sectorSpecificRecords}', style: const TextStyle(fontSize: 12, height: 1.4)),
+                              if (impact.warnings.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.amber.shade400)),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text('IMPACT & COMPATIBILITY NOTES:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.amber)),
+                                      const SizedBox(height: 4),
+                                      ...impact.warnings.map((w) => Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('• $w', style: const TextStyle(fontSize: 11.5)))),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 10),
+                              const Text('All financial ledgers, staff PINs, Power BI exports, and audit logs remain intact.', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancel')),
+                        ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white), onPressed: () => Navigator.pop(dCtx, true), child: const Text('Approve & Migrate')),
+                      ],
+                    ),
+                  );
+                  if (approved == true) {
+                    await IndustryMigrationService.executeApprovedMigration(store: widget.store, targetSector: val, approvedBy: widget.store.loggedInUserName);
+                    if (mounted) setState(() {});
                   }
                 },
               ),

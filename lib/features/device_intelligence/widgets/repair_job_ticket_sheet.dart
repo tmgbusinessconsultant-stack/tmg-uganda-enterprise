@@ -6,6 +6,11 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/business_types.dart';
+import '../../../core/forms/dynamic_industry_form_renderer.dart';
+import '../../../core/forms/industry_validation_engine.dart';
+import '../../../core/forms/industry_form_metadata.dart';
+import '../../../core/forms/responsive_form_framework.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/catalog_item_model.dart';
 import '../../../services/exports/receipt_print_service.dart';
@@ -24,6 +29,7 @@ class RepairTicketRecord {
   final List<Map<String, dynamic>> spareParts;
   String status;
   final String? certificateId;
+  final Map<String, dynamic> industryAttributes;
   final DateTime createdAt;
   RepairTicketRecord({
     required this.ticketId,
@@ -37,6 +43,7 @@ class RepairTicketRecord {
     required this.spareParts,
     this.status = 'Intake',
     this.certificateId,
+    this.industryAttributes = const {},
     required this.createdAt,
   });
   double get partsTotal => spareParts.fold<double>(
@@ -71,9 +78,25 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
   final _laborCtrl = TextEditingController(text: '0');
   final List<CatalogItemModel> _selectedParts = <CatalogItemModel>[];
   bool _showIntakeForm = false;
+  String? _intakeError;
+  late final IndustryFormSchema _sectorSchema;
+  final Map<String, TextEditingController> _sectorControllers = {};
+  final Map<String, String> _sectorDropdowns = {};
   @override
   void initState() {
     super.initState();
+    final bizSector = widget.store.activeBusiness.businessType;
+    final effectiveSchemaSector = (bizSector == BusinessType.hardware ||
+            bizSector == BusinessType.service ||
+            bizSector == BusinessType.logistics)
+        ? bizSector
+        : BusinessType.service;
+    _sectorSchema = IndustryFormMetadataRegistry.schemaFor(effectiveSchemaSector);
+    for (final f in _sectorSchema.fields) {
+      if (f.fieldType == SectorFieldType.dropdown && f.options.isNotEmpty) {
+        _sectorDropdowns[f.key] = f.options.first;
+      }
+    }
     final engine = DeviceIntelligenceEngine.instance;
     if (engine.scans.isNotEmpty) {
       final latest = engine.scans.first;
@@ -94,6 +117,9 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
     _serialCtrl.dispose();
     _faultCtrl.dispose();
     _laborCtrl.dispose();
+    for (final c in _sectorControllers.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -119,6 +145,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
               'grandTotal': t.grandTotal,
               'status': t.status,
               'certificateId': t.certificateId ?? '',
+              'industryAttributes': t.industryAttributes,
               'createdAt': t.createdAt.toIso8601String(),
             }),
           )
@@ -130,11 +157,20 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
     final cust = _custNameCtrl.text.trim();
     final dev = _deviceCtrl.text.trim();
     if (cust.isEmpty || dev.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter Customer Name and Device Model.')),
-      );
+      setState(() => _intakeError = 'Enter Customer Name and Device Model.');
       return;
     }
+    final schemaErr = DynamicIndustryFormRenderer.validateRequired(
+      schema: _sectorSchema,
+      controllers: _sectorControllers,
+      dropdownValues: _sectorDropdowns,
+    );
+    if (schemaErr != null) {
+      setState(() => _intakeError = schemaErr);
+      return;
+    }
+    setState(() => _intakeError = null);
+
     final engine = DeviceIntelligenceEngine.instance;
     final matchingCert = engine.certificates.where(
       (c) =>
@@ -152,6 +188,26 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
           },
         )
         .toList();
+    final parsedLabor = double.tryParse(_laborCtrl.text.trim()) ?? 0.0;
+    final valResult = IndustryValidationEngine.validateCatalogEntry(
+      sector: _sectorSchema.sector,
+      itemName: dev,
+      sellingPrice: parsedLabor > 0 ? parsedLabor : 1.0,
+      costPrice: 0,
+      trackStock: false,
+      openingQty: 0,
+      controllers: _sectorControllers,
+      dropdownValues: _sectorDropdowns,
+    );
+    if (!valResult.isValid) {
+      setState(() => _intakeError = valResult.firstError);
+      return;
+    }
+    final attrMap = DynamicIndustryFormRenderer.extractAttributeMap(
+      schema: _sectorSchema,
+      controllers: _sectorControllers,
+      dropdownValues: _sectorDropdowns,
+    );
     final rec = RepairTicketRecord(
       ticketId: ticketId,
       branchId: widget.branchId,
@@ -161,15 +217,21 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
       serialOrImei: _serialCtrl.text.trim().isEmpty
           ? 'N/A'
           : _serialCtrl.text.trim(),
-      faultNotes: _faultCtrl.text.trim().isEmpty
-          ? 'General Inspection & Service'
-          : _faultCtrl.text.trim(),
-      laborFee: double.tryParse(_laborCtrl.text.trim()) ?? 0.0,
+      faultNotes: DynamicIndustryFormRenderer.serializeAttributes(
+        schema: _sectorSchema,
+        controllers: _sectorControllers,
+        dropdownValues: _sectorDropdowns,
+        baseNotes: _faultCtrl.text.trim().isEmpty
+            ? 'General Inspection & Service'
+            : _faultCtrl.text.trim(),
+      ),
+      laborFee: parsedLabor,
       spareParts: partsList,
       status: engine.scans.isNotEmpty ? 'Diagnosed' : 'Intake',
       certificateId: matchingCert.isNotEmpty
           ? matchingCert.first.certificateId
           : null,
+      industryAttributes: attrMap,
       createdAt: DateTime.now(),
     );
     setState(() {
@@ -316,18 +378,33 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'NEW REPAIR INTAKE TICKET',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 12,
+                      if (_intakeError != null)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: TmgColors.statusRed),
+                          ),
+                          child: Text(
+                            _intakeError!,
+                            style: const TextStyle(
+                              color: TmgColors.statusRed,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
+                      ResponsiveFormSection(
+                        title: 'New Repair Intake Ticket',
+                        subtitle: 'Responsive 1-col mobile / 2-col tablet & desktop intake',
+                        icon: Icons.build_outlined,
+                        child: ResponsiveFormGrid(
+                          maxColumns: 2,
+                          children: [
+                            TextField(
                               controller: _custNameCtrl,
                               decoration: const InputDecoration(
                                 labelText: 'Customer Name *',
@@ -335,25 +412,16 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                                 isDense: true,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
+                            TextField(
                               controller: _custPhoneCtrl,
+                              keyboardType: TextInputType.phone,
                               decoration: const InputDecoration(
                                 labelText: 'WhatsApp Phone',
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
+                            TextField(
                               controller: _deviceCtrl,
                               decoration: const InputDecoration(
                                 labelText: 'Device Model *',
@@ -361,10 +429,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                                 isDense: true,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
+                            TextField(
                               controller: _serialCtrl,
                               decoration: const InputDecoration(
                                 labelText: 'Serial / IMEI',
@@ -372,15 +437,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                                 isDense: true,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: TextField(
+                            TextField(
                               controller: _faultCtrl,
                               decoration: const InputDecoration(
                                 labelText: 'Fault / Service Scope',
@@ -388,20 +445,25 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                                 isDense: true,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
+                            TextField(
                               controller: _laborCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Labor Fee',
-                                border: OutlineInputBorder(),
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                labelText: 'Labor Fee (${widget.store.activeBusiness.currencyCode})',
+                                border: const OutlineInputBorder(),
                                 isDense: true,
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      ),
+                      DynamicIndustryFormRenderer(
+                        schema: _sectorSchema,
+                        controllers: _sectorControllers,
+                        dropdownValues: _sectorDropdowns,
+                        onDropdownChanged: (key, val) {
+                          setState(() => _sectorDropdowns[key] = val);
+                        },
                       ),
                       if (branchParts.isNotEmpty) ...[
                         const SizedBox(height: 8),
