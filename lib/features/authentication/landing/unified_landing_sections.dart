@@ -887,31 +887,30 @@ class UnifiedPricingSection extends StatelessWidget {
                     spacing: 14,
                     runSpacing: 14,
                     children: plans.map((p) {
-                      return Container(
+                      return _HoverActiveCard(
                         width: cardWidth,
                         padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: p.highlight
-                              ? const Color(0xFF0B1C32)
-                              : Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: p.highlight
-                                ? TmgColors.executiveGold
-                                : Colors.black12,
-                            width: p.highlight ? 2 : 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: p.highlight
-                                  ? TmgColors.executiveGold
-                                      .withValues(alpha: 0.22)
-                                  : Colors.black.withValues(alpha: 0.04),
-                              blurRadius: p.highlight ? 16 : 8,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
+                        borderRadius: 16,
+                        baseColor: p.highlight
+                            ? const Color(0xFF0B1C32)
+                            : Colors.grey.shade50,
+                        hoverColor: p.highlight
+                            ? const Color(0xFF0F2644)
+                            : Colors.white,
+                        baseBorderColor: p.highlight
+                            ? TmgColors.executiveGold
+                            : Colors.black12,
+                        hoverBorderColor: TmgColors.executiveGold,
+                        baseBorderWidth: p.highlight ? 2.0 : 1.0,
+                        hoverBorderWidth: 2.2,
+                        isFeatured: p.highlight,
+                        onTap: () {
+                          if (p.key == 'ENTERPRISE') {
+                            onContactSales();
+                          } else {
+                            onSelectPlanKey(p.key);
+                          }
+                        },
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1151,24 +1150,16 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                         runSpacing: 14,
                         children: departments
                             .map(
-                              (d) => Container(
+                              (d) => _HoverActiveCard(
                                 width: w,
                                 padding: const EdgeInsets.all(18),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: d.$4.withValues(alpha: 0.24),
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.03),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
+                                borderRadius: 14,
+                                baseColor: Colors.white,
+                                hoverColor: d.$4.withValues(alpha: 0.04),
+                                baseBorderColor: d.$4.withValues(alpha: 0.24),
+                                hoverBorderColor: d.$4,
+                                baseBorderWidth: 1.0,
+                                hoverBorderWidth: 1.8,
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -1266,21 +1257,22 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                           final cfg = BusinessTypeConfig.configs[t]!;
                           return SizedBox(
                             width: cardWidth,
-                            child: Container(
+                            child: _HoverActiveCard(
                               constraints: const BoxConstraints(minHeight: 58),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 11,
                                 vertical: 10,
                               ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: TmgColors.primaryNavy.withValues(
-                                    alpha: 0.14,
-                                  ),
-                                ),
+                              borderRadius: 12,
+                              baseColor: const Color(0xFFF8FAFC),
+                              hoverColor: Colors.white,
+                              baseBorderColor: TmgColors.primaryNavy.withValues(
+                                alpha: 0.14,
                               ),
+                              hoverBorderColor: TmgColors.primaryNavy,
+                              baseBorderWidth: 1.0,
+                              hoverBorderWidth: 1.8,
+                              onTap: onStartFree,
                               child: Row(
                                 children: [
                                   Container(
@@ -1388,17 +1380,18 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                         runSpacing: 14,
                         children: whyTmg
                             .map(
-                              (item) => Container(
+                              (item) => _HoverActiveCard(
                                 width: w,
                                 padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.06),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: TmgColors.executiveGold
-                                        .withValues(alpha: 0.25),
-                                  ),
-                                ),
+                                borderRadius: 14,
+                                baseColor: Colors.white.withValues(alpha: 0.06),
+                                hoverColor: Colors.white.withValues(alpha: 0.12),
+                                baseBorderColor: TmgColors.executiveGold
+                                    .withValues(alpha: 0.25),
+                                hoverBorderColor: TmgColors.executiveGold,
+                                baseBorderWidth: 1.0,
+                                hoverBorderWidth: 1.8,
+                                isFeatured: true,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -1806,4 +1799,82 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
       ],
     );
   }
+}
+
+
+class _HoverActiveCard extends StatefulWidget {
+  final double? width;
+final BoxConstraints? constraints;
+final EdgeInsetsGeometry padding;
+final double borderRadius;
+final Color baseColor;
+final Color hoverColor;
+final Color baseBorderColor;
+final Color hoverBorderColor;
+final double baseBorderWidth;
+final double hoverBorderWidth;
+final bool isFeatured;
+final VoidCallback? onTap;
+final Widget child;
+const _HoverActiveCard({
+this.width,
+this.constraints,
+required this.padding,
+required this.borderRadius,
+required this.baseColor,
+required this.hoverColor,
+required this.baseBorderColor,
+required this.hoverBorderColor,
+this.baseBorderWidth = 1.0,
+this.hoverBorderWidth = 2.0,
+this.isFeatured = false,
+this.onTap,
+required this.child,
+});
+@override
+State<_HoverActiveCard> createState() => _HoverActiveCardState();
+}
+class _HoverActiveCardState extends State<_HoverActiveCard> {
+bool _hovered = false;
+@override
+Widget build(BuildContext context) {
+final active = _hovered;
+return MouseRegion(
+cursor: widget.onTap != null
+? SystemMouseCursors.click
+: SystemMouseCursors.basic,
+onEnter: (_) => setState(() => _hovered = true),
+onExit: (_) => setState(() => _hovered = false),
+child: GestureDetector(
+onTap: widget.onTap,
+child: AnimatedContainer(
+duration: const Duration(milliseconds: 160),
+curve: Curves.easeOut,
+width: widget.width,
+constraints: widget.constraints,
+padding: widget.padding,
+decoration: BoxDecoration(
+color: active ? widget.hoverColor : widget.baseColor,
+borderRadius: BorderRadius.circular(widget.borderRadius),
+border: Border.all(
+color: active ? widget.hoverBorderColor : widget.baseBorderColor,
+width: active ? widget.hoverBorderWidth : widget.baseBorderWidth,
+),
+boxShadow: [
+BoxShadow(
+color: active
+? widget.hoverBorderColor.withValues(alpha: 0.24)
+: (widget.isFeatured
+? TmgColors.executiveGold.withValues(alpha: 0.16)
+: Colors.black.withValues(alpha: 0.04)),
+blurRadius: active ? 18 : (widget.isFeatured ? 14 : 8),
+offset: Offset(0, active ? 6 : 4),
+),
+],
+),
+child: widget.child,
+),
+),
+);
+}
 }
