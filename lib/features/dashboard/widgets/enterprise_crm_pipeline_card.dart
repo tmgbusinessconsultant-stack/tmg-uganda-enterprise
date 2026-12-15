@@ -1,4 +1,4 @@
-﻿import 'package:fl_chart/fl_chart.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
@@ -40,7 +40,7 @@ class _EnterpriseCrmPipelineCardState extends State<EnterpriseCrmPipelineCard> {
     }
   }
 
-  Widget _buildFunnelChart(List<CrmDealRecord> deals) {
+  Widget _buildFunnelChart(List<dynamic> deals) {
     final stages = [
       CrmPipelineStage.lead,
       CrmPipelineStage.qualified,
