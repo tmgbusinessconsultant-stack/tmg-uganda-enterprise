@@ -163,6 +163,7 @@ class BusinessModel {
   double monthlyFeeUGX;
   double amountPaidUGX;
   bool isBlocked;
+  final bool isDemo;
   int graceDaysRemaining;
   int? customMaxBranches;
   String? pendingPriceNotice;
@@ -208,7 +209,7 @@ class BusinessModel {
     String? legalBusinessName,
     required this.bossName,
     required this.phone,
-    String bossPin = '1234',
+    String bossPin = '',
     String? bossPinHash,
     String? bossPinSalt,
     this.bossPinIterations = PinSecurityService.testFastIterations,
@@ -255,6 +256,7 @@ class BusinessModel {
     required this.monthlyFeeUGX,
     required this.amountPaidUGX,
     this.isBlocked = false,
+    this.isDemo = false,
     this.graceDaysRemaining = 30,
     this.pendingPriceNotice,
     this.priceNoticeExpiresAt,

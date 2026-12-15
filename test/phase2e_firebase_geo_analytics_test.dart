@@ -113,6 +113,8 @@ void main() {
       openTime: '08:00',
       closeTime: '20:00',
       currencyCode: 'QAR',
+      bossPin: '4829',
+      managerPin: '6193'
     );
     final tempBizId = store.activeBusiness.id;
     store.createPartnerJob(

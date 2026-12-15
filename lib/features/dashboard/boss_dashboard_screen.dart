@@ -115,8 +115,10 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
 
     return Material(
       type: MaterialType.transparency,
-      child: Column(
-        children: [
+      child: LayoutBuilder(
+        builder: (context, viewportConstraints) {
+          final body = Column(
+            children: [
           Container(
             width: double.infinity,
             color: Colors.white,
@@ -2024,6 +2026,12 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
             ),
           ),
         ],
+      );
+          if (viewportConstraints.maxHeight < 310) {
+            return SingleChildScrollView(child: SizedBox(height: 520, child: body));
+          }
+          return body;
+        },
       ),
     );
   }

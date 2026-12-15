@@ -19,6 +19,7 @@ void main() {
         branchName: 'Main Campus',
         openTime: '07:00',
         closeTime: '16:00',
+      managerPin: '6193'
       );
       final bizId = store.activeBusiness.id;
       store.addSchoolStudent(

@@ -1,0 +1,535 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPlatformAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/tmg_platform_admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/tmg_platform_admins/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function membershipPath(businessId) {
+      return /databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid);
+    }
+
+    function hasActiveTrustedDevice(businessId) {
+      return request.auth.token.deviceId is string &&
+        exists(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)) &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.userId == request.auth.uid &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.businessId == businessId &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.branchId == request.auth.token.branchId &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.actorRole == request.auth.token.role &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.revoked == false;
+    }
+
+    function isActiveTenantMember(businessId) {
+      return isSignedIn() &&
+        request.auth.token.actorSession == true &&
+        request.auth.token.firebase.sign_in_provider == 'custom' &&
+        request.auth.token.businessId == businessId &&
+        request.auth.token.branchId is string &&
+        hasActiveTrustedDevice(businessId) &&
+        exists(membershipPath(businessId)) &&
+        get(membershipPath(businessId)).data.userId == request.auth.uid &&
+        get(membershipPath(businessId)).data.role == request.auth.token.role &&
+        get(membershipPath(businessId)).data.status == 'active' &&
+        get(membershipPath(businessId)).data.permissions is list &&
+        get(membershipPath(businessId)).data.branchIds is list &&
+        (
+          get(membershipPath(businessId)).data.branchIds.hasAny(['ALL']) ||
+          get(membershipPath(businessId)).data.branchIds.hasAny([request.auth.token.branchId])
+        );
+    }
+
+    function hasTenantPermission(businessId, permission) {
+      return isActiveTenantMember(businessId) &&
+        get(membershipPath(businessId)).data.permissions.hasAny([permission]);
+    }
+
+    function hasAnyTenantPermission(businessId, permissions) {
+      return isActiveTenantMember(businessId) &&
+        get(membershipPath(businessId)).data.permissions.hasAny(permissions);
+    }
+
+    function hasTenantBranchScope(businessId, documentData, subcollection, allowSharedCatalog) {
+      return isActiveTenantMember(businessId) &&
+        (
+          request.auth.token.branchId == 'ALL' ||
+          (
+            documentData.keys().hasAny(['branchId']) &&
+            documentData.branchId == request.auth.token.branchId
+          ) ||
+          (
+            allowSharedCatalog &&
+            subcollection == 'catalog_items' &&
+            documentData.branchId == 'ALL'
+          )
+        );
+    }
+
+    function canReadTenantCollection(businessId, subcollection) {
+      return
+        (subcollection == 'branches' && hasTenantPermission(businessId, 'workforce.read')) ||
+        (subcollection == 'momo_payments' && hasTenantPermission(businessId, 'finance.read')) ||
+        (subcollection == 'daily_records' && hasAnyTenantPermission(businessId, ['sales.read', 'finance.read'])) ||
+        (subcollection == 'catalog_items' && hasTenantPermission(businessId, 'inventory.read')) ||
+        (subcollection == 'pos_receipts' && hasTenantPermission(businessId, 'sales.read')) ||
+        (subcollection == 'customers' && hasTenantPermission(businessId, 'crm.read')) ||
+        (subcollection == 'financial_periods' && hasTenantPermission(businessId, 'finance.read')) ||
+        (subcollection == 'analytics_rollups' && hasTenantPermission(businessId, 'analytics.read')) ||
+        (subcollection == 'governance' && hasTenantPermission(businessId, 'governance.read')) ||
+        (subcollection == 'domain_events' && hasTenantPermission(businessId, 'audit.read'));
+    }
+
+    function canWriteTenantCollection(businessId, subcollection) {
+      return
+        (subcollection == 'branches' && hasTenantPermission(businessId, 'workforce.manage')) ||
+        (subcollection == 'momo_payments' && hasTenantPermission(businessId, 'finance.manage')) ||
+        (subcollection == 'daily_records' && hasAnyTenantPermission(businessId, ['sales.write', 'finance.write'])) ||
+        (subcollection == 'catalog_items' && hasTenantPermission(businessId, 'inventory.write')) ||
+        (subcollection == 'pos_receipts' && hasTenantPermission(businessId, 'sales.write')) ||
+        (subcollection == 'customers' && hasTenantPermission(businessId, 'crm.write')) ||
+        (subcollection == 'financial_periods' && hasTenantPermission(businessId, 'finance.manage')) ||
+        (subcollection == 'governance' && hasTenantPermission(businessId, 'governance.manage'));
+    }
+
+    function cannotChangeAuthorityFields() {
+      return !request.resource.data
+        .diff(resource.data)
+        .affectedKeys()
+        .hasAny([
+          'ownerUid',
+          'workspaceOwnerId',
+          'createdBy',
+          'workspaceMembers',
+          'memberIds',
+          'role',
+          'roles',
+          'permissions',
+          'admin',
+          'tenantId',
+          'businessId',
+          'lifecycleState',
+          'status',
+          'isBlocked',
+          'planId',
+          'planName',
+          'subscriptionPlanId',
+          'entitlements',
+          'trialEndsAt',
+          'graceDaysRemaining',
+          'monthlyFeeUGX',
+          'amountPaidUGX',
+          'balanceRemainingUGX',
+          'paymentStatusBadge',
+          'verificationStatus',
+          'isVerifiedSeller',
+          'verifiedAtUtc',
+          'verifiedBy',
+          'verificationReference'
+        ]);
+    }
+
+    // Platform-wide subscription plans & control flags
+    match /tmg_subscription_plans/{planId} {
+      allow read: if true;
+      allow write: if isPlatformAdmin();
+    }
+
+    match /tmg_platform_control/{docId} {
+      allow read: if true;
+      allow write: if isPlatformAdmin();
+    }
+
+    match /tmg_platform_admins/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isPlatformAdmin());
+      allow write: if false;
+    }
+
+    match /businesses/{businessId} {
+      allow create, delete: if false;
+      allow read: if hasTenantPermission(businessId, 'tenant.read');
+      allow update: if hasTenantPermission(businessId, 'tenant.update') &&
+        cannotChangeAuthorityFields();
+
+      match /audit_logs/{logId} {
+        allow read: if hasTenantPermission(businessId, 'audit.read');
+        allow create: if false;
+        allow update, delete: if false;
+      }
+
+      match /members/{memberUid} {
+        allow read: if isActiveTenantMember(businessId) &&
+          (request.auth.uid == memberUid || hasTenantPermission(businessId, 'tenant.members.read'));
+        allow write: if false;
+      }
+
+      match /trusted_devices/{deviceId} {
+        allow read: if hasTenantPermission(businessId, 'security.devices.read');
+        allow create, update, delete: if false;
+      }
+
+      match /security_events/{eventId} {
+        allow read: if hasTenantPermission(businessId, 'audit.read');
+        allow write: if false;
+      }
+
+      // Tenant-scoped reusable template library (isolated per businessId)
+      match /shared_templates/{templateId} {
+        allow read: if hasTenantPermission(businessId, 'templates.read');
+        allow create, update: if hasTenantPermission(businessId, 'templates.manage') &&
+          request.resource.data.businessId == businessId;
+        allow delete: if hasTenantPermission(businessId, 'templates.manage');
+      }
+
+      // Tenant-owned documents with strict tenant & branch scope
+      match /enterprise_documents/{docId} {
+        allow read: if hasTenantPermission(businessId, 'documents.read') &&
+          resource.data.businessId == businessId &&
+          (
+            request.auth.token.branchId == 'ALL' ||
+            resource.data.branchId == 'ALL' ||
+            resource.data.branchId == request.auth.token.branchId
+          );
+        allow create: if hasTenantPermission(businessId, 'documents.write') &&
+          request.resource.data.businessId == businessId &&
+          (
+            request.auth.token.branchId == 'ALL' ||
+            request.resource.data.branchId == request.auth.token.branchId
+          );
+        allow update: if hasTenantPermission(businessId, 'documents.write') &&
+          resource.data.businessId == businessId &&
+          request.resource.data.businessId == businessId &&
+          (
+            request.auth.token.branchId == 'ALL' ||
+            (
+              resource.data.branchId == request.auth.token.branchId &&
+              request.resource.data.branchId == request.auth.token.branchId
+            )
+          ) &&
+          (
+            request.resource.data.documentStatus != 'approved' ||
+            hasTenantPermission(businessId, 'documents.approve')
+          );
+        allow delete: if hasTenantPermission(businessId, 'documents.delete') &&
+          resource.data.businessId == businessId;
+      }
+
+      match /{subcollection}/{docId} {
+        allow read: if canReadTenantCollection(businessId, subcollection) &&
+          hasTenantBranchScope(businessId, resource.data, subcollection, true);
+        allow create: if canWriteTenantCollection(businessId, subcollection) &&
+          hasTenantBranchScope(businessId, request.resource.data, subcollection, false);
+        allow update: if canWriteTenantCollection(businessId, subcollection) &&
+          hasTenantBranchScope(businessId, resource.data, subcollection, false) &&
+          hasTenantBranchScope(businessId, request.resource.data, subcollection, false);
+        allow delete: if canWriteTenantCollection(businessId, subcollection) &&
+          hasTenantBranchScope(businessId, resource.data, subcollection, false);
+      }
+    }
+
+    // P5.1 Tenant-isolated governance state & append-only audit trail
+    match /tenants/{tenantId}/governance_state/{docId} {
+      allow read, write: if isSignedIn() && (
+        request.auth.token.tenantId == tenantId ||
+        request.auth.token.businessId == tenantId ||
+        isPlatformAdmin()
+      );
+    }
+    match /tenants/{tenantId}/audit_trail/{entryId} {
+      allow read: if isSignedIn() && (
+        request.auth.token.tenantId == tenantId ||
+        request.auth.token.businessId == tenantId ||
+        isPlatformAdmin()
+      );
+      allow create: if isSignedIn() && (
+        request.auth.token.tenantId == tenantId ||
+        request.auth.token.businessId == tenantId
+      );
+      allow update, delete: if false;
+    }
+    match /tmg_platform_governance/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isPlatformAdmin();
+    }
+
+    // Read-only global template library (platform-curated, zero tenant data)
+    match /tmg_global_templates/{templateId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isPlatformAdmin());
+      allow create, update: if isSignedIn() && request.auth.uid == uid &&
+        !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny([
+          'admin',
+          'subscriptionPlanId',
+          'tenantId',
+          'businessId',
+          'role',
+          'roles',
+          'permissions',
+          'branchId',
+          'status'
+        ]);
+      allow write: if isPlatformAdmin();
+    }
+
+    match /subscriptions/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isPlatformAdmin());
+      allow write: if isPlatformAdmin();
+    }
+
+    // P0 & Option A: Public Marketplace Listings & App Certification Security Rules
+    match /public_marketplace_listings/{listingId} {
+      allow read: if true;
+      allow create, update: if isSignedIn() &&
+        request.resource.data.businessId is string &&
+        (
+          isPlatformAdmin() ||
+          (
+            hasTenantPermission(request.resource.data.businessId, 'tenant.update') &&
+            request.resource.data.verificationStatus != 'verified' &&
+            request.resource.data.moderationStatus != 'approved' &&
+            request.resource.data.isVerifiedSeller != true &&
+            request.resource.data.verifiedBy == resource.data.verifiedBy &&
+            request.resource.data.verificationReference == resource.data.verificationReference
+          )
+        );
+      allow delete: if isSignedIn() && (
+        isPlatformAdmin() ||
+        (resource.data.businessId is string &&
+         hasTenantPermission(resource.data.businessId, 'tenant.update'))
+      );
+    }
+
+    match /tmg_marketplace_apps/{appId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.reviewStatus == 'PENDING_REVIEW' &&
+        request.resource.data.certificationTier == 'uncertified';
+      allow update, delete: if isPlatformAdmin();
+    }
+
+    match /businesses/{businessId}/app_install_requests/{requestId} {
+      allow read: if hasTenantPermission(businessId, 'governance.read');
+      allow create: if hasTenantPermission(businessId, 'governance.manage') &&
+        request.resource.data.businessId == businessId &&
+        request.resource.data.status == 'PENDING_APPROVAL';
+      allow update: if hasTenantPermission(businessId, 'governance.manage') &&
+        resource.data.businessId == businessId &&
+        resource.data.status == 'PENDING_APPROVAL' &&
+        request.resource.data.status in ['APPROVED', 'REJECTED'] &&
+        request.resource.data.requestedBy != request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /marketplace_sellers/{businessId} {
+      allow read: if true;
+      allow write: if isPlatformAdmin();
+    }
+
+    match /marketplace_analytics/{businessId} {
+      allow read: if isSignedIn() && (
+        isPlatformAdmin() ||
+        hasTenantPermission(businessId, 'analytics.read')
+      );
+      allow create, update: if
+        request.resource.data.businessId == businessId &&
+        request.resource.data.storefrontViews is int && request.resource.data.storefrontViews >= 0 &&
+        request.resource.data.productViews is int && request.resource.data.productViews >= 0 &&
+        request.resource.data.whatsappClicks is int && request.resource.data.whatsappClicks >= 0 &&
+        request.resource.data.websiteClicks is int && request.resource.data.websiteClicks >= 0 &&
+        request.resource.data.quoteRequests is int && request.resource.data.quoteRequests >= 0;
+      allow delete: if false;
+    }
+
+    function isPartnerActor(partnerId) {
+      return isSignedIn() &&
+        request.auth.token.role == 'PARTNER' &&
+        request.auth.token.partnerId == partnerId;
+    }
+
+    match /marketplace_partners/{partnerId} {
+      allow read: if isSignedIn();
+      allow create: if isPlatformAdmin() || (
+        isSignedIn() &&
+        request.resource.data.partnerId == partnerId &&
+        request.resource.data.verificationStatus == 'pendingVerification' &&
+        request.resource.data.isBlacklisted == false
+      );
+      allow update: if isPlatformAdmin() || (
+        isPartnerActor(partnerId) &&
+        resource.data.isBlacklisted == false &&
+        request.resource.data.partnerId == resource.data.partnerId &&
+        request.resource.data.verificationStatus == resource.data.verificationStatus &&
+        request.resource.data.isBlacklisted == resource.data.isBlacklisted &&
+        request.resource.data.trustScore == resource.data.trustScore &&
+        request.resource.data.lifetimeEarnings == resource.data.lifetimeEarnings
+      );
+      allow delete: if isPlatformAdmin();
+    }
+
+    match /marketplace_partner_jobs/{jobId} {
+      allow read: if isSignedIn();
+      allow create: if isPlatformAdmin() || (
+        request.resource.data.businessId is string &&
+        isActiveTenantMember(request.resource.data.businessId)
+      );
+      allow update: if isPlatformAdmin() ||
+        (resource.data.businessId is string && isActiveTenantMember(resource.data.businessId)) ||
+        (
+          isSignedIn() &&
+          request.auth.token.role == 'PARTNER' &&
+          request.resource.data.jobId == resource.data.jobId &&
+          request.resource.data.businessId == resource.data.businessId &&
+          request.resource.data.offeredFee == resource.data.offeredFee &&
+          request.resource.data.platformFee == resource.data.platformFee &&
+          (
+            (resource.data.status == 'open' && request.resource.data.assignedPartnerId == request.auth.token.partnerId) ||
+            resource.data.assignedPartnerId == request.auth.token.partnerId
+          )
+        );
+      allow delete: if isPlatformAdmin() ||
+        (resource.data.businessId is string && isActiveTenantMember(resource.data.businessId));
+    }
+
+    match /marketplace_partner_wallets/{partnerId} {
+      allow read: if isPlatformAdmin() || isPartnerActor(partnerId);
+      allow write: if isPlatformAdmin();
+    }
+
+    match /marketplace_partner_withdrawals/{requestId} {
+      allow read: if isPlatformAdmin() || (
+        resource.data.partnerId is string && isPartnerActor(resource.data.partnerId)
+      );
+      allow create: if isPlatformAdmin() || (
+        request.resource.data.partnerId is string &&
+        isPartnerActor(request.resource.data.partnerId) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount > 0
+      );
+      allow update, delete: if isPlatformAdmin();
+    }
+
+    match /marketplace_partner_reviews/{reviewId} {
+      allow read: if isSignedIn();
+      allow create: if isPlatformAdmin() || (
+        request.resource.data.businessId is string &&
+        isActiveTenantMember(request.resource.data.businessId)
+      );
+      allow update, delete: if isPlatformAdmin();
+    }
+
+    match /marketplace_partner_disputes/{disputeId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.businessId is string && isActiveTenantMember(resource.data.businessId)) ||
+        (resource.data.partnerId is string && isPartnerActor(resource.data.partnerId));
+      allow create: if isPlatformAdmin() ||
+        (request.resource.data.businessId is string && isActiveTenantMember(request.resource.data.businessId)) ||
+        (request.resource.data.partnerId is string && isPartnerActor(request.resource.data.partnerId));
+      allow update, delete: if isPlatformAdmin();
+    }
+
+    match /marketplace_partner_revenue/{revId} {
+      allow read, write: if isPlatformAdmin();
+    }
+    match /marketplace_partner_notifications/{notificationId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.recipientRole == 'PARTNER' && isPartnerActor(resource.data.recipientId)) ||
+        (resource.data.recipientRole == 'BUSINESS' && isActiveTenantMember(resource.data.recipientId));
+      allow create: if isSignedIn();
+      allow update: if isPlatformAdmin() ||
+        (resource.data.recipientRole == 'PARTNER' && isPartnerActor(resource.data.recipientId)) ||
+        (resource.data.recipientRole == 'BUSINESS' && isActiveTenantMember(resource.data.recipientId));
+      allow delete: if isPlatformAdmin();
+    }
+    match /marketplace_partner_messages/{messageId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.businessId is string && isActiveTenantMember(resource.data.businessId)) ||
+        (resource.data.partnerId is string && isPartnerActor(resource.data.partnerId));
+      allow create: if isPlatformAdmin() ||
+        (request.resource.data.businessId is string && isActiveTenantMember(request.resource.data.businessId)) ||
+        (request.resource.data.partnerId is string && isPartnerActor(request.resource.data.partnerId));
+      allow update, delete: if isPlatformAdmin();
+    }
+    match /business_fcm_tokens/{tokenId} {
+      allow read: if isPlatformAdmin();
+      allow create, update: if isSignedIn() &&
+        request.resource.data.businessId is string &&
+        request.resource.data.token is string &&
+        isActiveTenantMember(request.resource.data.businessId);
+      allow delete: if isPlatformAdmin() ||
+        (resource.data.businessId is string && isActiveTenantMember(resource.data.businessId));
+    }
+
+    match /partner_fcm_tokens/{tokenId} {
+      allow read: if isPlatformAdmin();
+      allow create, update: if isSignedIn() &&
+        request.resource.data.partnerId is string &&
+        request.resource.data.token is string &&
+        isPartnerActor(request.resource.data.partnerId);
+      allow delete: if isPlatformAdmin() ||
+        (resource.data.partnerId is string && isPartnerActor(resource.data.partnerId));
+    }
+
+    // TMG Device Intelligence ? Admin-Controlled Module (Zero Public Access)
+    match /device_licenses/{licenseId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
+      allow write: if isPlatformAdmin();
+    }
+
+    match /device_stations/{stationId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
+      allow create, delete: if isPlatformAdmin();
+      allow update: if isPlatformAdmin() ||
+        (resource.data.companyId is string &&
+         hasTenantPermission(resource.data.companyId, 'governance.manage') &&
+         request.resource.data.companyId == resource.data.companyId &&
+         request.resource.data.licenseId == resource.data.licenseId);
+    }
+
+    match /device_diagnostics/{scanId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
+      allow create: if isPlatformAdmin() ||
+        (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
+      allow update, delete: if false;
+    }
+
+    match /device_certificates/{certId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
+      allow create: if isPlatformAdmin() ||
+        (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
+      allow update, delete: if false;
+    }
+
+    match /device_assets/{assetId} {
+      allow read, create, update: if isPlatformAdmin() ||
+        (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
+      allow delete: if isPlatformAdmin();
+    }
+
+    match /device_audit_logs/{auditId} {
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && hasTenantPermission(resource.data.companyId, 'audit.read'));
+      allow create: if isPlatformAdmin() ||
+        (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
+      allow update, delete: if false;
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

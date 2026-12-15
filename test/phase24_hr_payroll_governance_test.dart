@@ -20,6 +20,7 @@ void main() {
         branchName: 'Main Hub',
         openTime: '08:00',
         closeTime: '22:00',
+      managerPin: '6193'
       );
       final bizId = store.activeBusiness.id;
       final branchId = store.activeBusiness.branches.first.id;

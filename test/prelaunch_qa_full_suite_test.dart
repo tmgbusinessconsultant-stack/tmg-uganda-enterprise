@@ -55,7 +55,8 @@ void main() {
         openTime: '08:00',
         closeTime: '22:00',
         managerName: 'Cashier 1',
-        managerPin: '4829',
+        managerPin: '6193',
+        bossPin: '4829'
       );
 
       expect(store.activeBusiness.currencyCode, 'QAR');

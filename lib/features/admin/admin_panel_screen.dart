@@ -50,7 +50,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
       );
     }
     final fmt = NumberFormat('#,##0', 'en_US');
-    final clients = widget.store.businesses;
+    final clients = widget.store.adminVisibleBusinesses;
     final activeBiz = widget.store.activeBusiness;
     final filtered = clients.where((b) {
       if (_filter == 'BLOCKED' && !b.isBlocked) return false;
@@ -1179,7 +1179,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 ),
                 const SizedBox(height: 6),
                 ...TmgAiAnalyst.analyzePlatformFleet(
-                  widget.store.businesses,
+                  widget.store.adminVisibleBusinesses,
                 ).map(
                   (ins) => Card(
                     color: ins.impactLevel == 'HIGH'

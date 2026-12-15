@@ -25,6 +25,8 @@ closeTime: '20:00',
 currencyCode: 'UGX',
 countryCode: 'UG',
 dialCode: '+256',
+      bossPin: '4829',
+      managerPin: '6193'
 );
 final ugBiz = store.activeBusiness;
 expect(ugBiz.currencyCode, 'UGX');
@@ -44,6 +46,8 @@ closeTime: '22:00',
 currencyCode: 'QAR',
 countryCode: 'QA',
 dialCode: '+974',
+      bossPin: '4829',
+      managerPin: '6193'
 );
 final qaBiz = store.activeBusiness;
 expect(qaBiz.currencyCode, 'QAR');

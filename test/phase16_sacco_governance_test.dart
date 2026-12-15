@@ -19,6 +19,7 @@ void main() {
         branchName: 'Central Branch',
         openTime: '08:00',
         closeTime: '17:00',
+      managerPin: '6193'
       );
       final bizId = store.activeBusiness.id;
       store.addSaccoMember(

@@ -1,0 +1,360 @@
+﻿=== 1. catalog_item_model.dart ===
+enum ExpiryStatus { expired, within7Days, within30Days, within60Days, within90Days, safe }
+class CatalogItemModel {
+  final String id;
+  final String businessId;
+  final String branchId;
+  final String name;
+  final String category;
+  final double costPriceUGX;
+  final double sellingPriceUGX;
+  final String currencyCode;
+  final bool trackStock;
+  int stockQty;
+  int reorderLevel;
+  int unitsSold;
+  final String? supplierName;
+  final String? supplierPhone;
+  final String? barcode;
+  final String? batchNumber;
+  final DateTime? expiryDate;
+  final String? description;
+  final String? imageUrl;
+  final bool isPublishedToMarketplace;
+
+  CatalogItemModel({
+    required this.id,
+    this.businessId = 'biz_001',
+    required this.branchId,
+    required this.name,
+    this.category = 'General',
+    this.costPriceUGX = 0,
+    required this.sellingPriceUGX,
+    this.currencyCode = 'USD',
+    this.trackStock = true,
+    this.stockQty = 0,
+    this.reorderLevel = 10,
+    this.unitsSold = 0,
+    this.supplierName,
+    this.supplierPhone,
+    this.barcode,
+    this.batchNumber,
+    this.expiryDate,
+    this.description,
+    this.imageUrl,
+    this.isPublishedToMarketplace = false,
+  });
+
+  double get unitProfitUGX => sellingPriceUGX - costPriceUGX;
+  double get inventoryValueUGX => trackStock ? stockQty * costPriceUGX : 0;
+  double get potentialRevenueUGX => trackStock ? stockQty * sellingPriceUGX : 0;
+  double get potentialProfitUGX => trackStock ? stockQty * unitProfitUGX : 0;
+
+  bool get isLowStock => trackStock && stockQty <= reorderLevel;
+  bool get isOutOfStock => trackStock && stockQty <= 0;
+
+  int? get daysUntilExpiry {
+    if (expiryDate == null) return null;
+    return expiryDate!.difference(DateTime.now()).inDays;
+  }
+
+  ExpiryStatus get expiryStatus {
+    final days = daysUntilExpiry;
+    if (days == null) return ExpiryStatus.safe;
+    if (days <= 0) return ExpiryStatus.expired;
+    if (days <= 7) return ExpiryStatus.within7Days;
+    if (days <= 30) return ExpiryStatus.within30Days;
+    if (days <= 60) return ExpiryStatus.within60Days;
+    if (days <= 90) return ExpiryStatus.within90Days;
+    return ExpiryStatus.safe;
+  }
+
+  String get expiryAlertLevel {
+    final days = daysUntilExpiry;
+    if (days == null) return 'NONE';
+    if (days <= 1) return 'RED_1DAY';
+    if (days <= 7) return 'YELLOW_7DAY';
+    if (days <= 30) return 'INFO_30DAY';
+    return 'OK';
+  }
+
+  String get inventoryStatus {
+    if (!trackStock) return 'OPEN_SERVICE';
+    if (isOutOfStock) return 'OUT_OF_STOCK';
+    if (isLowStock) return 'LOW_STOCK';
+    return 'GOOD';
+  }
+
+  void reduceStock(int qty) {
+    if (qty <= 0) return;
+    if (trackStock) {
+      stockQty -= qty;
+      if (stockQty < 0) stockQty = 0;
+    }
+    unitsSold += qty;
+  }
+
+  void increaseStock(int qty) {
+    if (qty <= 0) return;
+    if (trackStock) {
+      stockQty += qty;
+    }
+  }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'businessId': businessId,
+        'branchId': branchId,
+        'name': name,
+        'category': category,
+        'costPriceUGX': costPriceUGX,
+        'sellingPriceUGX': sellingPriceUGX,
+        'currencyCode': currencyCode,
+        'trackStock': trackStock,
+        'stockQty': stockQty,
+        'reorderLevel': reorderLevel,
+        'unitsSold': unitsSold,
+        'supplierName': supplierName,
+        'supplierPhone': supplierPhone,
+        'barcode': barcode,
+        'batchNumber': batchNumber,
+        'expiryDate': expiryDate?.toIso8601String(),
+        'description': description,
+        'imageUrl': imageUrl,
+        'isPublishedToMarketplace': isPublishedToMarketplace,
+      };
+
+  factory CatalogItemModel.fromMap(Map<String, dynamic> m) => CatalogItemModel(
+        id: (m['id'] as String?) ?? 'itm_0',
+        businessId: (m['businessId'] as String?) ?? 'biz_001',
+        branchId: (m['branchId'] as String?) ?? 'br_001',
+        name: (m['name'] as String?) ?? '',
+        category: (m['category'] as String?) ?? 'General',
+        costPriceUGX: (m['costPriceUGX'] as num?)?.toDouble() ?? 0,
+        sellingPriceUGX: (m['sellingPriceUGX'] as num?)?.toDouble() ?? 0,
+        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+        trackStock: (m['trackStock'] as bool?) ?? true,
+        stockQty: (m['stockQty'] as num?)?.toInt() ?? 0,
+        reorderLevel: (m['reorderLevel'] as num?)?.toInt() ?? 10,
+        unitsSold: (m['unitsSold'] as num?)?.toInt() ?? 0,
+        supplierName: m['supplierName'] as String?,
+        supplierPhone: m['supplierPhone'] as String?,
+        barcode: m['barcode'] as String?,
+        batchNumber: m['batchNumber'] as String?,
+        expiryDate: m['expiryDate'] != null ? DateTime.tryParse(m['expiryDate'] as String) : null,
+        description: m['description'] as String?,
+        imageUrl: m['imageUrl'] as String?,
+        isPublishedToMarketplace: (m['isPublishedToMarketplace'] as bool?) ?? false,
+      );
+}
+
+
+=== 2. _showAddItemDialog in catalog_inventory_screen.dart ===
+  );
+}void _showAddItemDialog(BuildContext context, BusinessModel biz, BusinessTypeConfig config) {
+final nameCtrl = TextEditingController();
+final sellCtrl = TextEditingController();
+final customCatCtrl = TextEditingController();
+final barcodeCtrl = TextEditingController();
+final costCtrl = TextEditingController();
+final qtyCtrl = TextEditingController(text: '10');
+final batchCtrl = TextEditingController();
+final expiryDaysCtrl = TextEditingController();
+final addDescCtrl = TextEditingController();
+final addPhotoCtrl = TextEditingController();
+bool publishOnCreate = false;
+String targetBranchId = _selectedBranchId == 'ALL' ? biz.branches.first.id : _selectedBranchId;
+String selectedCategory = config.defaultCategories.first;
+bool useCustomCategory = false;
+bool showAdvanced = false;
+bool trackStock = config.defaultTrackStock;
+showDialog(
+context: context,
+builder: (ctx) => StatefulBuilder(
+builder: (ctx, setDialogState) => AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+title: Text('+ ADD ${config.itemLabel.toUpperCase()}'),
+content: SingleChildScrollView(
+child: Column(
+mainAxisSize: MainAxisSize.min,
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+const Text('QUICK SETUP (Only Name & Selling Price required ï¿½ Photo Optional)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+const SizedBox(height: 8),
+Row(children: [
+  ProductPhotoHelper.buildThumbnail(addPhotoCtrl.text, size: 48),
+  const SizedBox(width: 8),
+  Expanded(
+    child: OutlinedButton.icon(
+      onPressed: () async {
+        final d = await ProductPhotoHelper.pickCompressedPhoto();
+        if (d != null) {
+          addPhotoCtrl.text = d;
+          setDialogState(() {});
+        }
+      },
+      icon: const Icon(Icons.add_a_photo_outlined, size: 16),
+      label: Text(
+        addPhotoCtrl.text.isEmpty ? 'Add Photo (Optional ï¿½ Not Needed for Services)' : 'Change Product Photo',
+        style: const TextStyle(fontSize: 11.5),
+      ),
+    ),
+  ),
+]),
+const SizedBox(height: 8),
+DropdownButtonFormField(
+      isExpanded: true,
+initialValue: targetBranchId,
+decoration: const InputDecoration(labelText: 'Branch', border: OutlineInputBorder(), isDense: true),
+items: [
+...biz.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))),
+const DropdownMenuItem(value: 'ALL', child: Text('ALL BRANCHES (Shared Catalog)')),
+],
+onChanged: (v) {
+if (v != null) setDialogState(() => targetBranchId = v);
+},
+),
+const SizedBox(height: 8),
+TextField(controller: nameCtrl, decoration: InputDecoration(labelText: '${config.itemLabel} Name *', border: const OutlineInputBorder(), isDense: true)),
+const SizedBox(height: 8),
+TextField(controller: sellCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Selling Price (${widget.store.currencyCode}) *', border: const OutlineInputBorder(), isDense: true)),
+const SizedBox(height: 8),
+if (!useCustomCategory)
+Row(
+children: [
+Expanded(
+child: DropdownButtonFormField(
+      isExpanded: true,
+initialValue: selectedCategory,
+decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true),
+items: config.defaultCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+onChanged: (v) {
+if (v != null) setDialogState(() => selectedCategory = v);
+},
+),
+),
+const SizedBox(width: 6),
+TextButton(onPressed: () => setDialogState(() => useCustomCategory = true), child: const Text('+ Custom')),
+],
+)
+else
+Row(
+children: [
+Expanded(child: TextField(controller: customCatCtrl, decoration: const InputDecoration(labelText: 'Type Custom Category', border: OutlineInputBorder(), isDense: true))),
+IconButton(icon: const Icon(Icons.list), tooltip: 'Back to Preset Categories', onPressed: () => setDialogState(() => useCustomCategory = false)),
+],
+),
+const SizedBox(height: 8),
+OutlinedButton.icon(
+onPressed: () => setDialogState(() => showAdvanced = !showAdvanced),
+icon: Icon(showAdvanced ? Icons.expand_less : Icons.qr_code_scanner, size: 18),
+label: Text(showAdvanced ? 'Hide Barcode, Stock & Expiry' : '+ Barcode Scanner, Stock, Cost & Expiry (Optional)'),
+),
+if (showAdvanced) ...[
+const SizedBox(height: 8),
+Row(
+children: [
+Expanded(child: TextField(controller: barcodeCtrl, decoration: const InputDecoration(labelText: 'Barcode (Optional)', border: OutlineInputBorder(), isDense: true))),
+const SizedBox(width: 6),
+IconButton.filled(
+style: IconButton.styleFrom(backgroundColor: TmgColors.primaryNavy),
+tooltip: 'Scan Barcode with Camera / USB',
+onPressed: () async {
+final scanned = await showModalBottomSheet(
+context: context,
+isScrollControlled: true,
+builder: (_) => const BarcodeScannerSheet(),
+);
+if (scanned != null && scanned.isNotEmpty) {
+setDialogState(() => barcodeCtrl.text = scanned);
+}
+},
+icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
+),
+],
+),
+const SizedBox(height: 8),
+TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Buying / Cost Price (${widget.store.currencyCode} - Optional)', border: const OutlineInputBorder(), isDense: true)),
+SwitchListTile(
+contentPadding: EdgeInsets.zero,
+title: Text(trackStock ? 'Physical Stock (Deducts Qty on Sale)' : 'Service / Non-Stock Item (Unlimited)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+subtitle: const Text('Turn OFF for services, consultations, delivery fees or open kitchen items', style: TextStyle(fontSize: 11)),
+value: trackStock,
+onChanged: (v) => setDialogState(() => trackStock = v),
+),
+if (trackStock) TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Opening Stock (${config.unitLabel})', border: const OutlineInputBorder(), isDense: true)),
+if (config.trackBatchNumber) ...[
+const SizedBox(height: 8),
+TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Batch Number (Optional)', border: OutlineInputBorder(), isDense: true)),
+],
+if (config.trackExpiry) ...[
+const SizedBox(height: 8),
+TextField(controller: expiryDaysCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Days Until Expiry (Leave blank if none)', border: const OutlineInputBorder(), isDense: true)),
+],
+],
+],
+),
+),
+actions: [
+TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+ElevatedButton(
+style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+onPressed: () {
+final sell = double.tryParse(sellCtrl.text) ?? 0;
+if (nameCtrl.text.trim().isEmpty || sell <= 0) return;
+final cost = double.tryParse(costCtrl.text) ?? 0;
+final qty = int.tryParse(qtyCtrl.text) ?? 0;
+final expDays = int.tryParse(expiryDaysCtrl.text);
+final rawBarcode = barcodeCtrl.text.trim();
+final cleanName = nameCtrl.text.trim();
+final isDuplicate = widget.store.allCatalogItems.any(
+  (i) =>
+      i.businessId == widget.store.activeBusinessId &&
+      i.branchId == targetBranchId &&
+      ((rawBarcode.isNotEmpty && i.barcode == rawBarcode) ||
+          i.name.trim().toLowerCase() == cleanName.toLowerCase()),
+);
+if (isDuplicate) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('An item with this name or barcode already exists in the selected branch.'),
+      backgroundColor: Colors.orange,
+    ),
+  );
+  return;
+}
+final finalCategory = useCustomCategory && customCatCtrl.text.trim().isNotEmpty ? customCatCtrl.text.trim() : selectedCategory;
+widget.store.addCatalogItem(
+CatalogItemModel(
+id: 'itm${DateTime.now().microsecondsSinceEpoch}',
+businessId: widget.store.activeBusinessId,
+branchId: targetBranchId,
+name: cleanName,
+category: finalCategory,
+barcode: rawBarcode.isEmpty ? null : rawBarcode,
+costPriceUGX: cost,
+sellingPriceUGX: sell,
+currencyCode: widget.store.currencyCode,
+trackStock: trackStock,
+stockQty: trackStock ? qty : 0,
+batchNumber: config.trackBatchNumber && batchCtrl.text.trim().isNotEmpty ? batchCtrl.text.trim() : null,
+expiryDate: config.trackExpiry && expDays != null ? DateTime.now().add(Duration(days: expDays)) : null,
+description: addDescCtrl.text.trim().isEmpty ? null : addDescCtrl.text.trim(),
+imageUrl: addPhotoCtrl.text.trim().isEmpty ? null : addPhotoCtrl.text.trim(),
+isPublishedToMarketplace: publishOnCreate,
+),
+);
+Navigator.pop(ctx);
+},
+child: const Text('Save Item'),
+),
+],
+),
+),
+);
+}
+}
+
+
+
+

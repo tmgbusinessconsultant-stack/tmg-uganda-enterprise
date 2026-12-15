@@ -637,7 +637,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               controller: hqCtrl,
                               decoration: const InputDecoration(
                                 labelText: 'HQ Master Recovery Code',
-                                hintText: 'TMG-HQ-9911',
+                                hintText: 'Enter HQ Master Recovery Code',
                                 border: OutlineInputBorder(),
                               ),
                             ),

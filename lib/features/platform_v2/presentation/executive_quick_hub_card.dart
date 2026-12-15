@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_service.dart';
 import '../../../models/business_model.dart';
@@ -129,7 +129,7 @@ class ExecutiveQuickHubCard extends StatelessWidget {
         : (biz.branches.where((b) => b.id == selectedBranchId).firstOrNull?.name ?? 'Branch');
     final activePlan = TmgPlatformV2Service.instance.activePlan.name.toUpperCase();
 
-    return Column(
+    return LayoutBuilder(builder: (context, constraints) { final compact = constraints.maxWidth < 430; return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Top Talabat Branch Pill + Shopify Currency Pill
@@ -236,7 +236,7 @@ onTap: onOpenBranchesTab,
 ),
 const SizedBox(height: 10),
 ],
-);
+); });
 }
 }
 class _QuickTile extends StatelessWidget {

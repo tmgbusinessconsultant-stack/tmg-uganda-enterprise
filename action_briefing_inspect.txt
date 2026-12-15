@@ -1,0 +1,1333 @@
+﻿=== 1. Navigation & Dashboard Switcher in lib/main.dart ===
+
+  lib\main.dart:117:  late final TmgStore _store = widget.store;
+  lib\main.dart:118:  late final TmgPlatformV2Service _platform = TmgPlatformV2Service.instance;
+  lib\main.dart:119:  late final Listenable _appState = Listenable.merge([_store, _platform]);
+> lib\main.dart:120:  int _selectedIndex = 0;
+  lib\main.dart:121:  final TmgMarket? _selectedMarket = MarketConfig.initialWebMarket;
+  lib\main.dart:122:  late final TmgMarket _detectedMarket =
+  lib\main.dart:123:      MarketConfig.initialWebMarket ??
+  lib\main.dart:124:      MarketConfig.detectMarketFromDeviceLocale();
+  lib\main.dart:125:  String? _activeEcosystemSection = MarketConfig.initialWebSection;
+  lib\main.dart:126:  @override
+  lib\main.dart:285:                v2.clearActiveUser();
+  lib\main.dart:286:                _store.logout();
+  lib\main.dart:287:                if (mounted) {
+> lib\main.dart:288:                  setState(() => _selectedIndex = 0);
+  lib\main.dart:289:                }
+  lib\main.dart:290:              }
+  lib\main.dart:291:
+  lib\main.dart:292:              void handlePersonalUpgrade() {
+  lib\main.dart:293:                showSubscriptionUpgradeDialog(
+  lib\main.dart:294:                  context: personalCtx,
+  lib\main.dart:554:            WorkerTerminalScreen(store: _store),
+  lib\main.dart:555:          ];
+  lib\main.dart:556:    final navDestinations = isAdmin
+> lib\main.dart:557:        ? const <NavigationDestination>[
+> lib\main.dart:558:            NavigationDestination(
+  lib\main.dart:559:              icon: Icon(Icons.admin_panel_settings),
+  lib\main.dart:560:              label: 'Admin',
+  lib\main.dart:561:            ),
+> lib\main.dart:562:            NavigationDestination(
+  lib\main.dart:563:              icon: Icon(Icons.analytics),
+  lib\main.dart:564:              label: 'Clients',
+  lib\main.dart:565:            ),
+> lib\main.dart:566:            NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Ops'),
+> lib\main.dart:567:            NavigationDestination(
+  lib\main.dart:568:              icon: Icon(Icons.auto_awesome_mosaic),
+  lib\main.dart:569:              label: 'AI Studio',
+  lib\main.dart:570:            ),
+> lib\main.dart:571:            NavigationDestination(
+  lib\main.dart:572:              icon: Icon(Icons.point_of_sale),
+  lib\main.dart:573:              label: 'POS',
+  lib\main.dart:574:            ),
+  lib\main.dart:575:          ]
+  lib\main.dart:576:        : isSupervisor
+> lib\main.dart:577:        ? const <NavigationDestination>[
+> lib\main.dart:578:            NavigationDestination(
+  lib\main.dart:579:              icon: Icon(Icons.inventory_2),
+  lib\main.dart:580:              label: 'Operations',
+  lib\main.dart:581:            ),
+> lib\main.dart:582:            NavigationDestination(
+  lib\main.dart:583:              icon: Icon(Icons.folder_shared),
+  lib\main.dart:584:              label: 'Documents',
+  lib\main.dart:585:            ),
+> lib\main.dart:586:            NavigationDestination(
+  lib\main.dart:587:              icon: Icon(Icons.storefront),
+  lib\main.dart:588:              label: 'Market',
+  lib\main.dart:589:            ),
+> lib\main.dart:590:            NavigationDestination(
+  lib\main.dart:591:              icon: Icon(Icons.point_of_sale),
+  lib\main.dart:592:              label: 'POS',
+  lib\main.dart:593:            ),
+  lib\main.dart:594:          ]
+  lib\main.dart:595:        : isAccountant
+> lib\main.dart:596:        ? const <NavigationDestination>[
+> lib\main.dart:597:            NavigationDestination(
+  lib\main.dart:598:              icon: Icon(Icons.account_balance),
+  lib\main.dart:599:              label: 'Ledger & Tax',
+  lib\main.dart:600:            ),
+> lib\main.dart:601:            NavigationDestination(
+  lib\main.dart:602:              icon: Icon(Icons.analytics),
+  lib\main.dart:603:              label: 'Reports',
+  lib\main.dart:604:            ),
+> lib\main.dart:605:            NavigationDestination(
+  lib\main.dart:606:              icon: Icon(Icons.folder_shared),
+  lib\main.dart:607:              label: 'Documents',
+  lib\main.dart:608:            ),
+  lib\main.dart:609:          ]
+  lib\main.dart:610:        : isWorker
+> lib\main.dart:611:        ? const <NavigationDestination>[
+> lib\main.dart:612:            NavigationDestination(
+  lib\main.dart:613:              icon: Icon(Icons.point_of_sale),
+  lib\main.dart:614:              label: 'POS',
+  lib\main.dart:615:            ),
+> lib\main.dart:616:            NavigationDestination(
+  lib\main.dart:617:              icon: Icon(Icons.menu_book),
+  lib\main.dart:618:              label: 'My Docs',
+  lib\main.dart:619:            ),
+  lib\main.dart:620:          ]
+> lib\main.dart:621:        : const <NavigationDestination>[
+> lib\main.dart:622:            NavigationDestination(icon: Icon(Icons.analytics), label: 'Home'),
+> lib\main.dart:623:            NavigationDestination(
+  lib\main.dart:624:              icon: Icon(Icons.inventory_2),
+  lib\main.dart:625:              label: 'Stock',
+  lib\main.dart:626:            ),
+> lib\main.dart:627:            NavigationDestination(
+  lib\main.dart:628:              icon: Icon(Icons.auto_awesome_mosaic),
+  lib\main.dart:629:              label: 'AI Center',
+  lib\main.dart:630:            ),
+> lib\main.dart:631:            NavigationDestination(
+  lib\main.dart:632:              icon: Icon(Icons.storefront),
+  lib\main.dart:633:              label: 'Market',
+  lib\main.dart:634:            ),
+> lib\main.dart:635:            NavigationDestination(
+  lib\main.dart:636:              icon: Icon(Icons.point_of_sale),
+  lib\main.dart:637:              label: 'POS',
+  lib\main.dart:638:            ),
+  lib\main.dart:639:          ];
+> lib\main.dart:640:    final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
+  lib\main.dart:641:    String cleanProfileLabel(String raw) {
+  lib\main.dart:642:      final t = raw.trim();
+  lib\main.dart:643:      final m = RegExp(r'^(.+?)\s*\(\1\)$', caseSensitive: false).firstMatch(t);
+  lib\main.dart:644:      return m != null ? m.group(1)!.trim() : t;
+  lib\main.dart:645:    }
+  lib\main.dart:646:    final roleTitle = isAdmin
+  lib\main.dart:686:    void openAiCopilot() => showModalBottomSheet(
+  lib\main.dart:687:      context: context,
+  lib\main.dart:688:      isScrollControlled: true,
+> lib\main.dart:689:      builder: (_) => TmgAiCopilotSheet(store: _store),
+  lib\main.dart:690:    );
+  lib\main.dart:691:
+  lib\main.dart:692:    void openSettings() => showModalBottomSheet(
+  lib\main.dart:693:      context: context,
+  lib\main.dart:694:      isScrollControlled: true,
+  lib\main.dart:695:      builder: (_) => TmgRoleSettingsSheet(store: _store),
+  lib\main.dart:696:    );
+  lib\main.dart:697:
+  lib\main.dart:698:    void logout() {
+> lib\main.dart:699:      setState(() => _selectedIndex = 0);
+  lib\main.dart:700:      _store.logout();
+  lib\main.dart:701:    }
+  lib\main.dart:702:
+  lib\main.dart:703:    return Scaffold(
+  lib\main.dart:704:      appBar: AppBar(
+  lib\main.dart:705:        backgroundColor: TmgColors.primaryNavy,
+  lib\main.dart:1067:                                            ),
+  lib\main.dart:1068:                                          ),
+  lib\main.dart:1069:                                          onTap: () => setState(
+> lib\main.dart:1070:                                            () => _selectedIndex = idx,
+  lib\main.dart:1071:                                          ),
+  lib\main.dart:1072:                                        ),
+  lib\main.dart:1073:                                      ),
+  lib\main.dart:1074:                                    );
+  lib\main.dart:1075:                                  },
+  lib\main.dart:1076:                                ),
+  lib\main.dart:1126:          ? null
+  lib\main.dart:1127:          : NavigationBar(
+  lib\main.dart:1128:              selectedIndex: safeIndex,
+> lib\main.dart:1129:              onDestinationSelected: (idx) =>
+> lib\main.dart:1130:                  setState(() => _selectedIndex = idx),
+  lib\main.dart:1131:              destinations: navDestinations,
+  lib\main.dart:1132:            ),
+  lib\main.dart:1133:    );
+  lib\main.dart:1134:  }
+  lib\main.dart:1135:
+  lib\main.dart:1136:  Color _badgeColor(String status) {
+
+
+
+=== 2. Existing Briefing / Agenda Engines ===
+
+  lib\core\constants\bos_architecture.dart:483:    'enterprise_reporting_hub': BosModule.documents,
+  lib\core\constants\bos_architecture.dart:484:    'ai_executive_copilot': BosModule.inspectorAi,
+> lib\core\constants\bos_architecture.dart:485:    'scheduled_executive_digests': BosModule.documents,
+  lib\core\constants\bos_architecture.dart:486:    'external_api_webhooks': BosModule.settings,
+  lib\core\constants\bos_architecture.dart:487:    'advanced_role_delegation': BosModule.staff,
+  lib\core\constants\bos_architecture.dart:488:    'enterprise_forecasting': BosModule.finance,
+  lib\core\constants\bos_architecture.dart:489:    'release_packaging': BosModule.settings,
+  lib\core\governance\tenant_data_context.dart:10:  forecastEngine('forecast_engine', '30/60/90/365-Day Predictive 
+Forecasting'),
+  lib\core\governance\tenant_data_context.dart:11:  ceoCockpit('ceo_cockpit', 'Role-Scoped Executive Cockpit'),
+> lib\core\governance\tenant_data_context.dart:12:  autonomousBriefings('autonomous_briefings', '06:00 Autonomous 
+WhatsApp/Email Briefings');
+  lib\core\governance\tenant_data_context.dart:13:
+  lib\core\governance\tenant_data_context.dart:14:  final String key;
+  lib\core\governance\tenant_data_context.dart:15:  final String label;
+  lib\core\governance\tenant_data_context.dart:16:  const TmgIntelligenceFeature(this.key, this.label);
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:433:                          ),
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:434:                          
+OutlinedButton.icon(
+> lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:435:                            key: 
+const ValueKey('daily_governance_digest_btn'),
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:436:                            
+onPressed: () async {
+> lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:437:                              final 
+digest = await GovernanceAutomationEngine.generateDailyDigest(
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:438:                                
+businessId: widget.businessId,
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:439:                                
+bossName: widget.bossName,
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:440:                              );
+> lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:441:                              final 
+text = digest.toExecutiveText();
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:442:                              try {
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:443:                                await 
+Clipboard.setData(ClipboardData(text: text));
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:444:                              } catch 
+(e) {
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:445:                                // 
+Ignore incognito clipboard restriction
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:447:                              if 
+(!context.mounted) return;
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:448:                              
+setState(() => _lastActionStatus =
+> lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:449:                                  
+'Daily Governance Digest copied (${digest.criticalAlertCount} critical alerts).');
+> lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:450:                              
+_showExportPreviewDialog(context, 'Daily Governance Digest', text);
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:451:                            },
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:452:                            icon: 
+const Icon(Icons.summarize_outlined, size: 15),
+> lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:453:                            label: 
+const Text('Daily Digest', style: TextStyle(fontSize: 11.5)),
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:454:                          ),
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:455:                          
+OutlinedButton.icon(
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:456:                            key: 
+const ValueKey('sync_language_policy_btn'),
+  lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:457:                            
+onPressed: () async {
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:6:import 
+'../../../services/analytics/forecast_engine.dart';
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:7:import 
+'../../../services/analytics/root_cause_engine.dart';
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:8:import 
+'../../../services/autonomous/autonomous_briefing_scheduler.dart';
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:9:import 
+'../../../services/graph/business_graph_engine.dart';
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:10:
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:11:class CeoCockpitScreen extends StatefulWidget {
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:12:  final TenantDataContext tenant;
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:55:      ),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:56:    );
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:57:    final briefing = 
+AutonomousBriefingScheduler.generateMorningBriefing(
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:58:      tenant: widget.tenant,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:59:      businessName: widget.businessName,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:60:      graph: g,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:61:    );
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:216:            ),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:217:          const SizedBox(height: 14),
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:218:          // Autonomous 06:00 Morning Briefing Card
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:219:          Card(
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:220:            color: Colors.amber.shade50,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:221:            shape: RoundedRectangleBorder(
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:222:              borderRadius: BorderRadius.circular(12),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:229:                children: [
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:230:                  const Text(
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:231:                    'AUTONOMOUS 06:00 MORNING 
+EXECUTIVE BRIEFING',
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:232:                    style: TextStyle(fontWeight: 
+FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:233:                  ),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:234:                  const SizedBox(height: 8),
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:235:                  Text(briefing.formattedMessage, 
+style: const TextStyle(fontSize: 11.5, height: 1.35)),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:236:                  const SizedBox(height: 10),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:237:                  Wrap(
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:238:                    spacing: 8,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:239:                    runSpacing: 6,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:244:                          foregroundColor: 
+Colors.white,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:245:                        ),
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:246:                        onPressed: () => 
+AutonomousBriefingScheduler.dispatchWhatsAppBriefing(
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:247:                          tenant: widget.tenant,
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:248:                          briefing: briefing,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:249:                          actorName: _selectedRole,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:250:                          phoneDigits: 
+widget.ownerPhone,
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:251:                        ),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:252:                        icon: const Icon(Icons.send, 
+size: 15),
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:253:                        label: const Text('Send 
+WhatsApp Briefing', style: TextStyle(fontSize: 11.5)),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:254:                      ),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:255:                      OutlinedButton.icon(
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:256:                        onPressed: () {
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:257:                          
+Clipboard.setData(ClipboardData(text: briefing.formattedMessage));
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:258:                          
+ScaffoldMessenger.of(context).showSnackBar(
+> lib\features\dashboard\widgets\ceo_cockpit_screen.dart:259:                            const SnackBar(content: 
+Text('Morning briefing copied to clipboard.')),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:260:                          );
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:261:                        },
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:262:                        icon: const Icon(Icons.copy, 
+size: 15),
+  lib\features\dashboard\widgets\ceo_cockpit_screen.dart:263:                        label: const Text('Copy Text', 
+style: TextStyle(fontSize: 11.5)),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:110:                const SizedBox(height: 
+10),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:111:                OutlinedButton.icon(
+> lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:112:                  key: const 
+ValueKey('copy_ceo_360_briefing_btn'),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:113:                  style: 
+OutlinedButton.styleFrom(
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:114:                    foregroundColor: 
+Colors.white,
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:115:                    side: const 
+BorderSide(color: Colors.white38),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:116:                  ),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:117:                  onPressed: () {
+> lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:118:                    final text = 
+s.toCeoBriefingText();
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:119:                    
+Clipboard.setData(ClipboardData(text: text));
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:120:                    setState(() => 
+_copiedBanner = text);
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:121:                  },
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:122:                  icon: const 
+Icon(Icons.copy_all_outlined, size: 15),
+> lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:123:                  label: const 
+Text('Copy Executive 360° Board Briefing', style: TextStyle(fontSize: 11.5)),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:124:                ),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:125:                if (_copiedBanner != 
+null) ...[
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:126:                  const SizedBox(height: 
+8),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:127:                  Container(
+> lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:128:                    key: const 
+Key('ceo_360_briefing_preview'),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:129:                    width: 
+double.infinity,
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:130:                    padding: const 
+EdgeInsets.all(8),
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:131:                    decoration: 
+BoxDecoration(
+  lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:132:                      color: 
+Colors.black.withValues(alpha: 0.25),
+  lib\features\dashboard\boss_dashboard_screen.dart:21:import '../enterprise/enterprise_reporting_hub_screen.dart';
+  lib\features\dashboard\boss_dashboard_screen.dart:22:import '../enterprise/ai_executive_copilot_screen.dart';
+> lib\features\dashboard\boss_dashboard_screen.dart:23:import 
+'../enterprise/scheduled_executive_digests_screen.dart';
+  lib\features\dashboard\boss_dashboard_screen.dart:24:import '../enterprise/external_api_webhooks_screen.dart';
+  lib\features\dashboard\boss_dashboard_screen.dart:25:import '../enterprise/role_delegation_screen.dart';
+  lib\features\dashboard\boss_dashboard_screen.dart:26:import '../enterprise/enterprise_forecasting_screen.dart';
+  lib\features\dashboard\boss_dashboard_screen.dart:27:import '../../services/procurement/procurement_engine.dart';
+  lib\features\dashboard\boss_dashboard_screen.dart:1220:                              icon: 
+Icons.psychology_outlined,
+  lib\features\dashboard\boss_dashboard_screen.dart:1221:                              title: 'AI Executive 
+Co-Pilot',
+> lib\features\dashboard\boss_dashboard_screen.dart:1222:                              subtitle: 'Board Briefings, 
+Risk Alerts & Action Recommendations',
+  lib\features\dashboard\boss_dashboard_screen.dart:1223:                              color: 
+Colors.deepPurple.shade800,
+  lib\features\dashboard\boss_dashboard_screen.dart:1224:                              onTap: () => Navigator.push(
+  lib\features\dashboard\boss_dashboard_screen.dart:1225:                                context,
+  lib\features\dashboard\boss_dashboard_screen.dart:1226:                                MaterialPageRoute(
+  lib\features\dashboard\boss_dashboard_screen.dart:1236:                            child: _execActionTile(
+  lib\features\dashboard\boss_dashboard_screen.dart:1237:                              icon: 
+Icons.schedule_send_outlined,
+> lib\features\dashboard\boss_dashboard_screen.dart:1238:                              title: 'Scheduled Executive 
+Digests',
+  lib\features\dashboard\boss_dashboard_screen.dart:1239:                              subtitle: 'Daily/Weekly 
+WhatsApp & Email Briefs',
+  lib\features\dashboard\boss_dashboard_screen.dart:1240:                              color: Colors.teal.shade900,
+  lib\features\dashboard\boss_dashboard_screen.dart:1241:                              onTap: () => Navigator.push(
+  lib\features\dashboard\boss_dashboard_screen.dart:1242:                                context,
+  lib\features\dashboard\boss_dashboard_screen.dart:1243:                                MaterialPageRoute(
+  lib\features\dashboard\boss_dashboard_screen.dart:1244:                                  builder: (_) =>
+> lib\features\dashboard\boss_dashboard_screen.dart:1245:                                      
+ScheduledExecutiveDigestsScreen(
+  lib\features\dashboard\boss_dashboard_screen.dart:1246:                                        store: 
+widget.store,
+  lib\features\dashboard\boss_dashboard_screen.dart:1247:                                      ),
+  lib\features\dashboard\boss_dashboard_screen.dart:1248:                                ),
+  lib\features\dashboard\boss_dashboard_screen.dart:1249:                              ),
+  lib\features\enterprise\ai_executive_copilot_screen.dart:12:}
+  lib\features\enterprise\ai_executive_copilot_screen.dart:13:class _AiExecutiveCopilotScreenState extends 
+State<AiExecutiveCopilotScreen> {
+> lib\features\enterprise\ai_executive_copilot_screen.dart:14:  late Future<ExecutiveBriefingReport> 
+_briefingFuture =
+> lib\features\enterprise\ai_executive_copilot_screen.dart:15:      
+AiExecutiveCopilotEngine.generateBriefing(store: widget.store);
+  lib\features\enterprise\ai_executive_copilot_screen.dart:16:  ActionExecutionOutcome? _lastOutcome;
+  lib\features\enterprise\ai_executive_copilot_screen.dart:17:  void _refresh() {
+  lib\features\enterprise\ai_executive_copilot_screen.dart:18:    setState(() {
+> lib\features\enterprise\ai_executive_copilot_screen.dart:19:      _briefingFuture =
+> lib\features\enterprise\ai_executive_copilot_screen.dart:20:          
+AiExecutiveCopilotEngine.generateBriefing(store: widget.store);
+  lib\features\enterprise\ai_executive_copilot_screen.dart:21:    });
+  lib\features\enterprise\ai_executive_copilot_screen.dart:22:  }
+  lib\features\enterprise\ai_executive_copilot_screen.dart:23:  Future<void> _executeAction(ExecutiveInsight 
+insight) async {
+  lib\features\enterprise\ai_executive_copilot_screen.dart:24:    final outcome = await 
+AiExecutiveCopilotEngine.executeInsightAction(
+  lib\features\enterprise\ai_executive_copilot_screen.dart:29:    setState(() {
+  lib\features\enterprise\ai_executive_copilot_screen.dart:30:      _lastOutcome = outcome;
+> lib\features\enterprise\ai_executive_copilot_screen.dart:31:      _briefingFuture =
+> lib\features\enterprise\ai_executive_copilot_screen.dart:32:          
+AiExecutiveCopilotEngine.generateBriefing(store: widget.store);
+  lib\features\enterprise\ai_executive_copilot_screen.dart:33:    });
+  lib\features\enterprise\ai_executive_copilot_screen.dart:34:  }
+  lib\features\enterprise\ai_executive_copilot_screen.dart:35:  Color _severityColor(InsightSeverity s) {
+  lib\features\enterprise\ai_executive_copilot_screen.dart:36:    switch (s) {
+  lib\features\enterprise\ai_executive_copilot_screen.dart:55:        actions: [
+  lib\features\enterprise\ai_executive_copilot_screen.dart:56:          IconButton(
+> lib\features\enterprise\ai_executive_copilot_screen.dart:57:            tooltip: 'Regenerate Briefing',
+  lib\features\enterprise\ai_executive_copilot_screen.dart:58:            onPressed: _refresh,
+  lib\features\enterprise\ai_executive_copilot_screen.dart:59:            icon: const Icon(Icons.refresh),
+  lib\features\enterprise\ai_executive_copilot_screen.dart:60:          ),
+  lib\features\enterprise\ai_executive_copilot_screen.dart:61:        ],
+  lib\features\enterprise\ai_executive_copilot_screen.dart:62:      ),
+> lib\features\enterprise\ai_executive_copilot_screen.dart:63:      body: FutureBuilder<ExecutiveBriefingReport>(
+> lib\features\enterprise\ai_executive_copilot_screen.dart:64:        future: _briefingFuture,
+  lib\features\enterprise\ai_executive_copilot_screen.dart:65:        builder: (context, snapshot) {
+  lib\features\enterprise\ai_executive_copilot_screen.dart:66:          if (!snapshot.hasData) {
+  lib\features\enterprise\ai_executive_copilot_screen.dart:67:            return const Center(child: 
+CircularProgressIndicator());
+  lib\features\enterprise\ai_executive_copilot_screen.dart:68:          }
+  lib\features\enterprise\ai_executive_copilot_screen.dart:105:                        children: [
+  lib\features\enterprise\ai_executive_copilot_screen.dart:106:                          const Text(
+> lib\features\enterprise\ai_executive_copilot_screen.dart:107:                            'EXECUTIVE BOARD 
+BRIEFING',
+  lib\features\enterprise\ai_executive_copilot_screen.dart:108:                            style: TextStyle(
+  lib\features\enterprise\ai_executive_copilot_screen.dart:109:                                color: 
+Colors.amberAccent,
+  lib\features\enterprise\ai_executive_copilot_screen.dart:110:                                fontWeight: 
+FontWeight.bold,
+  lib\features\enterprise\ai_executive_copilot_screen.dart:111:                                fontSize: 12.5),
+  lib\features\enterprise\ai_executive_copilot_screen.dart:152:                        
+AiExecutiveCopilotEngine.exportNarrativePdf(report),
+  lib\features\enterprise\ai_executive_copilot_screen.dart:153:                    icon: const 
+Icon(Icons.picture_as_pdf, size: 15),
+> lib\features\enterprise\ai_executive_copilot_screen.dart:154:                    label: const Text('Export 
+Briefing PDF',
+  lib\features\enterprise\ai_executive_copilot_screen.dart:155:                        style: TextStyle(fontSize: 
+11)),
+  lib\features\enterprise\ai_executive_copilot_screen.dart:156:                  ),
+  lib\features\enterprise\ai_executive_copilot_screen.dart:157:                  OutlinedButton.icon(
+  lib\features\enterprise\ai_executive_copilot_screen.dart:158:                    onPressed: () => 
+SharePlus.instance
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:3:import '../../core/theme/app_theme.dart';
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:4:import 
+'../../core/utils/country_dial_service.dart';
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:5:import 
+'../../services/analytics/scheduled_digest_engine.dart';
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:6:import '../../services/offline/tmg_store.dart';
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:7:
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:8:class ScheduledExecutiveDigestsScreen extends 
+StatefulWidget {
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:9:  final TmgStore store;
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:10:
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:11:  const 
+ScheduledExecutiveDigestsScreen({super.key, required this.store});
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:12:
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:13:  @override
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:14:  State<ScheduledExecutiveDigestsScreen> 
+createState() =>
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:15:      _ScheduledExecutiveDigestsScreenState();
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:16:}
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:17:
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:18:class _ScheduledExecutiveDigestsScreenState
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:19:    extends 
+State<ScheduledExecutiveDigestsScreen> {
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:20:  final _nameCtrl = TextEditingController();
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:21:  final _contactCtrl = TextEditingController();
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:22:  String _channel = 'WHATSAPP';
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:23:  DigestCadence _cadence = 
+DigestCadence.dailySummary;
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:24:  String? _statusBanner;
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:25:  String? _nameError;
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:26:  String? _contactError;
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:27:
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:52:});
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:53:if (_nameError != null || _contactError != 
+null) return;
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:54:ScheduledDigestEngine.createSubscription(
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:55:store: widget.store,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:56:recipientName: name,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:57:recipientContact: contact,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:58:channel: _channel,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:66:}
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:67:Future _runDueNow() async {
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:68:final sent = await 
+ScheduledDigestEngine.runDueDigests(store: widget.store);
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:69:if (!mounted) return;
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:70:setState(() {
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:71:_statusBanner = sent.isNotEmpty
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:72:? 'Queued ${sent.length} due executive 
+digest(s) locally; no external message was sent.'
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:73:: 'All active subscriptions are already up to 
+date.';
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:74:});
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:75:}
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:76:Future _retryFailed() async {
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:77:final count =
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:78:await 
+ScheduledDigestEngine.retryFailedDeliveries(store: widget.store);
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:79:if (!mounted) return;
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:80:setState(() {
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:81:_statusBanner = count > 0
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:82:? 'Re-queued $count failed digest(s) locally; 
+external delivery is not connected.'
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:83:: 'No failed queue items to retry.';
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:84:});
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:85:}
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:86:@override
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:87:Widget build(BuildContext context) {
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:88:final bizId = widget.store.activeBusiness.id;
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:89:final subs = 
+ScheduledDigestEngine.subscriptionsForBusiness(bizId);
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:90:final logs = 
+ScheduledDigestEngine.logsForBusiness(bizId);
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:91:final fmt = DateFormat('dd MMM HH:mm');
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:92:return Scaffold(
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:93:appBar: AppBar(
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:94:backgroundColor: TmgColors.primaryNavy,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:95:foregroundColor: Colors.white,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:96:title: const Text(
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:97:'Scheduled Executive Digests',
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:98:style: TextStyle(fontSize: 15, fontWeight: 
+FontWeight.bold),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:99:),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:100:),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:101:body: ListView(
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:143:onPressed: _runDueNow,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:144:icon: const Icon(Icons.send, size: 15),
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:145:label: const Text('Run Due Digests Now',
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:146:style: TextStyle(fontSize: 11)),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:147:),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:148:OutlinedButton.icon(
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:149:onPressed: _retryFailed,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:163:children: [
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:164:const Text(
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:165:'ADD EXECUTIVE DIGEST SUBSCRIPTION',
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:166:style: TextStyle(
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:167:fontSize: 11.5,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:168:fontWeight: FontWeight.bold,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:169:color: Colors.black54),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:204:border: OutlineInputBorder(),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:205:),
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:206:items: DigestCadence.values
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:207:.map((c) => DropdownMenuItem(
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:208:value: c,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:209:child: Text(c.title,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:210:style: const TextStyle(fontSize: 11)),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:254:onPressed: _addSubscription,
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:255:icon: const Icon(Icons.add_alert, size: 15),
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:256:label: const Text('Save Digest Schedule',
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:257:style: TextStyle(fontSize: 11.5)),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:258:),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:259:],
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:260:),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:276:padding: EdgeInsets.all(12),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:277:child: Text(
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:278:'No digest schedules configured yet. Add a 
+Daily or Weekly executive digest above.',
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:279:style: TextStyle(fontSize: 11.5),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:280:),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:281:),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:282:)
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:296:children: [
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:297:IconButton(
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:298:tooltip: 'Queue Instant Digest Locally',
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:299:icon: const Icon(Icons.bolt, size: 18),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:300:onPressed: () async {
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:301:await 
+ScheduledDigestEngine.dispatchSubscription(
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:302:store: widget.store, sub: s);
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:303:if (!mounted) return;
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:304:setState(() {
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:305:_statusBanner =
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:312:onChanged: (val) {
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:313:setState(() {
+> 
+lib\features\enterprise\scheduled_executive_digests_screen.dart:314:ScheduledDigestEngine.toggleSubscription(s.id, 
+val);
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:315:});
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:316:},
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:317:),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:318:],
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:343:trailing: Chip(
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:344:label: Text(
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:345:l.status == DigestDeliveryStatus.delivered
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:346:? 'QUEUED - NOT CONFIRMED'
+> lib\features\enterprise\scheduled_executive_digests_screen.dart:347:: l.status == DigestDeliveryStatus.failed
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:348:? 'SIMULATED FAILURE'
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:349:: 'QUEUED OFFLINE',
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:350:style: const TextStyle(fontSize: 9.5)),
+  lib\features\enterprise\scheduled_executive_digests_screen.dart:351:visualDensity: VisualDensity.compact,
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:152:                  ),
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:153:                  IconButton(
+> lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:154:                    tooltip: 'Ask Gemmie 
+AI for Morning Briefing',
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:155:                    icon: const Icon(
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:156:                      Icons.auto_awesome,
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:157:                      color: 
+Color(0xFFD97706),
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:158:                    ),
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:159:                    onPressed: () {
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:160:                      final brief =
+> lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:161:                          
+UnifiedAgendaEngine.buildMorningBriefingText(
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:162:                            widget.store,
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:163:                          );
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:164:                      final prompt =
+> lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:165:                          'Review my 
+Unified Agenda Briefing below and give me a prioritized action plan for today and this week:\n\n$brief';
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:166:                      
+Navigator.pop(context);
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:167:                      showModalBottomSheet(
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:168:                        context: context,
+  lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:169:                        
+isScrollControlled: true,
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:186:  }
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:187:
+> lib\features\unified_agenda\services\unified_agenda_engine.dart:188:  static String 
+buildMorningBriefingText(TmgStore store) {
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:189:    final all = collectEvents(store);
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:190:    final overdue = all.where((e) => 
+e.isOverdue).length;
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:191:    final todayList = all.where((e) => 
+e.isDueToday).toList();
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:192:    final now = DateTime.now();
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:201:        .length;
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:202:    final buf = StringBuffer()
+> lib\features\unified_agenda\services\unified_agenda_engine.dart:203:      ..writeln('TMG Unified Agenda 
+Briefing:')
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:204:      ..writeln('- Overdue items: $overdue')
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:205:      ..writeln('- Due today: 
+${todayList.length}')
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:206:      ..writeln('- Upcoming in next 7 days: 
+$weekCount');
+  lib\features\unified_agenda\services\unified_agenda_engine.dart:207:    for (final item in todayList.take(5)) {
+  lib\models\document_governance_models.dart:17:  static int _rotr(int x, int n) => ((x & 0xffffffff) >>> n) | ((x 
+<< (32 - n)) & 0xffffffff);
+  lib\models\document_governance_models.dart:18:
+> lib\models\document_governance_models.dart:19:  static String hexDigest(String input) {
+  lib\models\document_governance_models.dart:20:    final msg = utf8.encode(input);
+  lib\models\document_governance_models.dart:21:    final bitLen = msg.length * 8;
+  lib\models\document_governance_models.dart:22:    final padLen = ((msg.length + 8) ~/ 64 + 1) * 64;
+  lib\models\document_governance_models.dart:23:    final padded = Uint8List(padLen);
+  lib\models\document_governance_models.dart:227:    final payload =
+  lib\models\document_governance_models.dart:228:        
+'$documentId|$signerId|$signerName|${signedAt.toUtc().toIso8601String()}|$contentSnapshot';
+> lib\models\document_governance_models.dart:229:    return 'SIG-${GovernanceSha256.hexDigest(payload).substring(0, 
+24)}';
+  lib\models\document_governance_models.dart:230:  }
+  lib\models\document_governance_models.dart:231:
+  lib\models\document_governance_models.dart:232:  Map<String, dynamic> toMap() => {
+  lib\models\document_governance_models.dart:233:        'id': id,
+  lib\models\document_governance_models.dart:451:  })  : createdAt = createdAt ?? DateTime.now(),
+  lib\models\document_governance_models.dart:452:        contentHash = contentHash ??
+> lib\models\document_governance_models.dart:453:            
+GovernanceSha256.hexDigest('$documentId|$versionNumber|$title|$extractedText');
+  lib\models\document_governance_models.dart:454:
+  lib\models\document_governance_models.dart:455:  Map<String, dynamic> toMap() => {
+  lib\models\document_governance_models.dart:456:        'id': id,
+  lib\models\document_governance_models.dart:457:        'documentId': documentId,
+  lib\models\document_governance_models.dart:533:    final canonicalPayload =
+  lib\models\document_governance_models.dart:534:        '$previousHash|$id|$entityId|$entityType|$action|$performed
+By|${timestamp.toUtc().toIso8601String()}|${jsonEncode(canonicalMeta)}';
+> lib\models\document_governance_models.dart:535:    return GovernanceSha256.hexDigest(canonicalPayload);
+  lib\models\document_governance_models.dart:536:  }
+  lib\models\document_governance_models.dart:537:
+  lib\models\document_governance_models.dart:538:  bool hasValidHash() {
+  lib\models\document_governance_models.dart:539:    final expected = computeHash(
+  lib\services\analytics\ai_executive_copilot_engine.dart:61:}
+  lib\services\analytics\ai_executive_copilot_engine.dart:62:
+> lib\services\analytics\ai_executive_copilot_engine.dart:63:class ExecutiveBriefingReport {
+  lib\services\analytics\ai_executive_copilot_engine.dart:64:  final String businessId;
+  lib\services\analytics\ai_executive_copilot_engine.dart:65:  final String businessName;
+  lib\services\analytics\ai_executive_copilot_engine.dart:66:  final DateTime generatedAt;
+  lib\services\analytics\ai_executive_copilot_engine.dart:67:  final int healthScore;
+  lib\services\analytics\ai_executive_copilot_engine.dart:72:  final String managementCommentary;
+  lib\services\analytics\ai_executive_copilot_engine.dart:73:
+> lib\services\analytics\ai_executive_copilot_engine.dart:74:  const ExecutiveBriefingReport({
+  lib\services\analytics\ai_executive_copilot_engine.dart:75:    required this.businessId,
+  lib\services\analytics\ai_executive_copilot_engine.dart:76:    required this.businessName,
+  lib\services\analytics\ai_executive_copilot_engine.dart:77:    required this.generatedAt,
+  lib\services\analytics\ai_executive_copilot_engine.dart:78:    required this.healthScore,
+  lib\services\analytics\ai_executive_copilot_engine.dart:87:    final fmt = DateFormat('dd MMM yyyy HH:mm');
+  lib\services\analytics\ai_executive_copilot_engine.dart:88:    final buf = StringBuffer();
+> lib\services\analytics\ai_executive_copilot_engine.dart:89:    buf.writeln('TMG ENTERPRISE — EXECUTIVE BOARD 
+BRIEFING');
+  lib\services\analytics\ai_executive_copilot_engine.dart:90:    buf.writeln(
+  lib\services\analytics\ai_executive_copilot_engine.dart:91:      'Business: $businessName | Generated: 
+${fmt.format(generatedAt)}',
+  lib\services\analytics\ai_executive_copilot_engine.dart:92:    );
+  lib\services\analytics\ai_executive_copilot_engine.dart:93:    buf.writeln('AI Health Score: $healthScore/100 
+($healthLabel)');
+  lib\services\analytics\ai_executive_copilot_engine.dart:122:    final buf = StringBuffer();
+  lib\services\analytics\ai_executive_copilot_engine.dart:123:    buf.writeln(
+> lib\services\analytics\ai_executive_copilot_engine.dart:124:      '<html><head><meta 
+charset="utf-8"><title>Executive Board Briefing</title></head><body>',
+  lib\services\analytics\ai_executive_copilot_engine.dart:125:    );
+> lib\services\analytics\ai_executive_copilot_engine.dart:126:    buf.writeln('<h1>TMG ENTERPRISE — EXECUTIVE BOARD 
+BRIEFING</h1>');
+  lib\services\analytics\ai_executive_copilot_engine.dart:127:    buf.writeln(
+  lib\services\analytics\ai_executive_copilot_engine.dart:128:      '<p><strong>Business:</strong> $businessName | 
+<strong>Generated:</strong> ${fmt.format(generatedAt)} | <strong>AI Health Score:</strong> $healthScore/100 
+($healthLabel)</p>',
+  lib\services\analytics\ai_executive_copilot_engine.dart:129:    );
+  lib\services\analytics\ai_executive_copilot_engine.dart:130:    buf.writeln('<h2>1. Executive 
+Summary</h2><p>$executiveSummary</p>');
+  lib\services\analytics\ai_executive_copilot_engine.dart:156:
+  lib\services\analytics\ai_executive_copilot_engine.dart:157:class AiExecutiveCopilotEngine {
+> lib\services\analytics\ai_executive_copilot_engine.dart:158:  static Future<ExecutiveBriefingReport> 
+generateBriefing({
+  lib\services\analytics\ai_executive_copilot_engine.dart:159:    required TmgStore store,
+  lib\services\analytics\ai_executive_copilot_engine.dart:160:  }) async {
+  lib\services\analytics\ai_executive_copilot_engine.dart:161:    final biz = store.activeBusiness;
+  lib\services\analytics\ai_executive_copilot_engine.dart:162:    final curr = biz.currencyCode;
+  lib\services\analytics\ai_executive_copilot_engine.dart:344:    final managementCommentary =
+  lib\services\analytics\ai_executive_copilot_engine.dart:345:        'Operations across ${matrix.length} 
+branch(es) remain synchronized in real time. Key management focus areas are clearing $pendingApprovals pending 
+approval(s), addressing $totalLowStock low-stock item(s), and converting ${CurrencyService.format(pipelineVal, 
+curr)} in open CRM pipeline.';
+> lib\services\analytics\ai_executive_copilot_engine.dart:346:    return ExecutiveBriefingReport(
+  lib\services\analytics\ai_executive_copilot_engine.dart:347:      businessId: biz.id,
+  lib\services\analytics\ai_executive_copilot_engine.dart:348:      businessName: biz.businessName.trim().isNotEmpty
+  lib\services\analytics\ai_executive_copilot_engine.dart:349:          ? biz.businessName.trim()
+  lib\services\analytics\ai_executive_copilot_engine.dart:350:          : biz.bossName,
+  lib\services\analytics\ai_executive_copilot_engine.dart:539:  }
+  lib\services\analytics\ai_executive_copilot_engine.dart:540:
+> lib\services\analytics\ai_executive_copilot_engine.dart:541:  static Future<void> 
+exportNarrativePdf(ExecutiveBriefingReport report) async {
+  lib\services\analytics\ai_executive_copilot_engine.dart:542:    final pdf = await 
+PdfFontService.createUnicodeDocument();
+  lib\services\analytics\ai_executive_copilot_engine.dart:543:    final fmt = DateFormat('dd MMM yyyy HH:mm');
+  lib\services\analytics\ai_executive_copilot_engine.dart:544:    pdf.addPage(
+  lib\services\analytics\ai_executive_copilot_engine.dart:545:      pw.MultiPage(
+  lib\services\analytics\ai_executive_copilot_engine.dart:547:        build: (ctx) => [
+  lib\services\analytics\ai_executive_copilot_engine.dart:548:          pw.Text(
+> lib\services\analytics\ai_executive_copilot_engine.dart:549:            'TMG ENTERPRISE — AI EXECUTIVE BOARD 
+BRIEFING',
+  lib\services\analytics\ai_executive_copilot_engine.dart:550:            style: pw.TextStyle(fontSize: 15, 
+fontWeight: pw.FontWeight.bold),
+  lib\services\analytics\ai_executive_copilot_engine.dart:551:          ),
+  lib\services\analytics\ai_executive_copilot_engine.dart:552:          pw.SizedBox(height: 4),
+  lib\services\analytics\ai_executive_copilot_engine.dart:553:          pw.Text(
+  lib\services\analytics\ai_executive_copilot_engine.dart:599:    await Printing.sharePdf(
+  lib\services\analytics\ai_executive_copilot_engine.dart:600:      bytes: await pdf.save(),
+> lib\services\analytics\ai_executive_copilot_engine.dart:601:      filename: 
+'TMG_Executive_Briefing_${report.businessId}.pdf',
+  lib\services\analytics\ai_executive_copilot_engine.dart:602:    );
+  lib\services\analytics\ai_executive_copilot_engine.dart:603:  }
+  lib\services\analytics\ai_executive_copilot_engine.dart:604:}
+  lib\services\analytics\executive_360_command_engine.dart:48:  });
+  lib\services\analytics\executive_360_command_engine.dart:49:
+> lib\services\analytics\executive_360_command_engine.dart:50:  String toCeoBriefingText() {
+  lib\services\analytics\executive_360_command_engine.dart:51:    return '''
+> lib\services\analytics\executive_360_command_engine.dart:52:TMG ENTERPRISE — EXECUTIVE 360° CEO BRIEFING 
+($businessName)
+  lib\services\analytics\executive_360_command_engine.dart:53:1. Finance: Revenue $currencyCode 
+${recognizedRevenue.toStringAsFixed(0)} | Net Margin $netMarginPercent% | Net Cash $currencyCode 
+${netCashPosition.toStringAsFixed(0)}
+  lib\services\analytics\executive_360_command_engine.dart:54:2. Growth (CRM): Open Pipeline $currencyCode 
+${openPipelineValue.toStringAsFixed(0)} | Weighted Forecast $currencyCode 
+${weightedForecastValue.toStringAsFixed(0)}
+  lib\services\analytics\executive_360_command_engine.dart:55:3. Assets & Supply: Fixed Asset NBV $currencyCode 
+${totalAssetNetBookValue.toStringAsFixed(0)} | Supplier Score $supplierAverageScore/100
+  lib\services\analytics\executive_360_command_engine.dart:56:4. Workforce & Docs: HR Avg Rating 
+$hrAverageRating/5.0 | E-Signed Docs $signedDocumentsCount | Partner Portals $activePartnerSessionsCount
+  lib\services\analytics\scheduled_digest_engine.dart:6:import 'ai_executive_copilot_engine.dart';
+  lib\services\analytics\scheduled_digest_engine.dart:7:
+> lib\services\analytics\scheduled_digest_engine.dart:8:enum DigestCadence {
+  lib\services\analytics\scheduled_digest_engine.dart:9:  dailySummary(
+  lib\services\analytics\scheduled_digest_engine.dart:10:    'Daily Executive Summary',
+  lib\services\analytics\scheduled_digest_engine.dart:11:    'Daily KPI snapshot & priority risk alerts',
+  lib\services\analytics\scheduled_digest_engine.dart:12:  ),
+  lib\services\analytics\scheduled_digest_engine.dart:17:  monthlySnapshot(
+  lib\services\analytics\scheduled_digest_engine.dart:18:    'Monthly KPI Snapshot',
+> lib\services\analytics\scheduled_digest_engine.dart:19:    'Full monthly P&L, compliance & CRM conversion digest',
+  lib\services\analytics\scheduled_digest_engine.dart:20:  );
+  lib\services\analytics\scheduled_digest_engine.dart:21:
+  lib\services\analytics\scheduled_digest_engine.dart:22:  final String title;
+  lib\services\analytics\scheduled_digest_engine.dart:23:  final String description;
+> lib\services\analytics\scheduled_digest_engine.dart:24:  const DigestCadence(this.title, this.description);
+  lib\services\analytics\scheduled_digest_engine.dart:25:}
+  lib\services\analytics\scheduled_digest_engine.dart:26:
+> lib\services\analytics\scheduled_digest_engine.dart:27:enum DigestDeliveryStatus { delivered, queuedOffline, 
+failed }
+  lib\services\analytics\scheduled_digest_engine.dart:28:
+> lib\services\analytics\scheduled_digest_engine.dart:29:class ExecutiveDigestSubscription {
+  lib\services\analytics\scheduled_digest_engine.dart:30:  final String id;
+  lib\services\analytics\scheduled_digest_engine.dart:31:  final String businessId;
+  lib\services\analytics\scheduled_digest_engine.dart:32:  final String recipientName;
+  lib\services\analytics\scheduled_digest_engine.dart:33:  final String recipientContact;
+  lib\services\analytics\scheduled_digest_engine.dart:34:  final String channel; // 'WHATSAPP', 'EMAIL', 'IN_APP'
+> lib\services\analytics\scheduled_digest_engine.dart:35:  final DigestCadence cadence;
+  lib\services\analytics\scheduled_digest_engine.dart:36:  final String timezoneLabel;
+  lib\services\analytics\scheduled_digest_engine.dart:37:  final int sendHourLocal;
+  lib\services\analytics\scheduled_digest_engine.dart:38:  bool isActive;
+  lib\services\analytics\scheduled_digest_engine.dart:39:  DateTime? lastSentAt;
+  lib\services\analytics\scheduled_digest_engine.dart:40:
+> lib\services\analytics\scheduled_digest_engine.dart:41:  ExecutiveDigestSubscription({
+  lib\services\analytics\scheduled_digest_engine.dart:42:    required this.id,
+  lib\services\analytics\scheduled_digest_engine.dart:43:    required this.businessId,
+  lib\services\analytics\scheduled_digest_engine.dart:44:    required this.recipientName,
+  lib\services\analytics\scheduled_digest_engine.dart:45:    required this.recipientContact,
+  lib\services\analytics\scheduled_digest_engine.dart:57:    final elapsed = now.difference(lastSentAt!);
+  lib\services\analytics\scheduled_digest_engine.dart:58:    switch (cadence) {
+> lib\services\analytics\scheduled_digest_engine.dart:59:      case DigestCadence.dailySummary:
+  lib\services\analytics\scheduled_digest_engine.dart:60:        return elapsed.inHours >= 23;
+> lib\services\analytics\scheduled_digest_engine.dart:61:      case DigestCadence.weeklyBoard:
+  lib\services\analytics\scheduled_digest_engine.dart:62:        return elapsed.inDays >= 7;
+> lib\services\analytics\scheduled_digest_engine.dart:63:      case DigestCadence.monthlySnapshot:
+  lib\services\analytics\scheduled_digest_engine.dart:64:        return elapsed.inDays >= 28;
+  lib\services\analytics\scheduled_digest_engine.dart:65:    }
+  lib\services\analytics\scheduled_digest_engine.dart:66:  }
+  lib\services\analytics\scheduled_digest_engine.dart:67:
+  lib\services\analytics\scheduled_digest_engine.dart:79:  };
+  lib\services\analytics\scheduled_digest_engine.dart:80:
+> lib\services\analytics\scheduled_digest_engine.dart:81:  factory ExecutiveDigestSubscription.fromMap(Map<String, 
+dynamic> m) =>
+> lib\services\analytics\scheduled_digest_engine.dart:82:      ExecutiveDigestSubscription(
+  lib\services\analytics\scheduled_digest_engine.dart:83:        id: m['id'] as String,
+  lib\services\analytics\scheduled_digest_engine.dart:84:        businessId: m['businessId'] as String,
+  lib\services\analytics\scheduled_digest_engine.dart:85:        recipientName: (m['recipientName'] as String?) ?? 
+'Executive',
+  lib\services\analytics\scheduled_digest_engine.dart:86:        recipientContact: (m['recipientContact'] as 
+String?) ?? '',
+  lib\services\analytics\scheduled_digest_engine.dart:87:        channel: (m['channel'] as String?) ?? 'WHATSAPP',
+> lib\services\analytics\scheduled_digest_engine.dart:88:        cadence: DigestCadence.values.firstWhere(
+  lib\services\analytics\scheduled_digest_engine.dart:89:          (e) => e.name == m['cadence'],
+> lib\services\analytics\scheduled_digest_engine.dart:90:          orElse: () => DigestCadence.dailySummary,
+  lib\services\analytics\scheduled_digest_engine.dart:91:        ),
+  lib\services\analytics\scheduled_digest_engine.dart:92:        timezoneLabel:
+  lib\services\analytics\scheduled_digest_engine.dart:93:            (m['timezoneLabel'] as String?) ??
+  lib\services\analytics\scheduled_digest_engine.dart:94:            'UTC+03:00 (East Africa / Qatar)',
+  lib\services\analytics\scheduled_digest_engine.dart:101:}
+  lib\services\analytics\scheduled_digest_engine.dart:102:
+> lib\services\analytics\scheduled_digest_engine.dart:103:class DigestDeliveryLog {
+  lib\services\analytics\scheduled_digest_engine.dart:104:  final String id;
+  lib\services\analytics\scheduled_digest_engine.dart:105:  final String subscriptionId;
+  lib\services\analytics\scheduled_digest_engine.dart:106:  final String businessId;
+> lib\services\analytics\scheduled_digest_engine.dart:107:  final DigestCadence cadence;
+  lib\services\analytics\scheduled_digest_engine.dart:108:  final String channel;
+  lib\services\analytics\scheduled_digest_engine.dart:109:  final String recipientContact;
+  lib\services\analytics\scheduled_digest_engine.dart:110:  final DateTime attemptedAt;
+> lib\services\analytics\scheduled_digest_engine.dart:111:  DigestDeliveryStatus status;
+  lib\services\analytics\scheduled_digest_engine.dart:112:  int retryCount;
+  lib\services\analytics\scheduled_digest_engine.dart:113:  String previewSnippet;
+  lib\services\analytics\scheduled_digest_engine.dart:114:
+> lib\services\analytics\scheduled_digest_engine.dart:115:  DigestDeliveryLog({
+  lib\services\analytics\scheduled_digest_engine.dart:116:    required this.id,
+  lib\services\analytics\scheduled_digest_engine.dart:117:    required this.subscriptionId,
+  lib\services\analytics\scheduled_digest_engine.dart:118:    required this.businessId,
+  lib\services\analytics\scheduled_digest_engine.dart:119:    required this.cadence,
+  lib\services\analytics\scheduled_digest_engine.dart:127:}
+  lib\services\analytics\scheduled_digest_engine.dart:128:
+> lib\services\analytics\scheduled_digest_engine.dart:129:class ScheduledDigestEngine {
+> lib\services\analytics\scheduled_digest_engine.dart:130:  static final List<ExecutiveDigestSubscription> 
+_subscriptions = [];
+> lib\services\analytics\scheduled_digest_engine.dart:131:  static final List<DigestDeliveryLog> _logs = [];
+  lib\services\analytics\scheduled_digest_engine.dart:132:
+> lib\services\analytics\scheduled_digest_engine.dart:133:  static List<ExecutiveDigestSubscription> 
+subscriptionsForBusiness(
+  lib\services\analytics\scheduled_digest_engine.dart:134:    String businessId,
+  lib\services\analytics\scheduled_digest_engine.dart:135:  ) => _subscriptions.where((s) => s.businessId == 
+businessId).toList();
+  lib\services\analytics\scheduled_digest_engine.dart:136:
+> lib\services\analytics\scheduled_digest_engine.dart:137:  static List<DigestDeliveryLog> logsForBusiness(String 
+businessId) =>
+  lib\services\analytics\scheduled_digest_engine.dart:138:      _logs.where((l) => l.businessId == 
+businessId).toList()
+  lib\services\analytics\scheduled_digest_engine.dart:139:        ..sort((a, b) => 
+b.attemptedAt.compareTo(a.attemptedAt));
+  lib\services\analytics\scheduled_digest_engine.dart:140:
+  lib\services\analytics\scheduled_digest_engine.dart:141:  static void clearForTest() {
+  lib\services\analytics\scheduled_digest_engine.dart:144:  }
+  lib\services\analytics\scheduled_digest_engine.dart:145:
+> lib\services\analytics\scheduled_digest_engine.dart:146:  static ExecutiveDigestSubscription createSubscription({
+  lib\services\analytics\scheduled_digest_engine.dart:147:    required TmgStore store,
+  lib\services\analytics\scheduled_digest_engine.dart:148:    required String recipientName,
+  lib\services\analytics\scheduled_digest_engine.dart:149:    required String recipientContact,
+  lib\services\analytics\scheduled_digest_engine.dart:150:    required String channel,
+> lib\services\analytics\scheduled_digest_engine.dart:151:    required DigestCadence cadence,
+  lib\services\analytics\scheduled_digest_engine.dart:152:    String timezoneLabel = 'UTC+03:00 (East Africa / 
+Qatar)',
+  lib\services\analytics\scheduled_digest_engine.dart:153:    int sendHourLocal = 8,
+  lib\services\analytics\scheduled_digest_engine.dart:154:  }) {
+  lib\services\analytics\scheduled_digest_engine.dart:155:    final biz = store.activeBusiness;
+> lib\services\analytics\scheduled_digest_engine.dart:156:    final sub = ExecutiveDigestSubscription(
+  lib\services\analytics\scheduled_digest_engine.dart:157:      id: IdGenerator.next('DIG'),
+  lib\services\analytics\scheduled_digest_engine.dart:158:      businessId: biz.id,
+  lib\services\analytics\scheduled_digest_engine.dart:159:      recipientName: recipientName.trim(),
+  lib\services\analytics\scheduled_digest_engine.dart:160:      recipientContact: recipientContact.trim(),
+  lib\services\analytics\scheduled_digest_engine.dart:175:  }
+  lib\services\analytics\scheduled_digest_engine.dart:176:
+> lib\services\analytics\scheduled_digest_engine.dart:177:  static Future<DigestDeliveryLog> dispatchSubscription({
+  lib\services\analytics\scheduled_digest_engine.dart:178:    required TmgStore store,
+> lib\services\analytics\scheduled_digest_engine.dart:179:    required ExecutiveDigestSubscription sub,
+  lib\services\analytics\scheduled_digest_engine.dart:180:    bool simulateFailure = false,
+  lib\services\analytics\scheduled_digest_engine.dart:181:  }) async {
+  lib\services\analytics\scheduled_digest_engine.dart:182:    final biz = store.activeBusiness;
+> lib\services\analytics\scheduled_digest_engine.dart:183:    final briefing = await 
+AiExecutiveCopilotEngine.generateBriefing(
+  lib\services\analytics\scheduled_digest_engine.dart:184:      store: store,
+  lib\services\analytics\scheduled_digest_engine.dart:185:    );
+  lib\services\analytics\scheduled_digest_engine.dart:186:    final fmt = DateFormat('dd MMM yyyy HH:mm');
+  lib\services\analytics\scheduled_digest_engine.dart:187:    final body =
+> lib\services\analytics\scheduled_digest_engine.dart:188:        '[${sub.cadence.title}] ${biz.bossName} 
+(${fmt.format(briefing.generatedAt)})\n'
+> lib\services\analytics\scheduled_digest_engine.dart:189:        'AI Health: ${briefing.healthScore}/100 
+(${briefing.healthLabel})\n'
+> lib\services\analytics\scheduled_digest_engine.dart:190:        '${briefing.executiveSummary}';
+  lib\services\analytics\scheduled_digest_engine.dart:191:
+  lib\services\analytics\scheduled_digest_engine.dart:192:    final status = simulateFailure
+> lib\services\analytics\scheduled_digest_engine.dart:193:        ? DigestDeliveryStatus.failed
+> lib\services\analytics\scheduled_digest_engine.dart:194:        : DigestDeliveryStatus.delivered;
+  lib\services\analytics\scheduled_digest_engine.dart:195:
+  lib\services\analytics\scheduled_digest_engine.dart:196:    if (!simulateFailure) {
+  lib\services\analytics\scheduled_digest_engine.dart:197:      store.queueNotificationOutbox(
+  lib\services\analytics\scheduled_digest_engine.dart:198:        channel: sub.channel,
+  lib\services\analytics\scheduled_digest_engine.dart:204:    }
+  lib\services\analytics\scheduled_digest_engine.dart:205:
+> lib\services\analytics\scheduled_digest_engine.dart:206:    final log = DigestDeliveryLog(
+  lib\services\analytics\scheduled_digest_engine.dart:207:      id: IdGenerator.next('DLG'),
+  lib\services\analytics\scheduled_digest_engine.dart:208:      subscriptionId: sub.id,
+  lib\services\analytics\scheduled_digest_engine.dart:209:      businessId: biz.id,
+  lib\services\analytics\scheduled_digest_engine.dart:210:      cadence: sub.cadence,
+  lib\services\analytics\scheduled_digest_engine.dart:213:      attemptedAt: DateTime.now(),
+  lib\services\analytics\scheduled_digest_engine.dart:214:      status: status,
+> lib\services\analytics\scheduled_digest_engine.dart:215:      previewSnippet: briefing.executiveSummary,
+  lib\services\analytics\scheduled_digest_engine.dart:216:    );
+  lib\services\analytics\scheduled_digest_engine.dart:217:    _logs.insert(0, log);
+  lib\services\analytics\scheduled_digest_engine.dart:218:
+  lib\services\analytics\scheduled_digest_engine.dart:219:    await AuditLogService.record(
+  lib\services\analytics\scheduled_digest_engine.dart:221:      actorName: store.loggedInUserName.isNotEmpty
+  lib\services\analytics\scheduled_digest_engine.dart:222:          ? store.loggedInUserName
+> lib\services\analytics\scheduled_digest_engine.dart:223:          : 'Digest Scheduler',
+  lib\services\analytics\scheduled_digest_engine.dart:224:      businessId: biz.id,
+  lib\services\analytics\scheduled_digest_engine.dart:225:      action: simulateFailure
+> lib\services\analytics\scheduled_digest_engine.dart:226:          ? 'DIGEST_SIMULATED_FAILURE: 
+${sub.cadence.title}'
+> lib\services\analytics\scheduled_digest_engine.dart:227:          : 'DIGEST_QUEUED_NOT_CONFIRMED: 
+${sub.cadence.title}',
+  lib\services\analytics\scheduled_digest_engine.dart:228:      details: simulateFailure
+  lib\services\analytics\scheduled_digest_engine.dart:229:          ? 'Simulated failure for ${sub.channel} • 
+Recipient: ${sub.recipientContact}'
+  lib\services\analytics\scheduled_digest_engine.dart:230:          : 'Queued in local outbox for ${sub.channel} • 
+Recipient: ${sub.recipientContact}; external delivery is not connected or confirmed.',
+  lib\services\analytics\scheduled_digest_engine.dart:231:    );
+  lib\services\analytics\scheduled_digest_engine.dart:234:  }
+  lib\services\analytics\scheduled_digest_engine.dart:235:
+> lib\services\analytics\scheduled_digest_engine.dart:236:  static Future<List<DigestDeliveryLog>> runDueDigests({
+  lib\services\analytics\scheduled_digest_engine.dart:237:    required TmgStore store,
+  lib\services\analytics\scheduled_digest_engine.dart:238:    DateTime? nowOverride,
+  lib\services\analytics\scheduled_digest_engine.dart:239:  }) async {
+  lib\services\analytics\scheduled_digest_engine.dart:240:    final now = nowOverride ?? DateTime.now();
+  lib\services\analytics\scheduled_digest_engine.dart:243:        .where((s) => s.businessId == bizId && 
+s.isDueAt(now))
+  lib\services\analytics\scheduled_digest_engine.dart:244:        .toList();
+> lib\services\analytics\scheduled_digest_engine.dart:245:    final results = <DigestDeliveryLog>[];
+  lib\services\analytics\scheduled_digest_engine.dart:246:    for (final sub in due) {
+  lib\services\analytics\scheduled_digest_engine.dart:247:      results.add(await dispatchSubscription(store: 
+store, sub: sub));
+  lib\services\analytics\scheduled_digest_engine.dart:248:    }
+  lib\services\analytics\scheduled_digest_engine.dart:249:    return results;
+  lib\services\analytics\scheduled_digest_engine.dart:255:        .where(
+  lib\services\analytics\scheduled_digest_engine.dart:256:          (l) =>
+> lib\services\analytics\scheduled_digest_engine.dart:257:              l.businessId == bizId && l.status == 
+DigestDeliveryStatus.failed,
+  lib\services\analytics\scheduled_digest_engine.dart:258:        )
+  lib\services\analytics\scheduled_digest_engine.dart:259:        .toList();
+  lib\services\analytics\scheduled_digest_engine.dart:260:    int recovered = 0;
+  lib\services\analytics\scheduled_digest_engine.dart:261:    for (final log in failedLogs) {
+  lib\services\analytics\scheduled_digest_engine.dart:262:      log.retryCount++;
+> lib\services\analytics\scheduled_digest_engine.dart:263:      log.status = DigestDeliveryStatus.delivered;
+  lib\services\analytics\scheduled_digest_engine.dart:264:      store.queueNotificationOutbox(
+  lib\services\analytics\scheduled_digest_engine.dart:265:        channel: log.channel,
+  lib\services\analytics\scheduled_digest_engine.dart:266:        recipient: log.recipientContact,
+  lib\services\analytics\scheduled_digest_engine.dart:267:        title: '[RETRY #${log.retryCount}] 
+${log.cadence.title}',
+  lib\services\analytics\scheduled_digest_engine.dart:275:        actorName: store.loggedInUserName.isNotEmpty
+  lib\services\analytics\scheduled_digest_engine.dart:276:            ? store.loggedInUserName
+> lib\services\analytics\scheduled_digest_engine.dart:277:            : 'Digest Retry Engine',
+  lib\services\analytics\scheduled_digest_engine.dart:278:        businessId: bizId,
+> lib\services\analytics\scheduled_digest_engine.dart:279:        action: 'DIGEST_RETRY_QUEUED ($recovered queued)',
+> lib\services\analytics\scheduled_digest_engine.dart:280:        details: 'Re-queued failed executive digests 
+locally; external delivery is not connected or confirmed.',
+  lib\services\analytics\scheduled_digest_engine.dart:281:      );
+  lib\services\analytics\scheduled_digest_engine.dart:282:    }
+  lib\services\analytics\scheduled_digest_engine.dart:283:    return recovered;
+  lib\services\analytics\scheduled_digest_engine.dart:284:  }
+  lib\services\analytics\tmg_live_ai_service.dart:389:                )
+  lib\services\analytics\tmg_live_ai_service.dart:390:                .join(', ');
+> lib\services\analytics\tmg_live_ai_service.dart:391:      final agendaBrief = 
+UnifiedAgendaEngine.buildMorningBriefingText(store);
+  lib\services\analytics\tmg_live_ai_service.dart:392:      return 'You are $brandScope Personal Wealth & Finance 
+AI Advisor helping ${personalUser?.fullName ?? staffName} (${store.currencyCode}). '
+  lib\services\analytics\tmg_live_ai_service.dart:393:          'Live Personal Wallets: $walletSummary. Unified 
+Personal Agenda: $agendaBrief. '
+  lib\services\analytics\tmg_live_ai_service.dart:394:          'Focus strictly on personal income budgeting, 
+emergency savings rate, debt payoff prioritization, and tax-ready personal statements. '
+  lib\services\analytics\tmg_live_ai_service.dart:395:          'STRICT BOUNDARY: Never mention retail POS 
+registers, staff payroll, or shop inventory clutter. $extraContext';
+  lib\services\analytics\tmg_offline_feature_coach.dart:78:                )
+  lib\services\analytics\tmg_offline_feature_coach.dart:79:                .join('\n');
+> lib\services\analytics\tmg_offline_feature_coach.dart:80:      final agendaBrief = 
+UnifiedAgendaEngine.buildMorningBriefingText(store);
+  lib\services\analytics\tmg_offline_feature_coach.dart:81:      if (q.contains('agenda') ||
+  lib\services\analytics\tmg_offline_feature_coach.dart:82:          q.contains('calendar') ||
+  lib\services\analytics\tmg_offline_feature_coach.dart:83:          q.contains('schedule') ||
+  lib\services\analytics\tmg_offline_feature_coach.dart:84:          q.contains('due') ||
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:10:import '../security/audit_log_service.dart';
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:11:
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:12:class AutonomousExecutiveBriefing {
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:13:  final String briefingId;
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:14:  final String businessId;
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:15:  final String businessName;
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:16:  final DateTime generatedAtLocal;
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:17:  final Money totalRevenue;
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:26:  final String formattedMessage;
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:27:
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:28:  const AutonomousExecutiveBriefing({
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:29:    required this.briefingId,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:30:    required this.businessId,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:31:    required this.businessName,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:32:    required this.generatedAtLocal,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:33:    required this.totalRevenue,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:44:}
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:45:
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:46:class AutonomousBriefingScheduler {
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:47:  static AutonomousExecutiveBriefing 
+generateMorningBriefing({
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:48:    required TenantDataContext tenant,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:49:    required String businessName,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:50:    required BusinessKnowledgeGraph graph,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:51:  }) {
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:52:    
+tenant.assertFeatureEnabled(TmgIntelligenceFeature.autonomousBriefings);
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:53:
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:54:    final curr = tenant.currencyCode;
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:55:    final now = DateTime.now();
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:56:    final rev = graph.totalRevenue;
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:81:    final dateLabel = DateFormat('EEE, dd MMM yyyy 
+• 06:00').format(now);
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:82:    final msg = '''
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:83:*TMG BUSINESS INTELLIGENCE OS — MORNING BRIEFING*
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:84:*$businessName* ($dateLabel)
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:85:
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:86:*Recognized Revenue:* ${rev.format()}
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:87:*True Net Profit:* ${profit.format()}
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:97:'''.trim();
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:98:
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:99:    return AutonomousExecutiveBriefing(
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:100:      briefingId: 
+'BRIEF-${now.millisecondsSinceEpoch}',
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:101:      businessId: tenant.businessId,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:102:      businessName: businessName,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:103:      generatedAtLocal: now,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:104:      totalRevenue: rev,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:115:  }
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:116:
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:117:  static Future<void> dispatchWhatsAppBriefing({
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:118:    required TenantDataContext tenant,
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:119:    required AutonomousExecutiveBriefing briefing,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:120:    required String actorName,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:121:    String? phoneDigits,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:122:  }) async {
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:123:    final cleanPhone = (phoneDigits ?? 
+'').replaceAll(RegExp(r'[^0-9]'), '');
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:124:    final waUri = Uri.https('wa.me', 
+cleanPhone.isEmpty ? '/' : '/$cleanPhone', {'text': briefing.formattedMessage});
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:125:
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:126:    await AuditLogService.record(
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:127:      businessId: tenant.businessId,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:128:      actorName: actorName,
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:129:      actorRole: tenant.actorRole,
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:130:      action: 'AUTONOMOUS_BRIEFING_DISPATCHED',
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:131:      details: 'Dispatched ${briefing.briefingId} 
+(${briefing.primaryIssueTitle})',
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:132:    );
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:133:
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:134:    if (await canLaunchUrl(waUri)) {
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:135:      final ok = await launchUrl(waUri, mode: 
+LaunchMode.externalApplication);
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:138:    await SharePlus.instance.share(
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:139:      ShareParams(
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:140:        text: briefing.formattedMessage,
+> lib\services\autonomous\autonomous_briefing_scheduler.dart:141:        subject: 'TMG Morning Executive Briefing — 
+${briefing.businessName}',
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:142:      ),
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:143:    );
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:144:  }
+  lib\services\autonomous\autonomous_briefing_scheduler.dart:145:}
+  lib\services\backup\encrypted_backup_service.dart:7:  static const String _runtimeKeySalt = 
+String.fromEnvironment('TMG_BACKUP_SALT', defaultValue: 'TMG_WORKSPACE_V1_SALT');
+  lib\services\backup\encrypted_backup_service.dart:8:  static enc.Key _deriveAesKey() {
+> lib\services\backup\encrypted_backup_service.dart:9:    final digest = 
+sha256.convert(utf8.encode(_runtimeKeySalt)).bytes;
+> lib\services\backup\encrypted_backup_service.dart:10:    return enc.Key(Uint8List.fromList(digest));
+  lib\services\backup\encrypted_backup_service.dart:11:  }
+  lib\services\backup\encrypted_backup_service.dart:12:  static String defaultFileName([DateTime? now]) {
+  lib\services\backup\encrypted_backup_service.dart:13:    final dt = now ?? DateTime.now();
+  lib\services\backup\encrypted_backup_service.dart:14:    final y = dt.year.toString().padLeft(4, '0');
+  lib\services\enterprise\enterprise_p2_engine.dart:1816:  }) {
+  lib\services\enterprise\enterprise_p2_engine.dart:1817:    final cleanDev = developerId.trim().isEmpty ? 
+'dev_default' : developerId.trim();
+> lib\services\enterprise\enterprise_p2_engine.dart:1818:    final keyDigest = sha256
+  lib\services\enterprise\enterprise_p2_engine.dart:1819:        
+.convert(utf8.encode('tmg_sandbox_key:$cleanDev:v$rotationVersion'))
+  lib\services\enterprise\enterprise_p2_engine.dart:1820:        .toString()
+  lib\services\enterprise\enterprise_p2_engine.dart:1821:        .substring(0, 16);
+> lib\services\enterprise\enterprise_p2_engine.dart:1822:    final secretDigest = sha256
+  lib\services\enterprise\enterprise_p2_engine.dart:1823:        
+.convert(utf8.encode('tmg_whsec:$cleanDev:v$rotationVersion'))
+  lib\services\enterprise\enterprise_p2_engine.dart:1824:        .toString()
+  lib\services\enterprise\enterprise_p2_engine.dart:1825:        .substring(0, 24);
+  lib\services\enterprise\enterprise_p2_engine.dart:1826:    return {
+  lib\services\enterprise\enterprise_p2_engine.dart:1827:      'developerId': cleanDev,
+> lib\services\enterprise\enterprise_p2_engine.dart:1828:      'sandboxApiKey': 
+'tmg_test_${keyDigest}_v$rotationVersion',
+> lib\services\enterprise\enterprise_p2_engine.dart:1829:      'webhookSigningSecret': 'whsec_$secretDigest',
+  lib\services\enterprise\enterprise_p2_engine.dart:1830:      'rotationVersion': '$rotationVersion',
+  lib\services\enterprise\enterprise_p2_engine.dart:1831:    };
+  lib\services\enterprise\enterprise_p2_engine.dart:1832:  }
+  lib\services\enterprise\enterprise_p2_engine.dart:1833:
+  lib\services\enterprise\enterprise_p2_engine.dart:1908:  }) {
+  lib\services\enterprise\enterprise_p2_engine.dart:1909:    final raw = 
+'$developerId|$appId|$appName|TMG_CERTIFIED_V53';
+> lib\services\enterprise\enterprise_p2_engine.dart:1910:    final digest = 
+sha256.convert(utf8.encode(raw)).toString();
+> lib\services\enterprise\enterprise_p2_engine.dart:1911:    final shortCode = digest.substring(0, 8).toUpperCase();
+  lib\services\enterprise\enterprise_p2_engine.dart:1912:    return {
+  lib\services\enterprise\enterprise_p2_engine.dart:1913:      'certificateId': 'TMG-CERT-2026-$shortCode',
+> lib\services\enterprise\enterprise_p2_engine.dart:1914:      'manifestSha256': digest,
+  lib\services\enterprise\enterprise_p2_engine.dart:1915:      'issuer': 'TMG Enterprise Security & Ecosystem 
+Authority',
+  lib\services\enterprise\enterprise_p2_engine.dart:1916:      'status': 'CERTIFIED_ACTIVE',
+  lib\services\enterprise\enterprise_p2_engine.dart:1917:    };
+  lib\services\enterprise\enterprise_p2_engine.dart:1918:  }
+  lib\services\governance\compliance_operations_service.dart:210:
+  lib\services\governance\compliance_operations_service.dart:211:    fileContents.forEach((name, bytes) {
+> lib\services\governance\compliance_operations_service.dart:212:      fileHashes[name] = 
+GovernanceSha256.hexDigest(utf8.decode(bytes));
+  lib\services\governance\compliance_operations_service.dart:213:      archive.addFile(ArchiveFile(name, 
+bytes.length, bytes));
+  lib\services\governance\compliance_operations_service.dart:214:    });
+  lib\services\governance\compliance_operations_service.dart:215:
+  lib\services\governance\compliance_operations_service.dart:216:    final manifestJson = const 
+JsonEncoder.withIndent('  ').convert({
+  lib\services\governance\compliance_operations_service.dart:227:    final encoded = ZipEncoder().encode(archive) 
+?? <int>[];
+  lib\services\governance\compliance_operations_service.dart:228:    final zipBytes = Uint8List.fromList(encoded);
+> lib\services\governance\compliance_operations_service.dart:229:    final bundleHash = 
+GovernanceSha256.hexDigest(base64Encode(zipBytes));
+  lib\services\governance\compliance_operations_service.dart:230:
+  lib\services\governance\compliance_operations_service.dart:231:    return ComplianceBundleArtifact(
+  lib\services\governance\compliance_operations_service.dart:232:      fileName: 
+'tmg_audit_bundle_${document.id}.zip',
+  lib\services\governance\compliance_operations_service.dart:233:      zipBytes: zipBytes,
+  lib\services\governance\enterprise_collaboration_service.dart:42:    // 1. Magic-link external reviewer session 
+check (hashed token only)
+  lib\services\governance\enterprise_collaboration_service.dart:43:    if (magicLinkToken != null && 
+magicLinkToken.trim().isNotEmpty) {
+> lib\services\governance\enterprise_collaboration_service.dart:44:      final incomingHash = 
+GovernanceSha256.hexDigest(magicLinkToken.trim());
+  lib\services\governance\enterprise_collaboration_service.dart:45:      final grantIdx = _grants.indexWhere(
+  lib\services\governance\enterprise_collaboration_service.dart:46:        (g) =>
+  lib\services\governance\enterprise_collaboration_service.dart:47:            g.documentId == document.id &&
+  lib\services\governance\enterprise_collaboration_service.dart:48:            g.isExternalReviewer &&
+  lib\services\governance\enterprise_collaboration_service.dart:299:    final rawBytes = List.generate(24, (int _) 
+=> rng.nextInt(256));
+  lib\services\governance\enterprise_collaboration_service.dart:300:    final rawToken = 'tmg_ext${rawBytes.map((b) 
+=> b.toRadixString(16).padLeft(2, '0')).join()}';
+> lib\services\governance\enterprise_collaboration_service.dart:301:    final tokenHash = 
+GovernanceSha256.hexDigest(rawToken);
+  lib\services\governance\enterprise_collaboration_service.dart:302:    final shareRes = shareDocument(
+  lib\services\governance\enterprise_collaboration_service.dart:303:      tierKey: tierKey,
+  lib\services\governance\enterprise_collaboration_service.dart:304:      document: document,
+  lib\services\governance\enterprise_collaboration_service.dart:305:      recipientId: reviewerEmail,
+  lib\services\governance\enterprise_collaboration_service.dart:817:
+  lib\services\governance\enterprise_collaboration_service.dart:818:    final canonical = jsonEncode(payload);
+> lib\services\governance\enterprise_collaboration_service.dart:819:    payload['packetSha256'] = 
+GovernanceSha256.hexDigest(canonical);
+  lib\services\governance\enterprise_collaboration_service.dart:820:    return const JsonEncoder.withIndent('  
+').convert(payload);
+  lib\services\governance\enterprise_collaboration_service.dart:821:  }
+  lib\services\governance\enterprise_collaboration_service.dart:822:}
+  lib\services\governance\executive_operations_intelligence_engine.dart:194:          title: 'Governance Inactivity 
+Drift',
+  lib\services\governance\executive_operations_intelligence_engine.dart:195:          probabilityPercent: 55,
+> lib\services\governance\executive_operations_intelligence_engine.dart:196:          preventiveAction: 'Schedule 
+weekly Boss Digest review & KPI card audit.',
+  lib\services\governance\executive_operations_intelligence_engine.dart:197:        ),
+  lib\services\governance\executive_operations_intelligence_engine.dart:198:      );
+  lib\services\governance\executive_operations_intelligence_engine.dart:199:    }
+  lib\services\governance\executive_operations_intelligence_engine.dart:200:    final offlineSyncs = logs
+  lib\services\governance\executive_operations_intelligence_engine.dart:227:          title: 'Low Governance 
+Compliance Drift',
+  lib\services\governance\executive_operations_intelligence_engine.dart:228:          probabilityPercent: 14,
+> lib\services\governance\executive_operations_intelligence_engine.dart:229:          preventiveAction: 'Maintain 
+weekly automated Daily Digest monitoring.',
+  lib\services\governance\executive_operations_intelligence_engine.dart:230:        ),
+  lib\services\governance\executive_operations_intelligence_engine.dart:231:      );
+  lib\services\governance\executive_operations_intelligence_engine.dart:232:    }
+  lib\services\governance\executive_operations_intelligence_engine.dart:233:
+  lib\services\governance\governance_automation_engine.dart:30:}
+  lib\services\governance\governance_automation_engine.dart:31:
+> lib\services\governance\governance_automation_engine.dart:32:class DailyGovernanceDigest {
+  lib\services\governance\governance_automation_engine.dart:33:  final String businessId;
+  lib\services\governance\governance_automation_engine.dart:34:  final String bossName;
+  lib\services\governance\governance_automation_engine.dart:35:  final DateTime generatedAt;
+  lib\services\governance\governance_automation_engine.dart:36:  final EnterpriseEffectivenessSnapshot scorecard;
+  lib\services\governance\governance_automation_engine.dart:38:  final List<GovernanceAlertItem> alerts;
+  lib\services\governance\governance_automation_engine.dart:39:
+> lib\services\governance\governance_automation_engine.dart:40:  const DailyGovernanceDigest({
+  lib\services\governance\governance_automation_engine.dart:41:    required this.businessId,
+  lib\services\governance\governance_automation_engine.dart:42:    required this.bossName,
+  lib\services\governance\governance_automation_engine.dart:43:    required this.generatedAt,
+  lib\services\governance\governance_automation_engine.dart:44:    required this.scorecard,
+  lib\services\governance\governance_automation_engine.dart:122:}
+  lib\services\governance\governance_automation_engine.dart:123:
+> lib\services\governance\governance_automation_engine.dart:124:/// Phase 9.7 (v3.65.0): Startup Governance 
+Hydration, Daily Digest & Alert Engine
+  lib\services\governance\governance_automation_engine.dart:125:class GovernanceAutomationEngine {
+  lib\services\governance\governance_automation_engine.dart:126:  static const String stateBoxName = 
+'governance_automation_state';
+  lib\services\governance\governance_automation_engine.dart:127:  static EnterpriseEffectivenessSnapshot? 
+_cachedStartupSnapshot;
+  lib\services\governance\governance_automation_engine.dart:128:  static bool _hydrated = false;
+  lib\services\governance\governance_automation_engine.dart:238:    return alerts;
+  lib\services\governance\governance_automation_engine.dart:239:  }
+> lib\services\governance\governance_automation_engine.dart:240:  /// Phase 9.7B: Generates the Daily Governance 
+Report Digest + Alerts.
+> lib\services\governance\governance_automation_engine.dart:241:  static Future generateDailyDigest({
+  lib\services\governance\governance_automation_engine.dart:242:    required String businessId,
+  lib\services\governance\governance_automation_engine.dart:243:    required String bossName,
+  lib\services\governance\governance_automation_engine.dart:244:  }) async {
+  lib\services\governance\governance_automation_engine.dart:245:    final scorecard = await 
+EnterpriseEffectivenessScorecard.evaluate(businessId);
+  lib\services\governance\governance_automation_engine.dart:251:        .length;
+  lib\services\governance\governance_automation_engine.dart:252:    final alerts = evaluateAlerts(scorecard: 
+scorecard, auditLogs: logs);
+> lib\services\governance\governance_automation_engine.dart:253:    return DailyGovernanceDigest(
+  lib\services\governance\governance_automation_engine.dart:254:      businessId: businessId,
+  lib\services\governance\governance_automation_engine.dart:255:      bossName: bossName,
+  lib\services\governance\governance_automation_engine.dart:256:      generatedAt: DateTime.now().toUtc(),
+  lib\services\governance\governance_automation_engine.dart:257:      scorecard: scorecard,
+  lib\services\governance\operational_readiness_service.dart:303:  }) {
+  lib\services\governance\operational_readiness_service.dart:304:    final encoded = jsonEncode(state);
+> lib\services\governance\operational_readiness_service.dart:305:    final digest = 
+sha256.convert(utf8.encode(encoded)).toString();
+  lib\services\governance\operational_readiness_service.dart:306:    return VerifiedTenantSnapshot(
+  lib\services\governance\operational_readiness_service.dart:307:      tenantId: tenantId,
+  lib\services\governance\operational_readiness_service.dart:308:      capturedAt: capturedAt ?? DateTime.now(),
+  lib\services\governance\operational_readiness_service.dart:309:      payloadJson: encoded,
+> lib\services\governance\operational_readiness_service.dart:310:      sha256Checksum: digest,
+  lib\services\governance\operational_readiness_service.dart:311:    );
+  lib\services\governance\operational_readiness_service.dart:312:  }
+  lib\services\governance\operational_readiness_service.dart:313:
+  lib\services\governance\operational_readiness_service.dart:314:  Map<String, dynamic> 
+verifyAndRestore(VerifiedTenantSnapshot snapshot) {
+> lib\services\governance\operational_readiness_service.dart:315:    final actualDigest =
+  lib\services\governance\operational_readiness_service.dart:316:        
+sha256.convert(utf8.encode(snapshot.payloadJson)).toString();
+> lib\services\governance\operational_readiness_service.dart:317:    if (actualDigest != snapshot.sha256Checksum) {
+  lib\services\governance\operational_readiness_service.dart:318:      throw StateError('Snapshot checksum 
+mismatch: potential tampering or corruption.');
+  lib\services\governance\operational_readiness_service.dart:319:    }
+  lib\services\governance\operational_readiness_service.dart:320:    return Map<String, dynamic>.from(
+  lib\services\governance\operational_readiness_service.dart:321:      jsonDecode(snapshot.payloadJson) as 
+Map<String, dynamic>,
+  lib\services\governance\tenant_governance_repository.dart:930:    final rawBytes = List.generate(24, (int i) => 
+rng.nextInt(256));
+  lib\services\governance\tenant_governance_repository.dart:931:    final rawToken = 'tmg_ext${rawBytes.map((b) => 
+b.toRadixString(16).padLeft(2, '0')).join()}';
+> lib\services\governance\tenant_governance_repository.dart:932:    final tokenHash = 
+GovernanceSha256.hexDigest(rawToken);
+  lib\services\governance\tenant_governance_repository.dart:933:    final now = DateTime.now();
+  lib\services\governance\tenant_governance_repository.dart:934:    final expiresAt = now.add(validFor);
+  lib\services\governance\tenant_governance_repository.dart:935:    final grants = 
+_grantsByTenant.putIfAbsent(session.tenantId, () => []);
+  lib\services\governance\tenant_governance_repository.dart:936:    final grant = DocumentShareGrant(
+  lib\services\governance\tenant_governance_repository.dart:988:  }) async {
+  lib\services\governance\tenant_governance_repository.dart:989:    final now = atTime ?? DateTime.now();
+> lib\services\governance\tenant_governance_repository.dart:990:    final incomingHash = 
+GovernanceSha256.hexDigest(rawToken.trim());
+  lib\services\governance\tenant_governance_repository.dart:991:    final grants = _grantsByTenant[tenantId] ?? 
+const [];
+  lib\services\governance\tenant_governance_repository.dart:992:    final idx = grants.indexWhere(
+  lib\services\governance\tenant_governance_repository.dart:993:      (g) =>
+  lib\services\governance\tenant_governance_repository.dart:994:          g.documentId == documentId &&
+  lib\services\integrations\external_api_webhook_engine.dart:10:  procurementPoApproved('procurement.po_approved', 
+'Approved supplier purchase orders'),
+  lib\services\integrations\external_api_webhook_engine.dart:11:  crmDealWon('crm.deal_won', 'Closed-won customer 
+pipeline opportunities'),
+> lib\services\integrations\external_api_webhook_engine.dart:12:  digestDispatched('digest.dispatched', 'Executive 
+board briefing & KPI snapshots');
+  lib\services\integrations\external_api_webhook_engine.dart:13:
+  lib\services\integrations\external_api_webhook_engine.dart:14:  final String topicKey;
+  lib\services\integrations\external_api_webhook_engine.dart:15:  final String description;
+  lib\services\integrations\external_api_webhook_engine.dart:16:  const WebhookEventTopic(this.topicKey, 
+this.description);
+  lib\services\platform_core\enterprise_blueprint_and_editions.dart:113:      ],
+  lib\services\platform_core\enterprise_blueprint_and_editions.dart:114:      defaultPoApprovalThreshold: 15000,
+> lib\services\platform_core\enterprise_blueprint_and_editions.dart:115:      requiredComplianceChecks: ['PPE Site 
+Briefing', 'Scaffold Load Inspection', 'Subcontractor Insurance'],
+  lib\services\platform_core\enterprise_blueprint_and_editions.dart:116:      requiredReports: ['Project Cost & 
+Variance Report', 'Equipment Utilization & Depreciation'],
+  lib\services\platform_core\enterprise_blueprint_and_editions.dart:117:    ),
+  lib\services\platform_core\enterprise_blueprint_and_editions.dart:118:    IndustryBlueprint(
+  lib\services\platform_core\enterprise_blueprint_and_editions.dart:119:      industryCode: 
+'RESTAURANT_HOSPITALITY',
+  lib\services\portal\external_partner_portal_engine.dart:76:    final now = DateTime.now().toUtc();
+  lib\services\portal\external_partner_portal_engine.dart:77:    final raw = 
+'$businessId|$partnerName|${role.code}|${now.microsecondsSinceEpoch}';
+> lib\services\portal\external_partner_portal_engine.dart:78:    final digest = 
+sha256.convert(utf8.encode(raw)).toString().substring(0, 12).toUpperCase();
+  lib\services\portal\external_partner_portal_engine.dart:79:    final session = PartnerPortalSession(
+> lib\services\portal\external_partner_portal_engine.dart:80:      token: 'PRT-$digest',
+  lib\services\portal\external_partner_portal_engine.dart:81:      businessId: businessId.trim(),
+  lib\services\portal\external_partner_portal_engine.dart:82:      partnerName: partnerName.trim(),
+  lib\services\portal\external_partner_portal_engine.dart:83:      role: role,
+  lib\services\portal\external_partner_portal_engine.dart:84:      expiresAtUtc: now.add(Duration(hours: 
+validHours)),
+  lib\services\pos\pos_receipt_security_service.dart:85:    ].join('|');
+  lib\services\pos\pos_receipt_security_service.dart:86:
+> lib\services\pos\pos_receipt_security_service.dart:87:    final digest = 
+sha256.convert(utf8.encode('TMG_POS_SIG_V1:$canonical')).toString();
+> lib\services\pos\pos_receipt_security_service.dart:88:    return digest.substring(0, 24).toUpperCase();
+  lib\services\pos\pos_receipt_security_service.dart:89:  }
+  lib\services\pos\pos_receipt_security_service.dart:90:
+  lib\services\pos\pos_receipt_security_service.dart:91:  static bool verifyReceiptSignature(PosReceiptModel 
+receipt) {
+  lib\services\pos\pos_receipt_security_service.dart:92:    final sig = (receipt.receiptSignature ?? '').trim();
+  lib\services\security\pin_policy_service.dart:31:    }
+  lib\services\security\pin_policy_service.dart:32:    if (cleanStored.startsWith('sha256:')) {
+> lib\services\security\pin_policy_service.dart:33:      final legacyDigest = 
+sha256.convert(utf8.encode('$_legacyStaticSalt:$cleanEntered')).toString();
+> lib\services\security\pin_policy_service.dart:34:      return 'sha256:$legacyDigest' == cleanStored;
+  lib\services\security\pin_policy_service.dart:35:    }
+  lib\services\security\pin_policy_service.dart:36:    return cleanEntered == cleanStored;
+  lib\services\security\pin_policy_service.dart:37:  }
+  lib\services\security\pin_policy_service.dart:38:  static const Set<String> blockedPins = {
+
+

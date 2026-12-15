@@ -1319,6 +1319,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             vertical: 18,
           ),
           title: Text('+ QUICK CUSTOM ${config.itemLabel.toUpperCase()}'),
+          scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

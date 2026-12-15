@@ -1,0 +1,1817 @@
+﻿=== 1. BUSINESS TYPE DEFINITIONS & SECTOR CONFIGS ===
+enum BusinessType {
+  retail,
+  pharmacy,
+  restaurant,
+  hardware,
+  service,
+  water,
+  custom,
+  rentals,
+  sacco,
+  school,
+  fuel,
+  agriculture,
+  logistics,
+}
+
+class BusinessTypeConfig {
+  final BusinessType type;
+  final String title;
+  final String subtitle;
+  final String itemLabel;
+  final String unitLabel;
+  final String branchLabel;
+  final String staffLabel;
+  final String primaryModuleKey;
+  final String primaryActionLabel;
+  final bool trackExpiry;
+  final bool trackBatchNumber;
+  final bool trackWorkerCommission;
+  final bool defaultTrackStock;
+  final List<String> defaultCategories;
+  final List<String> consultingKPIs;
+
+  const BusinessTypeConfig({
+    required this.type,
+    required this.title,
+    required this.subtitle,
+    required this.itemLabel,
+    required this.unitLabel,
+    this.branchLabel = 'Branch / Shop',
+    this.staffLabel = 'Cashier',
+    this.primaryModuleKey = 'pos',
+    this.primaryActionLabel = 'POS & Catalog',
+    required this.trackExpiry,
+    required this.trackBatchNumber,
+    required this.trackWorkerCommission,
+    required this.defaultTrackStock,
+    required this.defaultCategories,
+    required this.consultingKPIs,
+  });
+
+  static const Map<BusinessType, BusinessTypeConfig> configs = {
+    BusinessType.retail: BusinessTypeConfig(
+      type: BusinessType.retail,
+      title: 'Retail / Supermarket / Kiosk',
+      subtitle: 'Track stock, barcodes, expiry dates & peak shopping hours',
+      itemLabel: 'Product',
+      unitLabel: 'Pieces / Packs',
+      branchLabel: 'Branch / Shop',
+      staffLabel: 'Cashier',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Retail POS & Stock',
+      trackExpiry: true,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: true,
+      defaultCategories: ['General', 'Groceries', 'Beverages', 'Dairy & Fresh', 'Household', 'Cosmetics'],
+      consultingKPIs: ['Fast vs. Slow Moving Stock', '30/7/1-Day Expiry Loss Prevention', 'Peak Shopping Hour Optimization'],
+    ),
+    BusinessType.pharmacy: BusinessTypeConfig(
+      type: BusinessType.pharmacy,
+      title: 'Pharmacy / Drug Shop / Clinic',
+      subtitle: 'Strict batch tracking, medicine expiry alerts & prescriptions',
+      itemLabel: 'Medicine / Item',
+      unitLabel: 'Tablets / Strips / Bottles',
+      branchLabel: 'Pharmacy / Clinic Branch',
+      staffLabel: 'Pharmacist / Dispenser',
+      primaryModuleKey: 'pharmacy',
+      primaryActionLabel: 'Pharmacy Prescriptions',
+      trackExpiry: true,
+      trackBatchNumber: true,
+      trackWorkerCommission: false,
+      defaultTrackStock: true,
+      defaultCategories: ['Tablets & Capsules', 'Syrups & Liquids', 'Injections', 'First Aid', 'Personal Care'],
+      consultingKPIs: ['Zero-Expiry Medicine Rotation', 'High-Demand Drug Stockout Alerts', 'Daily Net Margin Analysis'],
+    ),
+    BusinessType.restaurant: BusinessTypeConfig(
+      type: BusinessType.restaurant,
+      title: 'Restaurant / Cafe / Bar',
+      subtitle: 'Menu sales, kitchen tickets, drinks & meal-time rushes',
+      itemLabel: 'Menu Item / Drink',
+      unitLabel: 'Plates / Bottles / Portions',
+      branchLabel: 'Restaurant / Outlet',
+      staffLabel: 'Cashier / Waiter',
+      primaryModuleKey: 'restaurant',
+      primaryActionLabel: 'Restaurant Orders',
+      trackExpiry: true,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Main Meals', 'Snacks & Bites', 'Soft Drinks', 'Bar & Beverages', 'Takeaway'],
+      consultingKPIs: ['Food Cost vs. Sales Margin', 'Peak Meal & Bar Hours', 'Weekend vs. Weekday Revenue Spike'],
+    ),
+    BusinessType.hardware: BusinessTypeConfig(
+      type: BusinessType.hardware,
+      title: 'Hardware / Wholesale / Agro-Dealer',
+      subtitle: 'Bulk units (bags, meters), supplier restocks & credit sales',
+      itemLabel: 'Material / Bulk Item',
+      unitLabel: 'Bags / Pieces / Meters',
+      branchLabel: 'Warehouse / Depot',
+      staffLabel: 'Storekeeper / Cashier',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Wholesale & Credit POS',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: true,
+      defaultCategories: ['Cement & Building', 'Plumbing', 'Electrical', 'Paint & Timber', 'Tools & Fasteners'],
+      consultingKPIs: ['Bulk Profit Margin per Category', 'Credit Recovery & Debtor Tracking', 'Seasonal Construction Demand'],
+    ),
+    BusinessType.service: BusinessTypeConfig(
+      type: BusinessType.service,
+      title: 'Service (Salon, Garage, Consulting)',
+      subtitle: 'Services rendered, staff commissions & repeat clients',
+      itemLabel: 'Service',
+      unitLabel: 'Sessions / Jobs',
+      branchLabel: 'Studio / Garage / Office',
+      staffLabel: 'Specialist / Staff',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Service Billing & Commissions',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: true,
+      defaultTrackStock: false,
+      defaultCategories: ['Standard Service', 'VIP / Express', 'Repairs & Maintenance', 'Consultation', 'Add-Ons'],
+      consultingKPIs: ['Staff Performance & Commission Ranking', 'Busiest Days for Staffing Shifts', 'Service Profit Margin'],
+    ),
+    BusinessType.water: BusinessTypeConfig(
+      type: BusinessType.water,
+      title: 'Water Utility / Piped Water Supply',
+      subtitle: 'Metered connections, QR scanning, zones, tariffs & field collectors',
+      itemLabel: 'Water Connection',
+      unitLabel: 'Cubic Meters (m3)',
+      branchLabel: 'Water Station / Zone',
+      staffLabel: 'Field Collector / Reader',
+      primaryModuleKey: 'water',
+      primaryActionLabel: 'Water Utility Portal',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Domestic Connection', 'Commercial Connection', 'Institutional', 'Public Standpipe'],
+      consultingKPIs: ['Active Metered Connections', 'Zone Coverage Growth', 'Non-Revenue Water Control'],
+    ),
+    BusinessType.custom: BusinessTypeConfig(
+      type: BusinessType.custom,
+      title: 'Custom / Multi-Sector Enterprise',
+      subtitle: 'Combine physical products, services & multi-industry modules',
+      itemLabel: 'Item / Service',
+      unitLabel: 'Units / Sessions',
+      branchLabel: 'Branch / Operating Unit',
+      staffLabel: 'Staff Member',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Enterprise Operations',
+      trackExpiry: true,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['General', 'Products', 'Services', 'Wholesale', 'Special Orders'],
+      consultingKPIs: ['Revenue Mix (Products vs Services)', 'Net Margin Optimization', 'Branch Growth Comparison'],
+    ),
+    BusinessType.rentals: BusinessTypeConfig(
+      type: BusinessType.rentals,
+      title: 'Real Estate / Apartments / Rentals',
+      subtitle: 'Manage properties, tenant leases, monthly rent & arrears receipts',
+      itemLabel: 'Rental Unit / Space',
+      unitLabel: 'Months / Leases',
+      branchLabel: 'Property / Estate Name',
+      staffLabel: 'Property Manager / Agent',
+      primaryModuleKey: 'rentals',
+      primaryActionLabel: 'Properties & Tenants',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Apartments', 'Commercial Shops', 'Warehouses', 'Office Suites', 'Parking'],
+      consultingKPIs: ['Occupancy Rate %', 'Monthly Rent Collection Efficiency', 'Arrears Recovery Aging'],
+    ),
+    BusinessType.sacco: BusinessTypeConfig(
+      type: BusinessType.sacco,
+      title: 'SACCO / Microfinance / Investment Club',
+      subtitle: 'Member shares, savings deposits, loan disbursements & repayments',
+      itemLabel: 'Loan / Savings Product',
+      unitLabel: 'Accounts / Loans',
+      branchLabel: 'SACCO Branch / Chapter',
+      staffLabel: 'Loan Officer / Teller',
+      primaryModuleKey: 'sacco',
+      primaryActionLabel: 'SACCO Members & Loans',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Member Savings', 'Share Capital', 'Business Loans', 'Emergency Loans', 'Group Loans'],
+      consultingKPIs: ['Portfolio at Risk (PAR)', 'Savings-to-Loan Ratio', 'Active Member Growth'],
+    ),
+    BusinessType.school: BusinessTypeConfig(
+      type: BusinessType.school,
+      title: 'School / Academy / Training Institute',
+      subtitle: 'Student admissions, term tuition billing, balances & parent receipts',
+      itemLabel: 'Tuition / Fee Item',
+      unitLabel: 'Terms / Students',
+      branchLabel: 'School Campus',
+      staffLabel: 'Bursar / Admin Officer',
+      primaryModuleKey: 'school',
+      primaryActionLabel: 'School Students & Fees',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Tuition Fees', 'Boarding & Meals', 'Uniforms & Books', 'Transport', 'Exam Fees'],
+      consultingKPIs: ['Term Fee Collection %', 'Enrollment per Class', 'Outstanding Balance Recovery'],
+    ),
+    BusinessType.fuel: BusinessTypeConfig(
+      type: BusinessType.fuel,
+      title: 'Fuel Station / Energy & Lubricants',
+      subtitle: 'Pump meter shifts, PMS/AGO/BIK liters, lubricants & fleet credit',
+      itemLabel: 'Fuel / Lubricant',
+      unitLabel: 'Liters / Drums',
+      branchLabel: 'Fuel Station',
+      staffLabel: 'Pump Attendant',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Fuel & Pump POS',
+      trackExpiry: false,
+      trackBatchNumber: false,
+trackWorkerCommission: false,
+defaultTrackStock: true,
+defaultCategories: ['Petrol (PMS)', 'Diesel (AGO)', 'Kerosene (BIK)', 'Engine Lubricants', 'LPG Gas'],
+consultingKPIs: ['Daily Liters Sold per Pump', 'Shift Reconciliation Variance', 'Fleet Credit Balances'],
+),
+BusinessType.agriculture: BusinessTypeConfig(
+type: BusinessType.agriculture,
+title: 'Agriculture / Farm / Produce Aggregation',
+subtitle: 'Harvest weights, farm inputs, outgrower payouts & bulk buyers',
+itemLabel: 'Produce / Input',
+unitLabel: 'Kg / Bags / Crates',
+branchLabel: 'Farm / Collection Center',
+staffLabel: 'Field Officer / Weigher',
+primaryModuleKey: 'pos',
+primaryActionLabel: 'Produce & Farm POS',
+trackExpiry: true,
+trackBatchNumber: true,
+trackWorkerCommission: false,
+defaultTrackStock: true,
+defaultCategories: ['Grains & Cereals', 'Coffee & Cash Crops', 'Dairy & Livestock', 'Fertilizers & Seeds', 'Agro-Chemicals'],
+consultingKPIs: ['Yield Margin per Crop', 'Post-Harvest Spoilage Control', 'Outgrower Supply Volume'],
+),
+    BusinessType.logistics: BusinessTypeConfig(
+      type: BusinessType.logistics,
+      title: 'Logistics / Fleet / Courier & Delivery',
+      subtitle: 'Waybills, cargo trips, fuel efficiency & fleet maintenance',
+      itemLabel: 'Shipment / Trip',
+      unitLabel: 'Waybills / Loads',
+      branchLabel: 'Depot / Hub',
+      staffLabel: 'Driver / Dispatcher',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Waybills & Fleet Dispatch',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: true,
+      defaultTrackStock: false,
+      defaultCategories: ['Cargo Freight', 'Express Courier', 'Boda / Van Delivery', 'Fuel & Toll Logs', 'Fleet Maintenance'],
+      consultingKPIs: ['Net Profit per Vehicle / Trip', 'Fuel Efficiency & Variance', 'On-Time Delivery Rate %'],
+    ),
+  };
+}
+
+=== 2. ALL FILES REFERENCING BusinessType / businessType / sector ===
+
+  lib\core\constants\bos_architecture.dart:156:  final String id;
+> lib\core\constants\bos_architecture.dart:157:  final BusinessType sector;
+  lib\core\constants\bos_architecture.dart:158:  final String title;
+  lib\core\constants\bos_architecture.dart:159:  final String subtitle;
+  lib\core\constants\bos_architecture.dart:160:  final String operationsTabLabel;
+  lib\core\constants\bos_architecture.dart:180:      id: 'hardware_retail',
+> lib\core\constants\bos_architecture.dart:181:      sector: BusinessType.hardware,
+  lib\core\constants\bos_architecture.dart:182:      title: 'Retail Hardware Shop',
+  lib\core\constants\bos_architecture.dart:183:      subtitle:
+  lib\core\constants\bos_architecture.dart:184:          'Counter POS, box-to-piece unit 
+conversion & fast reorder alerts',
+  lib\core\constants\bos_architecture.dart:198:      id: 'hardware_depot',
+> lib\core\constants\bos_architecture.dart:199:      sector: BusinessType.hardware,
+  lib\core\constants\bos_architecture.dart:200:      title: 'Building Materials Yard Depot',
+  lib\core\constants\bos_architecture.dart:201:      subtitle: 'Heavy yard stock (cement, steel, 
+timber), delivery gate passes & breakage log',
+  lib\core\constants\bos_architecture.dart:202:      operationsTabLabel: 'Yard & Gate Pass',
+  lib\core\constants\bos_architecture.dart:220:      id: 'hardware_contractor',
+> lib\core\constants\bos_architecture.dart:221:      sector: BusinessType.hardware,
+  lib\core\constants\bos_architecture.dart:222:      title: 'Wholesale & Contractor Supply',
+  lib\core\constants\bos_architecture.dart:223:      subtitle: 'Tiered pricing 
+(Retail/Fundi/Wholesale), proforma LPOs & 30-day contractor credit',
+  lib\core\constants\bos_architecture.dart:224:      operationsTabLabel: 'Contractor & LPO Desk',
+  lib\core\constants\bos_architecture.dart:244:      id: 'restaurant_fastfood',
+> lib\core\constants\bos_architecture.dart:245:      sector: BusinessType.restaurant,
+  lib\core\constants\bos_architecture.dart:246:      title: 'Fast Food, Cafe & Takeaway',
+  lib\core\constants\bos_architecture.dart:247:      subtitle:
+  lib\core\constants\bos_architecture.dart:248:          '1-tap counter queue, takeaway/delivery 
+tickets & sold-out toggle',
+  lib\core\constants\bos_architecture.dart:267:      id: 'restaurant_sitdown',
+> lib\core\constants\bos_architecture.dart:268:      sector: BusinessType.restaurant,
+  lib\core\constants\bos_architecture.dart:269:      title: 'Sit-Down Restaurant & Bar',
+  lib\core\constants\bos_architecture.dart:270:      subtitle: 'Table numbers, open bar tabs, 
+kitchen/bar routing & waiter PIN audit',
+  lib\core\constants\bos_architecture.dart:271:      operationsTabLabel: 'Tables & Kitchen/Bar',
+  lib\core\constants\bos_architecture.dart:290:      id: 'restaurant_catering',
+> lib\core\constants\bos_architecture.dart:291:      sector: BusinessType.restaurant,
+  lib\core\constants\bos_architecture.dart:292:      title: 'Catering, Bakery & Cloud Kitchen',
+  lib\core\constants\bos_architecture.dart:293:      subtitle: 'Event pre-orders, client 
+deposits, batch prep sheets & rider dispatch',
+  lib\core\constants\bos_architecture.dart:294:      operationsTabLabel: 'Orders & Batch Prep',
+  lib\core\constants\bos_architecture.dart:313:      id: 'agri_crop',
+> lib\core\constants\bos_architecture.dart:314:      sector: BusinessType.agriculture,
+  lib\core\constants\bos_architecture.dart:315:      title: 'Crop & Horticulture Farm',
+  lib\core\constants\bos_architecture.dart:316:      subtitle: 'Plot/acreage tracking, seed & 
+fertilizer inputs, harvest yield & buyer sales',
+  lib\core\constants\bos_architecture.dart:317:      operationsTabLabel: 'Plots & Harvest Log',
+  lib\core\constants\bos_architecture.dart:330:      id: 'agri_livestock',
+> lib\core\constants\bos_architecture.dart:331:      sector: BusinessType.agriculture,
+  lib\core\constants\bos_architecture.dart:332:      title: 'Livestock, Poultry & Dairy Farm',
+  lib\core\constants\bos_architecture.dart:333:      subtitle: 'Flock/herd counts, daily 
+eggs/milk logs, feed conversion & mortality guard',
+  lib\core\constants\bos_architecture.dart:334:      operationsTabLabel: 'Herd, Milk & Eggs',
+  lib\core\constants\bos_architecture.dart:352:      id: 'agri_trader',
+> lib\core\constants\bos_architecture.dart:353:      sector: BusinessType.agriculture,
+  lib\core\constants\bos_architecture.dart:354:      title: 'Agro-Input Shop & Produce Trader',
+  lib\core\constants\bos_architecture.dart:355:      subtitle: 'Agro-dealer counter POS, grain 
+weighing & farmer input-advance recovery',
+  lib\core\constants\bos_architecture.dart:356:      operationsTabLabel: 'Agro POS & Weighbridge',
+  lib\core\constants\bos_architecture.dart:370:      id: 'water_utility',
+> lib\core\constants\bos_architecture.dart:371:      sector: BusinessType.water,
+  lib\core\constants\bos_architecture.dart:372:      title: 'Piped Water Supply Utility',
+  lib\core\constants\bos_architecture.dart:373:      subtitle: 'Meter QR scanning, cubic-meter 
+tariffs, zone collection & leak repair tickets',
+  lib\core\constants\bos_architecture.dart:374:      operationsTabLabel: 'Meters & Water Billing',
+  lib\core\constants\bos_architecture.dart:391:      id: 'water_borehole',
+> lib\core\constants\bos_architecture.dart:392:      sector: BusinessType.water,
+  lib\core\constants\bos_architecture.dart:393:      title: 'Borehole & Bulk Water Station',
+  lib\core\constants\bos_architecture.dart:394:      subtitle: 'Daily pump volume, 
+jerrycan/tanker sales & station attendant cash sheet',
+  lib\core\constants\bos_architecture.dart:395:      operationsTabLabel: 'Pump & Bulk Water',
+  lib\core\constants\bos_architecture.dart:411:      id: 'water_utility_credit',
+> lib\core\constants\bos_architecture.dart:412:      sector: BusinessType.water,
+  lib\core\constants\bos_architecture.dart:413:      title: 'Water Utility + Connection Loans 
+(Opt-In)',
+  lib\core\constants\bos_architecture.dart:414:      subtitle: 'Full water meter billing plus 
+installment repayment plans for new pipe connections',
+  lib\core\constants\bos_architecture.dart:415:      operationsTabLabel: 'Water & Connection 
+Loans',
+  lib\core\constants\bos_architecture.dart:429:  ];
+> lib\core\constants\bos_architecture.dart:430:  static List<SubSectorProfile> 
+profilesForSector(BusinessType sector) {
+  lib\core\constants\bos_architecture.dart:431:    final matches = allProfiles.where((p) => 
+p.sector == sector).toList();
+  lib\core\constants\bos_architecture.dart:432:    if (matches.isNotEmpty) return matches;
+  lib\core\constants\bos_architecture.dart:433:    final cfg =
+> lib\core\constants\bos_architecture.dart:434:        BusinessTypeConfig.configs[sector] ??
+> lib\core\constants\bos_architecture.dart:435:        
+BusinessTypeConfig.configs[BusinessType.retail]!;
+> lib\core\constants\bos_architecture.dart:436:    final allOtherSectorKeys = BusinessType.values
+> lib\core\constants\bos_architecture.dart:437:        .where((t) => t != sector && t != 
+BusinessType.custom)
+  lib\core\constants\bos_architecture.dart:438:        .map((t) => t.name)
+  lib\core\constants\bos_architecture.dart:439:        .toList();
+  lib\core\constants\bos_architecture.dart:440:    return [
+  lib\core\constants\bos_architecture.dart:496:  static Set<String> allowedModulesForSector(
+> lib\core\constants\bos_architecture.dart:497:    BusinessType sector, {
+  lib\core\constants\bos_architecture.dart:498:    bool enableConnectionLoans = false,
+  lib\core\constants\bos_architecture.dart:499:  }) {
+  lib\core\constants\bos_architecture.dart:500:    switch (sector) {
+> lib\core\constants\bos_architecture.dart:501:      case BusinessType.water:
+  lib\core\constants\bos_architecture.dart:502:        return {'water', if 
+(enableConnectionLoans) 'sacco'};
+> lib\core\constants\bos_architecture.dart:503:      case BusinessType.sacco:
+  lib\core\constants\bos_architecture.dart:504:        return {'sacco'};
+> lib\core\constants\bos_architecture.dart:505:      case BusinessType.rentals:
+  lib\core\constants\bos_architecture.dart:506:        return {'rentals'};
+> lib\core\constants\bos_architecture.dart:507:      case BusinessType.pharmacy:
+  lib\core\constants\bos_architecture.dart:508:        return {'pharmacy', 'pos'};
+> lib\core\constants\bos_architecture.dart:509:      case BusinessType.school:
+  lib\core\constants\bos_architecture.dart:510:        return {'school', 'pos'};
+> lib\core\constants\bos_architecture.dart:511:      case BusinessType.restaurant:
+  lib\core\constants\bos_architecture.dart:512:        return {'restaurant', 'pos'};
+> lib\core\constants\bos_architecture.dart:513:      case BusinessType.hardware:
+  lib\core\constants\bos_architecture.dart:514:        return {'hardware', 'pos'};
+> lib\core\constants\bos_architecture.dart:515:      case BusinessType.agriculture:
+  lib\core\constants\bos_architecture.dart:516:        return {'agriculture', 'pos'};
+> lib\core\constants\bos_architecture.dart:517:      case BusinessType.fuel:
+  lib\core\constants\bos_architecture.dart:518:        return {'fuel', 'pos'};
+> lib\core\constants\bos_architecture.dart:519:      case BusinessType.logistics:
+  lib\core\constants\bos_architecture.dart:520:        return {'logistics', 'pos'};
+> lib\core\constants\bos_architecture.dart:521:      case BusinessType.retail:
+  lib\core\constants\bos_architecture.dart:522:        return {'retail', 'pos'};
+> lib\core\constants\bos_architecture.dart:523:      case BusinessType.service:
+  lib\core\constants\bos_architecture.dart:524:        return {'service', 'pos'};
+> lib\core\constants\bos_architecture.dart:525:      case BusinessType.custom:
+  lib\core\constants\bos_architecture.dart:526:        return {
+  lib\core\constants\bos_architecture.dart:527:          'retail',
+  lib\core\constants\bos_architecture.dart:528:          'pos',
+  lib\core\constants\bos_architecture.dart:539:  static bool isModuleAllowed(
+> lib\core\constants\bos_architecture.dart:540:    BusinessType sector,
+  lib\core\constants\bos_architecture.dart:541:    String moduleKey, {
+  lib\core\constants\bos_architecture.dart:542:    bool enableConnectionLoans = false,
+  lib\core\constants\bos_architecture.dart:543:  }) {
+> lib\core\constants\business_types.dart:1:enum BusinessType {
+  lib\core\constants\business_types.dart:2:  retail,
+  lib\core\constants\business_types.dart:3:  pharmacy,
+  lib\core\constants\business_types.dart:4:  restaurant,
+  lib\core\constants\business_types.dart:16:
+> lib\core\constants\business_types.dart:17:class BusinessTypeConfig {
+> lib\core\constants\business_types.dart:18:  final BusinessType type;
+  lib\core\constants\business_types.dart:19:  final String title;
+  lib\core\constants\business_types.dart:20:  final String subtitle;
+  lib\core\constants\business_types.dart:21:  final String itemLabel;
+  lib\core\constants\business_types.dart:33:
+> lib\core\constants\business_types.dart:34:  const BusinessTypeConfig({
+  lib\core\constants\business_types.dart:35:    required this.type,
+  lib\core\constants\business_types.dart:36:    required this.title,
+  lib\core\constants\business_types.dart:37:    required this.subtitle,
+  lib\core\constants\business_types.dart:51:
+> lib\core\constants\business_types.dart:52:  static const Map<BusinessType, BusinessTypeConfig> 
+configs = {
+> lib\core\constants\business_types.dart:53:    BusinessType.retail: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:54:      type: BusinessType.retail,
+  lib\core\constants\business_types.dart:55:      title: 'Retail / Supermarket / Kiosk',
+  lib\core\constants\business_types.dart:56:      subtitle: 'Track stock, barcodes, expiry dates 
+& peak shopping hours',
+  lib\core\constants\business_types.dart:57:      itemLabel: 'Product',
+  lib\core\constants\business_types.dart:69:    ),
+> lib\core\constants\business_types.dart:70:    BusinessType.pharmacy: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:71:      type: BusinessType.pharmacy,
+  lib\core\constants\business_types.dart:72:      title: 'Pharmacy / Drug Shop / Clinic',
+  lib\core\constants\business_types.dart:73:      subtitle: 'Strict batch tracking, medicine 
+expiry alerts & prescriptions',
+  lib\core\constants\business_types.dart:74:      itemLabel: 'Medicine / Item',
+  lib\core\constants\business_types.dart:86:    ),
+> lib\core\constants\business_types.dart:87:    BusinessType.restaurant: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:88:      type: BusinessType.restaurant,
+  lib\core\constants\business_types.dart:89:      title: 'Restaurant / Cafe / Bar',
+  lib\core\constants\business_types.dart:90:      subtitle: 'Menu sales, kitchen tickets, drinks 
+& meal-time rushes',
+  lib\core\constants\business_types.dart:91:      itemLabel: 'Menu Item / Drink',
+  lib\core\constants\business_types.dart:103:    ),
+> lib\core\constants\business_types.dart:104:    BusinessType.hardware: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:105:      type: BusinessType.hardware,
+  lib\core\constants\business_types.dart:106:      title: 'Hardware / Wholesale / Agro-Dealer',
+  lib\core\constants\business_types.dart:107:      subtitle: 'Bulk units (bags, meters), supplier 
+restocks & credit sales',
+  lib\core\constants\business_types.dart:108:      itemLabel: 'Material / Bulk Item',
+  lib\core\constants\business_types.dart:120:    ),
+> lib\core\constants\business_types.dart:121:    BusinessType.service: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:122:      type: BusinessType.service,
+  lib\core\constants\business_types.dart:123:      title: 'Service (Salon, Garage, Consulting)',
+  lib\core\constants\business_types.dart:124:      subtitle: 'Services rendered, staff 
+commissions & repeat clients',
+  lib\core\constants\business_types.dart:125:      itemLabel: 'Service',
+  lib\core\constants\business_types.dart:137:    ),
+> lib\core\constants\business_types.dart:138:    BusinessType.water: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:139:      type: BusinessType.water,
+  lib\core\constants\business_types.dart:140:      title: 'Water Utility / Piped Water Supply',
+  lib\core\constants\business_types.dart:141:      subtitle: 'Metered connections, QR scanning, 
+zones, tariffs & field collectors',
+  lib\core\constants\business_types.dart:142:      itemLabel: 'Water Connection',
+  lib\core\constants\business_types.dart:154:    ),
+> lib\core\constants\business_types.dart:155:    BusinessType.custom: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:156:      type: BusinessType.custom,
+  lib\core\constants\business_types.dart:157:      title: 'Custom / Multi-Sector Enterprise',
+  lib\core\constants\business_types.dart:158:      subtitle: 'Combine physical products, services 
+& multi-industry modules',
+  lib\core\constants\business_types.dart:159:      itemLabel: 'Item / Service',
+  lib\core\constants\business_types.dart:171:    ),
+> lib\core\constants\business_types.dart:172:    BusinessType.rentals: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:173:      type: BusinessType.rentals,
+  lib\core\constants\business_types.dart:174:      title: 'Real Estate / Apartments / Rentals',
+  lib\core\constants\business_types.dart:175:      subtitle: 'Manage properties, tenant leases, 
+monthly rent & arrears receipts',
+  lib\core\constants\business_types.dart:176:      itemLabel: 'Rental Unit / Space',
+  lib\core\constants\business_types.dart:188:    ),
+> lib\core\constants\business_types.dart:189:    BusinessType.sacco: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:190:      type: BusinessType.sacco,
+  lib\core\constants\business_types.dart:191:      title: 'SACCO / Microfinance / Investment 
+Club',
+  lib\core\constants\business_types.dart:192:      subtitle: 'Member shares, savings deposits, 
+loan disbursements & repayments',
+  lib\core\constants\business_types.dart:193:      itemLabel: 'Loan / Savings Product',
+  lib\core\constants\business_types.dart:205:    ),
+> lib\core\constants\business_types.dart:206:    BusinessType.school: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:207:      type: BusinessType.school,
+  lib\core\constants\business_types.dart:208:      title: 'School / Academy / Training Institute',
+  lib\core\constants\business_types.dart:209:      subtitle: 'Student admissions, term tuition 
+billing, balances & parent receipts',
+  lib\core\constants\business_types.dart:210:      itemLabel: 'Tuition / Fee Item',
+  lib\core\constants\business_types.dart:222:    ),
+> lib\core\constants\business_types.dart:223:    BusinessType.fuel: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:224:      type: BusinessType.fuel,
+  lib\core\constants\business_types.dart:225:      title: 'Fuel Station / Energy & Lubricants',
+  lib\core\constants\business_types.dart:226:      subtitle: 'Pump meter shifts, PMS/AGO/BIK 
+liters, lubricants & fleet credit',
+  lib\core\constants\business_types.dart:227:      itemLabel: 'Fuel / Lubricant',
+  lib\core\constants\business_types.dart:239:),
+> lib\core\constants\business_types.dart:240:BusinessType.agriculture: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:241:type: BusinessType.agriculture,
+  lib\core\constants\business_types.dart:242:title: 'Agriculture / Farm / Produce Aggregation',
+  lib\core\constants\business_types.dart:243:subtitle: 'Harvest weights, farm inputs, outgrower 
+payouts & bulk buyers',
+  lib\core\constants\business_types.dart:244:itemLabel: 'Produce / Input',
+  lib\core\constants\business_types.dart:256:),
+> lib\core\constants\business_types.dart:257:    BusinessType.logistics: BusinessTypeConfig(
+> lib\core\constants\business_types.dart:258:      type: BusinessType.logistics,
+  lib\core\constants\business_types.dart:259:      title: 'Logistics / Fleet / Courier & 
+Delivery',
+  lib\core\constants\business_types.dart:260:      subtitle: 'Waybills, cargo trips, fuel 
+efficiency & fleet maintenance',
+  lib\core\constants\business_types.dart:261:      itemLabel: 'Shipment / Trip',
+  lib\features\admin\admin_panel_screen.dart:62:          b.phone.toLowerCase().contains(q) ||
+> lib\features\admin\admin_panel_screen.dart:63:          
+(BusinessTypeConfig.configs[b.businessType] ??
+> lib\features\admin\admin_panel_screen.dart:64:                  
+BusinessTypeConfig.configs[BusinessType.retail]!)
+  lib\features\admin\admin_panel_screen.dart:65:              .title
+  lib\features\admin\admin_panel_screen.dart:66:              .toLowerCase()
+  lib\features\admin\admin_panel_screen.dart:67:              .contains(q) ||
+  lib\features\admin\admin_panel_screen.dart:869:                  final sector =
+> lib\features\admin\admin_panel_screen.dart:870:                      
+(BusinessTypeConfig.configs[b.businessType] ??
+> lib\features\admin\admin_panel_screen.dart:871:                      
+BusinessTypeConfig.configs[BusinessType.retail]!);
+  lib\features\admin\admin_panel_screen.dart:872:                  final pendingCount = 
+b.momoPayments
+  lib\features\admin\admin_panel_screen.dart:873:                      .where((p) => 
+!p.isVerified && p.status != 'REJECTED')
+  lib\features\admin\admin_panel_screen.dart:874:                      .length;
+  lib\features\admin\admin_panel_screen.dart:1298:    final pinCtrl = TextEditingController();
+> lib\features\admin\admin_panel_screen.dart:1299:    BusinessType selectedType = 
+BusinessType.retail;
+  lib\features\admin\admin_panel_screen.dart:1300:    String selectedPlan = 'Business Plan';
+  lib\features\admin\admin_panel_screen.dart:1301:    String openTime = '08:00';
+  lib\features\admin\admin_panel_screen.dart:1302:    String closeTime = '20:00';
+  lib\features\admin\admin_panel_screen.dart:1380:                    ),
+> lib\features\admin\admin_panel_screen.dart:1381:                    items: BusinessType.values
+  lib\features\admin\admin_panel_screen.dart:1382:                        .map(
+  lib\features\admin\admin_panel_screen.dart:1383:                          (t) => 
+DropdownMenuItem(
+  lib\features\admin\admin_panel_screen.dart:1384:                            value: t,
+> lib\features\admin\admin_panel_screen.dart:1385:                            child: 
+Text(BusinessTypeConfig.configs[t]!.title),
+  lib\features\admin\admin_panel_screen.dart:1386:                          ),
+  lib\features\admin\admin_panel_screen.dart:1387:                        )
+  lib\features\admin\admin_panel_screen.dart:1388:                        .toList(),
+  lib\features\authentication\landing\unified_landing_sections.dart:1221:                        
+alignment: WrapAlignment.start,
+> lib\features\authentication\landing\unified_landing_sections.dart:1222:                        
+children: BusinessType.values.map((t) {
+> lib\features\authentication\landing\unified_landing_sections.dart:1223:                         
+ final cfg = BusinessTypeConfig.configs[t]!;
+  lib\features\authentication\landing\unified_landing_sections.dart:1224:                         
+ return SizedBox(
+  lib\features\authentication\landing\unified_landing_sections.dart:1225:                         
+   width: cardWidth,
+  lib\features\authentication\landing\unified_landing_sections.dart:1226:                         
+   child: Container(
+  lib\features\authentication\app_lock_entry_screen.dart:60:  String _selectedPlanId = 'business';
+> lib\features\authentication\app_lock_entry_screen.dart:61:  BusinessType _regSector = 
+BusinessType.retail;
+  lib\features\authentication\app_lock_entry_screen.dart:62:  bool _regPayNow = false;
+  lib\features\authentication\app_lock_entry_screen.dart:63:  bool _regAcceptedTerms = true;
+  lib\features\authentication\app_lock_entry_screen.dart:64:  bool _showSuccessCard = false;
+  lib\features\authentication\app_lock_entry_screen.dart:96:
+> lib\features\authentication\app_lock_entry_screen.dart:97:  String _sectorTitle(BusinessType 
+bt) {
+> lib\features\authentication\app_lock_entry_screen.dart:98:    final cfg = 
+BusinessTypeConfig.configs[bt];
+  lib\features\authentication\app_lock_entry_screen.dart:99:    if (cfg != null) return cfg.title;
+  lib\features\authentication\app_lock_entry_screen.dart:100:    final n = bt.name;
+  lib\features\authentication\app_lock_entry_screen.dart:101:    return n.isEmpty ? 'General' : 
+'${n.toUpperCase()}${n.substring(1)}';
+  lib\features\authentication\app_lock_entry_screen.dart:541:      bossPin: ownerPin,
+> lib\features\authentication\app_lock_entry_screen.dart:542:      type: isPersonal ? 
+BusinessType.retail : _regSector,
+  lib\features\authentication\app_lock_entry_screen.dart:543:      planName: planLabel,
+  lib\features\authentication\app_lock_entry_screen.dart:544:      feeUGX: localFee,
+  lib\features\authentication\app_lock_entry_screen.dart:545:      currencyCode: _regCurrency,
+  lib\features\authentication\app_lock_entry_screen.dart:2072:                                    
+  ),
+> lib\features\authentication\app_lock_entry_screen.dart:2073:                                    
+  items: BusinessType.values
+  lib\features\authentication\app_lock_entry_screen.dart:2074:                                    
+      .map(
+  lib\features\authentication\app_lock_entry_screen.dart:2075:                                    
+        (bt) => DropdownMenuItem(
+  lib\features\authentication\app_lock_entry_screen.dart:2076:                                    
+          value: bt,
+  lib\features\authentication\auth_gate_screen.dart:499:  int _regActivationMode = 0; // 0 = Free 
+Trial, 1 = Pay Now
+> lib\features\authentication\auth_gate_screen.dart:500:  BusinessType _regSector = 
+BusinessType.retail;
+  lib\features\authentication\auth_gate_screen.dart:501:  String? _selectedBranchId;
+  lib\features\authentication\auth_gate_screen.dart:502:  String? _selectedWorkerId;
+  lib\features\authentication\auth_gate_screen.dart:503:
+  lib\features\authentication\auth_gate_screen.dart:2426:                    if (_regStep == 1) 
+...[
+> lib\features\authentication\auth_gate_screen.dart:2427:                      
+DropdownButtonFormField<BusinessType>(
+  lib\features\authentication\auth_gate_screen.dart:2428:                        isExpanded: true,
+  lib\features\authentication\auth_gate_screen.dart:2429:                        initialValue: 
+_regSector,
+  lib\features\authentication\auth_gate_screen.dart:2430:                        decoration: 
+const InputDecoration(
+  lib\features\authentication\auth_gate_screen.dart:2434:                        ),
+> lib\features\authentication\auth_gate_screen.dart:2435:                        items: 
+BusinessType.values
+  lib\features\authentication\auth_gate_screen.dart:2436:                            .map(
+  lib\features\authentication\auth_gate_screen.dart:2437:                              (t) => 
+DropdownMenuItem(
+  lib\features\authentication\auth_gate_screen.dart:2438:                                value: t,
+  lib\features\authentication\auth_gate_screen.dart:2439:                                child: 
+Text(
+> lib\features\authentication\auth_gate_screen.dart:2440:                                  
+BusinessTypeConfig.configs[t]!.title,
+  lib\features\authentication\auth_gate_screen.dart:2441:                                ),
+  lib\features\authentication\auth_gate_screen.dart:2442:                              ),
+  lib\features\authentication\auth_gate_screen.dart:2443:                            )
+  lib\features\authentication\auth_gate_screen.dart:2473:                        child: Text(
+> lib\features\authentication\auth_gate_screen.dart:2474:                          'Selected: 
+${BusinessTypeConfig.configs[_regSector]!.title} \u2022 Currency: $_regCurrencyCode \u2022 Phone: 
+$_regDialCode',
+  lib\features\authentication\auth_gate_screen.dart:2475:                          style: const 
+TextStyle(
+  lib\features\authentication\auth_gate_screen.dart:2476:                            fontSize: 
+11.5,
+  lib\features\authentication\auth_gate_screen.dart:2477:                            fontWeight: 
+FontWeight.bold,
+  lib\features\authentication\auth_gate_screen.dart:2585:                          labelText:
+> lib\features\authentication\auth_gate_screen.dart:2586:                              'First 
+${BusinessTypeConfig.configs[_regSector]!.branchLabel} Name *',
+  lib\features\authentication\auth_gate_screen.dart:2587:                          border: const 
+OutlineInputBorder(),
+  lib\features\authentication\auth_gate_screen.dart:2588:                          isDense: true,
+  lib\features\authentication\auth_gate_screen.dart:2589:                        ),
+  lib\features\authentication\auth_gate_screen.dart:2670:                          labelText:
+> lib\features\authentication\auth_gate_screen.dart:2671:                              'First 
+${BusinessTypeConfig.configs[_regSector]!.staffLabel} Name (Optional \u2014 Add Later)',
+> lib\features\authentication\auth_gate_screen.dart:2672:                          hintText: 
+_regSector == BusinessType.water
+  lib\features\authentication\auth_gate_screen.dart:2673:                              ? 
+'Example: Musa (defaults to Collector 1)'
+  lib\features\authentication\auth_gate_screen.dart:2674:                              : 
+'Example: Amina (defaults to Cashier 1)',
+  lib\features\authentication\auth_gate_screen.dart:2675:                          border: const 
+OutlineInputBorder(),
+  lib\features\dashboard\boss_dashboard_screen.dart:85:        actorRole: 'BOSS',
+> lib\features\dashboard\boss_dashboard_screen.dart:86:        sector: biz.businessType.name,
+  lib\features\dashboard\boss_dashboard_screen.dart:87:      );
+  lib\features\dashboard\boss_dashboard_screen.dart:88:    }
+  lib\features\dashboard\boss_dashboard_screen.dart:89:    final config =
+> lib\features\dashboard\boss_dashboard_screen.dart:90:        
+(BusinessTypeConfig.configs[biz.businessType] ??
+> lib\features\dashboard\boss_dashboard_screen.dart:91:        
+BusinessTypeConfig.configs[BusinessType.retail]!);
+  lib\features\dashboard\boss_dashboard_screen.dart:92:    final filteredRecords = 
+_selectedBranchId == 'ALL'
+  lib\features\dashboard\boss_dashboard_screen.dart:93:        ? widget.store.records
+  lib\features\dashboard\boss_dashboard_screen.dart:94:        : widget.store.records
+  lib\features\dashboard\boss_dashboard_screen.dart:497:                      if 
+(BosGovernanceGuard.isModuleAllowed(
+> lib\features\dashboard\boss_dashboard_screen.dart:498:                        biz.businessType,
+  lib\features\dashboard\boss_dashboard_screen.dart:499:                        'water',
+  lib\features\dashboard\boss_dashboard_screen.dart:500:                      ))
+  lib\features\dashboard\boss_dashboard_screen.dart:501:                        Padding(
+  lib\features\dashboard\boss_dashboard_screen.dart:1111:                              subtitle: 
+SubSectorProfile.profilesForSector(
+> lib\features\dashboard\boss_dashboard_screen.dart:1112:                                
+biz.businessType,
+  lib\features\dashboard\boss_dashboard_screen.dart:1113:                              
+).first.operationsTabLabel,
+  lib\features\dashboard\boss_dashboard_screen.dart:1114:                              color: 
+Colors.indigo.shade700,
+  lib\features\dashboard\boss_dashboard_screen.dart:1115:                              onTap: () 
+=> _openSectorWorkspace(context, biz),
+  lib\features\dashboard\boss_dashboard_screen.dart:2889:  void _openSectorWorkspace(BuildContext 
+context, BusinessModel biz) {
+> lib\features\dashboard\boss_dashboard_screen.dart:2890:    final s = biz.businessType;
+> lib\features\dashboard\boss_dashboard_screen.dart:2891:    if (s == BusinessType.sacco) {
+  lib\features\dashboard\boss_dashboard_screen.dart:2892:      Navigator.push(
+  lib\features\dashboard\boss_dashboard_screen.dart:2893:        context,
+  lib\features\dashboard\boss_dashboard_screen.dart:2894:        MaterialPageRoute(
+  lib\features\dashboard\boss_dashboard_screen.dart:2897:      );
+> lib\features\dashboard\boss_dashboard_screen.dart:2898:    } else if (s == 
+BusinessType.rentals) {
+  lib\features\dashboard\boss_dashboard_screen.dart:2899:      Navigator.push(
+  lib\features\dashboard\boss_dashboard_screen.dart:2900:        context,
+  lib\features\dashboard\boss_dashboard_screen.dart:2901:        MaterialPageRoute(
+  lib\features\dashboard\boss_dashboard_screen.dart:2904:      );
+> lib\features\dashboard\boss_dashboard_screen.dart:2905:    } else if (s == BusinessType.water) {
+  lib\features\dashboard\boss_dashboard_screen.dart:2906:      Navigator.push(
+  lib\features\dashboard\boss_dashboard_screen.dart:2907:        context,
+  lib\features\dashboard\boss_dashboard_screen.dart:2908:        MaterialPageRoute(
+  lib\features\dashboard\boss_dashboard_screen.dart:2911:      );
+> lib\features\dashboard\boss_dashboard_screen.dart:2912:    } else if (s == 
+BusinessType.pharmacy ||
+> lib\features\dashboard\boss_dashboard_screen.dart:2913:        s == BusinessType.school ||
+> lib\features\dashboard\boss_dashboard_screen.dart:2914:        s == BusinessType.restaurant ||
+> lib\features\dashboard\boss_dashboard_screen.dart:2915:        s == BusinessType.custom) {
+  lib\features\dashboard\boss_dashboard_screen.dart:2916:      Navigator.push(
+  lib\features\dashboard\boss_dashboard_screen.dart:2917:        context,
+  lib\features\dashboard\boss_dashboard_screen.dart:2918:        MaterialPageRoute(
+  lib\features\dashboard\boss_dashboard_screen.dart:3015:              const Divider(),
+> lib\features\dashboard\boss_dashboard_screen.dart:3016:              if 
+(BosGovernanceGuard.isModuleAllowed(biz.businessType, 'sacco'))
+  lib\features\dashboard\boss_dashboard_screen.dart:3017:                ListTile(
+  lib\features\dashboard\boss_dashboard_screen.dart:3018:                  dense: true,
+  lib\features\dashboard\boss_dashboard_screen.dart:3019:                  leading: const Icon(
+  lib\features\dashboard\boss_dashboard_screen.dart:3038:              if 
+(BosGovernanceGuard.isModuleAllowed(
+> lib\features\dashboard\boss_dashboard_screen.dart:3039:                biz.businessType,
+  lib\features\dashboard\boss_dashboard_screen.dart:3040:                'rentals',
+  lib\features\dashboard\boss_dashboard_screen.dart:3041:              ))
+  lib\features\dashboard\boss_dashboard_screen.dart:3042:                ListTile(
+  lib\features\dashboard\boss_dashboard_screen.dart:3060:              if 
+(BosGovernanceGuard.isModuleAllowed(
+> lib\features\dashboard\boss_dashboard_screen.dart:3061:                    biz.businessType,
+  lib\features\dashboard\boss_dashboard_screen.dart:3062:                    'pharmacy',
+  lib\features\dashboard\boss_dashboard_screen.dart:3063:                  ) ||
+  lib\features\dashboard\boss_dashboard_screen.dart:3064:                  
+BosGovernanceGuard.isModuleAllowed(
+> lib\features\dashboard\boss_dashboard_screen.dart:3065:                    biz.businessType,
+  lib\features\dashboard\boss_dashboard_screen.dart:3066:                    'school',
+  lib\features\dashboard\boss_dashboard_screen.dart:3067:                  ) ||
+  lib\features\dashboard\boss_dashboard_screen.dart:3068:                  
+BosGovernanceGuard.isModuleAllowed(
+> lib\features\dashboard\boss_dashboard_screen.dart:3069:                    biz.businessType,
+  lib\features\dashboard\boss_dashboard_screen.dart:3070:                    'restaurant',
+  lib\features\dashboard\boss_dashboard_screen.dart:3071:                  ))
+  lib\features\dashboard\boss_dashboard_screen.dart:3072:                ListTile(
+  lib\features\dashboard\boss_dashboard_screen.dart:3078:                  title: Text(
+> lib\features\dashboard\boss_dashboard_screen.dart:3079:                    
+'${(BusinessTypeConfig.configs[biz.businessType]?.primaryActionLabel ?? "Sector")} Module',
+  lib\features\dashboard\boss_dashboard_screen.dart:3080:                    style: const 
+TextStyle(fontWeight: FontWeight.w600),
+  lib\features\dashboard\boss_dashboard_screen.dart:3081:                  ),
+  lib\features\dashboard\boss_dashboard_screen.dart:3082:                  onTap: () {
+  lib\features\dashboard\boss_dashboard_screen.dart:3280:    final cashierPinCtrl = 
+TextEditingController();
+> lib\features\dashboard\boss_dashboard_screen.dart:3281:    BusinessType selectedSector = 
+BusinessType.retail;
+  lib\features\dashboard\boss_dashboard_screen.dart:3282:    String? err;
+  lib\features\dashboard\boss_dashboard_screen.dart:3283:    showDialog(
+  lib\features\dashboard\boss_dashboard_screen.dart:3284:      context: context,
+  lib\features\dashboard\boss_dashboard_screen.dart:3339:                    ),
+> lib\features\dashboard\boss_dashboard_screen.dart:3340:                    items: 
+BusinessType.values
+  lib\features\dashboard\boss_dashboard_screen.dart:3341:                        .map(
+  lib\features\dashboard\boss_dashboard_screen.dart:3342:                          (bt) => 
+DropdownMenuItem(
+  lib\features\dashboard\boss_dashboard_screen.dart:3343:                            value: bt,
+  lib\features\inventory\catalog_inventory_screen.dart:43:    final biz = 
+widget.store.activeBusiness;
+> lib\features\inventory\catalog_inventory_screen.dart:44:    final config = 
+(BusinessTypeConfig.configs[biz.businessType] ?? 
+BusinessTypeConfig.configs[BusinessType.retail]!);
+  lib\features\inventory\catalog_inventory_screen.dart:45:    final branchItems = 
+widget.store.itemsForBranch(_selectedBranchId);
+  lib\features\inventory\catalog_inventory_screen.dart:46:    final categorySet = <String>{'ALL', 
+...config.defaultCategories, ...branchItems.map((i) => i.category)};
+  lib\features\inventory\catalog_inventory_screen.dart:47:    final activeCategory = 
+categorySet.contains(_selectedCategory) ? _selectedCategory : 'ALL';
+  lib\features\inventory\catalog_inventory_screen.dart:402:
+> lib\features\inventory\catalog_inventory_screen.dart:403:void 
+_showQuickRestockDialog(BuildContext context, CatalogItemModel item, BusinessTypeConfig config) {
+  lib\features\inventory\catalog_inventory_screen.dart:404:  final deltaQtyCtrl = 
+TextEditingController(text: '10');
+  lib\features\inventory\catalog_inventory_screen.dart:405:  final noteCtrl = 
+TextEditingController();
+  lib\features\inventory\catalog_inventory_screen.dart:406:  String selectedReason = 
+TmgStore.stockAdjustmentReasons.first;
+  lib\features\inventory\catalog_inventory_screen.dart:478:  );
+> lib\features\inventory\catalog_inventory_screen.dart:479:}void _showAddItemDialog(BuildContext 
+context, BusinessModel biz, BusinessTypeConfig config) {
+  lib\features\inventory\catalog_inventory_screen.dart:480:final nameCtrl = 
+TextEditingController();
+  lib\features\inventory\catalog_inventory_screen.dart:481:final sellCtrl = 
+TextEditingController();
+  lib\features\inventory\catalog_inventory_screen.dart:482:final customCatCtrl = 
+TextEditingController();
+  lib\features\onboarding\first_run_wizard_sheet.dart:53:
+> lib\features\onboarding\first_run_wizard_sheet.dart:54:  BusinessType _selectedSector = 
+BusinessType.retail;
+  lib\features\onboarding\first_run_wizard_sheet.dart:55:  late String _currencyCode = 
+widget.marketConfig.currencyCode;
+  lib\features\onboarding\first_run_wizard_sheet.dart:56:  String? _errorText;
+  lib\features\onboarding\first_run_wizard_sheet.dart:57:  bool _saving = false;
+  lib\features\onboarding\first_run_wizard_sheet.dart:209:              const SizedBox(height: 8),
+> lib\features\onboarding\first_run_wizard_sheet.dart:210:              
+DropdownButtonFormField<BusinessType>(
+  lib\features\onboarding\first_run_wizard_sheet.dart:211:                          isExpanded: 
+true,
+  lib\features\onboarding\first_run_wizard_sheet.dart:212:                initialValue: 
+_selectedSector,
+  lib\features\onboarding\first_run_wizard_sheet.dart:213:                decoration: const 
+InputDecoration(labelText: 'Business Sector *', border: OutlineInputBorder(), isDense: true),
+> lib\features\onboarding\first_run_wizard_sheet.dart:214:                items: 
+BusinessType.values.map((t) => DropdownMenuItem(value: t, child: 
+Text(BusinessTypeConfig.configs[t]!.title))).toList(),
+  lib\features\onboarding\first_run_wizard_sheet.dart:215:                onChanged: (v) { if (v 
+!= null) setState(() => _selectedSector = v); },
+  lib\features\onboarding\first_run_wizard_sheet.dart:216:              ),
+  lib\features\onboarding\first_run_wizard_sheet.dart:217:              const SizedBox(height: 8),
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:113:    final lid = 
+'${biz.id}_${item.id}';
+> lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:114:    final config = 
+BusinessTypeConfig.configs[biz.businessType] ??
+> lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:115:        
+BusinessTypeConfig.configs[BusinessType.retail]!;
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:116:    final loc = 
+(biz.locationText ?? '').trim().isNotEmpty
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:117:        ? 
+biz.locationText!.trim()
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:118:        : 
+(biz.branches.isNotEmpty ? biz.branches.first.name : '');
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:136:      websiteUrl: 
+sanitizeWebsiteUrl(biz.publicWebsiteUrl),
+> lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:137:      sectorType: 
+biz.businessType.name,
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:138:      sectorLabel: 
+config.title,
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:139:      unitLabel: 
+config.unitLabel,
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:140:      
+verificationStatus: biz.verificationStatus,
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:172:    final rawSector = 
+(m['sectorType'] ?? 'retail').toString();
+> lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:173:    final matchedType 
+= BusinessType.values.firstWhere(
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:174:      (t) => t.name == 
+rawSector,
+> lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:175:      orElse: () => 
+BusinessType.retail,
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:176:    );
+> lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:177:    final config = 
+BusinessTypeConfig.configs[matchedType]!;
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:178:    final loc = 
+(m['locationText'] ?? '').toString();
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:179:    final wa = 
+(m['whatsappPhone'] ?? '').toString();
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:180:    return 
+PublicMarketplaceListing(
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2064:                    
+const SizedBox(width: 6),
+> lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2065:                    
+...BusinessType.values.map(
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2066:                      
+(bt) => Padding(
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2067:                      
+  padding: const EdgeInsets.only(right: 6),
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2068:                      
+  child: ChoiceChip(
+> lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2069:                      
+    label: Text(BusinessTypeConfig.configs[bt]!.title, style: const TextStyle(fontSize: 11)),
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2070:                      
+    selected: _selectedSector == bt.name,
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2071:                      
+    onSelected: (bool v) => setState(() => _selectedSector = v ? bt.name : 'ALL'),
+  lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2072:                      
+  ),
+  lib\features\rentals\rental_management_screen.dart:52:    if 
+(!BosGovernanceGuard.isModuleAllowed(
+> lib\features\rentals\rental_management_screen.dart:53:      
+widget.store.activeBusiness.businessType,
+  lib\features\rentals\rental_management_screen.dart:54:      'rentals',
+  lib\features\rentals\rental_management_screen.dart:55:    )) {
+  lib\features\rentals\rental_management_screen.dart:56:      return Scaffold(
+  lib\features\retail\worker_terminal_screen.dart:82:        actorRole: 'WORKER',
+> lib\features\retail\worker_terminal_screen.dart:83:        sector: biz.businessType.name,
+  lib\features\retail\worker_terminal_screen.dart:84:      );
+  lib\features\retail\worker_terminal_screen.dart:85:    }
+  lib\features\retail\worker_terminal_screen.dart:86:    final config =
+> lib\features\retail\worker_terminal_screen.dart:87:        
+(BusinessTypeConfig.configs[biz.businessType] ??
+> lib\features\retail\worker_terminal_screen.dart:88:        
+BusinessTypeConfig.configs[BusinessType.retail]!);
+  lib\features\retail\worker_terminal_screen.dart:89:    if (widget.store.currentUserRole == 
+'WORKER' &&
+  lib\features\retail\worker_terminal_screen.dart:90:        !_unlocked &&
+  lib\features\retail\worker_terminal_screen.dart:91:        (widget.store.loggedInBranchId ?? 
+'').isNotEmpty &&
+  lib\features\retail\worker_terminal_screen.dart:285:                    businessId: 
+widget.store.activeBusiness.id,
+> lib\features\retail\worker_terminal_screen.dart:286:                    businessType: 
+widget.store.activeBusiness.businessType,
+  lib\features\retail\worker_terminal_screen.dart:287:                  ))
+  lib\features\retail\worker_terminal_screen.dart:288:                    IconButton(
+  lib\features\retail\worker_terminal_screen.dart:289:                      icon: const Icon(
+  lib\features\retail\worker_terminal_screen.dart:1306:    BranchModel branch,
+> lib\features\retail\worker_terminal_screen.dart:1307:    BusinessTypeConfig config,
+  lib\features\retail\worker_terminal_screen.dart:1308:  ) {
+  lib\features\retail\worker_terminal_screen.dart:1309:    final nameCtrl = 
+TextEditingController();
+  lib\features\retail\worker_terminal_screen.dart:1310:    final priceCtrl = 
+TextEditingController();
+  lib\features\sacco\sacco_management_screen.dart:51:    if (!BosGovernanceGuard.isModuleAllowed(
+> lib\features\sacco\sacco_management_screen.dart:52:      
+widget.store.activeBusiness.businessType,
+  lib\features\sacco\sacco_management_screen.dart:53:      'sacco',
+  lib\features\sacco\sacco_management_screen.dart:54:    )) {
+  lib\features\sacco\sacco_management_screen.dart:55:      return Scaffold(
+  lib\features\sectors\industry_modules_screen.dart:20:  int _initialTabForSector() {
+> lib\features\sectors\industry_modules_screen.dart:21:    final t = 
+widget.store.activeBusiness.businessType;
+> lib\features\sectors\industry_modules_screen.dart:22:    if (t == BusinessType.pharmacy) return 
+0;
+  lib\features\sectors\industry_modules_screen.dart:23:    if (t.name.contains('school') || 
+t.name.contains('edu')) return 1;
+> lib\features\sectors\industry_modules_screen.dart:24:    if (t == BusinessType.restaurant) 
+return 2;
+  lib\features\sectors\industry_modules_screen.dart:25:    return 0;
+  lib\features\sectors\industry_modules_screen.dart:26:  }
+  lib\features\sectors\industry_modules_screen.dart:27:
+  lib\features\sectors\industry_modules_screen.dart:104:  Widget build(BuildContext context) {
+> lib\features\sectors\industry_modules_screen.dart:105:    final activeSector = 
+widget.store.activeBusiness.businessType;
+> lib\features\sectors\industry_modules_screen.dart:106:    final isCustomMulti = activeSector == 
+BusinessType.custom;
+  lib\features\sectors\industry_modules_screen.dart:107:    final rxList = 
+widget.store.prescriptions;
+  lib\features\sectors\industry_modules_screen.dart:108:    final students = 
+widget.store.schoolStudents;
+  lib\features\sectors\industry_modules_screen.dart:109:    final orders = 
+widget.store.restaurantOrders;
+  lib\features\sectors\industry_modules_screen.dart:115:        title: Text(
+> lib\features\sectors\industry_modules_screen.dart:116:          activeSector == 
+BusinessType.pharmacy
+  lib\features\sectors\industry_modules_screen.dart:117:              ? 'Pharmacy & Clinic 
+Operations'
+> lib\features\sectors\industry_modules_screen.dart:118:              : activeSector == 
+BusinessType.school
+  lib\features\sectors\industry_modules_screen.dart:119:              ? 'School Fees & Admissions'
+> lib\features\sectors\industry_modules_screen.dart:120:              : activeSector == 
+BusinessType.restaurant
+  lib\features\sectors\industry_modules_screen.dart:121:              ? 'Restaurant & Kitchen 
+Operations'
+  lib\features\sectors\industry_modules_screen.dart:122:              : 'Sector Modules: 
+Pharmacy, School & Kitchen',
+  lib\features\sectors\industry_modules_screen.dart:123:          style: const 
+TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
+  lib\features\telecom_counter\telecom_counter_service.dart:308:    required String businessId,
+> lib\features\telecom_counter\telecom_counter_service.dart:309:    required BusinessType 
+businessType,
+  lib\features\telecom_counter\telecom_counter_service.dart:310:  }) {
+  lib\features\telecom_counter\telecom_counter_service.dart:311:    if 
+(_businessOverrides.containsKey(businessId)) {
+  lib\features\telecom_counter\telecom_counter_service.dart:312:      return 
+_businessOverrides[businessId]!;
+  lib\features\telecom_counter\telecom_counter_service.dart:314:    return const {
+> lib\features\telecom_counter\telecom_counter_service.dart:315:      BusinessType.retail,
+> lib\features\telecom_counter\telecom_counter_service.dart:316:      BusinessType.pharmacy,
+> lib\features\telecom_counter\telecom_counter_service.dart:317:      BusinessType.restaurant,
+> lib\features\telecom_counter\telecom_counter_service.dart:318:      BusinessType.hardware,
+> lib\features\telecom_counter\telecom_counter_service.dart:319:      BusinessType.service,
+> lib\features\telecom_counter\telecom_counter_service.dart:320:      BusinessType.fuel,
+> lib\features\telecom_counter\telecom_counter_service.dart:321:      BusinessType.custom,
+> lib\features\telecom_counter\telecom_counter_service.dart:322:    }.contains(businessType);
+  lib\features\telecom_counter\telecom_counter_service.dart:323:  }
+  lib\features\telecom_counter\telecom_counter_service.dart:324:
+  lib\features\telecom_counter\telecom_counter_service.dart:325:  static Future<void> 
+setOverrideForBusiness(
+  lib\features\water\water_customer_list_screen.dart:39:    if 
+(!BosGovernanceGuard.isModuleAllowed(
+> lib\features\water\water_customer_list_screen.dart:40:      
+widget.store.activeBusiness.businessType,
+  lib\features\water\water_customer_list_screen.dart:41:      'water',
+  lib\features\water\water_customer_list_screen.dart:42:    )) {
+  lib\features\water\water_customer_list_screen.dart:43:      return Scaffold(
+  lib\models\business_model.dart:150:  final TmgAccountType accountType;
+> lib\models\business_model.dart:151:  final BusinessType businessType;
+  lib\models\business_model.dart:152:  String planName;
+  lib\models\business_model.dart:153:  String planId;
+  lib\models\business_model.dart:154:  WorkspaceLifecycleState lifecycleState;
+  lib\models\business_model.dart:216:    this.accountType = TmgAccountType.business,
+> lib\models\business_model.dart:217:    required this.businessType,
+  lib\models\business_model.dart:218:    required this.planName,
+  lib\models\business_model.dart:219:    String? planId,
+  lib\models\business_model.dart:220:    WorkspaceLifecycleState? lifecycleState,
+  lib\models\business_model.dart:441:        'accountType': accountType.name,
+> lib\models\business_model.dart:442:        'businessType': businessType.index,
+  lib\models\business_model.dart:443:        'planName': planName,
+  lib\models\business_model.dart:444:        'planId': planId,
+  lib\models\business_model.dart:445:        'lifecycleState': lifecycleState.name,
+  lib\models\business_model.dart:512:    final id = (json['id'] ?? '').toString();
+> lib\models\business_model.dart:513:    final typeIdx = (json['businessType'] as num?)?.toInt() 
+?? 0;
+  lib\models\business_model.dart:514:    final resolvedAccountType = 
+TmgAccountType.fromName((json['accountType'] ?? 'business').toString());
+  lib\models\business_model.dart:515:    final rawPlanName = (json['planName'] ?? 'Free 
+Plan').toString();
+  lib\models\business_model.dart:516:    final rawPlanId = (json['planId'] as String?)?.trim() ?? 
+'';
+  lib\models\business_model.dart:613:      accountType: resolvedAccountType,
+> lib\models\business_model.dart:614:      businessType: BusinessType.values[typeIdx.clamp(0, 
+BusinessType.values.length - 1)],
+  lib\models\business_model.dart:615:      planName: rawPlanName,
+  lib\models\business_model.dart:616:      planId: resolvedPlanId,
+  lib\models\business_model.dart:617:      lifecycleState: resolvedLifecycle,
+  lib\models\business_model.dart:666:    TmgAccountType? accountType,
+> lib\models\business_model.dart:667:    BusinessType? businessType,
+  lib\models\business_model.dart:668:    String? planName,
+  lib\models\business_model.dart:669:    String? planId,
+  lib\models\business_model.dart:670:    WorkspaceLifecycleState? lifecycleState,
+  lib\models\business_model.dart:725:      accountType: accountType ?? this.accountType,
+> lib\models\business_model.dart:726:      businessType: businessType ?? this.businessType,
+  lib\models\business_model.dart:727:      planName: planName ?? this.planName,
+  lib\models\business_model.dart:728:      planId: planId ?? this.planId,
+  lib\models\business_model.dart:729:      lifecycleState: lifecycleState ?? this.lifecycleState,
+  lib\services\analytics\ai_workspace_memory_engine.dart:182:    profile['lastActiveUtc'] = 
+DateTime.now().toUtc().toIso8601String();
+> lib\services\analytics\ai_workspace_memory_engine.dart:183:    profile['sector'] = 
+store.activeBusiness.businessType.name;
+  lib\services\analytics\ai_workspace_memory_engine.dart:184:    profile['currency'] = 
+store.currencyCode;
+  lib\services\analytics\ai_workspace_memory_engine.dart:185:
+  lib\services\analytics\ai_workspace_memory_engine.dart:186:    final topics = Map<String, 
+int>.from(
+  lib\services\analytics\ai_workspace_memory_engine.dart:351:  }) {
+> lib\services\analytics\ai_workspace_memory_engine.dart:352:    final sector = 
+store.activeBusiness.businessType;
+  lib\services\analytics\ai_workspace_memory_engine.dart:353:    final benchmarkMargin = switch 
+(sector) {
+> lib\services\analytics\ai_workspace_memory_engine.dart:354:      BusinessType.pharmacy => 34.0,
+> lib\services\analytics\ai_workspace_memory_engine.dart:355:      BusinessType.restaurant => 
+32.0,
+> lib\services\analytics\ai_workspace_memory_engine.dart:356:      BusinessType.school => 35.0,
+> lib\services\analytics\ai_workspace_memory_engine.dart:357:      BusinessType.sacco => 30.0,
+> lib\services\analytics\ai_workspace_memory_engine.dart:358:      BusinessType.water => 29.0,
+> lib\services\analytics\ai_workspace_memory_engine.dart:359:      BusinessType.hardware => 28.0,
+  lib\services\analytics\ai_workspace_memory_engine.dart:360:      _ => 26.0,
+  lib\services\analytics\ai_workspace_memory_engine.dart:361:    };
+  lib\services\analytics\ai_workspace_memory_engine.dart:362:    final actualMargin = 
+(report.netMarginPercent as num).toDouble();
+  lib\services\analytics\ai_workspace_memory_engine.dart:414:  /// P2.8: Deep Industry Playbook 
+Library (KPIs, Risks, Compliance, Best Practices)
+> lib\services\analytics\ai_workspace_memory_engine.dart:415:  static Map<String, dynamic> 
+deepIndustryLibrary(BusinessType sector) {
+  lib\services\analytics\ai_workspace_memory_engine.dart:416:    switch (sector) {
+> lib\services\analytics\ai_workspace_memory_engine.dart:417:      case BusinessType.pharmacy:
+  lib\services\analytics\ai_workspace_memory_engine.dart:418:        return {
+  lib\services\analytics\ai_workspace_memory_engine.dart:419:          'title': 'Pharmacy & 
+Healthcare Playbook',
+  lib\services\analytics\ai_workspace_memory_engine.dart:420:          'kpis': [
+  lib\services\analytics\ai_workspace_memory_engine.dart:440:        };
+> lib\services\analytics\ai_workspace_memory_engine.dart:441:      case BusinessType.restaurant:
+  lib\services\analytics\ai_workspace_memory_engine.dart:442:        return {
+  lib\services\analytics\ai_workspace_memory_engine.dart:443:          'title': 'Hospitality & 
+Restaurant Playbook',
+  lib\services\analytics\ai_workspace_memory_engine.dart:444:          'kpis': [
+  lib\services\analytics\ai_workspace_memory_engine.dart:463:        };
+> lib\services\analytics\ai_workspace_memory_engine.dart:464:      case BusinessType.school:
+  lib\services\analytics\ai_workspace_memory_engine.dart:465:        return {
+  lib\services\analytics\ai_workspace_memory_engine.dart:466:          'title': 'Education & 
+School Playbook',
+  lib\services\analytics\ai_workspace_memory_engine.dart:467:          'kpis': [
+  lib\services\analytics\ai_workspace_memory_engine.dart:484:        };
+> lib\services\analytics\ai_workspace_memory_engine.dart:485:      case BusinessType.sacco:
+  lib\services\analytics\ai_workspace_memory_engine.dart:486:        return {
+  lib\services\analytics\ai_workspace_memory_engine.dart:487:          'title': 'SACCO & 
+Microfinance Playbook',
+  lib\services\analytics\ai_workspace_memory_engine.dart:488:          'kpis': [
+  lib\services\analytics\ai_workspace_memory_engine.dart:502:        };
+> lib\services\analytics\ai_workspace_memory_engine.dart:503:      case BusinessType.water:
+  lib\services\analytics\ai_workspace_memory_engine.dart:504:        return {
+  lib\services\analytics\ai_workspace_memory_engine.dart:505:          'title': 'Water Utility & 
+Billing Playbook',
+  lib\services\analytics\ai_workspace_memory_engine.dart:506:          'kpis': [
+  lib\services\analytics\ai_workspace_memory_engine.dart:517:        };
+> lib\services\analytics\ai_workspace_memory_engine.dart:518:      case BusinessType.hardware:
+  lib\services\analytics\ai_workspace_memory_engine.dart:519:        return {
+  lib\services\analytics\ai_workspace_memory_engine.dart:520:          'title': 'Hardware & 
+Construction Playbook',
+  lib\services\analytics\ai_workspace_memory_engine.dart:521:          'kpis': [
+  lib\services\analytics\ai_workspace_memory_engine.dart:558:
+> lib\services\analytics\ai_workspace_memory_engine.dart:559:  static String 
+sectorPlaybook(BusinessType sector) {
+  lib\services\analytics\ai_workspace_memory_engine.dart:560:    final lib = 
+deepIndustryLibrary(sector);
+  lib\services\analytics\ai_workspace_memory_engine.dart:561:    final kpis = (lib['kpis'] as 
+List).take(3).join(', ');
+  lib\services\analytics\ai_workspace_memory_engine.dart:562:    final best = 
+(lib['bestPractices'] as List).take(2).join('; ');
+  lib\services\analytics\closed_loop_workflow_engine.dart:35:    final cfg =
+> lib\services\analytics\closed_loop_workflow_engine.dart:36:        
+BusinessTypeConfig.configs[biz.businessType] ??
+> lib\services\analytics\closed_loop_workflow_engine.dart:37:        
+BusinessTypeConfig.configs[BusinessType.retail]!;
+  lib\services\analytics\closed_loop_workflow_engine.dart:38:
+  lib\services\analytics\closed_loop_workflow_engine.dart:39:    if (verdict.documentIntent == 
+'purchase_order') {
+  lib\services\analytics\closed_loop_workflow_engine.dart:40:      final lowItems = 
+store.allCatalogItems
+  lib\services\analytics\performance_inspector_engine.dart:52:    final biz = 
+store.activeBusiness;
+> lib\services\analytics\performance_inspector_engine.dart:53:    final sector = biz.businessType;
+  lib\services\analytics\performance_inspector_engine.dart:54:    final curr = biz.currencyCode;
+  lib\services\analytics\performance_inspector_engine.dart:55:    final verdicts = [];
+  lib\services\analytics\performance_inspector_engine.dart:56:    final pendingApprovals = 
+ApprovalWorkflowEngine.requestsForBusiness(biz.id)
+  lib\services\analytics\performance_inspector_engine.dart:210:    switch (sector) {
+> lib\services\analytics\performance_inspector_engine.dart:211:      case BusinessType.restaurant:
+  lib\services\analytics\performance_inspector_engine.dart:212:        verdicts.add(
+  lib\services\analytics\performance_inspector_engine.dart:213:          InspectorVerdict(
+  lib\services\analytics\performance_inspector_engine.dart:214:            id: 
+'sector_restaurant_prime',
+  lib\services\analytics\performance_inspector_engine.dart:226:        break;
+> lib\services\analytics\performance_inspector_engine.dart:227:      case BusinessType.water:
+  lib\services\analytics\performance_inspector_engine.dart:228:        verdicts.add(
+  lib\services\analytics\performance_inspector_engine.dart:229:          InspectorVerdict(
+  lib\services\analytics\performance_inspector_engine.dart:230:            id: 'sector_water_nrw',
+  lib\services\analytics\performance_inspector_engine.dart:242:        break;
+> lib\services\analytics\performance_inspector_engine.dart:243:      case 
+BusinessType.agriculture:
+  lib\services\analytics\performance_inspector_engine.dart:244:        verdicts.add(
+  lib\services\analytics\performance_inspector_engine.dart:245:          InspectorVerdict(
+  lib\services\analytics\performance_inspector_engine.dart:246:            id: 
+'sector_agri_yield',
+  lib\services\analytics\performance_inspector_engine.dart:260:        final cfg =
+> lib\services\analytics\performance_inspector_engine.dart:261:            
+BusinessTypeConfig.configs[sector] ??
+> lib\services\analytics\performance_inspector_engine.dart:262:            
+BusinessTypeConfig.configs[BusinessType.retail]!;
+  lib\services\analytics\performance_inspector_engine.dart:263:        verdicts.add(
+  lib\services\analytics\performance_inspector_engine.dart:264:          InspectorVerdict(
+  lib\services\analytics\performance_inspector_engine.dart:265:            id: 
+'sector_general_${sector.name}',
+  lib\services\analytics\tmg_ai_analyst.dart:103:  }) {
+> lib\services\analytics\tmg_ai_analyst.dart:104:    final config = 
+BusinessTypeConfig.configs[business.businessType]!;
+  lib\services\analytics\tmg_ai_analyst.dart:105:    final insights = <AiInsightCard>[];
+  lib\services\analytics\tmg_ai_analyst.dart:106:
+  lib\services\analytics\tmg_ai_analyst.dart:107:    // 1. Accounting-Grade Gross Sales, COGS, 
+Gross Profit, Operating Expenses & True Net Profit
+  lib\services\analytics\tmg_ai_analyst.dart:363:    }
+> lib\services\analytics\tmg_ai_analyst.dart:364:    switch (business.businessType) {
+> lib\services\analytics\tmg_ai_analyst.dart:365:      case BusinessType.rentals:
+> lib\services\analytics\tmg_ai_analyst.dart:366:      case BusinessType.sacco:
+> lib\services\analytics\tmg_ai_analyst.dart:367:      case BusinessType.school:
+> lib\services\analytics\tmg_ai_analyst.dart:368:      case BusinessType.fuel:
+> lib\services\analytics\tmg_ai_analyst.dart:369:      case BusinessType.agriculture:
+> lib\services\analytics\tmg_ai_analyst.dart:370:      case BusinessType.logistics:
+> lib\services\analytics\tmg_ai_analyst.dart:371:        final cfg = 
+BusinessTypeConfig.configs[business.businessType]!;
+  lib\services\analytics\tmg_ai_analyst.dart:372:        insights.add(
+  lib\services\analytics\tmg_ai_analyst.dart:373:          AiInsightCard(
+  lib\services\analytics\tmg_ai_analyst.dart:374:            category: 'SECTOR_KPI',
+  lib\services\analytics\tmg_ai_analyst.dart:383:        break;
+> lib\services\analytics\tmg_ai_analyst.dart:384:      case BusinessType.pharmacy:
+  lib\services\analytics\tmg_ai_analyst.dart:385:        final expiringSoon = items
+  lib\services\analytics\tmg_ai_analyst.dart:386:            .where((i) => (i.daysUntilExpiry ?? 
+999) <= 30)
+  lib\services\analytics\tmg_ai_analyst.dart:387:            .toList();
+  lib\services\analytics\tmg_ai_analyst.dart:403:        break;
+> lib\services\analytics\tmg_ai_analyst.dart:404:      case BusinessType.restaurant:
+  lib\services\analytics\tmg_ai_analyst.dart:405:        final foodCostRatio = totalSales > 0
+  lib\services\analytics\tmg_ai_analyst.dart:406:            ? ((cogs + totalExpenses) / 
+totalSales) * 100.0
+  lib\services\analytics\tmg_ai_analyst.dart:407:            : 0.0;
+  lib\services\analytics\tmg_ai_analyst.dart:420:        break;
+> lib\services\analytics\tmg_ai_analyst.dart:421:      case BusinessType.hardware:
+  lib\services\analytics\tmg_ai_analyst.dart:422:        final creditDue = customers.fold(0.0, 
+(s, c) => s + c.creditBalanceUGX);
+  lib\services\analytics\tmg_ai_analyst.dart:423:        insights.add(
+  lib\services\analytics\tmg_ai_analyst.dart:424:          AiInsightCard(
+  lib\services\analytics\tmg_ai_analyst.dart:435:        break;
+> lib\services\analytics\tmg_ai_analyst.dart:436:      case BusinessType.service:
+  lib\services\analytics\tmg_ai_analyst.dart:437:        final repeatClients = 
+customers.where((c) => c.visitCount > 1).length;
+  lib\services\analytics\tmg_ai_analyst.dart:438:        insights.add(
+  lib\services\analytics\tmg_ai_analyst.dart:439:          AiInsightCard(
+  lib\services\analytics\tmg_ai_analyst.dart:448:        break;
+> lib\services\analytics\tmg_ai_analyst.dart:449:      case BusinessType.water:
+  lib\services\analytics\tmg_ai_analyst.dart:450:        insights.add(
+  lib\services\analytics\tmg_ai_analyst.dart:451:          AiInsightCard(
+  lib\services\analytics\tmg_ai_analyst.dart:452:            category: 'SECTOR_KPI',
+  lib\services\analytics\tmg_ai_analyst.dart:459:        break;
+> lib\services\analytics\tmg_ai_analyst.dart:460:      case BusinessType.retail:
+> lib\services\analytics\tmg_ai_analyst.dart:461:      case BusinessType.custom:
+  lib\services\analytics\tmg_ai_analyst.dart:462:        final digitalSales = receipts
+  lib\services\analytics\tmg_ai_analyst.dart:463:            .where(
+  lib\services\analytics\tmg_ai_analyst.dart:464:              (r) =>
+  lib\services\analytics\tmg_live_ai_service.dart:79:        : (store.currentUserRole ?? 'BOSS');
+> lib\services\analytics\tmg_live_ai_service.dart:80:    final sector = 
+store.activeBusiness.businessType.name;
+  lib\services\analytics\tmg_live_ai_service.dart:81:    await 
+AiWorkspaceMemoryEngine.recordClientInteraction(
+  lib\services\analytics\tmg_live_ai_service.dart:82:      store: store,
+  lib\services\analytics\tmg_live_ai_service.dart:83:      role: role,
+  lib\services\analytics\tmg_live_ai_service.dart:325:        'role': store.currentUserRole ?? 
+'BOSS',
+> lib\services\analytics\tmg_live_ai_service.dart:326:        'sector': 
+store.activeBusiness.businessType.name,
+  lib\services\analytics\tmg_live_ai_service.dart:327:        'model': model,
+  lib\services\analytics\tmg_live_ai_service.dart:328:        'latencyMs': latencyMs,
+  lib\services\analytics\tmg_live_ai_service.dart:329:        'success': success,
+  lib\services\analytics\tmg_live_ai_service.dart:346:    final biz = store.activeBusiness;
+> lib\services\analytics\tmg_live_ai_service.dart:347:    final config = 
+BusinessTypeConfig.configs[biz.businessType]!;
+  lib\services\analytics\tmg_live_ai_service.dart:348:    final isGlobal = store.isGlobalMarket;
+  lib\services\analytics\tmg_live_ai_service.dart:349:    final brandScope = isGlobal
+  lib\services\analytics\tmg_live_ai_service.dart:350:        ? 'TMG Business Consulting (Global)'
+  lib\services\analytics\tmg_live_ai_service.dart:359:    final sectorGuide = 
+AiWorkspaceMemoryEngine.sectorPlaybook(
+> lib\services\analytics\tmg_live_ai_service.dart:360:      biz.businessType,
+  lib\services\analytics\tmg_live_ai_service.dart:361:    );
+  lib\services\analytics\tmg_live_ai_service.dart:362:    const structureRule =
+  lib\services\analytics\tmg_live_ai_service.dart:363:        'CLIENT DELIGHT, SYSTEM GUIDE & 
+COMPLIANCE MANDATE: Be warm, encouraging, proactive, and genuinely helpful to make the client or 
+tenant happy and confident, while strictly obeying all role RBAC boundaries, tax/audit rules, and 
+data privacy guardrails. '
+  lib\services\analytics\tmg_live_ai_service.dart:489:    );
+> lib\services\analytics\tmg_live_ai_service.dart:490:    final lib = 
+AiWorkspaceMemoryEngine.deepIndustryLibrary(biz.businessType);
+  lib\services\analytics\tmg_live_ai_service.dart:491:    return 'You are $brandScope Senior 
+Business & Power BI AI Consultant advising ${biz.bossName} (${config.title}, 
+${biz.branches.length} branch(es), currency ${store.currencyCode}). '
+  lib\services\analytics\tmg_live_ai_service.dart:492:        'Industry Benchmarks & Prediction: 
+${bench['benchmarkVerdict']} Predicted 30d Health Score: ${bench['predictedHealthScore30d']}/100. 
+'
+  lib\services\analytics\tmg_live_ai_service.dart:493:        'Industry Risks to Watch: 
+${(lib['risks'] as List).join(', ')}. '
+  lib\services\analytics\tmg_offline_feature_coach.dart:8:  /// Role-specific quick-help & 
+analytics chips shown in the AI Co-Pilot
+> lib\services\analytics\tmg_offline_feature_coach.dart:9:  static List<String> 
+suggestedPrompts(String role, BusinessType sector) {
+  lib\services\analytics\tmg_offline_feature_coach.dart:10:    if (role == 'PERSONAL') {
+  lib\services\analytics\tmg_offline_feature_coach.dart:11:      return const [
+  lib\services\analytics\tmg_offline_feature_coach.dart:12:        'Summarize my personal wallets 
+& budget',
+  lib\services\analytics\tmg_offline_feature_coach.dart:17:    }
+> lib\services\analytics\tmg_offline_feature_coach.dart:18:    final config = 
+BusinessTypeConfig.configs[sector]!;
+  lib\services\analytics\tmg_offline_feature_coach.dart:19:    if (role == 'WORKER') {
+  lib\services\analytics\tmg_offline_feature_coach.dart:20:      return [
+  lib\services\analytics\tmg_offline_feature_coach.dart:21:        'How do I use POS & barcode 
+scanner?',
+  lib\services\analytics\tmg_offline_feature_coach.dart:103:    final biz = store.activeBusiness;
+> lib\services\analytics\tmg_offline_feature_coach.dart:104:    final config = 
+BusinessTypeConfig.configs[biz.businessType]!;
+  lib\services\analytics\tmg_offline_feature_coach.dart:105:
+  lib\services\analytics\tmg_offline_feature_coach.dart:106:    if (q.contains('offline') ||
+  lib\services\analytics\tmg_offline_feature_coach.dart:107:        q.contains('sync') ||
+  lib\services\analytics\tmg_offline_feature_coach.dart:218:          q.contains('help')) {
+> lib\services\analytics\tmg_offline_feature_coach.dart:219:        return 
+_sectorWorkerGuide(biz.businessType, branch.name);
+  lib\services\analytics\tmg_offline_feature_coach.dart:220:      }
+  lib\services\analytics\tmg_offline_feature_coach.dart:221:
+  lib\services\analytics\tmg_offline_feature_coach.dart:222:      return 'WORKER POS QUICK GUIDE 
+(${branch.name} \u2022 ${config.title}):\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:371:        q.contains('setup')) {
+> lib\services\analytics\tmg_offline_feature_coach.dart:372:      return 
+_sectorBossGuide(biz.businessType, config);
+  lib\services\analytics\tmg_offline_feature_coach.dart:373:    }
+  lib\services\analytics\tmg_offline_feature_coach.dart:374:
+  lib\services\analytics\tmg_offline_feature_coach.dart:375:    if (q.contains('power bi') ||
+  lib\services\analytics\tmg_offline_feature_coach.dart:451:
+> lib\services\analytics\tmg_offline_feature_coach.dart:452:  static String 
+_sectorWorkerGuide(BusinessType type, String branchName) {
+  lib\services\analytics\tmg_offline_feature_coach.dart:453:    return switch (type) {
+> lib\services\analytics\tmg_offline_feature_coach.dart:454:      BusinessType.pharmacy =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:455:        'PHARMACY & CLINIC POS TIPS 
+($branchName):\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:456:            '\u2022 Always check 
+expiry dates on strips/bottles and dispense nearest-expiry stock first (FEFO).\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:457:            '\u2022 Reconcile 
+controlled medicines daily at shift handover.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:459:            '\u2022 If a patient or 
+clinic takes medicine on credit, select "Credit / Pay Later" and record their full name & phone.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:460:      BusinessType.restaurant =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:461:        'RESTAURANT, CAFE & BAR POS 
+TIPS ($branchName):\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:462:            '\u2022 Menu items and 
+drinks ring up rapidly during peak lunch/dinner rush without stock-blocking delays.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:463:            '\u2022 Monitor food 
+waste and voided orders daily to prevent kitchen/bar profit leakage.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:465:            '\u2022 Record 
+kitchen/bar daily expenses (charcoal, ice, gas) in "Shift Expenses" at checkout.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:466:      BusinessType.hardware =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:467:        'HARDWARE & WHOLESALE POS 
+TIPS ($branchName):\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:468:            '\u2022 Use the quantity 
++ button for bulk bags of cement, pipes, or timber.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:469:            '\u2022 Track contractor 
+projects separately when recording "Credit / Pay Later" accounts.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:470:            '\u2022 Print or WhatsApp 
+itemized receipts immediately for gate verification.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:471:      BusinessType.service =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:472:        'SERVICE (SALON, GARAGE, 
+STUDIO) POS TIPS ($branchName):\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:473:            '\u2022 Select services 
+directly from your branch menu or use "+ Quick Custom Sale" for custom repair/styling jobs.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:474:            '\u2022 Always enter the 
+client\'s Name & Phone at checkout to build your repeat-client loyalty list.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:475:      BusinessType.water =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:476:        'WATER UTILITY & FIELD 
+COLLECTOR GUIDE ($branchName):\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:477:            '\u2022 Open Water 
+Operations \u2192 "Meter Readings" to enter current customer meter readings; TMG computes 
+consumption & arrears automatically.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:478:            '\u2022 Record field 
+payments via Cash, MTN MoMo, Airtel Money, or Card and send instant WhatsApp/SMS receipts.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:479:            '\u2022 Log burst pipes 
+or meter faults in "Repair Tickets" with GPS coordinates.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:480:      BusinessType.logistics =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:481:        'HOW TO MASTER TMG FOR 
+LOGISTICS & FLEET:\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:482:            '1. Trip & Waybill 
+Tracking: Log each consignment and delivery route under Operations.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:483:            '2. Fuel & Maintenance 
+Variance: Record fuel and repair expenses per shift to see true net profit per vehicle.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:491:
+> lib\services\analytics\tmg_offline_feature_coach.dart:492:  static String 
+_sectorBossGuide(BusinessType type, BusinessTypeConfig config) {
+  lib\services\analytics\tmg_offline_feature_coach.dart:493:    return switch (type) {
+> lib\services\analytics\tmg_offline_feature_coach.dart:494:      BusinessType.pharmacy =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:495:        'HOW TO MASTER TMG FOR 
+PHARMACY / CLINIC:\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:496:            '1. Batch, Expiry & 
+Controlled Stock: Log Batch Numbers and Expiry Dates in "Stock & Expiry" and reconcile controlled 
+medicines daily.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:497:            '2. FEFO Dispensing: 
+Message cashiers via Owner \u2194 Worker Chat to push near-expiry strips first.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:498:            '3. Net Margin Control: 
+Track wholesale cost vs. dispensing price in Power BI \u2192 Top Medicine / Items.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:499:      BusinessType.restaurant =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:500:        'HOW TO MASTER TMG FOR 
+RESTAURANT / CAFE / BAR:\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:501:            '1. Fast Menu & Bar POS: 
+Add meals and drinks in "Stock & Expiry" (leave Track Stock OFF for cooked meals, ON for bottled 
+bar drinks).\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:502:            '2. Food-Cost & Waste 
+Control: Monitor food waste, voided orders, and daily kitchen purchases in "Shift Expenses" so AI 
+Advisor tracks food costs.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:503:            '3. Peak Hour Staffing: 
+Use Power BI \u2192 DAY view to schedule staff for peak meal/bar hours.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:504:      BusinessType.hardware =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:505:        'HOW TO MASTER TMG FOR 
+HARDWARE / WHOLESALE:\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:506:            '1. Bulk Units & Margins: 
+Track bags, meters, and pieces with exact wholesale cost prices in "Stock & Expiry".\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:507:            '2. Project-Level 
+Contractor Credit: Track contractor projects separately in "Receipts & Customers" to monitor 
+unpaid balances.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:508:            '3. Gate Receipts: 
+Workers print 80mm thermal receipts or share PDF receipts via WhatsApp.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:509:      BusinessType.service =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:510:        'HOW TO MASTER TMG FOR 
+SERVICE (SALON, GARAGE, STUDIO):\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:511:            '1. Service Menu: Add 
+your services in "Stock & Expiry" with Track Stock OFF.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:512:            '2. Repeat Client 
+Retention: Require staff to capture customer phone numbers at checkout, then view repeat visits 
+in "Receipts & Customers".\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:513:            '3. Peak Days: Check 
+Power BI \u2192 WEEK view to schedule extra staff on your busiest days.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:514:      BusinessType.water =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:515:        'HOW TO MASTER TMG FOR WATER 
+UTILITY COMPANY:\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:516:            '1. Zone & Meter 
+Management: Register customers by Zone with initial meter readings in Water Operations.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:517:            '2. Billing & Arrears 
+Collection: Field collectors log monthly readings and MoMo/Cash payments offline; arrears update 
+automatically.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:518:            '3. Non-Revenue Water & 
+Repairs: Track leaks and field repair tickets with GPS pins and material costs.',
+> lib\services\analytics\tmg_offline_feature_coach.dart:519:      BusinessType.logistics =>
+  lib\services\analytics\tmg_offline_feature_coach.dart:520:        'HOW TO MASTER TMG FOR 
+LOGISTICS & FLEET:\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:521:            '1. Trip & Waybill 
+Tracking: Log each consignment and delivery route under Operations.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:522:            '2. Fuel & Maintenance 
+Variance: Record fuel and repair expenses per shift to see true net profit per vehicle.\n'
+  lib\services\analytics\tmg_offline_feature_coach.dart:588:    final biz = store.activeBusiness;
+> lib\services\analytics\tmg_offline_feature_coach.dart:589:    final sector = biz.businessType;
+  lib\services\analytics\tmg_offline_feature_coach.dart:590:    final learned = 
+AiWorkspaceMemoryEngine.buildAdaptiveContextSummary(
+  lib\services\analytics\tmg_offline_feature_coach.dart:591:      store.activeBusinessId,
+  lib\services\analytics\tmg_offline_feature_coach.dart:592:      role,
+  lib\services\customers\customer_service_hub_engine.dart:70:    if (biz.branches.isNotEmpty) { 
+final branch = biz.branches.first.name.trim(); if (branch.isNotEmpty && 
+!branch.toLowerCase().contains('main branch') && !branch.toLowerCase().contains('hq')) return 
+branch; }
+> lib\services\customers\customer_service_hub_engine.dart:71:    final cfg = 
+BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!;
+  lib\services\customers\customer_service_hub_engine.dart:72:    return '${biz.bossName} 
+${cfg.title}';
+  lib\services\customers\customer_service_hub_engine.dart:73:  }
+  lib\services\customers\customer_service_hub_engine.dart:74:  static CustomerInteractionPolicy 
+policyForBusiness(BusinessModel biz) {
+  lib\services\customers\customer_service_hub_engine.dart:103:    String paymentInstruction; if 
+(phase.phase == TmgExpansionPhase.phase3India) { paymentInstruction = 'Pay instantly via UPI / 
+NEFT (GST Tax Invoice attached on request).'; } else if (phase.phase == 
+TmgExpansionPhase.phase2Gcc) { paymentInstruction = 'Settle via Card Payment Link, Bank Transfer, 
+or Cash at $brand.'; } else if (phase.phase == TmgExpansionPhase.phase1EastAfrica) { 
+paymentInstruction = 'Pay via MTN MoMo, Airtel Money, M-Pesa, or Cash at $brand.'; } else { 
+paymentInstruction = 'Pay via Card, PayPal, or Bank Transfer to $brand.'; }
+> lib\services\customers\customer_service_hub_engine.dart:104:    final cfg = 
+BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!;
+  lib\services\customers\customer_service_hub_engine.dart:105:    final renderedGreeting = 
+policy.greetingTemplate.replaceAll('{customer}', customer.name).replaceAll('{brand}', brand);
+  lib\services\customers\customer_service_hub_engine.dart:106:    final rawTemplate = switch 
+(templateType) { 'payment_reminder' => policy.paymentReminderTemplate, 'receipt_thanks' => 
+'{greeting} Your digital receipt ({ref}) from {brand} is confirmed. Reply here anytime for 
+support or reorders.', 'quote' => policy.quoteTemplate, 'follow_up' => policy.followUpTemplate, 
+'vip' => policy.vipTemplate, 'complaint_apology' => policy.complaintApologyTemplate, _ => 
+policy.deliveryNotificationTemplate };
+  lib\services\customers\customer_service_hub_engine.dart:107:    final body = 
+rawTemplate.replaceAll('{greeting}', renderedGreeting).replaceAll('{customer}', 
+customer.name).replaceAll('{brand}', brand).replaceAll('{amount}', 
+amountDue).replaceAll('{payment_methods}', paymentInstruction).replaceAll('{item_type}', 
+cfg.itemLabel.toLowerCase()).replaceAll('{ref}', ref);
+  lib\services\customers\customer_service_hub_engine.dart:157:  static 
+List<AiCustomerMessageDraft> draftsForBusiness(String businessId) => _drafts.where((d) => 
+d.businessId == businessId).toList();
+> lib\services\customers\customer_service_hub_engine.dart:158:  static String 
+_sectorNoun(BusinessType type) {
+> lib\services\customers\customer_service_hub_engine.dart:159:    final cfg = 
+BusinessTypeConfig.configs[type] ?? BusinessTypeConfig.configs[BusinessType.retail]!;
+  lib\services\customers\customer_service_hub_engine.dart:160:    return 
+'${cfg.itemLabel.toLowerCase()} order';
+  lib\services\customers\customer_service_hub_engine.dart:161:  }
+  lib\services\customers\customer_service_hub_engine.dart:162:  static String 
+_greetingLine(BusinessModel biz, String customerName, String brand) { final curr = 
+biz.currencyCode.trim().toUpperCase(); if (curr == 'QAR' || curr == 'AED' || curr == 'SAR') 
+return 'As-salamu alaykum $customerName,\n\nThank you for contacting $brand.'; if (curr == 'INR') 
+return 'Dear $customerName,\n\nThank you for connecting with $brand.'; return 'Hello 
+$customerName,\n\nThank you for contacting $brand.'; }
+  lib\services\customers\customer_service_hub_engine.dart:164:    return 
+AppTelemetryService.traceSync(traceName, () {
+> lib\services\customers\customer_service_hub_engine.dart:165:      final cfg = 
+BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!;
+  lib\services\customers\customer_service_hub_engine.dart:166:      final draft = 
+AiCustomerMessageDraft(messageId: 'AID-${DateTime.now().microsecondsSinceEpoch}', businessId: 
+biz.id, customerId: customerId, customerName: customerName, customerPhone: customerPhone, 
+channel: channel.trim().toUpperCase(), templateType: templateType.trim().toUpperCase(), 
+sectorTitle: cfg.title, countryCurrency: biz.currencyCode.trim().toUpperCase(), draftBody: body, 
+createdAt: DateTime.now());
+  lib\services\customers\customer_service_hub_engine.dart:167:      _drafts.insert(0, draft);
+  lib\services\customers\customer_service_hub_engine.dart:168:      
+AuditLogService.record(actorRole: 'AI', actorName: 'TMG Customer AI Copilot', businessId: biz.id, 
+action: 'AI_CUSTOMER_DRAFT_GENERATED', details: '[${draft.messageId}] Type=${draft.templateType} 
+• Sector=${cfg.title} (${draft.countryCurrency}) • Customer=$customerName • 
+Status=DRAFT_PENDING_APPROVAL');
+  lib\services\customers\customer_service_hub_engine.dart:172:  static AiCustomerMessageDraft 
+draftCustomerReply({required BusinessModel biz, required String customerName, String 
+customerPhone = '', String customerId = 'GUEST', required String customerInquiry, String 
+orderStatus = 'being prepared and scheduled for prompt dispatch', String? referenceCode, String 
+channel = 'WHATSAPP'}) {
+> lib\services\customers\customer_service_hub_engine.dart:173:    final policy = 
+CustomerServiceHubEngine.policyForBusiness(biz); final brand = policy.brandDisplayName; final 
+sectorItem = _sectorNoun(biz.businessType); final refText = (referenceCode != null && 
+referenceCode.trim().isNotEmpty) ? ' (${referenceCode.trim()})' : ''; final greeting = 
+_greetingLine(biz, customerName, brand); final inquiryLower = customerInquiry.toLowerCase();
+  lib\services\customers\customer_service_hub_engine.dart:174:    final String middle; if 
+(inquiryLower.contains('where') || inquiryLower.contains('order') || 
+inquiryLower.contains('status') || inquiryLower.contains('deliver')) { middle = 'Your 
+$sectorItem$refText is currently $orderStatus. We will notify you immediately as soon as the next 
+milestone is completed.'; } else if (inquiryLower.contains('price') || 
+inquiryLower.contains('cost') || inquiryLower.contains('quote')) { middle = 'We have received 
+your pricing inquiry for our ${policy.brandDisplayName} catalog (billed in 
+${biz.currencyCode.toUpperCase()}). Our team is preparing an itemized quotation$refText for your 
+review.'; } else { middle = 'We have received your message regarding "$customerInquiry". Our 
+$brand desk is reviewing your $sectorItem$refText and assisting you right away.'; }
+  lib\services\customers\customer_service_hub_engine.dart:175:    final body = 
+'$greeting\n\n$middle\n\nWe appreciate your patience and trust.\n\nKind regards,\n$brand';
+  lib\services\customers\customer_service_hub_engine.dart:176:    return _registerDraft(biz: biz, 
+customerId: customerId, customerName: customerName, customerPhone: customerPhone, channel: 
+channel, templateType: 'REPLY', traceName: 'ai_customer_reply_generated', body: body);
+  lib\services\customers\customer_service_hub_engine.dart:178:  static AiCustomerMessageDraft 
+draftComplaintResolution({required BusinessModel biz, required String customerName, String 
+customerPhone = '', String customerId = 'GUEST', required String complaintCategory, String 
+complaintDetails = '', String? referenceCode, String channel = 'WHATSAPP'}) {
+> lib\services\customers\customer_service_hub_engine.dart:179:    final policy = 
+CustomerServiceHubEngine.policyForBusiness(biz); final brand = policy.brandDisplayName; final 
+sectorItem = _sectorNoun(biz.businessType); final refText = (referenceCode != null && 
+referenceCode.trim().isNotEmpty) ? ' (Ref: ${referenceCode.trim()})' : ''; final greeting = 
+_greetingLine(biz, customerName, brand); final cat = complaintCategory.trim();
+  lib\services\customers\customer_service_hub_engine.dart:180:    final String specificResolution 
+= switch (cat.toLowerCase()) { 'damaged goods' => 'We sincerely apologize for the condition of 
+the item you received$refText. Please share a quick photo of the affected item so our supervisor 
+can arrange a replacement or policy-compliant refund right away.', 'late delivery' => 'We 
+sincerely apologize for the delay in delivering your $sectorItem$refText. We have prioritized 
+your dispatch with our logistics coordinator and will share your updated arrival window 
+shortly.', 'wrong item' => 'We sincerely apologize that you received an incorrect item$refText. 
+Our team is arranging an immediate exchange for the exact item you ordered at no extra delivery 
+charge.', 'missing items' => 'We sincerely apologize for the missing item(s) from your 
+$sectorItem$refText. We are verifying the packing manifest and dispatching the remaining item(s) 
+immediately.', 'poor service' => 'We sincerely apologize that your experience did not meet the 
+service standards of $brand$refText. A branch manager has been assigned to follow up with you 
+personally.', _ => 'We sincerely apologize for the inconvenience regarding your 
+$sectorItem$refText${complaintDetails.isNotEmpty ? " ($complaintDetails)" : ""}. A replacement or 
+refund can be arranged according to our store policy once verified by our team.' };
+  lib\services\customers\customer_service_hub_engine.dart:181:    final body = 
+'$greeting\n\n$specificResolution\n\nThank you for allowing us the opportunity to resolve this 
+promptly.\n\nKind regards,\n$brand';
+  lib\services\customers\customer_service_hub_engine.dart:182:    return _registerDraft(biz: biz, 
+customerId: customerId, customerName: customerName, customerPhone: customerPhone, channel: 
+channel, templateType: 'COMPLAINT', traceName: 'ai_complaint_draft_generated', body: body);
+  lib\services\customers\customer_service_hub_engine.dart:189:  static AiCustomerMessageDraft 
+draftRetentionFollowUp({required BusinessModel biz, required String customerName, String 
+customerPhone = '', String customerId = 'GUEST', String segment = 'Repeat Customer', String 
+channel = 'WHATSAPP'}) {
+> lib\services\customers\customer_service_hub_engine.dart:190:    final policy = 
+CustomerServiceHubEngine.policyForBusiness(biz); final brand = policy.brandDisplayName; final 
+sectorItem = _sectorNoun(biz.businessType); final greeting = _greetingLine(biz, customerName, 
+brand);
+  lib\services\customers\customer_service_hub_engine.dart:191:    final String segmentNote = 
+switch (segment.toLowerCase()) { 'first purchase' => 'Thank you for your first $sectorItem with 
+$brand! We hope everything met your expectations and look forward to welcoming you back soon.', 
+'corporate customer' => 'Thank you for partnering with $brand for your organization\'s 
+$sectorItem needs. Reply anytime for scheduled bulk reorders or consolidated billing.', 'inactive 
+customer' => 'We have missed serving you at $brand! Whenever you are ready for your next 
+$sectorItem, our team is ready to assist you with priority service.', _ => 'Thank you for your 
+recent purchase and continued trust in $brand. Reply here anytime whenever you would like to 
+reorder or request assistance.' };
+  lib\services\customers\customer_service_hub_engine.dart:192:    final body = 
+'$greeting\n\n$segmentNote\n\nWarm regards,\n$brand';
+  lib\services\customers\customer_service_hub_engine.dart:193:    return _registerDraft(biz: biz, 
+customerId: customerId, customerName: customerName, customerPhone: customerPhone, channel: 
+channel, templateType: 'FOLLOWUP', traceName: 'ai_followup_generated', body: body);
+  lib\services\exports\consulting_export_service.dart:21:    String money(double amount) => 
+CurrencyService.format(amount, curr);
+> lib\services\exports\consulting_export_service.dart:22:    final config = 
+BusinessTypeConfig.configs[business.businessType]!;
+  lib\services\exports\consulting_export_service.dart:23:    final totalSales = 
+records.fold<double>(0, (sum, r) => sum + r.totalSalesUGX);
+  lib\services\exports\consulting_export_service.dart:24:    final totalExpenses = 
+records.fold<double>(0, (sum, r) => sum + r.totalExpensesUGX);
+  lib\services\exports\consulting_export_service.dart:25:    final netProfit = totalSales - 
+totalExpenses;
+  lib\services\exports\consulting_export_service.dart:64:    String money(double amount) => 
+CurrencyService.format(amount, curr);
+> lib\services\exports\consulting_export_service.dart:65:    final config = 
+BusinessTypeConfig.configs[business.businessType]!;
+  lib\services\exports\consulting_export_service.dart:66:    final totalSales = 
+records.fold<double>(0, (sum, r) => sum + r.totalSalesUGX);
+  lib\services\exports\consulting_export_service.dart:67:    final totalExpenses = 
+records.fold<double>(0, (sum, r) => sum + r.totalExpensesUGX);
+  lib\services\exports\consulting_export_service.dart:68:    final netProfit = totalSales - 
+totalExpenses;
+  lib\services\exports\receipt_print_service.dart:109:    final pdf = pw.Document(theme: 
+pdfTheme);
+> lib\services\exports\receipt_print_service.dart:110:    final config = 
+BusinessTypeConfig.configs[business.businessType]!;
+  lib\services\exports\receipt_print_service.dart:111:    final policy = 
+CustomerServiceHubEngine.policyForBusiness(business);
+  lib\services\exports\receipt_print_service.dart:112:    final brand = policy.brandDisplayName;
+  lib\services\exports\receipt_print_service.dart:113:    final curr =
+  lib\services\firebase\firebase_sync_service.dart:104:          'phone': business.phone,
+> lib\services\firebase\firebase_sync_service.dart:105:          'businessType': 
+business.businessType.name,
+> lib\services\firebase\firebase_sync_service.dart:106:          'businessTypeIndex': 
+business.businessType.index,
+  lib\services\firebase\firebase_sync_service.dart:107:          'currencyCode': 
+business.currencyCode,
+  lib\services\firebase\firebase_sync_service.dart:108:          'countryCode': 
+business.countryCode,
+  lib\services\firebase\firebase_sync_service.dart:109:          'bossPin': FieldValue.delete(),
+  lib\services\firebase\firebase_sync_service.dart:564:
+> lib\services\firebase\firebase_sync_service.dart:565:  static BusinessType 
+parseBusinessType(String? rawName, int? rawIndex) {
+  lib\services\firebase\firebase_sync_service.dart:566:    if (rawName != null) {
+> lib\services\firebase\firebase_sync_service.dart:567:      for (final v in BusinessType.values) 
+{
+  lib\services\firebase\firebase_sync_service.dart:568:        if (v.name == rawName) return v;
+  lib\services\firebase\firebase_sync_service.dart:569:      }
+  lib\services\firebase\firebase_sync_service.dart:570:    }
+> lib\services\firebase\firebase_sync_service.dart:571:    if (rawIndex != null && rawIndex >= 0 
+&& rawIndex < BusinessType.values.length) {
+> lib\services\firebase\firebase_sync_service.dart:572:      return BusinessType.values[rawIndex];
+  lib\services\firebase\firebase_sync_service.dart:573:    }
+> lib\services\firebase\firebase_sync_service.dart:574:    return BusinessType.retail;
+  lib\services\firebase\firebase_sync_service.dart:575:  }
+  lib\services\firebase\firebase_sync_service.dart:576:
+  lib\services\firebase\firebase_sync_service.dart:577:  /// Sprint 2: Idempotent single-write 
+Outbox flush to businesses/{businessId}/domain_events/{eventId}
+  lib\services\offline\tmg_store.dart:340:              phone: phone,
+> lib\services\offline\tmg_store.dart:341:              businessType: BusinessType.retail,
+  lib\services\offline\tmg_store.dart:342:              planName: plan,
+  lib\services\offline\tmg_store.dart:343:              monthlyFeeUGX: 50000,
+  lib\services\offline\tmg_store.dart:344:              amountPaidUGX: 50000,
+  lib\services\offline\tmg_store.dart:436:      phone: '+256 772 123456',
+> lib\services\offline\tmg_store.dart:437:      businessType: BusinessType.retail,
+  lib\services\offline\tmg_store.dart:438:      planName: 'Enterprise Demo',
+  lib\services\offline\tmg_store.dart:439:      monthlyFeeUGX: 50000,
+  lib\services\offline\tmg_store.dart:440:      amountPaidUGX: 50000,
+  lib\services\offline\tmg_store.dart:476:      phone: '+256 701 889900',
+> lib\services\offline\tmg_store.dart:477:      businessType: BusinessType.pharmacy,
+  lib\services\offline\tmg_store.dart:478:      planName: 'Enterprise Plan',
+  lib\services\offline\tmg_store.dart:479:      monthlyFeeUGX: 150000,
+  lib\services\offline\tmg_store.dart:480:      amountPaidUGX: 150000,
+  lib\services\offline\tmg_store.dart:1976:      phone: b.phone,
+> lib\services\offline\tmg_store.dart:1977:      businessType: b.businessType,
+  lib\services\offline\tmg_store.dart:1978:      planName: b.planName,
+  lib\services\offline\tmg_store.dart:1979:      ownerUid: b.ownerUid,
+  lib\services\offline\tmg_store.dart:1980:      currencyCode: currencyCode.trim().toUpperCase(),
+  lib\services\offline\tmg_store.dart:2584:    required String bossPin,
+> lib\services\offline\tmg_store.dart:2585:    required BusinessType type,
+  lib\services\offline\tmg_store.dart:2586:    required String planName,
+  lib\services\offline\tmg_store.dart:2587:    required double feeUGX,
+  lib\services\offline\tmg_store.dart:2588:    required String branchName,
+  lib\services\offline\tmg_store.dart:2659:      bossPinAlgorithm: bossCred.algorithm,
+> lib\services\offline\tmg_store.dart:2660:      businessType: type,
+  lib\services\offline\tmg_store.dart:2661:      planName: isPersonal ? 'Personal Free' : 
+planName,
+  lib\services\offline\tmg_store.dart:2662:      planId: resolvedPlanId,
+  lib\services\offline\tmg_store.dart:2663:      lifecycleState: resolvedLifecycle,
+  lib\services\offline\tmg_store.dart:2761:    required String businessName,
+> lib\services\offline\tmg_store.dart:2762:    required BusinessType sector,
+  lib\services\offline\tmg_store.dart:2763:    required String mainBranchName,
+  lib\services\offline\tmg_store.dart:2764:    required String cashierPin,
+  lib\services\offline\tmg_store.dart:2765:  }) {
+  lib\services\offline\tmg_store.dart:2844:      bossName: (cleanOwnerName.isEmpty || 
+businessName.trim().toLowerCase() == cleanOwnerName.toLowerCase()) ? businessName.trim() : 
+'${businessName.trim()} ($cleanOwnerName)',
+> lib\services\offline\tmg_store.dart:2845:      businessType: sector,
+  lib\services\offline\tmg_store.dart:2846:      planName: 'Business Trial',
+  lib\services\offline\tmg_store.dart:2847:      branches: updatedBranches,
+  lib\services\offline\tmg_store.dart:2848:    );
+  lib\services\offline\tmg_store.dart:2976:        bossPin: '0000',
+> lib\services\offline\tmg_store.dart:2977:        businessType: BusinessType.retail,
+  lib\services\offline\tmg_store.dart:2978:        planName: 'Enterprise Demo',
+  lib\services\offline\tmg_store.dart:2979:        currencyCode: demoIsGlobal ? 'USD' : 'UGX',
+  lib\services\offline\tmg_store.dart:2980:        countryCode: demoIsGlobal ? 'QA' : 'UG',
+  lib\services\offline\tmg_store.dart:4710:      bossPinSalt: '',
+> lib\services\offline\tmg_store.dart:4711:      businessType: BusinessType.retail,
+  lib\services\offline\tmg_store.dart:4712:      planName: planName,
+  lib\services\offline\tmg_store.dart:4713:      monthlyFeeUGX: 0,
+  lib\services\offline\tmg_store.dart:4714:      amountPaidUGX: 0,
+  lib\services\offline\tmg_store.dart:6268:        final config =
+> lib\services\offline\tmg_store.dart:6269:            
+BusinessTypeConfig.configs[biz.businessType] ??
+> lib\services\offline\tmg_store.dart:6270:            
+BusinessTypeConfig.configs[BusinessType.retail]!;
+  lib\services\offline\tmg_store.dart:6271:        final wa = (biz.whatsappPhone ?? 
+'').trim().isNotEmpty
+  lib\services\offline\tmg_store.dart:6272:            ? biz.whatsappPhone!.trim()
+  lib\services\offline\tmg_store.dart:6273:            : biz.phone.trim();
+  lib\services\offline\tmg_store.dart:6293:          'websiteUrl': (biz.publicWebsiteUrl ?? 
+'').trim(),
+> lib\services\offline\tmg_store.dart:6294:          'sectorType': biz.businessType.name,
+  lib\services\offline\tmg_store.dart:6295:          'sectorLabel': config.title,
+  lib\services\offline\tmg_store.dart:6296:          'unitLabel': config.unitLabel,
+  lib\services\offline\tmg_store.dart:6297:          'verificationStatus': 
+biz.verificationStatus.name,
+  lib\services\offline\tmg_store.dart:6430:
+> lib\services\offline\tmg_store.dart:6431:  void changeBusinessType(BusinessType newType) {
+  lib\services\offline\tmg_store.dart:6432:    if (isWorkerRole || currentUserRole == 'SUPPLIER') 
+return;
+  lib\services\offline\tmg_store.dart:6433:    final idx = businesses.indexWhere((b) => b.id == 
+activeBusiness.id);
+  lib\services\offline\tmg_store.dart:6434:    if (idx == -1) return;
+> lib\services\offline\tmg_store.dart:6435:    businesses[idx] = 
+businesses[idx].copyWith(businessType: newType);
+  lib\services\offline\tmg_store.dart:6436:    pendingSyncCount++;
+  lib\services\offline\tmg_store.dart:6437:    _saveToDisk();
+  lib\services\offline\tmg_store.dart:6438:    notifyListeners();
+  lib\services\offline\tmg_store.dart:6776:    required String phone,
+> lib\services\offline\tmg_store.dart:6777:    required BusinessType type,
+  lib\services\offline\tmg_store.dart:6778:    required String planName,
+  lib\services\offline\tmg_store.dart:6779:    required double feeUGX,
+  lib\services\offline\tmg_store.dart:6780:    double initialPaidUGX = 0,
+  lib\services\offline\tmg_store.dart:6807:      phone: phone.trim(),
+> lib\services\offline\tmg_store.dart:6808:      businessType: type,
+  lib\services\offline\tmg_store.dart:6809:      planName: planName,
+  lib\services\offline\tmg_store.dart:6810:      currencyCode: resolvedCurr,
+  lib\services\offline\tmg_store.dart:6811:      countryCode: resolvedCountry,
+  lib\services\offline\tmg_store.dart:6836:    cart.clear();
+> lib\services\offline\tmg_store.dart:6837:    final config = BusinessTypeConfig.configs[type]!;
+  lib\services\offline\tmg_store.dart:6838:    _postSystemNotification(
+  lib\services\offline\tmg_store.dart:6839:      businessId: newBizId,
+  lib\services\offline\tmg_store.dart:6840:      channel: MessageChannel.adminToBoss,
+  lib\services\offline\tmg_store.dart:7537:              (d['bossPinAlgorithm'] as String?) ?? 
+old.bossPinAlgorithm,
+> lib\services\offline\tmg_store.dart:7538:          businessType: 
+FirebaseSyncService.parseBusinessType(
+> lib\services\offline\tmg_store.dart:7539:            d['businessType'] as String?,
+> lib\services\offline\tmg_store.dart:7540:            (d['businessTypeIndex'] as num?)?.toInt(),
+  lib\services\offline\tmg_store.dart:7541:          ),
+  lib\services\offline\tmg_store.dart:7542:          planName: (d['planName'] as String?) ?? 
+old.planName,
+  lib\services\offline\tmg_store.dart:7543:          monthlyFeeUGX:
+  lib\services\offline\tmg_store.dart:7570:          bossPinAlgorithm: old.bossPinAlgorithm,
+> lib\services\offline\tmg_store.dart:7571:          businessType: old.businessType,
+  lib\services\offline\tmg_store.dart:7572:          planName: old.planName,
+  lib\services\offline\tmg_store.dart:7573:          monthlyFeeUGX: old.monthlyFeeUGX,
+  lib\services\offline\tmg_store.dart:7574:          amountPaidUGX: old.amountPaidUGX,
+  lib\services\procurement\procurement_engine.dart:260:    final biz = store.activeBusiness;
+> lib\services\procurement\procurement_engine.dart:261:    final cfg = 
+BusinessTypeConfig.configs[biz.businessType] ??
+> lib\services\procurement\procurement_engine.dart:262:        
+BusinessTypeConfig.configs[BusinessType.retail]!;
+  lib\services\procurement\procurement_engine.dart:263:
+  lib\services\procurement\procurement_engine.dart:264:    for (final line in req.items) {
+  lib\services\procurement\procurement_engine.dart:265:      final existingIdx = 
+store.allCatalogItems.indexWhere(
+  lib\services\security\migration_service.dart:32:          bossPinAlgorithm: b.bossPinAlgorithm,
+> lib\services\security\migration_service.dart:33:          businessType: b.businessType,
+  lib\services\security\migration_service.dart:34:          planName: b.planName,
+  lib\services\security\migration_service.dart:35:          ownerUid: b.ownerUid,
+  lib\services\security\migration_service.dart:36:          currencyCode: cur,
+  lib\widgets\power_bi_chart.dart:134:    final biz = widget.store.activeBusiness;
+> lib\widgets\power_bi_chart.dart:135:    final config = 
+BusinessTypeConfig.configs[biz.businessType]!;
+  lib\widgets\power_bi_chart.dart:136:    final tenant = _buildTenantContext(biz);
+  lib\widgets\power_bi_chart.dart:137:
+  lib\widgets\power_bi_chart.dart:138:    final baseRecords = widget.branchId == 'ALL'
+  lib\widgets\power_bi_chart.dart:550:
+> lib\widgets\power_bi_chart.dart:551:  Widget _buildCategoriesAndPnlView(BusinessTypeConfig 
+config, AiBusinessReport report) {
+  lib\widgets\power_bi_chart.dart:552:    return Column(
+  lib\widgets\power_bi_chart.dart:553:      crossAxisAlignment: CrossAxisAlignment.start,
+  lib\widgets\power_bi_chart.dart:554:      children: [
+  lib\widgets\power_bi_chart.dart:852:
+> lib\widgets\power_bi_chart.dart:853:  Widget _buildTopItemsView(BusinessTypeConfig config, List 
+items) {
+  lib\widgets\power_bi_chart.dart:854:    final soldItems = items.where((i) => i.unitsSold > 
+0).toList()..sort((a, b) => b.unitsSold.compareTo(a.unitsSold));
+  lib\widgets\power_bi_chart.dart:855:    if (soldItems.isEmpty) {
+  lib\widgets\power_bi_chart.dart:856:      return Padding(
+  lib\widgets\tmg_ai_copilot_sheet.dart:63:    final biz = widget.store.activeBusiness;
+> lib\widgets\tmg_ai_copilot_sheet.dart:64:    final config = 
+BusinessTypeConfig.configs[biz.businessType]!;
+  lib\widgets\tmg_ai_copilot_sheet.dart:65:    final hasLiveKey = _lastReplyLiveOverride ??
+  lib\widgets\tmg_ai_copilot_sheet.dart:66:        (TmgAiGatewayClient.isGatewayOnline &&
+  lib\widgets\tmg_ai_copilot_sheet.dart:67:            
+TmgAiGatewayClient.isGeminiConfiguredOnServer);
+  lib\widgets\tmg_ai_copilot_sheet.dart:199:      role,
+> lib\widgets\tmg_ai_copilot_sheet.dart:200:      biz.businessType,
+  lib\widgets\tmg_ai_copilot_sheet.dart:201:    );
+  lib\widgets\tmg_ai_copilot_sheet.dart:202:    return SizedBox(
+  lib\widgets\tmg_ai_copilot_sheet.dart:203:      height: MediaQuery.of(context).size.height * 
+0.85,
+  lib\widgets\tmg_role_settings_sheet.dart:58:    final biz = widget.store.activeBusiness;
+> lib\widgets\tmg_role_settings_sheet.dart:59:    final config = 
+BusinessTypeConfig.configs[biz.businessType]!;
+  lib\widgets\tmg_role_settings_sheet.dart:60:
+  lib\widgets\tmg_role_settings_sheet.dart:61:    return SizedBox(
+  lib\widgets\tmg_role_settings_sheet.dart:62:      height: MediaQuery.of(context).size.height * 
+0.78,
+  lib\widgets\tmg_role_settings_sheet.dart:189:              const SizedBox(height: 14),
+> lib\widgets\tmg_role_settings_sheet.dart:190:              
+DropdownButtonFormField<BusinessType>(
+  lib\widgets\tmg_role_settings_sheet.dart:191:                          isExpanded: true,
+> lib\widgets\tmg_role_settings_sheet.dart:192:                initialValue: biz.businessType,
+  lib\widgets\tmg_role_settings_sheet.dart:193:                decoration: const InputDecoration(
+  lib\widgets\tmg_role_settings_sheet.dart:194:                  labelText: 'Active Business 
+Sector',
+  lib\widgets\tmg_role_settings_sheet.dart:195:                  border: OutlineInputBorder(),
+  lib\widgets\tmg_role_settings_sheet.dart:196:                ),
+> lib\widgets\tmg_role_settings_sheet.dart:197:                items: BusinessType.values
+> lib\widgets\tmg_role_settings_sheet.dart:198:                    .map((t) => 
+DropdownMenuItem(value: t, child: Text(BusinessTypeConfig.configs[t]!.title)))
+  lib\widgets\tmg_role_settings_sheet.dart:199:                    .toList(),
+  lib\widgets\tmg_role_settings_sheet.dart:200:                onChanged: (val) {
+  lib\widgets\tmg_role_settings_sheet.dart:201:                  if (val != null) {
+> lib\widgets\tmg_role_settings_sheet.dart:202:                    
+widget.store.changeBusinessType(val);
+  lib\widgets\tmg_role_settings_sheet.dart:203:                    setState(() {});
+  lib\widgets\tmg_role_settings_sheet.dart:204:                  }
+  lib\widgets\tmg_role_settings_sheet.dart:205:                },
+
+
+
+=== 3. ALL FORM / DIALOG / EDITOR WIDGETS IN LIB ===
+C:\Projects\tmg_app\lib\features\ai_center\presentation\widgets\document_editor_sheet.dart
+C:\Projects\tmg_app\lib\features\ai_center\presentation\widgets\share_dialog.dart
+C:\Projects\tmg_app\lib\features\ai_center\services\document_repository.dart
+C:\Projects\tmg_app\lib\features\authentication\verified_email_identity_dialog.dart
+C:\Projects\tmg_app\lib\features\device_intelligence\widgets\b2b_sla_licensing_sheet.dart
+C:\Projects\tmg_app\lib\features\device_intelligence\widgets\repair_job_ticket_sheet.dart
+C:\Projects\tmg_app\lib\features\inventory\catalog_inventory_screen.dart
+C:\Projects\tmg_app\lib\features\onboarding\first_run_wizard_sheet.dart
+C:\Projects\tmg_app\lib\features\operations\supplier_audit_export_sheet.dart
+C:\Projects\tmg_app\lib\features\partners\partner_onboarding_sheet.dart
+C:\Projects\tmg_app\lib\features\partners\post_partner_job_sheet.dart
+C:\Projects\tmg_app\lib\features\platform_v2\domain\platform_v2_models.dart
+C:\Projects\tmg_app\lib\features\platform_v2\presentation\platform_v2_admin_tab.dart
+C:\Projects\tmg_app\lib\features\platform_v2\presentation\subscription_upgrade_dialog.dart
+C:\Projects\tmg_app\lib\features\platform_v2\services\tmg_platform_v2_service.dart
+C:\Projects\tmg_app\lib\features\retail\pos_receipts_customers_sheet.dart
+C:\Projects\tmg_app\lib\features\settings\boss_profile_editor_screen.dart
+C:\Projects\tmg_app\lib\features\telecom_counter\telecom_counter_sheet.dart
+C:\Projects\tmg_app\lib\features\unified_agenda\presentation\unified_agenda_sheet.dart
+C:\Projects\tmg_app\lib\features\vault\widgets\document_review_governance_sheet.dart
+C:\Projects\tmg_app\lib\features\water\water_collector_sheet_screen.dart
+C:\Projects\tmg_app\lib\models\ai_history_item.dart
+C:\Projects\tmg_app\lib\models\cart_item_model.dart
+C:\Projects\tmg_app\lib\models\catalog_item_model.dart
+C:\Projects\tmg_app\lib\models\pos_receipt_model.dart
+C:\Projects\tmg_app\lib\repositories\marketplace\marketplace_persistence_repository.dart
+C:\Projects\tmg_app\lib\services\analytics\performance_inspector_engine.dart
+C:\Projects\tmg_app\lib\services\governance\platform_governance_control_service.dart
+C:\Projects\tmg_app\lib\services\governance\tenant_governance_repository.dart
+C:\Projects\tmg_app\lib\services\pos\pos_receipt_security_service.dart
+C:\Projects\tmg_app\lib\widgets\barcode_scanner_sheet.dart
+C:\Projects\tmg_app\lib\widgets\dashboard_intelligence_approval_sheet.dart
+C:\Projects\tmg_app\lib\widgets\enterprise_phase6_sheet.dart
+C:\Projects\tmg_app\lib\widgets\external_stakeholder_portal_sheet.dart
+C:\Projects\tmg_app\lib\widgets\receipt_preview_sheet.dart
+C:\Projects\tmg_app\lib\widgets\tmg_ai_copilot_sheet.dart
+C:\Projects\tmg_app\lib\widgets\tmg_marketplace_sheet.dart
+C:\Projects\tmg_app\lib\widgets\tmg_role_settings_sheet.dart
+C:\Projects\tmg_app\lib\widgets\tmg_universal_document_editor.dart

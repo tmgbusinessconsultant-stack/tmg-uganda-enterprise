@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'tmg_ai_gateway_client.dart';
 import '../../core/config/market_config.dart';
 
@@ -189,6 +190,7 @@ class TmgAiToolsEngine {
     final fallbackBearer = adminPin.trim().isNotEmpty
         ? adminPin.trim()
         : 'tmg-session:$cleanBizId:$cleanRole';
+    if (Firebase.apps.isNotEmpty || TmgAiGatewayClient.httpClientOverride != null) {
     try {
       final text = await TmgAiGatewayClient.generateText(
         businessId: cleanBizId,
@@ -210,6 +212,7 @@ class TmgAiToolsEngine {
       }
     } catch (_) {
       // Instant zero-crash fallback to structured offline deliverable
+    }
     }
     return AiToolExecutionResult(
       slug: tool.slug,

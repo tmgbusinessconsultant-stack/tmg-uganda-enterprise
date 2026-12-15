@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import '../firebase/firebase_auth_guard.dart';
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'ai_workspace_memory_engine.dart';
@@ -123,7 +124,7 @@ class TmgLiveAiService {
       );
     }
     final now = DateTime.now();
-    if (_lastRequestAt != null &&
+    if (Firebase.apps.isNotEmpty && _lastRequestAt != null &&
         now.difference(_lastRequestAt!) < _minRequestInterval) {
       return const AiCoPilotReply(
         text: 'Please wait a moment before sending another question.',
@@ -176,7 +177,7 @@ class TmgLiveAiService {
     });
     String lastReason = 'AI Gateway unavailable';
     final sw = Stopwatch()..start();
-    for (final model in AiModels.productionChain) {
+    if (Firebase.apps.isNotEmpty || TmgAiGatewayClient.httpClientOverride != null) for (final model in AiModels.productionChain) {
       try {
         final replyText = await TmgAiGatewayClient.generateText(
           businessId: store.activeBusinessId,

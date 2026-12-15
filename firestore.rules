@@ -152,9 +152,9 @@ service cloud.firestore {
 
     match /businesses/{businessId} {
       allow create, delete: if false;
-      allow read: if hasTenantPermission(businessId, 'tenant.read');
-      allow update: if hasTenantPermission(businessId, 'tenant.update') &&
-        cannotChangeAuthorityFields();
+      allow read: if isPlatformAdmin() || hasTenantPermission(businessId, 'tenant.read');
+      allow update: if isPlatformAdmin() || (hasTenantPermission(businessId, 'tenant.update') &&
+        cannotChangeAuthorityFields());
 
       match /audit_logs/{logId} {
         allow read: if hasTenantPermission(businessId, 'audit.read');

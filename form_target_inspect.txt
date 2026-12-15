@@ -1,0 +1,459 @@
+﻿=== 1. business_types.dart ===
+enum BusinessType {
+  retail,
+  pharmacy,
+  restaurant,
+  hardware,
+  service,
+  water,
+  custom,
+  rentals,
+  sacco,
+  school,
+  fuel,
+  agriculture,
+  logistics,
+}
+
+class BusinessTypeConfig {
+  final BusinessType type;
+  final String title;
+  final String subtitle;
+  final String itemLabel;
+  final String unitLabel;
+  final String branchLabel;
+  final String staffLabel;
+  final String primaryModuleKey;
+  final String primaryActionLabel;
+  final bool trackExpiry;
+  final bool trackBatchNumber;
+  final bool trackWorkerCommission;
+  final bool defaultTrackStock;
+  final List<String> defaultCategories;
+  final List<String> consultingKPIs;
+
+  const BusinessTypeConfig({
+    required this.type,
+    required this.title,
+    required this.subtitle,
+    required this.itemLabel,
+    required this.unitLabel,
+    this.branchLabel = 'Branch / Shop',
+    this.staffLabel = 'Cashier',
+    this.primaryModuleKey = 'pos',
+    this.primaryActionLabel = 'POS & Catalog',
+    required this.trackExpiry,
+    required this.trackBatchNumber,
+    required this.trackWorkerCommission,
+    required this.defaultTrackStock,
+    required this.defaultCategories,
+    required this.consultingKPIs,
+  });
+
+  static const Map<BusinessType, BusinessTypeConfig> configs = {
+    BusinessType.retail: BusinessTypeConfig(
+      type: BusinessType.retail,
+      title: 'Retail / Supermarket / Kiosk',
+      subtitle: 'Track stock, barcodes, expiry dates & peak shopping hours',
+      itemLabel: 'Product',
+      unitLabel: 'Pieces / Packs',
+      branchLabel: 'Branch / Shop',
+      staffLabel: 'Cashier',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Retail POS & Stock',
+      trackExpiry: true,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: true,
+      defaultCategories: ['General', 'Groceries', 'Beverages', 'Dairy & Fresh', 'Household', 'Cosmetics'],
+      consultingKPIs: ['Fast vs. Slow Moving Stock', '30/7/1-Day Expiry Loss Prevention', 'Peak Shopping Hour Optimization'],
+    ),
+    BusinessType.pharmacy: BusinessTypeConfig(
+      type: BusinessType.pharmacy,
+      title: 'Pharmacy / Drug Shop / Clinic',
+      subtitle: 'Strict batch tracking, medicine expiry alerts & prescriptions',
+      itemLabel: 'Medicine / Item',
+      unitLabel: 'Tablets / Strips / Bottles',
+      branchLabel: 'Pharmacy / Clinic Branch',
+      staffLabel: 'Pharmacist / Dispenser',
+      primaryModuleKey: 'pharmacy',
+      primaryActionLabel: 'Pharmacy Prescriptions',
+      trackExpiry: true,
+      trackBatchNumber: true,
+      trackWorkerCommission: false,
+      defaultTrackStock: true,
+      defaultCategories: ['Tablets & Capsules', 'Syrups & Liquids', 'Injections', 'First Aid', 'Personal Care'],
+      consultingKPIs: ['Zero-Expiry Medicine Rotation', 'High-Demand Drug Stockout Alerts', 'Daily Net Margin Analysis'],
+    ),
+    BusinessType.restaurant: BusinessTypeConfig(
+      type: BusinessType.restaurant,
+      title: 'Restaurant / Cafe / Bar',
+      subtitle: 'Menu sales, kitchen tickets, drinks & meal-time rushes',
+      itemLabel: 'Menu Item / Drink',
+      unitLabel: 'Plates / Bottles / Portions',
+      branchLabel: 'Restaurant / Outlet',
+      staffLabel: 'Cashier / Waiter',
+      primaryModuleKey: 'restaurant',
+      primaryActionLabel: 'Restaurant Orders',
+      trackExpiry: true,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Main Meals', 'Snacks & Bites', 'Soft Drinks', 'Bar & Beverages', 'Takeaway'],
+      consultingKPIs: ['Food Cost vs. Sales Margin', 'Peak Meal & Bar Hours', 'Weekend vs. Weekday Revenue Spike'],
+    ),
+    BusinessType.hardware: BusinessTypeConfig(
+      type: BusinessType.hardware,
+      title: 'Hardware / Wholesale / Agro-Dealer',
+      subtitle: 'Bulk units (bags, meters), supplier restocks & credit sales',
+      itemLabel: 'Material / Bulk Item',
+      unitLabel: 'Bags / Pieces / Meters',
+      branchLabel: 'Warehouse / Depot',
+      staffLabel: 'Storekeeper / Cashier',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Wholesale & Credit POS',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: true,
+      defaultCategories: ['Cement & Building', 'Plumbing', 'Electrical', 'Paint & Timber', 'Tools & Fasteners'],
+      consultingKPIs: ['Bulk Profit Margin per Category', 'Credit Recovery & Debtor Tracking', 'Seasonal Construction Demand'],
+    ),
+    BusinessType.service: BusinessTypeConfig(
+      type: BusinessType.service,
+      title: 'Service (Salon, Garage, Consulting)',
+      subtitle: 'Services rendered, staff commissions & repeat clients',
+      itemLabel: 'Service',
+      unitLabel: 'Sessions / Jobs',
+      branchLabel: 'Studio / Garage / Office',
+      staffLabel: 'Specialist / Staff',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Service Billing & Commissions',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: true,
+      defaultTrackStock: false,
+      defaultCategories: ['Standard Service', 'VIP / Express', 'Repairs & Maintenance', 'Consultation', 'Add-Ons'],
+      consultingKPIs: ['Staff Performance & Commission Ranking', 'Busiest Days for Staffing Shifts', 'Service Profit Margin'],
+    ),
+    BusinessType.water: BusinessTypeConfig(
+      type: BusinessType.water,
+      title: 'Water Utility / Piped Water Supply',
+      subtitle: 'Metered connections, QR scanning, zones, tariffs & field collectors',
+      itemLabel: 'Water Connection',
+      unitLabel: 'Cubic Meters (m3)',
+      branchLabel: 'Water Station / Zone',
+      staffLabel: 'Field Collector / Reader',
+      primaryModuleKey: 'water',
+      primaryActionLabel: 'Water Utility Portal',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Domestic Connection', 'Commercial Connection', 'Institutional', 'Public Standpipe'],
+      consultingKPIs: ['Active Metered Connections', 'Zone Coverage Growth', 'Non-Revenue Water Control'],
+    ),
+    BusinessType.custom: BusinessTypeConfig(
+      type: BusinessType.custom,
+      title: 'Custom / Multi-Sector Enterprise',
+      subtitle: 'Combine physical products, services & multi-industry modules',
+      itemLabel: 'Item / Service',
+      unitLabel: 'Units / Sessions',
+      branchLabel: 'Branch / Operating Unit',
+      staffLabel: 'Staff Member',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Enterprise Operations',
+      trackExpiry: true,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['General', 'Products', 'Services', 'Wholesale', 'Special Orders'],
+      consultingKPIs: ['Revenue Mix (Products vs Services)', 'Net Margin Optimization', 'Branch Growth Comparison'],
+    ),
+    BusinessType.rentals: BusinessTypeConfig(
+      type: BusinessType.rentals,
+      title: 'Real Estate / Apartments / Rentals',
+      subtitle: 'Manage properties, tenant leases, monthly rent & arrears receipts',
+      itemLabel: 'Rental Unit / Space',
+      unitLabel: 'Months / Leases',
+      branchLabel: 'Property / Estate Name',
+      staffLabel: 'Property Manager / Agent',
+      primaryModuleKey: 'rentals',
+      primaryActionLabel: 'Properties & Tenants',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Apartments', 'Commercial Shops', 'Warehouses', 'Office Suites', 'Parking'],
+      consultingKPIs: ['Occupancy Rate %', 'Monthly Rent Collection Efficiency', 'Arrears Recovery Aging'],
+    ),
+    BusinessType.sacco: BusinessTypeConfig(
+      type: BusinessType.sacco,
+      title: 'SACCO / Microfinance / Investment Club',
+      subtitle: 'Member shares, savings deposits, loan disbursements & repayments',
+      itemLabel: 'Loan / Savings Product',
+      unitLabel: 'Accounts / Loans',
+      branchLabel: 'SACCO Branch / Chapter',
+      staffLabel: 'Loan Officer / Teller',
+      primaryModuleKey: 'sacco',
+      primaryActionLabel: 'SACCO Members & Loans',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Member Savings', 'Share Capital', 'Business Loans', 'Emergency Loans', 'Group Loans'],
+      consultingKPIs: ['Portfolio at Risk (PAR)', 'Savings-to-Loan Ratio', 'Active Member Growth'],
+    ),
+    BusinessType.school: BusinessTypeConfig(
+      type: BusinessType.school,
+      title: 'School / Academy / Training Institute',
+      subtitle: 'Student admissions, term tuition billing, balances & parent receipts',
+      itemLabel: 'Tuition / Fee Item',
+      unitLabel: 'Terms / Students',
+      branchLabel: 'School Campus',
+      staffLabel: 'Bursar / Admin Officer',
+      primaryModuleKey: 'school',
+      primaryActionLabel: 'School Students & Fees',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: false,
+      defaultTrackStock: false,
+      defaultCategories: ['Tuition Fees', 'Boarding & Meals', 'Uniforms & Books', 'Transport', 'Exam Fees'],
+      consultingKPIs: ['Term Fee Collection %', 'Enrollment per Class', 'Outstanding Balance Recovery'],
+    ),
+    BusinessType.fuel: BusinessTypeConfig(
+      type: BusinessType.fuel,
+      title: 'Fuel Station / Energy & Lubricants',
+      subtitle: 'Pump meter shifts, PMS/AGO/BIK liters, lubricants & fleet credit',
+      itemLabel: 'Fuel / Lubricant',
+      unitLabel: 'Liters / Drums',
+      branchLabel: 'Fuel Station',
+      staffLabel: 'Pump Attendant',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Fuel & Pump POS',
+      trackExpiry: false,
+      trackBatchNumber: false,
+trackWorkerCommission: false,
+defaultTrackStock: true,
+defaultCategories: ['Petrol (PMS)', 'Diesel (AGO)', 'Kerosene (BIK)', 'Engine Lubricants', 'LPG Gas'],
+consultingKPIs: ['Daily Liters Sold per Pump', 'Shift Reconciliation Variance', 'Fleet Credit Balances'],
+),
+BusinessType.agriculture: BusinessTypeConfig(
+type: BusinessType.agriculture,
+title: 'Agriculture / Farm / Produce Aggregation',
+subtitle: 'Harvest weights, farm inputs, outgrower payouts & bulk buyers',
+itemLabel: 'Produce / Input',
+unitLabel: 'Kg / Bags / Crates',
+branchLabel: 'Farm / Collection Center',
+staffLabel: 'Field Officer / Weigher',
+primaryModuleKey: 'pos',
+primaryActionLabel: 'Produce & Farm POS',
+trackExpiry: true,
+trackBatchNumber: true,
+trackWorkerCommission: false,
+defaultTrackStock: true,
+defaultCategories: ['Grains & Cereals', 'Coffee & Cash Crops', 'Dairy & Livestock', 'Fertilizers & Seeds', 'Agro-Chemicals'],
+consultingKPIs: ['Yield Margin per Crop', 'Post-Harvest Spoilage Control', 'Outgrower Supply Volume'],
+),
+    BusinessType.logistics: BusinessTypeConfig(
+      type: BusinessType.logistics,
+      title: 'Logistics / Fleet / Courier & Delivery',
+      subtitle: 'Waybills, cargo trips, fuel efficiency & fleet maintenance',
+      itemLabel: 'Shipment / Trip',
+      unitLabel: 'Waybills / Loads',
+      branchLabel: 'Depot / Hub',
+      staffLabel: 'Driver / Dispatcher',
+      primaryModuleKey: 'pos',
+      primaryActionLabel: 'Waybills & Fleet Dispatch',
+      trackExpiry: false,
+      trackBatchNumber: false,
+      trackWorkerCommission: true,
+      defaultTrackStock: false,
+      defaultCategories: ['Cargo Freight', 'Express Courier', 'Boda / Van Delivery', 'Fuel & Toll Logs', 'Fleet Maintenance'],
+      consultingKPIs: ['Net Profit per Vehicle / Trip', 'Fuel Efficiency & Variance', 'On-Time Delivery Rate %'],
+    ),
+  };
+}
+
+=== 2. catalog_inventory_screen.dart (First 160 lines) ===
+import '../../core/utils/product_photo_helper.dart';
+import 'package:flutter/material.dart';
+import '../../core/constants/business_types.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/business_model.dart';
+import '../../models/catalog_item_model.dart';
+import '../../services/offline/tmg_store.dart';
+import '../../widgets/barcode_scanner_sheet.dart';
+
+class CatalogInventoryScreen extends StatefulWidget {
+  final TmgStore store;
+  const CatalogInventoryScreen({super.key, required this.store});
+  @override
+  State<CatalogInventoryScreen> createState() => _CatalogInventoryScreenState();
+}
+
+class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
+  String _selectedBranchId = 'ALL';
+  String _selectedCategory = 'ALL';
+  String _searchQuery = '';
+  String _stockFilter = 'ALL';
+  int _expiryMaxDays = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.store.isWorkerRole) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Icon(Icons.lock_person, color: TmgColors.statusRed, size: 48),
+              SizedBox(height: 12),
+              Text('ACCESS DENIED \u2014 INVENTORY RESTRICTED', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.statusRed)),
+              SizedBox(height: 6),
+              Text('Cashiers cannot view or modify stock counts or wholesale costs. Ask your Supervisor or Owner.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: Colors.black54)),
+            ],
+          ),
+        ),
+      );
+    }
+    final biz = widget.store.activeBusiness;
+    final config = (BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!);
+    final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+    final categorySet = <String>{'ALL', ...config.defaultCategories, ...branchItems.map((i) => i.category)};
+    final activeCategory = categorySet.contains(_selectedCategory) ? _selectedCategory : 'ALL';
+    final filteredItems = branchItems.where((item) {
+      if (activeCategory != 'ALL' && item.category != activeCategory) return false;
+      if (_stockFilter == 'LOW' && !item.isLowStock) return false;
+      if (_stockFilter == 'EXPIRING' && ((item.daysUntilExpiry ?? 999) > _expiryMaxDays)) return false;
+      if (_searchQuery.trim().isNotEmpty) {
+        final q = _searchQuery.trim().toLowerCase();
+        final matchName = item.name.toLowerCase().contains(q);
+        final matchCode = (item.barcode ?? '').toLowerCase().contains(q);
+        final matchCat = item.category.toLowerCase().contains(q);
+        if (!matchName && !matchCode && !matchCat) return false;
+      }
+      return true;
+    }).toList();
+    final lowStockCount = branchItems.where((i) => i.isLowStock).length;
+    final pendingRequests = widget.store.pendingStockRequestsForActiveBusiness;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (pendingRequests.isNotEmpty) ...[
+          Card(
+            color: Colors.amber.shade50,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('PENDING WORKER STOCK REQUESTS (${pendingRequests.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
+                  const SizedBox(height: 6),
+                  ...pendingRequests.map((req) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text('${req.itemName}: +${req.requestedQty} requested by ${req.requestedBy} (Current: ${req.currentQty})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            widget.store.reviewWorkerStockRequest(requestId: req.id, decision: 'CONVERTED_TO_RESTOCK');
+                            setState(() {});
+                          },
+                          child: const Text('Restock Now', style: TextStyle(color: TmgColors.executiveGreen, fontWeight: FontWeight.bold, fontSize: 11.5)),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            widget.store.reviewWorkerStockRequest(requestId: req.id, decision: 'REJECTED');
+                            setState(() {});
+                          },
+                          child: const Text('Reject', style: TextStyle(color: TmgColors.statusRed, fontSize: 11.5)),
+                        ),
+                      ],
+                    ),
+                  )),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${config.itemLabel.toUpperCase()} CATALOG & STOCK', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text('Sector: ${config.title}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                ],
+              ),
+            ),
+            if (widget.store.canCreateProducts)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                onPressed: () => _showAddItemDialog(context, biz, config),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text('+ Add ${config.itemLabel}'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          decoration: InputDecoration(
+            hintText: 'Search ${config.itemLabel.toLowerCase()}, category, or scan barcode...',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.qr_code_scanner),
+              tooltip: 'Scan Barcode to Search',
+              onPressed: () async {
+                final scanned = await showModalBottomSheet<String>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => const BarcodeScannerSheet(),
+                );
+                if (scanned != null && scanned.isNotEmpty) {
+                  setState(() => _searchQuery = scanned);
+                }
+              },
+            ),
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+          onChanged: (v) => setState(() => _searchQuery = v),
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              ChoiceChip(label: const Text('ALL BRANCHES'), selected: _selectedBranchId == 'ALL', onSelected: (_) => setState(() => _selectedBranchId = 'ALL')),
+              const SizedBox(width: 8),
+              ...biz.branches.map((b) => Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(b.name), selected: _selectedBranchId == b.id, onSelected: (_) => setState(() => _selectedBranchId = b.id)))),
+            ],
+          ),
+
+=== 3. changeBusinessType in tmg_store.dart ===
+
+  lib\services\offline\tmg_store.dart:6429:  }
+  lib\services\offline\tmg_store.dart:6430:
+> lib\services\offline\tmg_store.dart:6431:  void changeBusinessType(BusinessType newType) {
+  lib\services\offline\tmg_store.dart:6432:    if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+  lib\services\offline\tmg_store.dart:6433:    final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
+  lib\services\offline\tmg_store.dart:6434:    if (idx == -1) return;
+  lib\services\offline\tmg_store.dart:6435:    businesses[idx] = businesses[idx].copyWith(businessType: newType);
+  lib\services\offline\tmg_store.dart:6436:    pendingSyncCount++;
+  lib\services\offline\tmg_store.dart:6437:    _saveToDisk();
+  lib\services\offline\tmg_store.dart:6438:    notifyListeners();
+  lib\services\offline\tmg_store.dart:6439:  }
+  lib\services\offline\tmg_store.dart:6440:
+  lib\services\offline\tmg_store.dart:6441:  void sendMessage({
+  lib\services\offline\tmg_store.dart:6442:    required MessageChannel channel,
+  lib\services\offline\tmg_store.dart:6443:    required String branchId,
+
+

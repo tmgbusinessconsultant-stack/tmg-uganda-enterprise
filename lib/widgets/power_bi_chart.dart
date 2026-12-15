@@ -261,12 +261,14 @@ class _PowerBiSuiteState extends State<PowerBiSuite> {
               children: [
                 Icon(Icons.lock_outline, size: 14, color: TmgColors.primaryNavy),
                 SizedBox(width: 6),
-                Text(
-                  'Executive BI & Exports require Boss or Supervisor access',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: TmgColors.primaryNavy,
+                Flexible(
+                  child: Text(
+                    'Executive BI & Exports require Boss or Supervisor access',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: TmgColors.primaryNavy,
+                    ),
                   ),
                 ),
               ],

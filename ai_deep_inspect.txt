@@ -1,0 +1,720 @@
+﻿=== 1. tmg_live_ai_service.dart (Lines 1-230 & 335-380) ===
+import '../firebase/firebase_auth_guard.dart';
+import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
+import 'ai_workspace_memory_engine.dart';
+
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+
+import 'tmg_ai_gateway_client.dart';
+import '../../core/constants/business_types.dart';
+import '../firebase/firebase_sync_service.dart';
+import '../../features/unified_agenda/services/unified_agenda_engine.dart';
+import '../offline/tmg_store.dart';
+import 'tmg_ai_analyst.dart';
+import 'tmg_offline_feature_coach.dart';
+
+class AiModels {
+  static const String primary = 'gemini-2.5-flash';
+  static const String fallback = 'gemini-2.5-flash-lite';
+  static const List<String> productionChain = [
+    primary,
+    fallback,
+    'gemini-2.0-flash',
+  ];
+}
+
+class AiChatTurn {
+  final bool isUser;
+  final String text;
+  const AiChatTurn({required this.isUser, required this.text});
+}
+
+class AiCoPilotReply {
+  final String text;
+  final bool isLiveOnline;
+  final bool fromCache;
+  final String? diagnosticNote;
+  const AiCoPilotReply({
+    required this.text,
+    required this.isLiveOnline,
+    this.fromCache = false,
+    this.diagnosticNote,
+  });
+}
+
+class TmgLiveAiService {
+  static const int _maxHistoryTurns = 20;
+  static const Duration _minRequestInterval = Duration(milliseconds: 1500);
+  static DateTime? _lastRequestAt;
+
+  static final Map<String, String> _responseCache = <String, String>{};
+  static String _rollingSummary = '';
+
+  static void clearSessionMemory() {
+    _rollingSummary = '';
+  }
+
+  static Future<AiCoPilotReply> askCoPilot({
+    required TmgStore store,
+    required String question,
+    List<AiChatTurn> history = const [],
+  }) async {
+    final cleanQuestion = question.trim();
+    if (cleanQuestion.isEmpty) {
+      return const AiCoPilotReply(
+        text: 'Please type a question or tap one of the quick guides below.',
+        isLiveOnline: false,
+      );
+    }
+
+    final role =
+        (store.isPersonalWorkspace ||
+            TmgPlatformV2Service.instance.isPersonalWorkspace)
+        ? 'PERSONAL'
+        : (store.currentUserRole ?? 'BOSS');
+    final sector = store.activeBusiness.businessType.name;
+    await AiWorkspaceMemoryEngine.recordClientInteraction(
+      store: store,
+      role: role,
+      question: cleanQuestion,
+    );
+    final cacheKey = '$role|$sector|${cleanQuestion.toLowerCase()}';
+
+    if (history.isEmpty && _responseCache.containsKey(cacheKey)) {
+      return AiCoPilotReply(
+        text: _responseCache[cacheKey]!,
+        isLiveOnline: true,
+        fromCache: true,
+      );
+    }
+
+    var idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
+    if (idToken == null || idToken.trim().isEmpty) {
+      await FirebaseAuthGuard.ensureSilentSession();
+      idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
+    }
+    final activeRole = (store.currentUserRole ?? '').trim().toUpperCase();
+    if ((idToken == null || idToken.trim().isEmpty) && activeRole.isEmpty) {
+      final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(
+        store: store,
+        rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),
+      );
+      return AiCoPilotReply(
+        text: '$offline\n\n[Offline Sector Coach Active]',
+        isLiveOnline: false,
+        diagnosticNote:
+            'Sign in to a workspace to use live AI gateway',
+      );
+    }
+    final now = DateTime.now();
+    if (_lastRequestAt != null &&
+        now.difference(_lastRequestAt!) < _minRequestInterval) {
+      return const AiCoPilotReply(
+        text: 'Please wait a moment before sending another question.',
+        isLiveOnline: false,
+        diagnosticNote: 'Rate limit throttle (1.5s)',
+      );
+    }
+    _lastRequestAt = now;
+    if (history.length > _maxHistoryTurns) {
+      final olderTurns = history.sublist(0, history.length - _maxHistoryTurns);
+      final highlights = olderTurns
+          .where((t) => t.isUser)
+          .take(6)
+          .map(
+            (t) =>
+                t.text.length > 70 ? '${t.text.substring(0, 70)}...' : t.text,
+          )
+          .join(' | ');
+      if (highlights.isNotEmpty) {
+        _rollingSummary = 'Earlier session topics: $highlights';
+      }
+    }
+    final ragKnowledge = _retrieveKnowledgeBaseContext(
+      cleanQuestion,
+      store.isGlobalMarket,
+    );
+    final systemInstruction = _buildRoleScopedContext(
+      store,
+      ragKnowledge: ragKnowledge,
+      rollingSummary: _rollingSummary,
+    );
+    final contents = <Map<String, dynamic>>[];
+    final recentTurns = history.length > _maxHistoryTurns
+        ? history.sublist(history.length - _maxHistoryTurns)
+        : history;
+    for (final turn in recentTurns) {
+      if (turn.text.trim().isEmpty) continue;
+      contents.add({
+        'role': turn.isUser ? 'user' : 'model',
+        'parts': [
+          {'text': turn.text.trim()},
+        ],
+      });
+    }
+    contents.add({
+      'role': 'user',
+      'parts': [
+        {'text': cleanQuestion},
+      ],
+    });
+    String lastReason = 'AI Gateway unavailable';
+    final sw = Stopwatch()..start();
+    for (final model in AiModels.productionChain) {
+      try {
+        final replyText = await TmgAiGatewayClient.generateText(
+          businessId: store.activeBusinessId,
+          model: model,
+          prompt: cleanQuestion,
+          adminPin: store.currentUserRole == 'ADMIN'
+              ? store.adminMasterPin
+              : 'tmg-session:${store.activeBusinessId}:${store.currentUserRole ?? "OWNER"}',
+          contents: contents,
+          systemInstruction: systemInstruction,
+      workspaceRole: activeRole,
+          timeout: const Duration(seconds: 55),
+        );
+        if (replyText != null && replyText.isNotEmpty) {
+          sw.stop();
+          if (history.isEmpty && _isCacheableHowToQuestion(cleanQuestion)) {
+            if (_responseCache.length > 80) _responseCache.clear();
+            _responseCache[cacheKey] = replyText;
+          }
+          unawaited(
+            _logAiTelemetry(
+              store: store,
+              model: model,
+              latencyMs: sw.elapsedMilliseconds,
+              success: true,
+            ),
+          );
+          return AiCoPilotReply(text: replyText, isLiveOnline: true);
+        }
+        lastReason =
+            TmgAiGatewayClient.lastGatewayError ??
+            '$model gateway returned empty or unauthorized response';
+      } catch (e) {
+        lastReason = '$model gateway error: $e';
+      }
+    }
+    sw.stop();
+    if (lastReason.isNotEmpty) debugPrint('TMG AI fallback: $lastReason');
+    unawaited(
+      _logAiTelemetry(
+        store: store,
+        model: 'offline_fallback',
+        latencyMs: sw.elapsedMilliseconds,
+        success: false,
+        errorNote: lastReason,
+      ),
+    );
+
+    final offlineFallback = TmgOfflineFeatureCoach.formatExecutiveStandard(
+      store: store,
+      rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),
+    );
+    return AiCoPilotReply(
+      text: '$offlineFallback\n\n[Offline Sector Coach Active]',
+      isLiveOnline: false,
+      diagnosticNote: lastReason,
+    );
+  }
+
+  static bool _isCacheableHowToQuestion(String q) {
+    final lower = q.toLowerCase();
+    return lower.startsWith('how do i') ||
+        lower.startsWith('how to') ||
+        lower.contains('tutorial') ||
+        lower.contains('guide') ||
+        lower.contains('reset pin');
+
+--- SYSTEM PROMPT ---
+        ? 'TMG Business Consulting (Global)'
+        : 'TMG Business Consulting (Worldwide)';
+    final staffName = store.loggedInUserName.trim().isEmpty
+        ? 'Client'
+        : store.loggedInUserName.trim();
+    final learnedContext = AiWorkspaceMemoryEngine.buildAdaptiveContextSummary(
+      store.activeBusinessId,
+      role,
+    );
+    final sectorGuide = AiWorkspaceMemoryEngine.sectorPlaybook(
+      biz.businessType,
+    );
+    const structureRule =
+        'CLIENT DELIGHT, SYSTEM GUIDE & COMPLIANCE MANDATE: Be warm, encouraging, proactive, and genuinely helpful to make the client or tenant happy and confident, while strictly obeying all role RBAC boundaries, tax/audit rules, and data privacy guardrails. '
+        'SYSTEM WALKTHROUGH RULE: When a client asks how TMG works or how to use any module, explain the exact navigation steps clearly (POS & Barcode Checkout, Stock & Expiry, Staff Payroll & PINs, Power BI & Excel/PDF/WhatsApp Exports, Supplier Hub, Marketplace & AI Center). '
+        '8-STAGE EXECUTIVE PIPELINE: Internally evaluate Security -> Role -> Business Goals -> Client Happiness Preferences -> Deep Industry Playbook -> Live Analytics & Benchmarks -> Decision Outcome History -> Explainable Response. '
+        'Format every answer cleanly into 4 concise markdown sections: '
+        '1) **Situation & Executive Summary**, '
+        '2) **Evidence & Live Workspace Grounding**, '
+        '3) **Goal-Aligned Recommendation**, '
+        '4) **Expected Outcome & Compliance Guardrail**.';
+
+    final extraContext = [
+      sectorGuide,
+      if (learnedContext.isNotEmpty) learnedContext,
+      if (ragKnowledge.isNotEmpty) 'TMG Knowledge Base: $ragKnowledge',
+      if (rollingSummary.isNotEmpty) rollingSummary,
+      structureRule,
+    ].join(' ');
+    if (role == 'PERSONAL') {
+      final personalUser = TmgPlatformV2Service.instance.activeUser;
+      final uid = store.activeBusiness.id;
+      final wallets = store.personalWalletsForUser(uid);
+      final walletSummary = wallets.isEmpty
+          ? 'Primary Wallet (${store.currencyCode} 0)'
+          : wallets
+                .map(
+                  (w) =>
+                      '${w.name} (${w.type}): ${w.currencyCode} ${w.balance.toStringAsFixed(0)}',
+                )
+                .join(', ');
+      final agendaBrief = UnifiedAgendaEngine.buildMorningBriefingText(store);
+      return 'You are $brandScope Personal Wealth & Finance AI Advisor helping ${personalUser?.fullName ?? staffName} (${store.currencyCode}). '
+          'Live Personal Wallets: $walletSummary. Unified Personal Agenda: $agendaBrief. '
+          'Focus strictly on personal income budgeting, emergency savings rate, debt payoff prioritization, and tax-ready personal statements. '
+          'STRICT BOUNDARY: Never mention retail POS registers, staff payroll, or shop inventory clutter. $extraContext';
+
+=== 2. tmg_offline_feature_coach.dart (Lines 1-80 & 540-604) ===
+import 'ai_workspace_memory_engine.dart';
+import '../../core/constants/business_types.dart';
+import '../../features/unified_agenda/services/unified_agenda_engine.dart';
+import '../offline/tmg_store.dart';
+import 'tmg_ai_analyst.dart';
+
+class TmgOfflineFeatureCoach {
+  /// Role-specific quick-help & analytics chips shown in the AI Co-Pilot
+  static List<String> suggestedPrompts(String role, BusinessType sector) {
+    if (role == 'PERSONAL') {
+      return const [
+        'Summarize my personal wallets & budget',
+        'What is on my personal agenda & calendar?',
+        'How do I save & organize documents in my Vault?',
+        'How does my Personal Account work offline & online?',
+      ];
+    }
+    final config = BusinessTypeConfig.configs[sector]!;
+    if (role == 'WORKER') {
+      return [
+        'How do I use POS & barcode scanner?',
+        'How do I apply discounts & payment methods?',
+        'How do I print receipts & send photos/voice?',
+        'How do I close shop (24h rule)?',
+        'Which ${config.itemLabel.toLowerCase()}s are low in my branch?',
+        'Sector tips for ${config.title}',
+      ];
+    }
+    if (role == 'SUPERVISOR') {
+      return const [
+        'Which goods have the fastest movement rate?',
+        'Check low stock & expiring items',
+        'How do I restock, transfer stock & approve credit?',
+      ];
+    }
+    if (role == 'SUPPLIER') {
+      return const [
+        'How do I confirm purchase orders?',
+        'How do I share live GPS drop-off?',
+        'How do I update my 6-digit Supplier PIN?',
+      ];
+    }
+
+    if (role == 'ADMIN') {
+      return [
+        'How do I register a new client business?',
+        'How do I verify MoMo & unlock shops?',
+        'How do I set 30-day price notices & Gemini AI?',
+        'Who has overdue subscription balances?',
+        'Draft MoMo reminders (Clients Due)',
+      ];
+    }
+    return [
+      'How do I use my ${config.title} features?',
+      'How do I use Power BI & export reports?',
+      'How do I hire, change PIN, or fire a worker?',
+      'Analyze my profit margin & health score',
+      'Which branch is performing best?',
+      'Any expiring, low, or dead stock alerts?',
+    ];
+  }
+
+  /// Deep offline Q&A covering live metrics, app feature walkthroughs & sector best practices
+  static String answerQuestion(TmgStore store, String question) {
+    final q = question.toLowerCase().trim();
+    final role = store.isPersonalWorkspace
+        ? 'PERSONAL'
+        : (store.currentUserRole ?? 'BOSS');
+
+    if (role == 'PERSONAL') {
+      final wallets = store.personalWalletsForUser(store.activeBusiness.id);
+      final walletLines = wallets.isEmpty
+          ? '- Primary Wallet: ${store.currencyCode} 0'
+          : wallets
+                .map(
+                  (w) =>
+                      '- ${w.name} (${w.type}): ${w.currencyCode} ${w.balance.toStringAsFixed(0)}',
+                )
+                .join('\n');
+      final agendaBrief = UnifiedAgendaEngine.buildMorningBriefingText(store);
+      if (q.contains('agenda') ||
+
+--- WRAPPER ---
+      role,
+    );
+
+    // Strict RBAC isolation for Cashier (WORKER) & Supplier: zero margin %, zero cross-branch data, zero owner KPIs
+    if (role == 'WORKER') {
+      final branchId = store.loggedInBranchId ?? biz.branches.first.id;
+      final branch = biz.branches.firstWhere(
+        (b) => b.id == branchId,
+        orElse: () => biz.branches.first,
+      );
+      final branchLowCount = store
+          .itemsForBranch(branch.id)
+          .where((i) => i.trackStock && i.isLowStock)
+          .length;
+      return '### 1. Cashier POS Guidance (${branch.name})\n'
+          '$rawAnswer\n\n'
+          '### 2. Branch Shift Context\n'
+          '- Active Branch: ${branch.name} | Currency: ${store.currencyCode} | Branch Low-Stock Items: $branchLowCount.\n'
+          '${learned.isNotEmpty ? '- $learned\n' : ''}'
+          '\n### 3. Role & Security Guardrail\n'
+          '- Branch-scoped POS operations only; company profit margins, wholesale costs, and other branches are protected.';
+    }
+
+    if (role == 'SUPPLIER') {
+      return '### 1. Supplier Fulfillment Guidance\n'
+          '$rawAnswer\n\n'
+          '### 2. Delivery & Handover Standard\n'
+          '- Update order status (Pending -> On The Way -> Delivered), share live GPS pin, and verify 4-digit customer OTP.\n'
+          '\n### 3. Role & Security Guardrail\n'
+          '- Supplier-scoped fulfillment only; client profit margins and internal balances remain protected.';
+    }
+
+    final playbook = AiWorkspaceMemoryEngine.sectorPlaybook(sector);
+    final report = TmgAiAnalyst.analyzeBusiness(
+      business: biz,
+      records: store.records,
+      items: store.catalogItems,
+      receipts: store.receipts,
+      customers: store.customers,
+    );
+    final bench = AiWorkspaceMemoryEngine.evaluateBenchmarksAndPrediction(
+      store: store,
+      report: report,
+    );
+    final guardrail = switch (role) {
+      'SUPERVISOR' => 'Role Guardrail (Supervisor): Branch stock velocity, expiry & transfer controls active.',
+      'ADMIN' => 'Role Guardrail (Super Admin): Aggregate fleet governance & privacy-safe telemetry active.',
+      _ => 'Role Guardrail (Executive Owner): Full P&L, tax reconciliation & multi-branch analytics active.',
+    };
+    final evidenceLine = role == 'SUPERVISOR'
+        ? 'Operational Stock & Expiry Monitoring Active across ${biz.branches.length} branch(es).'
+        : 'Health ${report.healthScore}/100 (30d Forecast: ${bench['predictedHealthScore30d']}/100) | Net Margin ${bench['clientNetMarginPercent']}% vs Industry Median ${bench['industryMedianMarginPercent']}%.';
+    return '### 1. Situation & Executive Summary\n'
+        '$rawAnswer\n\n'
+        '### 2. Evidence & Industry Benchmark\n'
+        '- $evidenceLine\n'
+        '${role == 'BOSS' || role == 'ADMIN' ? '- ${bench['benchmarkVerdict']}\n' : ''}'
+        '- $playbook\n'
+        '${learned.isNotEmpty ? '- $learned\n' : ''}'
+        '\n### 3. Expected Outcome & Compliance Guardrail\n'
+        '- Expected Outcome: Higher operational discipline, faster stock velocity, and proactive risk prevention aligned to your stated goals.\n'
+        '- $guardrail';
+  }
+}
+
+=== 3. tmg_ai_copilot_sheet.dart (Lines 175-360) ===
+              children: [
+                const Icon(
+                  Icons.auto_awesome,
+                  color: TmgColors.accentGold,
+                  size: 22,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'TMG AI CO-PILOT ($role)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      Text(
+                        hasLiveKey
+                            ? 'Live Gemini AI + Offline Coach'
+                            : 'Offline App & Sector Coach',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Chip(
+                  backgroundColor: hasLiveKey
+                      ? TmgColors.statusGreen
+                      : TmgColors.primaryNavy,
+                  label: Text(
+                    hasLiveKey ? 'LIVE' : 'OFFLINE',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  tooltip: 'Clear chat',
+                  icon: const Icon(Icons.refresh, size: 20),
+                  onPressed: () {
+                    TmgLiveAiService.clearSessionMemory();
+                    setState(() {
+                      _history.clear();
+                      _seedWelcomeMessage();
+                    });
+                  },
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            const Divider(),
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollCtrl,
+                itemCount: _history.length + (_isThinking ? 1 : 0),
+                itemBuilder: (_, i) {
+                  if (_isThinking && i == _history.length) {
+                    return Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: Colors.indigo.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'TMG AI is analyzing...',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  final msg = _history[i];
+                  return Align(
+                    alignment: msg.isUser
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.all(11),
+                      constraints: const BoxConstraints(maxWidth: 360),
+                      decoration: BoxDecoration(
+                        color: msg.isUser
+                            ? TmgColors.primaryNavy
+                            : Colors.indigo.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: msg.isUser
+                            ? null
+                            : () {
+                                Clipboard.setData(
+                                  ClipboardData(text: msg.text),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'AI reply copied to clipboard!',
+                                    ),
+                                    duration: Duration(seconds: 1),
+                                  ),
+                                );
+                              },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (!msg.isUser)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Text(
+                                  msg.isLiveOnline
+                                      ? (msg.fromCache
+                                            ? 'TMG AI INSTANT GUIDE \u2022 TAP TO COPY'
+                                            : 'TMG LIVE GEMINI AI \u2022 TAP TO COPY')
+                                      : 'TMG OFFLINE SECTOR COACH \u2022 TAP TO COPY',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: msg.isLiveOnline
+                                        ? TmgColors.statusGreen
+                                        : TmgColors.primaryNavy,
+                                  ),
+                                ),
+                              ),
+                            Text(
+                              msg.text,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: msg.isUser
+                                    ? Colors.white
+                                    : Colors.black87,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'TAP A QUICK GUIDE OR ASK ANY QUESTION:',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: Colors.black54,
+              ),
+            ),
+            const SizedBox(height: 4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 110),
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+
+=== 4. render-backend/server.js (Lines 490-590) ===
+      try {
+        const adminDoc = await firestoreDb.collection("tmg_platform_admins").doc(String(decoded.uid)).get();
+        if (adminDoc.exists && String((adminDoc.data() || {}).status || "").toLowerCase() === "active") {
+          isPlatformAdminActor = true;
+        }
+      } catch (_) {}
+
+      const {
+        businessId,
+        prompt,
+        contents,
+        systemInstruction = "",
+        model = "gemini-2.5-flash",
+      } = req.body || {};
+
+      const cleanBizId = String(businessId || "").trim();
+      if (!cleanBizId || !/^[A-Za-z0-9_-]{3,80}$/.test(cleanBizId)) {
+        return res.status(400).json({ error: "Valid businessId is required" });
+      }
+
+      let cleanModel = String(model || "gemini-2.5-flash").trim();
+      if (cleanModel.startsWith("gemini-3.8-")) {
+        cleanModel = "gemini-3.5-flash-lite";
+      }
+      if (!/^gemini-[a-z0-9.-]{2,40}$/i.test(cleanModel)) {
+        return res.status(400).json({ error: `Invalid Gemini model identifier: ${cleanModel}` });
+      }
+
+      const normalizedPrompt = String(prompt || "").trim();
+      const hasContents = Array.isArray(contents) && contents.length > 0;
+      if (!normalizedPrompt && !hasContents) {
+        return res.status(400).json({ error: "Prompt or contents is required" });
+      }
+      if (normalizedPrompt.length > MAX_AI_PROMPT_CHARS || String(systemInstruction || "").length > MAX_AI_SYSTEM_CHARS) {
+        return res.status(400).json({ error: "AI payload exceeds maximum allowed size" });
+      }
+
+      const tenantRef = firestoreDb.collection("businesses").doc(cleanBizId);
+      const [tenantSnap, memberSnap] = await Promise.all([
+        tenantRef.get(),
+        tenantRef.collection("members").doc(String(decoded.uid)).get(),
+      ]);
+
+      const isDemoSandbox = cleanBizId.startsWith("demo_") || cleanBizId.startsWith("biz_demo_");
+      const isPinSessionForThisBiz = Boolean(decoded.isPinWorkspaceSession && decoded.sessionBusinessId === cleanBizId);
+      const isUnsyncedLocalTenant = isWorkspaceSessionActor || !tenantSnap.exists;
+      const tenantData = tenantSnap.exists
+        ? (tenantSnap.data() || {})
+        : { planName: isDemoSandbox ? "Live Demo Sandbox" : "TMG Local Workspace", isBlocked: false };
+      if (tenantData.isBlocked === true) {
+        return res.status(403).json({ error: "Workspace is suspended" });
+      }
+      if (!isPlatformAdminActor && !isUnsyncedLocalTenant && !isPinSessionForThisBiz) {
+        if (!tenantSnap.exists) {
+          return res.status(404).json({ error: "Workspace not found" });
+        }
+        if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
+          return res.status(403).json({ error: "Active tenant membership required for AI access" });
+        }
+      }
+
+      const planLower = String(tenantData.planName || "").toLowerCase();
+      const dailyQuota = isDemoSandbox ? 250 : ((isUnsyncedLocalTenant || isPinSessionForThisBiz) ? 50 : (planLower.includes("enterprise") ? 1000 : 250));
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const usageRef = tenantRef.collection("ai_usage").doc(todayKey);
+
+      const quotaAllowed = await firestoreDb.runTransaction(async (tx) => {
+        const usageSnap = await tx.get(usageRef);
+        const currentCount = usageSnap.exists ? Number(usageSnap.data().requestCount || 0) : 0;
+        if (currentCount >= dailyQuota) return false;
+        tx.set(
+          usageRef,
+          {
+            businessId: cleanBizId,
+            date: todayKey,
+            requestCount: currentCount + 1,
+            dailyQuota,
+            lastActorUid: String(decoded.uid),
+            updatedAtUtc: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        return true;
+      });
+
+      if (!quotaAllowed) {
+        return res.status(429).json({ error: "Daily tenant AI quota exceeded", dailyQuota });
+      }
+
+      const apiKey = String(getApiKey() || "").trim();
+      if (!apiKey) {
+        return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
+      }
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+      const upstreamContents = hasContents
+        ? contents.slice(-20)
+        : [{ role: "user", parts: [{ text: normalizedPrompt }] }];
+      const payload = {
+        contents: upstreamContents,
+        ...(systemInstruction

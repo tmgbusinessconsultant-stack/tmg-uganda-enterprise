@@ -19,6 +19,7 @@ void main() {
         branchName: 'Doha Branch',
         openTime: '08:00',
         closeTime: '22:00',
+      managerPin: '6193'
       );
       final bizId = store.activeBusiness.id;
       expect(store.addRentalUnit(propertyName: 'Pearl Heights', unitNumber: 'A-101', monthlyRentUGX: 4500.0, tenantName: ''), isNull);

@@ -617,7 +617,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   leading: const Icon(Icons.storage, color: TmgColors.statusGreen),
                   title: const Text('Offline Hive & Cloud Sync Engine', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   subtitle: Text(
-                    'Active Clients: ${widget.store.businesses.length} \u2022 Pending Offline Sync Items: ${widget.store.pendingSyncCount}',
+                    'Active Clients: ${widget.store.liveBusinesses.length} \u2022 Pending Offline Sync Items: ${widget.store.pendingSyncCount}',
                     style: const TextStyle(fontSize: 11),
                   ),
                 ),

@@ -22,6 +22,7 @@ void main() {
         branchName: 'Branch A',
         openTime: '08:00',
         closeTime: '23:00',
+      managerPin: '6193'
       );
       final biz = store.activeBusiness;
       final branchA = biz.branches.first.id;

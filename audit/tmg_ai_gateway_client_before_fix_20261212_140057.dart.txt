@@ -1,0 +1,165 @@
+import 'dart:convert';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:http/http.dart' as http;
+
+import 'p3_ai_governance_rag_engine.dart';
+
+class TmgAiGatewayClient {
+  static const String defaultGatewayUrl =
+      'https://https://onrender.com/api/ai-proxy';
+
+  static String gatewayUrlOverride = '';
+  static String? lastGatewayError;
+  static bool isGatewayOnline = true;
+  static bool isGeminiConfiguredOnServer = true;
+
+  static Future<bool> refreshGatewayStatus() async {
+    final client = httpClientOverride ?? http.Client();
+    final shouldClose = httpClientOverride == null;
+    try {
+      final statusUri = resolvedUri.replace(path: '${resolvedUri.path}/status');
+      final res = await client
+          .get(statusUri)
+          .timeout(const Duration(seconds: 35));
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+        isGatewayOnline = decoded['ok'] == true;
+        isGeminiConfiguredOnServer = decoded['geminiConfigured'] != false;
+        lastGatewayError = isGeminiConfiguredOnServer
+            ? null
+            : 'GEMINI_API_KEY not configured on Render';
+        return isGatewayOnline && isGeminiConfiguredOnServer;
+      }
+      isGatewayOnline = false;
+      lastGatewayError = 'Status HTTP ${res.statusCode}';
+      return false;
+    } catch (e) {
+      isGatewayOnline = false;
+      lastGatewayError = e.toString();
+      return false;
+    } finally {
+      if (shouldClose) client.close();
+    }
+  }
+
+  static http.Client? httpClientOverride;
+  static Future<String?> Function()? idTokenProviderOverride;
+
+  static Uri get resolvedUri {
+    final raw = gatewayUrlOverride.trim().isNotEmpty
+        ? gatewayUrlOverride.trim()
+        : defaultGatewayUrl;
+    return Uri.parse(raw);
+  }
+
+  static Future<String?> resolveFirebaseIdToken() async {
+    if (idTokenProviderOverride != null) {
+      return idTokenProviderOverride!();
+    }
+    if (httpClientOverride != null && Firebase.apps.isEmpty) {
+      return 'unit_test_mock_firebase_token';
+    }
+    try {
+      if (Firebase.apps.isEmpty) return null;
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return null;
+      return await user.getIdToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<String?> generateText({
+    required String businessId,
+    required String model,
+    String prompt = '',
+    List<Map<String, dynamic>>? contents,
+    String systemInstruction = '',
+    Duration timeout = const Duration(seconds: 65),
+    bool enforceTenantPolicy = false,
+    String? adminPin,
+    String? workspaceRole,
+  }) async {
+    final cleanBizId = businessId.trim();
+    if (cleanBizId.isEmpty) return null;
+    if (enforceTenantPolicy) {
+      final check = await AiGovernancePolicyService.evaluateGatewayCall(
+        businessId: cleanBizId,
+        requestedModel: model,
+      );
+      if (!check.allowed) return null;
+    }
+    final idToken = await resolveFirebaseIdToken();
+    final String primaryBearer = (idToken != null && idToken.trim().isNotEmpty)
+        ? idToken.trim()
+        : '';
+    final String cleanRole = (workspaceRole ?? '').trim().toUpperCase();
+    final String workspaceSession = cleanRole.isNotEmpty
+        ? '$cleanBizId:$cleanRole'
+        : '';
+    if (primaryBearer.isEmpty && workspaceSession.isEmpty) return null;
+
+    final client = httpClientOverride ?? http.Client();
+    final shouldClose = httpClientOverride == null;
+    final requestBody = jsonEncode({
+      'businessId': cleanBizId,
+      'model': model,
+      if (prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
+      if (contents != null && contents.isNotEmpty) 'contents': contents,
+      if (systemInstruction.trim().isNotEmpty)
+        'systemInstruction': systemInstruction.trim(),
+    });
+    final requestHeaders = <String, String>{
+      'Content-Type': 'application/json',
+      if (primaryBearer.isNotEmpty) 'Authorization': 'Bearer $primaryBearer',
+      if (workspaceSession.isNotEmpty) 'X-TMG-Workspace-Session': workspaceSession,
+    };
+
+    try {
+      for (int attempt = 0; attempt < 2; attempt++) {
+        try {
+          final response = await client
+              .post(
+                resolvedUri,
+                headers: requestHeaders,
+                body: requestBody,
+              )
+              .timeout(timeout);
+          if (response.statusCode == 200) {
+            isGatewayOnline = true;
+            lastGatewayError = null;
+            final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+            final reply = (decoded['reply'] as String?)?.trim() ?? '';
+            return reply.isEmpty ? null : reply;
+          }
+          // Retry once if Render container is waking up from sleep (502/503/504)
+          if (attempt == 0 &&
+              (response.statusCode == 502 ||
+                  response.statusCode == 503 ||
+                  response.statusCode == 504)) {
+            await refreshGatewayStatus();
+            continue;
+          }
+          lastGatewayError = 'HTTP ${response.statusCode}: ${response.body}';
+          return null;
+        } catch (e) {
+          if (attempt == 0) {
+            // Wake sleeping Render instance and retry once
+            await refreshGatewayStatus();
+            continue;
+          }
+          isGatewayOnline = false;
+          lastGatewayError = e.toString();
+          return null;
+        }
+      }
+      return null;
+    } finally {
+      if (shouldClose) {
+        client.close();
+      }
+    }
+  }
+}

@@ -86,7 +86,7 @@ void main() {
 Inv Dt,Outlet,Prod Desc,Qty,Amt
 2026-12-01,Lusail Marina,Specialty Latte,2,"QAR 50.00"
 2026-12-01,Lusail Marina,Specialty Latte,2,"QAR 50.00"
-,,,,
+,,
 2026-12-02,West Bay,Club Sandwich,1,"QAR 45.00"
 ''';
       final ds = SmartDataIngestionEngine.ingestCsvText(

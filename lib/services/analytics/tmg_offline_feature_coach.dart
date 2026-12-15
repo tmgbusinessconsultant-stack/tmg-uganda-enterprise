@@ -239,7 +239,7 @@ class TmgOfflineFeatureCoach {
         final ranked = [...items]
           ..sort((a, b) => b.unitsSold.compareTo(a.unitsSold));
         if (ranked.isEmpty) {
-          return 'GOODS MOVEMENT RATE (${config.title}): No items recorded yet.';
+          return 'GOODS MOVEMENT & TURNOVER RATE (${config.title}): No items recorded yet.';
         }
         final lines = ranked
             .take(6)

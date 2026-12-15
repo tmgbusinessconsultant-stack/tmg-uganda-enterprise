@@ -963,7 +963,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                   ),
           ),
           if (_store.isDemoSession) DemoWorkspaceBanner(store: _store),
-          ProactiveDailyBriefingBanner(store: _store),
+          if (MediaQuery.sizeOf(context).height >= 680) ProactiveDailyBriefingBanner(store: _store),
           Expanded(
             child: useNavigationRail
                 ? Row(
@@ -1121,7 +1121,17 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                       ),
                     ],
                   )
-                : IndexedStack(index: safeIndex, children: pages),
+                : LayoutBuilder(
+                    builder: (context, bodyConstraints) {
+                      final stack = IndexedStack(index: safeIndex, children: pages);
+                      if (bodyConstraints.maxHeight < 360) {
+                        return SingleChildScrollView(
+                          child: SizedBox(height: 460, child: stack),
+                        );
+                      }
+                      return stack;
+                    },
+                  ),
           ),
         ],
       ),

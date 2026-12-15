@@ -8,6 +8,7 @@ import '../../core/forms/responsive_form_framework.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/country_dial_service.dart';
 import '../../models/catalog_item_model.dart';
+import '../../services/firebase/cloud_account_sync_service.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/security/audit_log_service.dart';
 import '../../services/security/pin_policy_service.dart';
@@ -36,6 +37,10 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
   final _workerPinCtrl = TextEditingController();
   final _firstItemNameCtrl = TextEditingController();
   final _firstItemPriceCtrl = TextEditingController();
+  final _cloudEmailCtrl = TextEditingController();
+  final _cloudPassCtrl = TextEditingController();
+  bool _awaitingEmailVerification = false;
+  String? _cloudInfoText;
   final Map<String, TextEditingController> _sectorControllers = {};
   final Map<String, String> _sectorDropdowns = {};
   BusinessType _selectedSector = BusinessType.retail;
@@ -67,6 +72,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
     _bizNameCtrl.dispose(); _ownerNameCtrl.dispose(); _phoneCtrl.dispose(); _branchCtrl.dispose();
     _bossPinCtrl.dispose(); _workerNameCtrl.dispose(); _workerPinCtrl.dispose();
     _firstItemNameCtrl.dispose(); _firstItemPriceCtrl.dispose();
+    _cloudEmailCtrl.dispose(); _cloudPassCtrl.dispose();
     for (final c in _sectorControllers.values) { c.dispose(); }
     super.dispose();
   }
@@ -123,7 +129,49 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
     widget.store.currentUserRole = 'BOSS';
     widget.store.loggedInUserName = ownerName;
     widget.store.loggedInBranchId = branchId;
+
+    final cloudEmail = _cloudEmailCtrl.text.trim();
+    final cloudPass = _cloudPassCtrl.text.trim();
+    if (cloudEmail.isNotEmpty || cloudPass.isNotEmpty) {
+      final act = await CloudAccountSyncService.registerAndSendActivation(
+        email: cloudEmail,
+        password: cloudPass,
+        business: widget.store.activeBusiness,
+      );
+      if (!mounted) return;
+      if (!act.ok) {
+        setState(() {
+          _saving = false;
+          _errorText = act.message;
+        });
+        return;
+      }
+      setState(() {
+        _saving = false;
+        _awaitingEmailVerification = true;
+        _cloudInfoText = act.message;
+      });
+      return;
+    }
+
     if (mounted) { Navigator.of(context).pop(); }
+  }
+
+  Future<void> _verifyAndProvisionCloud() async {
+    setState(() { _saving = true; _errorText = null; });
+    final res = await CloudAccountSyncService.verifyEmailAndProvisionTenant(
+      business: widget.store.activeBusiness,
+    );
+    if (!mounted) return;
+    if (res.ok) {
+      setState(() { _saving = false; });
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _saving = false;
+        _errorText = res.message;
+      });
+    }
   }
 
   @override
@@ -223,6 +271,8 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                       decoration: InputDecoration(labelText: 'First ${sectorCfg.itemLabel} (Optional)', border: const OutlineInputBorder(), isDense: true),
                     ),
                     TextField(controller: _firstItemPriceCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Price ($_currencyCode)', border: const OutlineInputBorder(), isDense: true)),
+                    TextField(controller: _cloudEmailCtrl, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Cloud Sync Email (Recommended)', hintText: 'owner@company.com', border: OutlineInputBorder(), isDense: true)),
+                    TextField(controller: _cloudPassCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Cloud Password (min 6 chars)', border: OutlineInputBorder(), isDense: true)),
                   ],
                 ),
               ),
@@ -236,6 +286,25 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                 runSpacing: 8,
                 children: [
         TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        if (_awaitingEmailVerification) ...[
+          if (_cloudInfoText != null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: TmgColors.statusGreen)),
+              child: Text(_cloudInfoText!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: TmgColors.statusGreen)),
+            ),
+          OutlinedButton(
+            onPressed: _saving ? null : () => Navigator.of(context).pop(),
+            child: const Text('Continue Offline for Now'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+            onPressed: _saving ? null : _verifyAndProvisionCloud,
+            icon: const Icon(Icons.verified_outlined, size: 16),
+            label: Text(_saving ? 'Activating...' : 'Verify Email & Activate Cloud'),
+          ),
+        ] else ...[
         if (_step > 0) OutlinedButton(onPressed: _saving ? null : () => setState(() { _step--; _errorText = null; }), child: const Text('Back')),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
@@ -254,6 +323,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
           },
           child: Text(_step < 2 ? 'Next' : (_saving ? 'Setting Up...' : 'Launch Workspace')),
         ),
+        ],
                 ],
               ),
             ],

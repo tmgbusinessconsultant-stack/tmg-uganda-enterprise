@@ -24,6 +24,7 @@ void main() {
         branchName: 'Doha HQ',
         openTime: '08:00',
         closeTime: '22:00',
+      managerPin: '6193'
       );
       final biz = store.activeBusiness;
       final tenant = TenantDataContext(
@@ -84,6 +85,7 @@ void main() {
         branchName: 'Doha HQ',
         openTime: '08:00',
         closeTime: '22:00',
+      managerPin: '6193'
       );
 
       // 1. WORKER role cannot access CEO Cockpit or Data Fabric

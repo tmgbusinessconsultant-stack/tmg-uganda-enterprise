@@ -1,3 +1,4 @@
+import '../security/pin_policy_service.dart';
 import 'dart:io';
 
 import '../../firebase_options.dart';
@@ -313,38 +314,64 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool showDemoClientsInAdmin = false;
+
+  void setShowDemoClientsInAdmin(bool value) {
+    showDemoClientsInAdmin = value;
+    notifyListeners();
+  }
+
+  List<BusinessModel> get liveBusinesses => businesses
+      .where((b) => !b.isDemo && b.id != 'biz_001' && b.id != 'biz_demo_sandbox')
+      .toList();
+
+  List<BusinessModel> get adminVisibleBusinesses =>
+      showDemoClientsInAdmin ? businesses : liveBusinesses;
+
   Future<void> loadRealCloudBusinessesForAdmin() async {
     if (currentUserRole != 'ADMIN' || Firebase.apps.isEmpty) return;
     try {
       final snap = await FirebaseFirestore.instance
           .collection('businesses')
           .get();
-      if (snap.docs.isEmpty) return;
       for (final doc in snap.docs) {
         final d = doc.data();
         final id = doc.id;
-        if (id == 'biz_demo_sandbox') continue;
-        final name = (d['businessName'] ?? d['name'] ?? id).toString();
+        if (id == 'biz_demo_sandbox' || id == 'biz_001' || d['isDemo'] == true) {
+          continue;
+        }
+        final name = (d['businessName'] ?? d['displayName'] ?? d['name'] ?? id).toString();
         final boss = (d['bossName'] ?? d['ownerName'] ?? name).toString();
-        final phone = (d['phone'] ?? '+974 0000 0000').toString();
-        final currency = (d['currencyCode'] ?? 'QAR').toString();
-        final plan = (d['planName'] ?? d['subscriptionPlan'] ?? 'Business')
-            .toString();
+        final phone = (d['phone'] ?? '').toString();
+        final currency = (d['currencyCode'] ?? 'USD').toString();
+        final country = (d['countryCode'] ?? 'US').toString();
+        final plan = (d['planName'] ?? d['subscriptionPlan'] ?? 'Free Plan').toString();
+        final fee = (d['monthlyFeeUGX'] as num?)?.toDouble() ?? 0;
+        final paid = (d['amountPaidUGX'] as num?)?.toDouble() ?? 0;
+        final blocked = d['isBlocked'] == true;
+        final grace = (d['graceDaysRemaining'] as num?)?.toInt() ?? 7;
+
         final idx = businesses.indexWhere((b) => b.id == id);
         if (idx == -1) {
-          businesses.add(
+          businesses.insert(
+            0,
             BusinessModel(
               id: id,
               businessName: name,
               bossName: boss,
               phone: phone,
-              businessType: BusinessType.retail,
+              businessType: FirebaseSyncService.parseBusinessType(
+                d['businessType']?.toString(),
+                (d['businessTypeIndex'] as num?)?.toInt(),
+              ),
               planName: plan,
-              monthlyFeeUGX: 50000,
-              amountPaidUGX: 50000,
-              isBlocked: false,
-              graceDaysRemaining: 30,
+              monthlyFeeUGX: fee,
+              amountPaidUGX: paid,
+              isBlocked: blocked,
+              isDemo: false,
+              graceDaysRemaining: grace,
               currencyCode: currency,
+              countryCode: country,
               branches: [
                 BranchModel(
                   id: '${id}_br_1',
@@ -356,10 +383,20 @@ class TmgStore extends ChangeNotifier {
               ],
             ),
           );
+        } else {
+          final existing = businesses[idx];
+          existing.planName = plan;
+          existing.monthlyFeeUGX = fee;
+          existing.amountPaidUGX = paid;
+          existing.isBlocked = blocked;
+          existing.graceDaysRemaining = grace;
         }
       }
+      await _saveToDisk();
       notifyListeners();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Admin cloud businesses load error: $e');
+    }
   }
 
   String? activeWorkerId;
@@ -432,7 +469,9 @@ class TmgStore extends ChangeNotifier {
   final List<BusinessModel> businesses = [
     BusinessModel(
       id: 'biz_001',
+      isDemo: true,
       bossName: 'Kato Musa',
+      bossPin: '1234',
       phone: '+256 772 123456',
       businessType: BusinessType.retail,
       planName: 'Enterprise Demo',
@@ -2394,16 +2433,7 @@ class TmgStore extends ChangeNotifier {
     required String recoveryCode,
     required String newPin,
   }) {
-    if (recoveryCode.trim().toUpperCase() != 'TMG-HQ-9911') return false;
-    final clean = newPin.trim();
-    if (clean.length < 4 || clean.length > 6 || int.tryParse(clean) == null) {
-      return false;
-    }
-    adminMasterPin = clean;
-    _clearFailedAttempts();
-    _saveToDisk();
-    notifyListeners();
-    return true;
+    return false;
   }
 
   void dismissUnlockNotice(String businessId) {
@@ -4925,7 +4955,7 @@ class TmgStore extends ChangeNotifier {
       id: (w['id'] ?? 'w_${DateTime.now().microsecondsSinceEpoch}').toString(),
       name: (w['name'] ?? 'Worker').toString(),
       branchId: branchId,
-      pin: (w['pin'] ?? '7492').toString(),
+      pin: (w['pin'] ?? '').toString(),
     );
     if (!activeBusiness.branches[bIdx].workers.any(
       (existing) => existing.id == worker.id,
@@ -7163,14 +7193,16 @@ void switchActiveBusiness(String businessId) {
     required String openTime,
     required String closeTime,
     String managerName = 'Manager',
-    String managerPin = '7492',
+    required String managerPin,
     String? currencyCode,
     String? countryCode,
     String? dialCode,
   }) {
     final newBizId = 'biz_${DateTime.now().microsecondsSinceEpoch}';
     final branchId = 'br_${DateTime.now().microsecondsSinceEpoch}';
-    final safePin = managerPin.trim().length == 4 ? managerPin.trim() : '7492';
+    final safePin = managerPin.trim();
+    final pinPolicyErr = PinPolicyService.validateBossAndWorkerPins(bossPin: (bossPin ?? '').trim(), workerPin: safePin);
+    if (pinPolicyErr != null) { throw ArgumentError(pinPolicyErr); }
     final resolvedCurr =
         (currencyCode != null && currencyCode.trim().isNotEmpty)
         ? currencyCode.trim().toUpperCase()
@@ -7190,7 +7222,7 @@ void switchActiveBusiness(String businessId) {
       businessName: resolvedBizName,
       legalBusinessName: resolvedBizName,
       bossName: bossName.trim(),
-      bossPin: (bossPin != null && bossPin.trim().length == 4) ? bossPin.trim() : '1234',
+      bossPin: bossPin!.trim(),
       phone: phone.trim(),
       businessType: type,
       planName: planName,
@@ -7229,7 +7261,7 @@ void switchActiveBusiness(String businessId) {
       businessId: newBizId,
       channel: MessageChannel.adminToBoss,
       text:
-          'Welcome ${newBiz.bossName}! Your ${config.title} account (${newBiz.planName}) is live. Manager PIN: $safePin.',
+          'Welcome ${newBiz.bossName}! Your ${config.title} account (${newBiz.planName}) is live. Both Owner and Manager PINs have been securely configured.',
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -8007,6 +8039,7 @@ void switchActiveBusiness(String businessId) {
   }
 
   Future syncToFirebaseCloud() async {
+    if (currentUserRole == 'ADMIN') { await loadRealCloudBusinessesForAdmin(); }
     if (isSyncing) return;
     isSyncing = true;
     notifyListeners();

@@ -26,6 +26,7 @@ void main() {
         closeTime: '22:00',
         managerName: 'Cashier 1',
         managerPin: '7492',
+      bossPin: '4829'
       );
       store.currentUserRole = 'BOSS';
       store.loggedInUserName = 'Tariq Al-Mansoor';

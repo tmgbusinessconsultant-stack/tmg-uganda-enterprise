@@ -1,0 +1,168 @@
+import '../constants/business_types.dart';
+enum SectorFieldType { text, number, dropdown }
+class SectorFieldSpec {
+  final String key;
+  final String label;
+  final String hint;
+  final SectorFieldType fieldType;
+  final bool isRequired;
+  final List<String> options;
+  const SectorFieldSpec({required this.key, required this.label, this.hint = '', this.fieldType = SectorFieldType.text, this.isRequired = false, this.options = const []});
+}
+class IndustryFormSchema {
+  final BusinessType sector;
+  final String sectionTitle;
+  final String sectionSubtitle;
+  final bool expandComplianceByDefault;
+  final List<SectorFieldSpec> fields;
+  const IndustryFormSchema({required this.sector, required this.sectionTitle, required this.sectionSubtitle, this.expandComplianceByDefault = false, required this.fields});
+}
+class IndustryFormMetadataRegistry {
+  static IndustryFormSchema schemaFor(BusinessType sector) {
+    return _schemas[sector] ?? _schemas[BusinessType.retail]!;
+  }
+  static const Map<BusinessType, IndustryFormSchema> _schemas = {
+    BusinessType.retail: IndustryFormSchema(
+      sector: BusinessType.retail,
+      sectionTitle: 'Retail Merchandising & Shelf Metadata',
+      sectionSubtitle: 'SKU codes, shelf aisle, and tax classification',
+      expandComplianceByDefault: false,
+      fields: [
+        SectorFieldSpec(key: 'sku', label: 'Internal SKU / Plu Code', hint: 'e.g. RTL-4092'),
+        SectorFieldSpec(key: 'aisle', label: 'Shelf / Aisle Location', hint: 'e.g. Aisle 3 - Dairy'),
+        SectorFieldSpec(key: 'taxGroup', label: 'Tax Classification', fieldType: SectorFieldType.dropdown, options: ['Standard VAT', 'Zero-Rated', 'Tax Exempt']),
+      ],
+    ),
+    BusinessType.pharmacy: IndustryFormSchema(
+      sector: BusinessType.pharmacy,
+      sectionTitle: 'Pharmacy & Clinical Regulatory Controls',
+      sectionSubtitle: 'Dosage strength, prescription status & FEFO compliance',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'strength', label: 'Strength / Dosage *', hint: 'e.g. 500mg / 5ml', isRequired: true),
+        SectorFieldSpec(key: 'manufacturer', label: 'Manufacturer / Brand', hint: 'e.g. Cipla / GSK'),
+        SectorFieldSpec(key: 'rxStatus', label: 'Dispensing Control', fieldType: SectorFieldType.dropdown, options: ['OTC (Over The Counter)', 'Prescription Only (Rx)', 'Controlled Substance']),
+      ],
+    ),
+    BusinessType.restaurant: IndustryFormSchema(
+      sector: BusinessType.restaurant,
+      sectionTitle: 'Kitchen & Menu Preparation Specs',
+      sectionSubtitle: 'Prep station routing, portion size & dietary tags',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'prepStation', label: 'Kitchen Prep Station', fieldType: SectorFieldType.dropdown, options: ['Main Kitchen', 'Grill / Fry', 'Bar & Drinks', 'Bakery / Pastry', 'Cold Counter']),
+        SectorFieldSpec(key: 'prepMinutes', label: 'Avg Prep Time (Mins)', hint: 'e.g. 15', fieldType: SectorFieldType.number),
+        SectorFieldSpec(key: 'portionSize', label: 'Portion / Serving Size', hint: 'e.g. Full Plate / 500ml'),
+      ],
+    ),
+    BusinessType.hardware: IndustryFormSchema(
+      sector: BusinessType.hardware,
+      sectionTitle: 'Hardware, Serial & Bulk Specifications',
+      sectionSubtitle: 'Model/serial tracking, bulk pack size & warranty',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'serialOrModel', label: 'Serial / IMEI / Model No.', hint: 'Optional device or part code'),
+        SectorFieldSpec(key: 'warrantyMonths', label: 'Warranty Period (Months)', hint: 'e.g. 12', fieldType: SectorFieldType.number),
+        SectorFieldSpec(key: 'bulkPackUnit', label: 'Bulk Pack Conversion', hint: 'e.g. 1 Box = 24 Pieces'),
+      ],
+    ),
+    BusinessType.service: IndustryFormSchema(
+      sector: BusinessType.service,
+      sectionTitle: 'Service Delivery & Commission Specs',
+      sectionSubtitle: 'Estimated duration, specialist tier & commission rate',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'durationMins', label: 'Service Duration (Mins)', hint: 'e.g. 45', fieldType: SectorFieldType.number),
+        SectorFieldSpec(key: 'commissionPct', label: 'Staff Commission (%)', hint: 'e.g. 15', fieldType: SectorFieldType.number),
+        SectorFieldSpec(key: 'serviceMode', label: 'Delivery Mode', fieldType: SectorFieldType.dropdown, options: ['In-Shop / Studio', 'On-Site Field Visit', 'Remote Consultation']),
+      ],
+    ),
+    BusinessType.water: IndustryFormSchema(
+      sector: BusinessType.water,
+      sectionTitle: 'Water Tariff & Zone Connection Specs',
+      sectionSubtitle: 'Tariff band per m3, pipe diameter & service zone',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'tariffBand', label: 'Tariff Band / Code', hint: 'e.g. DOM-T1'),
+        SectorFieldSpec(key: 'pipeSize', label: 'Connection Pipe Size', hint: 'e.g. 1/2 inch / 1 inch'),
+        SectorFieldSpec(key: 'zoneCode', label: 'Supply Zone / Station', hint: 'e.g. Zone North-A'),
+      ],
+    ),
+    BusinessType.rentals: IndustryFormSchema(
+      sector: BusinessType.rentals,
+      sectionTitle: 'Property Unit & Lease Metadata',
+      sectionSubtitle: 'Unit number, billing cycle & security deposit terms',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'unitCode', label: 'Unit / Door Number *', hint: 'e.g. Apt 4B / Shop 12', isRequired: true),
+        SectorFieldSpec(key: 'billingCycle', label: 'Rent Billing Cycle', fieldType: SectorFieldType.dropdown, options: ['Monthly', 'Quarterly', 'Bi-Annual', 'Annual']),
+        SectorFieldSpec(key: 'depositMonths', label: 'Security Deposit (Months)', hint: 'e.g. 2', fieldType: SectorFieldType.number),
+      ],
+    ),
+    BusinessType.sacco: IndustryFormSchema(
+      sector: BusinessType.sacco,
+      sectionTitle: 'SACCO Financial Product Parameters',
+      sectionSubtitle: 'Interest rate, maximum tenure & collateral requirement',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'interestRatePct', label: 'Interest Rate (% p.a.)', hint: 'e.g. 12', fieldType: SectorFieldType.number),
+        SectorFieldSpec(key: 'maxTenureMonths', label: 'Max Tenure (Months)', hint: 'e.g. 24', fieldType: SectorFieldType.number),
+        SectorFieldSpec(key: 'repaymentFreq', label: 'Repayment Frequency', fieldType: SectorFieldType.dropdown, options: ['Monthly', 'Weekly', 'Bi-Weekly', 'Bullet / Lump Sum']),
+      ],
+    ),
+    BusinessType.school: IndustryFormSchema(
+      sector: BusinessType.school,
+      sectionTitle: 'Academic Term & Fee Structure Specs',
+      sectionSubtitle: 'Academic term, class level & mandatory status',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'academicTerm', label: 'Academic Term', fieldType: SectorFieldType.dropdown, options: ['Term 1', 'Term 2', 'Term 3', 'Annual / All Terms']),
+        SectorFieldSpec(key: 'gradeLevel', label: 'Class / Grade Level', hint: 'e.g. Primary / Secondary / All'),
+        SectorFieldSpec(key: 'feeType', label: 'Fee Requirement', fieldType: SectorFieldType.dropdown, options: ['Mandatory', 'Optional / Boarding', 'One-Time Admission']),
+      ],
+    ),
+    BusinessType.fuel: IndustryFormSchema(
+      sector: BusinessType.fuel,
+      sectionTitle: 'Fuel Grade, Tank & Pump Calibration',
+      sectionSubtitle: 'Fuel grade rating, underground tank & pump nozzle',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'fuelGrade', label: 'Grade / Viscosity', hint: 'e.g. RON 95 / 5W-30'),
+        SectorFieldSpec(key: 'tankId', label: 'Storage Tank ID', hint: 'e.g. Tank-01 PMS'),
+        SectorFieldSpec(key: 'pumpNozzle', label: 'Assigned Pump / Nozzle', hint: 'e.g. Pump 2 - Nozzle A'),
+      ],
+    ),
+    BusinessType.agriculture: IndustryFormSchema(
+      sector: BusinessType.agriculture,
+      sectionTitle: 'Farm Produce, Variety & Quality Grading',
+      sectionSubtitle: 'Crop variety, moisture/grade standard & origin farm',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'cropVariety', label: 'Crop / Input Variety *', hint: 'e.g. Arabica AA / Hybrid Maize', isRequired: true),
+        SectorFieldSpec(key: 'qualityGrade', label: 'Quality / Moisture Grade', hint: 'e.g. Grade A (<12% moisture)'),
+        SectorFieldSpec(key: 'farmOrigin', label: 'Origin Farm / Cooperative', hint: 'e.g. Masaka Outgrowers'),
+      ],
+    ),
+    BusinessType.logistics: IndustryFormSchema(
+      sector: BusinessType.logistics,
+      sectionTitle: 'Fleet Route, Cargo & SLA Specifications',
+      sectionSubtitle: 'Route corridor, max payload & transit SLA',
+      expandComplianceByDefault: true,
+      fields: [
+        SectorFieldSpec(key: 'routeCorridor', label: 'Route / Zone Corridor', hint: 'e.g. Doha Metro / Regional'),
+        SectorFieldSpec(key: 'maxWeightKg', label: 'Max Payload (Kg)', hint: 'e.g. 1500', fieldType: SectorFieldType.number),
+        SectorFieldSpec(key: 'slaHours', label: 'Delivery SLA (Hours)', hint: 'e.g. 24', fieldType: SectorFieldType.number),
+      ],
+    ),
+    BusinessType.custom: IndustryFormSchema(
+      sector: BusinessType.custom,
+      sectionTitle: 'Multi-Sector Enterprise Attributes',
+      sectionSubtitle: 'Custom department tag, reference code & SLA notes',
+      expandComplianceByDefault: false,
+      fields: [
+        SectorFieldSpec(key: 'department', label: 'Operating Division', hint: 'e.g. Retail / Services'),
+        SectorFieldSpec(key: 'refCode', label: 'Reference / Asset Code', hint: 'Optional internal ID'),
+      ],
+    ),
+  };
+}
