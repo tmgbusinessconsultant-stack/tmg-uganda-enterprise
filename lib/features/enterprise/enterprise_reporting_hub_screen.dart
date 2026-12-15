@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
@@ -15,7 +15,7 @@ class _EnterpriseReportingHubScreenState
 extends State<EnterpriseReportingHubScreen> {
 EnterpriseReportPack _selectedPack = EnterpriseReportPack.executiveBoard;
 final ScrollController _packScrollCtrl = ScrollController();
-late Future _reportFuture =
+late Future<EnterpriseReportDocument> _reportFuture =
 EnterpriseReportingEngine.generate(
 store: widget.store, pack: _selectedPack);
 @override
@@ -162,7 +162,7 @@ onPressed: () => _scrollPacksBy(150),
 ),
 ),
 const SizedBox(height: 12),
-FutureBuilder(
+FutureBuilder<EnterpriseReportDocument>(
 future: _reportFuture,
 builder: (context, snapshot) {
 if (!snapshot.hasData) {
