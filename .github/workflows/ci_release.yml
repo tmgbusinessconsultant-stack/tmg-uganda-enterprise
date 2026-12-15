@@ -66,7 +66,7 @@ jobs:
         with:
           node-version: '20'
       - name: Setup Java for Firebase Emulators
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -86,7 +86,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -185,7 +185,7 @@ jobs:
           $isccCmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
           $iscc = if ($isccCmd) { $isccCmd.Source } else { @("C:\Program Files\Inno Setup 6\ISCC.exe", "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
           if (-not $iscc) { Write-Error "ISCC.exe not found"; exit 1 }
-          & $iscc /O"build\installer" /F"TMG-Enterprise-Windows-Setup" "windows\installer\tmg_setup.iss"
+          $tagVer = ($env:GITHUB_REF_NAME -replace "^v", ""); if ([string]::IsNullOrWhiteSpace($tagVer)) { $tagVer = "5.6.1" }; & $iscc /DMyAppVersion="$tagVer" /O"build\installer" /F"TMG-Enterprise-Windows-Setup" "windows\installer\tmg_setup.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item "build\installer\*.exe" "release_assets\" -Force
       - name: Upload Windows Installer Asset
