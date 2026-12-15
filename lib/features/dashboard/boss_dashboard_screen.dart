@@ -1895,6 +1895,22 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             fontSize: 11.5,
                                           ),
                                         ),
+                                        if (biz.monthlyFeeUGX > 0) ...[
+                                          const SizedBox(height: 6),
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(4),
+                                            child: LinearProgressIndicator(
+                                              value: (biz.amountPaidUGX /
+                                                      biz.monthlyFeeUGX)
+                                                  .clamp(0.05, 1.0),
+                                              minHeight: 5,
+                                              backgroundColor: Colors.white,
+                                              color: biz.balanceRemainingUGX <= 0
+                                                  ? TmgColors.statusGreen
+                                                  : TmgColors.primaryNavy,
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                     ),
                                   ),
