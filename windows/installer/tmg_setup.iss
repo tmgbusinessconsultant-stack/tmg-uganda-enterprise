@@ -6,7 +6,7 @@
 #define MyAppExeName "tmg_app.exe"
 
 [Setup]
-AppId={{8F4A92C1-4E7B-4B9E-9A3D-5307A9E4B1C2}
+AppId=TMG.Enterprise.BusinessSuite.Desktop
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
