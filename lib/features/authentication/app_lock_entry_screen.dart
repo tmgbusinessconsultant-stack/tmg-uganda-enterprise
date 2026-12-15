@@ -1288,60 +1288,38 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             spacing: 6,
                             runSpacing: 6,
                             children: [
-                              ChoiceChip(
-                                label: const Text('Owner'),
-                                selected: _role == 'BOSS',
-                                onSelected: (_) => setState(() {
-                                  _role = 'BOSS';
-                                  _errorMsg = null;
-                                }),
-                              ),
-                              ChoiceChip(
-                                label: const Text('Personal'),
-                                selected: _role == 'PERSONAL',
-                                onSelected: (_) => setState(() {
-                                  _role = 'PERSONAL';
-                                  _errorMsg = null;
-                                }),
-                              ),
-                              ChoiceChip(
-                                label: const Text('Supervisor'),
-                                selected: _role == 'SUPERVISOR',
-                                onSelected: (_) => setState(() {
-                                  _role = 'SUPERVISOR';
-                                  _errorMsg = null;
-                                }),
-                              ),
-                              ChoiceChip(
-                                label: const Text('Cashier POS'),
-                                selected: _role == 'WORKER',
-                                onSelected: (_) => setState(() {
-                                  _role = 'WORKER';
-                                  _errorMsg = null;
-                                }),
-                              ),
-                              ChoiceChip(
-                                label: const Text('Supplier'),
-                                selected: _role == 'SUPPLIER',
-                                onSelected: (_) => setState(() {
-                                  _role = 'SUPPLIER';
-                                  _errorMsg = null;
-                                }),
-                              ),
-                              ChoiceChip(
-                                label: const Text('Partner'),
-                                selected: _role == 'PARTNER',
-                                onSelected: (_) => setState(() {
-                                  _role = 'PARTNER';
-                                  _errorMsg = null;
-                                }),
-                              ),
-                              if (_showSuperAdminChip || _role == 'ADMIN')
+                              for (final r in [
+                                ('BOSS', 'Owner', Icons.business_center),
+                                ('PERSONAL', 'Personal', Icons.account_balance_wallet),
+                                ('SUPERVISOR', 'Supervisor', Icons.verified_user),
+                                ('WORKER', 'Cashier POS', Icons.point_of_sale),
+                                ('SUPPLIER', 'Supplier', Icons.local_shipping),
+                                ('PARTNER', 'Partner', Icons.handshake),
+                                if (_showSuperAdminChip || _role == 'ADMIN')
+                                  ('ADMIN', 'Super Admin', Icons.admin_panel_settings),
+                              ])
                                 ChoiceChip(
-                                  label: const Text('Super Admin'),
-                                  selected: _role == 'ADMIN',
+                                  selectedColor: TmgColors.primaryNavy,
+                                  avatar: Icon(
+                                    r.$3,
+                                    size: 15,
+                                    color: _role == r.$1
+                                        ? Colors.white
+                                        : TmgColors.primaryNavy,
+                                  ),
+                                  label: Text(
+                                    r.$2,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: _role == r.$1
+                                          ? Colors.white
+                                          : TmgColors.primaryNavy,
+                                    ),
+                                  ),
+                                  selected: _role == r.$1,
                                   onSelected: (_) => setState(() {
-                                    _role = 'ADMIN';
+                                    _role = r.$1;
                                     _errorMsg = null;
                                   }),
                                 ),

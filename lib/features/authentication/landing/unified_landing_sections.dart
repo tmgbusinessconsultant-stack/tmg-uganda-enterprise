@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../platform_v2/domain/platform_v2_models.dart';
 import '../../platform_v2/services/tmg_platform_v2_service.dart';
 
@@ -622,7 +623,7 @@ class UnifiedHeroSection extends StatelessWidget {
             fontWeight: FontWeight.w500,
           ),
         ),
-        if (onDownloadAndroid != null || onDownloadWindows != null) ...[
+        if (kIsWeb && (onDownloadAndroid != null || onDownloadWindows != null)) ...[
           const SizedBox(height: 14),
           Wrap(
             spacing: 10,
