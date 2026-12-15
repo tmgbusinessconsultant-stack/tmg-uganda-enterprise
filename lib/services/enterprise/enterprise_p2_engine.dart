@@ -1523,16 +1523,78 @@ class EnterpriseP2Engine {
     final baseCurrency = business.currencyCode.trim().toUpperCase();
     final targetCurrency = reportingCurrency.trim().toUpperCase();
     final bizRecords = allRecords.where((r) => r.businessId == business.id && !r.isClosedDay).toList();
-    final currentSales = CurrencyService.convert(bizRecords.fold<double>(0, (s, r) => s + r.totalSalesUGX), baseCurrency, targetCurrency);
-    final currentExpenses = CurrencyService.convert(bizRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX), baseCurrency, targetCurrency);
-    final baseline2026Rev = currentSales > 0 ? currentSales * 12.0 : CurrencyService.convert(48000000, 'UGX', targetCurrency);
-    final baseline2026Profit = currentSales > 0 ? (currentSales - currentExpenses) * 12.0 : baseline2026Rev * 0.28;
-    return [
-      WarehouseYearMetric(year: 2024, revenue: baseline2026Rev * 0.68, profit: baseline2026Profit * 0.62, yoyGrowthPercent: 18.4, sectorBenchmarkMarginPercent: 21.0, forecastAccuracyPercent: 91.2),
-      WarehouseYearMetric(year: 2025, revenue: baseline2026Rev * 0.84, profit: baseline2026Profit * 0.81, yoyGrowthPercent: 23.5, sectorBenchmarkMarginPercent: 22.5, forecastAccuracyPercent: 93.8),
-      WarehouseYearMetric(year: 2026, revenue: baseline2026Rev, profit: baseline2026Profit, yoyGrowthPercent: 19.0, sectorBenchmarkMarginPercent: 24.0, forecastAccuracyPercent: 95.4),
-      WarehouseYearMetric(year: 2027, revenue: baseline2026Rev * 1.24, profit: baseline2026Profit * 1.29, yoyGrowthPercent: 24.0, sectorBenchmarkMarginPercent: 25.0, forecastAccuracyPercent: 89.5, isProjection: true),
-    ];
+
+    double yearSales(int year) {
+      final raw = bizRecords
+          .where((r) => r.date.year == year)
+          .fold<double>(0.0, (s, r) => s + r.totalSalesUGX);
+      return CurrencyService.convert(raw, baseCurrency, targetCurrency);
+    }
+
+    double yearProfit(int year) {
+      final recs = bizRecords.where((r) => r.date.year == year);
+      final sales = recs.fold<double>(0.0, (s, r) => s + r.totalSalesUGX);
+      final exp = recs.fold<double>(0.0, (s, r) => s + r.totalExpensesUGX);
+      return CurrencyService.convert(sales - exp, baseCurrency, targetCurrency);
+    }
+
+    int yearRecordCount(int year) =>
+        bizRecords.where((r) => r.date.year == year).length;
+
+    double empiricalConfidence(int count, {bool isProjection = false}) {
+      if (count <= 0) return 0.0;
+      final base = (65.0 + (count.clamp(1, 30) * 1.0)).clamp(65.0, 96.0);
+      return isProjection ? (base - 6.0).clamp(60.0, 90.0) : base;
+    }
+
+    int earliestYear = 2024;
+    for (final r in bizRecords) {
+      if (r.date.year < earliestYear && r.date.year >= 2000) {
+        earliestYear = r.date.year;
+      }
+    }
+
+    final metrics = <WarehouseYearMetric>[];
+    for (int yr = earliestYear; yr <= 2026; yr++) {
+      final rev = yearSales(yr);
+      final prof = yearProfit(yr);
+      final cnt = yearRecordCount(yr);
+      final prevRev = yr > earliestYear ? yearSales(yr - 1) : 0.0;
+      final yoy = (yr > earliestYear && prevRev > 0)
+          ? ((rev - prevRev) / prevRev) * 100.0
+          : 0.0;
+      metrics.add(
+        WarehouseYearMetric(
+          year: yr,
+          revenue: rev,
+          profit: prof,
+          yoyGrowthPercent: double.parse(yoy.toStringAsFixed(1)),
+          sectorBenchmarkMarginPercent: 0.0,
+          forecastAccuracyPercent: empiricalConfidence(cnt),
+        ),
+      );
+    }
+
+    final rev2025 = yearSales(2025);
+    final rev2026 = yearSales(2026);
+    final prof2026 = yearProfit(2026);
+    final cnt2026 = yearRecordCount(2026);
+    final observedGrowthRatio = (rev2025 > 0 && rev2026 > 0)
+        ? ((rev2026 - rev2025) / rev2025).clamp(-0.20, 0.50)
+        : 0.0;
+
+    metrics.add(
+      WarehouseYearMetric(
+        year: 2027,
+        revenue: rev2026 * (1.0 + observedGrowthRatio),
+        profit: prof2026 * (1.0 + observedGrowthRatio),
+        yoyGrowthPercent: double.parse((observedGrowthRatio * 100.0).toStringAsFixed(1)),
+        sectorBenchmarkMarginPercent: 0.0,
+        forecastAccuracyPercent: empiricalConfidence(cnt2026, isProjection: true),
+        isProjection: true,
+      ),
+    );
+    return metrics;
   }
   static final List<EnterpriseDocumentRecord> _documents = [];
   static final List<SupplierPortalOrder> _supplierOrders = [];
@@ -1723,8 +1785,8 @@ class EnterpriseP2Engine {
     final normalizedSales = CurrencyService.convert(totalSalesBase, baseCurrency, targetCurrency);
     final normalizedProfit = CurrencyService.convert(profitBase, baseCurrency, targetCurrency);
     final unitRate = CurrencyService.convert(1.0, baseCurrency, targetCurrency);
-    final fxGainLoss = baseCurrency == targetCurrency ? 0.0 : normalizedSales * 0.014;
-    final exposurePercent = baseCurrency == targetCurrency ? 0.0 : 100.0;
+    const fxGainLoss = 0.0;
+    const exposurePercent = 0.0;
     final fxSnapshot = FxExposureSnapshot(baseCurrency: baseCurrency, reportingCurrency: targetCurrency, normalizedSales: normalizedSales, normalizedProfit: normalizedProfit, fxGainLoss: fxGainLoss, exposurePercent: exposurePercent, snapshotRate: unitRate);
     final List<BranchPerformanceMetric> rawBranches = [];
     for (final br in business.branches) {

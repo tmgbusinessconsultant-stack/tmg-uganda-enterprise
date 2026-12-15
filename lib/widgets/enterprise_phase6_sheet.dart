@@ -1,4 +1,4 @@
-﻿import 'package:flutter/services.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/currency_service.dart';
@@ -187,17 +187,56 @@ class _EnterprisePhase6SheetState extends State<EnterprisePhase6Sheet> {
                   ),
                 )),
               ] else if (_tabIndex == 3) ...[
-                const Text('MULTI-YEAR DATA WAREHOUSE (2024-2027 BENCHMARKING & FORECAST ACCURACY)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                Text(
+                  'MULTI-YEAR DATA WAREHOUSE (${warehouse.first.year}-${warehouse.last.year} LEDGER & PROJECTION)',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54),
+                ),
                 const SizedBox(height: 8),
-                ...warehouse.map((w) => Card(
-                  child: ListTile(
-                    dense: true,
-                    leading: CircleAvatar(radius: 16, backgroundColor: w.isProjection ? Colors.deepPurple : TmgColors.primaryNavy, child: Text('${w.year}'.substring(2), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                    title: Text('FY ${w.year}${w.isProjection ? ' (Forecast)' : ''} • YoY +${w.yoyGrowthPercent.toStringAsFixed(1)}%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                    subtitle: Text('Rev: ${CurrencyService.format(w.revenue, widget.reportingCurrency)} | Profit: ${CurrencyService.format(w.profit, widget.reportingCurrency)}\nSector Margin Benchmark: ${w.sectorBenchmarkMarginPercent.toStringAsFixed(1)}% • Forecast Accuracy: ${w.forecastAccuracyPercent.toStringAsFixed(1)}%', style: const TextStyle(fontSize: 11)),
-                    isThreeLine: true,
-                  ),
-                )),
+                if (warehouse.where((w) => !w.isProjection).every((w) => w.revenue == 0))
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Text(
+                        'No yearly history yet. Complete POS checkouts to build warehouse.',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black87),
+                      ),
+                    ),
+                  )
+                else
+                  ...warehouse.map((w) {
+                    final isEarliest = w.year == warehouse.first.year && !w.isProjection;
+                    final yoyLabel = isEarliest
+                        ? 'No prior year'
+                        : 'YoY ${w.yoyGrowthPercent >= 0 ? "+" : ""}${w.yoyGrowthPercent.toStringAsFixed(1)}%';
+                    final benchmarkLabel = w.sectorBenchmarkMarginPercent > 0
+                        ? '${w.sectorBenchmarkMarginPercent.toStringAsFixed(1)}%'
+                        : 'Not Available';
+                    final confidenceLabel = w.forecastAccuracyPercent > 0
+                        ? '${w.forecastAccuracyPercent.toStringAsFixed(1)}%'
+                        : 'Not Available';
+                    return Card(
+                      child: ListTile(
+                        dense: true,
+                        leading: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: w.isProjection ? Colors.deepPurple : TmgColors.primaryNavy,
+                          child: Text(
+                            '${w.year}'.substring(2),
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        title: Text(
+                          'FY ${w.year}${w.isProjection ? ' (Projection)' : ''} • $yoyLabel',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                        ),
+                        subtitle: Text(
+                          'Rev: ${CurrencyService.format(w.revenue, widget.reportingCurrency)} | Profit: ${CurrencyService.format(w.profit, widget.reportingCurrency)}\nSector Benchmark: $benchmarkLabel • Data Confidence: $confidenceLabel',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        isThreeLine: true,
+                      ),
+                    );
+                  }),
               ] else ...[
                 Row(
                   children: [
