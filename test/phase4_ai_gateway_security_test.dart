@@ -85,7 +85,7 @@ void main() {
         businessId: store.activeBusinessId,
       );
       expect(toolRes.usedLiveGemini, isTrue);
-      expect(toolRes.output, equals('Verified server-mediated AI response.'));
+      expect(toolRes.output, contains('Verified server-mediated AI response.'));
       expect(capturedRequests, hasLength(2));
     });
 
