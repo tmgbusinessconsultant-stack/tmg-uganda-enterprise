@@ -509,35 +509,64 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           ),
                         ),
 
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            ChoiceChip(
-                              label: const Text(
-                                'ALL BRANCHES',
-                                style: TextStyle(fontSize: 11),
-                              ),
-                              selected: _selectedBranchId == 'ALL',
-                              onSelected: (_) =>
-                                  setState(() => _selectedBranchId = 'ALL'),
-                            ),
-                            const SizedBox(width: 6),
-                            ...biz.branches.map(
-                              (b) => Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: ChoiceChip(
-                                  label: Text(
-                                    '${b.name} (${b.openTime}-${b.closeTime})',
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                  selected: _selectedBranchId == b.id,
-                                  onSelected: (_) =>
-                                      setState(() => _selectedBranchId = b.id),
-                                ),
-                              ),
-                            ),
+                      ShaderMask(
+                        shaderCallback: (bounds) => const LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black,
+                            Colors.black,
+                            Colors.transparent,
                           ],
+                          stops: [0.0, 0.02, 0.98, 1.0],
+                        ).createShader(bounds),
+                        blendMode: BlendMode.dstIn,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              ChoiceChip(
+                                selectedColor: TmgColors.primaryNavy,
+                                label: Text(
+                                  'ALL BRANCHES',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: _selectedBranchId == 'ALL'
+                                        ? Colors.white
+                                        : TmgColors.primaryNavy,
+                                  ),
+                                ),
+                                selected: _selectedBranchId == 'ALL',
+                                onSelected: (_) =>
+                                    setState(() => _selectedBranchId = 'ALL'),
+                              ),
+                              const SizedBox(width: 6),
+                              ...biz.branches.map((b) {
+                                final sel = _selectedBranchId == b.id;
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: ChoiceChip(
+                                    selectedColor: TmgColors.primaryNavy,
+                                    label: Text(
+                                      '${b.name} (${b.openTime}-${b.closeTime})',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: sel
+                                            ? Colors.white
+                                            : TmgColors.primaryNavy,
+                                      ),
+                                    ),
+                                    selected: sel,
+                                    onSelected: (_) => setState(
+                                        () => _selectedBranchId = b.id),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -2536,34 +2565,70 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
     );
   }
 
-  Widget _kpiCard(String title, String value, Color color) => Card(
-    color: color,
-    child: Padding(
+  Widget _kpiCard(String title, String value, Color color) {
+    final upper = title.toUpperCase();
+    final icon = upper.contains('SALE') || upper.contains('REV')
+        ? Icons.payments_rounded
+        : upper.contains('PROFIT')
+            ? Icons.account_balance_wallet_rounded
+            : upper.contains('ITEM')
+                ? Icons.inventory_2_rounded
+                : Icons.receipt_long_rounded;
+    return Container(
       padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [color, color.withValues(alpha: 0.85)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white24),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.22),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+              Icon(icon, size: 15, color: Colors.white70),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
+              fontSize: 16.5,
+              fontWeight: FontWeight.w900,
             ),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 
   void _openGlobalEnterpriseSearch(BuildContext context) {
     final searchCtrl = TextEditingController();

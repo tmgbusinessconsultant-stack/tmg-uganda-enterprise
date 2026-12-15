@@ -1241,10 +1241,12 @@ const SizedBox(width: 10.0),
 _legendDot(TmgColors.statusRed, 'Expenses'),
 ],
 ),
-Row(
-mainAxisSize: MainAxisSize.min,
-children: [
-SegmentedButton(
+Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SegmentedButton(
 style: const ButtonStyle(
 visualDensity: VisualDensity.compact,
 tapTargetSize: MaterialTapTargetSize.shrinkWrap,

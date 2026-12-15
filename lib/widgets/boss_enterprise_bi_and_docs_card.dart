@@ -474,9 +474,9 @@ color: doc.status == 'APPROVED' ? TmgColors.statusGreen : Colors.orange.shade800
 ),
 const SizedBox(width: 6),
 Expanded(
-child: Text('${doc.title} (v${doc.version})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+child: Text('${doc.title} (v${doc.version})', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
 ),
-Container(
+Flexible(child: Container(
 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
 decoration: BoxDecoration(
 color: doc.escalated
@@ -486,13 +486,15 @@ borderRadius: BorderRadius.circular(6),
 ),
 child: Text(
 doc.slaBadgeLabel,
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
 style: TextStyle(
 fontSize: 10,
 fontWeight: FontWeight.bold,
 color: doc.escalated ? TmgColors.statusRed : TmgColors.primaryNavy,
 ),
 ),
-),
+)),
 ],
 ),
 const SizedBox(height: 3),
