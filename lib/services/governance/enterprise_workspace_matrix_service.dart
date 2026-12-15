@@ -1,3 +1,4 @@
+import '../../core/utils/currency_service.dart';
 import '../../models/document_governance_models.dart';
 import '../../models/enterprise_workspace_models.dart';
 import 'enterprise_document_governance_service.dart';
@@ -127,29 +128,54 @@ class EnterpriseWorkspaceMatrixService {
     return GovernanceActionResult<CollaborationSpace>(success: true, data: updated);
   }
 
-  static ApprovalMatrixRule resolveMatrixRule(
-    double amountUsd, {
+    static ApprovalMatrixRule resolveMatrixRuleForMoney(
+    MoneyAmount candidate, {
     List<ApprovalMatrixRule> rules = defaultApprovalMatrix,
   }) {
     for (final rule in rules) {
-      if (rule.matchesAmount(amountUsd)) return rule;
+      if (rule.matchesMoney(candidate)) return rule;
     }
     return rules.last;
+  }
+
+  static ApprovalMatrixRule resolveMatrixRule(
+    double amountUsd, {
+    String currencyCode = 'USD',
+    List<ApprovalMatrixRule> rules = defaultApprovalMatrix,
+  }) {
+    return resolveMatrixRuleForMoney(
+      MoneyAmount(amount: amountUsd, currencyCode: currencyCode),
+      rules: rules,
+    );
+  }
+
+  MultiStageApprovalState initializeWorkflowMatrixForMoney({
+    required String workflowId,
+    required MoneyAmount candidate,
+    List<ApprovalMatrixRule> rules = defaultApprovalMatrix,
+  }) {
+    final rule = resolveMatrixRuleForMoney(candidate, rules: rules);
+    final state = MultiStageApprovalState(
+      workflowId: workflowId,
+      amount: candidate.amount,
+      currencyCode: candidate.currencyCode,
+      matchedRule: rule,
+    );
+    _matrixStates[workflowId] = state;
+    return state;
   }
 
   MultiStageApprovalState initializeWorkflowMatrix({
     required String workflowId,
     required double amountUsd,
+    String currencyCode = 'USD',
     List<ApprovalMatrixRule> rules = defaultApprovalMatrix,
   }) {
-    final rule = resolveMatrixRule(amountUsd, rules: rules);
-    final state = MultiStageApprovalState(
+    return initializeWorkflowMatrixForMoney(
       workflowId: workflowId,
-      amountUsd: amountUsd,
-      matchedRule: rule,
+      candidate: MoneyAmount(amount: amountUsd, currencyCode: currencyCode),
+      rules: rules,
     );
-    _matrixStates[workflowId] = state;
-    return state;
   }
 
   GovernanceActionResult<MultiStageApprovalState> recordMatrixApprovalSignOff({

@@ -195,10 +195,114 @@ class BankTransferProvider implements PaymentProvider {
   }
 }
 
+class GccRegionalWalletProvider implements PaymentProvider {
+  static const Set<String> supportedGccCurrencies = {
+    'QAR',
+    'AED',
+    'SAR',
+    'BHD',
+    'OMR',
+    'KWD',
+  };
+
+  @override
+  GlobalGatewayType get gatewayType => GlobalGatewayType.mobileMoney;
+
+  @override
+  String get providerId => 'gcc_regional_wallet';
+
+  @override
+  String get displayName => 'GCC Digital Wallet & NAPS / Mada / Apple Pay';
+
+  @override
+  bool supportsCurrency(String currencyCode) =>
+      supportedGccCurrencies.contains(currencyCode.trim().toUpperCase());
+
+  @override
+  Future<PaymentCheckoutResult> initiateCheckout({
+    required String businessId,
+    required String planKey,
+    required double amount,
+    required String currencyCode,
+    String? customerEmail,
+    String? customerPhone,
+  }) async {
+    final ref = 'GCC-${DateTime.now().millisecondsSinceEpoch}';
+    return PaymentCheckoutResult(
+      success: true,
+      transactionReference: ref,
+      gatewayId: providerId,
+      amount: amount,
+      currencyCode: currencyCode.toUpperCase(),
+      message: 'GCC payment link initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
+    );
+  }
+}
+
+class AsiaPacificWalletProvider implements PaymentProvider {
+  static const Set<String> supportedApacCurrencies = {'INR', 'SGD', 'MYR'};
+
+  @override
+  GlobalGatewayType get gatewayType => GlobalGatewayType.mobileMoney;
+
+  @override
+  String get providerId => 'apac_instant_pay';
+
+  @override
+  String get displayName => 'Instant Regional Rail (UPI / PayNow / DuitNow)';
+
+  @override
+  bool supportsCurrency(String currencyCode) =>
+      supportedApacCurrencies.contains(currencyCode.trim().toUpperCase());
+
+  @override
+  Future<PaymentCheckoutResult> initiateCheckout({
+    required String businessId,
+    required String planKey,
+    required double amount,
+    required String currencyCode,
+    String? customerEmail,
+    String? customerPhone,
+  }) async {
+    final ref = 'APAC-${DateTime.now().millisecondsSinceEpoch}';
+    return PaymentCheckoutResult(
+      success: true,
+      transactionReference: ref,
+      gatewayId: providerId,
+      amount: amount,
+      currencyCode: currencyCode.toUpperCase(),
+      message: 'APAC instant rail initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
+    );
+  }
+}
+
 class PaymentProviderRouter {
+  static const Set<String> supportedGlobalCardCurrencies = {
+    'USD',
+    'EUR',
+    'GBP',
+    'CAD',
+    'AUD',
+    'QAR',
+    'AED',
+    'SAR',
+    'BHD',
+    'OMR',
+    'KWD',
+    'INR',
+    'SGD',
+    'MYR',
+    'UGX',
+    'KES',
+    'TZS',
+    'RWF',
+  };
+
   static final List<PaymentProvider> allProviders = [
     StripeGlobalProvider(),
     PayPalGlobalProvider(),
+    GccRegionalWalletProvider(),
+    AsiaPacificWalletProvider(),
     MobileMoneyRegionalProvider(),
     BankTransferProvider(),
   ];
@@ -206,6 +310,8 @@ class PaymentProviderRouter {
   static List<PaymentMethodOption> optionsForCurrency(String currencyCode) {
     final code = currencyCode.trim().toUpperCase();
     final isMobileMoneyRegion = MobileMoneyRegionalProvider.supportedMobileCurrencies.contains(code);
+    final isGccRegion = GccRegionalWalletProvider.supportedGccCurrencies.contains(code);
+    final isApacRegion = AsiaPacificWalletProvider.supportedApacCurrencies.contains(code);
 
     return [
       if (isMobileMoneyRegion)
@@ -213,7 +319,23 @@ class PaymentProviderRouter {
           gateway: GlobalGatewayType.mobileMoney,
           id: 'mobile_money_ea',
           title: 'Mobile Money (MTN / Airtel / M-Pesa)',
-          subtitle: 'Instant STK Push \u2022 Recommended for East Africa',
+          subtitle: 'Instant STK Push \u2022 Regional Mobile Wallet',
+          isRecommended: true,
+        ),
+      if (isGccRegion)
+        const PaymentMethodOption(
+          gateway: GlobalGatewayType.mobileMoney,
+          id: 'gcc_regional_wallet',
+          title: 'GCC Digital Wallet & NAPS / Mada / Apple Pay',
+          subtitle: 'Instant GCC Settlement (QAR / AED / SAR / BHD / OMR / KWD)',
+          isRecommended: true,
+        ),
+      if (isApacRegion)
+        const PaymentMethodOption(
+          gateway: GlobalGatewayType.mobileMoney,
+          id: 'apac_instant_pay',
+          title: 'UPI / PayNow / DuitNow Instant Pay',
+          subtitle: 'Real-Time Bank & QR Settlement (INR / SGD / MYR)',
           isRecommended: true,
         ),
       PaymentMethodOption(
@@ -221,7 +343,7 @@ class PaymentProviderRouter {
         id: 'stripe_global',
         title: 'Credit / Debit Card (Visa, Mastercard, Apple Pay)',
         subtitle: 'Instant Global Card Activation',
-        isRecommended: !isMobileMoneyRegion,
+        isRecommended: !isMobileMoneyRegion && !isGccRegion && !isApacRegion,
       ),
       const PaymentMethodOption(
         gateway: GlobalGatewayType.paypal,

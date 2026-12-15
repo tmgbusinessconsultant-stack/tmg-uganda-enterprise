@@ -95,10 +95,11 @@ class MoMoPaymentModel {
   final String id;
   final String payerPhone;
   final String transactionRef;
-  final double amountUGX;
+  final double amount;
+  final String currencyCode;
   final DateTime submittedAt;
   final String? requestedPlanName;
-  final double? requestedPlanFeeUGX;
+  final double? requestedPlanFee;
   String status;
   bool isVerified;
   DateTime? verifiedAt;
@@ -107,14 +108,28 @@ class MoMoPaymentModel {
     required this.id,
     required this.payerPhone,
     required this.transactionRef,
-    required this.amountUGX,
+    double? amount,
+    double? amountUGX,
+    this.currencyCode = 'USD',
     required this.submittedAt,
     this.requestedPlanName,
-    this.requestedPlanFeeUGX,
+    double? requestedPlanFee,
+    double? requestedPlanFeeUGX,
     String? status,
     this.isVerified = false,
     this.verifiedAt,
-  }) : status = status ?? (isVerified ? 'VERIFIED' : 'PENDING');
+  })  : amount = amount ?? amountUGX ?? 0.0,
+        requestedPlanFee = requestedPlanFee ?? requestedPlanFeeUGX,
+        status = status ?? (isVerified ? 'VERIFIED' : 'PENDING');
+
+  double get amountUGX => amount;
+  double? get requestedPlanFeeUGX => requestedPlanFee;
+
+  MoneyAmount get amountMoney =>
+      MoneyAmount(amount: amount, currencyCode: currencyCode);
+  MoneyAmount? get requestedPlanFeeMoney => requestedPlanFee == null
+      ? null
+      : MoneyAmount(amount: requestedPlanFee!, currencyCode: currencyCode);
 }
 
 enum SellerVerificationStatus {

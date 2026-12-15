@@ -1,10 +1,13 @@
+import '../../core/models/money_amount.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../core/utils/currency_service.dart';
 
 class TmgPlanQuotaSpec {
   final String tierKey;
   final String displayName;
-  final double monthlyPriceUsd;
-  final double yearlyPriceUsd;
+  final double monthlyPrice;
+  final double yearlyPrice;
+  final String pricingCurrency;
   final int maxDocuments; // -1 = unlimited
   final int maxScansPerMonth; // -1 = unlimited
   final int maxFileSizeMb;
@@ -19,8 +22,11 @@ class TmgPlanQuotaSpec {
   const TmgPlanQuotaSpec({
     required this.tierKey,
     required this.displayName,
-    required this.monthlyPriceUsd,
-    required this.yearlyPriceUsd,
+    double? monthlyPrice,
+    double? monthlyPriceUsd,
+    double? yearlyPrice,
+    double? yearlyPriceUsd,
+    this.pricingCurrency = 'USD',
     required this.maxDocuments,
     required this.maxScansPerMonth,
     required this.maxFileSizeMb,
@@ -31,7 +37,16 @@ class TmgPlanQuotaSpec {
     this.retentionPolicyLevel = 'none',
     this.auditTrailLevel = 'none',
     this.legalHoldEnabled = false,
-  });
+  })  : monthlyPrice = monthlyPrice ?? monthlyPriceUsd ?? 0.0,
+        yearlyPrice = yearlyPrice ?? yearlyPriceUsd ?? 0.0;
+
+  double get monthlyPriceUsd => monthlyPrice;
+  double get yearlyPriceUsd => yearlyPrice;
+
+  MoneyAmount get monthlyPriceMoney =>
+      MoneyAmount(amount: monthlyPrice, currencyCode: pricingCurrency);
+  MoneyAmount get yearlyPriceMoney =>
+      MoneyAmount(amount: yearlyPrice, currencyCode: pricingCurrency);
 
   bool get isUnlimitedDocuments => maxDocuments < 0;
   bool get isUnlimitedScans => maxScansPerMonth < 0;

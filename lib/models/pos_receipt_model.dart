@@ -1,5 +1,6 @@
+import '../core/migration/currency_neutral_adapter.dart';
+import '../core/models/money_amount.dart';
 import '../services/pos/pos_receipt_security_service.dart';
-import 'business_audit_log.dart';
 
 enum ReceiptStatus { completed, refunded, voided, cancelled }
 
@@ -45,7 +46,7 @@ class ReceiptLineItem {
   final String name;
   final String category;
   final int quantity;
-  final double unitPriceUGX;
+  final double unitPrice;
   final String? batchNumber;
   final DateTime? expiryDate;
   final String? description;
@@ -56,23 +57,30 @@ class ReceiptLineItem {
     required this.name,
     this.category = 'General',
     required this.quantity,
-    required this.unitPriceUGX,
+    double? unitPrice,
+    double? unitPriceUGX,
     this.batchNumber,
     this.expiryDate,
     this.description,
     this.imageUrl,
-  });
+  }) : unitPrice = unitPrice ?? unitPriceUGX ?? 0.0;
 
-  double get unitPrice => unitPriceUGX;
-  double get lineTotalUGX => quantity * unitPriceUGX;
-  double get lineTotal => lineTotalUGX;
+  double get unitPriceUGX => unitPrice;
+  double get lineTotal => quantity * unitPrice;
+  double get lineTotalUGX => lineTotal;
+
+  MoneyAmount unitPriceMoney(String currencyCode) =>
+      MoneyAmount(amount: unitPrice, currencyCode: currencyCode);
+  MoneyAmount lineTotalMoney(String currencyCode) =>
+      MoneyAmount(amount: lineTotal, currencyCode: currencyCode);
 
   Map<String, dynamic> toMap() => {
     'itemId': itemId,
     'name': name,
     'category': category,
     'quantity': quantity,
-    'unitPriceUGX': unitPriceUGX,
+    'unitPrice': unitPrice,
+    'unitPriceUGX': unitPrice,
     'batchNumber': batchNumber,
     'expiryDate': expiryDate?.toIso8601String(),
     'description': description,
@@ -84,7 +92,11 @@ class ReceiptLineItem {
     name: m['name'] as String,
     category: (m['category'] as String?) ?? 'General',
     quantity: (m['quantity'] as num).toInt(),
-    unitPriceUGX: (m['unitPriceUGX'] as num).toDouble(),
+    unitPrice: CurrencyNeutralAdapter.readAmount(
+      m,
+      neutralKey: 'unitPrice',
+      legacyKeys: const ['unitPriceUGX'],
+    ),
     batchNumber: m['batchNumber'] as String?,
     expiryDate: m['expiryDate'] != null
         ? DateTime.parse(m['expiryDate'] as String)
@@ -108,13 +120,13 @@ class PosReceiptModel {
   final String customerName;
   final String? customerPhone;
   final List<ReceiptLineItem> items;
-  final double subtotalUGX;
-  final double discountUGX;
+  final double subtotal;
+  final double discountAmount;
   final String? discountLabel;
   final double taxRatePercent;
   final double taxAmount;
   final bool taxInclusive;
-  final double finalTotalUGX;
+  final double finalTotal;
   final PaymentMethod paymentMethod;
   final ReceiptStatus status;
   final String? auditId;
@@ -139,13 +151,16 @@ class PosReceiptModel {
     this.customerName = 'Walk-In Customer',
     this.customerPhone,
     required this.items,
-    required this.subtotalUGX,
-    this.discountUGX = 0,
+    double? subtotal,
+    double? subtotalUGX,
+    double? discountAmount,
+    double? discountUGX,
     this.discountLabel,
     this.taxRatePercent = 0,
     this.taxAmount = 0,
     this.taxInclusive = false,
-    required this.finalTotalUGX,
+    double? finalTotal,
+    double? finalTotalUGX,
     this.paymentMethod = PaymentMethod.cash,
     this.status = ReceiptStatus.completed,
     this.auditId,
@@ -155,18 +170,28 @@ class PosReceiptModel {
     this.currencyCode = 'USD',
     this.refundOfReceiptNumber,
     required this.createdAt,
-  });
+  })  : subtotal = subtotal ?? subtotalUGX ?? 0.0,
+        discountAmount = discountAmount ?? discountUGX ?? 0.0,
+        finalTotal = finalTotal ?? finalTotalUGX ?? 0.0;
 
-  double get subtotal => subtotalUGX;
-  double get discountAmount => discountUGX;
-  double get finalTotal => finalTotalUGX;
+  double get subtotalUGX => subtotal;
+  double get discountUGX => discountAmount;
+  double get finalTotalUGX => finalTotal;
+
+  MoneyAmount get subtotalMoney =>
+      MoneyAmount(amount: subtotal, currencyCode: currencyCode);
+  MoneyAmount get discountMoney =>
+      MoneyAmount(amount: discountAmount, currencyCode: currencyCode);
+  MoneyAmount get finalTotalMoney =>
+      MoneyAmount(amount: finalTotal, currencyCode: currencyCode);
+
   bool get isCreditSale => paymentMethod == PaymentMethod.creditPayLater;
   bool get hasValidSignature =>
       PosReceiptSecurityService.verifyReceiptSignature(this);
   String get maskedCustomerPhone =>
       PosReceiptSecurityService.maskPhoneForReceipt(customerPhone);
   String get qrPassportUrl =>
-      'https://tmg-render-backend.onrender.com/receipt/${Uri.encodeComponent(receiptNumber)}';
+      'https://onrender.com/${Uri.encodeComponent(receiptNumber)}';
 
   PosReceiptModel copyWith({
     ReceiptStatus? status,
@@ -188,13 +213,13 @@ class PosReceiptModel {
     customerName: customerName,
     customerPhone: customerPhone,
     items: items,
-    subtotalUGX: subtotalUGX,
-    discountUGX: discountUGX,
+    subtotal: subtotal,
+    discountAmount: discountAmount,
     discountLabel: discountLabel,
     taxRatePercent: taxRatePercent,
     taxAmount: taxAmount,
     taxInclusive: taxInclusive,
-    finalTotalUGX: finalTotalUGX,
+    finalTotal: finalTotal,
     paymentMethod: paymentMethod,
     status: status ?? this.status,
     auditId: auditId ?? this.auditId,
@@ -220,13 +245,16 @@ class PosReceiptModel {
     'customerName': customerName,
     'customerPhone': customerPhone,
     'items': items.map((e) => e.toMap()).toList(),
-    'subtotalUGX': subtotalUGX,
-    'discountUGX': discountUGX,
+    'subtotal': subtotal,
+    'subtotalUGX': subtotal,
+    'discountAmount': discountAmount,
+    'discountUGX': discountAmount,
     'discountLabel': discountLabel,
     'taxRatePercent': taxRatePercent,
     'taxAmount': taxAmount,
     'taxInclusive': taxInclusive,
-    'finalTotalUGX': finalTotalUGX,
+    'finalTotal': finalTotal,
+    'finalTotalUGX': finalTotal,
     'paymentMethod': paymentMethod.index,
     'paymentMethodName': paymentMethod.name,
     'status': status.index,
@@ -242,18 +270,14 @@ class PosReceiptModel {
 
   factory PosReceiptModel.fromMap(
     Map<String, dynamic> m, {
-    String fallbackCurrency = 'UGX',
+    String fallbackCurrency = 'USD',
   }) {
     final pmName = m['paymentMethodName'] as String?;
     final pmIdx = (m['paymentMethod'] as int?) ?? 0;
     final resolvedPm = pmName != null
         ? PaymentMethod.values.firstWhere(
             (e) => e.name == pmName,
-            orElse: () =>
-                PaymentMethod.values[pmIdx.clamp(
-                  0,
-                  PaymentMethod.values.length - 1,
-                )],
+            orElse: () => PaymentMethod.values[pmIdx.clamp(0, PaymentMethod.values.length - 1)],
           )
         : PaymentMethod.values[pmIdx.clamp(0, PaymentMethod.values.length - 1)];
     final stName = m['statusName'] as String?;
@@ -261,11 +285,7 @@ class PosReceiptModel {
     final resolvedStatus = stName != null
         ? ReceiptStatus.values.firstWhere(
             (e) => e.name == stName,
-            orElse: () =>
-                ReceiptStatus.values[stIdx.clamp(
-                  0,
-                  ReceiptStatus.values.length - 1,
-                )],
+            orElse: () => ReceiptStatus.values[stIdx.clamp(0, ReceiptStatus.values.length - 1)],
           )
         : ReceiptStatus.values[stIdx.clamp(0, ReceiptStatus.values.length - 1)];
     return PosReceiptModel(
@@ -284,22 +304,20 @@ class PosReceiptModel {
       items: (m['items'] as List? ?? [])
           .map((e) => ReceiptLineItem.fromMap(e as Map<String, dynamic>))
           .toList(),
-      subtotalUGX: (m['subtotalUGX'] as num).toDouble(),
-      discountUGX: (m['discountUGX'] as num?)?.toDouble() ?? 0,
+      subtotal: CurrencyNeutralAdapter.readAmount(m, neutralKey: 'subtotal', legacyKeys: const ['subtotalUGX']),
+      discountAmount: CurrencyNeutralAdapter.readAmount(m, neutralKey: 'discountAmount', legacyKeys: const ['discountUGX']),
       discountLabel: m['discountLabel'] as String?,
       taxRatePercent: (m['taxRatePercent'] as num?)?.toDouble() ?? 0,
       taxAmount: (m['taxAmount'] as num?)?.toDouble() ?? 0,
       taxInclusive: (m['taxInclusive'] as bool?) ?? false,
-      finalTotalUGX: (m['finalTotalUGX'] as num).toDouble(),
+      finalTotal: CurrencyNeutralAdapter.readAmount(m, neutralKey: 'finalTotal', legacyKeys: const ['finalTotalUGX']),
       paymentMethod: resolvedPm,
       status: resolvedStatus,
       auditId: m['auditId'] as String?,
       receiptSignature: m['receiptSignature'] as String?,
       synced: (m['synced'] as bool?) ?? false,
-      syncedAt: m['syncedAt'] != null
-          ? DateTime.tryParse(m['syncedAt'].toString())
-          : null,
-      currencyCode: resolveCurrency(m, fallbackCurrency),
+      syncedAt: m['syncedAt'] != null ? DateTime.tryParse(m['syncedAt'].toString()) : null,
+      currencyCode: CurrencyNeutralAdapter.readCurrency(m, fallbackCurrency: fallbackCurrency),
       refundOfReceiptNumber: m['refundOfReceiptNumber'] as String?,
       createdAt: DateTime.parse(m['createdAt'] as String),
     );
@@ -311,51 +329,59 @@ class CustomerModel {
   final String businessId;
   final String name;
   final String phone;
-  double totalSpentUGX;
-  double creditBalanceUGX;
+  double totalSpent;
+  double creditBalance;
   int visitCount;
   DateTime lastVisitAt;
   String? preferredLanguage;
   String? preferredLocale;
-
   CustomerModel({
     required this.id,
     this.businessId = 'biz_001',
     required this.name,
     required this.phone,
-    this.totalSpentUGX = 0,
-    this.creditBalanceUGX = 0,
+    double? totalSpent,
+    double? totalSpentUGX,
+    double? creditBalance,
+    double? creditBalanceUGX,
     this.visitCount = 1,
     this.preferredLanguage,
     this.preferredLocale,
     required this.lastVisitAt,
-  });
-
+  })  : totalSpent = totalSpent ?? totalSpentUGX ?? 0.0,
+        creditBalance = creditBalance ?? creditBalanceUGX ?? 0.0;
+  double get totalSpentUGX => totalSpent;
+  set totalSpentUGX(double value) => totalSpent = value;
+  double get creditBalanceUGX => creditBalance;
+  set creditBalanceUGX(double value) => creditBalance = value;
+  MoneyAmount totalSpentMoney(String currencyCode) =>
+      MoneyAmount(amount: totalSpent, currencyCode: currencyCode);
+  MoneyAmount creditBalanceMoney(String currencyCode) =>
+      MoneyAmount(amount: creditBalance, currencyCode: currencyCode);
   Map<String, dynamic> toMap() => {
     'id': id,
     'businessId': businessId,
     'name': name,
     'phone': phone,
-    'totalSpentUGX': totalSpentUGX,
-    'creditBalanceUGX': creditBalanceUGX,
+    'totalSpent': totalSpent,
+    'totalSpentUGX': totalSpent,
+    'creditBalance': creditBalance,
+    'creditBalanceUGX': creditBalance,
     'visitCount': visitCount,
     'preferredLanguage': preferredLanguage,
     'preferredLocale': preferredLocale,
     'lastVisitAt': lastVisitAt.toIso8601String(),
   };
-
   factory CustomerModel.fromMap(Map<String, dynamic> m) => CustomerModel(
     id: m['id'] as String,
     businessId: (m['businessId'] as String?) ?? 'biz_001',
     name: m['name'] as String,
     phone: (m['phone'] as String?) ?? '',
-    totalSpentUGX: (m['totalSpentUGX'] as num?)?.toDouble() ?? 0,
-    creditBalanceUGX: (m['creditBalanceUGX'] as num?)?.toDouble() ?? 0,
+    totalSpent: CurrencyNeutralAdapter.readAmount(m, neutralKey: 'totalSpent', legacyKeys: const ['totalSpentUGX']),
+    creditBalance: CurrencyNeutralAdapter.readAmount(m, neutralKey: 'creditBalance', legacyKeys: const ['creditBalanceUGX']),
     visitCount: (m['visitCount'] as num?)?.toInt() ?? 1,
     preferredLanguage: m['preferredLanguage'] as String?,
     preferredLocale: m['preferredLocale'] as String?,
-    lastVisitAt: m['lastVisitAt'] != null
-        ? DateTime.parse(m['lastVisitAt'] as String)
-        : DateTime.now(),
+    lastVisitAt: m['lastVisitAt'] != null ? DateTime.parse(m['lastVisitAt'] as String) : DateTime.now(),
   );
 }

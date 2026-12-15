@@ -1881,6 +1881,34 @@ class TmgStore extends ChangeNotifier {
       schoolStudents.fold<double>(0, (s, x) => s + x.feeBalanceUGX);
   double get totalSchoolFeesCollectedUGX =>
       schoolStudents.fold<double>(0, (s, x) => s + x.termFeesPaidUGX);
+
+  // Canonical currency-neutral MoneyAmount wrappers (Phase 2D)
+  MoneyAmount get totalSupplierDebtMoney =>
+      MoneyAmount(amount: totalSupplierDebtUGX, currencyCode: currencyCode);
+  MoneyAmount get totalCategorizedExpensesMoney =>
+      MoneyAmount(amount: totalCategorizedExpensesUGX, currencyCode: currencyCode);
+  MoneyAmount get totalPayrollPaidMoney =>
+      MoneyAmount(amount: totalPayrollPaidUGX, currencyCode: currencyCode);
+  MoneyAmount get totalRefundsIssuedMoney =>
+      MoneyAmount(amount: totalRefundsIssuedUGX, currencyCode: currencyCode);
+  MoneyAmount get totalSaccoSavingsMoney =>
+      MoneyAmount(amount: totalSaccoSavingsUGX, currencyCode: currencyCode);
+  MoneyAmount get totalSaccoLoanDueMoney =>
+      MoneyAmount(amount: totalSaccoLoanDueUGX, currencyCode: currencyCode);
+  MoneyAmount get totalRentalArrearsMoney =>
+      MoneyAmount(amount: totalRentalArrearsUGX, currencyCode: currencyCode);
+  MoneyAmount get totalRentCollectedMoney =>
+      MoneyAmount(amount: totalRentCollectedUGX, currencyCode: currencyCode);
+  MoneyAmount get totalSchoolFeesBalanceMoney =>
+      MoneyAmount(amount: totalSchoolFeesBalanceUGX, currencyCode: currencyCode);
+  MoneyAmount get totalSchoolFeesCollectedMoney =>
+      MoneyAmount(amount: totalSchoolFeesCollectedUGX, currencyCode: currencyCode);
+  MoneyAmount get totalCreditOutstandingMoney =>
+      MoneyAmount(amount: totalCreditOutstandingUGX, currencyCode: currencyCode);
+  MoneyAmount get totalCollectedMoney =>
+      MoneyAmount(amount: totalCollectedUGX, currencyCode: currencyCode);
+  MoneyAmount get totalBalanceDueMoney =>
+      MoneyAmount(amount: totalBalanceDueUGX, currencyCode: currencyCode);
   final List<ServiceRequestModel> serviceRequests = [];
 
   ServiceRequestModel submitServiceRequest({

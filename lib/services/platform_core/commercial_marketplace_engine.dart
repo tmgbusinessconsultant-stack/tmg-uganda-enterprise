@@ -1,3 +1,5 @@
+import '../../core/models/money_amount.dart';
+import '../../core/utils/currency_service.dart';
 import '../integrations/enterprise_api_integration_hub.dart';
 import '../security/audit_log_service.dart';
 import 'enterprise_blueprint_and_editions.dart';
@@ -7,7 +9,8 @@ class TenantSubscriptionRecord {
   final String businessId;
   final String businessName;
   final EnterpriseEditionTier edition;
-  final double monthlyFeeUsd;
+  final double monthlyFee;
+  final String currencyCode;
   final DateTime nextRenewalUtc;
   final bool autoRenew;
 
@@ -15,28 +18,44 @@ class TenantSubscriptionRecord {
     required this.businessId,
     required this.businessName,
     required this.edition,
-    required this.monthlyFeeUsd,
+    double? monthlyFee,
+    double? monthlyFeeUsd,
+    this.currencyCode = 'USD',
     required this.nextRenewalUtc,
     this.autoRenew = true,
-  });
+  }) : monthlyFee = monthlyFee ?? monthlyFeeUsd ?? 0.0;
+
+  double get monthlyFeeUsd => monthlyFee;
+  MoneyAmount get monthlyFeeMoney =>
+      MoneyAmount(amount: monthlyFee, currencyCode: currencyCode);
 }
 
 class SaasRevenueSummary {
   final int activeTenantsCount;
-  final double mrrUsd;
-  final double arrUsd;
+  final double mrr;
+  final double arr;
+  final String currencyCode;
   final int renewalsDueIn30Days;
   final int atRiskChurnTenants;
   final int upgradeCandidatesCount;
 
   const SaasRevenueSummary({
     required this.activeTenantsCount,
-    required this.mrrUsd,
-    required this.arrUsd,
+    double? mrr,
+    double? mrrUsd,
+    double? arr,
+    double? arrUsd,
+    this.currencyCode = 'USD',
     required this.renewalsDueIn30Days,
     required this.atRiskChurnTenants,
     required this.upgradeCandidatesCount,
-  });
+  })  : mrr = mrr ?? mrrUsd ?? 0.0,
+        arr = arr ?? arrUsd ?? 0.0;
+
+  double get mrrUsd => mrr;
+  double get arrUsd => arr;
+  MoneyAmount get mrrMoney => MoneyAmount(amount: mrr, currencyCode: currencyCode);
+  MoneyAmount get arrMoney => MoneyAmount(amount: arr, currencyCode: currencyCode);
 }
 
 class MarketplaceConnectorDefinition {

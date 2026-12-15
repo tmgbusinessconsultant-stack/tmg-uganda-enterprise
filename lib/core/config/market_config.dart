@@ -139,6 +139,34 @@ class MarketConfig {
   static MarketConfig forMarket(TmgMarket market) =>
       market == TmgMarket.uganda ? ugandaConfig : globalConfig;
 
+  static MarketConfig forCountry(
+    String countryCode, {
+    String? currencyCode,
+    String? languageCode,
+  }) {
+    final profile = TenantMarketProfile.fromCountry(
+      countryCode,
+      currencyCode: currencyCode,
+      languageCode: languageCode,
+    );
+    final isEa = const {'UG', 'KE', 'TZ', 'RW', 'BI', 'SS'}.contains(profile.countryCode);
+    final base = isEa ? ugandaConfig : globalConfig;
+    return MarketConfig(
+      market: base.market,
+      routePrefix: isEa ? '/ug' : '/global',
+      brandTitle: 'TMG Business Suite \u2014 ',
+      regionLabel: profile.regionDisplayName,
+      currencyCode: profile.currencyCode,
+      paymentMethodsLabel: profile.paymentRails.join(' \u2022 '),
+      supportPhoneDisplay: base.supportPhoneDisplay,
+      whatsAppDigits: base.whatsAppDigits,
+      hqLocationLabel: ' ()',
+      heroHeadline: base.heroHeadline,
+      heroSubheadline: base.heroSubheadline,
+      trustBadges: base.trustBadges,
+    );
+  }
+
   /// Detects initial route from browser URL path (/ug, /global, or / Main Gate).
   static TmgMarket? detectMarketFromUri(Uri uri) {
     final path = uri.path.toLowerCase();
@@ -234,7 +262,7 @@ class RegionalMarketPack {
     id: TmgMarketPackId.gcc,
     title: 'GCC Pack',
     defaultCurrency: 'QAR',
-    supportedCurrencies: ['QAR', 'SAR', 'AED'],
+    supportedCurrencies: ['QAR', 'SAR', 'AED', 'BHD', 'OMR', 'KWD'],
     paymentRails: [
       'Ooredoo Money',
       'Vodafone Cash',
@@ -262,7 +290,7 @@ class RegionalMarketPack {
     id: TmgMarketPackId.global,
     title: 'Global Pack',
     defaultCurrency: 'USD',
-    supportedCurrencies: ['USD', 'EUR', 'GBP'],
+    supportedCurrencies: ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD', 'MYR'],
     paymentRails: ['Stripe', 'PayPal', 'Card', 'Bank Wire'],
     taxComplianceLabel: 'Standard Tax / VAT Invoice',
     messagingChannels: ['WhatsApp Business', 'Email', 'SMS'],
@@ -282,8 +310,8 @@ class RegionalMarketPack {
     final cc = (countryCode ?? '').trim().toUpperCase();
     final curr = (currencyCode ?? '').trim().toUpperCase();
     if (cc == 'IN' || curr == 'INR') return indiaPack;
-    if (['QA', 'AE', 'SA'].contains(cc) ||
-        ['QAR', 'AED', 'SAR'].contains(curr)) {
+    if (['QA', 'AE', 'SA', 'BH', 'OM', 'KW'].contains(cc) ||
+        ['QAR', 'AED', 'SAR', 'BHD', 'OMR', 'KWD'].contains(curr)) {
       return gccPack;
     }
     if (['UG', 'KE', 'TZ', 'RW', 'BI', 'SS'].contains(cc) ||
@@ -300,6 +328,9 @@ class CountryTimezoneRegistry {
     'UG': 'Africa/Kampala',
     'AE': 'Asia/Dubai',
     'SA': 'Asia/Riyadh',
+    'BH': 'Asia/Bahrain',
+    'OM': 'Asia/Muscat',
+    'KW': 'Asia/Kuwait',
     'KE': 'Africa/Nairobi',
     'TZ': 'Africa/Dar_es_Salaam',
     'RW': 'Africa/Kigali',
@@ -307,11 +338,25 @@ class CountryTimezoneRegistry {
     'BI': 'Africa/Bujumbura',
     'ZA': 'Africa/Johannesburg',
     'NG': 'Africa/Lagos',
+    'GH': 'Africa/Accra',
+    'EG': 'Africa/Cairo',
     'IN': 'Asia/Kolkata',
+    'SG': 'Asia/Singapore',
+    'MY': 'Asia/Kuala_Lumpur',
+    'CN': 'Asia/Shanghai',
+    'JP': 'Asia/Tokyo',
     'GB': 'Europe/London',
+    'DE': 'Europe/Berlin',
+    'FR': 'Europe/Paris',
+    'ES': 'Europe/Madrid',
+    'PT': 'Europe/Lisbon',
+    'NL': 'Europe/Amsterdam',
+    'CH': 'Europe/Zurich',
     'US': 'America/New_York',
     'CA': 'America/Toronto',
+    'BR': 'America/Sao_Paulo',
     'AU': 'Australia/Sydney',
+    'NZ': 'Pacific/Auckland',
   };
 
   static const Map<String, int> _ianaOffsetMinutes = {
@@ -320,6 +365,9 @@ class CountryTimezoneRegistry {
     'Africa/Kampala': 180,
     'Asia/Dubai': 240,
     'Asia/Riyadh': 180,
+    'Asia/Bahrain': 180,
+    'Asia/Muscat': 240,
+    'Asia/Kuwait': 180,
     'Africa/Nairobi': 180,
     'Africa/Dar_es_Salaam': 180,
     'Africa/Kigali': 120,
@@ -327,11 +375,25 @@ class CountryTimezoneRegistry {
     'Africa/Bujumbura': 120,
     'Africa/Johannesburg': 120,
     'Africa/Lagos': 60,
+    'Africa/Accra': 0,
+    'Africa/Cairo': 120,
     'Asia/Kolkata': 330,
+    'Asia/Singapore': 480,
+    'Asia/Kuala_Lumpur': 480,
+    'Asia/Shanghai': 480,
+    'Asia/Tokyo': 540,
     'Europe/London': 0,
+    'Europe/Berlin': 60,
+    'Europe/Paris': 60,
+    'Europe/Madrid': 60,
+    'Europe/Lisbon': 0,
+    'Europe/Amsterdam': 60,
+    'Europe/Zurich': 60,
     'America/New_York': -300,
     'America/Toronto': -300,
+    'America/Sao_Paulo': -180,
     'Australia/Sydney': 600,
+    'Pacific/Auckland': 720,
   };
 
   static String defaultTimezoneForCountry(String? countryCode) {
@@ -364,5 +426,97 @@ class CountryTimezoneRegistry {
     final hh = shifted.hour.toString().padLeft(2, '0');
     final mm = shifted.minute.toString().padLeft(2, '0');
     return '$y-$m-$d $hh:$mm ($tz)';
+  }
+}
+
+class TenantMarketProfile {
+  final String marketId;
+  final String countryCode;
+  final String regionDisplayName;
+  final String currencyCode;
+  final String timezone;
+  final String language;
+  final List<String> paymentRails;
+  final String taxComplianceLabel;
+  final bool supportsArabicRtl;
+
+  const TenantMarketProfile({
+    required this.marketId,
+    required this.countryCode,
+    required this.regionDisplayName,
+    required this.currencyCode,
+    required this.timezone,
+    required this.language,
+    required this.paymentRails,
+    required this.taxComplianceLabel,
+    this.supportsArabicRtl = false,
+  });
+
+  static const Map<String, ({String name, String currency, String lang})> _countryDefaults = {
+    'QA': (name: 'Qatar & GCC', currency: 'QAR', lang: 'ar'),
+    'AE': (name: 'United Arab Emirates & GCC', currency: 'AED', lang: 'ar'),
+    'SA': (name: 'Saudi Arabia & GCC', currency: 'SAR', lang: 'ar'),
+    'BH': (name: 'Bahrain & GCC', currency: 'BHD', lang: 'ar'),
+    'OM': (name: 'Oman & GCC', currency: 'OMR', lang: 'ar'),
+    'KW': (name: 'Kuwait & GCC', currency: 'KWD', lang: 'ar'),
+    'US': (name: 'United States & North America', currency: 'USD', lang: 'en'),
+    'CA': (name: 'Canada & North America', currency: 'CAD', lang: 'en'),
+    'GB': (name: 'United Kingdom', currency: 'GBP', lang: 'en'),
+    'DE': (name: 'Germany & EU', currency: 'EUR', lang: 'de'),
+    'FR': (name: 'France & EU', currency: 'EUR', lang: 'fr'),
+    'ES': (name: 'Spain & EU', currency: 'EUR', lang: 'es'),
+    'PT': (name: 'Portugal & Lusophone', currency: 'EUR', lang: 'pt'),
+    'AU': (name: 'Australia & APAC', currency: 'AUD', lang: 'en'),
+    'IN': (name: 'India & South Asia', currency: 'INR', lang: 'en'),
+    'SG': (name: 'Singapore & ASEAN', currency: 'SGD', lang: 'en'),
+    'MY': (name: 'Malaysia & ASEAN', currency: 'MYR', lang: 'en'),
+    'UG': (name: 'Uganda & East Africa', currency: 'UGX', lang: 'en'),
+    'KE': (name: 'Kenya & East Africa', currency: 'KES', lang: 'sw'),
+    'TZ': (name: 'Tanzania & East Africa', currency: 'TZS', lang: 'sw'),
+    'RW': (name: 'Rwanda & East Africa', currency: 'RWF', lang: 'en'),
+    'SS': (name: 'South Sudan & East Africa', currency: 'SSP', lang: 'en'),
+    'NG': (name: 'Nigeria & West Africa', currency: 'NGN', lang: 'en'),
+    'ZA': (name: 'South Africa & SADC', currency: 'ZAR', lang: 'en'),
+  };
+
+  factory TenantMarketProfile.fromCountry(
+    String rawCountryCode, {
+    String? currencyCode,
+    String? languageCode,
+    String? timezoneId,
+  }) {
+    final cc = rawCountryCode.trim().isEmpty
+        ? 'US'
+        : rawCountryCode.trim().toUpperCase();
+    final defaults = _countryDefaults[cc] ??
+        (name: 'International ($cc)', currency: 'USD', lang: 'en');
+    final resolvedCurrency = (currencyCode ?? '').trim().isNotEmpty
+        ? currencyCode!.trim().toUpperCase()
+        : defaults.currency;
+    final resolvedLang = (languageCode ?? '').trim().isNotEmpty
+        ? languageCode!.trim().toLowerCase()
+        : defaults.lang;
+    final resolvedTz = (timezoneId ?? '').trim().isNotEmpty
+        ? CountryTimezoneRegistry.normalizeTimezoneId(
+            timezoneId,
+            fallbackCountryCode: cc,
+          )
+        : CountryTimezoneRegistry.defaultTimezoneForCountry(cc);
+    final pack = RegionalMarketPack.resolve(
+      countryCode: cc,
+      currencyCode: resolvedCurrency,
+    );
+
+    return TenantMarketProfile(
+      marketId: 'mkt_${cc.toLowerCase()}',
+      countryCode: cc,
+      regionDisplayName: defaults.name,
+      currencyCode: resolvedCurrency,
+      timezone: resolvedTz,
+      language: resolvedLang,
+      paymentRails: pack.paymentRails,
+      taxComplianceLabel: pack.taxComplianceLabel,
+      supportsArabicRtl: pack.supportsArabicRtl || resolvedLang == 'ar',
+    );
   }
 }

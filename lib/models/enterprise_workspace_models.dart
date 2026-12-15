@@ -1,3 +1,4 @@
+import '../core/utils/currency_service.dart';
 enum SpaceMemberRole {
   reader,
   contributor,
@@ -56,41 +57,73 @@ class CollaborationSpace {
 class ApprovalMatrixRule {
   final String id;
   final String name;
-  final double minAmountUsd;
-  final double? maxAmountUsd;
+  final double minAmount;
+  final double? maxAmount;
+  final String baseApprovalCurrency;
   final int requiredApproverCount;
   final List<String> requiredApproverTitles;
 
   const ApprovalMatrixRule({
     required this.id,
     required this.name,
-    required this.minAmountUsd,
-    this.maxAmountUsd,
+    double? minAmount,
+    double? minAmountUsd,
+    double? maxAmount,
+    double? maxAmountUsd,
+    this.baseApprovalCurrency = 'USD',
     required this.requiredApproverCount,
     required this.requiredApproverTitles,
-  });
+  })  : minAmount = minAmount ?? minAmountUsd ?? 0.0,
+        maxAmount = maxAmount ?? maxAmountUsd;
 
-  bool matchesAmount(double amountUsd) {
-    if (amountUsd < minAmountUsd) return false;
-    if (maxAmountUsd != null && amountUsd > maxAmountUsd!) return false;
+  double get minAmountUsd => minAmount;
+  double? get maxAmountUsd => maxAmount;
+
+  MoneyAmount get minMoney =>
+      MoneyAmount(amount: minAmount, currencyCode: baseApprovalCurrency);
+  MoneyAmount? get maxMoney => maxAmount == null
+      ? null
+      : MoneyAmount(amount: maxAmount!, currencyCode: baseApprovalCurrency);
+
+  bool matchesMoney(MoneyAmount candidate) {
+    final normalized = candidate.currencyCode == baseApprovalCurrency
+        ? candidate.amount
+        : CurrencyService.convert(
+            candidate.amount,
+            candidate.currencyCode,
+            baseApprovalCurrency,
+          );
+    return matchesAmount(normalized);
+  }
+
+  bool matchesAmount(double amount) {
+    if (amount < minAmount) return false;
+    if (maxAmount != null && amount > maxAmount!) return false;
     return true;
   }
 }
 
 class MultiStageApprovalState {
   final String workflowId;
-  final double amountUsd;
+  final double amount;
+  final String currencyCode;
   final ApprovalMatrixRule matchedRule;
   final List<String> approvedByActors;
   final List<String> approvedByTitles;
 
   const MultiStageApprovalState({
     required this.workflowId,
-    required this.amountUsd,
+    double? amount,
+    double? amountUsd,
+    this.currencyCode = 'USD',
     required this.matchedRule,
     this.approvedByActors = const [],
     this.approvedByTitles = const [],
-  });
+  }) : amount = amount ?? amountUsd ?? 0.0;
+
+  double get amountUsd => amount;
+  MoneyAmount get amountMoney =>
+      MoneyAmount(amount: amount, currencyCode: currencyCode);
 
   bool get isSatisfied =>
       approvedByActors.length >= matchedRule.requiredApproverCount &&
