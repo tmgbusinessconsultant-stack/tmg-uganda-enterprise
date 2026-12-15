@@ -58,6 +58,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
 
   TmgAccountType _regAccountType = TmgAccountType.business;
   String _selectedPlanId = 'business';
+  String? _hoveredPlanId;
+  TmgAccountType? _hoveredAccountType;
   BusinessType _regSector = BusinessType.retail;
   bool _regPayNow = false;
   bool _regAcceptedTerms = true;
@@ -758,7 +760,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     required List highlights,
   }) {
     final selected = _regAccountType == type;
+    final isHoveredAcct = _hoveredAccountType == type;
     final card = InkWell(
+      onHover: (h) => setState(() => _hoveredAccountType = h ? type : null),
+      hoverColor: const Color(0xFF0F62FE).withValues(alpha: 0.08),
       onTap: () {
         setState(() {
           _regAccountType = type;
@@ -774,13 +779,15 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          color: selected
-              ? const Color(0xFF0F62FE).withValues(alpha: 0.06)
+          color: selected || isHoveredAcct
+              ? const Color(0xFF0F62FE).withValues(alpha: 0.07)
               : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? const Color(0xFF0F62FE) : Colors.grey.shade300,
-            width: selected ? 2.0 : 1.0,
+            color: selected || isHoveredAcct
+                ? const Color(0xFF0F62FE)
+                : Colors.grey.shade300,
+            width: selected ? 2.0 : (isHoveredAcct ? 1.6 : 1.0),
           ),
           boxShadow: selected
               ? [
@@ -1836,6 +1843,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 7),
                                 child: InkWell(
+                                  onHover: (h) => setState(
+                                    () => _hoveredPlanId = h ? plan.planId : null,
+                                  ),
+                                  hoverColor: const Color(0xFF0F62FE)
+                                      .withValues(alpha: 0.08),
                                   onTap: () {
                                     setState(() {
                                       _selectedPlanId = plan.planId;
@@ -1847,21 +1859,26 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     _persistDraft();
                                   },
                                   borderRadius: BorderRadius.circular(14),
-                                  child: Container(
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 140),
                                     padding: const EdgeInsets.all(11),
                                     decoration: BoxDecoration(
-                                      color: _selectedPlanId == plan.planId
+                                      color: _selectedPlanId == plan.planId ||
+                                              _hoveredPlanId == plan.planId
                                           ? const Color(0xFF0F62FE)
-                                                .withValues(alpha: 0.06)
+                                                .withValues(alpha: 0.07)
                                           : Colors.white,
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: _selectedPlanId == plan.planId
+                                        color: _selectedPlanId == plan.planId ||
+                                                _hoveredPlanId == plan.planId
                                             ? const Color(0xFF0F62FE)
                                             : Colors.grey.shade300,
                                         width: _selectedPlanId == plan.planId
                                             ? 1.8
-                                            : 1.0,
+                                            : (_hoveredPlanId == plan.planId
+                                                  ? 1.5
+                                                  : 1.0),
                                       ),
                                     ),
                                     child: Column(
