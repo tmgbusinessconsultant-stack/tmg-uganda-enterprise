@@ -75,3 +75,7 @@ render-backend/node_modules/
 /*.zip
 
 web/downloads/
+# Local engineering audit backups & temporary inspection logs
+audit/
+*_inspect.txt
+ai_audit.txt
