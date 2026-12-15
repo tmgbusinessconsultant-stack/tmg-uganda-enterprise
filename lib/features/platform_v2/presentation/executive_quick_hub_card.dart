@@ -129,7 +129,7 @@ class ExecutiveQuickHubCard extends StatelessWidget {
         : (biz.branches.where((b) => b.id == selectedBranchId).firstOrNull?.name ?? 'Branch');
     final activePlan = TmgPlatformV2Service.instance.activePlan.name.toUpperCase();
 
-    return LayoutBuilder(builder: (context, constraints) { final compact = constraints.maxWidth < 430; return Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Top Talabat Branch Pill + Shopify Currency Pill
@@ -236,7 +236,7 @@ onTap: onOpenBranchesTab,
 ),
 const SizedBox(height: 10),
 ],
-); });
+);
 }
 }
 class _QuickTile extends StatelessWidget {

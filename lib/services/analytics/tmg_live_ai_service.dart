@@ -177,7 +177,7 @@ class TmgLiveAiService {
     });
     String lastReason = 'AI Gateway unavailable';
     final sw = Stopwatch()..start();
-    if (Firebase.apps.isNotEmpty || TmgAiGatewayClient.httpClientOverride != null) for (final model in AiModels.productionChain) {
+    if (Firebase.apps.isNotEmpty || TmgAiGatewayClient.httpClientOverride != null) { for (final model in AiModels.productionChain) {
       try {
         final replyText = await TmgAiGatewayClient.generateText(
           businessId: store.activeBusinessId,
@@ -213,7 +213,7 @@ class TmgLiveAiService {
       } catch (e) {
         lastReason = '$model gateway error: $e';
       }
-    }
+    } }
     sw.stop();
     if (lastReason.isNotEmpty) debugPrint('TMG AI fallback: $lastReason');
     unawaited(
