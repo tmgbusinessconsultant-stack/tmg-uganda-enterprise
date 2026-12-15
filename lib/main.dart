@@ -751,10 +751,10 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
               tooltip: _store.isSyncing
                   ? 'Syncing to cloud...'
                   : !_store.isCloudConnected
-                  ? 'Offline ? Saved locally (${_store.pendingSyncCount} queued)'
+                  ? 'Offline \u2022 Saved locally (${_store.pendingSyncCount} queued)'
                   : _store.pendingSyncCount == 0
-                  ? 'Online ? Synced to cloud'
-                  : 'Online ? ${_store.pendingSyncCount} pending sync',
+                  ? 'Online \u2022 Synced to cloud'
+                  : 'Online \u2022 ${_store.pendingSyncCount} pending sync',
               onPressed: _store.isSyncing
                   ? null
                   : () async {

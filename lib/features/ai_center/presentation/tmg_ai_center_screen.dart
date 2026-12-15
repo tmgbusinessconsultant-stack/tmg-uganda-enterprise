@@ -3,7 +3,6 @@ import '../../../core/config/market_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/analytics/tmg_ai_tools_engine.dart';
 import '../../../services/offline/tmg_store.dart';
-import '../../platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import '../../platform_v2/services/tmg_platform_v2_service.dart';
 import '../domain/document_permissions.dart';
 import '../services/document_repository.dart';
@@ -319,25 +318,7 @@ color: _activeTab == 2
 selected: _activeTab == 2,
 onSelected: (sel) => setState(() => _activeTab = 2),
 ),
-if (canCreate) ...[
-const SizedBox(width: 6),
-ChoiceChip(
-selectedColor: TmgColors.primaryNavy,
-visualDensity: VisualDensity.compact,
-label: Text(
-'Marketplace',
-style: TextStyle(
-fontSize: 11.5,
-fontWeight: FontWeight.bold,
-color: _activeTab == 4
-? Colors.white
-: TmgColors.primaryNavy,
-),
-),
-selected: _activeTab == 4,
-onSelected: (sel) => setState(() => _activeTab = 4),
-),
-],
+
 if (canAudit) ...[
 const SizedBox(width: 6),
 ChoiceChip(
@@ -373,13 +354,7 @@ onSelected: (sel) => setState(() => _activeTab = 3),
                       DocumentVaultTab(user: user, market: _market, knowledgeBaseOnly: false)
                     else if (_activeTab == 2)
                       DocumentVaultTab(user: user, market: _market, knowledgeBaseOnly: true)
-                    else if (_activeTab == 4 && canCreate)
-                      P3MarketplaceGrowthTab(
-                        store: widget.store,
-                        user: user,
-                        market: _market,
-                        onDocumentCloned: () => setState(() => _activeTab = 1),
-                      )
+
 else
 DocumentAuditTab(user: user),
 ],
