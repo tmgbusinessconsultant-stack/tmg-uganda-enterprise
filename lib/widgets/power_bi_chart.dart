@@ -333,19 +333,23 @@ Row(
 mainAxisSize: MainAxisSize.min,
 children: [
 const Icon(Icons.insights_rounded, color: TmgColors.accentGold, size: 18),
-const SizedBox(width: 6),
-Text(
-'TMG EXECUTIVE BI • ${widget.branchId == 'ALL' ? 'ALL BRANCHES' : widget.branchId.toUpperCase()}',
-style: const TextStyle(
-color: Colors.white,
-fontWeight: FontWeight.w900,
-fontSize: 11,
-letterSpacing: 0.5,
-),
-),
-],
-),
-Wrap(
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'TMG EXECUTIVE BI \u2022 ${widget.branchId == 'ALL' ? 'ALL BRANCHES' : widget.branchId.toUpperCase()}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 11,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Wrap(
 spacing: 6,
 runSpacing: 6,
 children: [
