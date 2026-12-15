@@ -8,11 +8,15 @@ class CurrencyNeutralAdapter {
     double fallback = 0.0,
   }) {
     final direct = map[neutralKey];
-    if (direct is num) return direct.toDouble();
     for (final key in legacyKeys) {
       final legacyVal = map[key];
-      if (legacyVal is num) return legacyVal.toDouble();
+      if (legacyVal is num) {
+        if (direct is! num || legacyVal.toDouble() != direct.toDouble()) {
+          return legacyVal.toDouble();
+        }
+      }
     }
+    if (direct is num) return direct.toDouble();
     return fallback;
   }
 

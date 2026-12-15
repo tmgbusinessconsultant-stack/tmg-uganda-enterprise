@@ -159,13 +159,15 @@ jobs:
       - name: Build Windows Release & Compile Single Setup EXE
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
+          $ErrorActionPreference = "Continue"
+          $PSNativeCommandUseErrorActionPreference = $false
           flutter config --enable-windows-desktop
           flutter build windows --release --verbose
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $isccCmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue; $iscc = if ($isccCmd) { $isccCmd.Source } else { @("C:\Program Files\Inno Setup 6\ISCC.exe", "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }; if (-not $iscc) { throw "ISCC.exe not found" }; & $iscc windows/installer/tmg_setup.iss; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force -Path release_assets | Out-Null
-          Copy-Item "build\installer\*.exe" "release_assets\"
+          New-Item -ItemType Directory -Force -Path build\installer | Out-Null
+          Copy-Item "build\installer\*.exe" "release_assets\" -Force
           $pkgDir = "release_assets\TMG-Business-Suite-Windows-$env:GITHUB_REF_NAME"
           New-Item -ItemType Directory -Force -Path "$pkgDir\TMG_Business_Suite" | Out-Null
           Copy-Item "build\windows\x64\runner\Release\*" "$pkgDir\TMG_Business_Suite\" -Recurse -Force
