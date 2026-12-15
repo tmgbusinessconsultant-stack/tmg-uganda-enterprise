@@ -1,4 +1,7 @@
+﻿import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../services/crm/enterprise_crm_pipeline_engine.dart';
 
 class EnterpriseCrmPipelineCard extends StatefulWidget {
@@ -37,6 +40,109 @@ class _EnterpriseCrmPipelineCardState extends State<EnterpriseCrmPipelineCard> {
     }
   }
 
+  Widget _buildFunnelChart(List<CrmDealRecord> deals) {
+    final stages = [
+      CrmPipelineStage.lead,
+      CrmPipelineStage.qualified,
+      CrmPipelineStage.opportunity,
+      CrmPipelineStage.proposal,
+      CrmPipelineStage.won,
+    ];
+    const labels = ['Lead', 'Qual.', 'Opp.', 'Prop.', 'Won'];
+    final totals = stages
+        .map((st) => deals
+            .where((d) => d.stage == st)
+            .fold<double>(0.0, (s, d) => s + d.dealValue))
+        .toList();
+    final peak = totals.reduce((a, b) => a > b ? a : b);
+    if (peak <= 0) return const SizedBox.shrink();
+    final maxY = peak * 1.25;
+    final fmt = NumberFormat.compact(locale: 'en_US');
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'PIPELINE STAGE DISTRIBUTION',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF64748B),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 115,
+            child: BarChart(
+              BarChartData(
+                maxY: maxY,
+                borderData: FlBorderData(show: false),
+                gridData: const FlGridData(show: true, drawVerticalLine: false),
+                titlesData: FlTitlesData(
+                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 40,
+                      getTitlesWidget: (v, _) => Text(
+                        fmt.format(v),
+                        style: const TextStyle(fontSize: 9.5, color: Colors.black54),
+                      ),
+                    ),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (v, _) {
+                        final i = v.toInt();
+                        if (i < 0 || i >= labels.length) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            labels[i],
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F294A),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                barGroups: List.generate(
+                  totals.length,
+                  (i) => BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: totals[i],
+                        color: i == 4
+                            ? TmgColors.statusGreen
+                            : TmgColors.primaryNavy.withValues(alpha: 0.72 + (i * 0.06)),
+                        width: 20,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final analytics = EnterpriseCrmPipelineEngine.analyzePipeline(widget.businessId);
@@ -58,7 +164,7 @@ class _EnterpriseCrmPipelineCardState extends State<EnterpriseCrmPipelineCard> {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'CRM & Sales Funnel Pipeline (Leads → Revenue)',
+                  'CRM & Sales Funnel Pipeline (Leads \u2192 Revenue)',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -66,9 +172,20 @@ class _EnterpriseCrmPipelineCardState extends State<EnterpriseCrmPipelineCard> {
                   ),
                 ),
               ),
-              Text(
-                'Win Rate: ${analytics.winConversionRatePercent}%',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.teal),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.teal.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'Win Rate: ${analytics.winConversionRatePercent}%',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.teal,
+                  ),
+                ),
               ),
             ],
           ),
@@ -83,6 +200,10 @@ class _EnterpriseCrmPipelineCardState extends State<EnterpriseCrmPipelineCard> {
               _kpi('Top Source', analytics.topLeadSource, Colors.teal),
             ],
           ),
+          if (deals.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _buildFunnelChart(deals),
+          ],
           const SizedBox(height: 10),
           ElevatedButton.icon(
             key: const ValueKey('add_crm_lead_btn'),
@@ -130,72 +251,71 @@ class _EnterpriseCrmPipelineCardState extends State<EnterpriseCrmPipelineCard> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${d.companyName} (${d.currencyCode} ${d.dealValue.toStringAsFixed(0)}) • ${d.stage.label}',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
-                      ),
-                    ),
-                    if (d.isOpen)
-                      TextButton(
-                        key: ValueKey('advance_crm_deal_btn_${d.id}'),
-                        onPressed: () async {
-                          final next = _nextStage(d.stage);
-                          await EnterpriseCrmPipelineEngine.advanceStage(
-                            businessId: widget.businessId,
-                            dealId: d.id,
-                            newStage: next,
-                            actorName: widget.bossName,
-                          );
-                          if (!mounted) return;
-                          setState(() {
-                            _statusMsg = next == CrmPipelineStage.won
-                                ? 'Closed Won "${d.companyName}" & posted ${d.currencyCode} ${d.dealValue.toStringAsFixed(0)} to GL Revenue!'
-                                : 'Advanced "${d.companyName}" to ${next.label}.';
-                          });
-                        },
-                        child: Text('Move → ${_nextStage(d.stage).label}', style: const TextStyle(fontSize: 11)),
-                      ),
-                  ],
-                ),
-              );
-            }),
-          ],
-          if (_statusMsg != null) ...[
-            const SizedBox(height: 6),
-            Container(
-              key: const Key('crm_pipeline_status_banner'),
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                _statusMsg!,
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _kpi(String label, String val, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-          Text(val, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color)),
-        ],
-      ),
-    );
-  }
+'${d.companyName} (${d.currencyCode} ${d.dealValue.toStringAsFixed(0)}) \u2022 ${d.stage.label}',
+style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+),
+),
+if (d.isOpen)
+TextButton(
+key: ValueKey('advance_crm_deal_btn_${d.id}'),
+onPressed: () async {
+final next = _nextStage(d.stage);
+await EnterpriseCrmPipelineEngine.advanceStage(
+businessId: widget.businessId,
+dealId: d.id,
+newStage: next,
+actorName: widget.bossName,
+);
+if (!mounted) return;
+setState(() {
+_statusMsg = next == CrmPipelineStage.won
+? 'Closed Won "${d.companyName}" & posted ${d.currencyCode} ${d.dealValue.toStringAsFixed(0)} to GL Revenue!'
+: 'Advanced "${d.companyName}" to ${next.label}.';
+});
+},
+child: Text('Move \u2192 ${_nextStage(d.stage).label}', style: const TextStyle(fontSize: 11)),
+),
+],
+),
+);
+}),
+],
+if (_statusMsg != null) ...[
+const SizedBox(height: 6),
+Container(
+key: const Key('crm_pipeline_status_banner'),
+width: double.infinity,
+padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+decoration: BoxDecoration(
+color: Colors.teal.withValues(alpha: 0.1),
+borderRadius: BorderRadius.circular(8),
+),
+child: Text(
+_statusMsg!,
+style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+),
+),
+],
+],
+),
+);
+}
+Widget _kpi(String label, String val, Color color) {
+return Container(
+padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+decoration: BoxDecoration(
+color: color.withValues(alpha: 0.09),
+borderRadius: BorderRadius.circular(8),
+border: Border.all(color: color.withValues(alpha: 0.35)),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+mainAxisSize: MainAxisSize.min,
+children: [
+Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+Text(val, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
+],
+),
+);
+}
 }
