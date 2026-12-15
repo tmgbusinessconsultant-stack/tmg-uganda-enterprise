@@ -1061,7 +1061,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '${biz.businessName} ? All daily operations, BI reporting, governance & AI tools in one organized hub',
+                                    '${biz.businessName} \u2022 All daily operations, BI reporting, governance & AI tools in one organized hub',
                                     style: const TextStyle(
                                       color: Colors.white70,
                                       fontSize: 11.5,
@@ -1074,7 +1074,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const SizedBox(height: 10),
+                      const Text('CORE OPERATIONS & WORKSPACES', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.black54, letterSpacing: 0.4)),
+                      const SizedBox(height: 6),
                       Row(
                         children: [
                           Expanded(
@@ -1120,7 +1121,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           Expanded(
                             child: _execActionTile(
                               icon: Icons.apps_rounded,
-                              title: ' Workspace',
+                              title: '${config.title} Workspace',
                               subtitle: SubSectorProfile.profilesForSector(
                                 biz.businessType,
                               ).first.operationsTabLabel,
@@ -1186,7 +1187,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
+                      const Text('BI, ANALYTICS & AI INTELLIGENCE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.black54, letterSpacing: 0.4)),
+                      const SizedBox(height: 6),
                       Row(
                         children: [
                           Expanded(
@@ -1264,7 +1267,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
+                      const Text('GOVERNANCE, RBAC & INTEGRATIONS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.black54, letterSpacing: 0.4)),
+                      const SizedBox(height: 6),
                       Row(
                         children: [
                           Expanded(
