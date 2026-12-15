@@ -2077,53 +2077,125 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                   ],
                 ),
               const SizedBox(height: 6),
-              Align(
+              const Align(
                 alignment: Alignment.centerRight,
-                child: Text('Swipe filters sideways to see more', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                child: Text(
+                  'Swipe filters sideways to see more',
+                  style: TextStyle(fontSize: 10, color: Colors.black54),
+                ),
               ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    ChoiceChip(label: const Text('All Sectors', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)), selected: _selectedSector == 'ALL', onSelected: (bool v) => setState(() => _selectedSector = 'ALL')),
-                    const SizedBox(width: 6),
-                    ...BusinessType.values.map(
-                      (bt) => Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(BusinessTypeConfig.configs[bt]!.title, style: const TextStyle(fontSize: 11)),
-                          selected: _selectedSector == bt.name,
-                          onSelected: (bool v) => setState(() => _selectedSector = v ? bt.name : 'ALL'),
+              _MarketArrowFilterRow(
+                children: [
+                  ChoiceChip(
+                    selectedColor: TmgColors.primaryNavy,
+                    label: Text(
+                      'All Sectors',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: _selectedSector == 'ALL'
+                            ? Colors.white
+                            : TmgColors.primaryNavy,
+                      ),
+                    ),
+                    selected: _selectedSector == 'ALL',
+                    onSelected: (bool v) =>
+                        setState(() => _selectedSector = 'ALL'),
+                  ),
+                  const SizedBox(width: 6),
+                  ...BusinessType.values.map(
+                    (bt) => Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        selectedColor: TmgColors.primaryNavy,
+                        label: Text(
+                          BusinessTypeConfig.configs[bt]!.title,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: _selectedSector == bt.name
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: _selectedSector == bt.name
+                                ? Colors.white
+                                : TmgColors.primaryNavy,
+                          ),
+                        ),
+                        selected: _selectedSector == bt.name,
+                        onSelected: (bool v) => setState(
+                          () => _selectedSector = v ? bt.name : 'ALL',
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: _marketHubs.map((hub) => Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(avatar: hub == 'ALL' ? null : const Icon(Icons.location_city, size: 13), label: Text(hub == 'ALL' ? 'All Cities' : hub, style: const TextStyle(fontSize: 11)), selected: _selectedHub == hub, onSelected: (bool v) => setState(() => _selectedHub = v ? hub : 'ALL')))).toList(),
-                ),
-              ),
-              const SizedBox(height: 6),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: categories
-                      .map(
-                        (catItem) => Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: Text(catItem, style: const TextStyle(fontSize: 11)),
-                            selected: _selectedCat == catItem,
-                            onSelected: (bool v) => setState(() => _selectedCat = catItem),
+
+              _MarketArrowFilterRow(
+                children: _marketHubs
+                    .map(
+                      (hub) => Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          selectedColor: TmgColors.primaryNavy,
+                          avatar: hub == 'ALL'
+                              ? null
+                              : Icon(
+                                  Icons.location_city,
+                                  size: 13,
+                                  color: _selectedHub == hub
+                                      ? Colors.white
+                                      : TmgColors.primaryNavy,
+                                ),
+                          label: Text(
+                            hub == 'ALL' ? 'All Cities' : hub,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: _selectedHub == hub
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              color: _selectedHub == hub
+                                  ? Colors.white
+                                  : TmgColors.primaryNavy,
+                            ),
+                          ),
+                          selected: _selectedHub == hub,
+                          onSelected: (bool v) => setState(
+                            () => _selectedHub = v ? hub : 'ALL',
                           ),
                         ),
-                      )
-                      .toList(),
-                ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 6),
+
+              _MarketArrowFilterRow(
+                children: categories
+                    .map(
+                      (catItem) => Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          selectedColor: TmgColors.primaryNavy,
+                          label: Text(
+                            catItem,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: _selectedCat == catItem
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              color: _selectedCat == catItem
+                                  ? Colors.white
+                                  : TmgColors.primaryNavy,
+                            ),
+                          ),
+                          selected: _selectedCat == catItem,
+                          onSelected: (bool v) =>
+                              setState(() => _selectedCat = catItem),
+                        ),
+                      ),
+                    )
+                    .toList(),
               ),
             ],
           ),
@@ -2265,4 +2337,89 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
       ],
     );
   }
+}
+
+
+class _MarketArrowFilterRow extends StatefulWidget {
+  final List<Widget> children;
+  const _MarketArrowFilterRow({required this.children});
+
+  @override
+  State<_MarketArrowFilterRow> createState() => _MarketArrowFilterRowState();
+}
+
+class _MarketArrowFilterRowState extends State<_MarketArrowFilterRow> {
+  final ScrollController _ctrl = ScrollController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _scrollBy(double delta) {
+    if (!_ctrl.hasClients) return;
+    final target = (_ctrl.offset + delta).clamp(
+      0.0,
+      _ctrl.position.maxScrollExtent,
+    );
+    _ctrl.animateTo(
+      target,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        InkWell(
+          onTap: () => _scrollBy(-180),
+          borderRadius: BorderRadius.circular(14),
+          child: const Padding(
+            padding: EdgeInsets.all(4),
+            child: Icon(
+              Icons.chevron_left_rounded,
+              size: 18,
+              color: TmgColors.primaryNavy,
+            ),
+          ),
+        ),
+        Expanded(
+          child: ShaderMask(
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                Colors.transparent,
+                Colors.black,
+                Colors.black,
+                Colors.transparent,
+              ],
+              stops: [0.0, 0.02, 0.98, 1.0],
+            ).createShader(bounds),
+            blendMode: BlendMode.dstIn,
+            child: SingleChildScrollView(
+              controller: _ctrl,
+              scrollDirection: Axis.horizontal,
+              child: Row(children: widget.children),
+),
+),
+),
+InkWell(
+onTap: () => _scrollBy(180),
+borderRadius: BorderRadius.circular(14),
+child: const Padding(
+padding: EdgeInsets.all(4),
+child: Icon(
+Icons.chevron_right_rounded,
+size: 18,
+color: TmgColors.primaryNavy,
+),
+),
+),
+],
+);
+}
 }
