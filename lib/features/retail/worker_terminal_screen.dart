@@ -505,25 +505,43 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               ),
               if (categories.length > 2) ...[
                 const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: categories
-                        .map(
-                          (cat) => Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: ChoiceChip(
-                              label: Text(
-                                cat,
-                                style: const TextStyle(fontSize: 11),
+                ShaderMask(
+                  shaderCallback: (bounds) => const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black,
+                      Colors.black,
+                      Colors.transparent,
+                    ],
+                    stops: [0.0, 0.02, 0.98, 1.0],
+                  ).createShader(bounds),
+                  blendMode: BlendMode.dstIn,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: categories.map((cat) {
+                        final sel = activeCategory == cat;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            selectedColor: TmgColors.primaryNavy,
+                            label: Text(
+                              cat,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: sel ? Colors.white : TmgColors.primaryNavy,
                               ),
-                              selected: activeCategory == cat,
-                              onSelected: (_) =>
-                                  setState(() => _selectedCategory = cat),
                             ),
+                            selected: sel,
+                            onSelected: (_) =>
+                                setState(() => _selectedCategory = cat),
                           ),
-                        )
-                        .toList(),
+                        );
+                      }).toList(),
+                    ),
                   ),
                 ),
               ],
@@ -540,22 +558,97 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               else
                 ...visibleItems.map((item) {
                   final out = item.isOutOfStock;
+                  final low = item.trackStock && item.isLowStock && !out;
+                  final inCartQty = cartItems
+                      .where((c) => c.item.id == item.id)
+                      .fold<int>(0, (s, c) => s + c.quantity);
                   final stockText = item.trackStock
                       ? '(${item.stockQty} left)'
                       : '(Open / Service)';
+                  final badgeLabel = out
+                      ? 'OUT OF STOCK'
+                      : low
+                          ? 'LOW: ${item.stockQty}'
+                          : item.trackStock
+                              ? '${item.stockQty} IN STOCK'
+                              : 'SERVICE';
+                  final badgeColor = out
+                      ? TmgColors.statusRed
+                      : low
+                          ? Colors.orange.shade800
+                          : item.trackStock
+                              ? TmgColors.statusGreen
+                              : Colors.indigo;
                   return Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(
+                        color: inCartQty > 0
+                            ? TmgColors.primaryNavy
+                            : Colors.grey.shade200,
+                        width: inCartQty > 0 ? 1.5 : 1.0,
+                      ),
+                    ),
                     child: ListTile(
                       dense: true,
                       leading: ProductPhotoHelper.buildThumbnail(
                         item.imageUrl,
-                        size: 42,
+                        size: 44,
                       ),
                       title: Text(
                         '${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      subtitle: Text(
-                        '${item.category}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 ${item.barcode}" : ""}',
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              '${item.category}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 ${item.barcode}" : ""}',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: badgeColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                badgeLabel,
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: badgeColor,
+                                ),
+                              ),
+                            ),
+                            if (inCartQty > 0)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: TmgColors.primaryNavy,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  'IN CART \u00D7$inCartQty',
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                       trailing: IconButton(
                         icon: Icon(
@@ -827,27 +920,47 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: PaymentMethod.values
-                              .map(
-                                (pm) => Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: ChoiceChip(
-                                    label: Text(
-                                      pm.displayName,
-                                      style: const TextStyle(fontSize: 11),
-                                    ),
-                                    selected: _paymentMethod == pm,
-                                    onSelected: (_) =>
-                                        setState(() => _paymentMethod = pm),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ),
+                      ShaderMask(
+                        shaderCallback: (bounds) => const LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black,
+                            Colors.black,
+                            Colors.transparent,
+                          ],
+                          stops: [0.0, 0.02, 0.98, 1.0],
+                        ).createShader(bounds),
+                        blendMode: BlendMode.dstIn,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: PaymentMethod.values.map((pm) {
+                              final sel = _paymentMethod == pm;
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  selectedColor: TmgColors.primaryNavy,
+label: Text(
+pm.displayName,
+style: TextStyle(
+fontSize: 11,
+fontWeight: FontWeight.bold,
+color: sel
+? Colors.white
+: TmgColors.primaryNavy,
+),
+),
+selected: sel,
+onSelected: (_) =>
+setState(() => _paymentMethod = pm),
+),
+);
+}).toList(),
+),
+),
+),
                       const Divider(),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
