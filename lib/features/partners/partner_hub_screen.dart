@@ -221,7 +221,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                             ),
                             child: Text(
                               overflow: TextOverflow.ellipsis,
-                            ' |  ${p.averageRating.toStringAsFixed(1)} | Trust ${p.trustScore.toStringAsFixed(0)}/100',
+                            '\u2B50 ${p.averageRating.toStringAsFixed(1)} \u2022 Trust ${p.trustScore.toStringAsFixed(0)}/100',
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -372,6 +372,16 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                         const SizedBox(width: 10),
                         _metricPill('Lifetime', '${w.currencyCode} ${w.lifetimeEarnings.toStringAsFixed(0)}'),
                       ],
+                    ),
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: (p.trustScore / 100.0).clamp(0.05, 1.0),
+                        minHeight: 5,
+                        backgroundColor: Colors.white12,
+                        color: const Color(0xFF6EE7B7),
+                      ),
                     ),
                   ],
                 ),

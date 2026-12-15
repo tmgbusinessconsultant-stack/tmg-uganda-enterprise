@@ -81,6 +81,16 @@ class _CommercialMarketplaceCardState extends State<CommercialMarketplaceCard> {
               _chip('30D Renewals', saasRev.renewalsDueIn30Days.toString(), Colors.indigo),
             ],
           ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: (activeConnectors.length / 6.0).clamp(0.05, 1.0),
+              minHeight: 5,
+              backgroundColor: Colors.grey.shade200,
+              color: const Color(0xFF16A34A),
+            ),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,

@@ -168,7 +168,7 @@ class _P4EcosystemMarketplaceCardState
                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            'Category: ${app.category} ? \$${app.monthlyPriceUsd.toStringAsFixed(0)}/mo ? Evidence: ${app.evidence.evidenceReferenceId}',
+                            'Category: ${app.category} \u2022 \$${app.monthlyPriceUsd.toStringAsFixed(0)}/mo \u2022 Evidence: ${app.evidence.evidenceReferenceId}',
                             style: const TextStyle(fontSize: 11, color: Colors.black54),
                           ),
                         ],

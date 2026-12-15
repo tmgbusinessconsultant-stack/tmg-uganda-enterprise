@@ -283,11 +283,19 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                             Padding(
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
+                                selectedColor: TmgColors.primaryNavy,
                                 selected: _statusFilter == f,
                                 label: Text(
                                   f == 'ALL'
                                       ? 'All (${myOrders.length})'
                                       : SupplierOrderStatus.label(f),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: _statusFilter == f
+                                        ? Colors.white
+                                        : TmgColors.primaryNavy,
+                                  ),
                                 ),
                                 onSelected: (_) =>
                                     setState(() => _statusFilter = f),
@@ -370,30 +378,44 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
 
                         return Padding(
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                          child: Row(
+                          child: Column(
                             children: [
-                              kpiPill(
-                                'DELIVERED',
-                                CurrencyService.format(
-                                  deliveredTotal,
-                                  dispCurrency,
-                                ),
-                                TmgColors.statusGreen,
+                              Row(
+                                children: [
+                                  kpiPill(
+                                    'DELIVERED',
+                                    CurrencyService.format(
+                                      deliveredTotal,
+                                      dispCurrency,
+                                    ),
+                                    TmgColors.statusGreen,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  kpiPill(
+                                    'ACTIVE POs',
+                                    CurrencyService.format(
+                                      pipelineTotal,
+                                      dispCurrency,
+                                    ),
+                                    TmgColors.primaryNavy,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  kpiPill(
+                                    'FULFILL SLA',
+                                    '$slaPct% ($deliveredCount/$nonCancelled)',
+                                    Colors.teal.shade800,
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 6),
-                              kpiPill(
-                                'ACTIVE POs',
-                                CurrencyService.format(
-                                  pipelineTotal,
-                                  dispCurrency,
+                              const SizedBox(height: 6),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: (slaPct / 100.0).clamp(0.05, 1.0),
+                                  minHeight: 5,
+                                  backgroundColor: Colors.grey.shade200,
+                                  color: Colors.teal.shade700,
                                 ),
-                                TmgColors.primaryNavy,
-                              ),
-                              const SizedBox(width: 6),
-                              kpiPill(
-                                'FULFILL SLA',
-                                '$slaPct% ($deliveredCount/$nonCancelled)',
-                                Colors.teal.shade800,
                               ),
                             ],
                           ),
