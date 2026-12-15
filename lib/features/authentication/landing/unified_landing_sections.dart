@@ -671,12 +671,19 @@ class UnifiedHeroSection extends StatelessWidget {
         ],
       ],
     );
+    const impactStats = [
+      ('190+', 'Global Currencies', Colors.amberAccent),
+      ('14+', 'Industry Verticals', Colors.lightBlueAccent),
+      ('100%', 'Offline-First POS & Sync', Colors.greenAccent),
+      ('AES-256', 'Encrypted & Audit-Ready', Color(0xFFC4B5FD)),
+    ];
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 34, 20, 30),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF071120), Color(0xFF0F233C)],
+          colors: [Color(0xFF050C18), Color(0xFF0B1E38), Color(0xFF102B4E)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -700,7 +707,61 @@ class UnifiedHeroSection extends StatelessWidget {
                 const SizedBox(height: 22),
                 previewCard,
               ],
-              const SizedBox(height: 26),
+              const SizedBox(height: 24),
+              LayoutBuilder(
+                builder: (context, c) {
+                  final cols = c.maxWidth >= 760 ? 4 : 2;
+                  const gap = 10.0;
+                  final tileW = (c.maxWidth - gap * (cols - 1)) / cols;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: impactStats
+                        .map(
+                          (st) => Container(
+                            width: tileW,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: st.$3.withValues(alpha: 0.28),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  st.$1,
+                                  style: TextStyle(
+                                    color: st.$3,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 20,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  st.$2,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -839,6 +900,16 @@ class UnifiedPricingSection extends StatelessWidget {
                                 : Colors.black12,
                             width: p.highlight ? 2 : 1,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: p.highlight
+                                  ? TmgColors.executiveGold
+                                      .withValues(alpha: 0.22)
+                                  : Colors.black.withValues(alpha: 0.04),
+                              blurRadius: p.highlight ? 16 : 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -997,63 +1068,21 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
-    final departments = [
-      (
-        'SALES & POS',
-        'Fast checkout, Receipts, Discounts, Returns, Mobile & Card payments',
-        Icons.point_of_sale,
-      ),
-      (
-        'INVENTORY',
-        'Stock tracking, Purchase orders, Supplier management, Low-stock alerts',
-        Icons.inventory_2,
-      ),
-      (
-        'PAYROLL & HR',
-        'Employee management, Attendance, Payroll processing, Salary reports',
-        Icons.badge,
-      ),
-      (
-        'CRM',
-        'Customer profiles, Loyalty tracking, Sales history, Follow-ups',
-        Icons.groups,
-      ),
-      (
-        'ACCOUNTING',
-        'Double-entry ledger, Expenses, Profit reports, Audit-ready records',
-        Icons.account_balance_wallet,
-      ),
-      (
-        'AI ASSISTANT',
-        'Business insights, Forecasting, Document generation, Marketplace discovery',
-        Icons.auto_awesome,
-      ),
+        final departments = [
+      ('SALES & POS', 'Fast checkout, Receipts, Discounts, Returns, Mobile & Card payments', Icons.point_of_sale, TmgColors.statusGreen),
+      ('INVENTORY', 'Stock tracking, Purchase orders, Supplier management, Low-stock alerts', Icons.inventory_2, Colors.orange.shade800),
+      ('PAYROLL & HR', 'Employee management, Attendance, Payroll processing, Salary reports', Icons.badge, Colors.indigo),
+      ('CRM', 'Customer profiles, Loyalty tracking, Sales history, Follow-ups', Icons.groups, Colors.teal.shade700),
+      ('ACCOUNTING', 'Double-entry ledger, Expenses, Profit reports, Audit-ready records', Icons.account_balance_wallet, TmgColors.primaryNavy),
+      ('AI ASSISTANT', 'Business insights, Forecasting, Document generation, Marketplace discovery', Icons.auto_awesome, Colors.deepPurple),
     ];
-    final whyTmg = [
-      (
-        'Offline First',
-        'Continue selling without internet and auto-sync when reconnected.',
-      ),
-      (
-        'AI Powered',
-        'Built-in AI Auditor, Business Advisor, Document Studio & Public Marketplace.',
-      ),
-      (
-        'Multi-Currency 190+',
-        'Canonical USD analytics with automatic local display conversion.',
-      ),
-      (
-        'Multi-Branch',
-        'Manage 1 to unlimited locations with branch-level stock & PIN isolation.',
-      ),
-      (
-        'Enterprise Security',
-        'Role permissions, SHA-256 PIN hashing, audit logs & device locks.',
-      ),
-      (
-        'Global Ready',
-        'Runs natively across Web, Windows Desktop, Android, iPhone & Tablet.',
-      ),
+        final whyTmg = [
+      ('Offline First', 'Continue selling without internet and auto-sync when reconnected.', Icons.wifi_off_rounded),
+      ('AI Powered', 'Built-in AI Auditor, Business Advisor, Document Studio & Public Marketplace.', Icons.auto_awesome),
+      ('Multi-Currency 190+', 'Canonical USD analytics with automatic local display conversion.', Icons.currency_exchange),
+      ('Multi-Branch', 'Manage 1 to unlimited locations with branch-level stock & PIN isolation.', Icons.account_tree_rounded),
+      ('Enterprise Security', 'Role permissions, SHA-256 PIN hashing, audit logs & device locks.', Icons.verified_user_rounded),
+      ('Global Ready', 'Runs natively across Web, Windows Desktop, Android, iPhone & Tablet.', Icons.devices_rounded),
     ];
     final aiCapabilities = [
       'AI Business Advisor',
@@ -1127,19 +1156,32 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: Colors.black12),
+                                  border: Border.all(
+                                    color: d.$4.withValues(alpha: 0.24),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.03),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
                                 ),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    CircleAvatar(
-                                      radius: 19,
-                                      backgroundColor: TmgColors.primaryNavy
-                                          .withValues(alpha: 0.1),
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: d.$4.withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(11),
+                                      ),
                                       child: Icon(
                                         d.$3,
-                                        color: TmgColors.primaryNavy,
-                                        size: 19,
+                                        color: d.$4,
+                                        size: 20,
                                       ),
                                     ),
                                     const SizedBox(width: 12),
@@ -1150,10 +1192,10 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                         children: [
                                           Text(
                                             d.$1,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.w900,
                                               fontSize: 13,
-                                              color: TmgColors.primaryNavy,
+                                              color: d.$4,
                                             ),
                                           ),
                                           const SizedBox(height: 4),
@@ -1351,20 +1393,44 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.06),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: Colors.white12),
+                                  border: Border.all(
+                                    color: TmgColors.executiveGold
+                                        .withValues(alpha: 0.25),
+                                  ),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      '\u2605 ${item.$1}',
-                                      style: const TextStyle(
-                                        color: Colors.amberAccent,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 13.5,
-                                      ),
+                                    Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(6),
+                                          decoration: BoxDecoration(
+                                            color: TmgColors.executiveGold
+                                                .withValues(alpha: 0.16),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: Icon(
+                                            item.$3,
+                                            size: 16,
+                                            color: Colors.amberAccent,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 9),
+                                        Expanded(
+                                          child: Text(
+                                            item.$1,
+                                            style: const TextStyle(
+                                              color: Colors.amberAccent,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 13.5,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(height: 5),
+                                    const SizedBox(height: 8),
                                     Text(
                                       item.$2,
                                       style: const TextStyle(
