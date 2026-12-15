@@ -103,7 +103,7 @@ class _EnterpriseForecastingScreenState
                 borderData: FlBorderData(show: false),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28, getTitlesWidget: (_, _) => const SizedBox.shrink())),
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
@@ -265,17 +265,25 @@ class _EnterpriseForecastingScreenState
                               fontSize: 12.5),
                         ),
                       ),
-                      Chip(
-                        backgroundColor: runwayColor.withValues(alpha: 0.25),
-                        side: BorderSide(color: runwayColor),
-                        label: Text(
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF061A2E),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: runwayColor, width: 1.4),
+                        ),
+                        child: Text(
                           'Cash Runway: $runwayDays Days',
-style: const TextStyle(
-color: Colors.white,
-fontWeight: FontWeight.bold,
-fontSize: 10.5),
-),
-),
+                          style: TextStyle(
+                            color: runwayColor,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
 ],
 ),
 const SizedBox(height: 4),

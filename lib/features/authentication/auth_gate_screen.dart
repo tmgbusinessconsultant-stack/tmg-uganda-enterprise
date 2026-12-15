@@ -754,67 +754,85 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          OutlinedButton.icon(
-            onPressed: () {
-              Navigator.pop(ctx);
-              widget.store.enterDemoWorkspace(
-                market: widget.marketConfig.market,
-                role: 'WORKER',
-              );
-              InternationalDemoSeeder.ensureSeeded(
-                businessId: widget.store.activeBusiness.id,
-                businessName: widget.store.activeBusiness.businessName,
-                currencyCode: widget.store.currencyCode,
-              );
-            },
-            icon: const Icon(Icons.point_of_sale, size: 17),
-            label: const Text('Cashier POS Terminal'),
-          ),
-          OutlinedButton.icon(
-            onPressed: () {
-              Navigator.pop(ctx);
-              InternationalDemoSeeder.ensureSeeded(
-                businessId: widget.store.activeBusiness.id,
-                businessName: widget.store.activeBusiness.businessName,
-                currencyCode: widget.store.currencyCode,
-              );
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => RoleTailoredWorkspaceScreen(
-                    businessId: widget.store.activeBusiness.id,
-                    actorName: 'Demo Financial Controller',
-                    roleCode: 'ACCOUNTING_MANAGER',
-                    currencyCode: widget.store.currencyCode,
+          SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
                   ),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    widget.store.enterDemoWorkspace(
+                      market: widget.marketConfig.market,
+                      role: 'WORKER',
+                    );
+                    InternationalDemoSeeder.ensureSeeded(
+                      businessId: widget.store.activeBusiness.id,
+                      businessName: widget.store.activeBusiness.businessName,
+                      currencyCode: widget.store.currencyCode,
+                    );
+                  },
+                  icon: const Icon(Icons.point_of_sale, size: 17),
+                  label: const Text('Cashier POS Terminal'),
                 ),
-              );
-            },
-            icon: const Icon(Icons.account_balance, size: 17),
-            label: const Text('Accountant GL Workspace'),
-          ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    InternationalDemoSeeder.ensureSeeded(
+                      businessId: widget.store.activeBusiness.id,
+                      businessName: widget.store.activeBusiness.businessName,
+                      currencyCode: widget.store.currencyCode,
+                    );
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => RoleTailoredWorkspaceScreen(
+                          businessId: widget.store.activeBusiness.id,
+                          actorName: 'Demo Financial Controller',
+                          roleCode: 'ACCOUNTING_MANAGER',
+                          currencyCode: widget.store.currencyCode,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.account_balance, size: 17),
+                  label: const Text('Accountant GL Workspace'),
+                ),
+                const SizedBox(height: 8),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    widget.store.enterDemoWorkspace(
+                      market: widget.marketConfig.market,
+                      role: 'BOSS',
+                    );
+                    InternationalDemoSeeder.ensureSeeded(
+                      businessId: widget.store.activeBusiness.id,
+                      businessName: widget.store.activeBusiness.businessName,
+                      currencyCode: widget.store.currencyCode,
+                    );
+                  },
+                  icon: const Icon(Icons.dashboard_customize, size: 17),
+                  label: const Text('CEO & 12-Industry Command'),
+                ),
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+              ],
             ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              widget.store.enterDemoWorkspace(
-                market: widget.marketConfig.market,
-                role: 'BOSS',
-              );
-              InternationalDemoSeeder.ensureSeeded(
-                businessId: widget.store.activeBusiness.id,
-                businessName: widget.store.activeBusiness.businessName,
-                currencyCode: widget.store.currencyCode,
-              );
-            },
-            icon: const Icon(Icons.admin_panel_settings, size: 17),
-            label: const Text('CEO & 12-Industry Command'),
           ),
         ],
       ),

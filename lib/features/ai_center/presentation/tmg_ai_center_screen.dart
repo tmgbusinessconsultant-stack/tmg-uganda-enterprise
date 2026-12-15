@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../core/config/market_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/analytics/tmg_ai_tools_engine.dart';
@@ -250,53 +250,117 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          if (canCreate) ...[
-                            ChoiceChip(
-                              visualDensity: VisualDensity.compact,
-                              label: const Text('AI Studio', style: TextStyle(fontSize: 11.5)),
-                              selected: _activeTab == 0,
-                              onSelected: (sel) => setState(() => _activeTab = 0),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          ChoiceChip(
-                            visualDensity: VisualDensity.compact,
-                            label: Text(canCreate ? 'Vault' : 'Assigned Docs', style: const TextStyle(fontSize: 11.5)),
-                            selected: _activeTab == 1,
-                            onSelected: (sel) => setState(() => _activeTab = 1),
-                          ),
-                          const SizedBox(width: 6),
-                          ChoiceChip(
-                            visualDensity: VisualDensity.compact,
-                            label: const Text('Knowledge', style: TextStyle(fontSize: 11.5)),
-                            selected: _activeTab == 2,
-                            onSelected: (sel) => setState(() => _activeTab = 2),
-                          ),
-                          if (canCreate) ...[
-                            const SizedBox(width: 6),
-                            ChoiceChip(
-                              visualDensity: VisualDensity.compact,
-                              label: const Text('Marketplace', style: TextStyle(fontSize: 11.5)),
-                              selected: _activeTab == 4,
-                              onSelected: (sel) => setState(() => _activeTab = 4),
-                            ),
-                          ],
-                          if (canAudit) ...[
-                            const SizedBox(width: 6),
-                            ChoiceChip(
-                              visualDensity: VisualDensity.compact,
-                              label: const Text('Audit', style: TextStyle(fontSize: 11.5)),
-                              selected: _activeTab == 3,
-                              onSelected: (sel) => setState(() => _activeTab = 3),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                    ShaderMask(
+                      shaderCallback: (bounds) => const LinearGradient(
+begin: Alignment.centerLeft,
+end: Alignment.centerRight,
+colors: [
+Colors.transparent,
+Colors.black,
+Colors.black,
+Colors.transparent,
+],
+stops: [0.0, 0.02, 0.98, 1.0],
+).createShader(bounds),
+blendMode: BlendMode.dstIn,
+child: SingleChildScrollView(
+scrollDirection: Axis.horizontal,
+child: Row(
+children: [
+if (canCreate) ...[
+ChoiceChip(
+selectedColor: TmgColors.primaryNavy,
+visualDensity: VisualDensity.compact,
+label: Text(
+'AI Studio',
+style: TextStyle(
+fontSize: 11.5,
+fontWeight: FontWeight.bold,
+color: _activeTab == 0
+? Colors.white
+: TmgColors.primaryNavy,
+),
+),
+selected: _activeTab == 0,
+onSelected: (sel) => setState(() => _activeTab = 0),
+),
+const SizedBox(width: 6),
+],
+ChoiceChip(
+selectedColor: TmgColors.primaryNavy,
+visualDensity: VisualDensity.compact,
+label: Text(
+canCreate ? 'Vault' : 'Assigned Docs',
+style: TextStyle(
+fontSize: 11.5,
+fontWeight: FontWeight.bold,
+color: _activeTab == 1
+? Colors.white
+: TmgColors.primaryNavy,
+),
+),
+selected: _activeTab == 1,
+onSelected: (sel) => setState(() => _activeTab = 1),
+),
+const SizedBox(width: 6),
+ChoiceChip(
+selectedColor: TmgColors.primaryNavy,
+visualDensity: VisualDensity.compact,
+label: Text(
+'Knowledge',
+style: TextStyle(
+fontSize: 11.5,
+fontWeight: FontWeight.bold,
+color: _activeTab == 2
+? Colors.white
+: TmgColors.primaryNavy,
+),
+),
+selected: _activeTab == 2,
+onSelected: (sel) => setState(() => _activeTab = 2),
+),
+if (canCreate) ...[
+const SizedBox(width: 6),
+ChoiceChip(
+selectedColor: TmgColors.primaryNavy,
+visualDensity: VisualDensity.compact,
+label: Text(
+'Marketplace',
+style: TextStyle(
+fontSize: 11.5,
+fontWeight: FontWeight.bold,
+color: _activeTab == 4
+? Colors.white
+: TmgColors.primaryNavy,
+),
+),
+selected: _activeTab == 4,
+onSelected: (sel) => setState(() => _activeTab = 4),
+),
+],
+if (canAudit) ...[
+const SizedBox(width: 6),
+ChoiceChip(
+selectedColor: TmgColors.primaryNavy,
+visualDensity: VisualDensity.compact,
+label: Text(
+'Audit',
+style: TextStyle(
+fontSize: 11.5,
+fontWeight: FontWeight.bold,
+color: _activeTab == 3
+? Colors.white
+: TmgColors.primaryNavy,
+),
+),
+selected: _activeTab == 3,
+onSelected: (sel) => setState(() => _activeTab = 3),
+),
+],
+],
+),
+),
+),
                     const SizedBox(height: 8),
                     if (_activeTab == 0 && canCreate)
                       AiGeneratorTab(
