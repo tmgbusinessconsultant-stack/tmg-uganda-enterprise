@@ -13,6 +13,39 @@ class PartnerAdminOversightCard extends StatelessWidget {
   final TmgStore store;
   const PartnerAdminOversightCard({super.key, required this.store});
 
+
+  Widget _oversightKpiTile(String label, String val, Color accent) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: accent.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: Colors.black54,
+            ),
+          ),
+          Text(
+            val,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              color: accent,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -69,9 +102,33 @@ class PartnerAdminOversightCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      'Platform Commission Revenue: $currency ${platformRev.toStringAsFixed(2)} | Escrow Queue: ${escrowPendingJobs.length} | Disputes: ${disputedJobs.length} | Withdrawals: ${openWithdrawals.length}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _oversightKpiTile(
+                          'Platform Commission Revenue',
+                          '$currency ${platformRev.toStringAsFixed(2)}',
+                          TmgColors.statusGreen,
+                        ),
+                        _oversightKpiTile(
+                          'Escrow Queue',
+                          '${escrowPendingJobs.length}',
+                          TmgColors.primaryNavy,
+                        ),
+                        _oversightKpiTile(
+                          'Disputes',
+                          '${disputedJobs.length}',
+                          disputedJobs.isNotEmpty
+                              ? TmgColors.statusRed
+                              : Colors.blueGrey,
+                        ),
+                        _oversightKpiTile(
+                          'Withdrawals',
+                          '${openWithdrawals.length}',
+                          Colors.teal.shade700,
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 10),
                     Align(
