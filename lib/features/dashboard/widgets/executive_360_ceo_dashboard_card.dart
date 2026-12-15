@@ -1,8 +1,9 @@
-import '../../../services/platform_core/enterprise_tenant_health_and_routing.dart';
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../models/business_model.dart';
 import '../../../services/analytics/executive_360_command_engine.dart';
+import '../../../services/platform_core/enterprise_tenant_health_and_routing.dart';
 
 class Executive360CeoDashboardCard extends StatefulWidget {
   final String businessId;
@@ -48,22 +49,45 @@ class _Executive360CeoDashboardCardState
   @override
   Widget build(BuildContext context) {
     final s = _snap;
+    final tenantHealth =
+        EnterpriseTenantHealthEngine.evaluate(widget.businessId);
+    final marginPositive = (s?.netMarginPercent ?? 0) >= 0;
+    final complianceScore = s?.enterpriseComplianceScore ?? 0;
+    final complianceColor = complianceScore >= 80
+        ? TmgColors.statusGreen
+        : complianceScore >= 60
+            ? TmgColors.accentGold
+            : Colors.redAccent;
+    final tenantColor = tenantHealth.overallHealthPercent >= 80
+        ? Colors.greenAccent
+        : tenantHealth.overallHealthPercent >= 60
+            ? Colors.amberAccent
+            : Colors.redAccent;
+
     return Container(
       key: const Key('executive_360_ceo_dashboard_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF0F294A), Color(0xFF173D6E)],
+          colors: [Color(0xFF0A1F3A), Color(0xFF173F73)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: TmgColors.primaryNavy.withValues(alpha: 0.18),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: s == null
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(12),
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.white),
               ),
             )
           : Column(
@@ -71,23 +95,139 @@ class _Executive360CeoDashboardCardState
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.radar_rounded, size: 19, color: Colors.amberAccent),
+                    const Icon(Icons.radar_rounded,
+                        size: 20, color: Colors.amberAccent),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
-                        'Executive 360° CEO Command View',
+                        'Executive 360\u00B0 CEO Command View',
                         style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
                           color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: tenantColor.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: tenantColor),
+                      ),
+                      child: Text(
+                        tenantHealth.healthStatus,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                          color: tenantColor,
                         ),
                       ),
                     ),
                     IconButton(
                       key: const ValueKey('refresh_exec_360_btn'),
-                      tooltip: 'Refresh 360° KPIs',
-                      icon: const Icon(Icons.refresh, size: 17, color: Colors.white70),
+                      tooltip: 'Refresh 360\u00B0 KPIs',
+                      icon: const Icon(Icons.refresh,
+                          size: 17, color: Colors.white70),
                       onPressed: _load,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final heroCards = [
+                      _heroMetricCard(
+                        label: 'GL Revenue',
+                        value:
+                            '${s.currencyCode} ${s.recognizedRevenue.toStringAsFixed(0)}',
+                        sub: 'Recognized Ledger',
+                        accent: Colors.amberAccent,
+                        icon: Icons.account_balance_outlined,
+                      ),
+                      _heroMetricCard(
+                        label: 'Net Margin',
+                        value: '${s.netMarginPercent}%',
+                        sub: marginPositive
+                            ? 'Positive Margin'
+                            : 'Margin Watch',
+                        accent: marginPositive
+                            ? Colors.greenAccent
+                            : Colors.redAccent,
+                        icon: Icons.trending_up_rounded,
+                      ),
+                      _heroMetricCard(
+                        label: 'Net Cash',
+                        value:
+                            '${s.currencyCode} ${s.netCashPosition.toStringAsFixed(0)}',
+                        sub: 'Treasury Liquidity',
+                        accent: Colors.lightBlueAccent,
+                        icon: Icons.account_balance_wallet_outlined,
+                      ),
+                      _heroMetricCard(
+                        label: 'Weighted CRM',
+                        value:
+                            '${s.currencyCode} ${s.weightedForecastValue.toStringAsFixed(0)}',
+                        sub: 'Pipeline Forecast',
+                        accent: Colors.purpleAccent.shade100,
+                        icon: Icons.filter_alt_outlined,
+                      ),
+                    ];
+                    if (constraints.maxWidth >= 640) {
+                      return Row(
+                        children: [
+                          for (int i = 0; i < heroCards.length; i++) ...[
+                            Expanded(child: heroCards[i]),
+                            if (i < heroCards.length - 1)
+                              const SizedBox(width: 8),
+                          ],
+                        ],
+                      );
+                    }
+                    return Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: heroCards[0]),
+                            const SizedBox(width: 8),
+                            Expanded(child: heroCards[1]),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(child: heroCards[2]),
+                            const SizedBox(width: 8),
+                            Expanded(child: heroCards[3]),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _gaugeCard(
+                        label: 'Compliance',
+                        value: '${s.enterpriseComplianceScore}/100',
+                        progress: (complianceScore / 100.0).clamp(0.05, 1.0),
+                        accent: complianceColor,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _gaugeCard(
+                        label: 'Tenant Health',
+                        value:
+                            '${tenantHealth.overallHealthPercent}% (${tenantHealth.healthStatus})',
+                        progress:
+                            (tenantHealth.overallHealthPercent / 100.0)
+                                .clamp(0.05, 1.0),
+                        accent: tenantColor,
+                      ),
                     ),
                   ],
                 ),
@@ -96,69 +236,190 @@ class _Executive360CeoDashboardCardState
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _metricTile('GL Revenue', '${s.currencyCode} ${s.recognizedRevenue.toStringAsFixed(0)}'),
-                    _metricTile('Net Margin', '${s.netMarginPercent}%'),
-                    _metricTile('Net Cash', '${s.currencyCode} ${s.netCashPosition.toStringAsFixed(0)}'),
-                    _metricTile('Weighted CRM', '${s.currencyCode} ${s.weightedForecastValue.toStringAsFixed(0)}'),
-                    _metricTile('Compliance', '${s.enterpriseComplianceScore}/100'),
-                    _metricTile('Asset NBV', '${s.currencyCode} ${s.totalAssetNetBookValue.toStringAsFixed(0)}'),
-                    _metricTile('Action Queue', '${s.openApprovalsAndTasks} Open'),
-                    _metricTile('Unread Alerts', '${s.unreadNotificationsCount} Alerts'),
-                    _metricTile('Tenant Health', '${EnterpriseTenantHealthEngine.evaluate(widget.businessId).overallHealthPercent}% (${EnterpriseTenantHealthEngine.evaluate(widget.businessId).healthStatus})'),
+                    _metricTile('Asset NBV',
+                        '${s.currencyCode} ${s.totalAssetNetBookValue.toStringAsFixed(0)}'),
+                    _metricTile(
+                        'Action Queue', '${s.openApprovalsAndTasks} Open'),
+                    _metricTile('Unread Alerts',
+                        '${s.unreadNotificationsCount} Alerts'),
                   ],
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   key: const ValueKey('copy_ceo_360_briefing_btn'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white38),
-                  ),
-                  onPressed: () {
-                    final text = s.toCeoBriefingText();
-                    Clipboard.setData(ClipboardData(text: text));
-                    setState(() => _copiedBanner = text);
-                  },
-                  icon: const Icon(Icons.copy_all_outlined, size: 15),
-                  label: const Text('Copy Executive 360° Board Briefing', style: TextStyle(fontSize: 11.5)),
-                ),
-                if (_copiedBanner != null) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    key: const Key('ceo_360_briefing_preview'),
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      _copiedBanner!,
-                      style: const TextStyle(fontSize: 10.5, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-    );
-  }
-
-  Widget _metricTile(String label, String value) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: Colors.white24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 10, color: Colors.white70)),
-          Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-        ],
-      ),
-    );
-  }
+style: OutlinedButton.styleFrom(
+foregroundColor: Colors.white,
+side: const BorderSide(color: Colors.white38),
+),
+onPressed: () {
+final text = s.toCeoBriefingText();
+Clipboard.setData(ClipboardData(text: text));
+setState(() => _copiedBanner = text);
+},
+icon: const Icon(Icons.copy_all_outlined, size: 15),
+label: const Text(
+'Copy Executive 360\u00B0 Board Briefing',
+style: TextStyle(fontSize: 11.5),
+),
+),
+if (_copiedBanner != null) ...[
+const SizedBox(height: 8),
+Container(
+key: const Key('ceo_360_briefing_preview'),
+width: double.infinity,
+padding: const EdgeInsets.all(8),
+decoration: BoxDecoration(
+color: Colors.black.withValues(alpha: 0.25),
+borderRadius: BorderRadius.circular(8),
+),
+child: Text(
+_copiedBanner!,
+style:
+const TextStyle(fontSize: 10.5, color: Colors.white),
+),
+),
+],
+],
+),
+);
+}
+Widget _heroMetricCard({
+required String label,
+required String value,
+required String sub,
+required Color accent,
+required IconData icon,
+}) {
+return Container(
+padding: const EdgeInsets.all(10),
+decoration: BoxDecoration(
+color: Colors.white.withValues(alpha: 0.11),
+borderRadius: BorderRadius.circular(10),
+border: Border.all(color: accent.withValues(alpha: 0.35)),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Flexible(
+child: Text(
+label,
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: const TextStyle(
+fontSize: 10,
+fontWeight: FontWeight.w700,
+color: Colors.white70,
+),
+),
+),
+Icon(icon, size: 14, color: accent),
+],
+),
+const SizedBox(height: 3),
+Text(
+value,
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: const TextStyle(
+fontSize: 14.5,
+fontWeight: FontWeight.w900,
+color: Colors.white,
+),
+),
+const SizedBox(height: 2),
+Text(
+sub,
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: TextStyle(
+fontSize: 9.5,
+fontWeight: FontWeight.w700,
+color: accent,
+),
+),
+],
+),
+);
+}
+Widget _gaugeCard({
+required String label,
+required String value,
+required double progress,
+required Color accent,
+}) {
+return Container(
+padding: const EdgeInsets.all(9),
+decoration: BoxDecoration(
+color: Colors.white.withValues(alpha: 0.08),
+borderRadius: BorderRadius.circular(9),
+border: Border.all(color: Colors.white24),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Text(
+label,
+style: const TextStyle(
+fontSize: 10,
+fontWeight: FontWeight.w700,
+color: Colors.white70,
+),
+),
+Flexible(
+child: Text(
+value,
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: TextStyle(
+fontSize: 10.5,
+fontWeight: FontWeight.w900,
+color: accent,
+),
+),
+),
+],
+),
+const SizedBox(height: 5),
+ClipRRect(
+borderRadius: BorderRadius.circular(4),
+child: LinearProgressIndicator(
+value: progress,
+minHeight: 5,
+backgroundColor: Colors.white12,
+color: accent,
+),
+),
+],
+),
+);
+}
+Widget _metricTile(String label, String value) {
+return Container(
+padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+decoration: BoxDecoration(
+color: Colors.white.withValues(alpha: 0.09),
+borderRadius: BorderRadius.circular(9),
+border: Border.all(color: Colors.white24),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+mainAxisSize: MainAxisSize.min,
+children: [
+Text(label,
+style: const TextStyle(fontSize: 10, color: Colors.white70)),
+Text(value,
+style: const TextStyle(
+fontSize: 12,
+fontWeight: FontWeight.w700,
+color: Colors.white)),
+],
+),
+);
+}
 }
