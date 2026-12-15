@@ -1411,36 +1411,82 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
-                          vertical: 8,
+                          vertical: 10,
                         ),
                         margin: const EdgeInsets.only(bottom: 10),
                         decoration: BoxDecoration(
                           color: Colors.indigo.shade50,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: TmgColors.primaryNavy.withValues(
                               alpha: 0.25,
                             ),
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '${biz.planName.toUpperCase()} QUOTA:',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11.5,
-                                color: TmgColors.primaryNavy,
-                              ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              alignment: WrapAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '${biz.planName.toUpperCase()} QUOTA:',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 11.5,
+                                    color: TmgColors.primaryNavy,
+                                  ),
+                                ),
+                                Text(
+                                  'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  \u2022  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  \u2022  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11.5,
+                            if (biz.maxBranchesAllowed != 999 ||
+                                biz.maxWorkersAllowed != 999) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  if (biz.maxBranchesAllowed != 999)
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(4),
+                                        child: LinearProgressIndicator(
+                                          value: (biz.branches.length /
+                                                  biz.maxBranchesAllowed.clamp(1, 999))
+                                              .clamp(0.05, 1.0),
+                                          minHeight: 5,
+                                          backgroundColor: Colors.white,
+                                          color: TmgColors.primaryNavy,
+                                        ),
+                                      ),
+                                    ),
+                                  if (biz.maxBranchesAllowed != 999 &&
+                                      biz.maxWorkersAllowed != 999)
+                                    const SizedBox(width: 8),
+                                  if (biz.maxWorkersAllowed != 999)
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(4),
+                                        child: LinearProgressIndicator(
+                                          value: (biz.totalWorkerCount /
+                                                  biz.maxWorkersAllowed.clamp(1, 999))
+                                              .clamp(0.05, 1.0),
+                                          minHeight: 5,
+                                          backgroundColor: Colors.white,
+                                          color: TmgColors.statusGreen,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
