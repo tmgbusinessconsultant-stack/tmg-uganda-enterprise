@@ -1,12 +1,12 @@
 ; TMG Enterprise 1-Click Windows Desktop Installer (Inno Setup)
 #define MyAppName "TMG Enterprise"
-#define MyAppVersion "5.4.0"
+#define MyAppVersion "5.6.0"
 #define MyAppPublisher "TMG Business Consulting"
 #define MyAppURL "https://tmgbusinessconsulting.com"
 #define MyAppExeName "tmg_app.exe"
 
 [Setup]
-AppId={{8F4A92C1-4E7B-4B9E-9A3D-530TMGENTERPRISE}
+AppId={{8F4A92C1-4E7B-4B9E-9A3D-5307A9E4B1C2}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
