@@ -37,12 +37,21 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
   int _pagesPrinted = 0;
   final _pageRateCtrl = TextEditingController(text: '1');
   Timer? _cafeTimer;
+  Timer? _printPollTimer;
+  int _lastPrintJobCount = 0;
   int _elapsedSeconds = 0;
   bool _sessionRunning = false;
 
   @override
+  void initState() {
+    super.initState();
+    _printPollTimer = Timer.periodic(const Duration(seconds: 30), (_) { _detectWindowsPrintJobs(); });
+  }
+
+  @override
   void dispose() {
     _cafeTimer?.cancel();
+    _printPollTimer?.cancel();
     _aiPromptCtrl.dispose();
     _aiBearerCtrl.dispose();
     _contactQueryCtrl.dispose();
@@ -163,7 +172,7 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
     try {
       final res = await Process.run('powershell', ['-NoProfile', '-Command', r'(Get-CimInstance Win32_PrintJob -ErrorAction SilentlyContinue | Measure-Object).Count']);
       final count = int.tryParse((res.stdout ?? '').toString().trim()) ?? 0;
-      if (mounted && count > 0) { setState(() => _pagesPrinted += count); }
+      if (mounted && count > _lastPrintJobCount) { final delta = count - _lastPrintJobCount; setState(() { _pagesPrinted += delta; _lastPrintJobCount = count; }); } else if (mounted && count < _lastPrintJobCount) { setState(() => _lastPrintJobCount = count); }
     } catch (_) {}
   }
 
