@@ -46,6 +46,11 @@ class _IntelligenceCommandCenterState extends State<IntelligenceCommandCenter> {
 
   final _pathCtrl = TextEditingController(text: r'C:\Projects\tmg_app');
   final _patternCtrl = TextEditingController();
+  final _tktCustCtrl = TextEditingController();
+  final _tktPhoneCtrl = TextEditingController();
+  final _tktModelCtrl = TextEditingController();
+  final _tktFaultCtrl = TextEditingController();
+  final _certLookupCtrl = TextEditingController();
   String _fileMode = 'LARGEST';
 
   @override
@@ -58,6 +63,11 @@ class _IntelligenceCommandCenterState extends State<IntelligenceCommandCenter> {
     _sysFilterCtrl.dispose();
     _pathCtrl.dispose();
     _patternCtrl.dispose();
+    _tktCustCtrl.dispose();
+    _tktPhoneCtrl.dispose();
+    _tktModelCtrl.dispose();
+    _tktFaultCtrl.dispose();
+    _certLookupCtrl.dispose();
     super.dispose();
   }
 
@@ -355,6 +365,62 @@ Write-Output "PROBLEM_DEVICES=$($bad.Count)"
       setState(() { _executiveSummary = 'All Device scan failed: $e'; _rawOutput = e.toString(); });
     } finally { if (mounted) setState(() => _running = false); }
   }
+  Future<void> _runMultiDeviceAndLogs({required bool logsOnly}) async {
+    setState(() { _running = true; _rawOutput = ''; });
+    final sw = Stopwatch()..start();
+    try {
+      if (logsOnly) {
+        final logs = await widget.agent.captureLiveCrashLogs();
+        sw.stop();
+        setState(() { _lastLatencyMs = sw.elapsedMilliseconds; _executiveSummary = 'Live Crash & Kernel Error Stream captured in ${sw.elapsedMilliseconds}ms'; _rawOutput = logs; });
+      } else {
+        final fleet = await widget.agent.scanAllConnectedDevices();
+        sw.stop();
+        final lines = fleet.asMap().entries.map((e) => '[Device #${e.key + 1}] ${e.value['model']} | OS: ${e.value['os']} | Serial: ${e.value['serial']} | ${e.value['status'] ?? e.value['healthScore'] ?? "OK"}').join('\n');
+        setState(() { _lastLatencyMs = sw.elapsedMilliseconds; _executiveSummary = 'Detected ${fleet.length} active USB / Host device(s) in ${sw.elapsedMilliseconds}ms'; _rawOutput = fleet.isEmpty ? 'No USB phones or workstations detected.' : '=== SIMULTANEOUS MULTI-DEVICE BENCH SCAN ===\n$lines'; });
+      }
+    } catch (e) {
+      sw.stop();
+      setState(() { _executiveSummary = 'Bench Diagnostic Error: $e'; _rawOutput = e.toString(); });
+    } finally { if (mounted) setState(() => _running = false); }
+  }
+
+  Future<void> _handleTicketOrCert(String mode) async {
+    setState(() { _running = true; _rawOutput = ''; });
+    final sw = Stopwatch()..start();
+    try {
+      if (mode == 'CREATE_TICKET') {
+        final created = await widget.agent.submitRepairTicket(customerName: _tktCustCtrl.text.trim().isEmpty ? 'Walk-in Client' : _tktCustCtrl.text.trim(), customerPhone: _tktPhoneCtrl.text.trim(), deviceModel: _tktModelCtrl.text.trim().isEmpty ? 'Mobile / PC Device' : _tktModelCtrl.text.trim(), serialOrImei: widget.agent.deviceUuid, faultDescription: _tktFaultCtrl.text.trim().isEmpty ? 'Full Hardware Diagnostics' : _tktFaultCtrl.text.trim(), estimatedCost: 0);
+        sw.stop();
+        setState(() { _lastLatencyMs = sw.elapsedMilliseconds; _executiveSummary = created['status'] == 'QUEUED_OFFLINE' ? 'Repair Ticket ${created['ticketId']} saved OFFLINE - will sync when online!' : 'Repair Ticket ${created['ticketId']} synced to TMG Cloud!'; _rawOutput = const JsonEncoder.withIndent('  ').convert(created); });
+      } else if (mode == 'LIST_TICKETS') {
+        final list = await widget.agent.fetchRepairTickets();
+        sw.stop();
+        setState(() { _lastLatencyMs = sw.elapsedMilliseconds; _executiveSummary = 'Loaded ${list.length} active Repair Bench Ticket(s) from TMG Cloud'; _rawOutput = const JsonEncoder.withIndent('  ').convert(list); });
+      } else if (mode == 'VERIFY_CERT' || mode == 'REVOKE_CERT') {
+        final certId = _certLookupCtrl.text.trim();
+        if (certId.isEmpty) { throw StateError('Enter a Certificate ID (e.g. TMG-CERT-...) first.'); }
+        final res = await widget.agent.verifyOrRevokeCertificate(certificateId: certId, revoke: mode == 'REVOKE_CERT');
+        sw.stop();
+        setState(() { _lastLatencyMs = sw.elapsedMilliseconds; _executiveSummary = mode == 'REVOKE_CERT' ? 'Certificate $certId REVOKED in TMG Registry' : 'Certificate $certId Verification Result'; _rawOutput = const JsonEncoder.withIndent('  ').convert(res); });
+      }
+    } catch (e) {
+      sw.stop();
+      setState(() { _executiveSummary = 'Cloud Bench Action Error: $e'; _rawOutput = e.toString(); });
+    } finally { if (mounted) setState(() => _running = false); }
+  }
+
+  Future<void> _exportReportToDisk() async {
+    if (_rawOutput.isEmpty) return;
+    final userProfile = Platform.environment['USERPROFILE'] ?? Directory.systemTemp.path;
+    final dir = Directory('$userProfile\\Documents\\TMG_Reports');
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final file = File('${dir.path}\\TMG_Intelligence$ts.txt');
+    await file.writeAsString('$_executiveSummary\n\n$_rawOutput', flush: true);
+    if (Platform.isWindows) { await Process.run('cmd', ['/c', 'start', '', file.path]); }
+    if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved & opened report: ${file.path}'))); }
+  }
 @override
 Widget build(BuildContext context) {
 return Card(
@@ -418,7 +484,13 @@ content: Text('Intelligence output copied to clipboard'),
 },
 icon: const Icon(Icons.copy_all_rounded, size: 16),
 label: const Text('Copy Report'),
-),
+                  ),
+                  const SizedBox(width: 6),
+                  OutlinedButton.icon(
+                    onPressed: _exportReportToDisk,
+                    icon: const Icon(Icons.save_alt_rounded, size: 16),
+                    label: const Text('Export File'),
+                  ),
 ],
 ),
 const SizedBox(height: 14),
@@ -456,10 +528,34 @@ onSelected: (bool _) => setState(() => _subTab = 3),
                 selected: _subTab == 4,
                 onSelected: (bool _) => setState(() => _subTab = 4),
               ),
+              ChoiceChip(
+                avatar: const Icon(Icons.usb_rounded, size: 16),
+                label: const Text('6. Multi-Device & Crash Logs'),
+                selected: _subTab == 5,
+                onSelected: (bool _) => setState(() => _subTab = 5),
+              ),
+              ChoiceChip(
+                avatar: const Icon(Icons.confirmation_number_rounded, size: 16),
+                label: const Text('7. Repair Tickets & Certs'),
+                selected: _subTab == 6,
+                onSelected: (bool _) => setState(() => _subTab = 6),
+              ),
 ],
 ),
 const Divider(height: 24),
-        if (_subTab == 4) ...[
+                if (_subTab == 5) ...[
+          Wrap(spacing: 10, runSpacing: 8, children: [
+            ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0A1628), foregroundColor: Colors.white), onPressed: _running ? null : () => _runMultiDeviceAndLogs(logsOnly: false), icon: const Icon(Icons.devices_rounded, size: 18), label: const Text('Scan All USB & Host Devices')),
+            ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFB91C1C), foregroundColor: Colors.white), onPressed: _running ? null : () => _runMultiDeviceAndLogs(logsOnly: true), icon: const Icon(Icons.bug_report_rounded, size: 18), label: const Text('Capture Live Crash & Kernel Error Logs')),
+          ]),
+        ],
+        if (_subTab == 6) ...[
+          Row(children: [Expanded(child: TextField(controller: _tktCustCtrl, decoration: const InputDecoration(labelText: 'Client Name', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _tktPhoneCtrl, decoration: const InputDecoration(labelText: 'Client Phone', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _tktModelCtrl, decoration: const InputDecoration(labelText: 'Device Model', border: OutlineInputBorder(), isDense: true)))]),
+          const SizedBox(height: 8),
+          Row(children: [Expanded(child: TextField(controller: _tktFaultCtrl, decoration: const InputDecoration(labelText: 'Fault / Service Issue', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white), onPressed: _running ? null : () => _handleTicketOrCert('CREATE_TICKET'), icon: const Icon(Icons.add_task_rounded, size: 18), label: const Text('Create Ticket')), const SizedBox(width: 6), OutlinedButton.icon(onPressed: _running ? null : () => _handleTicketOrCert('LIST_TICKETS'), icon: const Icon(Icons.list_alt_rounded, size: 18), label: const Text('Load Tickets'))]),
+          const SizedBox(height: 10),
+          Row(children: [Expanded(child: TextField(controller: _certLookupCtrl, decoration: const InputDecoration(labelText: 'Certificate ID (e.g. TMG-CERT-...)', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), ElevatedButton.icon(onPressed: _running ? null : () => _handleTicketOrCert('VERIFY_CERT'), icon: const Icon(Icons.verified_rounded, size: 18), label: const Text('Verify Cert')), const SizedBox(width: 6), OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade800), onPressed: _running ? null : () => _handleTicketOrCert('REVOKE_CERT'), icon: const Icon(Icons.block_rounded, size: 18), label: const Text('Revoke Cert'))]),
+        ],if (_subTab == 4) ...[
           Row(
             children: [
               Expanded(child: Text('One click reads CPU, RAM, Battery, Disks, Network, USB/PnP + Problem Devices and gives you a Health Score + Warnings.', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),

@@ -1017,7 +1017,96 @@ Write-Output "$modelStr|$serialNum|$osCaption|$cpuName|$totalRam GB Total ($free
     };
   }
 
-  Future<String> rebootIntoWindowsRecovery({
+    Future<List<Map<String, String>>> scanAllConnectedDevices() async {
+    final results = <Map<String, String>>[];
+    try { final primary = await scanConnectedUsbDevice(); results.add(primary); } catch (_) {}
+    if (Platform.isWindows) {
+      try {
+        final usbPs = await Process.run('powershell', ['-NoProfile', '-Command', r'''$devs = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq "OK" -and ($_.PNPClass -in @("WPD","USBDevice","AndroidUsbDeviceClass","Modem") -or $_.Name -match "iPhone|iPad|Apple Mobile Device|Samsung|TECNO|Infinix|Xiaomi|Redmi|POCO|Huawei|OPPO|vivo|OnePlus|Nokia|Motorola|Google Pixel|Android|MTP") -and $_.Name -notmatch "Root Hub|Host Controller|Composite Device|Input Device" }; foreach ($d in $devs) { Write-Output "$($d.Name)|$($d.Manufacturer)|$($d.DeviceID)|$($d.PNPClass)" }''']);
+        final lines = (usbPs.stdout ?? '').toString().split(RegExp(r'\r?\n')).map((e) => e.trim()).where((e) => e.contains('|')).toList();
+        for (final line in lines) {
+          final cols = line.split('|');
+          final name = cols[0].trim();
+          final mfg = cols.length > 1 ? cols[1].trim() : 'USB';
+          final devId = cols.length > 2 ? cols[2].trim() : '';
+          final serial = devId.contains('\\') ? devId.split('\\').last : devId;
+          final alreadyListed = results.any((r) => r['serial'] == serial || r['model'] == name);
+          if (!alreadyListed) {
+            final isApple = devId.toUpperCase().contains('VID_05AC') || name.toLowerCase().contains('iphone') || name.toLowerCase().contains('ipad');
+            results.add({'os': isApple ? 'iOS / iPadOS (USB)' : 'Android (USB)', 'model': name, 'serial': serial, 'manufacturer': mfg, 'status': 'CONNECTED'});
+          }
+        }
+      } catch (_) {}
+      try {
+        final host = await scanWindowsWorkstation();
+        if (host != null) { results.add({'os': host['os'] ?? 'Windows Workstation', 'model': host['model'] ?? computerName, 'serial': host['serial'] ?? windowsId, 'manufacturer': 'Local Host PC', 'status': 'HEALTH ${host['healthScore'] ?? "95"}/100'}); }
+      } catch (_) {}
+    }
+    return results;
+  }
+
+  Future<String> captureLiveCrashLogs() async {
+    final adb = _resolveAdbExecutable();
+    try {
+      final adbRes = await Process.run(adb, ['devices']);
+      final out = (adbRes.stdout ?? '').toString();
+      if (adbRes.exitCode == 0 && out.contains('\tdevice')) {
+        final logRes = await Process.run(adb, ['logcat', '-d', '-t', '45', '*:E']);
+        final logs = (logRes.stdout ?? '').toString().trim();
+        if (logs.isNotEmpty) { return '=== ANDROID LIVE ERROR LOGCAT (LAST 45 CRITICAL EVENTS) ===\n$logs'; }
+      }
+    } catch (_) {}
+    if (Platform.isWindows) {
+      final winRes = await Process.run('powershell', ['-NoProfile', '-Command', r'''Get-WinEvent -FilterHashtable @{LogName='System'; Level=1,2} -MaxEvents 25 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Id, ProviderName, Message | Format-Table -Wrap -AutoSize | Out-String -Width 160''']);
+      final winLogs = (winRes.stdout ?? '').toString().trim();
+      return winLogs.isNotEmpty ? '=== WINDOWS CRITICAL & ERROR SYSTEM EVENTS (LAST 25) ===\n$winLogs' : 'Zero Critical/Error events found in Windows System Event Log.';
+    }
+    return 'No active ADB device or Windows Event Log available.';
+  }
+
+  Future<Map<String, dynamic>> submitRepairTicket({required String customerName, required String customerPhone, required String deviceModel, required String serialOrImei, required String faultDescription, required double estimatedCost}) async {
+    final cfg = config;
+    final baseUrl = (cfg?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com').replaceAll(RegExp(r'/+$'), '');
+    final ticketId = 'TKT-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
+    final payload = {'ticketId': ticketId, 'companyId': cfg?.companyId ?? 'PLATFORM_HQ', 'stationId': cfg?.stationId ?? 'LOCAL-STATION', 'customerName': customerName, 'customerPhone': customerPhone, 'deviceModel': deviceModel, 'serialOrImei': serialOrImei, 'faultDescription': faultDescription, 'estimatedCost': estimatedCost, 'status': 'OPEN', 'createdAtUtc': DateTime.now().toUtc().toIso8601String()};
+    try {
+      final res = await http.post(Uri.parse('$baseUrl/api/device-intel/repair-tickets'), headers: const {'Content-Type': 'application/json'}, body: jsonEncode(payload)).timeout(const Duration(seconds: 12));
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode != 200 || body['ok'] != true) { throw StateError((body['error'] ?? 'Failed to create repair ticket').toString()); }
+      await appendAuditRecord(technician: cfg?.stationName ?? 'Station Tech', action: 'REPAIR_TICKET_CREATED', detail: '$ticketId for $deviceModel ($serialOrImei)');
+      return payload;
+    } catch (e) {
+      try {
+        final dir = Directory('${Platform.environment['USERPROFILE'] ?? Directory.systemTemp.path}\\Documents\\TMG_Reports');
+        if (!dir.existsSync()) dir.createSync(recursive: true);
+        final qFile = File('${dir.path}\\offline_queue.jsonl');
+        await qFile.writeAsString('${jsonEncode({...payload, 'status': 'QUEUED_OFFLINE', 'queueError': e.toString()})}\n', mode: FileMode.append, flush: true);
+      } catch (_) {}
+      return {...payload, 'status': 'QUEUED_OFFLINE', 'queueError': e.toString()};
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchRepairTickets() async {
+    final baseUrl = (config?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com').replaceAll(RegExp(r'/+$'), '');
+    final res = await http.get(Uri.parse('$baseUrl/api/device-intel/repair-tickets')).timeout(const Duration(seconds: 12));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode != 200 || body['ok'] != true) { throw StateError((body['error'] ?? 'Failed to fetch repair tickets').toString()); }
+    final list = (body['tickets'] as List? ?? []);
+    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> verifyOrRevokeCertificate({required String certificateId, bool revoke = false, String reason = 'Revoked by Station Administrator'}) async {
+    final baseUrl = (config?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com').replaceAll(RegExp(r'/+$'), '');
+    final cleanId = certificateId.trim();
+    if (revoke) {
+      final res = await http.post(Uri.parse('$baseUrl/api/device-intel/certificates/revoke'), headers: const {'Content-Type': 'application/json'}, body: jsonEncode({'certificateId': cleanId, 'reason': reason})).timeout(const Duration(seconds: 12));
+      return jsonDecode(res.body) as Map<String, dynamic>;
+    } else {
+      final res = await http.get(Uri.parse('$baseUrl/api/device-intel/certificates/verify/${Uri.encodeComponent(cleanId)}')).timeout(const Duration(seconds: 12));
+      return jsonDecode(res.body) as Map<String, dynamic>;
+    }
+  }
+Future<String> rebootIntoWindowsRecovery({
     required String technician,
     required String serial,
   }) async {
