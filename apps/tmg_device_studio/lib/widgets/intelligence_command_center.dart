@@ -147,9 +147,17 @@ class _IntelligenceCommandCenterState extends State<IntelligenceCommandCenter> {
   }
 
   Future<void> _runDomainDnsIntel() async {
-    var domain = _domainCtrl.text.trim();
-    if (domain.isEmpty) return;
-    domain = domain
+    var rawInput = _domainCtrl.text.trim();
+    if (rawInput.isEmpty) return;
+
+    String? emailUser;
+    if (rawInput.contains('@') && !rawInput.startsWith('http')) {
+      final parts = rawInput.split('@');
+      emailUser = parts.first.trim();
+      rawInput = parts.last.trim();
+    }
+
+    final domain = rawInput
         .replaceFirst(RegExp(r'^https?://'), '')
         .split('/')
         .first
@@ -181,6 +189,7 @@ class _IntelligenceCommandCenterState extends State<IntelligenceCommandCenter> {
       }
 
       String dnsRecords = '';
+      String mxRecords = '';
       if (Platform.isWindows) {
         final safeDom = domain.replaceAll(RegExp(r'[^A-Za-z0-9\.\-]'), '');
         final ps = await Process.run('powershell', [
@@ -189,19 +198,35 @@ class _IntelligenceCommandCenterState extends State<IntelligenceCommandCenter> {
           'Resolve-DnsName -Name "$safeDom" -ErrorAction SilentlyContinue | Select-Object Name, Type, TTL, IPAddress, NameExchange, Strings | Format-Table -AutoSize | Out-String -Width 140',
         ]);
         dnsRecords = (ps.stdout ?? '').toString().trim();
+
+        final mxPs = await Process.run('powershell', [
+          '-NoProfile',
+          '-Command',
+          'Resolve-DnsName -Name "$safeDom" -Type MX -ErrorAction SilentlyContinue | Select-Object Name, Type, NameExchange, Preference | Format-Table -AutoSize | Out-String -Width 140',
+        ]);
+        mxRecords = (mxPs.stdout ?? '').toString().trim();
       }
       sw.stop();
+
+      final emailSection = emailUser != null
+          ? '=== EMAIL IDENTITY & MAIL DOMAIN PROBE ===\nMailbox: $emailUser@$domain\nMail Provider Domain: $domain\n\n'
+          : '';
+      final mxSection = mxRecords.isNotEmpty
+          ? '=== MAIL EXCHANGE (MX) SERVERS ===\n$mxRecords\n\n'
+          : '';
+
       setState(() {
         _lastLatencyMs = sw.elapsedMilliseconds;
-        _executiveSummary =
-            '$domain -> ${addrs.length} IP(s) resolved | $portStatus (${sw.elapsedMilliseconds}ms)';
+        _executiveSummary = emailUser != null
+            ? 'Email Domain $domain verified (${addrs.length} IPs + MX Mail Servers) | $portStatus (${sw.elapsedMilliseconds}ms)'
+            : '$domain -> ${addrs.length} IP(s) resolved | $portStatus (${sw.elapsedMilliseconds}ms)';
         _rawOutput =
-            '=== RESOLVED IP ADDRESSES ===\n$ipList\n\n=== TCP PORT PROBE ===\n$portStatus\n\n${dnsRecords.isNotEmpty ? "=== DNS RECORDS (A / AAAA / MX / TXT) ===\n$dnsRecords" : ""}';
+            '$emailSection=== RESOLVED IP ADDRESSES ===\n$ipList\n\n=== TCP PORT PROBE ===\n$portStatus\n\n$mxSection${dnsRecords.isNotEmpty ? "=== ALL DNS RECORDS (A / AAAA / TXT / SPF) ===\n$dnsRecords" : ""}';
       });
       await widget.agent.appendAuditRecord(
         technician: widget.technicianName,
         action: 'INTEL_DOMAIN_PROBE',
-        detail: '$domain:$port ($portStatus)',
+        detail: '${emailUser != null ? "$emailUser@" : ""}$domain:$port ($portStatus)',
       );
     } catch (e) {
       sw.stop();
