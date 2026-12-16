@@ -156,7 +156,7 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
     } else {
       final tel = GlobalTelecomAndCurrency.inspectPhone(raw, fallbackDialCode: _defaultDialCode);
       _normalizedPhone = tel.e164;
-      statusLine = 'Verified Voice & WhatsApp Target: \ [\ - \]';
+      statusLine = 'Verified Voice & WhatsApp Target: ${tel.e164} [${tel.country} - ${tel.operatorHint}]';
     }
     int matchingTickets = 0;
     try {
