@@ -74,6 +74,13 @@ class _DeviceStudioWorkstationScreenState
       'Main/Ultra-Wide Cameras, LiDAR & Optical Image Stabilization',
       'Taptic Engine, Dual Speakers, Microphones & Cellular/Wi-Fi',
     ],
+    'TECNO / Infinix / itel (Transsion)': [
+      'HiOS / XOS Official Firmware & Verified Boot Integrity',
+      'AMOLED / IPS 120Hz Display & Touch Digitizer Response',
+      'Battery Health & 33W–70W All-Round FastCharge Thermal Check',
+      'Side/In-Display Fingerprint, Proximity & Gyro Sensors',
+      'Ultra-Clear AI Cameras, Dual Speakers & Dual-SIM 4G/5G Modem',
+    ],
     'Xiaomi / Redmi / POCO': [
       'Official Bootloader Lock Status & HyperOS/MIUI Integrity',
       'Battery Health & 67W/120W HyperCharge Thermal Stability',
@@ -81,12 +88,40 @@ class _DeviceStudioWorkstationScreenState
       'IR Blaster, Ultrasonic Proximity, Gyroscope & Fingerprint',
       'Main/Macro Cameras, Dual Stereo Speakers & Dual-SIM 5G',
     ],
-    'Android Universal (Oppo / Vivo / Pixel / OnePlus)': [
-      'OLED / LCD Display Panel & Multi-Touch Digitizer Integrity',
-      'Official Bootloader & Verified Boot (dm-verity) Status',
-      'Battery Health, Cycle Count & Fast-Charge Thermal Stability',
-      'Biometric Fingerprint / Face Unlock & Proximity / Gyro Sensors',
-      'Main & Front Cameras, Stereo Speakers, Mic & 5G/Wi-Fi Modem',
+    'Google Pixel': [
+      'Tensor SoC Thermal Profile & Titan M2 Security Chip Status',
+      'Actua / LTPO OLED Display & Smooth Display Refresh Rate',
+      'Battery Cycle Count, Adaptive Charging & Wireless Coil',
+      'Under-Display Fingerprint, Barometer & Proximity Sensors',
+      'Rear OIS Cameras, Laser Autofocus, Stereo Mic & 5G Modem',
+    ],
+    'OPPO / OnePlus / Realme': [
+      'ColorOS / OxygenOS Official Build & Bootloader Integrity',
+      'LTPO AMOLED Display, Touch Sampling & Alert Slider (if fitted)',
+      'Dual-Cell Battery Health & 65W–100W SUPERVOOC Charging',
+      'Optical In-Display Fingerprint, Hall & Proximity Sensors',
+      'Hasselblad/OIS Cameras, Dual Stereo Speakers & 5G/Wi-Fi 7',
+    ],
+    'Huawei / Honor': [
+      'HarmonyOS / EMUI / MagicOS Official Firmware & Boot Status',
+      'Quad-Curved OLED Display & High-Frequency PWM Dimming',
+      'Silicon-Carbon / Li-Po Battery Health & SuperCharge Port',
+      '3D Face / Fingerprint Biometrics, IR Blaster & NFC Antenna',
+      'XMAGE / OIS Multi-Aperture Cameras & Dual-SIM Modem',
+    ],
+    'vivo / iQOO': [
+      'FuntouchOS / OriginOS Official Firmware & Verified Boot',
+      'AMOLED E6/LTPO Display & Multi-Touch Gaming Digitizer',
+      'Battery Health & 44W–120W FlashCharge Thermal Stability',
+      '3D Ultrasonic / Optical Fingerprint & Gyroscope Calibration',
+      'ZEISS / OIS Cameras, Stereo Speakers & Dual-SIM 5G Modem',
+    ],
+    'Nokia / Motorola': [
+      'Clean Android Official Build & Verified Boot (dm-verity)',
+      'pOLED / IPS Display Panel & Touch Digitizer Uniformity',
+      'Battery Health & TurboPower / USB-C PD Charging Integrity',
+      'Fingerprint Reader, Proximity, Accelerometer & NFC',
+      'Main/Ultra-Wide Cameras, Earpiece, Mic & 5G/LTE Modem',
     ],
     'Windows / macOS Laptop': [
       'NVMe SSD SMART Health (>= 90%) & RAM Memory Integrity',
@@ -704,11 +739,51 @@ class _DeviceStudioWorkstationScreenState
                                     'Apple iPhone / iPad',
                                     autoDetected: true,
                                   );
+                                } else if (combined.contains('tecno') ||
+                                    combined.contains('infinix') ||
+                                    combined.contains('itel') ||
+                                    combined.contains('transsion')) {
+                                  _applyOemProfile(
+                                    'TECNO / Infinix / itel (Transsion)',
+                                    autoDetected: true,
+                                  );
                                 } else if (combined.contains('xiaomi') ||
                                     combined.contains('redmi') ||
                                     combined.contains('poco')) {
                                   _applyOemProfile(
                                     'Xiaomi / Redmi / POCO',
+                                    autoDetected: true,
+                                  );
+                                } else if (combined.contains('pixel') ||
+                                    combined.contains('google')) {
+                                  _applyOemProfile(
+                                    'Google Pixel',
+                                    autoDetected: true,
+                                  );
+                                } else if (combined.contains('oppo') ||
+                                    combined.contains('oneplus') ||
+                                    combined.contains('realme')) {
+                                  _applyOemProfile(
+                                    'OPPO / OnePlus / Realme',
+                                    autoDetected: true,
+                                  );
+                                } else if (combined.contains('huawei') ||
+                                    combined.contains('honor')) {
+                                  _applyOemProfile(
+                                    'Huawei / Honor',
+                                    autoDetected: true,
+                                  );
+                                } else if (combined.contains('vivo') ||
+                                    combined.contains('iqoo')) {
+                                  _applyOemProfile(
+                                    'vivo / iQOO',
+                                    autoDetected: true,
+                                  );
+                                } else if (combined.contains('nokia') ||
+                                    combined.contains('motorola') ||
+                                    combined.contains('moto ')) {
+                                  _applyOemProfile(
+                                    'Nokia / Motorola',
                                     autoDetected: true,
                                   );
                                 }
