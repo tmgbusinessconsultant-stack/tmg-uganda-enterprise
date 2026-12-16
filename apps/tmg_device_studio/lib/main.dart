@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'services/device_studio_agent_service.dart';
 import 'widgets/intelligence_command_center.dart';
+import 'widgets/ai_omnichannel_desk.dart';
 
 void main() {
   runApp(const TmgDeviceStudioApp());
@@ -495,6 +496,11 @@ class _DeviceStudioWorkstationScreenState
                 selected: _tab == 4,
                 onSelected: (_) => setState(() => _tab = 4),
               ),
+              ChoiceChip(
+                label: const Text('6. AI Copilot, Call Center & Cyber-Cafe'),
+                selected: _tab == 5,
+                onSelected: (_) => setState(() => _tab = 5),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -534,6 +540,12 @@ class _DeviceStudioWorkstationScreenState
             IntelligenceCommandCenter(
               agent: _agent,
               technicianName: _techCtrl.text.trim(),
+            ),
+          if (_tab == 5)
+            AiOmnichannelDesk(
+              agent: _agent,
+              technicianName: _techCtrl.text.trim(),
+              activeDeviceScan: _lastScan,
             ),
         ],
       ),
