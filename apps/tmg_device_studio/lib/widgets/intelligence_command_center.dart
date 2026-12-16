@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../services/device_studio_agent_service.dart';
+import '../utils/global_telecom_and_currency.dart';
 
 class IntelligenceCommandCenter extends StatefulWidget {
   final DeviceStudioAgentService agent;
@@ -146,9 +147,31 @@ class _IntelligenceCommandCenterState extends State<IntelligenceCommandCenter> {
     }
   }
 
-  Future<void> _runDomainDnsIntel() async {
+    Future<void> _runPhoneProbe(String rawInput) async {
+    setState(() { _running = true; _rawOutput = ''; });
+    final sw = Stopwatch()..start();
+    final info = GlobalTelecomAndCurrency.inspectPhone(rawInput);
+    int ticketMatches = 0;
+    try {
+      final tickets = await widget.agent.fetchRepairTickets();
+      ticketMatches = tickets.where((t) {
+        final p = (t['customerPhone'] ?? '').toString().replaceAll(RegExp(r'[^0-9+]'), '');
+        return p.isNotEmpty && (p.contains(info.e164) || info.e164.contains(p));
+      }).length;
+    } catch (_) {}
+    sw.stop();
+    final waDigits = info.e164.replaceAll('+', '');
+    setState(() {
+      _executiveSummary = 'Global Telecom E.164: ${info.e164} (${info.country} - ${info.operatorHint}) | Prior Tickets: $ticketMatches';
+      _rawOutput = '=== GLOBAL TELECOM & CALLER IDENTITY PROBE ===\nNormalized E.164: ${info.e164}\nCountry / Territory: ${info.country} (${info.dialCode})\nOperator / Network Hint: ${info.operatorHint}\nMatching Repair Tickets: $ticketMatches\nProbe Time: ${sw.elapsedMilliseconds}ms\n\n=== INSTANT ACTION LINKS ===\nVoice Call URI: tel:${info.e164}\nWhatsApp Direct: https://wa.me/$waDigits';
+      _running = false;
+    });
+    await widget.agent.appendAuditRecord(technician: widget.technicianName, action: 'INTEL_PHONE_PROBE', detail: '${info.e164} (${info.country})');
+  }
+Future<void> _runDomainDnsIntel() async {
     var rawInput = _domainCtrl.text.trim();
     if (rawInput.isEmpty) return;
+    if (GlobalTelecomAndCurrency.looksLikePhoneNumber(rawInput)) { await _runPhoneProbe(rawInput); return; }
 
     String? emailUser;
     if (rawInput.contains('@') && !rawInput.startsWith('http')) {
@@ -704,7 +727,7 @@ flex: 3,
 child: TextField(
 controller: _domainCtrl,
 decoration: const InputDecoration(
-labelText: 'Domain or Hostname',
+labelText: 'Any Domain, Email, Website, IP, or International Phone Number',
 hintText: 'gmail.com or tmg-uganda-enterprise.web.app',
 border: OutlineInputBorder(),
 isDense: true,

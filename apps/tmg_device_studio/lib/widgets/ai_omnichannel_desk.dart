@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../services/device_studio_agent_service.dart';
+import '../utils/global_telecom_and_currency.dart';
 
 class AiOmnichannelDesk extends StatefulWidget {
   final DeviceStudioAgentService agent;
@@ -126,7 +127,8 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
     }
     final scoreInt = int.tryParse(health) ?? 92;
     final needsBattery = battery.toLowerCase().contains('wear') || scoreInt < 85;
-    final quoteAmount = _aiCurrency == 'UGX' ? (needsBattery ? '145,000 UGX' : '45,000 UGX') : (_aiCurrency == 'QAR' ? (needsBattery ? '180 QAR' : '60 QAR') : (needsBattery ? '50 USD' : '18 USD'));
+    final usdBase = needsBattery ? 50.0 : 18.0;
+    final quoteAmount = GlobalTelecomAndCurrency.currencyByCode(_aiCurrency).formatAmount(usdBase);
     final fallbackDiagnosis = '=== TMG AI FIELD ENGINEER REPORT ===\n1. TARGET DEVICE: $model ($osInfo)\n2. HEALTH SCORE: $health / 100 | BATTERY: $battery | STORAGE: $storage\n3. ROOT-CAUSE: ${needsBattery ? 'Elevated battery wear / thermal impedance. Recommend OEM battery replacement + thermal paste/port cleaning.' : 'Hardware buses, storage SMART, firmware integrity passed. Recommend full software optimization & certification.'}\n4. RECOMMENDED SERVICE QUOTE: $quoteAmount (Includes full diagnostic audit & warranty seal)\n5. ENGINEER QUERY: "$prompt"';
     final draftMsg = 'Hello! Update from ${cfg?.stationName ?? "TMG Service Center"}: Your $model completed diagnostics (Health Score: $health/100). ${needsBattery ? "We recommend a battery & power service ($quoteAmount)." : "All core hardware passed ($quoteAmount service fee)."} Reply YES to approve.';
     setState(() { _aiDiagnosisOutput = (cloudReply != null && cloudReply.isNotEmpty) ? cloudReply : fallbackDiagnosis; _aiCustomerDraft = draftMsg; _busy = false; });
@@ -152,13 +154,9 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
       }
       statusLine = 'Verified Email Target: $_resolvedEmail ($mxInfo)';
     } else {
-      _normalizedPhone = _normalizePhone(raw);
-      String region = 'Global E.164';
-      if (_normalizedPhone.startsWith('+974')) region = 'Qatar (+974)';
-      if (_normalizedPhone.startsWith('+256')) region = 'Uganda (+256)';
-      if (_normalizedPhone.startsWith('+254')) region = 'Kenya (+254)';
-      if (_normalizedPhone.startsWith('+971')) region = 'UAE (+971)';
-      statusLine = 'Verified Voice & WhatsApp Target: $_normalizedPhone [$region]';
+      final tel = GlobalTelecomAndCurrency.inspectPhone(raw, fallbackDialCode: _defaultDialCode);
+      _normalizedPhone = tel.e164;
+      statusLine = 'Verified Voice & WhatsApp Target: \ [\ - \]';
     }
     int matchingTickets = 0;
     try {
