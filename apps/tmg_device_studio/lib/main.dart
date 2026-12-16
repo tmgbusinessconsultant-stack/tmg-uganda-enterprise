@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'services/device_studio_agent_service.dart';
+import 'widgets/intelligence_command_center.dart';
 
 void main() {
   runApp(const TmgDeviceStudioApp());
@@ -489,6 +490,11 @@ class _DeviceStudioWorkstationScreenState
                 selected: _tab == 3,
                 onSelected: (_) => setState(() => _tab = 3),
               ),
+              ChoiceChip(
+                label: const Text('5. Intelligence Command Center'),
+                selected: _tab == 4,
+                onSelected: (_) => setState(() => _tab = 4),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -524,6 +530,11 @@ class _DeviceStudioWorkstationScreenState
           if (_tab == 1) _buildOwnerConsentTab(),
           if (_tab == 2) _buildOfficialRecoveryTab(),
           if (_tab == 3) _buildAuditAndCertTab(),
+          if (_tab == 4)
+            IntelligenceCommandCenter(
+              agent: _agent,
+              technicianName: _techCtrl.text.trim(),
+            ),
         ],
       ),
     );
