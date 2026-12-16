@@ -1064,7 +1064,33 @@ Write-Output "$modelStr|$serialNum|$osCaption|$cpuName|$totalRam GB Total ($free
     return 'No active ADB device or Windows Event Log available.';
   }
 
+  Future<int> syncOfflineQueue() async {
+    try {
+      final dir = Directory('${Platform.environment['USERPROFILE'] ?? Directory.systemTemp.path}\\Documents\\TMG_Reports');
+      final qFile = File('${dir.path}\\offline_queue.jsonl');
+      if (!qFile.existsSync()) return 0;
+      final lines = qFile.readAsLinesSync().where((l) => l.trim().isNotEmpty).toList();
+      if (lines.isEmpty) return 0;
+      final cfg = config;
+      final baseUrl = (cfg?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com').replaceAll(RegExp(r'/+$'), '');
+      final remaining = <String>[];
+      var synced = 0;
+      for (final line in lines) {
+        try {
+          final payload = jsonDecode(line) as Map<String, dynamic>;
+          payload.remove('queueError');
+          payload['status'] = 'OPEN';
+          final res = await http.post(Uri.parse('$baseUrl/api/device-intel/repair-tickets'), headers: const {'Content-Type': 'application/json'}, body: jsonEncode(payload)).timeout(const Duration(seconds: 12));
+          if (res.statusCode == 200) { synced++; } else { remaining.add(line); }
+        } catch (_) { remaining.add(line); }
+      }
+      if (remaining.isEmpty) { await qFile.delete(); } else { await qFile.writeAsString('${remaining.join('\n')}\n', flush: true); }
+      if (synced > 0) { await appendAuditRecord(technician: cfg?.stationName ?? 'Station Tech', action: 'OFFLINE_QUEUE_SYNCED', detail: 'Synced $synced offline repair ticket(s) to TMG Cloud'); }
+      return synced;
+    } catch (_) { return 0; }
+  }
   Future<Map<String, dynamic>> submitRepairTicket({required String customerName, required String customerPhone, required String deviceModel, required String serialOrImei, required String faultDescription, required double estimatedCost}) async {
+    await syncOfflineQueue();
     final cfg = config;
     final baseUrl = (cfg?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com').replaceAll(RegExp(r'/+$'), '');
     final ticketId = 'TKT-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
@@ -1087,6 +1113,7 @@ Write-Output "$modelStr|$serialNum|$osCaption|$cpuName|$totalRam GB Total ($free
   }
 
   Future<List<Map<String, dynamic>>> fetchRepairTickets() async {
+    await syncOfflineQueue();
     final baseUrl = (config?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com').replaceAll(RegExp(r'/+$'), '');
     final res = await http.get(Uri.parse('$baseUrl/api/device-intel/repair-tickets')).timeout(const Duration(seconds: 12));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
