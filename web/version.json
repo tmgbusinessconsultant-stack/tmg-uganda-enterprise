@@ -1,0 +1,11 @@
+{
+  "version": "5.6.1",
+  "build_number": 137,
+  "latestVersion": "5.6.1",
+  "buildNumber": 137,
+  "releaseNotes": "TMG Enterprise v5.6.1: Unified BI & Accounting Math, Zero-Flicker Product Photos, Mobile Responsive UI & TMG Device Studio 10 OEM Profiles",
+  "downloadUrl": "https://github.com",
+  "androidApkUrl": "https://github.com/TMG-Enterprise-Android.apk",
+  "windowsSetupUrl": "https://github.com/TMG-Enterprise-Windows-Setup.exe",
+  "windowsZipUrl": "https://github.com/TMG-Business-Suite-Windows.zip"
+}
