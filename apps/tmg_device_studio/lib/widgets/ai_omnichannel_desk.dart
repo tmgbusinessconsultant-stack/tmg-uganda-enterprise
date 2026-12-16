@@ -138,36 +138,91 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
   Future<void> _lookupCustomerContact() async {
     final raw = _contactQueryCtrl.text.trim();
     if (raw.isEmpty) return;
-    setState(() { _busy = true; _normalizedPhone = ''; _resolvedEmail = ''; });
-    final isEmail = raw.contains('@');
-    String statusLine = '';
-    if (isEmail) {
+    setState(() {
+      _busy = true;
+      _normalizedPhone = '';
+      _resolvedEmail = '';
+    });
+    final reportLines = <String>[];
+    String headline = '';
+    String geoDomainOrIp = '';
+    if (raw.contains('@') && !raw.startsWith('http')) {
       _resolvedEmail = raw;
       final domain = raw.split('@').last.trim();
+      geoDomainOrIp = domain;
       String mxInfo = 'Domain $domain verified';
+      String spfInfo = 'No SPF record';
       if (Platform.isWindows) {
         try {
           final ps = await Process.run('powershell', ['-NoProfile', '-Command', 'Resolve-DnsName -Name "$domain" -Type MX -ErrorAction SilentlyContinue | Select-Object -First 2 -ExpandProperty NameExchange']);
           final mx = (ps.stdout ?? '').toString().trim().replaceAll('\r\n', ', ');
-          if (mx.isNotEmpty) mxInfo = 'MX Mail Servers: $mx';
+          if (mx.isNotEmpty) mxInfo = mx;
+          final txtPs = await Process.run('powershell', ['-NoProfile', '-Command', 'Resolve-DnsName -Name "$domain" -Type TXT -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Strings | Select-String -SimpleMatch "v=spf1" | Select-Object -First 1']);
+          final spf = (txtPs.stdout ?? '').toString().trim();
+          if (spf.isNotEmpty) spfInfo = spf;
         } catch (_) {}
       }
-      statusLine = 'Verified Email Target: $_resolvedEmail ($mxInfo)';
-    } else {
+      headline = 'Email Identity: $_resolvedEmail (MX: $mxInfo)';
+      reportLines.add('1. GLOBAL EMAIL & DNS: $_resolvedEmail | MX: $mxInfo | SPF: $spfInfo');
+    } else if (GlobalTelecomAndCurrency.looksLikePhoneNumber(raw)) {
       final tel = GlobalTelecomAndCurrency.inspectPhone(raw, fallbackDialCode: _defaultDialCode);
       _normalizedPhone = tel.e164;
-      statusLine = 'Verified Voice & WhatsApp Target: ${tel.e164} [${tel.country} - ${tel.operatorHint}]';
+      headline = 'Telecom E.164: ${tel.e164} [${tel.country} - ${tel.operatorHint}]';
+      reportLines.add('1. GLOBAL TELECOM: ${tel.e164} | Country: ${tel.country} | Carrier: ${tel.operatorHint}');
+    } else {
+      geoDomainOrIp = raw.replaceFirst(RegExp(r'^https?://'), '').split('/').first;
+      headline = 'Global Entity / Host Lookup: $geoDomainOrIp';
+      reportLines.add('1. TARGET QUERY: $geoDomainOrIp');
+    }
+    if (geoDomainOrIp.isNotEmpty && geoDomainOrIp.contains('.')) {
+      try {
+        final addrs = await InternetAddress.lookup(geoDomainOrIp);
+        if (addrs.isNotEmpty) {
+          final ip = addrs.first.address;
+          final geoRes = await http.get(Uri.parse('https://ipapi.co/$ip/json/')).timeout(const Duration(seconds: 6));
+          if (geoRes.statusCode == 200 && geoRes.body.trim().startsWith('{')) {
+            final g = jsonDecode(geoRes.body) as Map<String, dynamic>;
+            final city = (g['city'] ?? '').toString();
+            final country = (g['country_name'] ?? '').toString();
+            final org = (g['org'] ?? '').toString();
+            final tz = (g['timezone'] ?? '').toString();
+            reportLines.add('2. GLOBAL GEO & ISP ($ip): $city, $country | ISP: $org | TZ: $tz');
+          }
+        }
+      } catch (_) {}
     }
     int matchingTickets = 0;
+    String matchedClientName = '';
     try {
       final tickets = await widget.agent.fetchRepairTickets();
-      matchingTickets = tickets.where((t) {
+      final matches = tickets.where((t) {
         final p = (t['customerPhone'] ?? '').toString();
         final n = (t['customerName'] ?? '').toString().toLowerCase();
-        return (p.isNotEmpty && raw.contains(p)) || (_normalizedPhone.isNotEmpty && p.contains(_normalizedPhone)) || n.contains(raw.toLowerCase());
-      }).length;
-    } catch (_) {}
-    setState(() { _contactIntelBanner = '$statusLine | Prior Repair Tickets Found: $matchingTickets'; _busy = false; });
+        final m = (t['deviceModel'] ?? '').toString().toLowerCase();
+        return (p.isNotEmpty && raw.contains(p)) || (_normalizedPhone.isNotEmpty && p.contains(_normalizedPhone)) || n.contains(raw.toLowerCase()) || m.contains(raw.toLowerCase());
+      }).toList();
+      matchingTickets = matches.length;
+      if (matches.isNotEmpty) { matchedClientName = (matches.first['customerName'] ?? '').toString(); }
+      reportLines.add('3. TMG CLOUD TICKETS: $matchingTickets matching record(s)');
+    } catch (_) {
+      reportLines.add('3. TMG CLOUD TICKETS: Offline / unreachable');
+    }
+    if (raw.toUpperCase().startsWith('TMG-CERT-')) {
+      try {
+        final certRes = await widget.agent.verifyOrRevokeCertificate(certificateId: raw.toUpperCase());
+        reportLines.add('4. CERTIFICATE REGISTRY: ${certRes['status'] ?? certRes['ok'] ?? 'Checked'}');
+      } catch (_) {}
+    }
+    final localHits = widget.agent.auditChain.where((a) {
+      final detail = (a['detail'] ?? '').toLowerCase();
+      return detail.contains(raw.toLowerCase()) || (_normalizedPhone.isNotEmpty && detail.contains(_normalizedPhone.toLowerCase()));
+    }).length;
+    reportLines.add('5. LOCAL STATION AUDIT LOG: $localHits prior interaction(s)');
+    setState(() {
+      if (matchedClientName.isNotEmpty && _contactNameCtrl.text.trim().isEmpty) { _contactNameCtrl.text = matchedClientName; }
+      _contactIntelBanner = '$headline | Cloud Tickets: $matchingTickets | Station History: $localHits\n${reportLines.join('  |  ')}';
+      _busy = false;
+    });
   }
 
   void _logCallCenterInteraction(String channel) {
