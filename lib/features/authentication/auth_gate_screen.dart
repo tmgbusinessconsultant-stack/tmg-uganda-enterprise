@@ -398,13 +398,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
 
   void _downloadWindowsZip() {
     _launchExternalUri(
-      Uri.parse('https://github.com'),
+      Uri.parse('https://github.com/TMG-Enterprise-Windows-Setup.exe'),
     );
   }
 
   void _downloadAndroidApk() {
     _launchExternalUri(
-      Uri.parse('https://github.com'),
+      Uri.parse('https://github.com/TMG-Enterprise-Android.apk'),
     );
   }
 
