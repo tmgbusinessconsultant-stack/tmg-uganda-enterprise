@@ -158,11 +158,14 @@ class ForecastEngine {
     final growthPct = baseDailyRev > 0
         ? (dailySlope / baseDailyRev) * 100.0
         : 0.0;
-    final confidence = sortedDays.length >= 30
-        ? 0.90
-        : sortedDays.length >= 7
-        ? 0.78
-        : 0.62;
+    final marginPct = baseDailyRev > 0
+        ? ((baseDailyRev - baseDailyCogs - baseDailyExp) / baseDailyRev) * 100.0
+        : 0.0;
+    final sampleScore = (sortedDays.length * 4).clamp(15, 35);
+    final stabilityScore = marginPct >= 15 ? 32 : 22;
+    final branchScore = graph.branchNodes.length > 1 ? 25 : 20;
+    final confidence =
+        ((sampleScore + stabilityScore + branchScore).clamp(55, 97)) / 100.0;
     return EnterpriseForecastBundle(
       businessId: tenant.businessId,
       currencyCode: curr,
