@@ -23,6 +23,8 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
   String _aiCurrency = 'QAR';
   String _aiDiagnosisOutput = '';
   String _aiCustomerDraft = '';
+  String _aiGatewayStatus = 'CHECKING...';
+  bool _aiGatewayOnline = false;
   final _contactQueryCtrl = TextEditingController();
   final _contactNameCtrl = TextEditingController();
   final _callNoteCtrl = TextEditingController();
@@ -46,6 +48,7 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
   void initState() {
     super.initState();
     _printPollTimer = Timer.periodic(const Duration(seconds: 30), (_) { _detectWindowsPrintJobs(); });
+    _checkAiGateway();
   }
 
   @override
@@ -84,6 +87,21 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
     }
   }
 
+  Future<void> _checkAiGateway() async {
+    try {
+      final cfg = widget.agent.config;
+      final baseUrl = (cfg?.apiBaseUrl ?? 'https://tmg-render-backend.onrender.com').replaceAll(RegExp(r'/+$'), '');
+      final res = await http.get(Uri.parse('$baseUrl/api/ai-proxy/status')).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        final parsed = jsonDecode(res.body) as Map<String, dynamic>;
+        final online = parsed['gatewayOnline'] == true;
+        final configured = parsed['configured'] == true;
+        if (mounted) { setState(() { _aiGatewayOnline = online; _aiGatewayStatus = online ? (configured ? 'ONLINE - GEMINI CONFIGURED' : 'ONLINE - NO GEMINI KEY') : 'OFFLINE'; }); }
+      } else if (mounted) { setState(() { _aiGatewayOnline = false; _aiGatewayStatus = 'OFFLINE (HTTP ${res.statusCode})'; }); }
+    } catch (e) {
+      if (mounted) { setState(() { _aiGatewayOnline = false; _aiGatewayStatus = 'OFFLINE - USING BUILT-IN AI'; }); }
+    }
+  }
   Future<void> _runAiCopilotAnalysis() async {
     setState(() { _busy = true; _aiDiagnosisOutput = ''; _aiCustomerDraft = ''; });
     final scan = widget.activeDeviceScan;
@@ -205,6 +223,8 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
             Wrap(spacing: 8, runSpacing: 8, children: [ChoiceChip(avatar: const Icon(Icons.auto_awesome_rounded, size: 16), label: const Text('1. AI Repair & Quote Copilot'), selected: _deskTab == 0, onSelected: (bool _) => setState(() => _deskTab = 0)), ChoiceChip(avatar: const Icon(Icons.call_rounded, size: 16), label: const Text('2. Call Center, WhatsApp & Email'), selected: _deskTab == 1, onSelected: (bool _) => setState(() => _deskTab = 1)), ChoiceChip(avatar: const Icon(Icons.computer_rounded, size: 16), label: const Text('3. Internet Cafe & Print Meter'), selected: _deskTab == 2, onSelected: (bool _) => setState(() => _deskTab = 2))]),
             const Divider(height: 24),
             if (_deskTab == 0) ...[
+              Row(children: [Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: _aiGatewayOnline ? const Color(0xFFDCFCE7) : const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(20)), child: Text('AI Cloud: $_aiGatewayStatus', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _aiGatewayOnline ? const Color(0xFF166534) : const Color(0xFF991B1B)))), const SizedBox(width: 8), OutlinedButton.icon(onPressed: _checkAiGateway, icon: const Icon(Icons.refresh_rounded, size: 14), label: const Text('Refresh AI Status'))]),
+              const SizedBox(height: 8),
               Row(children: [SizedBox(width: 120, child: DropdownButtonFormField(isExpanded: true, initialValue: _aiCurrency, decoration: const InputDecoration(labelText: 'Currency', border: OutlineInputBorder(), isDense: true), items: const [DropdownMenuItem(value: 'QAR', child: Text('QAR')), DropdownMenuItem(value: 'UGX', child: Text('UGX')), DropdownMenuItem(value: 'USD', child: Text('USD'))], onChanged: (v) => setState(() => _aiCurrency = v ?? 'QAR'))), const SizedBox(width: 8), Expanded(child: TextField(controller: _aiPromptCtrl, decoration: const InputDecoration(labelText: 'Ask TMG AI Engineer (auto-reads scanned USB/PC device)', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0A1628), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14)), onPressed: _busy ? null : _runAiCopilotAnalysis, icon: const Icon(Icons.psychology_rounded, size: 18), label: Text(_busy ? 'Analyzing...' : 'Run AI Diagnosis'))]),
               const SizedBox(height: 8),
               TextField(controller: _aiBearerCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Optional TMG Cloud Bearer Token (leave blank for instant built-in Field Engineer AI)', border: OutlineInputBorder(), isDense: true)),
