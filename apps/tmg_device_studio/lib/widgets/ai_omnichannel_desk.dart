@@ -278,31 +278,106 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
             if (_deskTab == 0) ...[
               Row(children: [Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: _aiGatewayOnline ? const Color(0xFFDCFCE7) : const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(20)), child: Text('AI Cloud: $_aiGatewayStatus', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _aiGatewayOnline ? const Color(0xFF166534) : const Color(0xFF991B1B)))), const SizedBox(width: 8), OutlinedButton.icon(onPressed: _checkAiGateway, icon: const Icon(Icons.refresh_rounded, size: 14), label: const Text('Refresh AI Status'))]),
               const SizedBox(height: 8),
-              Row(children: [SizedBox(width: 120, child: DropdownButtonFormField(isExpanded: true, initialValue: _aiCurrency, decoration: const InputDecoration(labelText: 'Currency', border: OutlineInputBorder(), isDense: true), items: GlobalTelecomAndCurrency.currencies.map((c) => DropdownMenuItem(value: c.code, child: Text(c.code))).toList(), onChanged: (v) => setState(() => _aiCurrency = v ?? 'QAR'))), const SizedBox(width: 8), Expanded(child: TextField(controller: _aiPromptCtrl, decoration: const InputDecoration(labelText: 'Ask TMG AI Engineer (auto-reads scanned USB/PC device)', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0A1628), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14)), onPressed: _busy ? null : _runAiCopilotAnalysis, icon: const Icon(Icons.psychology_rounded, size: 18), label: Text(_busy ? 'Analyzing...' : 'Run AI Diagnosis'))]),
+              Row(children: [SizedBox(width: 120, child: DropdownButtonFormField(isExpanded: true, initialValue: _aiCurrency, decoration: const InputDecoration(labelText: 'Currency', border: OutlineInputBorder(), isDense: true), dropdownColor: Colors.white, menuMaxHeight: 340, style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 13), items: GlobalTelecomAndCurrency.currencies.map((c) => DropdownMenuItem(value: c.code, child: Text(c.code, style: const TextStyle(color: Color(0xFF0F172A))))).toList(), onChanged: (v) => setState(() => _aiCurrency = v ?? 'QAR'))), const SizedBox(width: 8), Expanded(child: TextField(controller: _aiPromptCtrl, decoration: const InputDecoration(labelText: 'Ask TMG AI Engineer (auto-reads scanned USB/PC device)', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0A1628), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14)), onPressed: _busy ? null : _runAiCopilotAnalysis, icon: const Icon(Icons.psychology_rounded, size: 18), label: Text(_busy ? 'Analyzing...' : 'Run AI Diagnosis'))]),
               const SizedBox(height: 8),
               TextField(controller: _aiBearerCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Optional TMG Cloud Bearer Token (leave blank for instant built-in Field Engineer AI)', border: OutlineInputBorder(), isDense: true)),
               if (_aiDiagnosisOutput.isNotEmpty) ...[const SizedBox(height: 12), Container(width: double.infinity, padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFF0B1220), borderRadius: BorderRadius.circular(10)), child: SelectableText(_aiDiagnosisOutput, style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Color(0xFF38BDF8), height: 1.4))), const SizedBox(height: 8), Row(children: [Expanded(child: Text('Customer Update Draft: $_aiCustomerDraft', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))), OutlinedButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: _aiCustomerDraft)); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer message copied!'))); }, icon: const Icon(Icons.copy_rounded, size: 16), label: const Text('Copy Update'))])],
             ],
             if (_deskTab == 1) ...[
-              Row(children: [SizedBox(width: 135, child: DropdownButtonFormField(isExpanded: true, initialValue: _defaultDialCode, decoration: const InputDecoration(labelText: 'Default Code', border: OutlineInputBorder(), isDense: true), items: () {
-                        final entries = GlobalTelecomAndCurrency.countryPrefixes.entries.toList()
+              Row(children: [SizedBox(
+                    width: 145,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 14,
+                        ),
+                        foregroundColor: const Color(0xFF0F172A),
+                        side: const BorderSide(color: Color(0xFF94A3B8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      onPressed: () async {
+                        final entries = GlobalTelecomAndCurrency
+                            .countryPrefixes
+                            .entries
+                            .toList()
                           ..sort((a, b) {
                             if (a.key == '+974') return -1;
                             if (b.key == '+974') return 1;
                             return a.value.compareTo(b.value);
                           });
-                        return entries
-                            .map(
-                              (e) => DropdownMenuItem(
-                                value: e.key,
-                                child: Text(
-                                  ' ',
-                                  overflow: TextOverflow.ellipsis,
+                        String query = '';
+                        final picked = await showDialog<String>(
+                          context: context,
+                          builder: (dlgCtx) => StatefulBuilder(
+                            builder: (ctx, setDlgState) {
+                              final filtered = entries.where((e) {
+                                final q = query.trim().toLowerCase();
+                                return q.isEmpty ||
+                                    e.key.contains(q) ||
+                                    e.value.toLowerCase().contains(q);
+                              }).toList();
+                              return AlertDialog(
+                                title: const Text('Select Country Dial Code'),
+                                content: SizedBox(
+                                  width: 360,
+                                  height: 380,
+                                  child: Column(
+                                    children: [
+                                      TextField(
+                                        autofocus: true,
+                                        decoration: const InputDecoration(
+                                          hintText: 'Search country or +code...',
+                                          prefixIcon: Icon(Icons.search),
+                                          border: OutlineInputBorder(),
+                                          isDense: true,
+                                        ),
+                                        onChanged: (v) =>
+                                            setDlgState(() => query = v),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Expanded(
+                                        child: ListView.builder(
+                                          itemCount: filtered.length,
+                                          itemBuilder: (_, idx) {
+                                            final item = filtered[idx];
+                                            return ListTile(
+                                              dense: true,
+                                              title: Text(
+                                                '${item.value} (${item.key})',
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                              onTap: () => Navigator.pop(
+                                                dlgCtx,
+                                                item.key,
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            )
-                            .toList();
-                      }(), onChanged: (v) => setState(() => _defaultDialCode = v ?? '+974'))), const SizedBox(width: 8), Expanded(flex: 2, child: TextField(controller: _contactQueryCtrl, decoration: const InputDecoration(labelText: 'Customer Phone Number or Email Address', hintText: 'e.g. +97455123456 or danielssenkubuge22@gmail.com', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _contactNameCtrl, decoration: const InputDecoration(labelText: 'Customer Name', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14)), onPressed: _busy ? null : _lookupCustomerContact, icon: const Icon(Icons.person_search_rounded, size: 18), label: const Text('Verify & Lookup'))]),
+                              );
+                            },
+                          ),
+                        );
+                        if (picked != null && mounted) {
+                          setState(() => _defaultDialCode = picked);
+                        }
+                      },
+                      icon: const Icon(Icons.public_rounded, size: 16),
+                      label: Text(
+                        _defaultDialCode,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ), const SizedBox(width: 8), Expanded(flex: 2, child: TextField(controller: _contactQueryCtrl, decoration: const InputDecoration(labelText: 'Customer Phone Number or Email Address', hintText: 'e.g. +97455123456 or danielssenkubuge22@gmail.com', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _contactNameCtrl, decoration: const InputDecoration(labelText: 'Customer Name', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14)), onPressed: _busy ? null : _lookupCustomerContact, icon: const Icon(Icons.person_search_rounded, size: 18), label: const Text('Verify & Lookup'))]),
               const SizedBox(height: 10),
               Container(width: double.infinity, padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFCBD5E1))), child: Text(_contactIntelBanner, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF0F172A)))),
               const SizedBox(height: 10),
@@ -310,7 +385,7 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
               if (_callCenterLog.isNotEmpty) ...[const SizedBox(height: 10), ..._callCenterLog.take(5).map((c) => Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('[${c['time']}] ${c['channel']} -> ${c['client']} (${c['target']}): ${c['note']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))))],
             ],
             if (_deskTab == 2) ...[
-              Row(children: [Expanded(flex: 2, child: TextField(controller: _cafeClientCtrl, decoration: const InputDecoration(labelText: 'Workstation / Customer Label', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), SizedBox(width: 100, child: DropdownButtonFormField(isExpanded: true, initialValue: _cafeCurrency, decoration: const InputDecoration(labelText: 'Curr', border: OutlineInputBorder(), isDense: true), items: GlobalTelecomAndCurrency.currencies.map((c) => DropdownMenuItem(value: c.code, child: Text(c.code))).toList(), onChanged: (v) => setState(() => _cafeCurrency = v ?? 'QAR'))), const SizedBox(width: 8), SizedBox(width: 110, child: TextField(controller: _hourlyRateCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rate / Hr', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), SizedBox(width: 110, child: TextField(controller: _pageRateCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rate / Page', border: OutlineInputBorder(), isDense: true)))]),
+              Row(children: [Expanded(flex: 2, child: TextField(controller: _cafeClientCtrl, decoration: const InputDecoration(labelText: 'Workstation / Customer Label', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), SizedBox(width: 100, child: DropdownButtonFormField(isExpanded: true, initialValue: _cafeCurrency, decoration: const InputDecoration(labelText: 'Curr', border: OutlineInputBorder(), isDense: true), dropdownColor: Colors.white, menuMaxHeight: 340, style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 13), items: GlobalTelecomAndCurrency.currencies.map((c) => DropdownMenuItem(value: c.code, child: Text(c.code, style: const TextStyle(color: Color(0xFF0F172A))))).toList(), onChanged: (v) => setState(() => _cafeCurrency = v ?? 'QAR'))), const SizedBox(width: 8), SizedBox(width: 110, child: TextField(controller: _hourlyRateCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rate / Hr', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), SizedBox(width: 110, child: TextField(controller: _pageRateCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rate / Page', border: OutlineInputBorder(), isDense: true)))]),
               const SizedBox(height: 12),
               Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF0A1628), borderRadius: BorderRadius.circular(12)), child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('ACTIVE TIME: ${_formatDuration(_elapsedSeconds)}  |  PAGES PRINTED: $_pagesPrinted', style: const TextStyle(color: Color(0xFFCBD5E1), fontWeight: FontWeight.w700, fontSize: 12)), const SizedBox(height: 4), Text('TOTAL DUE: $_cafeCurrency ${_computedCafeTotal.toStringAsFixed(2)}', style: const TextStyle(color: Color(0xFF4ADE80), fontWeight: FontWeight.w900, fontSize: 18))])), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: _sessionRunning ? const Color(0xFFD97706) : const Color(0xFF16A34A), foregroundColor: Colors.white), onPressed: _toggleCafeSession, icon: Icon(_sessionRunning ? Icons.pause : Icons.play_arrow), label: Text(_sessionRunning ? 'Pause' : 'Start Session')), const SizedBox(width: 8), OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.white), onPressed: () { setState(() => _pagesPrinted++); _detectWindowsPrintJobs(); }, icon: const Icon(Icons.print_rounded, size: 16), label: const Text('+1 Page')), const SizedBox(width: 8), OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFFCA5A5)), onPressed: () { _cafeTimer?.cancel(); final billed = '$_cafeCurrency ${_computedCafeTotal.toStringAsFixed(2)}'; final dur = _formatDuration(_elapsedSeconds); widget.agent.appendAuditRecord(technician: widget.technicianName, action: 'CYBER_CAFE_BILLED', detail: '${_cafeClientCtrl.text.trim()} | Time: $dur | Pages: $_pagesPrinted | Billed: $billed'); setState(() { _sessionRunning = false; _elapsedSeconds = 0; _pagesPrinted = 0; }); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Session settled & logged to Audit Trail ($billed)'))); }, icon: const Icon(Icons.receipt_long_rounded, size: 16), label: const Text('Settle & Reset'))])),
             ],
