@@ -229,7 +229,25 @@ class _AiOmnichannelDeskState extends State<AiOmnichannelDesk> {
               if (_aiDiagnosisOutput.isNotEmpty) ...[const SizedBox(height: 12), Container(width: double.infinity, padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFF0B1220), borderRadius: BorderRadius.circular(10)), child: SelectableText(_aiDiagnosisOutput, style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Color(0xFF38BDF8), height: 1.4))), const SizedBox(height: 8), Row(children: [Expanded(child: Text('Customer Update Draft: $_aiCustomerDraft', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))), OutlinedButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: _aiCustomerDraft)); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer message copied!'))); }, icon: const Icon(Icons.copy_rounded, size: 16), label: const Text('Copy Update'))])],
             ],
             if (_deskTab == 1) ...[
-              Row(children: [SizedBox(width: 135, child: DropdownButtonFormField(isExpanded: true, initialValue: _defaultDialCode, decoration: const InputDecoration(labelText: 'Default Code', border: OutlineInputBorder(), isDense: true), items: const [DropdownMenuItem(value: '+974', child: Text('QA +974')), DropdownMenuItem(value: '+256', child: Text('UG +256')), DropdownMenuItem(value: '+254', child: Text('KE +254')), DropdownMenuItem(value: '+971', child: Text('AE +971')), DropdownMenuItem(value: '+1', child: Text('US +1'))], onChanged: (v) => setState(() => _defaultDialCode = v ?? '+974'))), const SizedBox(width: 8), Expanded(flex: 2, child: TextField(controller: _contactQueryCtrl, decoration: const InputDecoration(labelText: 'Customer Phone Number or Email Address', hintText: 'e.g. +97455123456 or danielssenkubuge22@gmail.com', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _contactNameCtrl, decoration: const InputDecoration(labelText: 'Customer Name', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14)), onPressed: _busy ? null : _lookupCustomerContact, icon: const Icon(Icons.person_search_rounded, size: 18), label: const Text('Verify & Lookup'))]),
+              Row(children: [SizedBox(width: 135, child: DropdownButtonFormField(isExpanded: true, initialValue: _defaultDialCode, decoration: const InputDecoration(labelText: 'Default Code', border: OutlineInputBorder(), isDense: true), items: () {
+                        final entries = GlobalTelecomAndCurrency.countryPrefixes.entries.toList()
+                          ..sort((a, b) {
+                            if (a.key == '+974') return -1;
+                            if (b.key == '+974') return 1;
+                            return a.value.compareTo(b.value);
+                          });
+                        return entries
+                            .map(
+                              (e) => DropdownMenuItem(
+                                value: e.key,
+                                child: Text(
+                                  ' ',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList();
+                      }(), onChanged: (v) => setState(() => _defaultDialCode = v ?? '+974'))), const SizedBox(width: 8), Expanded(flex: 2, child: TextField(controller: _contactQueryCtrl, decoration: const InputDecoration(labelText: 'Customer Phone Number or Email Address', hintText: 'e.g. +97455123456 or danielssenkubuge22@gmail.com', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _contactNameCtrl, decoration: const InputDecoration(labelText: 'Customer Name', border: OutlineInputBorder(), isDense: true))), const SizedBox(width: 8), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14)), onPressed: _busy ? null : _lookupCustomerContact, icon: const Icon(Icons.person_search_rounded, size: 18), label: const Text('Verify & Lookup'))]),
               const SizedBox(height: 10),
               Container(width: double.infinity, padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFCBD5E1))), child: Text(_contactIntelBanner, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF0F172A)))),
               const SizedBox(height: 10),
