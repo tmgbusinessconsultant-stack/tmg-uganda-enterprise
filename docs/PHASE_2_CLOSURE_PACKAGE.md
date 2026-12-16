@@ -17,7 +17,7 @@ Phase 2 code, Firestore rules, Emulator security tests (**11/11 passed**), and F
 All tenant documents are strictly isolated under tenant-partitioned subcollections and local stores:
 
 | Layer | Canonical Path / Key | Ownership & Access Boundary |
-|---|---|---|
+| --- | --- | --- |
 | **Firestore Document Path** | `businesses/{businessId}/enterprise_documents/{docId}` | Must carry `businessId == {businessId}` and explicit `branchId` (`'ALL'` or branch ID). Legacy top-level `/enterprise_documents/{docId}` is denied (`allow read, write: if false`). |
 | **Firestore Read Rule** | `hasTenantPermission(businessId, 'documents.read')` | Requires active server-issued `actorSession` custom claim, registered non-revoked device, `resource.data.businessId == businessId`, and `branchId == 'ALL'` or matching `token.branchId`. |
 | **Firestore Write / Approve Rules** | `documents.write`, `documents.approve`, `documents.delete` | Enforces tenant and branch match on create/update/delete; transitioning `documentStatus` to `'approved'` requires `documents.approve` (`OWNER`). |
@@ -26,7 +26,7 @@ All tenant documents are strictly isolated under tenant-partitioned subcollectio
 ## 2. Three-Tier Shared Template & Library Model
 
 | Tier | Storage Path / Source | Mutability & Scope | Purpose |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Tier 1: Global Platform Templates** | `/tmg_global_templates/{templateId}` & `GlobalTemplateLibrary.allTenTemplates` | **Platform-curated, read-only** (`allow read: if isSignedIn(); allow write: if false;`) | Standardized cross-industry starter templates containing zero tenant data. Instantiating a template creates a new tenant-owned document in Tier 3. |
 | **Tier 2: Tenant Shared Templates** | `businesses/{businessId}/shared_templates/{templateId}` (`TenantSharedTemplateLibrary`) | **Tenant-isolated** (`templates.read` for members; `templates.manage` for `OWNER`) | Organization-specific reusable templates shared across branches of a single `businessId`, never visible to other tenants. |
 | **Tier 3: Tenant-Owned Documents** | `businesses/{businessId}/enterprise_documents/{docId}` | **Tenant & branch scoped** (`documents.read` / `documents.write` / `documents.approve`) | Live operational SOPs, contracts, invoices, audit checklists, and AI-generated records belonging to one tenant. |
@@ -50,7 +50,7 @@ No existing production documents have been modified. Before deploying Phase 2 ru
 ## 5. Verification Evidence
 
 | Validation Suite | Result | Coverage |
-|---|---|---|
+| --- | --- | --- |
 | **Auth / Firestore / Functions Emulator Security Suite (`npm run test:security`)** | **11 passed, 0 failed** (`Runtime used: Node v24.20.0`; Node 20 validation not executed in the current environment) | Local demo project (`demo-tmg-security`) on host Node `v24.20.0` (`Using node@24 from host`); verifies Phase 1 auth/device/PIN/rate-limit invariants plus Phase 2 rules: denies legacy `/enterprise_documents`, isolates `businesses/{tenantA}/enterprise_documents` and `shared_templates` from `tenantB`, enforces branch scope (`br_1` vs `br_2`) and role permissions, and enforces read-only `/tmg_global_templates`. Node 20 runtime validation remains pending before deployment. |
 | **Flutter Phase 2 Isolation & Document Cloud Tests (`test/phase2_document_isolation_test.dart`, `test/ai_center_document_cloud_test.dart`)** | **4 passed, 0 failed** (`00:09 +4: All tests passed!`) | Verifies zero `biz_001` leakage in `KnowledgeBaseService` and `EnterpriseDocumentCenterService`, branch-scoped retrieval, fail-closed cross-tenant mutations across all document services, 3-tier template isolation, and partitioned `AiDocumentHistoryService` Hive boxes. |
 | **Flutter Static Analysis (`flutter analyze`)** | **0 issues found** | Full repository static analysis passes cleanly. |
@@ -58,7 +58,7 @@ No existing production documents have been modified. Before deploying Phase 2 ru
 ## 6. Phase 2 Exit Gate Checklist
 
 | Gate | Status |
-|---|---|
+| --- | --- |
 | Tenant-owned document & 3-tier template model implemented | **Complete (Local)** |
 | `biz_001` fallback and top-level `enterprise_documents` paths removed | **Complete (Local)** |
 | Firestore rules and permissions updated (`functions/index.js`, `firestore.rules`) | **Complete (Local)** |

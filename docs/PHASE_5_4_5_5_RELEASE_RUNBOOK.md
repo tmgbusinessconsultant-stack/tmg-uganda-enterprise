@@ -31,7 +31,7 @@ firebase deploy --project staging --only hosting
 ### Step 4: Post-Deploy Staging Verification Matrix (All Must Pass)
 
 | Verification Check | Expected Result | Status |
-|---|---|---|
+| --- | --- | --- |
 | Unauthenticated Firestore read/write | Denied (`PERMISSION_DENIED`) | [ ] |
 | Cross-tenant Firestore read/write | Denied (`PERMISSION_DENIED`) | [ ] |
 | `provisionTenantOwner` with verified email | Provisions owner membership once; second call returns `409 already-exists` | [ ] |

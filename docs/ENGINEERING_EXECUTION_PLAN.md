@@ -32,7 +32,7 @@
 Owners below are accountable **roles**, not assigned individuals. Named owners must be agreed before work starts.
 
 | WBS | Epic / feature / task | Accountable owner | Depends on | Status |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 0.1 | Execution control: agree baseline, isolate branch/worktree, preserve existing changes | Engineering lead | None | Complete |
 | 0.2 | Security inventory: enumerate callable/HTTP functions, authority claims, tenant paths, clients, and deployed versions | Security engineer | 0.1 | Complete |
 | 0.3 | Data and migration inventory: tenant memberships, owner references, legacy credentials, documents, backups, retention/hold state | Data migration lead | 0.1; authorized environment access | Complete |
@@ -95,7 +95,7 @@ File paths are initial known targets, not a claim that every indirect caller has
 ### Phase 1 — Authorization
 
 | Task | Files affected | Purpose | Risk | Testing required | Migration impact |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1.1–1.2 Trusted session and membership | `functions/index.js`; membership/tenant service files identified during 0.2; **(new)** Functions authorization tests | Resolve tenant and privileges from authenticated identity and trusted membership, not request body role/tenant claims. Separate platform authority from tenant roles. | Critical | Valid/invalid membership, tenant switching, revoked/suspended membership, forged role/admin, token refresh/revocation | Existing claims may be stale or overprivileged; establish safe re-issuance/revocation plan before deployment. |
 | 1.3 Firestore rules | `firestore.rules`; `firebase.json`; **(new)** rules-emulator tests | Replace `ADMIN` claim trust and broad wildcard tenant access with explicit least-privilege policies and deny-by-default behavior. | Critical | Emulator allow/deny matrix for every affected collection and action; unauthenticated, cross-tenant, forged-claim, owner/member, platform-admin cases | Tightening rules may block existing client paths; map all legitimate reads/writes and perform staging compatibility checks. |
 | 1.4 Client session integration | `lib/services/firebase/firebase_auth_guard.dart`; call sites discovered in 0.2; related auth tests | Treat requested tenant as selection only; obtain and refresh trusted authorization context. Remove client-supplied authority dependence. | High | Auth bootstrap, tenant switch, stale-token, revoked-membership, anonymous-session restrictions | Users may need re-authentication/token refresh; no account deletion or role migration assumed. |
@@ -104,7 +104,7 @@ File paths are initial known targets, not a claim that every indirect caller has
 ### Phase 2 — Document Isolation
 
 | Task | Files affected | Purpose | Risk | Testing required | Migration impact |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 2.1–2.2 Tenant document ownership | `lib/features/ai_center/services/enterprise_document_center_service.dart`; `firestore.rules`; `test/ai_center_document_cloud_test.dart` | Remove the `biz_001` exception and scope every document operation to the verified tenant and user permission. | Critical | Cross-tenant read/write/list/delete/export denial; tenant-owned document access; malformed/missing tenant ID | Identify legacy documents lacking a valid owner. Quarantine or repair only through an approved manifest; never infer ownership from the demo ID. |
 | 2.3 Knowledge retrieval | `lib/features/ai_center/services/knowledge_base_service.dart`; related repository/index adapters identified in 0.2 | Enforce ownership before retrieval/ranking and ensure derived chunks/indexes follow source ownership and deletion. | Critical | Cross-tenant retrieval, permission filtering, deleted-source/index cleanup, shared-template separation | Re-index/repair may be required. Record source counts/checksums and make rebuild resumable/idempotent. |
 | 2.4 Shared templates and phase gate | Document/template repository files discovered in 0.2; `test/ai_center_document_cloud_test.dart`; **(new)** isolation tests | Keep platform-owned templates separate from tenant-owned documents; ensure templates grant no tenant-record access. | High | Platform template read policy, tenant customization ownership, cross-tenant denial | Reclassify existing shared/demo records from verified provenance; unresolved ownership blocks migration. |
@@ -112,7 +112,7 @@ File paths are initial known targets, not a claim that every indirect caller has
 ### Phase 3 — Credential Security
 
 | Task | Files affected | Purpose | Risk | Testing required | Migration impact |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 3.1–3.2 Credential contract and migration | `lib/services/security/pin_security_service.dart`; `lib/services/security/pin_policy_service.dart`; credential backend/Function files identified in 0.2; **(new)** migration tests | Define versioned credential handling, random per-credential salt, server authorization for privileged actions, rotation/recovery, and legacy upgrade policy. | Critical | Format/version parsing, weak/legacy credential cases, brute-force/lockout controls, recovery and rotation | Requires inventory of plaintext/hash/salt/iteration variants and backup. User decision required for offline PIN behavior. |
 | 3.3–3.4 Model, store, sync, and call sites | `lib/models/business_model.dart`; `lib/services/offline/tmg_store.dart`; `lib/services/firebase/firebase_sync_service.dart`; `lib/services/security/migration_service.dart`; `lib/features/retail/worker_terminal_screen.dart`; `lib/features/authentication/app_lock_entry_screen.dart`; `lib/features/authentication/auth_gate_screen.dart`; `lib/services/security/enterprise_sso_service.dart`; related supplier auth/model files confirmed in 0.2 | Remove plaintext/default PIN serialization and direct comparisons; route verification through the approved credential contract; protect local persistence and sync. | Critical | Legacy JSON read, no plaintext re-write, owner/worker/supervisor/Supplier flows, lockout, offline policy, SSO behavior, sync regression | Online re-enrollment or verified conversion may be necessary. Never claim one-way migration is complete until credential acceptance is tested and old plaintext is removed from cloud/local persistence according to retention policy. |
 | 3.5 Credential migration gate | `test/store_persistence_test.dart`; `test/app_lock_entry_screen_test.dart`; `test/supplier_auth_test.dart`; **(new)** migration/security tests | Verify successful active-account migration, explicit recovery for unconvertible records, and safe retirement of legacy data. | Critical | Cohort counts, conversion failures, retry/idempotency, backup restore, legacy-path rejection | Require dry-run report, success/failure reconciliation, recovery runbook, and secure rollback (feature-disable/re-enrollment, never restore plaintext). |
@@ -120,7 +120,7 @@ File paths are initial known targets, not a claim that every indirect caller has
 ### Phase 4 — AI Security
 
 | Task | Files affected | Purpose | Risk | Testing required | Migration impact |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 4.1–4.2 Authenticated AI gateway | `functions/index.js`; Functions configuration/dependencies only if needed; **(new)** AI gateway tests | Verify identity and membership, resolve tenant and entitlement server-side, validate bounded requests, enforce quotas/model policy, and record safe audit metadata. | Critical | Missing/invalid token, revoked member, cross-tenant request, quota exhausted, oversized/invalid prompt, provider failure, no secret in response/log | Existing client-key configuration is not migrated into server secrets automatically. Secret provisioning/rotation requires separately authorized operator action. |
 | 4.3 Client migration | `lib/services/analytics/tmg_live_ai_service.dart`; `lib/services/analytics/tmg_ai_tools_engine.dart`; AI settings/storage call sites found in 0.2 | Replace direct provider requests and client-held provider keys with authenticated gateway calls; show explicit unavailable/denied errors. | High | Request compatibility, offline/unavailable behavior, no client secret transmission, response parsing, user-facing failure handling | Existing locally saved provider keys require a user-approved removal/rotation plan; do not read or expose secret values in reports. |
 | 4.4 AI isolation gate | `test/ai_automated_live_and_offline_test.dart`; `test/ai_center_document_cloud_test.dart`; `test/ai_executive_copilot_test.dart`; **(new)** Functions gateway tests | Demonstrate tenant-safe retrieval, auth, entitlement, quota, audit, and secret boundaries. | Critical | Negative and abuse tests plus regression tests with mocked provider | Existing AI use may be limited until a tenant entitlement and gateway are configured. No simulated-success response may mask denial. |
@@ -128,7 +128,7 @@ File paths are initial known targets, not a claim that every indirect caller has
 ### Phase 5 — Validation & Rollout
 
 | Task | Files affected | Purpose | Risk | Testing required | Migration impact |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 5.1 Emulator harness | `firebase.json`; `functions/package.json`; **(new)** Functions test files and Firestore rules tests | Add repeatable local/emulator validation for rules and Functions; avoid tests against production. | High | Clean install/CI run, deterministic setup/teardown, rules and endpoint tests | No production data changes. Test project/config must be distinct from production. |
 | 5.2 Full verification | Phase-specific source/tests; CI configuration discovered before implementation | Run analyzer, focused Flutter tests, Functions tests, Emulator tests, security review, and regression suite. | High | All phase acceptance criteria and failure cases; retain logs/results with build/revision identifiers | No migration by itself. Any failed gate returns the owning phase to In Progress. |
 | 5.3 Migration and rollback rehearsal | Migration scripts/services discovered in 0.2; runbooks and test fixtures | Rehearse backup, dry-run, migration, reconciliation, recovery, and secure rollback on representative staging data. | Critical | Restore drill, retry/idempotency, before/after counts, access checks after restore | Destructive production migration prohibited until rehearsal and approval pass. Rollback must preserve deny-by-default and credential protections. |
@@ -162,7 +162,7 @@ Status definitions:
 - **Complete:** verified and formally accepted at the applicable phase/release gate.
 
 | Workstream | Complete | Complete | Blocked | Complete | Verified | Complete |
-|---|---:|---:|---:|---:|---:|---:|
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Program baseline & inventory |  |  | X (deployment/data inventory and legacy membership verification require authorized access) |  |  |  |
 | Phase 1 — Authorization |  |  |  |  |  | X (Closed & Frozen at `aa53be4`: 10/10 Node 20.20.2 Emulator tests, 0 Flutter analyzer issues, 29/29 Flutter security tests, independent re-review PASSED; see `PHASE_1_CLOSURE_PACKAGE.md`. Production migration/rollout gates remain open in Phase 3/5.) |
 | Phase 2 — Document isolation |  |  |  |  |  | X (Closed & Frozen: 11/11 Emulator security tests on Node `v24.20.0`, 4/4 Flutter isolation tests, 0 `flutter analyze` issues, independent review PASSED; see `PHASE_2_CLOSURE_PACKAGE.md`. Node 20 runtime confirmation and existing-document migration dry-run remain open in Phase 5.) |
@@ -176,7 +176,7 @@ Update this dashboard only when evidence or a blocker changes. Record date, owne
 ## 7. Success Metrics and Acceptance Thresholds
 
 | Metric | P0 acceptance target | Evidence |
-|---|---|---|
+| --- | --- | --- |
 | Unauthorized cross-tenant access | **0** unauthorized reads, writes, query results, document exports, and AI retrievals in the defined negative test matrix | Firestore/Functions Emulator results and document/AI isolation tests |
 | Client-supplied authority | **0** endpoints grant tenant, role, branch, platform-admin, or entitlement authority solely from client input | Endpoint inventory, forged-input tests, independent code review |
 | Privilege escalation | **0** successful elevation through `ADMIN` role strings, stale claims, arbitrary tenant IDs, membership document writes, or anonymous identity | Automated negative tests and rules audit |

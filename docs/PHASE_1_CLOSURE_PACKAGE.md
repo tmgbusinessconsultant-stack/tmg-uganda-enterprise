@@ -38,7 +38,7 @@ Relevant implementation and test files:
 ### Test evidence
 
 | Validation | Result | Boundary |
-|---|---|---|
+| --- | --- | --- |
 | Functions/Auth/Firestore Emulator suite | **9 passed, 0 failed** | Local demo project only; includes device registration/revocation, orphan descendants, and branch-query rule coverage |
 | Flutter analyzer | **No issues found** | Source analysis, not runtime Firebase configuration |
 | RBAC/branch isolation, domain security, and tenant-isolation Flutter tests | **Passed** | Existing regression tests in the isolated P0 worktree |
@@ -67,7 +67,7 @@ The full `audit_pricing_messaging_alerts_test.dart` suite was not completed; its
 - Client sync behavior and the tagged device-session service
 
 | # | Severity | File | Lines | Vulnerability | Confidence |
-|---|----------|------|-------|---------------|------------|
+| --- | ---------- | ------ | ------- | --------------- | ------------ |
 | 1 | 🟠 HIGH | `firestore.rules`; `lib/services/security/device_session_service.dart`; `functions/index.js` | `firestore.rules:19-27,143-150`; `device_session_service.dart:161-189`; `index.js:531-548` | Device revocation is not an authorization boundary: the client batches a trusted-device update with a `security_events` write that rules deny, so the atomic revocation fails; active membership remains sufficient for cloud access and session issuance does not check device status. | 9/10 |
 | 2 | 🟡 MEDIUM | `functions/index.js` | `453-479` | New-tenant provisioning treats a missing root document as unused ID. Firestore descendant collections can remain after root deletion; a verified caller who knows such an ID could create a root and owner membership over orphaned tenant data. | 8/10 |
 
@@ -82,7 +82,7 @@ The full `audit_pricing_messaging_alerts_test.dart` suite was not completed; its
 The initial independent review above found an ineffective device-revocation path, an orphaned-tenant provisioning risk, and an unfiltered branch-sync rollout blocker. The following code-only remediations are implemented in the isolated worktree and locally tested; **independent follow-up review is pending**:
 
 | Initial issue | Remediation evidence | Current status |
-|---|---|---|
+| --- | --- | --- |
 | Device revocation was an atomic client batch that rules denied; session issuance and rules did not enforce device status | `registerTenantDevice` and `revokeTenantDevice` use verified Firebase identities and server-managed membership; device claims are set by `issueTenantSession`; rules require a non-revoked, user-bound device and deny client device/security-event writes. Emulator tests cover unauthorized and successful revocation, audit creation, denial after revocation, and attempted client restoration. | Implemented and Emulator-tested; awaiting independent follow-up review |
 | A missing tenant root could be recreated over orphaned subcollections | `provisionTenantOwner` recursively checks descendant collections/documents before provisioning; tests cover both direct and nested orphan documents. | Implemented and Emulator-tested; awaiting independent follow-up review |
 | Branch-scoped sync used unfiltered listeners and silently ignored errors | Realtime queries filter by server-managed membership branch IDs, chunk query values, explicitly treat `catalog_items.branchId == "ALL"` as shared, restrict collections without branch ownership to `ALL` memberships, add `branchId` to synchronized branch documents, and publish listener failures through `TmgStore.realtimeCloudError` and diagnostics. Emulator tests verify filtered branch queries and deny unfiltered queries. | Implemented; Emulator query/rules tests and Flutter analyzer pass; awaiting independent follow-up review |
@@ -98,7 +98,7 @@ The initial security review table is historical evidence of the issues before re
 The second read-only review found these residual issues:
 
 | # | Severity | File | Lines | Vulnerability | Confidence |
-|---|----------|------|-------|---------------|------------|
+| --- | ---------- | ------ | ------- | --------------- | ------------ |
 | 1 | 🟠 HIGH | `lib/features/authentication/auth_gate_screen.dart` | 921-932 | Local worker login could proceed to cloud sync after role-bound registration failed, allowing a shared device to reuse an owner's Firebase scope. | 8/10 |
 | 2 | 🟡 MEDIUM | `functions/index.js` | 494-519 | Existing tenants have no verified membership/device backfill path; deploying the new rules before migration blocks their cloud access. | 9/10 |
 
@@ -111,10 +111,10 @@ After these changes, `flutter analyze` passed with no issues; targeted RBAC, dom
 Following the second review, the remaining code-level local actor PIN verification and client sync findings were remediated and verified in the isolated worktree (security/p0-authorization); **independent security re-review PASSED (no new critical findings); production operational gates remain pending Phases 2–5**:
 
 | Finding / Gate | Remediation implemented | Local verification | Remaining gate |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Finding #1 (High):** Local actor PIN verification trusted readable branch/business documents and lacked server-side attempt throttling | Removed legacy document PIN fallback (erifyLegacyActorPin); issueTenantSession now verifies actor PINs exclusively against server-only PBKDF2 double-derived verifiers in usinesses/{businessId}/actor_credentials/{actorId} (unctions/index.js:112-223), throttles repeated invalid attempts in security_rate_limits, and enforces ctorSession custom claims in irestore.rules | **10/10** Node 20.20.2 Auth/Firestore/Functions Emulator tests pass (
 pm run test:security), including ate-limits repeated invalid actor PIN attempts | Independent security re-review + Admin SDK credential backfill for existing tenants before rules cutover |
-| **Finding #2 (Medium):** Cloud sync wrote worker PIN fields and allowed non-actor sessions to trigger sync | irebase_sync_service.dart actively deletes ossPin* fields (FieldValue.delete()), omits worker PIN fields on branch writes, and requires a server-issued ctorSession custom claim for both push and pull operations | lutter analyze **0 issues** across the repository; **29/29** Flutter security, auth, sync, and RBAC tests pass | Existing Firestore documents containing historical ossPin* or workers[].pinHash fields must be scrubbed via reviewed Admin SDK migration |
+| **Finding #2 (Medium):** Cloud sync wrote worker PIN fields and allowed non-actor sessions to trigger sync | irebase_sync_service.dart actively deletes ossPin* fields (FieldValue.delete()), omits worker PIN fields on branch writes, and requires a server-issued ctorSession custom claim for both push and pull operations | lutter analyze **0 issues** across the repository; **29/29** Flutter security, auth, sync, and RBAC tests pass | Existing Firestore documents containing historical ossPin* or workers[].pinHash fields must be scrubbed via reviewed Admin SDK migration |
 
 #### Legacy PIN verifier retirement & existing-tenant credential migration plan
 
@@ -200,7 +200,7 @@ Go criteria:
 ## 7. Firebase production readiness review
 
 | Area | Requirement | Current evidence/status |
-|---|---|---|
+| --- | --- | --- |
 | Firebase Authentication | Email/password provider enabled; anonymous provider state reviewed for safe legacy-account linking; authorized domains and abuse controls reviewed | **Not Verified** — no Console access/change performed |
 | Email verification | Templates, action URL/authorized domains, sender deliverability, resend and rate limits tested | **Not Verified** |
 | Password reset | Reset template, authorized domain, enumeration-safe behavior, and support path tested | Client reset call exists; **production delivery/configuration not verified** |
@@ -252,7 +252,7 @@ These are safe operational procedures for approval and rehearsal; they are not e
 ## 9. Updated risk register
 
 | ID | Risk | Severity | State / required treatment | Acceptance recommendation |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | R1 | Legacy owner references are client-controlled and cannot establish ownership; orphaned tenant subcollections may remain after a root document is absent | Critical | No production inventory or verified owner manifest; enumerate descendants before provisioning/backfill and keep unresolved tenants denied | Do not accept for migration |
 | R2 | No trusted existing-tenant membership/device backfill or recovery implementation; new rules would block existing tenants absent migration | High | Keep rules deployment and tenant onboarding blocked until inventory, verified-owner manifest, reviewed server-side backfill, dry run, and rollback evidence are approved | Do not accept |
 | R3 | Production Firebase Auth, email delivery, Functions endpoint, and rules configuration are unknown | High | External Console/build configuration remains unverified | Do not accept |
@@ -269,7 +269,7 @@ These are safe operational procedures for approval and rehearsal; they are not e
 ## 10. Phase 1 exit gate
 
 | Gate | Result |
-|---|---|
+| --- | --- |
 | Authorization, device enforcement, orphan detection, and branch-query implementation evidence | Implemented; 10/10 Node 20 Emulator tests pass |
 | Node 20 Functions validation | Passed on Node 20.20.2; 9/9 Emulator tests |
 | Independent security review | **PASSED** — Third review confirmed no privilege escalation, no client-issued authority, no actor-verification bypass, no PIN leakage, and no branch-scope bypass. |

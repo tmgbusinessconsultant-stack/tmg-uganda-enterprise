@@ -56,7 +56,7 @@ If any answer is no, redesign or explicitly constrain/disable the feature before
 Each bounded context owns its domain rules and repository contracts. Cross-domain workflows use application services/events rather than reaching into another feature's screen, Hive box, or private state.
 
 | Domain | Owns | Boundary and key integrations |
-|---|---|---|
+| --- | --- | --- |
 | **Identity & Access** | Identity linking, sessions, memberships, roles, permissions, account recovery | Authentication providers establish identity; trusted services resolve tenant membership and authorize actions. |
 | **Tenant Management** | Tenant profile, lifecycle, owner, policy references, tenant configuration | Owns create, transfer, suspend, recover, merge, delete, retention, and legal-hold workflows. |
 | **Billing & Subscription** | Plan catalog versions, entitlements, subscriptions, invoices, renewal and payment state | Server-authoritative prices and entitlements; payment provider adapters verify—not assert—payment outcomes. |
@@ -146,7 +146,7 @@ Support parent companies, subsidiaries, shared services, multiple legal entities
 ## 5. Global Architecture
 
 | Concern | Target design |
-|---|---|
+| --- | --- |
 | **Currency** | Store an ISO 4217 code with every monetary value. Use currency-aware precision from a maintained standards source; do not assume two decimals. Preserve transaction and settlement currencies. FX conversions record rate, source, timestamp, and policy/version. Never silently default an unknown rate to parity. |
 | **Localization** | Stable message keys and translation resources; locale per user with tenant defaults where appropriate; plural/gender/number/date formatting via locale libraries; right-to-left layout tests. UI text is never a business rule. |
 | **Timezone** | Persist instants in UTC. Store an IANA timezone preference for display and calendar operations. Business-day boundaries and schedules use an explicit configured timezone, never the device timezone implicitly. |
@@ -275,7 +275,7 @@ Provide a registry of provider adapters, versioned scopes, tenant-owned connecti
 ### Requested providers and target boundaries
 
 | Provider/capability | Target role |
-|---|---|
+| --- | --- |
 | **Microsoft 365** | Tenant-authorized identity, calendar, file, and notification adapter; use least-privilege delegated scopes. |
 | **Google Workspace** | Tenant-authorized identity, files, calendar, and notification adapter with revocable OAuth grants. |
 | **Stripe** | Billing/payment adapter with server-side checkout creation, signed webhook verification, idempotency, and reconciliation. |
@@ -296,7 +296,7 @@ Webhooks require endpoint ownership validation, signature verification, replay p
 The following are design and test targets, **not present capacity guarantees**.
 
 | Scale target | Architecture and evidence gate |
-|---|---|
+| --- | --- |
 | **10 tenants** | Shared data plane with strict tenant paths, indexed bounded queries, tenant-aware authorization tests, and basic usage/cost monitoring. |
 | **1,000 tenants** | Automated tenant provisioning, per-tenant quotas, paginated streams/queries, chunked writes, asynchronous jobs, workload dashboards, and load tests using realistic skew. |
 | **100,000 tenants** | Cell-based data planes, tenant directory/routing, queue partitioning, hot-tenant isolation, automated index/capacity management, and tested regional/residency configuration. |
@@ -368,7 +368,7 @@ Tenant Control     Domain Services       AI Gateway          Integration Hub
 Plane               Finance / Sales /     Policy / RAG /       OAuth / API /
 Lifecycle /         Inventory / CRM /      Quota / Metering     Webhooks
 Membership          Documents / HR
-  |                   |                      |                      |
+|  |  |  |
   +-------------------+----------------------+----------------------+
                       v
       Tenant-partitioned Data Plane / Cells
