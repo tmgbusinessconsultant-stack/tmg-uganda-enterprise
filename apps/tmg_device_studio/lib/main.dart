@@ -1001,12 +1001,11 @@ class _DeviceStudioWorkstationScreenState
             ),
             const SizedBox(height: 10),
             ..._refurbChecks.keys.map(
-              (k) => Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+              (k) => Material(
+                color: const Color(0xFFF8FAFC),
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  side: const BorderSide(color: Color(0xFFE2E8F0)),
                 ),
                 child: CheckboxListTile(
                   dense: true,

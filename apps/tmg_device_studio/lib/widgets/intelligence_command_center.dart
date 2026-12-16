@@ -46,7 +46,7 @@ class _IntelligenceCommandCenterState extends State<IntelligenceCommandCenter> {
 
   final _pathCtrl = TextEditingController(text: r'C:\Projects\tmg_app');
   final _patternCtrl = TextEditingController();
-  String _fileMode = 'HASH';
+  String _fileMode = 'LARGEST';
 
   @override
   void dispose() {
@@ -301,6 +301,60 @@ _rawOutput = e.toString();
 if (mounted) setState(() => _running = false);
 }
 }
+  Future<void> _runAllDeviceIntel() async {
+    if (!Platform.isWindows) { setState(() { _executiveSummary = 'All Device Data is optimized for Windows.'; }); return; }
+    setState(() { _running = true; _rawOutput = ''; });
+    final sw = Stopwatch()..start();
+    try {
+      const cmd = r'''
+$cs = Get-CimInstance Win32_ComputerSystem | Select-Object -First 1
+$os = Get-CimInstance Win32_OperatingSystem | Select-Object -First 1
+$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+$mem = Get-CimInstance Win32_PhysicalMemory | Measure-Object -Property Capacity -Sum
+$bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
+$disks = Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | Select-Object DeviceID, @{N="FreeGB";E={[math]::Round($_.FreeSpace/1GB,1)}}, @{N="SizeGB";E={[math]::Round($_.Size/1GB,1)}}
+$net = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter "IPEnabled=True" | Select-Object Description, IPAddress, DefaultIPGateway
+$pnp = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue
+$bad = $pnp | Where-Object { $_.ConfigManagerErrorCode -ne 0 }
+Write-Output "MODEL=$($cs.Manufacturer) $($cs.Model)"
+Write-Output "OS=$($os.Caption) $($os.Version)"
+Write-Output "CPU=$($cpu.Name)"
+Write-Output "RAM_GB=$([math]::Round($mem.Sum/1GB,1))"
+Write-Output "BATTERY_PCT=$($bat.EstimatedChargeRemaining)"
+Write-Output "BATTERY_STATUS=$($bat.BatteryStatus)"
+Write-Output "DISKS=$($disks | ForEach-Object { "$($_.DeviceID) $($_.FreeGB)/$($_.SizeGB)GB free" } | Out-String)"
+Write-Output "NET=$($net | ForEach-Object { "$($_.Description) $($_.IPAddress -join ',')" } | Out-String)"
+Write-Output "PNP_TOTAL=$($pnp.Count)"
+Write-Output "PROBLEM_DEVICES=$($bad.Count)"
+''';
+      final res = await Process.run('powershell', ['-NoProfile', '-Command', cmd]);
+      sw.stop();
+      final out = (res.stdout ?? '').toString().trim();
+      String model = '', cpu = '', ram = '', bat = '';
+      int problem = 0;
+      for (final line in out.split('\n')) {
+        if (line.startsWith('MODEL=')) model = line.substring(6);
+        if (line.startsWith('CPU=')) cpu = line.substring(4);
+        if (line.startsWith('RAM_GB=')) ram = line.substring(7);
+        if (line.startsWith('BATTERY_PCT=')) bat = line.substring(12);
+        if (line.startsWith('PROBLEM_DEVICES=')) problem = int.tryParse(line.substring(16).trim()) ?? 0;
+      }
+      int score = 95;
+      final warnings = <String>[];
+      if (problem > 0) { score -= problem * 10; warnings.add('$problem problem device(s)'); }
+      if (bat.isNotEmpty) { final b = int.tryParse(bat) ?? 100; if (b < 20) { score -= 15; warnings.add('Battery low $b%'); } }
+      if (score < 55) score = 55;
+      setState(() {
+        _lastLatencyMs = sw.elapsedMilliseconds;
+        _executiveSummary = '$model | $cpu | RAM ${ram}GB | Battery ${bat.isEmpty ? "N/A" : "$bat%"} | Health $score/100${warnings.isEmpty ? " - All systems healthy" : " - WARNING: ${warnings.join(", ")}"}';
+        _rawOutput = '=== ALL DEVICE DATA (Intelligent Summary) ===\nHealth Score: $score/100\nWarnings: ${warnings.isEmpty ? "None" : warnings.join(", ")}\n\n=== RAW TELEMETRY ===\n$out';
+      });
+      await widget.agent.appendAuditRecord(technician: widget.technicianName, action: 'INTEL_ALL_DEVICE', detail: 'All-device scan Health $score - $model');
+    } catch (e) {
+      sw.stop();
+      setState(() { _executiveSummary = 'All Device scan failed: $e'; _rawOutput = e.toString(); });
+    } finally { if (mounted) setState(() => _running = false); }
+  }
 @override
 Widget build(BuildContext context) {
 return Card(
@@ -334,7 +388,7 @@ child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
 Text(
-'TMG EXECUTIVE INTELLIGENCE COMMAND CENTER',
+'GLOBAL REAL-TIME INTELLIGENCE COMMAND CENTER',
 style: TextStyle(
 fontWeight: FontWeight.w900,
 fontSize: 14,
@@ -396,10 +450,29 @@ label: const Text('4. File Search & SHA-256'),
 selected: _subTab == 3,
 onSelected: (bool _) => setState(() => _subTab = 3),
 ),
+              ChoiceChip(
+                avatar: const Icon(Icons.devices_other_rounded, size: 16),
+                label: const Text('5. All Device Data'),
+                selected: _subTab == 4,
+                onSelected: (bool _) => setState(() => _subTab = 4),
+              ),
 ],
 ),
 const Divider(height: 24),
-if (_subTab == 0) ...[
+        if (_subTab == 4) ...[
+          Row(
+            children: [
+              Expanded(child: Text('One click reads CPU, RAM, Battery, Disks, Network, USB/PnP + Problem Devices and gives you a Health Score + Warnings.', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14)),
+                onPressed: _running ? null : _runAllDeviceIntel,
+                icon: const Icon(Icons.memory_rounded, size: 18),
+                label: Text(_running ? 'Reading...' : 'Read All Device Data'),
+              ),
+            ],
+          ),
+        ],if (_subTab == 0) ...[
 Wrap(
 spacing: 8,
 runSpacing: 6,
@@ -435,6 +508,7 @@ children: [
 SizedBox(
 width: 105,
 child: DropdownButtonFormField(
+        isExpanded: true,
 initialValue: _httpMethod,
 decoration: const InputDecoration(
 labelText: 'Method',
@@ -552,6 +626,7 @@ children: [
 SizedBox(
 width: 190,
 child: DropdownButtonFormField(
+        isExpanded: true,
 initialValue: _sysMode,
 decoration: const InputDecoration(
 labelText: 'Telemetry Scope',
@@ -610,6 +685,7 @@ children: [
 SizedBox(
 width: 185,
 child: DropdownButtonFormField(
+        isExpanded: true,
 initialValue: _fileMode,
 decoration: const InputDecoration(
 labelText: 'Audit Mode',
