@@ -1,4 +1,4 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
@@ -25,7 +25,8 @@ class _WaterCollectorSheetScreenState extends State<WaterCollectorSheetScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          scrollable: true,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
           title: Text('Collect \u2022 ${bill.customerName}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

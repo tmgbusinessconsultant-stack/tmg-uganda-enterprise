@@ -203,7 +203,7 @@ class _BossEnterpriseBiAndDocsCardState extends State<BossEnterpriseBiAndDocsCar
     ];
     final peak = vals.reduce((a, b) => a > b ? a : b);
     final maxY = (peak > 0 ? peak : 1000.0) * 1.25;
-    const labels = ['Actual Sales', '30d Forecast', 'Actual Profit', '30d Profit'];
+    const labels = ['Sales', '30d Sales', 'Profit', '30d Profit'];
     const colors = [
       TmgColors.primaryNavy,
       Colors.indigo,
@@ -246,9 +246,13 @@ final i = v.toInt();
 if (i < 0 || i >= labels.length) return const SizedBox.shrink();
 return Padding(
 padding: const EdgeInsets.only(top: 5),
+child: FittedBox(
+fit: BoxFit.scaleDown,
 child: Text(
 labels[i],
-style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy),
+maxLines: 1,
+style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy),
+),
 ),
 );
 },

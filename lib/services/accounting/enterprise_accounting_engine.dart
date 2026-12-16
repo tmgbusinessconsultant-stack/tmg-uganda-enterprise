@@ -269,9 +269,11 @@ class EnterpriseAccountingEngine {
     if (lines.length < 2) {
       throw const AccountingBalanceException('Journal entry requires at least 2 lines.');
     }
-    final debits = lines.fold<double>(0.0, (s, l) => s + l.debit);
-    final credits = lines.fold<double>(0.0, (s, l) => s + l.credit);
-    if ((debits - credits).abs() > 0.005 || debits <= 0) {
+    final debitMinor = lines.fold<int>(0, (s, l) => s + (l.debit * 100).round());
+    final creditMinor = lines.fold<int>(0, (s, l) => s + (l.credit * 100).round());
+    final debits = debitMinor / 100.0;
+    final credits = creditMinor / 100.0;
+    if (debitMinor != creditMinor || debitMinor <= 0) {
       throw AccountingBalanceException(
         'Unbalanced journal entry: Debits (${debits.toStringAsFixed(2)}) != Credits (${credits.toStringAsFixed(2)}).',
       );

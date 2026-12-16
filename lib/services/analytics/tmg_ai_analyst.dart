@@ -149,7 +149,7 @@ class TmgAiAnalyst {
     final avgDailySales = activeSalesRecords.isNotEmpty
         ? totalSales / activeSalesRecords.length
         : 0.0;
-    final projectedMonthlySales = avgDailySales * 26.0;
+    final projectedMonthlySales = avgDailySales * 30.0;
 
     // 2. Category Performance Breakdown (All Business Sectors & Categories)
     final catRev = <String, double>{};
@@ -196,8 +196,8 @@ class TmgAiAnalyst {
     }).toList()..sort((a, b) => b.revenueUGX.compareTo(a.revenueUGX));
 
     // 3. Peak Shopping / Meal Hour & Busiest Day Detector
-    String peakHourLabel = 'Awaiting POS Checkouts';
-    String busiestDayLabel = 'Awaiting POS Checkouts';
+    String peakHourLabel = activeSalesRecords.isNotEmpty ? 'Shift Summary Recorded' : 'Awaiting POS Checkouts';
+    String busiestDayLabel = activeSalesRecords.isNotEmpty ? 'Active Trading Days' : 'Awaiting POS Checkouts';
     if (receipts.isNotEmpty) {
       final hourBuckets = <int, double>{};
       final dayBuckets = <int, double>{};

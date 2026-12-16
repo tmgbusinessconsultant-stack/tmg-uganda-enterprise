@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/constants/bos_architecture.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/supplier_model.dart';
@@ -107,19 +107,16 @@ class _BosEnterpriseWorkspaceScreenState
                 segments: [
                   ButtonSegment(
                     value: BosEnterpriseTab.procurement,
-                    icon: const Icon(Icons.shopping_bag, size: 15),
-                    label: Text('Procurement (${reqs.length})',
+                    label: Text('POs (${reqs.length})',
                         style: const TextStyle(fontSize: 11)),
                   ),
                   ButtonSegment(
                     value: BosEnterpriseTab.assets,
-                    icon: const Icon(Icons.precision_manufacturing, size: 15),
                     label: Text('Assets (${assets.length})',
                         style: const TextStyle(fontSize: 11)),
                   ),
                   ButtonSegment(
                     value: BosEnterpriseTab.crm,
-                    icon: const Icon(Icons.filter_alt, size: 15),
                     label: Text('CRM (${leads.length})',
                         style: const TextStyle(fontSize: 11)),
                   ),

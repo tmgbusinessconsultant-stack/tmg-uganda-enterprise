@@ -719,14 +719,17 @@ Icon(icon, size: 15, color: accentColor),
 ],
 ),
 const SizedBox(height: 5),
-Text(
+FittedBox(
+fit: BoxFit.scaleDown,
+alignment: Alignment.centerLeft,
+child: Text(
 value,
 maxLines: 1,
-overflow: TextOverflow.ellipsis,
 style: const TextStyle(
 fontSize: 18,
 fontWeight: FontWeight.w900,
 color: TmgColors.primaryNavy,
+),
 ),
 ),
 const SizedBox(height: 6),

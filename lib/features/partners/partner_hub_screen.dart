@@ -44,6 +44,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
+          scrollable: true,
           title: const Text('Request Earnings Withdrawal'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

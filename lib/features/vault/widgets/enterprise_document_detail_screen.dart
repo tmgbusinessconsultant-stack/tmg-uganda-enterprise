@@ -120,6 +120,7 @@ class _ShareDocumentDialogState extends State<ShareDocumentDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('Share & External Review'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

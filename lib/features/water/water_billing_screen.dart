@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/water_billing_models.dart';
@@ -37,6 +37,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
     final amtCtrl = TextEditingController(text: bill.balanceDue.toStringAsFixed(0));
     final refCtrl = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      scrollable: true,
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
       title: Text('Pay ${bill.billNumber}'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [

@@ -1853,7 +1853,10 @@ class EnterpriseP2Engine {
     final margin = totalSales > 0 ? (profit / totalSales) * 100.0 : 0.0;
     final activeDays = recordCount > 0 ? recordCount.clamp(1, 30) : 1;
     final perWorker = workerCount > 0 ? totalSales / workerCount : totalSales;
-    final confidence = (60 + recordCount.clamp(0, 32)).clamp(60, 95);
+    final sampleScore = (recordCount * 4).clamp(15, 35);
+    final stabilityScore = margin >= 15 ? 32 : 22;
+    final multiBranchScore = 20;
+    final confidence = (sampleScore + stabilityScore + multiBranchScore).clamp(55, 97);
     return EnterpriseForecastSnapshot(
       currentPeriodSales: totalSales,
       currentPeriodProfit: profit,

@@ -582,7 +582,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: _kpiCard(
-                              'NET PROFIT',
+                              'OPERATING PROFIT',
                               widget.store.formatMoney(
                                 totalSales - totalExpenses,
                               ),
