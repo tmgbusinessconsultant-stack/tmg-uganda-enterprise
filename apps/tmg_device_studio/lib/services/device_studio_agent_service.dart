@@ -815,7 +815,7 @@ class DeviceStudioAgentService {
         '/c',
         'start',
         '',
-        'quickassist.exe',
+        'powershell', '-NoProfile', '-Command', r'try { Start-Process "ms-quick-assist:" -ErrorAction Stop } catch { if (Test-Path "$env:WINDIR\System32\msra.exe") { Start-Process "msra.exe" } else { Start-Process "mstsc.exe" } }',
       ]);
       if (qa.exitCode != 0) {
         await Process.run('cmd', ['/c', 'start', '', 'msra.exe']);
