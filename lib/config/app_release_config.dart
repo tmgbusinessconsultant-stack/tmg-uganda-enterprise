@@ -7,6 +7,6 @@ class AppReleaseConfig {
 
   static const String installedVersion = String.fromEnvironment(
     'TMG_APP_VERSION',
-    defaultValue: '5.6.3',
+    defaultValue: '5.6.4',
   );
 }
