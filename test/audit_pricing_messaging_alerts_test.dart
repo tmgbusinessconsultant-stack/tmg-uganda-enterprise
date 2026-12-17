@@ -1,4 +1,4 @@
-﻿import 'package:tmg_app/core/utils/currency_service.dart';
+import 'package:tmg_app/core/utils/currency_service.dart';
 import 'dart:io';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/services/exports/ai_document_docx_service.dart';
@@ -190,7 +190,7 @@ void main() {
       final store = TmgStore();
       expect(store.isAppUpdateAvailable, isFalse);
 
-      store.setLatestCloudAppVersion('5.2.0');
+      store.setLatestCloudAppVersion('9.9.9');
       expect(store.isAppUpdateAvailable, isTrue);
 
       store.setLatestCloudAppVersion('1.0.0');
