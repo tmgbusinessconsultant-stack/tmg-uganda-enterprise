@@ -688,12 +688,12 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
                             onPressed: () => launchUrl(
-                              Uri.parse('https://github.com'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.android, size: 16),
+                              Uri.parse('https://github.com/download/TMG-Enterprise-Android.apk'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.android, size: 16),
                             label: const Text('Update Android (.apk)', style: TextStyle(fontSize: 11.5)),
                           ),
                           OutlinedButton.icon(
                             onPressed: () => launchUrl(
-                              Uri.parse('https://github.com'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.desktop_windows, size: 16),
+                              Uri.parse('https://github.com/download/TMG-Business-Suite-Windows.zip'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.desktop_windows, size: 16),
                             label: const Text('Update Windows (.zip)', style: TextStyle(fontSize: 11.5)),
                           ),
                         ],
