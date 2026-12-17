@@ -1,3 +1,4 @@
+import 'network_probe.dart';
 import '../../config/app_release_config.dart';
 import '../security/pin_policy_service.dart';
 import 'dart:io';
@@ -5188,15 +5189,13 @@ void switchActiveBusiness(String businessId) {
   }
 
   Future<bool> checkNetworkAndSyncNow() async {
-    if (kIsWeb) {
-      isCloudConnected = Firebase.apps.isNotEmpty;
-      return isCloudConnected;
-    }
     try {
-      final lookup = await InternetAddress.lookup('googleapis.com')
-          .timeout(const Duration(seconds: 3));
-      final online = lookup.isNotEmpty && lookup.first.rawAddress.isNotEmpty;
-      final wasOffline = !isCloudConnected;
+      final deviceOnline = await probeDeviceOnline();
+      final online = kIsWeb
+          ? (deviceOnline && Firebase.apps.isNotEmpty)
+          : deviceOnline;
+      final previous = isCloudConnected;
+      final wasOffline = !previous;
       isCloudConnected = online;
       if (online) {
         if (Firebase.apps.isEmpty && DefaultFirebaseOptions.isConfigured) {
@@ -5219,9 +5218,15 @@ void switchActiveBusiness(String businessId) {
         }
         lastCloudSyncAt = DateTime.now();
       }
-      return online;
+      if (previous != isCloudConnected) {
+        notifyListeners();
+      }
+      return isCloudConnected;
     } catch (_) {
-      isCloudConnected = false;
+      if (isCloudConnected) {
+        isCloudConnected = false;
+        notifyListeners();
+      }
       return false;
     }
   }
@@ -5237,6 +5242,16 @@ void switchActiveBusiness(String businessId) {
     _loadFromDisk();
     DeviceIntelligencePersistence.initializeAndHydrate();
     await EnterprisePersistenceService.initializeAndHydrate();
+    attachConnectivityListeners(onStatusChanged: (online) {
+      final next = kIsWeb ? (online && Firebase.apps.isNotEmpty) : online;
+      if (isCloudConnected != next) {
+        isCloudConnected = next;
+        notifyListeners();
+      }
+      if (next) {
+        unawaited(checkNetworkAndSyncNow());
+      }
+    });
     await checkNetworkAndSyncNow();
     if (Firebase.apps.isNotEmpty) {
       await EnterpriseCloudSyncService.startRealtimeListeners(

@@ -813,7 +813,21 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                 onPressed: _store.isSyncing
                     ? null
                     : () async {
-                        await _store.checkNetworkAndSyncNow();
+                        final messenger = ScaffoldMessenger.of(context);
+                        final online = await _store.checkNetworkAndSyncNow();
+                        if (!online) {
+                          messenger.showSnackBar(
+                            SnackBar(
+                              backgroundColor: Colors.orange.shade800,
+                              content: Text(
+                                _store.pendingSyncCount > 0
+                                    ? 'Offline • ${_store.pendingSyncCount} items saved locally & queued for auto-sync.'
+                                    : 'Offline • Working locally. Changes will sync automatically when reconnected.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
                         await syncWorkspace();
                       },
                 icon: _store.isSyncing
