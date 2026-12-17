@@ -1,11 +1,11 @@
 {
-  "version": "5.6.2",
-  "build_number": 138,
-  "latestVersion": "5.6.2",
-  "buildNumber": 138,
-  "releaseNotes": "TMG Enterprise v5.6.2: Single-Source Release Versioning, Signed GitHub Releases Installers & Unified Dashboards",
-  "downloadUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest",
-  "androidApkUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Enterprise-Android.apk",
-  "windowsSetupUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Enterprise-Windows-Setup.exe",
-  "windowsZipUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Business-Suite-Windows.zip"
+  "version": "5.6.3",
+  "build_number": 139,
+  "latestVersion": "5.6.3",
+  "buildNumber": 139,
+  "releaseNotes": "TMG Enterprise v5.6.3: Live Online/Offline Network Badge, High-Contrast Executive Briefing & Signed GitHub Release Installers",
+  "downloadUrl": "https://github.comtmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest",
+  "androidApkUrl": "https://github.comtmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Enterprise-Android.apk",
+  "windowsSetupUrl": "https://github.comtmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Enterprise-Windows-Setup.exe",
+  "windowsZipUrl": "https://github.comtmgbusinessconsultant-stack/tmg-uganda-enterprise/releases/latest/download/TMG-Business-Suite-Windows.zip"
 }

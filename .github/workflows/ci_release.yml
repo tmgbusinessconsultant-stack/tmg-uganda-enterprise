@@ -207,8 +207,19 @@ jobs:
         with:
           path: all_assets
           merge-multiple: true
+      - name: Keep Canonical Release Assets Only
+        shell: bash
+        run: |
+          mkdir -p clean_release_assets
+          cp all_assets/TMG-Enterprise-Android.apk clean_release_assets/
+          cp all_assets/TMG-Enterprise-*.aab clean_release_assets/
+          cp all_assets/TMG-Enterprise-Windows-Setup.exe clean_release_assets/
+          cp all_assets/TMG-Business-Suite-Windows.zip clean_release_assets/
+          ls -lh clean_release_assets/
       - name: Attach Installers to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: all_assets/*
+          files: clean_release_assets/*
+          overwrite_files: true
+          make_latest: true
           generate_release_notes: true
