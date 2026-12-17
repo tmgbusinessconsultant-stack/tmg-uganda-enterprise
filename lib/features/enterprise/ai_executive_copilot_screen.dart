@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/analytics/ai_executive_copilot_engine.dart';
@@ -145,14 +145,19 @@ class _AiExecutiveCopilotScreenState extends State<AiExecutiveCopilotScreen> {
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12.5),
                           ),
-                          Chip(
-                            backgroundColor: Colors.white12,
-                            label: Text(
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1E293B),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white24),
+                            ),
+                            child: Text(
                               'AI Health: ${report.healthScore}/100 (${report.healthLabel})',
                               style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 10.5),
+                                  fontSize: 11),
                             ),
                           ),
                         ],
