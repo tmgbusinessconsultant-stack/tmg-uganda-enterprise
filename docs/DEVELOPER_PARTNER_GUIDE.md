@@ -1,4 +1,4 @@
-﻿# TMG Enterprise Developer Partner Onboarding Guide & SDK Reference
+# TMG Enterprise Developer Partner Onboarding Guide & SDK Reference
 **Platform Portal:** https://tmg-uganda-enterprise.web.app  
 **Partner Role:** `TMG_DEVELOPER` | **Revenue Share:** 80% Net Partner Payout | **Certification Authority:** TMG Enterprise Security & Ecosystem Authority  
 
