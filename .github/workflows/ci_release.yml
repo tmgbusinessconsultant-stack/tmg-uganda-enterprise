@@ -47,7 +47,7 @@ jobs:
       - name: Full Regression & Role-Separation Test Suite
         run: flutter test
       - name: Build Production Web Bundle
-        run: flutter build web --release --no-wasm-dry-run
+        run: APP_VER="${GITHUB_REF_NAME#v}"; [[ "$GITHUB_REF" != refs/tags/v* ]] && APP_VER=$(grep "^version:" pubspec.yaml | sed "s/version: //;s/+.*//"); flutter build web --release --no-wasm-dry-run --dart-define=TMG_APP_VERSION="$APP_VER"
       - name: Upload Web Release Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -120,8 +120,7 @@ jobs:
         env:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
         run: |
-          flutter build apk --release
-          flutter build appbundle --release
+          APP_VER="${GITHUB_REF_NAME#v}"; flutter build apk --release --dart-define=TMG_APP_VERSION="$APP_VER" && flutter build appbundle --release --dart-define=TMG_APP_VERSION="$APP_VER"
           jarsigner -verify -verbose -certs build/app/outputs/flutter-apk/app-release.apk
           jarsigner -verify -verbose -certs build/app/outputs/bundle/release/app-release.aab
           mkdir -p release_assets
@@ -163,7 +162,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $false
           $env:CL = "/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS"
           flutter config --enable-windows-desktop
-          flutter build windows --release
+          $appVer = ($env:GITHUB_REF_NAME -replace "^v", ""); if ([string]::IsNullOrWhiteSpace($appVer)) { $appVer = "5.6.2" }; flutter build windows --release --dart-define=TMG_APP_VERSION="$appVer"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package 1-Click Portable Windows Installer ZIP
         shell: pwsh

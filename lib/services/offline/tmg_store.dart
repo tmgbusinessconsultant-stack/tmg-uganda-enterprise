@@ -1,3 +1,4 @@
+import '../../config/app_release_config.dart';
 import '../security/pin_policy_service.dart';
 import 'dart:io';
 
@@ -434,8 +435,8 @@ class TmgStore extends ChangeNotifier {
   DateTime? clientBroadcastAdExpiresAt;
   int broadcastAdDurationDays = 7;
   final Set<String> dismissedAdForBusinessIds = {};
-  static const String installedAppVersion = '5.1.0';
-  String latestCloudAppVersion = '1.0.0';
+  static const String installedAppVersion = AppReleaseConfig.installedVersion;
+  String latestCloudAppVersion = AppReleaseConfig.installedVersion;
 
   bool get isAppUpdateAvailable {
     int parseVer(String v) {
