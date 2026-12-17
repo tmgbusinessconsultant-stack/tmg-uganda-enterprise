@@ -4,8 +4,8 @@
   "latestVersion": "5.6.2",
   "buildNumber": 138,
   "releaseNotes": "TMG Enterprise v5.6.2: Single-Source Release Versioning, Signed GitHub Releases Installers & Unified Dashboards",
-  "downloadUrl": "https://github.com",
-  "androidApkUrl": "https://github.com/download/TMG-Enterprise-Android.apk",
-  "windowsSetupUrl": "https://github.com/download/TMG-Enterprise-Windows-Setup.exe",
-  "windowsZipUrl": "https://github.com/download/TMG-Business-Suite-Windows.zip"
+  "downloadUrl": "https://github.com/download/",
+  "androidApkUrl": "https://github.com/download//download/TMG-Enterprise-Android.apk",
+  "windowsSetupUrl": "https://github.com/download//download/TMG-Enterprise-Windows-Setup.exe",
+  "windowsZipUrl": "https://github.com/download//download/TMG-Business-Suite-Windows.zip"
 }
