@@ -329,6 +329,25 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /marketplace_rfqs/{rfqId} {
+      allow create: if
+        request.resource.data.rfqId == rfqId &&
+        request.resource.data.sellerBusinessId is string &&
+        request.resource.data.buyerName is string &&
+        request.resource.data.buyerName.size() > 0 &&
+        request.resource.data.buyerPhone is string &&
+        request.resource.data.buyerPhone.size() >= 6 &&
+        request.resource.data.status == 'PENDING' &&
+        request.resource.data.totalAmount is number &&
+        request.resource.data.totalAmount >= 0;
+      allow read, update: if isSignedIn() && (
+        isPlatformAdmin() ||
+        (resource.data.sellerBusinessId is string &&
+         hasTenantPermission(resource.data.sellerBusinessId, 'tenant.read'))
+      );
+      allow delete: if false;
+    }
+
     match /marketplace_sellers/{businessId} {
       allow read: if true;
       allow write: if isPlatformAdmin();

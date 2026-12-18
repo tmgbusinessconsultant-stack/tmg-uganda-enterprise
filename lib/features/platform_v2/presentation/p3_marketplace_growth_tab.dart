@@ -1,3 +1,4 @@
+import '../../../widgets/country_phone_field.dart';
 import '../../../core/utils/country_dial_service.dart';
 import '../../../core/utils/product_photo_helper.dart';
 
@@ -276,6 +277,8 @@ class MarketplaceRfqRecord {
   final String sellerName;
   final String sellerWhatsappPhone;
   final String buyerName;
+  final String buyerPhone;
+  final String buyerEmail;
   final String buyerNote;
   final String currency;
   final double totalAmount;
@@ -292,6 +295,8 @@ class MarketplaceRfqRecord {
     required this.sellerName,
     this.sellerWhatsappPhone = '',
     this.buyerName = 'Marketplace Buyer',
+    this.buyerPhone = '',
+    this.buyerEmail = '',
     this.buyerNote = '',
     required this.currency,
     required this.totalAmount,
@@ -335,6 +340,8 @@ class MarketplaceRfqRecord {
       sellerName: (m['sellerName'] ?? 'Verified Seller').toString(),
       sellerWhatsappPhone: (m['sellerWhatsappPhone'] ?? '').toString(),
       buyerName: (m['buyerName'] ?? 'Marketplace Buyer').toString(),
+      buyerPhone: (m['buyerPhone'] ?? '').toString(),
+      buyerEmail: (m['buyerEmail'] ?? '').toString(),
       buyerNote: (m['buyerNote'] ?? '').toString(),
       currency: cur,
       totalAmount: ((m['totalAmount'] as num?) ?? 0).toDouble(),
@@ -360,6 +367,8 @@ class P3MarketplaceGrowthTab extends StatefulWidget {
   final VoidCallback onDocumentCloned;
   final bool isPublicBuyerMode;
   final VoidCallback? onStartSellingTap;
+  final String? initialQuery;
+  final String? initialCity;
 
   const P3MarketplaceGrowthTab({
     super.key,
@@ -369,6 +378,8 @@ class P3MarketplaceGrowthTab extends StatefulWidget {
     required this.onDocumentCloned,
     this.isPublicBuyerMode = false,
     this.onStartSellingTap,
+    this.initialQuery,
+    this.initialCity,
   });
 
   @override
@@ -407,10 +418,67 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   bool get _cloudReady =>
       DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
 
+  String? _detectedHub;
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  String _detectVisitorHub() {
+    final cCode = CountryDialService.detectDefaultCountry(widget.market)
+        .isoCode;
+    final cur = widget.market.currencyCode.trim().toUpperCase();
+    final tz = DateTime.now().timeZoneName.toLowerCase();
+    if (cCode == 'QA' ||
+        cur == 'QAR' ||
+        tz.contains('qatar') ||
+        tz.contains('arabia')) {
+      return 'Doha';
+    }
+    if (cCode == 'UG' ||
+        cur == 'UGX' ||
+        tz.contains('kampala') ||
+        tz.contains('east africa')) {
+      return 'Kampala';
+    }
+    if (cCode == 'AE' ||
+        cur == 'AED' ||
+        tz.contains('dubai') ||
+        tz.contains('gulf')) {
+      return 'Dubai';
+    }
+    if (cCode == 'KE' || cur == 'KES' || tz.contains('nairobi')) {
+      return 'Nairobi';
+    }
+    if (cCode == 'GB' ||
+        cur == 'GBP' ||
+        tz.contains('london') ||
+        tz.contains('gmt') ||
+        tz.contains('bst')) {
+      return 'London';
+    }
+    return 'Doha';
+  }
+
   @override
   void initState() {
     super.initState();
+    _detectedHub = _detectVisitorHub();
+    if ((widget.initialQuery ?? '').trim().isNotEmpty) {
+      _query = widget.initialQuery!.trim();
+      _searchCtrl.text = _query;
+    }
+    if ((widget.initialCity ?? '').trim().isNotEmpty) {
+      final matchedHub = _marketHubs.firstWhere(
+        (h) => h.toLowerCase() == widget.initialCity!.trim().toLowerCase(),
+        orElse: () => 'ALL',
+      );
+      _selectedHub = matchedHub;
+    }
     _loadCloudListings();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _loadCloudListings({bool reset = true}) async {
@@ -573,6 +641,21 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     });
   }
 
+  bool _isServiceOrBookingSector(String sectorType) {
+    const serviceSectors = {
+      'salon',
+      'clinic',
+      'auto_garage',
+      'consulting',
+      'school',
+      'rentals',
+      'water_utility',
+      'sacco',
+      'service',
+    };
+    return serviceSectors.contains(sectorType.trim().toLowerCase());
+  }
+
   void _addToRfqCart(PublicMarketplaceListing item) {
     setState(() {
       final existing = _rfqCart[item.listingId];
@@ -636,8 +719,18 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   Future<void> _submitRfqForSeller(
     PublicMarketplaceListing seller,
     List<MarketplaceRfqItem> sellerLines,
-    String buyerNote,
-  ) async {
+    String buyerNote, {
+    String? guestName,
+    String? guestPhone,
+    String? guestEmail,
+  }) async {
+    final resolvedBuyerName = (guestName ?? '').trim().isNotEmpty
+        ? guestName!.trim()
+        : (widget.isPublicBuyerMode
+              ? 'Guest Buyer'
+              : _store.activeBusiness.bossName);
+    final resolvedBuyerPhone = (guestPhone ?? '').trim();
+    final resolvedBuyerEmail = (guestEmail ?? '').trim();
     final total = sellerLines.fold<double>(
       0,
       (acc, line) => acc + line.lineTotal,
@@ -660,7 +753,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               'sellerName': seller.businessName,
               'sellerWhatsappPhone': seller.whatsappPhone,
               'buyerBusinessId': _store.activeBusinessId,
-              'buyerName': _store.activeBusiness.bossName,
+              'buyerName': resolvedBuyerName,
+              'buyerPhone': resolvedBuyerPhone,
+              'buyerEmail': resolvedBuyerEmail,
               'status': 'PENDING',
               'currency': seller.currency,
               'totalAmount': total,
@@ -701,7 +796,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           sellerBusinessId: seller.businessId,
           sellerName: seller.businessName,
           sellerWhatsappPhone: seller.whatsappPhone,
-          buyerName: _store.activeBusiness.bossName,
+          buyerName: resolvedBuyerName,
+          buyerPhone: resolvedBuyerPhone,
+          buyerEmail: resolvedBuyerEmail,
           buyerNote: buyerNote.trim(),
           currency: seller.currency,
           totalAmount: total,
@@ -720,9 +817,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     if (digits.isNotEmpty) {
       final msg =
           'Hello ${seller.businessName}, new TMG Marketplace Order / Quote ($rfqId):\n'
+          'Buyer: $resolvedBuyerName${resolvedBuyerPhone.isNotEmpty ? " ($resolvedBuyerPhone)" : ""}${resolvedBuyerEmail.isNotEmpty ? " | Email: $resolvedBuyerEmail" : ""}\n'
           '$linesText\n'
           'Estimated Total: ${CurrencyService.format(total, seller.currency)}\n'
-          '${buyerNote.trim().isNotEmpty ? "Note: ${buyerNote.trim()}\n" : ""}'
+          '${buyerNote.trim().isNotEmpty ? "Delivery / Note: ${buyerNote.trim()}\n" : ""}'
           'Please confirm stock & delivery.';
       final uri = Uri.https('wa.me', '/$digits', {'text': msg});
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -747,7 +845,17 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   }
 
   void _openRfqCartAndInquiriesSheet() {
+    final buyerNameCtrl = TextEditingController(
+      text: widget.isPublicBuyerMode ? '' : _store.activeBusiness.bossName,
+    );
+    final buyerPhoneCtrl = TextEditingController(
+      text: widget.isPublicBuyerMode ? '' : _store.activeBusiness.phone,
+    );
+    final buyerEmailCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
+    String buyerDialIso = CountryDialService.detectDefaultCountry(widget.market)
+        .isoCode;
+    String? cartError;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -798,14 +906,129 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     ),
                   )
                 else ...[
-                  TextField(
-                    controller: noteCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Delivery Address / Quote Note (Optional)',
-                      hintText:
-                          'e.g. Deliver to West Bay Doha or Kampala Central',
-                      border: OutlineInputBorder(),
-                      isDense: true,
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'YOUR CONTACT DETAILS (SO THE SELLER CAN REPLY VIA WHATSAPP OR EMAIL)',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: TmgColors.primaryNavy,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: buyerNameCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Your Full Name or Company *',
+                            hintText: 'e.g. Ahmed Hassan or Horizon Trading',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Builder(
+                          builder: (pCtx) {
+                            final selCountry = CountryDialService.byIso(
+                              buyerDialIso,
+                            );
+                            return TextField(
+                              controller: buyerPhoneCtrl,
+                              keyboardType: TextInputType.phone,
+                              decoration: InputDecoration(
+                                labelText: 'WhatsApp / Mobile Number *',
+                                hintText: selCountry.sampleLocalNumber,
+                                prefixIcon: InkWell(
+                                  onTap: () async {
+                                    final picked =
+                                        await showEnterpriseCountryPicker(
+                                          context: pCtx,
+                                          selectedCountry: selCountry,
+                                        );
+                                    if (picked != null) {
+                                      setSheet(
+                                        () => buyerDialIso = picked.isoCode,
+                                      );
+                                    }
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          selCountry.flagEmoji,
+                                          style: const TextStyle(fontSize: 15),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          selCountry.dialCode,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: TmgColors.primaryNavy,
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.arrow_drop_down,
+                                          size: 16,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                border: const OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: buyerEmailCtrl,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(
+                            labelText:
+                                'Email Address (For Quote & Invoice Copy)',
+                            hintText: 'you@example.com',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: noteCtrl,
+                          decoration: const InputDecoration(
+                            labelText:
+                                'Delivery City / Address / Note (Optional)',
+                            hintText: 'e.g. Deliver to West Bay Doha or Kampala Central',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        if (cartError != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            cartError!,
+                            style: const TextStyle(
+                              color: TmgColors.statusRed,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -898,15 +1121,45 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                     foregroundColor: Colors.white,
                                   ),
                                   onPressed: () async {
+                                    final bName = buyerNameCtrl.text.trim();
+                                    final rawPhone = buyerPhoneCtrl.text.trim();
+                                    if (bName.isEmpty) {
+                                      setSheet(
+                                        () => cartError = 'Please enter your name or company so the seller can address your quote.',
+                                      );
+                                      return;
+                                    }
+                                    if (rawPhone
+                                            .replaceAll(RegExp(r'[^0-9]'), '')
+                                            .length <
+                                        6) {
+                                      setSheet(
+                                        () => cartError = 'Please enter a valid WhatsApp or phone number so the seller can contact you.',
+                                      );
+                                      return;
+                                    }
+                                    final selCountry = CountryDialService.byIso(
+                                      buyerDialIso,
+                                    );
+                                    final fullPhone = rawPhone.startsWith('+')
+                                        ? rawPhone
+                                        : '${selCountry.dialCode}$rawPhone';
                                     await _submitRfqForSeller(
                                       first,
                                       lines,
                                       noteCtrl.text,
+                                      guestName: bName,
+                                      guestPhone: fullPhone,
+                                      guestEmail: buyerEmailCtrl.text.trim(),
                                     );
                                     if (ctx.mounted) Navigator.pop(ctx);
                                   },
                                   icon: const Icon(Icons.send, size: 15),
-                                  label: const Text('Send RFQ & Order'),
+                                  label: Text(
+                                    _isServiceOrBookingSector(first.sectorType)
+                                        ? 'Book Service & Request Quote'
+                                        : 'Send Order & Quote',
+                                  ),
                                 ),
                               ],
                             ),
@@ -2165,6 +2418,102 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                     ),
                                                   ),
                                                 ),
+                                              if (rfq.buyerPhone
+                                                  .trim()
+                                                  .isNotEmpty)
+                                                OutlinedButton.icon(
+                                                  style:
+                                                      OutlinedButton.styleFrom(
+                                                        foregroundColor:
+                                                            TmgColors
+                                                                .statusGreen,
+                                                        side: const BorderSide(
+                                                          color: TmgColors
+                                                              .statusGreen,
+                                                        ),
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                      ),
+                                                  onPressed: () async {
+                                                    final bDigits = rfq
+                                                        .buyerPhone
+                                                        .replaceAll(
+                                                          RegExp(r'[^0-9]'),
+                                                          '',
+                                                        );
+                                                    if (bDigits.isEmpty) return;
+                                                    final reply =
+                                                        'Hello ${rfq.buyerName}, regarding your TMG Marketplace request (${rfq.rfqId}) with ${rfq.sellerName}: ';
+                                                    await launchUrl(
+                                                      Uri.https(
+                                                        'wa.me',
+                                                        '/$bDigits',
+                                                        {'text': reply},
+                                                      ),
+                                                      mode: LaunchMode
+                                                          .externalApplication,
+                                                    );
+                                                  },
+                                                  icon: const Icon(
+                                                    Icons.chat_outlined,
+                                                    size: 15,
+                                                  ),
+                                                  label: const Text(
+                                                    'Reply WhatsApp',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ),
+                                              if (rfq.buyerEmail
+                                                  .trim()
+                                                  .isNotEmpty)
+                                                OutlinedButton.icon(
+                                                  style:
+                                                      OutlinedButton.styleFrom(
+                                                        foregroundColor:
+                                                            Colors.indigo,
+                                                        side: const BorderSide(
+                                                          color: Colors.indigo,
+                                                        ),
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                      ),
+                                                  onPressed: () async {
+                                                    final mailUri = Uri(
+                                                      scheme: 'mailto',
+                                                      path: rfq.buyerEmail
+                                                          .trim(),
+                                                      queryParameters: {
+                                                        'subject':
+                                                            'TMG Marketplace Quote & Confirmation (${rfq.rfqId})',
+                                                        'body':
+                                                            'Hello ${rfq.buyerName},\n\nThank you for your inquiry (${rfq.rfqId}) with ${rfq.sellerName}.\n\nSummary:\n${rfq.summaryText}\nTotal: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}\n\nBest regards,\n${rfq.sellerName}',
+                                                      },
+                                                    );
+                                                    await launchUrl(
+                                                      mailUri,
+                                                      mode: LaunchMode
+                                                          .externalApplication,
+                                                    );
+                                                  },
+                                                  icon: const Icon(
+                                                    Icons.email_outlined,
+                                                    size: 15,
+                                                  ),
+                                                  label: const Text(
+                                                    'Reply Email',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ),
                                               if (!isConverted && !isConfirmed)
                                                 OutlinedButton.icon(
                                                   style:
@@ -2705,13 +3054,19 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     };
     return Column(
       children: [
+        // FROZEN TOP COMMAND BAR (Search + RFQ Cart pinned at top)
         Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+          ),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               if (isCompact) ...[
                 TextField(
+                  controller: _searchCtrl,
                   decoration: const InputDecoration(
                     hintText: 'Search products, pharmacies, rentals, kampala, doha...',
                     prefixIcon: Icon(Icons.search),
@@ -2737,28 +3092,29 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: _openMyStorefrontDialog,
-                        icon: Icon(
-                          biz.isOnMarketplace
-                              ? Icons.public
-                              : Icons.lock_outline,
-                          size: 16,
-                        ),
-                        label: const Text(
-                          'My Storefront',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                    if (!widget.isPublicBuyerMode)
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: _openMyStorefrontDialog,
+                          icon: Icon(
+                            biz.isOnMarketplace
+                                ? Icons.public
+                                : Icons.lock_outline,
+                            size: 16,
+                          ),
+                          label: const Text(
+                            'My Storefront',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ] else
@@ -2766,6 +3122,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                   children: [
                     Expanded(
                       child: TextField(
+                        controller: _searchCtrl,
                         decoration: const InputDecoration(
                           hintText: 'Search products, pharmacies, rentals, kampala, doha...',
                           prefixIcon: Icon(Icons.search),
@@ -2827,7 +3184,197 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       ),
                   ],
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    if (_detectedHub != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ActionChip(
+                          avatar: Icon(
+                            Icons.my_location_rounded,
+                            size: 14,
+                            color: _selectedHub == _detectedHub
+                                ? Colors.white
+                                : TmgColors.statusGreen,
+                          ),
+                          backgroundColor: _selectedHub == _detectedHub
+                              ? TmgColors.statusGreen
+                              : TmgColors.statusGreen.withValues(alpha: 0.1),
+                          label: Text(
+                            _selectedHub == _detectedHub
+                                ? 'Near You: $_detectedHub (Active \u2713)'
+                                : 'Near You: $_detectedHub',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: _selectedHub == _detectedHub
+                                  ? Colors.white
+                                  : TmgColors.statusGreen,
+                            ),
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _selectedHub = _selectedHub == _detectedHub
+                                  ? 'ALL'
+                                  : _detectedHub!;
+                            });
+                          },
+                        ),
+                      ),
+                    ...[
+                      'Coffee',
+                      'Pharmacy',
+                      'Salon',
+                      'Auto Repair',
+                      'Rentals',
+                      'Electronics',
+                    ].map(
+                      (tag) => Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ActionChip(
+                          backgroundColor:
+                              _query.toLowerCase() == tag.toLowerCase()
+                              ? TmgColors.primaryNavy
+                              : const Color(0xFFF1F5F9),
+                          label: Text(
+                            tag,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: _query.toLowerCase() == tag.toLowerCase()
+                                  ? Colors.white
+                                  : TmgColors.primaryNavy,
+                            ),
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              if (_query.toLowerCase() == tag.toLowerCase()) {
+                                _query = '';
+                                _searchCtrl.clear();
+                              } else {
+                                _query = tag;
+                                _searchCtrl.text = tag;
+                              }
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        // UNIFIED SCROLLABLE BODY (Hero Banner + Filters + Product/Service Cards)
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
+            children: [
+              if (widget.isPublicBuyerMode)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF0A1628), Color(0xFF162B4D)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: TmgColors.executiveGold.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: TmgColors.executiveGold.withValues(
+                                alpha: 0.16,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.public_rounded,
+                              color: Colors.amberAccent,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'GLOBAL B2B & B2C PRODUCTS & SERVICES MARKETPLACE',
+                                  style: TextStyle(
+                                    color: Colors.amberAccent,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Order products, book services & request quotes across 12+ industries \u2014 or register free to showcase your business worldwide.',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (widget.onStartSellingTap != null) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: TmgColors.executiveGold,
+                                foregroundColor: Colors.black,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: widget.onStartSellingTap,
+                              icon: const Icon(
+                                Icons.rocket_launch_rounded,
+                                size: 15,
+                              ),
+                              label: const Text(
+                                'List Your Business Free',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            const Text(
+                              'AI-Powered Storefront \u2022 Instant POS Receipts \u2022 Zero Listing Fees',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               if (isCompact) ...[
                 Wrap(
                   spacing: 8,
@@ -2878,9 +3425,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    biz.isOnMarketplace
-                        ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})'
-                        : 'Storefront: PRIVATE',
+                    widget.isPublicBuyerMode
+                        ? 'Verified Global Storefronts'
+                        : (biz.isOnMarketplace
+                              ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})'
+                              : 'Storefront: PRIVATE'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -2937,15 +3486,17 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        biz.isOnMarketplace
-                            ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})'
-                            : 'Storefront: PRIVATE',
+                        widget.isPublicBuyerMode
+                            ? 'Verified Global Storefronts \u2022 Order via WhatsApp, Email or Quote'
+                            : (biz.isOnMarketplace
+                                  ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})'
+                                  : 'Storefront: PRIVATE'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: biz.isOnMarketplace
+                          color: widget.isPublicBuyerMode || biz.isOnMarketplace
                               ? TmgColors.statusGreen
                               : Colors.black54,
                         ),
@@ -3073,12 +3624,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     )
                     .toList(),
               ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: listings.isEmpty
-              ? Center(
+              const SizedBox(height: 10),
+              if (listings.isEmpty)
+                Center(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -3095,17 +3643,25 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Businesses stay private by default. Tap "My Storefront" to publish selected items.',
+                        Text(
+                          widget.isPublicBuyerMode
+                              ? 'Try selecting All Sectors, All Cities, or ALL categories to explore available products & services.'
+                              : 'Businesses stay private by default. Tap "My Storefront" to publish selected items.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black54,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(12),
+              else
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
                   itemCount:
                       listings.length + (_hasMoreRemote && _cloudReady ? 1 : 0),
                   itemBuilder: (listCtx, idx) {
@@ -3392,6 +3948,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     );
                   },
                 ),
+            ],
+          ),
         ),
       ],
     );

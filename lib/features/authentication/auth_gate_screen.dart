@@ -85,13 +85,17 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
       return;
     }
     final initialSection = MarketConfig.initialWebSection;
-    if (initialSection != null) {
+    if (initialSection != null ||
+        Uri.base.queryParameters['view'] == 'marketplace') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (initialSection == 'pricing') {
           _scrollToSection(_pricingKey);
         } else if (initialSection == 'contact') {
           _scrollToSection(_contactKey);
+        } else if (initialSection == 'marketplace' ||
+            Uri.base.queryParameters['view'] == 'marketplace') {
+          _openPublicMarketplace();
         } else if (initialSection == 'partners') {
           _showPartnerApplicationDialog(context);
         } else if (initialSection == 'marketplace') {
@@ -439,6 +443,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             user: TmgUserContext.fromStore(widget.store),
             market: widget.marketConfig,
             isPublicBuyerMode: true,
+            initialQuery: Uri.base.queryParameters['q'],
+            initialCity: Uri.base.queryParameters['city'],
             onDocumentCloned: () {},
             onStartSellingTap: () {
               Navigator.pop(mCtx);
