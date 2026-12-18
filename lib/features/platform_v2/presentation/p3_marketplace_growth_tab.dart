@@ -1,10 +1,12 @@
 import '../../../core/utils/country_dial_service.dart';
 import '../../../core/utils/product_photo_helper.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../../core/config/market_config.dart';
 import '../../../core/constants/business_types.dart';
 import '../../../core/theme/app_theme.dart';
@@ -87,7 +89,8 @@ class PublicMarketplaceListing {
     this.updatedAtUtc = '',
   });
 
-  String get shareStorefrontUrl => MarketplaceUrlService.storefrontUrlForBusiness(
+  String get shareStorefrontUrl =>
+      MarketplaceUrlService.storefrontUrlForBusiness(
         businessId,
         customDomain: customStorefrontDomain,
       );
@@ -96,12 +99,16 @@ class PublicMarketplaceListing {
     final clean = (raw ?? '').trim();
     if (clean.isEmpty) return '';
     final uri = Uri.tryParse(clean);
-    if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.contains('.')) {
+    if (uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.contains('.')) {
       return clean;
     }
     if (!clean.contains('://') && clean.contains('.') && !clean.contains(' ')) {
       final withHttps = Uri.tryParse('https://$clean');
-      if (withHttps != null && withHttps.host.contains('.')) return 'https://$clean';
+      if (withHttps != null && withHttps.host.contains('.')) {
+        return 'https://$clean';
+      }
     }
     return '';
   }
@@ -112,7 +119,8 @@ class PublicMarketplaceListing {
     String? updatedAtUtc,
   }) {
     final lid = '${biz.id}_${item.id}';
-    final config = BusinessTypeConfig.configs[biz.businessType] ??
+    final config =
+        BusinessTypeConfig.configs[biz.businessType] ??
         BusinessTypeConfig.configs[BusinessType.retail]!;
     final loc = (biz.locationText ?? '').trim().isNotEmpty
         ? biz.locationText!.trim()
@@ -129,9 +137,13 @@ class PublicMarketplaceListing {
       description: ((item.description as String?) ?? '').trim(),
       price: (item.sellingPriceUGX as num).toDouble(),
       currency: biz.currencyCode,
-      imageUrl: ProductPhotoHelper.sanitizeImageSource(item.imageUrl as String?),
+      imageUrl: ProductPhotoHelper.sanitizeImageSource(
+        item.imageUrl as String?,
+      ),
       isAvailable: !(item.isOutOfStock as bool),
-      businessName: biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName.trim(),
+      businessName: biz.businessName.trim().isNotEmpty
+          ? biz.businessName.trim()
+          : biz.bossName.trim(),
       locationText: loc,
       whatsappPhone: wa,
       websiteUrl: sanitizeWebsiteUrl(biz.publicWebsiteUrl),
@@ -139,35 +151,38 @@ class PublicMarketplaceListing {
       sectorLabel: config.title,
       unitLabel: config.unitLabel,
       verificationStatus: biz.verificationStatus,
-      moderationStatus: biz.isVerifiedSeller ? MarketplaceListingStatus.approved : MarketplaceListingStatus.pendingReview,
+      moderationStatus: biz.isVerifiedSeller
+          ? MarketplaceListingStatus.approved
+          : MarketplaceListingStatus.pendingReview,
       updatedAtUtc: updatedAtUtc ?? DateTime.now().toUtc().toIso8601String(),
     );
   }
 
   Map<String, dynamic> toPublicMap() => {
-        'listingId': listingId,
-        'businessId': businessId,
-        'productId': productId,
-        'productName': productName,
-        'category': category,
-        'description': description,
-        'price': price,
-        'currency': currency,
-        'imageUrl': imageUrl,
-        'isAvailable': isAvailable,
-        'businessName': businessName,
-        'locationText': locationText,
-        'whatsappPhone': whatsappPhone,
-        'websiteUrl': websiteUrl,
-        'sectorType': sectorType,
-        'sectorLabel': sectorLabel,
-        'unitLabel': unitLabel,
-        'verificationStatus': verificationStatus.name,
-        'moderationStatus': moderationStatus.name,
-        'isVerifiedSeller': isVerifiedSeller,
-        if (customStorefrontDomain.isNotEmpty) 'customStorefrontDomain': customStorefrontDomain,
-        'updatedAtUtc': updatedAtUtc,
-      };
+    'listingId': listingId,
+    'businessId': businessId,
+    'productId': productId,
+    'productName': productName,
+    'category': category,
+    'description': description,
+    'price': price,
+    'currency': currency,
+    'imageUrl': imageUrl,
+    'isAvailable': isAvailable,
+    'businessName': businessName,
+    'locationText': locationText,
+    'whatsappPhone': whatsappPhone,
+    'websiteUrl': websiteUrl,
+    'sectorType': sectorType,
+    'sectorLabel': sectorLabel,
+    'unitLabel': unitLabel,
+    'verificationStatus': verificationStatus.name,
+    'moderationStatus': moderationStatus.name,
+    'isVerifiedSeller': isVerifiedSeller,
+    if (customStorefrontDomain.isNotEmpty)
+      'customStorefrontDomain': customStorefrontDomain,
+    'updatedAtUtc': updatedAtUtc,
+  };
 
   factory PublicMarketplaceListing.fromMap(String id, Map<String, dynamic> m) {
     final rawSector = (m['sectorType'] ?? 'retail').toString();
@@ -187,7 +202,9 @@ class PublicMarketplaceListing {
       description: (m['description'] ?? '').toString(),
       price: (m['price'] as num?)?.toDouble() ?? 0,
       currency: (m['currency'] ?? 'UGX').toString(),
-      imageUrl: ProductPhotoHelper.sanitizeImageSource((m['imageUrl'] ?? '').toString()),
+      imageUrl: ProductPhotoHelper.sanitizeImageSource(
+        (m['imageUrl'] ?? '').toString(),
+      ),
       isAvailable: m['isAvailable'] != false,
       businessName: (m['businessName'] ?? '').toString(),
       locationText: loc,
@@ -197,11 +214,15 @@ class PublicMarketplaceListing {
       sectorLabel: (m['sectorLabel'] ?? config.title).toString(),
       unitLabel: (m['unitLabel'] ?? config.unitLabel).toString(),
       verificationStatus: m['verificationStatus'] != null
-          ? SellerVerificationStatus.fromName(m['verificationStatus'].toString())
+          ? SellerVerificationStatus.fromName(
+              m['verificationStatus'].toString(),
+            )
           : (m['isVerifiedSeller'] == true
-              ? SellerVerificationStatus.verified
-              : SellerVerificationStatus.pending),
-      moderationStatus: MarketplaceListingStatus.fromName(m['moderationStatus']?.toString()),
+                ? SellerVerificationStatus.verified
+                : SellerVerificationStatus.pending),
+      moderationStatus: MarketplaceListingStatus.fromName(
+        m['moderationStatus']?.toString(),
+      ),
       customStorefrontDomain: (m['customStorefrontDomain'] ?? '').toString(),
       updatedAtUtc: (m['updatedAtUtc'] ?? m['publishedAt'] ?? '').toString(),
     );
@@ -232,14 +253,19 @@ class MarketplaceRfqMessage {
     required this.sentAt,
   });
 
-  factory MarketplaceRfqMessage.fromFirestore(String id, Map<String, dynamic> m) {
+  factory MarketplaceRfqMessage.fromFirestore(
+    String id,
+    Map<String, dynamic> m,
+  ) {
     return MarketplaceRfqMessage(
       messageId: id,
       senderBusinessId: (m['senderBusinessId'] ?? '').toString(),
       senderName: (m['senderName'] ?? 'Participant').toString(),
       senderRole: (m['senderRole'] ?? 'BUYER').toString(),
       text: (m['text'] ?? '').toString(),
-      sentAt: DateTime.tryParse((m['sentAtUtc'] ?? '').toString()) ?? DateTime.now(),
+      sentAt:
+          DateTime.tryParse((m['sentAtUtc'] ?? '').toString()) ??
+          DateTime.now(),
     );
   }
 }
@@ -284,19 +310,24 @@ class MarketplaceRfqRecord {
     return 'PENDING';
   }
 
-  factory MarketplaceRfqRecord.fromFirestore(String id, Map<String, dynamic> m) {
+  factory MarketplaceRfqRecord.fromFirestore(
+    String id,
+    Map<String, dynamic> m,
+  ) {
     final rawList = (m['items'] is List)
         ? (m['items'] as List)
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList()
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
         : <Map<String, dynamic>>[];
     final cur = (m['currency'] ?? 'USD').toString();
     final linesText = rawList.isNotEmpty
         ? rawList
-            .map((it) =>
-                '- ${it['quantity'] ?? 1} x ${it['productName'] ?? 'Item'} (${CurrencyService.format(((it['lineTotal'] as num?) ?? 0).toDouble(), cur)})')
-            .join('\n')
+              .map(
+                (it) =>
+                    '- ${it['quantity'] ?? 1} x ${it['productName'] ?? 'Item'} (${CurrencyService.format(((it['lineTotal'] as num?) ?? 0).toDouble(), cur)})',
+              )
+              .join('\n')
         : (m['summaryText'] ?? '').toString();
     return MarketplaceRfqRecord(
       rfqId: (m['rfqId'] ?? id).toString(),
@@ -307,12 +338,17 @@ class MarketplaceRfqRecord {
       buyerNote: (m['buyerNote'] ?? '').toString(),
       currency: cur,
       totalAmount: ((m['totalAmount'] as num?) ?? 0).toDouble(),
-      itemCount: rawList.isNotEmpty ? rawList.length : ((m['itemCount'] as num?)?.toInt() ?? 1),
+      itemCount: rawList.isNotEmpty
+          ? rawList.length
+          : ((m['itemCount'] as num?)?.toInt() ?? 1),
       summaryText: linesText,
       rawItems: rawList,
-      convertedReceiptId: (m['convertedReceiptId'] ?? m['saleId'] ?? '').toString(),
+      convertedReceiptId: (m['convertedReceiptId'] ?? m['saleId'] ?? '')
+          .toString(),
       status: (m['status'] ?? 'PENDING').toString(),
-      createdAt: DateTime.tryParse((m['createdAtUtc'] ?? '').toString()) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse((m['createdAtUtc'] ?? '').toString()) ??
+          DateTime.now(),
     );
   }
 }
@@ -322,6 +358,8 @@ class P3MarketplaceGrowthTab extends StatefulWidget {
   final TmgUserContext user;
   final MarketConfig market;
   final VoidCallback onDocumentCloned;
+  final bool isPublicBuyerMode;
+  final VoidCallback? onStartSellingTap;
 
   const P3MarketplaceGrowthTab({
     super.key,
@@ -329,6 +367,8 @@ class P3MarketplaceGrowthTab extends StatefulWidget {
     required this.user,
     required this.market,
     required this.onDocumentCloned,
+    this.isPublicBuyerMode = false,
+    this.onStartSellingTap,
   });
 
   @override
@@ -337,7 +377,14 @@ class P3MarketplaceGrowthTab extends StatefulWidget {
 
 class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   static const int _pageSize = 30;
-  static const List<String> _marketHubs = ['ALL', 'Doha', 'Kampala', 'Dubai', 'Nairobi', 'London'];
+  static const List<String> _marketHubs = [
+    'ALL',
+    'Doha',
+    'Kampala',
+    'Dubai',
+    'Nairobi',
+    'London',
+  ];
 
   String _query = '';
   String _selectedCat = 'ALL';
@@ -350,12 +397,15 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   DocumentSnapshot<Map<String, dynamic>>? _lastRemoteDoc;
   List<PublicMarketplaceListing> _remoteListings = [];
   final Set<String> _savedListingIds = <String>{};
-  final Map<String, MarketplaceRfqItem> _rfqCart = <String, MarketplaceRfqItem>{};
+  final Map<String, MarketplaceRfqItem> _rfqCart =
+      <String, MarketplaceRfqItem>{};
   final List<MarketplaceRfqRecord> _sentRfqs = <MarketplaceRfqRecord>[];
-  final Map<String, List<MarketplaceRfqMessage>> _localRfqChats = <String, List<MarketplaceRfqMessage>>{};
+  final Map<String, List<MarketplaceRfqMessage>> _localRfqChats =
+      <String, List<MarketplaceRfqMessage>>{};
 
   TmgStore get _store => widget.store;
-  bool get _cloudReady => DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
+  bool get _cloudReady =>
+      DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
 
   @override
   void initState() {
@@ -373,7 +423,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     if (mounted) setState(() => _isLoadingMore = true);
     try {
       Query<Map<String, dynamic>> q = FirebaseFirestore.instance
-          .collection('marketplace_goods')
+          .collection('public_marketplace_listings')
           .orderBy('updatedAtUtc', descending: true)
           .limit(_pageSize);
       if (!reset && _lastRemoteDoc != null) {
@@ -390,7 +440,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           _remoteListings = fetched;
         } else {
           final existingIds = _remoteListings.map((e) => e.listingId).toSet();
-          _remoteListings.addAll(fetched.where((f) => !existingIds.contains(f.listingId)));
+          _remoteListings.addAll(
+            fetched.where((f) => !existingIds.contains(f.listingId)),
+          );
         }
         _lastRemoteDoc = snap.docs.isNotEmpty ? snap.docs.last : _lastRemoteDoc;
         _hasMoreRemote = snap.docs.length >= _pageSize;
@@ -398,7 +450,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       });
     } catch (e) {
       try {
-        final snap = await FirebaseFirestore.instance.collection('marketplace_goods').limit(_pageSize).get();
+        final snap = await FirebaseFirestore.instance
+            .collection('public_marketplace_listings')
+            .limit(_pageSize)
+            .get();
         if (!mounted) return;
         setState(() {
           _remoteListings = snap.docs
@@ -418,14 +473,23 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   Future<void> _syncBusinessListingsToCloud(BusinessModel biz) async {
     if (!_cloudReady) return;
     try {
-      final col = FirebaseFirestore.instance.collection('marketplace_goods');
-      final bizItems = _store.allCatalogItems.where((i) => i.businessId == biz.id).toList();
+      final col = FirebaseFirestore.instance.collection(
+        'public_marketplace_listings',
+      );
+      final bizItems = _store.allCatalogItems
+          .where((i) => i.businessId == biz.id)
+          .toList();
       for (final item in bizItems) {
         final listingId = '${biz.id}_${item.id}';
-        if (biz.isVerifiedSeller && biz.isOnMarketplace && item.isPublishedToMarketplace &&
+        if (biz.isVerifiedSeller &&
+            biz.isOnMarketplace &&
+            item.isPublishedToMarketplace &&
             item.name.trim().isNotEmpty &&
             item.sellingPriceUGX > 0) {
-          final listing = PublicMarketplaceListing.fromBusinessAndProduct(biz: biz, item: item);
+          final listing = PublicMarketplaceListing.fromBusinessAndProduct(
+            biz: biz,
+            item: item,
+          );
           await col.doc(listingId).set(listing.toPublicMap());
         } else {
           await col.doc(listingId).delete().catchError((Object _) {});
@@ -446,22 +510,42 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       final items = _store.allCatalogItems.where((i) => i.businessId == b.id);
       for (final it in items) {
         final lid = '${b.id}_${it.id}';
-        if (b.isVerifiedSeller && b.isOnMarketplace && it.isPublishedToMarketplace) {
-          map[lid] = PublicMarketplaceListing.fromBusinessAndProduct(biz: b, item: it);
+        if (b.isVerifiedSeller &&
+            b.isOnMarketplace &&
+            it.isPublishedToMarketplace) {
+          map[lid] = PublicMarketplaceListing.fromBusinessAndProduct(
+            biz: b,
+            item: it,
+          );
         } else if (b.id == _store.activeBusiness.id) {
           map.remove(lid);
         }
       }
     }
-    final myLoc = (_store.activeBusiness.locationText ?? '').trim().toLowerCase();
-    final myTokens = myLoc.split(RegExp(r'[,\s]+')).where((t) => t.length >= 3).toSet();
+    final myLoc = (_store.activeBusiness.locationText ?? '')
+        .trim()
+        .toLowerCase();
+    final myTokens = myLoc
+        .split(RegExp(r'[,\s]+'))
+        .where((t) => t.length >= 3)
+        .toSet();
     final q = _query.trim().toLowerCase();
     return map.values.where((item) {
       if (!item.isVerifiedSeller || !item.isApprovedForPublic) return false;
-      if (_savedOnly && !_savedListingIds.contains(item.listingId)) return false;
-      if (_selectedSector != 'ALL' && item.sectorType != _selectedSector) return false;
-      if (_selectedCat != 'ALL' && item.category.toLowerCase() != _selectedCat.toLowerCase()) return false;
-      if (_selectedHub != 'ALL' && !item.locationText.toLowerCase().contains(_selectedHub.toLowerCase())) {
+      if (_savedOnly && !_savedListingIds.contains(item.listingId)) {
+        return false;
+      }
+      if (_selectedSector != 'ALL' && item.sectorType != _selectedSector) {
+        return false;
+      }
+      if (_selectedCat != 'ALL' &&
+          item.category.toLowerCase() != _selectedCat.toLowerCase()) {
+        return false;
+      }
+      if (_selectedHub != 'ALL' &&
+          !item.locationText.toLowerCase().contains(
+            _selectedHub.toLowerCase(),
+          )) {
         return false;
       }
       if (_nearbyOnly && myTokens.isNotEmpty) {
@@ -470,7 +554,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         if (!matchesNearby) return false;
       }
       if (q.isNotEmpty) {
-        final hay = '${item.productName} ${item.businessName} ${item.category} ${item.sectorLabel} ${item.locationText}'.toLowerCase();
+        final hay =
+            '${item.productName} ${item.businessName} ${item.category} ${item.sectorLabel} ${item.locationText}'
+                .toLowerCase();
         if (!hay.contains(q)) return false;
       }
       return true;
@@ -493,19 +579,27 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       if (existing != null) {
         existing.quantity += 1;
       } else {
-        _rfqCart[item.listingId] = MarketplaceRfqItem(listing: item, quantity: 1);
+        _rfqCart[item.listingId] = MarketplaceRfqItem(
+          listing: item,
+          quantity: 1,
+        );
       }
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 2),
         backgroundColor: TmgColors.primaryNavy,
-        content: Text('Added "${item.productName}" to RFQ Order Cart (${_rfqCart.length} item(s))'),
+        content: Text(
+          'Added "${item.productName}" to RFQ Order Cart (${_rfqCart.length} item(s))',
+        ),
       ),
     );
   }
 
-  Future<void> _copyStorefrontLink(String url, {BuildContext? feedbackCtx}) async {
+  Future<void> _copyStorefrontLink(
+    String url, {
+    BuildContext? feedbackCtx,
+  }) async {
     await Clipboard.setData(ClipboardData(text: url));
     final target = feedbackCtx ?? context;
     if (!target.mounted) return;
@@ -544,40 +638,61 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     List<MarketplaceRfqItem> sellerLines,
     String buyerNote,
   ) async {
-    final total = sellerLines.fold<double>(0, (acc, line) => acc + line.lineTotal);
+    final total = sellerLines.fold<double>(
+      0,
+      (acc, line) => acc + line.lineTotal,
+    );
     final linesText = sellerLines
-        .map((l) => '- ${l.quantity} x ${l.listing.productName} (${CurrencyService.format(l.lineTotal, l.listing.currency)})')
+        .map(
+          (l) =>
+              '- ${l.quantity} x ${l.listing.productName} (${CurrencyService.format(l.lineTotal, l.listing.currency)})',
+        )
         .join('\n');
     final rfqId = 'RFQ-${DateTime.now().millisecondsSinceEpoch}';
     if (_cloudReady) {
       try {
-        await FirebaseFirestore.instance.collection('marketplace_rfqs').doc(rfqId).set({
-          'rfqId': rfqId,
-          'sellerBusinessId': seller.businessId,
-          'sellerName': seller.businessName,
-          'sellerWhatsappPhone': seller.whatsappPhone,
-          'buyerBusinessId': _store.activeBusinessId,
-          'buyerName': _store.activeBusiness.bossName,
-          'status': 'PENDING',
-          'currency': seller.currency,
-          'totalAmount': total,
-          'buyerNote': buyerNote.trim(),
-          'items': sellerLines
-              .map((l) => {
-                    'productId': l.listing.productId,
-                    'productName': l.listing.productName,
-                    'quantity': l.quantity,
-                    'unitPrice': l.listing.price,
-                    'lineTotal': l.lineTotal,
-                  })
-              .toList(),
-          'createdAtUtc': DateTime.now().toUtc().toIso8601String(),
-        });
+        await FirebaseFirestore.instance
+            .collection('marketplace_rfqs')
+            .doc(rfqId)
+            .set({
+              'rfqId': rfqId,
+              'sellerBusinessId': seller.businessId,
+              'sellerName': seller.businessName,
+              'sellerWhatsappPhone': seller.whatsappPhone,
+              'buyerBusinessId': _store.activeBusinessId,
+              'buyerName': _store.activeBusiness.bossName,
+              'status': 'PENDING',
+              'currency': seller.currency,
+              'totalAmount': total,
+              'buyerNote': buyerNote.trim(),
+              'items': sellerLines
+                  .map(
+                    (l) => {
+                      'productId': l.listing.productId,
+                      'productName': l.listing.productName,
+                      'quantity': l.quantity,
+                      'unitPrice': l.listing.price,
+                      'lineTotal': l.lineTotal,
+                    },
+                  )
+                  .toList(),
+              'createdAtUtc': DateTime.now().toUtc().toIso8601String(),
+            });
       } catch (e) {
         debugPrint('Cloud RFQ log skipped: $e');
       }
     }
-    final serializedItems = sellerLines.map((l) => <String, dynamic>{'productId': l.listing.productId, 'productName': l.listing.productName, 'quantity': l.quantity, 'unitPrice': l.listing.price, 'lineTotal': l.lineTotal}).toList();
+    final serializedItems = sellerLines
+        .map(
+          (l) => <String, dynamic>{
+            'productId': l.listing.productId,
+            'productName': l.listing.productName,
+            'quantity': l.quantity,
+            'unitPrice': l.listing.price,
+            'lineTotal': l.lineTotal,
+          },
+        )
+        .toList();
     setState(() {
       _sentRfqs.insert(
         0,
@@ -616,7 +731,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
 
   Future<void> _openWebsite(String rawUrl, {String? businessId}) async {
     if ((businessId ?? '').trim().isNotEmpty) {
-      await MarketplaceAnalyticsEngine.recordEvent(businessId: businessId!, websiteClicksDelta: 1);
+      await MarketplaceAnalyticsEngine.recordEvent(
+        businessId: businessId!,
+        websiteClicksDelta: 1,
+      );
     }
     final clean = rawUrl.trim();
     if (clean.isEmpty) return;
@@ -649,15 +767,25 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.shopping_bag, color: TmgColors.primaryNavy),
+                    const Icon(
+                      Icons.shopping_bag,
+                      color: TmgColors.primaryNavy,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'RFQ Order Cart (${_rfqCart.length}) & My Inquiries (${_sentRfqs.length})',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                          color: TmgColors.primaryNavy,
+                        ),
                       ),
                     ),
-                    IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close),
+                    ),
                   ],
                 ),
                 const Divider(),
@@ -674,7 +802,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     controller: noteCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Delivery Address / Quote Note (Optional)',
-                      hintText: 'e.g. Deliver to West Bay Doha or Kampala Central',
+                      hintText:
+                          'e.g. Deliver to West Bay Doha or Kampala Central',
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -683,7 +812,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                   ...bySeller.entries.map((group) {
                     final lines = group.value;
                     final first = lines.first.listing;
-                    final groupTotal = lines.fold<double>(0, (acc, l) => acc + l.lineTotal);
+                    final groupTotal = lines.fold<double>(
+                      0,
+                      (acc, l) => acc + l.lineTotal,
+                    );
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
                       child: Padding(
@@ -693,7 +825,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           children: [
                             Text(
                               'Seller: ${first.businessName}',
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: TmgColors.primaryNavy),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14,
+                                color: TmgColors.primaryNavy,
+                              ),
                             ),
                             const SizedBox(height: 6),
                             ...lines.map(
@@ -702,25 +838,41 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                   Expanded(
                                     child: Text(
                                       '${line.listing.productName} (${CurrencyService.format(line.listing.price, line.listing.currency)})',
-                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.remove_circle_outline, size: 18),
+                                    icon: const Icon(
+                                      Icons.remove_circle_outline,
+                                      size: 18,
+                                    ),
                                     onPressed: () {
                                       setState(() {
                                         if (line.quantity > 1) {
                                           line.quantity -= 1;
                                         } else {
-                                          _rfqCart.remove(line.listing.listingId);
+                                          _rfqCart.remove(
+                                            line.listing.listingId,
+                                          );
                                         }
                                       });
                                       setSheet(() {});
                                     },
                                   ),
-                                  Text('${line.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  Text(
+                                    '${line.quantity}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                   IconButton(
-                                    icon: const Icon(Icons.add_circle_outline, size: 18),
+                                    icon: const Icon(
+                                      Icons.add_circle_outline,
+                                      size: 18,
+                                    ),
                                     onPressed: () {
                                       setState(() => line.quantity += 1);
                                       setSheet(() {});
@@ -735,12 +887,22 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               children: [
                                 Text(
                                   'Total: ${CurrencyService.format(groupTotal, first.currency)}',
-                                  style: const TextStyle(fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: TmgColors.primaryNavy,
+                                  ),
                                 ),
                                 ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: TmgColors.statusGreen,
+                                    foregroundColor: Colors.white,
+                                  ),
                                   onPressed: () async {
-                                    await _submitRfqForSeller(first, lines, noteCtrl.text);
+                                    await _submitRfqForSeller(
+                                      first,
+                                      lines,
+                                      noteCtrl.text,
+                                    );
                                     if (ctx.mounted) Navigator.pop(ctx);
                                   },
                                   icon: const Icon(Icons.send, size: 15),
@@ -768,7 +930,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     var rawPhone = rfq.sellerWhatsappPhone.trim();
     if (rawPhone.isEmpty) {
       for (final item in _remoteListings) {
-        if (item.businessId == rfq.sellerBusinessId && item.whatsappPhone.trim().isNotEmpty) {
+        if (item.businessId == rfq.sellerBusinessId &&
+            item.whatsappPhone.trim().isNotEmpty) {
           rawPhone = item.whatsappPhone.trim();
           break;
         }
@@ -776,12 +939,16 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     }
     final digits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) {
-      await Clipboard.setData(ClipboardData(text: '${rfq.rfqId} (${rfq.buyerDisplayStatus})'));
+      await Clipboard.setData(
+        ClipboardData(text: '${rfq.rfqId} (${rfq.buyerDisplayStatus})'),
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: TmgColors.primaryNavy,
-          content: Text('Seller WhatsApp not listed. Copied RFQ ref ${rfq.rfqId} to clipboard.'),
+          content: Text(
+            'Seller WhatsApp not listed. Copied RFQ ref ${rfq.rfqId} to clipboard.',
+          ),
         ),
       );
       return;
@@ -833,7 +1000,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           const SizedBox(width: 4),
           Text(
             displayStatus,
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: fg),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w900,
+              color: fg,
+            ),
           ),
         ],
       ),
@@ -841,7 +1012,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   }
 
   Widget _buildMySentRfqsTracker() {
-    Widget renderCards(List<MarketplaceRfqRecord> records, {required bool isLive}) {
+    Widget renderCards(
+      List<MarketplaceRfqRecord> records, {
+      required bool isLive,
+    }) {
       if (records.isEmpty) {
         return Container(
           padding: const EdgeInsets.all(12),
@@ -860,18 +1034,30 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         children: [
           Row(
             children: [
-              const Icon(Icons.track_changes, size: 16, color: TmgColors.primaryNavy),
+              const Icon(
+                Icons.track_changes,
+                size: 16,
+                color: TmgColors.primaryNavy,
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'MY SENT RFQS (${records.length})',
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12.5,
+                    color: TmgColors.primaryNavy,
+                  ),
                 ),
               ),
               if (isLive)
                 const Text(
                   'LIVE SYNC',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: TmgColors.statusGreen),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: TmgColors.statusGreen,
+                  ),
                 ),
             ],
           ),
@@ -882,7 +1068,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               margin: const EdgeInsets.only(bottom: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
-                side: BorderSide(color: TmgColors.primaryNavy.withValues(alpha: 0.14)),
+                side: BorderSide(
+                  color: TmgColors.primaryNavy.withValues(alpha: 0.14),
+                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(11),
@@ -894,7 +1082,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         Expanded(
                           child: Text(
                             '${r.sellerName} (${r.itemCount} item(s))',
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: TmgColors.primaryNavy),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13.5,
+                              color: TmgColors.primaryNavy,
+                            ),
                           ),
                         ),
                         badge,
@@ -903,7 +1095,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     const SizedBox(height: 4),
                     Text(
                       '${r.rfqId} \u2022 ${CurrencyService.format(r.totalAmount, r.currency)}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black87),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black87,
+                      ),
                     ),
                     if (r.summaryText.isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -911,14 +1107,21 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         r.summaryText,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.black54,
+                        ),
                       ),
                     ],
                     if (r.convertedReceiptId.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         'Receipt / Sale Ref: ${r.convertedReceiptId}',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: TmgColors.statusGreen),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: TmgColors.statusGreen,
+                        ),
                       ),
                     ],
                     const SizedBox(height: 8),
@@ -927,7 +1130,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       runSpacing: 6,
                       alignment: WrapAlignment.end,
                       children: [
-                        if (r.buyerDisplayStatus == 'ACCEPTED' || r.buyerDisplayStatus == 'CONVERTED')
+                        if (r.buyerDisplayStatus == 'ACCEPTED' ||
+                            r.buyerDisplayStatus == 'CONVERTED')
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.statusGreen,
@@ -936,7 +1140,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             ),
                             onPressed: () => _exportRfqContractPdf(r),
                             icon: const Icon(Icons.picture_as_pdf, size: 15),
-                            label: const Text('Contract / Proforma PDF', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                            label: const Text(
+                              'Contract / Proforma PDF',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
@@ -946,17 +1156,31 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           ),
                           onPressed: () => _openRfqChatModal(r),
                           icon: const Icon(Icons.forum_outlined, size: 15),
-                          label: const Text('In-App Chat', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                          label: const Text(
+                            'In-App Chat',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: TmgColors.statusGreen,
-                            side: const BorderSide(color: TmgColors.statusGreen),
+                            side: const BorderSide(
+                              color: TmgColors.statusGreen,
+                            ),
                             visualDensity: VisualDensity.compact,
                           ),
                           onPressed: () => _messageSellerAboutRfq(r),
                           icon: const Icon(Icons.chat, size: 15),
-                          label: const Text('WhatsApp', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                          label: const Text(
+                            'WhatsApp',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -984,7 +1208,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         };
         if (snap.hasData) {
           for (final doc in snap.data!.docs) {
-            final remote = MarketplaceRfqRecord.fromFirestore(doc.id, doc.data());
+            final remote = MarketplaceRfqRecord.fromFirestore(
+              doc.id,
+              doc.data(),
+            );
             merged[remote.rfqId] = remote;
           }
         }
@@ -995,7 +1222,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     );
   }
 
-  Future<void> _sendRfqChatMessage(MarketplaceRfqRecord rfq, String rawText) async {
+  Future<void> _sendRfqChatMessage(
+    MarketplaceRfqRecord rfq,
+    String rawText,
+  ) async {
     final text = rawText.trim();
     if (text.isEmpty) {
       return;
@@ -1013,7 +1243,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       sentAt: now,
     );
     setState(() {
-      _localRfqChats.putIfAbsent(rfq.rfqId, () => <MarketplaceRfqMessage>[]).add(msgObj);
+      _localRfqChats
+          .putIfAbsent(rfq.rfqId, () => <MarketplaceRfqMessage>[])
+          .add(msgObj);
     });
     if (_cloudReady) {
       try {
@@ -1023,13 +1255,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             .collection('messages')
             .doc(msgId)
             .set({
-          'messageId': msgId,
-          'senderBusinessId': _store.activeBusinessId,
-          'senderName': senderName,
-          'senderRole': isSeller ? 'SELLER' : 'BUYER',
-          'text': text,
-          'sentAtUtc': now.toIso8601String(),
-        });
+              'messageId': msgId,
+              'senderBusinessId': _store.activeBusinessId,
+              'senderName': senderName,
+              'senderRole': isSeller ? 'SELLER' : 'BUYER',
+              'text': text,
+              'sentAtUtc': now.toIso8601String(),
+            });
       } catch (e) {
         debugPrint('Cloud RFQ chat send skipped: $e');
       }
@@ -1053,25 +1285,38 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     child: Text(
                       'Start negotiating ${rfq.rfqId} directly inside TMG.\nConfirm unit prices, delivery city, or payment terms.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.black54,
+                      ),
                     ),
                   ),
                 );
               }
               return ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 itemCount: messages.length,
                 itemBuilder: (_, idx) {
                   final m = messages[idx];
                   final isMine = m.senderBusinessId == _store.activeBusinessId;
                   return Align(
-                    alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+                    alignment: isMine
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       constraints: const BoxConstraints(maxWidth: 300),
                       decoration: BoxDecoration(
-                        color: isMine ? TmgColors.primaryNavy : Colors.grey.shade200,
+                        color: isMine
+                            ? TmgColors.primaryNavy
+                            : Colors.grey.shade200,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
@@ -1117,23 +1362,36 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             children: [
                               Text(
                                 '${rfq.sellerName} \u2022 ${rfq.rfqId}',
-                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: TmgColors.primaryNavy),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14,
+                                  color: TmgColors.primaryNavy,
+                                ),
                               ),
                               Text(
                                 'Status: ${rfq.buyerDisplayStatus} \u2022 ${CurrencyService.format(rfq.totalAmount, rfq.currency)}',
-                                style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Colors.black54,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: const Icon(Icons.close),
+                        ),
                       ],
                     ),
                   ),
                   const Divider(height: 1),
                   Expanded(
                     child: !_cloudReady
-                        ? buildThread(_localRfqChats[rfq.rfqId] ?? const <MarketplaceRfqMessage>[])
+                        ? buildThread(
+                            _localRfqChats[rfq.rfqId] ??
+                                const <MarketplaceRfqMessage>[],
+                          )
                         : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                             stream: FirebaseFirestore.instance
                                 .collection('marketplace_rfqs')
@@ -1143,12 +1401,18 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 .snapshots(),
                             builder: (_, snap) {
                               final merged = <String, MarketplaceRfqMessage>{
-                                for (final local in (_localRfqChats[rfq.rfqId] ?? const <MarketplaceRfqMessage>[]))
+                                for (final local
+                                    in (_localRfqChats[rfq.rfqId] ??
+                                        const <MarketplaceRfqMessage>[]))
                                   local.messageId: local,
                               };
                               if (snap.hasData) {
                                 for (final d in snap.data!.docs) {
-                                  final remote = MarketplaceRfqMessage.fromFirestore(d.id, d.data());
+                                  final remote =
+                                      MarketplaceRfqMessage.fromFirestore(
+                                        d.id,
+                                        d.data(),
+                                      );
                                   merged[remote.messageId] = remote;
                                 }
                               }
@@ -1244,8 +1508,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     );
   }
 
-  void _openStorefrontModal(PublicMarketplaceListing seller, List<PublicMarketplaceListing> allListings) {
-    final sellerProducts = allListings.where((x) => x.businessId == seller.businessId).toList();
+  void _openStorefrontModal(
+    PublicMarketplaceListing seller,
+    List<PublicMarketplaceListing> allListings,
+  ) {
+    final sellerProducts = allListings
+        .where((x) => x.businessId == seller.businessId)
+        .toList();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1263,8 +1532,14 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                   radius: 24,
                   backgroundColor: TmgColors.primaryNavy,
                   child: Text(
-                    seller.businessName.isNotEmpty ? seller.businessName[0].toUpperCase() : 'T',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
+                    seller.businessName.isNotEmpty
+                        ? seller.businessName[0].toUpperCase()
+                        : 'T',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1275,21 +1550,51 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(seller.businessName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy)),
+                            child: Text(
+                              seller.businessName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                                color: TmgColors.primaryNavy,
+                              ),
+                            ),
                           ),
                           if (seller.isVerifiedSeller) ...[
                             const SizedBox(width: 6),
-                            const Icon(Icons.verified, size: 17, color: TmgColors.statusGreen),
+                            const Icon(
+                              Icons.verified,
+                              size: 17,
+                              color: TmgColors.statusGreen,
+                            ),
                           ],
                         ],
                       ),
-                      Text(seller.sectorLabel, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: TmgColors.accentGold)),
+                      Text(
+                        seller.sectorLabel,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: TmgColors.accentGold,
+                        ),
+                      ),
                       if (seller.locationText.isNotEmpty)
                         Row(
                           children: [
-                            const Icon(Icons.location_on, size: 14, color: Colors.black54),
+                            const Icon(
+                              Icons.location_on,
+                              size: 14,
+                              color: Colors.black54,
+                            ),
                             const SizedBox(width: 3),
-                            Expanded(child: Text(seller.locationText, style: const TextStyle(fontSize: 12, color: Colors.black54))),
+                            Expanded(
+                              child: Text(
+                                seller.locationText,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                     ],
@@ -1303,13 +1608,19 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               runSpacing: 8,
               children: [
                 ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.statusGreen,
+                    foregroundColor: Colors.white,
+                  ),
                   onPressed: () => _orderOnWhatsApp(seller),
                   icon: const Icon(Icons.chat, size: 16),
                   label: Text('WhatsApp (${seller.whatsappPhone})'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => _copyStorefrontLink(seller.shareStorefrontUrl, feedbackCtx: sheetCtx),
+                  onPressed: () => _copyStorefrontLink(
+                    seller.shareStorefrontUrl,
+                    feedbackCtx: sheetCtx,
+                  ),
                   icon: const Icon(Icons.share, size: 16),
                   label: const Text('Copy Shop Link'),
                 ),
@@ -1322,19 +1633,48 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               ],
             ),
             const Divider(height: 24),
-            Text('PUBLISHED CATALOG (${sellerProducts.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: TmgColors.primaryNavy)),
+            Text(
+              'PUBLISHED CATALOG (${sellerProducts.length})',
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 12.5,
+                color: TmgColors.primaryNavy,
+              ),
+            ),
             const SizedBox(height: 8),
             ...sellerProducts.map(
               (p) => Card(
                 child: ListTile(
                   leading: _productThumb(p.imageUrl, size: 46),
-                  title: Text(p.productName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-                  subtitle: Text('${CurrencyService.format(p.price, p.currency)} / ${p.unitLabel} \u2022 ${p.isAvailable ? "Available" : "Out of Stock"}'),
+                  title: Text(
+                    p.productName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${CurrencyService.format(p.price, p.currency)} / ${p.unitLabel} \u2022 ${p.isAvailable ? "Available" : "Out of Stock"}',
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(icon: const Icon(Icons.add_shopping_cart, color: TmgColors.primaryNavy), tooltip: 'Add to RFQ Cart', onPressed: () => _addToRfqCart(p)),
-                      IconButton(icon: const Icon(Icons.send, color: TmgColors.statusGreen), tooltip: 'Order on WhatsApp', onPressed: () => _orderOnWhatsApp(p)),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.add_shopping_cart,
+                          color: TmgColors.primaryNavy,
+                        ),
+                        tooltip: 'Add to RFQ Cart',
+                        onPressed: () => _addToRfqCart(p),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.send,
+                          color: TmgColors.statusGreen,
+                        ),
+                        tooltip: 'Order on WhatsApp',
+                        onPressed: () => _orderOnWhatsApp(p),
+                      ),
                     ],
                   ),
                 ),
@@ -1346,9 +1686,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     );
   }
 
-  Future<List<MarketplaceRfqRecord>> _fetchIncomingSellerRfqs(String businessId) async {
+  Future<List<MarketplaceRfqRecord>> _fetchIncomingSellerRfqs(
+    String businessId,
+  ) async {
     final merged = <String, MarketplaceRfqRecord>{};
-    for (final local in _sentRfqs.where((r) => r.sellerBusinessId == businessId)) {
+    for (final local in _sentRfqs.where(
+      (r) => r.sellerBusinessId == businessId,
+    )) {
       merged[local.rfqId] = local;
     }
     if (_cloudReady) {
@@ -1366,8 +1710,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               .toList();
           final ccy = (d['currency'] ?? 'UGX').toString();
           final summary = rawList
-              .map((it) =>
-                  '- ${it['quantity'] ?? 1} x ${it['productName'] ?? 'Item'} (${CurrencyService.format((it['lineTotal'] as num?)?.toDouble() ?? 0, ccy)})')
+              .map(
+                (it) =>
+                    '- ${it['quantity'] ?? 1} x ${it['productName'] ?? 'Item'} (${CurrencyService.format((it['lineTotal'] as num?)?.toDouble() ?? 0, ccy)})',
+              )
               .join('\n');
           merged[doc.id] = MarketplaceRfqRecord(
             rfqId: doc.id,
@@ -1381,14 +1727,17 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             summaryText: summary,
             rawItems: rawList,
             status: (d['status'] ?? 'NEW').toString(),
-            createdAt: DateTime.tryParse((d['createdAtUtc'] ?? '').toString()) ?? DateTime.now(),
+            createdAt:
+                DateTime.tryParse((d['createdAtUtc'] ?? '').toString()) ??
+                DateTime.now(),
           );
         }
       } catch (e) {
         debugPrint('Incoming RFQs fetch skipped: $e');
       }
     }
-    final list = merged.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final list = merged.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
   }
 
@@ -1418,25 +1767,44 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     final biz = _store.activeBusiness;
     bool isPublic = biz.isOnMarketplace;
     int dialogTab = 0;
-    await MarketplaceAnalyticsEngine.recordEvent(businessId: biz.id, storefrontViewsDelta: 1);
+    await MarketplaceAnalyticsEngine.recordEvent(
+      businessId: biz.id,
+      storefrontViewsDelta: 1,
+    );
     final incomingRfqs = await _fetchIncomingSellerRfqs(biz.id);
     if (!mounted) return;
     final locCtrl = TextEditingController(text: biz.locationText ?? '');
-    final waCtrl = TextEditingController(text: (biz.whatsappPhone ?? '').isNotEmpty ? biz.whatsappPhone! : biz.phone);
+    final waCtrl = TextEditingController(
+      text: (biz.whatsappPhone ?? '').isNotEmpty
+          ? biz.whatsappPhone!
+          : biz.phone,
+    );
     final webCtrl = TextEditingController(text: biz.publicWebsiteUrl ?? '');
-    final shareLink = MarketplaceUrlService.storefrontUrlForBusiness(biz.id, customDomain: biz.publicWebsiteUrl);
+    final shareLink = MarketplaceUrlService.storefrontUrlForBusiness(
+      biz.id,
+      customDomain: biz.publicWebsiteUrl,
+    );
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) {
-          final myItems = _store.allCatalogItems.where((i) => i.businessId == biz.id).toList();
+          final myItems = _store.allCatalogItems
+              .where((i) => i.businessId == biz.id)
+              .toList();
           final newCount = incomingRfqs.where((r) => r.status == 'NEW').length;
           return AlertDialog(
-            insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 18,
+            ),
             title: const Text(
               'My Storefront & Incoming RFQs',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: TmgColors.primaryNavy),
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 15,
+                color: TmgColors.primaryNavy,
+              ),
             ),
             content: SizedBox(
               width: 480,
@@ -1450,7 +1818,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         const ButtonSegment(
                           value: 0,
                           icon: Icon(Icons.storefront, size: 15),
-                          label: Text('Storefront', style: TextStyle(fontSize: 11.5)),
+                          label: Text(
+                            'Storefront',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
                         ),
                         ButtonSegment(
                           value: 1,
@@ -1462,22 +1833,34 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         ),
                       ],
                       selected: {dialogTab},
-                      onSelectionChanged: (s) => setD(() => dialogTab = s.first),
+                      onSelectionChanged: (s) =>
+                          setD(() => dialogTab = s.first),
                     ),
                     const SizedBox(height: 10),
                     if (dialogTab == 2) ...[
                       FutureBuilder<MarketplaceFunnelMetrics>(
                         future: MarketplaceAnalyticsEngine.getMetrics(biz.id),
                         builder: (context, snap) {
-                          final m = snap.data ??
-                              MarketplaceFunnelMetrics(businessId: biz.id, updatedAtUtc: DateTime.now().toUtc());
-                          Widget kpiTile(String label, String value, IconData icon, Color color) {
+                          final m =
+                              snap.data ??
+                              MarketplaceFunnelMetrics(
+                                businessId: biz.id,
+                                updatedAtUtc: DateTime.now().toUtc(),
+                              );
+                          Widget kpiTile(
+                            String label,
+                            String value,
+                            IconData icon,
+                            Color color,
+                          ) {
                             return Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
                                 color: color.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: color.withValues(alpha: 0.25)),
+                                border: Border.all(
+                                  color: color.withValues(alpha: 0.25),
+                                ),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1487,45 +1870,106 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                       Icon(icon, size: 15, color: color),
                                       const SizedBox(width: 6),
                                       Expanded(
-                                        child: Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.black54)),
+                                        child: Text(
+                                          label,
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.black54,
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: 6),
-                                  Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: color)),
+                                  Text(
+                                    value,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w900,
+                                      color: color,
+                                    ),
+                                  ),
                                 ],
                               ),
                             );
                           }
+
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               const Text(
                                 'MARKETPLACE CONVERSION FUNNEL',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  color: TmgColors.primaryNavy,
+                                ),
                               ),
                               const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  Expanded(child: kpiTile('Storefront Views', '${m.storefrontViews}', Icons.visibility, TmgColors.primaryNavy)),
+                                  Expanded(
+                                    child: kpiTile(
+                                      'Storefront Views',
+                                      '${m.storefrontViews}',
+                                      Icons.visibility,
+                                      TmgColors.primaryNavy,
+                                    ),
+                                  ),
                                   const SizedBox(width: 8),
-                                  Expanded(child: kpiTile('Product Views', '${m.productViews}', Icons.inventory_2, Colors.indigo)),
+                                  Expanded(
+                                    child: kpiTile(
+                                      'Product Views',
+                                      '${m.productViews}',
+                                      Icons.inventory_2,
+                                      Colors.indigo,
+                                    ),
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  Expanded(child: kpiTile('WhatsApp Clicks', '${m.whatsappClicks}', Icons.chat, TmgColors.statusGreen)),
+                                  Expanded(
+                                    child: kpiTile(
+                                      'WhatsApp Clicks',
+                                      '${m.whatsappClicks}',
+                                      Icons.chat,
+                                      TmgColors.statusGreen,
+                                    ),
+                                  ),
                                   const SizedBox(width: 8),
-                                  Expanded(child: kpiTile('Website Clicks', '${m.websiteClicks}', Icons.language, Colors.teal)),
+                                  Expanded(
+                                    child: kpiTile(
+                                      'Website Clicks',
+                                      '${m.websiteClicks}',
+                                      Icons.language,
+                                      Colors.teal,
+                                    ),
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  Expanded(child: kpiTile('RFQ Quotes', '${m.quoteRequests}', Icons.request_quote, Colors.deepOrange)),
+                                  Expanded(
+                                    child: kpiTile(
+                                      'RFQ Quotes',
+                                      '${m.quoteRequests}',
+                                      Icons.request_quote,
+                                      Colors.deepOrange,
+                                    ),
+                                  ),
                                   const SizedBox(width: 8),
-                                  Expanded(child: kpiTile('Conversion Rate', '${m.conversionRatePercent.toStringAsFixed(1)}%', Icons.trending_up, TmgColors.executiveGold)),
+                                  Expanded(
+                                    child: kpiTile(
+                                      'Conversion Rate',
+                                      '${m.conversionRatePercent.toStringAsFixed(1)}%',
+                                      Icons.trending_up,
+                                      TmgColors.executiveGold,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ],
@@ -1535,14 +1979,20 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     ] else if (dialogTab == 1) ...[
                       Builder(
                         builder: (_) {
-                          Widget renderSellerRfqs(List<MarketplaceRfqRecord> liveList, {required bool isLive}) {
+                          Widget renderSellerRfqs(
+                            List<MarketplaceRfqRecord> liveList, {
+                            required bool isLive,
+                          }) {
                             if (liveList.isEmpty) {
                               return const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 20),
                                 child: Text(
                                   'No incoming buyer RFQ orders yet. Share your storefront link on WhatsApp or social media to start receiving orders!',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: Colors.black54,
+                                  ),
                                 ),
                               );
                             }
@@ -1553,171 +2003,311 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                   const Padding(
                                     padding: EdgeInsets.only(bottom: 6),
                                     child: Text(
-'LIVE REAL-TIME SELLER INBOX',
-textAlign: TextAlign.right,
-style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: TmgColors.statusGreen),
-),
-),
-...liveList.map((rfq) {
-final isConverted = rfq.buyerDisplayStatus == 'CONVERTED';
-final isConfirmed = rfq.buyerDisplayStatus == 'ACCEPTED';
-final badgeColor = isConverted
-? TmgColors.statusGreen
-: (isConfirmed ? Colors.blue.shade700 : TmgColors.accentGold);
-return Card(
-margin: const EdgeInsets.only(bottom: 10),
-child: Padding(
-padding: const EdgeInsets.all(10),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Row(
-children: [
-Expanded(
-child: Text(
-'${rfq.buyerName} (${rfq.rfqId})',
-style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
-),
-),
-Container(
-padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-decoration: BoxDecoration(
-color: badgeColor.withValues(alpha: 0.14),
-borderRadius: BorderRadius.circular(6),
-),
-child: Text(
-rfq.buyerDisplayStatus,
-style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: badgeColor),
-),
-),
-],
-),
-const SizedBox(height: 4),
-Text(rfq.summaryText, style: const TextStyle(fontSize: 11.5, color: Colors.black87)),
-if (rfq.buyerNote.isNotEmpty) ...[
-const SizedBox(height: 3),
-Text('Note: ${rfq.buyerNote}', style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.black54)),
-],
-if (rfq.convertedReceiptId.isNotEmpty) ...[
-const SizedBox(height: 3),
-Text(
-'Receipt / Sale Ref: ${rfq.convertedReceiptId}',
-style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: TmgColors.statusGreen),
-),
-],
-const SizedBox(height: 6),
-Text(
-'Total: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}',
-style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: TmgColors.primaryNavy),
-),
-const SizedBox(height: 8),
-Wrap(
-spacing: 8,
-runSpacing: 6,
-children: [
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: TmgColors.primaryNavy,
-foregroundColor: Colors.white,
-visualDensity: VisualDensity.compact,
-),
-onPressed: () => _openRfqChatModal(rfq),
-icon: const Icon(Icons.forum_outlined, size: 15),
-label: const Text('In-App Chat', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
-),
-if (isConfirmed || isConverted)
-OutlinedButton.icon(
-style: OutlinedButton.styleFrom(
-foregroundColor: TmgColors.primaryNavy,
-side: const BorderSide(color: TmgColors.primaryNavy),
-visualDensity: VisualDensity.compact,
-),
-onPressed: () => _exportRfqContractPdf(rfq),
-icon: const Icon(Icons.picture_as_pdf, size: 15),
-label: const Text('Contract / Proforma PDF', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
-),
-if (!isConverted && !isConfirmed)
-OutlinedButton.icon(
-style: OutlinedButton.styleFrom(
-visualDensity: VisualDensity.compact,
-),
-onPressed: () async {
-await _updateRfqStatus(rfq, 'CONFIRMED');
-setD(() {});
-},
-icon: const Icon(Icons.check, size: 15),
-label: const Text('Confirm Quote', style: TextStyle(fontSize: 11.5)),
-),
-if (!isConverted)
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: TmgColors.statusGreen,
-foregroundColor: Colors.white,
-visualDensity: VisualDensity.compact,
-),
-onPressed: () async {
-final receipt = _store.convertMarketplaceRfqToSale(
-rfqId: rfq.rfqId,
-buyerName: rfq.buyerName,
-rawItems: rfq.rawItems,
-fallbackTotal: rfq.totalAmount,
-currencyCodeOverride: rfq.currency,
-);
-final recNo = receipt?.receiptNumber ?? '';
-await _updateRfqStatus(
-rfq,
-'CONVERTED TO SALE',
-convertedReceiptId: recNo,
-);
-setD(() {});
-if (ctx.mounted && receipt != null) {
-ScaffoldMessenger.of(ctx).showSnackBar(
-SnackBar(
-backgroundColor: TmgColors.statusGreen,
-content: Text('Converted to Sale! Receipt ${receipt.receiptNumber} recorded & stock updated.'),
-),
-);
-}
-},
-icon: const Icon(Icons.point_of_sale, size: 15),
-label: const Text('Convert to Sale & Receipt', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-),
-],
-),
-],
-),
-),
-);
-}),
-],
-);
-}
-if (!_cloudReady) {
-return renderSellerRfqs(incomingRfqs, isLive: false);
-}
-return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-stream: FirebaseFirestore.instance
-.collection('marketplace_rfqs')
-.where('sellerBusinessId', isEqualTo: biz.id)
-.snapshots(),
-builder: (_, snap) {
-final merged = <String, MarketplaceRfqRecord>{
-for (final item in incomingRfqs) item.rfqId: item,
-};
-if (snap.hasData) {
-for (final doc in snap.data!.docs) {
-final remote = MarketplaceRfqRecord.fromFirestore(doc.id, doc.data());
-merged[remote.rfqId] = remote;
-}
-}
-final sorted = merged.values.toList()
-..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-return renderSellerRfqs(sorted, isLive: snap.hasData);
-},
-);
-},
-),
-] else ...[
+                                      'LIVE REAL-TIME SELLER INBOX',
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w900,
+                                        color: TmgColors.statusGreen,
+                                      ),
+                                    ),
+                                  ),
+                                ...liveList.map((rfq) {
+                                  final isConverted =
+                                      rfq.buyerDisplayStatus == 'CONVERTED';
+                                  final isConfirmed =
+                                      rfq.buyerDisplayStatus == 'ACCEPTED';
+                                  final badgeColor = isConverted
+                                      ? TmgColors.statusGreen
+                                      : (isConfirmed
+                                            ? Colors.blue.shade700
+                                            : TmgColors.accentGold);
+                                  return Card(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  '${rfq.buyerName} (${rfq.rfqId})',
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w900,
+                                                    fontSize: 13,
+                                                  ),
+                                                ),
+                                              ),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 7,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: badgeColor.withValues(
+                                                    alpha: 0.14,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  rfq.buyerDisplayStatus,
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: badgeColor,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            rfq.summaryText,
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                          if (rfq.buyerNote.isNotEmpty) ...[
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              'Note: ${rfq.buyerNote}',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontStyle: FontStyle.italic,
+                                                color: Colors.black54,
+                                              ),
+                                            ),
+                                          ],
+                                          if (rfq
+                                              .convertedReceiptId
+                                              .isNotEmpty) ...[
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              'Receipt / Sale Ref: ${rfq.convertedReceiptId}',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w800,
+                                                color: TmgColors.statusGreen,
+                                              ),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            'Total: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 13,
+                                              color: TmgColors.primaryNavy,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 6,
+                                            children: [
+                                              ElevatedButton.icon(
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor:
+                                                      TmgColors.primaryNavy,
+                                                  foregroundColor: Colors.white,
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                ),
+                                                onPressed: () =>
+                                                    _openRfqChatModal(rfq),
+                                                icon: const Icon(
+                                                  Icons.forum_outlined,
+                                                  size: 15,
+                                                ),
+                                                label: const Text(
+                                                  'In-App Chat',
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (isConfirmed || isConverted)
+                                                OutlinedButton.icon(
+                                                  style:
+                                                      OutlinedButton.styleFrom(
+                                                        foregroundColor:
+                                                            TmgColors
+                                                                .primaryNavy,
+                                                        side: const BorderSide(
+                                                          color: TmgColors
+                                                              .primaryNavy,
+                                                        ),
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                      ),
+                                                  onPressed: () =>
+                                                      _exportRfqContractPdf(
+                                                        rfq,
+                                                      ),
+                                                  icon: const Icon(
+                                                    Icons.picture_as_pdf,
+                                                    size: 15,
+                                                  ),
+                                                  label: const Text(
+                                                    'Contract / Proforma PDF',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ),
+                                              if (!isConverted && !isConfirmed)
+                                                OutlinedButton.icon(
+                                                  style:
+                                                      OutlinedButton.styleFrom(
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                      ),
+                                                  onPressed: () async {
+                                                    await _updateRfqStatus(
+                                                      rfq,
+                                                      'CONFIRMED',
+                                                    );
+                                                    setD(() {});
+                                                  },
+                                                  icon: const Icon(
+                                                    Icons.check,
+                                                    size: 15,
+                                                  ),
+                                                  label: const Text(
+                                                    'Confirm Quote',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                    ),
+                                                  ),
+                                                ),
+                                              if (!isConverted)
+                                                ElevatedButton.icon(
+                                                  style:
+                                                      ElevatedButton.styleFrom(
+                                                        backgroundColor:
+                                                            TmgColors
+                                                                .statusGreen,
+                                                        foregroundColor:
+                                                            Colors.white,
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                      ),
+                                                  onPressed: () async {
+                                                    final receipt = _store
+                                                        .convertMarketplaceRfqToSale(
+                                                          rfqId: rfq.rfqId,
+                                                          buyerName:
+                                                              rfq.buyerName,
+                                                          rawItems:
+                                                              rfq.rawItems,
+                                                          fallbackTotal:
+                                                              rfq.totalAmount,
+                                                          currencyCodeOverride:
+                                                              rfq.currency,
+                                                        );
+                                                    final recNo =
+                                                        receipt
+                                                            ?.receiptNumber ??
+                                                        '';
+                                                    await _updateRfqStatus(
+                                                      rfq,
+                                                      'CONVERTED TO SALE',
+                                                      convertedReceiptId: recNo,
+                                                    );
+                                                    setD(() {});
+                                                    if (ctx.mounted &&
+                                                        receipt != null) {
+                                                      ScaffoldMessenger.of(
+                                                        ctx,
+                                                      ).showSnackBar(
+                                                        SnackBar(
+                                                          backgroundColor:
+                                                              TmgColors
+                                                                  .statusGreen,
+                                                          content: Text(
+                                                            'Converted to Sale! Receipt ${receipt.receiptNumber} recorded & stock updated.',
+                                                          ),
+                                                        ),
+                                                      );
+                                                    }
+                                                  },
+                                                  icon: const Icon(
+                                                    Icons.point_of_sale,
+                                                    size: 15,
+                                                  ),
+                                                  label: const Text(
+                                                    'Convert to Sale & Receipt',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ],
+                            );
+                          }
+
+                          if (!_cloudReady) {
+                            return renderSellerRfqs(
+                              incomingRfqs,
+                              isLive: false,
+                            );
+                          }
+                          return StreamBuilder<
+                            QuerySnapshot<Map<String, dynamic>>
+                          >(
+                            stream: FirebaseFirestore.instance
+                                .collection('marketplace_rfqs')
+                                .where('sellerBusinessId', isEqualTo: biz.id)
+                                .snapshots(),
+                            builder: (_, snap) {
+                              final merged = <String, MarketplaceRfqRecord>{
+                                for (final item in incomingRfqs)
+                                  item.rfqId: item,
+                              };
+                              if (snap.hasData) {
+                                for (final doc in snap.data!.docs) {
+                                  final remote =
+                                      MarketplaceRfqRecord.fromFirestore(
+                                        doc.id,
+                                        doc.data(),
+                                      );
+                                  merged[remote.rfqId] = remote;
+                                }
+                              }
+                              final sorted = merged.values.toList()
+                                ..sort(
+                                  (a, b) => b.createdAt.compareTo(a.createdAt),
+                                );
+                              return renderSellerRfqs(
+                                sorted,
+                                isLive: snap.hasData,
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ] else ...[
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
@@ -1726,7 +2316,11 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                         ),
                         child: const Text(
                           'Privacy Guarantee: Your daily sales, stock quantities, cost prices, staff PINs, and customer ledgers remain 100% PRIVATE. Only selected products and your storefront card become public.',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: TmgColors.primaryNavy,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -1734,7 +2328,10 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                         contentPadding: EdgeInsets.zero,
                         title: const Text(
                           'Publish Storefront to Marketplace',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
                         ),
                         subtitle: Text(
                           isPublic
@@ -1745,9 +2342,13 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                         onChanged: (v) => setD(() => isPublic = v),
                       ),
                       OutlinedButton.icon(
-                        onPressed: () => _copyStorefrontLink(shareLink, feedbackCtx: ctx),
+                        onPressed: () =>
+                            _copyStorefrontLink(shareLink, feedbackCtx: ctx),
                         icon: const Icon(Icons.link, size: 16),
-                        label: const Text('Copy Shareable Storefront Link', style: TextStyle(fontSize: 12)),
+                        label: const Text(
+                          'Copy Shareable Storefront Link',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                       const SizedBox(height: 10),
                       TextField(
@@ -1791,7 +2392,11 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                           const Expanded(
                             child: Text(
                               'SELECT PRODUCTS TO PUBLISH (OPT-IN):',
-                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 11.5,
+                                color: TmgColors.primaryNavy,
+                              ),
                             ),
                           ),
                           TextButton.icon(
@@ -1801,54 +2406,176 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                               final descCtrl = TextEditingController();
                               final imgCtrl = TextEditingController();
                               String cat = 'General';
-                              const catOptions = ['General', 'Food', 'Fashion', 'Electronics', 'Pharmacy', 'Services', 'Hardware', 'Rentals'];
+                              const catOptions = [
+                                'General',
+                                'Food',
+                                'Fashion',
+                                'Electronics',
+                                'Pharmacy',
+                                'Services',
+                                'Hardware',
+                                'Rentals',
+                              ];
                               await showDialog(
                                 context: ctx,
-                                builder: (addCtx) => StatefulBuilder(builder: (addCtx, setAdd) => AlertDialog(
-                                  title: const Text('Add Quick Marketplace Item', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-                                  content: SingleChildScrollView(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        TextField(
-                                          controller: nameCtrl,
-                                          decoration: const InputDecoration(labelText: 'Item or Service Name *', border: OutlineInputBorder(), isDense: true),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        TextField(
-                                          controller: priceCtrl,
-                                          keyboardType: TextInputType.number,
-                                          decoration: InputDecoration(labelText: 'Price (${biz.currencyCode}) *', border: OutlineInputBorder(), isDense: true),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        DropdownButtonFormField(initialValue: cat, decoration: const InputDecoration(labelText: 'Category *', border: OutlineInputBorder(), isDense: true), items: catOptions.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) => setAdd(() => cat = v ?? 'General')),
-                                        const SizedBox(height: 8),
-                                        TextField(controller: descCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Description (Specs, condition, delivery)', border: OutlineInputBorder(), isDense: true)),
-                                        const SizedBox(height: 8),
-                                        Row(children: [ProductPhotoHelper.buildThumbnail(imgCtrl.text, size: 46), const SizedBox(width: 8), Expanded(child: OutlinedButton.icon(onPressed: () async { final d = await ProductPhotoHelper.pickCompressedPhoto(); if (d != null) { imgCtrl.text = d; setAdd(() {}); } }, icon: const Icon(Icons.add_a_photo_outlined, size: 16), label: const Text('Upload Photo', style: TextStyle(fontSize: 12))))]),
-                                      ],
+                                builder: (addCtx) => StatefulBuilder(
+                                  builder: (addCtx, setAdd) => AlertDialog(
+                                    title: const Text(
+                                      'Add Quick Marketplace Item',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 14,
+                                      ),
                                     ),
+                                    content: SingleChildScrollView(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          TextField(
+                                            controller: nameCtrl,
+                                            decoration: const InputDecoration(
+                                              labelText:
+                                                  'Item or Service Name *',
+                                              border: OutlineInputBorder(),
+                                              isDense: true,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextField(
+                                            controller: priceCtrl,
+                                            keyboardType: TextInputType.number,
+                                            decoration: InputDecoration(
+                                              labelText:
+                                                  'Price (${biz.currencyCode}) *',
+                                              border: OutlineInputBorder(),
+                                              isDense: true,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          DropdownButtonFormField(
+                                            initialValue: cat,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Category *',
+                                              border: OutlineInputBorder(),
+                                              isDense: true,
+                                            ),
+                                            items: catOptions
+                                                .map(
+                                                  (c) => DropdownMenuItem(
+                                                    value: c,
+                                                    child: Text(c),
+                                                  ),
+                                                )
+                                                .toList(),
+                                            onChanged: (v) => setAdd(
+                                              () => cat = v ?? 'General',
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextField(
+                                            controller: descCtrl,
+                                            maxLines: 2,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Description (Specs, condition, delivery)',
+                                              border: OutlineInputBorder(),
+                                              isDense: true,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Row(
+                                            children: [
+                                              ProductPhotoHelper.buildThumbnail(
+                                                imgCtrl.text,
+                                                size: 46,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: OutlinedButton.icon(
+                                                  onPressed: () async {
+                                                    final d =
+                                                        await ProductPhotoHelper.pickCompressedPhoto();
+                                                    if (d != null) {
+                                                      imgCtrl.text = d;
+                                                      setAdd(() {});
+                                                    }
+                                                  },
+                                                  icon: const Icon(
+                                                    Icons.add_a_photo_outlined,
+                                                    size: 16,
+                                                  ),
+                                                  label: const Text(
+                                                    'Upload Photo',
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(addCtx),
+                                        child: const Text('Cancel'),
+                                      ),
+                                      ElevatedButton(
+                                        onPressed: () {
+                                          final p =
+                                              double.tryParse(
+                                                priceCtrl.text.trim(),
+                                              ) ??
+                                              0;
+                                          if (nameCtrl.text.trim().isEmpty ||
+                                              p <= 0) {
+                                            return;
+                                          }
+                                          final newId =
+                                              'mp_${DateTime.now().millisecondsSinceEpoch}';
+                                          final branchId =
+                                              biz.branches.isNotEmpty
+                                              ? biz.branches.first.id
+                                              : 'br_1';
+                                          _store.addCatalogItem(
+                                            CatalogItemModel(
+                                              id: newId,
+                                              businessId: biz.id,
+                                              branchId: branchId,
+                                              name: nameCtrl.text.trim(),
+                                              category: cat,
+                                              costPriceUGX: 0,
+                                              sellingPriceUGX: p,
+                                              currencyCode: biz.currencyCode,
+                                              trackStock: false,
+                                              stockQty: 1,
+                                              description: descCtrl.text.trim(),
+                                              imageUrl: imgCtrl.text.trim(),
+                                              isPublishedToMarketplace: true,
+                                            ),
+                                          );
+                                          Navigator.pop(addCtx);
+                                        },
+                                        child: const Text('Add & Publish'),
+                                      ),
+                                    ],
                                   ),
-                                  actions: [
-                                    TextButton(onPressed: () => Navigator.pop(addCtx), child: const Text('Cancel')),
-                                    ElevatedButton(
-                                      onPressed: () {
-                                        final p = double.tryParse(priceCtrl.text.trim()) ?? 0;
-                                        if (nameCtrl.text.trim().isEmpty || p <= 0) return;
-                                        final newId = 'mp_${DateTime.now().millisecondsSinceEpoch}';
-                                        final branchId = biz.branches.isNotEmpty ? biz.branches.first.id : 'br_1';
-                                        _store.addCatalogItem(CatalogItemModel(id: newId, businessId: biz.id, branchId: branchId, name: nameCtrl.text.trim(), category: cat, costPriceUGX: 0, sellingPriceUGX: p, currencyCode: biz.currencyCode, trackStock: false, stockQty: 1, description: descCtrl.text.trim(), imageUrl: imgCtrl.text.trim(), isPublishedToMarketplace: true));
-                                        Navigator.pop(addCtx);
-                                      },
-                                      child: const Text('Add & Publish'),
-                                    ),
-                                  ],
-                                )),
+                                ),
                               );
                               setD(() {});
                             },
-                            icon: const Icon(Icons.add_circle_outline, size: 15),
-                            label: const Text('+ Quick Item', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                            icon: const Icon(
+                              Icons.add_circle_outline,
+                              size: 15,
+                            ),
+                            label: const Text(
+                              '+ Quick Item',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -1864,12 +2591,21 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                             dense: true,
                             contentPadding: EdgeInsets.zero,
                             value: it.isPublishedToMarketplace,
-                            title: Text(it.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                            title: Text(
+                              it.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12.5,
+                              ),
+                            ),
                             subtitle: Text(
                               '${CurrencyService.format(it.sellingPriceUGX, biz.currencyCode)} \u2022 ${it.category} \u2022 ${it.isOutOfStock ? "Out of Stock" : "In Stock"}',
                             ),
                             onChanged: (val) {
-                              _store.toggleProductMarketplace(itemId: it.id, publish: val == true);
+                              _store.toggleProductMarketplace(
+                                itemId: it.id,
+                                publish: val == true,
+                              );
                               setD(() {});
                             },
                           ),
@@ -1880,7 +2616,10 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: TmgColors.primaryNavy,
@@ -1891,7 +2630,9 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                     ScaffoldMessenger.of(ctx).showSnackBar(
                       const SnackBar(
                         backgroundColor: TmgColors.statusRed,
-                        content: Text('Seller verification required before public publication.'),
+                        content: Text(
+                          'Seller verification required before public publication.',
+                        ),
                       ),
                     );
                     return;
@@ -1911,11 +2652,15 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                       return;
                     }
                   }
-                  if (isPublic && (locCtrl.text.trim().isEmpty || waCtrl.text.trim().isEmpty)) {
+                  if (isPublic &&
+                      (locCtrl.text.trim().isEmpty ||
+                          waCtrl.text.trim().isEmpty)) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
                       const SnackBar(
                         backgroundColor: TmgColors.statusRed,
-                        content: Text('Enter Location and WhatsApp number before publishing.'),
+                        content: Text(
+                          'Enter Location and WhatsApp number before publishing.',
+                        ),
                       ),
                     );
                     return;
@@ -1940,7 +2685,8 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
     );
   }
 
-  Widget _productThumb(String url, {double size = 64}) => ProductPhotoHelper.buildThumbnail(url, size: size);
+  Widget _productThumb(String url, {double size = 64}) =>
+      ProductPhotoHelper.buildThumbnail(url, size: size);
 
   @override
   Widget build(BuildContext context) {
@@ -1966,7 +2712,12 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
             children: [
               if (isCompact) ...[
                 TextField(
-                  decoration: const InputDecoration(hintText: 'Search products, pharmacies, rentals, kampala, doha...', prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    hintText: 'Search products, pharmacies, rentals, kampala, doha...',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                   onChanged: (v) => setState(() => _query = v),
                 ),
                 const SizedBox(height: 6),
@@ -1976,16 +2727,36 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                       child: OutlinedButton.icon(
                         onPressed: _openRfqCartAndInquiriesSheet,
                         icon: const Icon(Icons.shopping_bag_outlined, size: 16),
-                        label: Text('RFQ (${_rfqCart.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        label: Text(
+                          'RFQ (${_rfqCart.length})',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
                         onPressed: _openMyStorefrontDialog,
-                        icon: Icon(biz.isOnMarketplace ? Icons.public : Icons.lock_outline, size: 16),
-                        label: const Text('My Storefront', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        icon: Icon(
+                          biz.isOnMarketplace
+                              ? Icons.public
+                              : Icons.lock_outline,
+                          size: 16,
+                        ),
+                        label: const Text(
+                          'My Storefront',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1995,7 +2766,12 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                   children: [
                     Expanded(
                       child: TextField(
-                        decoration: const InputDecoration(hintText: 'Search products, pharmacies, rentals, kampala, doha...', prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true),
+                        decoration: const InputDecoration(
+                          hintText: 'Search products, pharmacies, rentals, kampala, doha...',
+                          prefixIcon: Icon(Icons.search),
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
                         onChanged: (v) => setState(() => _query = v),
                       ),
                     ),
@@ -2003,15 +2779,52 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                     OutlinedButton.icon(
                       onPressed: _openRfqCartAndInquiriesSheet,
                       icon: const Icon(Icons.shopping_bag_outlined, size: 16),
-                      label: Text('RFQ (${_rfqCart.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      label: Text(
+                        'RFQ (${_rfqCart.length})',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 6),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
-                      onPressed: _openMyStorefrontDialog,
-                      icon: Icon(biz.isOnMarketplace ? Icons.public : Icons.lock_outline, size: 16),
-                      label: const Text('My Storefront', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    ),
+                    if (widget.isPublicBuyerMode)
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: widget.onStartSellingTap,
+                        icon: const Icon(Icons.storefront_rounded, size: 16),
+                        label: const Text(
+                          'Sell on TMG',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      )
+                    else
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: _openMyStorefrontDialog,
+                        icon: Icon(
+                          biz.isOnMarketplace
+                              ? Icons.public
+                              : Icons.lock_outline,
+                          size: 16,
+                        ),
+                        label: const Text(
+                          'My Storefront',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               const SizedBox(height: 8),
@@ -2023,15 +2836,39 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                   children: [
                     SegmentedButton(
                       segments: const [
-                        ButtonSegment(value: false, icon: Icon(Icons.public, size: 15), label: Text('Global', style: TextStyle(fontSize: 11.5))),
-                        ButtonSegment(value: true, icon: Icon(Icons.near_me, size: 15), label: Text('Nearby', style: TextStyle(fontSize: 11.5))),
+                        ButtonSegment(
+                          value: false,
+                          icon: Icon(Icons.public, size: 15),
+                          label: Text(
+                            'Global',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          icon: Icon(Icons.near_me, size: 15),
+                          label: Text(
+                            'Nearby',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                       ],
                       selected: {_nearbyOnly},
-                      onSelectionChanged: (s) => setState(() => _nearbyOnly = s.first),
+                      onSelectionChanged: (s) =>
+                          setState(() => _nearbyOnly = s.first),
                     ),
                     FilterChip(
-                      avatar: Icon(_savedOnly ? Icons.favorite : Icons.favorite_border, size: 14, color: _savedOnly ? TmgColors.statusRed : TmgColors.primaryNavy),
-                      label: Text('Saved (${_savedListingIds.length})', style: const TextStyle(fontSize: 11)),
+                      avatar: Icon(
+                        _savedOnly ? Icons.favorite : Icons.favorite_border,
+                        size: 14,
+                        color: _savedOnly
+                            ? TmgColors.statusRed
+                            : TmgColors.primaryNavy,
+                      ),
+                      label: Text(
+                        'Saved (${_savedListingIds.length})',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       selected: _savedOnly,
                       onSelected: (bool v) => setState(() => _savedOnly = v),
                     ),
@@ -2041,10 +2878,18 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    biz.isOnMarketplace ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})' : 'Storefront: PRIVATE',
+                    biz.isOnMarketplace
+                        ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})'
+                        : 'Storefront: PRIVATE',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: biz.isOnMarketplace ? TmgColors.statusGreen : Colors.black54),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: biz.isOnMarketplace
+                          ? TmgColors.statusGreen
+                          : Colors.black54,
+                    ),
                   ),
                 ),
               ] else
@@ -2052,26 +2897,58 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                   children: [
                     SegmentedButton(
                       segments: const [
-                        ButtonSegment(value: false, icon: Icon(Icons.public, size: 15), label: Text('Global', style: TextStyle(fontSize: 11.5))),
-                        ButtonSegment(value: true, icon: Icon(Icons.near_me, size: 15), label: Text('Nearby', style: TextStyle(fontSize: 11.5))),
+                        ButtonSegment(
+                          value: false,
+                          icon: Icon(Icons.public, size: 15),
+                          label: Text(
+                            'Global',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          icon: Icon(Icons.near_me, size: 15),
+                          label: Text(
+                            'Nearby',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                       ],
                       selected: {_nearbyOnly},
-                      onSelectionChanged: (s) => setState(() => _nearbyOnly = s.first),
+                      onSelectionChanged: (s) =>
+                          setState(() => _nearbyOnly = s.first),
                     ),
                     const SizedBox(width: 8),
                     FilterChip(
-                      avatar: Icon(_savedOnly ? Icons.favorite : Icons.favorite_border, size: 14, color: _savedOnly ? TmgColors.statusRed : TmgColors.primaryNavy),
-                      label: Text('Saved (${_savedListingIds.length})', style: const TextStyle(fontSize: 11)),
+                      avatar: Icon(
+                        _savedOnly ? Icons.favorite : Icons.favorite_border,
+                        size: 14,
+                        color: _savedOnly
+                            ? TmgColors.statusRed
+                            : TmgColors.primaryNavy,
+                      ),
+                      label: Text(
+                        'Saved (${_savedListingIds.length})',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       selected: _savedOnly,
                       onSelected: (bool v) => setState(() => _savedOnly = v),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        biz.isOnMarketplace ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})' : 'Storefront: PRIVATE',
+                        biz.isOnMarketplace
+                            ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})'
+                            : 'Storefront: PRIVATE',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: biz.isOnMarketplace ? TmgColors.statusGreen : Colors.black54),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: biz.isOnMarketplace
+                              ? TmgColors.statusGreen
+                              : Colors.black54,
+                        ),
                       ),
                     ),
                   ],
@@ -2160,9 +3037,8 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                             ),
                           ),
                           selected: _selectedHub == hub,
-                          onSelected: (bool v) => setState(
-                            () => _selectedHub = v ? hub : 'ALL',
-                          ),
+                          onSelected: (bool v) =>
+                              setState(() => _selectedHub = v ? hub : 'ALL'),
                         ),
                       ),
                     )
@@ -2208,27 +3084,53 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.store_mall_directory_outlined, size: 40, color: Colors.black38),
+                        const Icon(
+                          Icons.store_mall_directory_outlined,
+                          size: 40,
+                          color: Colors.black38,
+                        ),
                         const SizedBox(height: 10),
-                        const Text('No public marketplace listings match your filter.', style: TextStyle(fontWeight: FontWeight.bold)),
+                        const Text(
+                          'No public marketplace listings match your filter.',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                         const SizedBox(height: 4),
-                        const Text('Businesses stay private by default. Tap "My Storefront" to publish selected items.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+                        const Text(
+                          'Businesses stay private by default. Tap "My Storefront" to publish selected items.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                        ),
                       ],
                     ),
                   ),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.all(12),
-                  itemCount: listings.length + (_hasMoreRemote && _cloudReady ? 1 : 0),
+                  itemCount:
+                      listings.length + (_hasMoreRemote && _cloudReady ? 1 : 0),
                   itemBuilder: (listCtx, idx) {
                     if (idx == listings.length) {
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Center(
                           child: OutlinedButton.icon(
-                            onPressed: _isLoadingMore ? null : () => _loadCloudListings(reset: false),
-                            icon: _isLoadingMore ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.expand_more),
-                            label: Text(_isLoadingMore ? 'Loading more...' : 'Load More Global Listings'),
+                            onPressed: _isLoadingMore
+                                ? null
+                                : () => _loadCloudListings(reset: false),
+                            icon: _isLoadingMore
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.expand_more),
+                            label: Text(
+                              _isLoadingMore
+                                  ? 'Loading more...'
+                                  : 'Load More Global Listings',
+                            ),
                           ),
                         ),
                       );
@@ -2253,43 +3155,126 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                                   children: [
                                     Row(
                                       children: [
-                                        Expanded(child: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5))),
+                                        Expanded(
+                                          child: Text(
+                                            item.productName,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 14.5,
+                                            ),
+                                          ),
+                                        ),
                                         IconButton(
                                           padding: EdgeInsets.zero,
                                           constraints: const BoxConstraints(),
-                                          icon: Icon(isSaved ? Icons.favorite : Icons.favorite_border, size: 19, color: isSaved ? TmgColors.statusRed : Colors.black45),
-                                          tooltip: isSaved ? 'Remove from Saved' : 'Save Item',
-                                          onPressed: () => _toggleSaved(item.listingId),
+                                          icon: Icon(
+                                            isSaved
+                                                ? Icons.favorite
+                                                : Icons.favorite_border,
+                                            size: 19,
+                                            color: isSaved
+                                                ? TmgColors.statusRed
+                                                : Colors.black45,
+                                          ),
+                                          tooltip: isSaved
+                                              ? 'Remove from Saved'
+                                              : 'Save Item',
+                                          onPressed: () =>
+                                              _toggleSaved(item.listingId),
                                         ),
                                         const SizedBox(width: 6),
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                          decoration: BoxDecoration(color: item.isAvailable ? Colors.green.shade50 : Colors.red.shade50, borderRadius: BorderRadius.circular(6)),
-                                          child: Text(item.isAvailable ? 'Available' : 'Out of Stock', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: item.isAvailable ? TmgColors.statusGreen : TmgColors.statusRed)),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: item.isAvailable
+                                                ? Colors.green.shade50
+                                                : Colors.red.shade50,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            item.isAvailable
+                                                ? 'Available'
+                                                : 'Out of Stock',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: item.isAvailable
+                                                  ? TmgColors.statusGreen
+                                                  : TmgColors.statusRed,
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),
                                     const SizedBox(height: 3),
-                                    Text('${CurrencyService.format(item.price, item.currency)} / ${item.unitLabel}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: TmgColors.primaryNavy)),
+                                    Text(
+                                      '${CurrencyService.format(item.price, item.currency)} / ${item.unitLabel}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 14,
+                                        color: TmgColors.primaryNavy,
+                                      ),
+                                    ),
                                     if (item.description.trim().isNotEmpty) ...[
                                       const SizedBox(height: 3),
-                                      Text(item.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.black87)),
+                                      Text(
+                                        item.description,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
                                     ],
                                     const SizedBox(height: 4),
                                     Row(
                                       children: [
-                                        Flexible(child: Text('${item.businessName}${item.locationText.isNotEmpty ? " \u2022 ${item.locationText}" : ""}', style: const TextStyle(fontSize: 12, color: Colors.black54, fontWeight: FontWeight.w600))),
+                                        Flexible(
+                                          child: Text(
+                                            '${item.businessName}${item.locationText.isNotEmpty ? " \u2022 ${item.locationText}" : ""}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.black54,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
                                         if (item.isVerifiedSeller) ...[
                                           const SizedBox(width: 4),
-                                          const Icon(Icons.verified, size: 14, color: TmgColors.statusGreen),
+                                          const Icon(
+                                            Icons.verified,
+                                            size: 14,
+                                            color: TmgColors.statusGreen,
+                                          ),
                                         ],
                                       ],
                                     ),
                                     const SizedBox(height: 4),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                      decoration: BoxDecoration(color: TmgColors.primaryNavy.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(6)),
-                                      child: Text(item.sectorLabel, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: TmgColors.primaryNavy.withValues(
+                                          alpha: 0.08,
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        item.sectorLabel,
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: TmgColors.primaryNavy,
+                                        ),
+                                      ),
                                     ),
                                     const SizedBox(height: 8),
                                     Wrap(
@@ -2297,29 +3282,103 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
                                       runSpacing: 6,
                                       children: [
                                         ElevatedButton.icon(
-                                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                TmgColors.primaryNavy,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
+                                            minimumSize: Size.zero,
+                                            tapTargetSize: MaterialTapTargetSize
+                                                .shrinkWrap,
+                                          ),
                                           onPressed: () => _addToRfqCart(item),
-                                          icon: const Icon(Icons.add_shopping_cart, size: 14),
-                                          label: const Text('+ Add to RFQ', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                          icon: const Icon(
+                                            Icons.add_shopping_cart,
+                                            size: 14,
+                                          ),
+                                          label: const Text(
+                                            '+ Add to RFQ',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
                                         ),
                                         ElevatedButton.icon(
-                                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                                          onPressed: () => _orderOnWhatsApp(item),
-                                          icon: const Icon(Icons.chat, size: 14),
-                                          label: const Text('WhatsApp', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                TmgColors.statusGreen,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
+                                            minimumSize: Size.zero,
+                                            tapTargetSize: MaterialTapTargetSize
+                                                .shrinkWrap,
+                                          ),
+                                          onPressed: () =>
+                                              _orderOnWhatsApp(item),
+                                          icon: const Icon(
+                                            Icons.chat,
+                                            size: 14,
+                                          ),
+                                          label: const Text(
+                                            'WhatsApp',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
                                         ),
                                         OutlinedButton.icon(
-                                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                                          onPressed: () => _copyStorefrontLink(item.shareStorefrontUrl),
-                                          icon: const Icon(Icons.share, size: 14),
-                                          label: const Text('Share Link', style: TextStyle(fontSize: 11.5)),
+                                          style: OutlinedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
+                                            minimumSize: Size.zero,
+                                            tapTargetSize: MaterialTapTargetSize
+                                                .shrinkWrap,
+                                          ),
+                                          onPressed: () => _copyStorefrontLink(
+                                            item.shareStorefrontUrl,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.share,
+                                            size: 14,
+                                          ),
+                                          label: const Text(
+                                            'Share Link',
+                                            style: TextStyle(fontSize: 11.5),
+                                          ),
                                         ),
                                         if (item.websiteUrl.trim().isNotEmpty)
                                           OutlinedButton.icon(
-                                            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                                            onPressed: () => _openWebsite(item.websiteUrl),
-                                            icon: const Icon(Icons.language, size: 14),
-                                            label: const Text('Website', style: TextStyle(fontSize: 11.5)),
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                              minimumSize: Size.zero,
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
+                                            ),
+                                            onPressed: () =>
+                                                _openWebsite(item.websiteUrl),
+                                            icon: const Icon(
+                                              Icons.language,
+                                              size: 14,
+                                            ),
+                                            label: const Text(
+                                              'Website',
+                                              style: TextStyle(fontSize: 11.5),
+                                            ),
                                           ),
                                       ],
                                     ),
@@ -2338,7 +3397,6 @@ return renderSellerRfqs(sorted, isLive: snap.hasData);
     );
   }
 }
-
 
 class _MarketArrowFilterRow extends StatefulWidget {
   final List<Widget> children;
@@ -2404,22 +3462,22 @@ class _MarketArrowFilterRowState extends State<_MarketArrowFilterRow> {
               controller: _ctrl,
               scrollDirection: Axis.horizontal,
               child: Row(children: widget.children),
-),
-),
-),
-InkWell(
-onTap: () => _scrollBy(180),
-borderRadius: BorderRadius.circular(14),
-child: const Padding(
-padding: EdgeInsets.all(4),
-child: Icon(
-Icons.chevron_right_rounded,
-size: 18,
-color: TmgColors.primaryNavy,
-),
-),
-),
-],
-);
-}
+            ),
+          ),
+        ),
+        InkWell(
+          onTap: () => _scrollBy(180),
+          borderRadius: BorderRadius.circular(14),
+          child: const Padding(
+            padding: EdgeInsets.all(4),
+            child: Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: TmgColors.primaryNavy,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

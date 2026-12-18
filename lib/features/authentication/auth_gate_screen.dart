@@ -1,3 +1,5 @@
+import '../ai_center/domain/document_permissions.dart';
+import '../platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import '../../config/app_release_config.dart';
 import '../../services/firebase/cloud_account_sync_service.dart';
 import '../developer_auth/developer_auth_gate.dart';
@@ -401,16 +403,59 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     );
   }
 
-  void _downloadWindowsZip() {
-    _launchExternalUri(
-      Uri.parse(AppReleaseConfig.windowsSetupUrl),
+  void _openPublicMarketplace() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (mCtx) => Scaffold(
+          appBar: AppBar(
+            backgroundColor: TmgColors.primaryNavy,
+            foregroundColor: Colors.white,
+            title: const Text(
+              'TMG Global B2B & B2C Marketplace',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.amberAccent,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(mCtx);
+                    _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE');
+                  },
+                  icon: const Icon(Icons.add_business_rounded, size: 17),
+                  label: const Text(
+                    'Start Selling Free',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          body: P3MarketplaceGrowthTab(
+            store: widget.store,
+            user: TmgUserContext.fromStore(widget.store),
+            market: widget.marketConfig,
+            isPublicBuyerMode: true,
+            onDocumentCloned: () {},
+            onStartSellingTap: () {
+              Navigator.pop(mCtx);
+              _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE');
+            },
+          ),
+        ),
+      ),
     );
   }
 
+  void _downloadWindowsZip() {
+    _launchExternalUri(Uri.parse(AppReleaseConfig.windowsSetupUrl));
+  }
+
   void _downloadAndroidApk() {
-    _launchExternalUri(
-      Uri.parse(AppReleaseConfig.androidApkUrl),
-    );
+    _launchExternalUri(Uri.parse(AppReleaseConfig.androidApkUrl));
   }
 
   void _openEmail() {
@@ -3571,6 +3616,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             onTapPlatform: () => _scrollToSection(_featuresKey),
             onTapIndustries: () => _scrollToSection(_modulesKey),
             onTapAiTools: () => _openAuthModal(initialMode: 0),
+            onTapMarketplace: _openPublicMarketplace,
             onTapPricing: () => _scrollToSection(_pricingKey),
             onTapPartners: () => _showPartnerApplicationDialog(context),
             onTapDevelopers: () => Navigator.of(context).push(

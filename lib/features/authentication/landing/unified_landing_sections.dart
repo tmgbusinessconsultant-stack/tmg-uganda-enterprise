@@ -21,6 +21,7 @@ class UnifiedTopNavBar extends StatelessWidget {
   final VoidCallback onTapAiTools;
   final VoidCallback onTapPricing;
   final VoidCallback onTapPartners;
+  final VoidCallback? onTapMarketplace;
   final VoidCallback? onTapDevelopers;
   final VoidCallback onTapContact;
   final VoidCallback onTapSignIn;
@@ -36,6 +37,7 @@ class UnifiedTopNavBar extends StatelessWidget {
     required this.onTapAiTools,
     required this.onTapPricing,
     required this.onTapPartners,
+    this.onTapMarketplace,
     this.onTapDevelopers,
     required this.onTapContact,
     required this.onTapSignIn,
@@ -58,7 +60,7 @@ class UnifiedTopNavBar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxW = constraints.maxWidth;
-        final isWide = maxW >= 980;
+        final isWide = maxW >= 1460;
         final isCompact = maxW < 720;
 
         final currencyPill = Container(
@@ -224,6 +226,8 @@ class UnifiedTopNavBar extends StatelessWidget {
                             if (isWide) ...[
                               _navLink('Platform', onTapPlatform),
                               _navLink('Industries', onTapIndustries),
+                              if (onTapMarketplace != null)
+                                _navLink('Marketplace', onTapMarketplace!),
                               _navLink('Pricing', onTapPricing),
                               _navLink('Partners', onTapPartners),
                               if (onTapDevelopers != null)
@@ -310,6 +314,25 @@ class UnifiedTopNavBar extends StatelessWidget {
                 ],
               ),
               const Divider(color: Colors.white12),
+              if (onTapMarketplace != null)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(
+                    Icons.storefront_rounded,
+                    color: Colors.amberAccent,
+                  ),
+                  title: const Text(
+                    'Browse Live Marketplace',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onTapMarketplace!();
+                  },
+                ),
               ListTile(
                 dense: true,
                 leading: const Icon(
