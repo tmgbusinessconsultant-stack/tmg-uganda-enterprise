@@ -1,4 +1,7 @@
+import '../../../config/app_release_config.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../platform_v2/domain/platform_v2_models.dart';
 import '../../platform_v2/services/tmg_platform_v2_service.dart';
 
@@ -623,51 +626,102 @@ class UnifiedHeroSection extends StatelessWidget {
             fontWeight: FontWeight.w500,
           ),
         ),
-        if (kIsWeb && (onDownloadAndroid != null || onDownloadWindows != null)) ...[
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              if (onDownloadAndroid != null)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.greenAccent,
-                    side: BorderSide(
-                      color: Colors.greenAccent.withValues(alpha: 0.6),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                  ),
-                  onPressed: onDownloadAndroid,
-                  icon: const Icon(Icons.android, size: 17),
-                  label: const Text(
-                    'Download Android (.apk)',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                  ),
+        if (kIsWeb &&
+            (onDownloadAndroid != null || onDownloadWindows != null)) ...[
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FutureBuilder<String>(
+                  future: AppReleaseConfig.resolveLatestReleaseVersion(),
+                  initialData: AppReleaseConfig.installedVersion,
+                  builder: (context, snap) {
+                    final ver = (snap.data ?? AppReleaseConfig.installedVersion)
+                        .trim();
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.verified_rounded,
+                          color: Colors.greenAccent,
+                          size: 15,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'OFFICIAL NATIVE INSTALLERS \u2022 LATEST RELEASE v$ver',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-              if (onDownloadWindows != null)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.lightBlueAccent,
-                    side: BorderSide(
-                      color: Colors.lightBlueAccent.withValues(alpha: 0.6),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                  ),
-                  onPressed: onDownloadWindows,
-                  icon: const Icon(Icons.desktop_windows, size: 17),
-                  label: const Text(
-                    'Download Windows (.exe)',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                  ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    if (onDownloadAndroid != null)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.greenAccent,
+                          side: BorderSide(
+                            color: Colors.greenAccent.withValues(alpha: 0.6),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                        ),
+                        onPressed: onDownloadAndroid,
+                        icon: const Icon(Icons.android, size: 17),
+                        label: const Text(
+                          'Download Android (.apk)',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    if (onDownloadWindows != null)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.lightBlueAccent,
+                          side: BorderSide(
+                            color: Colors.lightBlueAccent.withValues(
+                              alpha: 0.6,
+                            ),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                        ),
+                        onPressed: onDownloadWindows,
+                        icon: const Icon(Icons.desktop_windows, size: 17),
+                        label: const Text(
+                          'Download Windows (.exe)',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
+              ],
+            ),
           ),
         ],
       ],
@@ -1068,21 +1122,75 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
-        final departments = [
-      ('SALES & POS', 'Fast checkout, Receipts, Discounts, Returns, Mobile & Card payments', Icons.point_of_sale, TmgColors.statusGreen),
-      ('INVENTORY', 'Stock tracking, Purchase orders, Supplier management, Low-stock alerts', Icons.inventory_2, Colors.orange.shade800),
-      ('PAYROLL & HR', 'Employee management, Attendance, Payroll processing, Salary reports', Icons.badge, Colors.indigo),
-      ('CRM', 'Customer profiles, Loyalty tracking, Sales history, Follow-ups', Icons.groups, Colors.teal.shade700),
-      ('ACCOUNTING', 'Double-entry ledger, Expenses, Profit reports, Audit-ready records', Icons.account_balance_wallet, TmgColors.primaryNavy),
-      ('AI ASSISTANT', 'Business insights, Forecasting, Document generation, Marketplace discovery', Icons.auto_awesome, Colors.deepPurple),
+    final departments = [
+      (
+        'SALES & POS',
+        'Fast checkout, Receipts, Discounts, Returns, Mobile & Card payments',
+        Icons.point_of_sale,
+        TmgColors.statusGreen,
+      ),
+      (
+        'INVENTORY',
+        'Stock tracking, Purchase orders, Supplier management, Low-stock alerts',
+        Icons.inventory_2,
+        Colors.orange.shade800,
+      ),
+      (
+        'PAYROLL & HR',
+        'Employee management, Attendance, Payroll processing, Salary reports',
+        Icons.badge,
+        Colors.indigo,
+      ),
+      (
+        'CRM',
+        'Customer profiles, Loyalty tracking, Sales history, Follow-ups',
+        Icons.groups,
+        Colors.teal.shade700,
+      ),
+      (
+        'ACCOUNTING',
+        'Double-entry ledger, Expenses, Profit reports, Audit-ready records',
+        Icons.account_balance_wallet,
+        TmgColors.primaryNavy,
+      ),
+      (
+        'AI ASSISTANT',
+        'Business insights, Forecasting, Document generation, Marketplace discovery',
+        Icons.auto_awesome,
+        Colors.deepPurple,
+      ),
     ];
-        final whyTmg = [
-      ('Offline First', 'Continue selling without internet and auto-sync when reconnected.', Icons.wifi_off),
-      ('AI Powered', 'Built-in AI Auditor, Business Advisor, Document Studio & Public Marketplace.', Icons.auto_awesome),
-      ('Multi-Currency 190+', 'Canonical USD analytics with automatic local display conversion.', Icons.currency_exchange),
-      ('Multi-Branch', 'Manage 1 to unlimited locations with branch-level stock & PIN isolation.', Icons.account_tree_rounded),
-      ('Enterprise Security', 'Role permissions, SHA-256 PIN hashing, audit logs & device locks.', Icons.verified_user),
-      ('Global Ready', 'Runs natively across Web, Windows Desktop, Android, iPhone & Tablet.', Icons.devices),
+    final whyTmg = [
+      (
+        'Offline First',
+        'Continue selling without internet and auto-sync when reconnected.',
+        Icons.wifi_off,
+      ),
+      (
+        'AI Powered',
+        'Built-in AI Auditor, Business Advisor, Document Studio & Public Marketplace.',
+        Icons.auto_awesome,
+      ),
+      (
+        'Multi-Currency 190+',
+        'Canonical USD analytics with automatic local display conversion.',
+        Icons.currency_exchange,
+      ),
+      (
+        'Multi-Branch',
+        'Manage 1 to unlimited locations with branch-level stock & PIN isolation.',
+        Icons.account_tree_rounded,
+      ),
+      (
+        'Enterprise Security',
+        'Role permissions, SHA-256 PIN hashing, audit logs & device locks.',
+        Icons.verified_user,
+      ),
+      (
+        'Global Ready',
+        'Runs natively across Web, Windows Desktop, Android, iPhone & Tablet.',
+        Icons.devices,
+      ),
     ];
     final aiCapabilities = [
       'AI Business Advisor',
@@ -1170,11 +1278,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                         color: d.$4.withValues(alpha: 0.12),
                                         borderRadius: BorderRadius.circular(11),
                                       ),
-                                      child: Icon(
-                                        d.$3,
-                                        color: d.$4,
-                                        size: 20,
-                                      ),
+                                      child: Icon(d.$3, color: d.$4, size: 20),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
@@ -1385,7 +1489,9 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                 padding: const EdgeInsets.all(16),
                                 borderRadius: 14,
                                 baseColor: Colors.white.withValues(alpha: 0.06),
-                                hoverColor: Colors.white.withValues(alpha: 0.12),
+                                hoverColor: Colors.white.withValues(
+                                  alpha: 0.12,
+                                ),
                                 baseBorderColor: TmgColors.executiveGold
                                     .withValues(alpha: 0.25),
                                 hoverBorderColor: TmgColors.executiveGold,
@@ -1402,8 +1508,9 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                           decoration: BoxDecoration(
                                             color: TmgColors.executiveGold
                                                 .withValues(alpha: 0.16),
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                           child: Icon(
                                             item.$3,
@@ -1801,80 +1908,80 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
   }
 }
 
-
 class _HoverActiveCard extends StatefulWidget {
   final double? width;
-final BoxConstraints? constraints;
-final EdgeInsetsGeometry padding;
-final double borderRadius;
-final Color baseColor;
-final Color hoverColor;
-final Color baseBorderColor;
-final Color hoverBorderColor;
-final double baseBorderWidth;
-final double hoverBorderWidth;
-final bool isFeatured;
-final VoidCallback? onTap;
-final Widget child;
-const _HoverActiveCard({
-this.width,
-this.constraints,
-required this.padding,
-required this.borderRadius,
-required this.baseColor,
-required this.hoverColor,
-required this.baseBorderColor,
-required this.hoverBorderColor,
-this.baseBorderWidth = 1.0,
-this.hoverBorderWidth = 2.0,
-this.isFeatured = false,
-this.onTap,
-required this.child,
-});
-@override
-State<_HoverActiveCard> createState() => _HoverActiveCardState();
+  final BoxConstraints? constraints;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+  final Color baseColor;
+  final Color hoverColor;
+  final Color baseBorderColor;
+  final Color hoverBorderColor;
+  final double baseBorderWidth;
+  final double hoverBorderWidth;
+  final bool isFeatured;
+  final VoidCallback? onTap;
+  final Widget child;
+  const _HoverActiveCard({
+    this.width,
+    this.constraints,
+    required this.padding,
+    required this.borderRadius,
+    required this.baseColor,
+    required this.hoverColor,
+    required this.baseBorderColor,
+    required this.hoverBorderColor,
+    this.baseBorderWidth = 1.0,
+    this.hoverBorderWidth = 2.0,
+    this.isFeatured = false,
+    this.onTap,
+    required this.child,
+  });
+  @override
+  State<_HoverActiveCard> createState() => _HoverActiveCardState();
 }
+
 class _HoverActiveCardState extends State<_HoverActiveCard> {
-bool _hovered = false;
-@override
-Widget build(BuildContext context) {
-final active = _hovered;
-return MouseRegion(
-cursor: widget.onTap != null
-? SystemMouseCursors.click
-: SystemMouseCursors.basic,
-onEnter: (_) => setState(() => _hovered = true),
-onExit: (_) => setState(() => _hovered = false),
-child: GestureDetector(
-onTap: widget.onTap,
-child: AnimatedContainer(
-duration: const Duration(milliseconds: 160),
-curve: Curves.easeOut,
-width: widget.width,
-constraints: widget.constraints,
-padding: widget.padding,
-decoration: BoxDecoration(
-color: active ? widget.hoverColor : widget.baseColor,
-borderRadius: BorderRadius.circular(widget.borderRadius),
-border: Border.all(
-color: active ? widget.hoverBorderColor : widget.baseBorderColor,
-width: active ? widget.hoverBorderWidth : widget.baseBorderWidth,
-),
-boxShadow: [
-BoxShadow(
-color: active
-? widget.hoverBorderColor.withValues(alpha: 0.24)
-: (widget.isFeatured
-? TmgColors.executiveGold.withValues(alpha: 0.16)
-: Colors.black.withValues(alpha: 0.04)),
-blurRadius: active ? 18 : (widget.isFeatured ? 14 : 8),
-offset: Offset(0, active ? 6 : 4),
-),
-],
-),
-child: widget.child,
-),
-),
-);
-}
+  bool _hovered = false;
+  @override
+  Widget build(BuildContext context) {
+    final active = _hovered;
+    return MouseRegion(
+      cursor: widget.onTap != null
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          width: widget.width,
+          constraints: widget.constraints,
+          padding: widget.padding,
+          decoration: BoxDecoration(
+            color: active ? widget.hoverColor : widget.baseColor,
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            border: Border.all(
+              color: active ? widget.hoverBorderColor : widget.baseBorderColor,
+              width: active ? widget.hoverBorderWidth : widget.baseBorderWidth,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: active
+                    ? widget.hoverBorderColor.withValues(alpha: 0.24)
+                    : (widget.isFeatured
+                          ? TmgColors.executiveGold.withValues(alpha: 0.16)
+                          : Colors.black.withValues(alpha: 0.04)),
+                blurRadius: active ? 18 : (widget.isFeatured ? 14 : 8),
+                offset: Offset(0, active ? 6 : 4),
+              ),
+            ],
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
 }

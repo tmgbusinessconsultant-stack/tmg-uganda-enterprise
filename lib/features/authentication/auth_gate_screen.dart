@@ -1,3 +1,4 @@
+import '../../config/app_release_config.dart';
 import '../../services/firebase/cloud_account_sync_service.dart';
 import '../developer_auth/developer_auth_gate.dart';
 import '../../services/platform_core/international_demo_seeder.dart';
@@ -59,8 +60,12 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   void initState() {
     super.initState();
     CloudAccountSyncService.ensureLoaded().then((_) {
-      if (mounted && (CloudAccountSyncService.savedCloudEmail ?? '').isNotEmpty && _cloudEmailCtrl.text.isEmpty) {
-        setState(() => _cloudEmailCtrl.text = CloudAccountSyncService.savedCloudEmail!);
+      if (mounted &&
+          (CloudAccountSyncService.savedCloudEmail ?? '').isNotEmpty &&
+          _cloudEmailCtrl.text.isEmpty) {
+        setState(
+          () => _cloudEmailCtrl.text = CloudAccountSyncService.savedCloudEmail!,
+        );
       }
     });
     BiometricAuthService.ensureLoaded().then((_) {
@@ -398,13 +403,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
 
   void _downloadWindowsZip() {
     _launchExternalUri(
-      Uri.parse('https://github.com/TMG-Enterprise-Windows-Setup.exe'),
+      Uri.parse(AppReleaseConfig.windowsSetupUrl),
     );
   }
 
   void _downloadAndroidApk() {
     _launchExternalUri(
-      Uri.parse('https://github.com/TMG-Enterprise-Android.apk'),
+      Uri.parse(AppReleaseConfig.androidApkUrl),
     );
   }
 
@@ -665,10 +670,15 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 recoveryCode: hqCtrl.text,
                                 newPin: newPinCtrl.text,
                               );
-                              if (ok && widget.store.loginAsAdmin(newPinCtrl.text.trim())) {
+                              if (ok &&
+                                  widget.store.loginAsAdmin(
+                                    newPinCtrl.text.trim(),
+                                  )) {
                                 Navigator.pop(rCtx);
                               } else {
-                                _showError('Invalid HQ Recovery Code or PIN (must be 4-6 digits).');
+                                _showError(
+                                  'Invalid HQ Recovery Code or PIN (must be 4-6 digits).',
+                                );
                               }
                             },
                             child: const Text('Save & Unlock HQ'),
@@ -678,7 +688,10 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     );
                   },
                   icon: const Icon(Icons.lock_reset, size: 16),
-                  label: const Text('Set / Reset Admin PIN', style: TextStyle(fontSize: 12)),
+                  label: const Text(
+                    'Set / Reset Admin PIN',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
               ),
             ],
@@ -693,7 +706,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                 if (widget.store.loginAsAdmin(pinCtrl.text.trim())) {
                   Navigator.pop(ctx);
                 } else {
-                  _showError('Invalid Super Admin PIN. Tap "Set / Reset Admin PIN" if not configured yet.');
+                  _showError(
+                    'Invalid Super Admin PIN. Tap "Set / Reset Admin PIN" if not configured yet.',
+                  );
                 }
               },
               child: const Text('Unlock HQ'),
@@ -1965,26 +1980,50 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.cloud_sync, size: 17, color: TmgColors.primaryNavy),
+                              const Icon(
+                                Icons.cloud_sync,
+                                size: 17,
+                                color: TmgColors.primaryNavy,
+                              ),
                               const SizedBox(width: 6),
                               const Expanded(
                                 child: Text(
                                   'Cloud Email Activation & Multi-Device Login',
-                                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: TmgColors.primaryNavy),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                    color: TmgColors.primaryNavy,
+                                  ),
                                 ),
                               ),
                               if (CloudAccountSyncService.savedEmailVerified)
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(color: Colors.green.shade100, borderRadius: BorderRadius.circular(6)),
-                                  child: Text('VERIFIED', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.green.shade800)),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.shade100,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    'VERIFIED',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.green.shade800,
+                                    ),
+                                  ),
                                 ),
                             ],
                           ),
                           const SizedBox(height: 4),
                           const Text(
                             'Verify your email so you can log in the next day on any phone, laptop, or browser while keeping 100% offline PIN access.',
-                            style: TextStyle(fontSize: 10.5, color: Colors.black54),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: Colors.black54,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
@@ -2008,8 +2047,15 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               labelText: 'Cloud Password (min 6 chars) *',
                               prefixIcon: const Icon(Icons.password, size: 18),
                               suffixIcon: IconButton(
-                                icon: Icon(_showCloudPass ? Icons.visibility_off : Icons.visibility, size: 18),
-                                onPressed: () => setModalState(() => _showCloudPass = !_showCloudPass),
+                                icon: Icon(
+                                  _showCloudPass
+                                      ? Icons.visibility_off
+                                      : Icons.visibility,
+                                  size: 18,
+                                ),
+                                onPressed: () => setModalState(
+                                  () => _showCloudPass = !_showCloudPass,
+                                ),
                               ),
                               border: const OutlineInputBorder(),
                               isDense: true,
@@ -2022,16 +2068,24 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: _cloudStatusError ? Colors.red.shade50 : Colors.green.shade50,
+                                color: _cloudStatusError
+                                    ? Colors.red.shade50
+                                    : Colors.green.shade50,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: _cloudStatusError ? Colors.red.shade300 : Colors.green.shade300),
+                                border: Border.all(
+                                  color: _cloudStatusError
+                                      ? Colors.red.shade300
+                                      : Colors.green.shade300,
+                                ),
                               ),
                               child: Text(
                                 _cloudStatusMsg!,
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: _cloudStatusError ? Colors.red.shade800 : TmgColors.statusGreen,
+                                  color: _cloudStatusError
+                                      ? Colors.red.shade800
+                                      : TmgColors.statusGreen,
                                 ),
                               ),
                             ),
@@ -2045,63 +2099,124 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: TmgColors.primaryNavy,
                                   foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 9,
+                                  ),
                                 ),
                                 onPressed: _cloudBusy
                                     ? null
                                     : () async {
-                                        setModalState(() { _cloudBusy = true; _cloudStatusMsg = null; });
-                                        final res = await CloudAccountSyncService.signInAndFetchTenants(
-                                          email: _cloudEmailCtrl.text,
-                                          password: _cloudPassCtrl.text,
-                                        );
+                                        setModalState(() {
+                                          _cloudBusy = true;
+                                          _cloudStatusMsg = null;
+                                        });
+                                        final res =
+                                            await CloudAccountSyncService.signInAndFetchTenants(
+                                              email: _cloudEmailCtrl.text,
+                                              password: _cloudPassCtrl.text,
+                                            );
                                         if (!mounted) return;
                                         if (res.ok) {
                                           for (final t in res.tenants) {
-                                            widget.store.hydrateCloudTenantToSession(t);
+                                            widget.store
+                                                .hydrateCloudTenantToSession(t);
                                           }
-                                          setModalState(() { _cloudBusy = false; _cloudStatusError = false; _cloudStatusMsg = res.message; });
+                                          setModalState(() {
+                                            _cloudBusy = false;
+                                            _cloudStatusError = false;
+                                            _cloudStatusMsg = res.message;
+                                          });
                                           if (res.tenants.isNotEmpty) {
                                             Navigator.of(context).maybePop();
                                           }
                                         } else {
-                                          setModalState(() { _cloudBusy = false; _cloudStatusError = true; _cloudStatusMsg = res.message; });
+                                          setModalState(() {
+                                            _cloudBusy = false;
+                                            _cloudStatusError = true;
+                                            _cloudStatusMsg = res.message;
+                                          });
                                         }
                                       },
                                 icon: const Icon(Icons.cloud_done, size: 15),
-                                label: Text(_cloudBusy ? 'Syncing...' : 'Cloud Email Sign-In', style: const TextStyle(fontSize: 11)),
+                                label: Text(
+                                  _cloudBusy
+                                      ? 'Syncing...'
+                                      : 'Cloud Email Sign-In',
+                                  style: const TextStyle(fontSize: 11),
+                                ),
                               ),
                               OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9)),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 9,
+                                  ),
+                                ),
                                 onPressed: _cloudBusy
                                     ? null
                                     : () async {
-                                        setModalState(() { _cloudBusy = true; _cloudStatusMsg = null; });
-                                        final res = await CloudAccountSyncService.registerAndSendActivation(
-                                          email: _cloudEmailCtrl.text,
-                                          password: _cloudPassCtrl.text,
-                                          business: widget.store.activeBusiness,
-                                        );
+                                        setModalState(() {
+                                          _cloudBusy = true;
+                                          _cloudStatusMsg = null;
+                                        });
+                                        final res =
+                                            await CloudAccountSyncService.registerAndSendActivation(
+                                              email: _cloudEmailCtrl.text,
+                                              password: _cloudPassCtrl.text,
+                                              business:
+                                                  widget.store.activeBusiness,
+                                            );
                                         if (!mounted) return;
-                                        setModalState(() { _cloudBusy = false; _cloudStatusError = !res.ok; _cloudStatusMsg = res.message; });
+                                        setModalState(() {
+                                          _cloudBusy = false;
+                                          _cloudStatusError = !res.ok;
+                                          _cloudStatusMsg = res.message;
+                                        });
                                       },
-                                icon: const Icon(Icons.mark_email_unread_outlined, size: 15),
-                                label: const Text('Send Activation Email', style: TextStyle(fontSize: 11)),
+                                icon: const Icon(
+                                  Icons.mark_email_unread_outlined,
+                                  size: 15,
+                                ),
+                                label: const Text(
+                                  'Send Activation Email',
+                                  style: TextStyle(fontSize: 11),
+                                ),
                               ),
                               OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9)),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 9,
+                                  ),
+                                ),
                                 onPressed: _cloudBusy
                                     ? null
                                     : () async {
-                                        setModalState(() { _cloudBusy = true; _cloudStatusMsg = null; });
-                                        final res = await CloudAccountSyncService.verifyEmailAndProvisionTenant(
-                                          business: widget.store.activeBusiness,
-                                        );
+                                        setModalState(() {
+                                          _cloudBusy = true;
+                                          _cloudStatusMsg = null;
+                                        });
+                                        final res =
+                                            await CloudAccountSyncService.verifyEmailAndProvisionTenant(
+                                              business:
+                                                  widget.store.activeBusiness,
+                                            );
                                         if (!mounted) return;
-                                        setModalState(() { _cloudBusy = false; _cloudStatusError = !res.ok; _cloudStatusMsg = res.message; });
+                                        setModalState(() {
+                                          _cloudBusy = false;
+                                          _cloudStatusError = !res.ok;
+                                          _cloudStatusMsg = res.message;
+                                        });
                                       },
-                                icon: const Icon(Icons.verified_outlined, size: 15),
-                                label: const Text('Verify & Activate Cloud', style: TextStyle(fontSize: 11)),
+                                icon: const Icon(
+                                  Icons.verified_outlined,
+                                  size: 15,
+                                ),
+                                label: const Text(
+                                  'Verify & Activate Cloud',
+                                  style: TextStyle(fontSize: 11),
+                                ),
                               ),
                             ],
                           ),
@@ -2892,9 +3007,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 final bossName = _regBossCtrl.text.trim();
                                 final companyName = _regCompanyCtrl.text.trim();
                                 final displayBizName = companyName.isNotEmpty
-                                    ? (companyName.toLowerCase() == bossName.toLowerCase() || bossName.isEmpty
-                                        ? companyName
-                                        : '$companyName ($bossName)')
+                                    ? (companyName.toLowerCase() ==
+                                                  bossName.toLowerCase() ||
+                                              bossName.isEmpty
+                                          ? companyName
+                                          : '$companyName ($bossName)')
                                     : bossName;
                                 final phone = _regPhoneCtrl.text.trim();
                                 final bossPin = _regBossPinCtrl.text.trim();

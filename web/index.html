@@ -91,6 +91,44 @@
           "url": "https://tmgbusinessconsulting.com/",
           "description": "Flexible global SaaS plans starting at $9/month (Starter) and $19/month (Business) in localized currencies, plus Enterprise and White-Label deployments."
         }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://tmgbusinessconsulting.com",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Can TMG Enterprise work without internet?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. TMG Enterprise is built offline-first with local Hive storage and an idempotent sync outbox that automatically reconciles when you reconnect."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does TMG Enterprise support multiple currencies?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. TMG Enterprise supports 190+ global currencies including USD, QAR, UGX, KES, AED, SAR, GBP, and EUR with automatic conversion."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I manage multiple branches in TMG Enterprise?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Business and Enterprise plans support multi-branch operations with separate staff PINs, stock transfers, and consolidated reports."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is there a free plan for TMG Enterprise?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. You can start immediately on the Free Plan (USD 0/month) or launch an instant 24-hour Live Demo Workspace with zero registration."
+            }
+          }
+        ]
       }
     ]
   }
@@ -110,10 +148,13 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     #tmg-seo-content {
-      max-width: 960px; margin: 0 auto; padding: 48px 24px; line-height: 1.6;
-      opacity: 0.01; pointer-events: none; position: relative; z-index: 1;
+      position: absolute; left: -9999px; top: auto; width: 1px; height: 1px;
+      overflow: hidden; line-height: 1.6;
     }
-    noscript #tmg-seo-content { opacity: 1; pointer-events: auto; }
+    noscript #tmg-seo-content {
+      position: static; width: auto; height: auto; max-width: 960px;
+      margin: 0 auto; padding: 48px 24px; overflow: visible;
+    }
   </style>
 </head>
 <body>
