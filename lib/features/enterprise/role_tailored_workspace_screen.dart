@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../services/platform_core/enterprise_tenant_health_and_routing.dart';
 import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
 import '../dashboard/widgets/enterprise_document_center_card.dart';
@@ -25,81 +26,196 @@ class RoleTailoredWorkspaceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final dest = RoleBasedLoginRouter.resolveForLogin(rawRoleCode: roleCode);
     final health = EnterpriseTenantHealthEngine.evaluate(businessId);
+    final healthColor = health.overallHealthPercent >= 80
+        ? const Color(0xFF15803D)
+        : (health.overallHealthPercent >= 50
+              ? const Color(0xFFB45309)
+              : const Color(0xFFB91C1C));
 
     return Scaffold(
       key: const Key('role_tailored_workspace_screen'),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F294A),
         foregroundColor: Colors.white,
-        title: Text(
-          '${dest.workspaceConfig.workspaceTitle} (${dest.resolvedRole.label})',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        elevation: 1,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${dest.workspaceConfig.workspaceTitle} (${dest.resolvedRole.label})',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              '$actorName \u2022 Currency: $currencyCode',
+              style: const TextStyle(fontSize: 11, color: Colors.white70),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Text(
+                  'Health: ${health.overallHealthPercent}%',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.amberAccent,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F294A).withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.16)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.verified_user_outlined, color: Color(0xFF0F294A)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Pinned KPIs: ${dest.workspaceConfig.primaryKpis.join(" • ")}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0F294A)),
-                    ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1280),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
-                  Text(
-                    'Tenant Health: ${health.overallHealthPercent}% (${health.healthStatus})',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.teal),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.verified_user_outlined,
+                            size: 18,
+                            color: Color(0xFF0F294A),
+                          ),
+                          Text(
+                            'Pinned KPIs: ${dest.workspaceConfig.primaryKpis.join(" \u2022 ")}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F294A),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: healthColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: healthColor.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Text(
+                              'Tenant Health: ${health.overallHealthPercent}% (${health.healthStatus})',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: healthColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (dest.workspaceConfig.primaryKpis.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: dest.workspaceConfig.primaryKpis
+                              .map(
+                                (kpi) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    kpi,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF334155),
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 12),
+                if (dest.destinationRoute ==
+                    RoleWorkspaceRoute.financialController)
+                  EnterpriseAccountingLedgerCard(
+                    businessId: businessId,
+                    bossName: actorName,
+                    currencyCode: currencyCode,
+                  )
+                else if (dest.destinationRoute ==
+                    RoleWorkspaceRoute.hrWorkforce)
+                  EnterpriseHrWorkforceCard(
+                    businessId: businessId,
+                    bossName: actorName,
+                  )
+                else if (dest.destinationRoute ==
+                    RoleWorkspaceRoute.procurementHub)
+                  EnterpriseProcurementGrnCard(
+                    businessId: businessId,
+                    bossName: actorName,
+                    currencyCode: currencyCode,
+                  )
+                else if (dest.destinationRoute ==
+                        RoleWorkspaceRoute.complianceGovernance ||
+                    dest.destinationRoute ==
+                        RoleWorkspaceRoute.auditorEvidence) ...[
+                  EnterpriseDocumentCenterCard(
+                    businessId: businessId,
+                    bossName: actorName,
+                  ),
+                  const SizedBox(height: 12),
+                  EnterpriseRetentionLegalHoldCard(
+                    businessId: businessId,
+                    bossName: actorName,
+                  ),
+                ] else
+                  EnterpriseDrAndFieldOpsCard(
+                    businessId: businessId,
+                    bossName: actorName,
+                  ),
+              ],
             ),
-            const SizedBox(height: 12),
-            if (dest.destinationRoute == RoleWorkspaceRoute.financialController)
-              EnterpriseAccountingLedgerCard(
-                businessId: businessId,
-                bossName: actorName,
-                currencyCode: currencyCode,
-              )
-            else if (dest.destinationRoute == RoleWorkspaceRoute.hrWorkforce)
-              EnterpriseHrWorkforceCard(
-                businessId: businessId,
-                bossName: actorName,
-              )
-            else if (dest.destinationRoute == RoleWorkspaceRoute.procurementHub)
-              EnterpriseProcurementGrnCard(
-                businessId: businessId,
-                bossName: actorName,
-                currencyCode: currencyCode,
-              )
-            else if (dest.destinationRoute == RoleWorkspaceRoute.complianceGovernance ||
-                dest.destinationRoute == RoleWorkspaceRoute.auditorEvidence) ...[
-              EnterpriseDocumentCenterCard(
-                businessId: businessId,
-                bossName: actorName,
-              ),
-              const SizedBox(height: 12),
-              EnterpriseRetentionLegalHoldCard(
-                businessId: businessId,
-                bossName: actorName,
-              ),
-            ] else
-              EnterpriseDrAndFieldOpsCard(
-                businessId: businessId,
-                bossName: actorName,
-              ),
-          ],
+          ),
         ),
       ),
     );
