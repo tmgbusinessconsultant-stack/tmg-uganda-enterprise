@@ -1,3 +1,5 @@
+import '../../core/utils/country_dial_service.dart';
+import '../../widgets/country_phone_field.dart';
 import '../../services/pos/pos_receipt_security_service.dart';
 import '../../core/utils/product_photo_helper.dart';
 import '../../services/analytics/dashboard_intelligence_engine.dart';
@@ -37,6 +39,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   final _discountCtrl = TextEditingController();
   final _discountLabelCtrl = TextEditingController();
   final _taxRateCtrl = TextEditingController();
+  String? _posCustomerCountryIso;
   bool _taxInclusive = false;
   final _customerNameCtrl = TextEditingController();
   final _customerPhoneCtrl = TextEditingController();
@@ -532,7 +535,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: sel ? Colors.white : TmgColors.primaryNavy,
+                                color: sel
+                                    ? Colors.white
+                                    : TmgColors.primaryNavy,
                               ),
                             ),
                             selected: sel,
@@ -568,17 +573,17 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   final badgeLabel = out
                       ? 'OUT OF STOCK'
                       : low
-                          ? 'LOW: ${item.stockQty}'
-                          : item.trackStock
-                              ? '${item.stockQty} IN STOCK'
-                              : 'SERVICE';
+                      ? 'LOW: ${item.stockQty}'
+                      : item.trackStock
+                      ? '${item.stockQty} IN STOCK'
+                      : 'SERVICE';
                   final badgeColor = out
                       ? TmgColors.statusRed
                       : low
-                          ? Colors.orange.shade800
-                          : item.trackStock
-                              ? TmgColors.statusGreen
-                              : Colors.indigo;
+                      ? Colors.orange.shade800
+                      : item.trackStock
+                      ? TmgColors.statusGreen
+                      : Colors.indigo;
                   return Card(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -594,6 +599,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       leading: ProductPhotoHelper.buildThumbnail(
                         item.imageUrl,
                         size: 44,
+                        itemName: item.name,
+                        category: item.category,
                       ),
                       title: Text(
                         '${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
@@ -896,16 +903,77 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: TextField(
-                              controller: _customerPhoneCtrl,
-                              keyboardType: TextInputType.phone,
-                              decoration: InputDecoration(
-                                labelText: _paymentMethod.isCredit
-                                    ? 'Customer Phone *'
-                                    : 'Phone (Optional)',
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                              ),
+                            child: Builder(
+                              builder: (ctx) {
+                                final defaultIso =
+                                    biz.countryCode.trim().isNotEmpty
+                                    ? biz.countryCode.trim().toUpperCase()
+                                    : CountryDialService.byCurrency(
+                                        biz.currencyCode,
+                                      ).isoCode;
+                                final selectedCountry =
+                                    CountryDialService.byIso(
+                                      _posCustomerCountryIso ?? defaultIso,
+                                    );
+                                return TextField(
+                                  controller: _customerPhoneCtrl,
+                                  keyboardType: TextInputType.phone,
+                                  decoration: InputDecoration(
+                                    labelText: _paymentMethod.isCredit
+                                        ? 'Customer Phone *'
+                                        : 'Phone (Optional)',
+                                    hintText: selectedCountry.sampleLocalNumber,
+                                    prefixIcon: InkWell(
+                                      borderRadius: BorderRadius.circular(6),
+                                      onTap: () async {
+                                        final picked =
+                                            await showEnterpriseCountryPicker(
+                                              context: ctx,
+                                              selectedCountry: selectedCountry,
+                                            );
+                                        if (picked != null && mounted) {
+                                          setState(() {
+                                            _posCustomerCountryIso =
+                                                picked.isoCode;
+                                          });
+                                        }
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              selectedCountry.flagEmoji,
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              selectedCountry.dialCode,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: TmgColors.primaryNavy,
+                                              ),
+                                            ),
+                                            const Icon(
+                                              Icons.arrow_drop_down,
+                                              size: 16,
+                                              color: Colors.black54,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    border: const OutlineInputBorder(),
+                                    isDense: true,
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ],
@@ -942,25 +1010,25 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 padding: const EdgeInsets.only(right: 6),
                                 child: ChoiceChip(
                                   selectedColor: TmgColors.primaryNavy,
-label: Text(
-pm.displayName,
-style: TextStyle(
-fontSize: 11,
-fontWeight: FontWeight.bold,
-color: sel
-? Colors.white
-: TmgColors.primaryNavy,
-),
-),
-selected: sel,
-onSelected: (_) =>
-setState(() => _paymentMethod = pm),
-),
-);
-}).toList(),
-),
-),
-),
+                                  label: Text(
+                                    pm.displayName,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: sel
+                                          ? Colors.white
+                                          : TmgColors.primaryNavy,
+                                    ),
+                                  ),
+                                  selected: sel,
+                                  onSelected: (_) =>
+                                      setState(() => _paymentMethod = pm),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
                       const Divider(),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,

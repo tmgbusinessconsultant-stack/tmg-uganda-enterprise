@@ -1,9 +1,25 @@
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../theme/app_theme.dart';
+
+class _ProductVisualSpec {
+  final IconData icon;
+  final Color primary;
+  final Color secondary;
+  final String tag;
+
+  const _ProductVisualSpec({
+    required this.icon,
+    required this.primary,
+    required this.secondary,
+    required this.tag,
+  });
+}
 
 class ProductPhotoHelper {
   static final ImagePicker _picker = ImagePicker();
@@ -89,13 +105,222 @@ class ProductPhotoHelper {
     }
   }
 
-  static Widget buildThumbnail(String? rawUrl, {double size = 64}) {
+  static _ProductVisualSpec _resolveVisualSpec(
+    String? itemName,
+    String? category,
+  ) {
+    final text = '${itemName ?? ''} ${category ?? ''}'.toLowerCase();
+
+    // 1. Coffee, Tea & Hot Beverages
+    if (text.contains('coffee') ||
+        text.contains('arabica') ||
+        text.contains('espresso') ||
+        text.contains('tea')) {
+      return const _ProductVisualSpec(
+        icon: Icons.coffee_rounded,
+        primary: Color(0xFF78350F),
+        secondary: Color(0xFFD97706),
+        tag: 'CAFE',
+      );
+    }
+
+    // 2. Water, Juice & Bottled Beverages
+    if (text.contains('water') ||
+        text.contains('beverage') ||
+        text.contains('juice') ||
+        text.contains('soda') ||
+        text.contains('drink')) {
+      return const _ProductVisualSpec(
+        icon: Icons.local_drink_rounded,
+        primary: Color(0xFF0369A1),
+        secondary: Color(0xFF0EA5E9),
+        tag: 'DRINK',
+      );
+    }
+
+    // 3. Dairy, Milk & Bakery
+    if (text.contains('milk') ||
+        text.contains('dairy') ||
+        text.contains('cheese') ||
+        text.contains('yogurt')) {
+      return const _ProductVisualSpec(
+        icon: Icons.egg_alt_rounded,
+        primary: Color(0xFF1D4ED8),
+        secondary: Color(0xFF60A5FA),
+        tag: 'DAIRY',
+      );
+    }
+    if (text.contains('bread') ||
+        text.contains('loaf') ||
+        text.contains('sourdough') ||
+        text.contains('bakery') ||
+        text.contains('cake')) {
+      return const _ProductVisualSpec(
+        icon: Icons.bakery_dining_rounded,
+        primary: Color(0xFFB45309),
+        secondary: Color(0xFFF59E0B),
+        tag: 'BAKE',
+      );
+    }
+
+    // 4. Rice, Sugar, Grains & Groceries
+    if (text.contains('rice') ||
+        text.contains('sugar') ||
+        text.contains('flour') ||
+        text.contains('grain') ||
+        text.contains('grocer') ||
+        text.contains('oil')) {
+      return const _ProductVisualSpec(
+        icon: Icons.shopping_basket_rounded,
+        primary: Color(0xFF15803D),
+        secondary: Color(0xFF22C55E),
+        tag: 'FRESH',
+      );
+    }
+
+    // 5. Receipt Rolls, Paper, Soap & Household
+    if (text.contains('receipt') ||
+        text.contains('roll') ||
+        text.contains('thermal') ||
+        text.contains('paper') ||
+        text.contains('stationery')) {
+      return const _ProductVisualSpec(
+        icon: Icons.receipt_long_rounded,
+        primary: Color(0xFF334155),
+        secondary: Color(0xFF64748B),
+        tag: 'POS',
+      );
+    }
+    if (text.contains('soap') ||
+        text.contains('household') ||
+        text.contains('detergent') ||
+        text.contains('clean')) {
+      return const _ProductVisualSpec(
+        icon: Icons.cleaning_services_rounded,
+        primary: Color(0xFF0F766E),
+        secondary: Color(0xFF14B8A6),
+        tag: 'HOME',
+      );
+    }
+
+    // 6. Pharmacy, Medical & Clinic
+    if (text.contains('pharma') ||
+        text.contains('med') ||
+        text.contains('tablet') ||
+        text.contains('syrup') ||
+        text.contains('clinic') ||
+        text.contains('capsule')) {
+      return const _ProductVisualSpec(
+        icon: Icons.medical_services_rounded,
+        primary: Color(0xFFBE123C),
+        secondary: Color(0xFFF43F5E),
+        tag: 'MED',
+      );
+    }
+
+    // 7. Restaurant & Hospitality
+    if (text.contains('burger') ||
+        text.contains('pizza') ||
+        text.contains('meal') ||
+        text.contains('restaurant') ||
+        text.contains('food') ||
+        text.contains('chicken')) {
+      return const _ProductVisualSpec(
+        icon: Icons.restaurant_rounded,
+        primary: Color(0xFFC2410C),
+        secondary: Color(0xFFFB923C),
+        tag: 'MENU',
+      );
+    }
+
+    // 8. Hardware, Construction & Auto
+    if (text.contains('cement') ||
+        text.contains('hardware') ||
+        text.contains('tool') ||
+        text.contains('paint') ||
+        text.contains('pipe') ||
+        text.contains('auto')) {
+      return const _ProductVisualSpec(
+        icon: Icons.handyman_rounded,
+        primary: Color(0xFF9A3412),
+        secondary: Color(0xFFEA580C),
+        tag: 'BUILD',
+      );
+    }
+
+    // 9. Electronics, Mobile & Telecom
+    if (text.contains('phone') ||
+        text.contains('laptop') ||
+        text.contains('charger') ||
+        text.contains('cable') ||
+        text.contains('electronic') ||
+        text.contains('sim')) {
+      return const _ProductVisualSpec(
+        icon: Icons.devices_rounded,
+        primary: Color(0xFF4338CA),
+        secondary: Color(0xFF6366F1),
+        tag: 'TECH',
+      );
+    }
+
+    // 10. Salon, Cosmetics & Fashion
+    if (text.contains('salon') ||
+        text.contains('hair') ||
+        text.contains('beauty') ||
+        text.contains('cosmetic') ||
+        text.contains('fashion') ||
+        text.contains('shirt')) {
+      return const _ProductVisualSpec(
+        icon: Icons.spa_rounded,
+        primary: Color(0xFF86198F),
+        secondary: Color(0xFFD946EF),
+        tag: 'STYLE',
+      );
+    }
+
+    // 11. Water Utility, SACCO, School & Property Rentals
+    if (text.contains('meter') || text.contains('utility')) {
+      return const _ProductVisualSpec(
+        icon: Icons.water_drop_rounded,
+        primary: Color(0xFF0284C7),
+        secondary: Color(0xFF38BDF8),
+        tag: 'UTIL',
+      );
+    }
+    if (text.contains('sacco') ||
+        text.contains('loan') ||
+        text.contains('school') ||
+        text.contains('tuition') ||
+        text.contains('rent')) {
+      return const _ProductVisualSpec(
+        icon: Icons.account_balance_rounded,
+        primary: Color(0xFF0F294A),
+        secondary: Color(0xFF1E40AF),
+        tag: 'ACCT',
+      );
+    }
+
+    // Default Executive Product Tile
+    return const _ProductVisualSpec(
+      icon: Icons.inventory_2_rounded,
+      primary: TmgColors.primaryNavy,
+      secondary: Color(0xFF1E3A8A),
+      tag: 'ITEM',
+    );
+  }
+
+  static Widget buildThumbnail(
+    String? rawUrl, {
+    double size = 64,
+    String? itemName,
+    String? category,
+  }) {
     final clean = sanitizeImageSource(rawUrl);
     if (clean.startsWith('data:image/')) {
       final bytes = _decodeDataUri(clean);
       if (bytes != null && bytes.isNotEmpty) {
         return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           child: Image.memory(
             bytes,
             width: size,
@@ -103,14 +328,15 @@ class ProductPhotoHelper {
             fit: BoxFit.cover,
             gaplessPlayback: true,
             cacheWidth: (size * 2).round(),
-            errorBuilder: (ctx, err, stack) => placeholder(size),
+            errorBuilder: (ctx, err, stack) =>
+                placeholder(size, itemName: itemName, category: category),
           ),
         );
       }
     }
     if (clean.startsWith('http://') || clean.startsWith('https://')) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         child: Image.network(
           clean,
           width: size,
@@ -118,22 +344,52 @@ class ProductPhotoHelper {
           fit: BoxFit.cover,
           gaplessPlayback: true,
           cacheWidth: (size * 2).round(),
-          errorBuilder: (ctx, err, stack) => placeholder(size),
+          errorBuilder: (ctx, err, stack) =>
+              placeholder(size, itemName: itemName, category: category),
         ),
       );
     }
-    return placeholder(size);
+    return placeholder(size, itemName: itemName, category: category);
   }
 
-  static Widget placeholder(double size) {
+  static Widget placeholder(double size, {String? itemName, String? category}) {
+    final spec = _resolveVisualSpec(itemName, category);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: TmgColors.primaryNavy.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [spec.primary, spec.secondary],
+        ),
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: spec.primary.withValues(alpha: 0.22),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: const Icon(Icons.storefront, color: TmgColors.primaryNavy),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            right: -6,
+            top: -6,
+            child: Container(
+              width: size * 0.45,
+              height: size * 0.45,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
+            ),
+          ),
+          Icon(spec.icon, color: Colors.white, size: size * 0.48),
+        ],
+      ),
     );
   }
 }

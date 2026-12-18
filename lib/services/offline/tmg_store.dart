@@ -1,6 +1,7 @@
 import 'network_probe.dart';
 import '../../config/app_release_config.dart';
 import '../security/pin_policy_service.dart';
+
 import 'dart:io';
 
 import '../../firebase_options.dart';
@@ -324,7 +325,9 @@ class TmgStore extends ChangeNotifier {
   }
 
   List<BusinessModel> get liveBusinesses => businesses
-      .where((b) => !b.isDemo && b.id != 'biz_001' && b.id != 'biz_demo_sandbox')
+      .where(
+        (b) => !b.isDemo && b.id != 'biz_001' && b.id != 'biz_demo_sandbox',
+      )
       .toList();
 
   List<BusinessModel> get adminVisibleBusinesses =>
@@ -339,15 +342,19 @@ class TmgStore extends ChangeNotifier {
       for (final doc in snap.docs) {
         final d = doc.data();
         final id = doc.id;
-        if (id == 'biz_demo_sandbox' || id == 'biz_001' || d['isDemo'] == true) {
+        if (id == 'biz_demo_sandbox' ||
+            id == 'biz_001' ||
+            d['isDemo'] == true) {
           continue;
         }
-        final name = (d['businessName'] ?? d['displayName'] ?? d['name'] ?? id).toString();
+        final name = (d['businessName'] ?? d['displayName'] ?? d['name'] ?? id)
+            .toString();
         final boss = (d['bossName'] ?? d['ownerName'] ?? name).toString();
         final phone = (d['phone'] ?? '').toString();
         final currency = (d['currencyCode'] ?? 'USD').toString();
         final country = (d['countryCode'] ?? 'US').toString();
-        final plan = (d['planName'] ?? d['subscriptionPlan'] ?? 'Free Plan').toString();
+        final plan = (d['planName'] ?? d['subscriptionPlan'] ?? 'Free Plan')
+            .toString();
         final fee = (d['monthlyFeeUGX'] as num?)?.toDouble() ?? 0;
         final paid = (d['amountPaidUGX'] as num?)?.toDouble() ?? 0;
         final blocked = d['isBlocked'] == true;
@@ -1887,8 +1894,10 @@ class TmgStore extends ChangeNotifier {
   // Canonical currency-neutral MoneyAmount wrappers (Phase 2D)
   MoneyAmount get totalSupplierDebtMoney =>
       MoneyAmount(amount: totalSupplierDebtUGX, currencyCode: currencyCode);
-  MoneyAmount get totalCategorizedExpensesMoney =>
-      MoneyAmount(amount: totalCategorizedExpensesUGX, currencyCode: currencyCode);
+  MoneyAmount get totalCategorizedExpensesMoney => MoneyAmount(
+    amount: totalCategorizedExpensesUGX,
+    currencyCode: currencyCode,
+  );
   MoneyAmount get totalPayrollPaidMoney =>
       MoneyAmount(amount: totalPayrollPaidUGX, currencyCode: currencyCode);
   MoneyAmount get totalRefundsIssuedMoney =>
@@ -1901,12 +1910,18 @@ class TmgStore extends ChangeNotifier {
       MoneyAmount(amount: totalRentalArrearsUGX, currencyCode: currencyCode);
   MoneyAmount get totalRentCollectedMoney =>
       MoneyAmount(amount: totalRentCollectedUGX, currencyCode: currencyCode);
-  MoneyAmount get totalSchoolFeesBalanceMoney =>
-      MoneyAmount(amount: totalSchoolFeesBalanceUGX, currencyCode: currencyCode);
-  MoneyAmount get totalSchoolFeesCollectedMoney =>
-      MoneyAmount(amount: totalSchoolFeesCollectedUGX, currencyCode: currencyCode);
-  MoneyAmount get totalCreditOutstandingMoney =>
-      MoneyAmount(amount: totalCreditOutstandingUGX, currencyCode: currencyCode);
+  MoneyAmount get totalSchoolFeesBalanceMoney => MoneyAmount(
+    amount: totalSchoolFeesBalanceUGX,
+    currencyCode: currencyCode,
+  );
+  MoneyAmount get totalSchoolFeesCollectedMoney => MoneyAmount(
+    amount: totalSchoolFeesCollectedUGX,
+    currencyCode: currencyCode,
+  );
+  MoneyAmount get totalCreditOutstandingMoney => MoneyAmount(
+    amount: totalCreditOutstandingUGX,
+    currencyCode: currencyCode,
+  );
   MoneyAmount get totalCollectedMoney =>
       MoneyAmount(amount: totalCollectedUGX, currencyCode: currencyCode);
   MoneyAmount get totalBalanceDueMoney =>
@@ -2800,7 +2815,10 @@ class TmgStore extends ChangeNotifier {
     }
   }
 
-  bool get isPersonalWorkspace => activeBusiness.isPersonal || (currentUserRole == 'BOSS' && activeBusiness.planName.toLowerCase().contains('personal'));
+  bool get isPersonalWorkspace =>
+      activeBusiness.isPersonal ||
+      (currentUserRole == 'BOSS' &&
+          activeBusiness.planName.toLowerCase().contains('personal'));
 
   void guardBusinessOnly([
     String featureName = 'Enterprise Business Operations',
@@ -2901,7 +2919,11 @@ class TmgStore extends ChangeNotifier {
     final cleanOwnerName = biz.bossName.replaceAll(' Personal', '').trim();
     final upgraded = biz.copyWith(
       accountType: TmgAccountType.business,
-      bossName: (cleanOwnerName.isEmpty || businessName.trim().toLowerCase() == cleanOwnerName.toLowerCase()) ? businessName.trim() : '${businessName.trim()} ($cleanOwnerName)',
+      bossName:
+          (cleanOwnerName.isEmpty ||
+              businessName.trim().toLowerCase() == cleanOwnerName.toLowerCase())
+          ? businessName.trim()
+          : '${businessName.trim()} ($cleanOwnerName)',
       businessType: sector,
       planName: 'Business Trial',
       branches: updatedBranches,
@@ -4079,7 +4101,9 @@ class TmgStore extends ChangeNotifier {
       otherDeductionsUGX: otherDeductionsUGX,
     );
     allPayslips.add(slip);
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -4210,7 +4234,9 @@ class TmgStore extends ChangeNotifier {
     );
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
-      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      actorName: loggedInUserName.isEmpty
+          ? activeBusiness.bossName
+          : loggedInUserName,
       businessId: activeBusinessId,
       action: 'STOCK_TRANSFER_COMPLETED',
       details:
@@ -4253,17 +4279,24 @@ class TmgStore extends ChangeNotifier {
       (line) => line.name.toLowerCase().trim() == itemName.toLowerCase().trim(),
     );
     if (matchingLines.isNotEmpty) {
-      final originalSoldQty = matchingLines.fold<int>(0, (s, l) => s + l.quantity);
+      final originalSoldQty = matchingLines.fold<int>(
+        0,
+        (s, l) => s + l.quantity,
+      );
       final alreadyReturnedQty = allSaleReturns
           .where(
             (ret) =>
                 ret.businessId == activeBusinessId &&
                 ret.receiptId == receipt.id &&
-                ret.itemName.toLowerCase().trim() == itemName.toLowerCase().trim(),
+                ret.itemName.toLowerCase().trim() ==
+                    itemName.toLowerCase().trim(),
           )
           .fold<int>(0, (s, ret) => s + ret.quantityReturned);
       if (alreadyReturnedQty + quantityReturned > originalSoldQty) {
-        final maxReturnable = (originalSoldQty - alreadyReturnedQty).clamp(0, originalSoldQty);
+        final maxReturnable = (originalSoldQty - alreadyReturnedQty).clamp(
+          0,
+          originalSoldQty,
+        );
         return 'Return quantity ($quantityReturned) exceeds remaining returnable units ($maxReturnable) on ${receipt.receiptNumber}.';
       }
     }
@@ -4408,7 +4441,9 @@ class TmgStore extends ChangeNotifier {
         savingsBalanceUGX: safeSavings,
       ),
     );
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -4441,7 +4476,9 @@ class TmgStore extends ChangeNotifier {
         return 'Insufficient savings balance.';
       }
       final activeLoanDue = allSaccoLoans
-          .where((l) => l.memberId == member.id && l.businessId == activeBusinessId)
+          .where(
+            (l) => l.memberId == member.id && l.businessId == activeBusinessId,
+          )
           .fold<double>(0, (s, l) => s + l.balanceRemainingUGX);
       if (activeLoanDue > 0) {
         final requiredLockedCollateral = activeLoanDue / 3.0;
@@ -4457,7 +4494,9 @@ class TmgStore extends ChangeNotifier {
     } else {
       member.savingsBalanceUGX -= amountUGX;
     }
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -4509,9 +4548,13 @@ class TmgStore extends ChangeNotifier {
         durationMonths: durationMonths,
       ),
     );
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
-      actorRole: supervisorOverride ? 'SUPERVISOR_OVERRIDE' : (currentUserRole ?? 'BOSS'),
+      actorRole: supervisorOverride
+          ? 'SUPERVISOR_OVERRIDE'
+          : (currentUserRole ?? 'BOSS'),
       actorName: actor,
       businessId: activeBusinessId,
       action: 'SACCO_LOAN_ISSUED',
@@ -4542,7 +4585,9 @@ class TmgStore extends ChangeNotifier {
       return 'Repayment (${formatMoney(paymentUGX)}) exceeds remaining loan balance (${formatMoney(remaining)}).';
     }
     loan.amountRepaidUGX += paymentUGX;
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -4600,7 +4645,9 @@ class TmgStore extends ChangeNotifier {
         totalPaidUGX: safePaid,
       ),
     );
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -4641,7 +4688,9 @@ class TmgStore extends ChangeNotifier {
     if (amountUGX > projectedArrears + 0.01) {
       return 'Rent payment (${formatMoney(amountUGX)}) exceeds unit arrears (${formatMoney(projectedArrears)}).';
     }
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     if (addNewMonthBill) {
       unit.totalBilledUGX += unit.monthlyRentUGX;
       AuditLogService.record(
@@ -4709,13 +4758,17 @@ class TmgStore extends ChangeNotifier {
         patientName: cleanPatient,
         patientPhone: patientPhone.trim(),
         allergiesOrNotes: allergiesOrNotes.trim(),
-        doctorName: doctorName.trim().isEmpty ? 'Duty Clinician' : doctorName.trim(),
+        doctorName: doctorName.trim().isEmpty
+            ? 'Duty Clinician'
+            : doctorName.trim(),
         medicinesSummary: cleanMeds,
         dosageInstructions: dosageInstructions.trim(),
         totalFeeUGX: totalFeeUGX,
       ),
     );
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -4740,7 +4793,9 @@ class TmgStore extends ChangeNotifier {
       return 'Prescription ${rx.id} has already been dispensed.';
     }
     rx.isDispensed = true;
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -4781,7 +4836,9 @@ class TmgStore extends ChangeNotifier {
         termFeesPaidUGX: safePaid,
       ),
     );
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -4812,7 +4869,9 @@ class TmgStore extends ChangeNotifier {
     if (idx == -1) return 'Student not found.';
     final student = allSchoolStudents[idx];
     student.termFeesBilledUGX += additionalTermFeesUGX;
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -4845,7 +4904,9 @@ class TmgStore extends ChangeNotifier {
       return 'Fee payment (${formatMoney(paymentUGX)}) exceeds remaining student balance (${formatMoney(remaining)}).';
     }
     student.termFeesPaidUGX += paymentUGX;
-    final actor = loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -5072,9 +5133,12 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
   }
 
-      BusinessModel hydrateCloudTenantToSession(Map<String, dynamic> tenant) {
+  BusinessModel hydrateCloudTenantToSession(Map<String, dynamic> tenant) {
     final id = (tenant['id'] ?? '').toString().trim();
-    final bossName = (tenant['bossName'] ?? tenant['name'] ?? 'TMG Cloud Workspace').toString().trim();
+    final bossName =
+        (tenant['bossName'] ?? tenant['name'] ?? 'TMG Cloud Workspace')
+            .toString()
+            .trim();
     final phone = (tenant['phone'] ?? '').toString().trim();
     final email = (tenant['email'] ?? '').toString().trim();
     final planName = (tenant['planName'] ?? 'Business').toString().trim();
@@ -5087,8 +5151,12 @@ class TmgStore extends ChangeNotifier {
       final updated = existing.copyWith(
         bossName: bossName.isNotEmpty ? bossName : existing.bossName,
         planName: planName.isNotEmpty ? planName : existing.planName,
-        currencyCode: currencyCode.isNotEmpty ? currencyCode : existing.currencyCode,
-        countryCode: countryCode.isNotEmpty ? countryCode : existing.countryCode,
+        currencyCode: currencyCode.isNotEmpty
+            ? currencyCode
+            : existing.currencyCode,
+        countryCode: countryCode.isNotEmpty
+            ? countryCode
+            : existing.countryCode,
         email: email.isNotEmpty ? email : existing.email,
       );
       businesses[existingIdx] = updated;
@@ -5100,7 +5168,9 @@ class TmgStore extends ChangeNotifier {
       return updated;
     }
     final restored = BusinessModel(
-      id: id.isNotEmpty ? id : 'biz_cloud_${DateTime.now().millisecondsSinceEpoch}',
+      id: id.isNotEmpty
+          ? id
+          : 'biz_cloud_${DateTime.now().millisecondsSinceEpoch}',
       bossName: bossName,
       phone: phone,
       email: email,
@@ -5112,7 +5182,9 @@ class TmgStore extends ChangeNotifier {
       amountPaidUGX: 0,
       currencyCode: currencyCode,
       countryCode: countryCode,
-      accountType: isPersonal ? TmgAccountType.personal : TmgAccountType.business,
+      accountType: isPersonal
+          ? TmgAccountType.personal
+          : TmgAccountType.business,
       branches: [
         BranchModel(
           id: 'br_main_${id.isNotEmpty ? id : 'cloud'}',
@@ -5131,7 +5203,8 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
     return restored;
   }
-void switchActiveBusiness(String businessId) {
+
+  void switchActiveBusiness(String businessId) {
     if (activeBusinessId == businessId) return;
     if (!businesses.any((b) => b.id == businessId)) return;
     stopRealtimeCloudSync();
@@ -5242,16 +5315,18 @@ void switchActiveBusiness(String businessId) {
     _loadFromDisk();
     DeviceIntelligencePersistence.initializeAndHydrate();
     await EnterprisePersistenceService.initializeAndHydrate();
-    attachConnectivityListeners(onStatusChanged: (online) {
-      final next = kIsWeb ? (online && Firebase.apps.isNotEmpty) : online;
-      if (isCloudConnected != next) {
-        isCloudConnected = next;
-        notifyListeners();
-      }
-      if (next) {
-        unawaited(checkNetworkAndSyncNow());
-      }
-    });
+    attachConnectivityListeners(
+      onStatusChanged: (online) {
+        final next = kIsWeb ? (online && Firebase.apps.isNotEmpty) : online;
+        if (isCloudConnected != next) {
+          isCloudConnected = next;
+          notifyListeners();
+        }
+        if (next) {
+          unawaited(checkNetworkAndSyncNow());
+        }
+      },
+    );
     await checkNetworkAndSyncNow();
     if (Firebase.apps.isNotEmpty) {
       await EnterpriseCloudSyncService.startRealtimeListeners(
@@ -5906,10 +5981,13 @@ void switchActiveBusiness(String businessId) {
     );
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
-      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      actorName: loggedInUserName.isEmpty
+          ? activeBusiness.bossName
+          : loggedInUserName,
       businessId: activeBusinessId,
       action: 'WATER_READING_APPROVED',
-      details: 'Approved meter reading ${allWaterReadings[idx].id} (${allWaterReadings[idx].customerName} - ${allWaterReadings[idx].billingPeriod}).',
+      details:
+          'Approved meter reading ${allWaterReadings[idx].id} (${allWaterReadings[idx].customerName} - ${allWaterReadings[idx].billingPeriod}).',
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -5977,10 +6055,13 @@ void switchActiveBusiness(String businessId) {
     allWaterBills.add(bill);
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
-      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      actorName: loggedInUserName.isEmpty
+          ? activeBusiness.bossName
+          : loggedInUserName,
       businessId: activeBusinessId,
       action: 'WATER_BILL_GENERATED',
-      details: 'Generated water bill ${bill.id} for ${bill.customerName} (${bill.billingPeriod}) • ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(2)}.',
+      details:
+          'Generated water bill ${bill.id} for ${bill.customerName} (${bill.billingPeriod}) • ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(2)}.',
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -6021,12 +6102,23 @@ void switchActiveBusiness(String businessId) {
     allWaterBills[idx] = WaterBillingEngine.applyPayment(bill, amount);
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
-      actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName,
+      actorName: loggedInUserName.isEmpty
+          ? activeBusiness.bossName
+          : loggedInUserName,
       businessId: activeBusinessId,
       action: 'WATER_PAYMENT_RECORDED',
-      details: 'Recorded payment of ${bill.currencyCode} ${amount.toStringAsFixed(2)} on bill ${bill.id} (${bill.customerName}).',
+      details:
+          'Recorded payment of ${bill.currencyCode} ${amount.toStringAsFixed(2)} on bill ${bill.id} (${bill.customerName}).',
     );
-    AuditLogService.record(actorRole: currentUserRole ?? 'BOSS', actorName: loggedInUserName.isEmpty ? activeBusiness.bossName : loggedInUserName, businessId: activeBusinessId, action: 'WATER_PAYMENT_RECORDED', details: 'Recorded payment on bill {bill.id}.');
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty
+          ? activeBusiness.bossName
+          : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'WATER_PAYMENT_RECORDED',
+      details: 'Recorded payment on bill {bill.id}.',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
@@ -6765,7 +6857,9 @@ void switchActiveBusiness(String businessId) {
     final ref = (verificationReference ?? '').trim();
     businesses[idx] = businesses[idx].copyWith(
       verificationStatus: status,
-      isOnMarketplace: status == SellerVerificationStatus.verified ? businesses[idx].isOnMarketplace : false,
+      isOnMarketplace: status == SellerVerificationStatus.verified
+          ? businesses[idx].isOnMarketplace
+          : false,
       verifiedAtUtc: status == SellerVerificationStatus.verified
           ? nowUtc
           : null,
@@ -7214,7 +7308,7 @@ void switchActiveBusiness(String businessId) {
       description: item.description,
       imageUrl: cleanImg.isEmpty ? null : cleanImg,
       isPublishedToMarketplace: item.isPublishedToMarketplace,
-    industryAttributes: item.industryAttributes,
+      industryAttributes: item.industryAttributes,
     );
     allCatalogItems.insert(0, scopedItem);
     pendingSyncCount++;
@@ -7245,8 +7339,13 @@ void switchActiveBusiness(String businessId) {
     final newBizId = 'biz_${DateTime.now().microsecondsSinceEpoch}';
     final branchId = 'br_${DateTime.now().microsecondsSinceEpoch}';
     final safePin = managerPin.trim();
-    final pinPolicyErr = PinPolicyService.validateBossAndWorkerPins(bossPin: (bossPin ?? '').trim(), workerPin: safePin);
-    if (pinPolicyErr != null) { throw ArgumentError(pinPolicyErr); }
+    final pinPolicyErr = PinPolicyService.validateBossAndWorkerPins(
+      bossPin: (bossPin ?? '').trim(),
+      workerPin: safePin,
+    );
+    if (pinPolicyErr != null) {
+      throw ArgumentError(pinPolicyErr);
+    }
     final resolvedCurr =
         (currencyCode != null && currencyCode.trim().isNotEmpty)
         ? currencyCode.trim().toUpperCase()
@@ -7258,7 +7357,8 @@ void switchActiveBusiness(String businessId) {
     final resolvedDial = (dialCode != null && dialCode.trim().isNotEmpty)
         ? dialCode.trim()
         : (resolvedCurr == 'UGX' ? '+256' : '+974');
-    final resolvedBizName = (businessName != null && businessName.trim().isNotEmpty)
+    final resolvedBizName =
+        (businessName != null && businessName.trim().isNotEmpty)
         ? businessName.trim()
         : bossName.trim();
     final newBiz = BusinessModel(
@@ -7888,7 +7988,7 @@ void switchActiveBusiness(String businessId) {
         channel: MessageChannel.bossToWorker,
         branchId: branchId,
         text:
-            'CREDIT SALE: ${receipt.customerName} took ${NumberFormat('#,##0').format(finalTotal)} UGX on credit (Receipt ${receipt.receiptNumber}). Collect later!',
+            'CREDIT SALE: ${receipt.customerName} took ${formatMoneyForCurrency(finalTotal, receipt.currencyCode)} on credit (Receipt ${receipt.receiptNumber}). Collect later!',
       );
     }
     cart.clear();
@@ -8083,7 +8183,9 @@ void switchActiveBusiness(String businessId) {
   }
 
   Future syncToFirebaseCloud() async {
-    if (currentUserRole == 'ADMIN') { await loadRealCloudBusinessesForAdmin(); }
+    if (currentUserRole == 'ADMIN') {
+      await loadRealCloudBusinessesForAdmin();
+    }
     if (isSyncing) return;
     isSyncing = true;
     notifyListeners();

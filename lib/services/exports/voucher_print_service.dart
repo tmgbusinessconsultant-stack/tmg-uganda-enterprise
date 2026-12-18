@@ -1,26 +1,31 @@
-﻿import '../../models/water_billing_models.dart';
+import '../../models/water_billing_models.dart';
 import '../../models/water_customer_model.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+
 import 'pdf_unicode_theme_service.dart';
+
 import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
 import 'receipt_print_service.dart';
 
 class VoucherPrintService {
   static String _fmtVoucherMoney(double amount, BusinessModel business) {
-    if (business.currencyCode.toUpperCase() == 'USD') {
-      return NumberFormat.currency(locale: 'en_US', symbol: r'$', decimalDigits: 2).format(amount);
-    }
-    return ' UGX';
+    final code = business.currencyCode.trim().isEmpty
+        ? 'UGX'
+        : business.currencyCode.trim().toUpperCase();
+    return CurrencyService.format(amount, code);
   }
+
   static Future<Uint8List> buildVoucherPdfBytes({
     required BusinessModel business,
     required String voucherTitle,
@@ -49,27 +54,48 @@ class VoucherPrintService {
                 padding: const pw.EdgeInsets.all(8),
                 decoration: pw.BoxDecoration(
                   color: PdfColor.fromHex('#0F2942'),
-                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+                  borderRadius: const pw.BorderRadius.all(
+                    pw.Radius.circular(4),
+                  ),
                 ),
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.center,
                   children: [
                     pw.Text(
                       business.bossName.toUpperCase(),
-                      style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11.5, color: PdfColors.white),
+                      style: pw.TextStyle(
+                        fontWeight: pw.FontWeight.bold,
+                        fontSize: 11.5,
+                        color: PdfColors.white,
+                      ),
                       textAlign: pw.TextAlign.center,
                     ),
                     if (business.address.isNotEmpty)
-                      pw.Text(business.address, style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.white), textAlign: pw.TextAlign.center),
+                      pw.Text(
+                        business.address,
+                        style: const pw.TextStyle(
+                          fontSize: 7.5,
+                          color: PdfColors.white,
+                        ),
+                        textAlign: pw.TextAlign.center,
+                      ),
                     pw.Text(
                       'Tel: ${business.phone}${business.email.isNotEmpty ? " | ${business.email}" : ""}',
-                      style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.white),
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.white,
+                      ),
                       textAlign: pw.TextAlign.center,
                     ),
-                    if (business.taxNumber.isNotEmpty || business.vatNumber.isNotEmpty)
+                    if (business.taxNumber.isNotEmpty ||
+                        business.vatNumber.isNotEmpty)
                       pw.Text(
                         '${business.taxNumber.isNotEmpty ? "TIN: ${business.taxNumber}" : ""}${business.taxNumber.isNotEmpty && business.vatNumber.isNotEmpty ? " | " : ""}${business.vatNumber.isNotEmpty ? "VAT: ${business.vatNumber}" : ""}',
-                        style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#F4D03F')),
+                        style: pw.TextStyle(
+                          fontSize: 7.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColor.fromHex('#F4D03F'),
+                        ),
                         textAlign: pw.TextAlign.center,
                       ),
                   ],
@@ -78,18 +104,34 @@ class VoucherPrintService {
               pw.SizedBox(height: 6),
               pw.Container(
                 width: double.infinity,
-                padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                padding: const pw.EdgeInsets.symmetric(
+                  vertical: 4,
+                  horizontal: 6,
+                ),
                 color: PdfColor.fromHex('#EEF3F8'),
                 child: pw.Center(
                   child: pw.Text(
                     voucherTitle.toUpperCase(),
-                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9.5, color: PdfColor.fromHex('#0F2942')),
+                    style: pw.TextStyle(
+                      fontWeight: pw.FontWeight.bold,
+                      fontSize: 9.5,
+                      color: PdfColor.fromHex('#0F2942'),
+                    ),
                   ),
                 ),
               ),
               pw.Divider(),
-              pw.Text('Ref #: $referenceCode', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8.5)),
-              pw.Text('Date: ${DateFormat('dd MMM yyyy HH:mm').format(DateTime.now())}', style: const pw.TextStyle(fontSize: 8)),
+              pw.Text(
+                'Ref #: $referenceCode',
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 8.5,
+                ),
+              ),
+              pw.Text(
+                'Date: ${DateFormat('dd MMM yyyy HH:mm').format(DateTime.now())}',
+                style: const pw.TextStyle(fontSize: 8),
+              ),
               pw.Text(
                 '$partyLabel: $partyName${partyPhone != null && partyPhone.isNotEmpty ? " ($partyPhone)" : ""}',
                 style: const pw.TextStyle(fontSize: 8.5),
@@ -101,8 +143,19 @@ class VoucherPrintService {
                   child: pw.Row(
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
-                      pw.Expanded(child: pw.Text(entry.key, style: const pw.TextStyle(fontSize: 8.5))),
-                      pw.Text(entry.value, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8.5)),
+                      pw.Expanded(
+                        child: pw.Text(
+                          entry.key,
+                          style: const pw.TextStyle(fontSize: 8.5),
+                        ),
+                      ),
+                      pw.Text(
+                        entry.value,
+                        style: pw.TextStyle(
+                          fontWeight: pw.FontWeight.bold,
+                          fontSize: 8.5,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -111,8 +164,20 @@ class VoucherPrintService {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text(totalLabel, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10.5)),
-                  pw.Text(_fmtVoucherMoney(totalAmountUGX, business), style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10.5)),
+                  pw.Text(
+                    totalLabel,
+                    style: pw.TextStyle(
+                      fontWeight: pw.FontWeight.bold,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                  pw.Text(
+                    _fmtVoucherMoney(totalAmountUGX, business),
+                    style: pw.TextStyle(
+                      fontWeight: pw.FontWeight.bold,
+                      fontSize: 10.5,
+                    ),
+                  ),
                 ],
               ),
               pw.Divider(),
@@ -125,7 +190,10 @@ class VoucherPrintService {
                   ),
                 ),
               pw.Center(
-                child: pw.Text('TMG Business Suite | by TMG Business Consulting', style: const pw.TextStyle(fontSize: 7)),
+                child: pw.Text(
+                  'TMG Business Suite | by TMG Business Consulting',
+                  style: const pw.TextStyle(fontSize: 7),
+                ),
               ),
             ],
           );
@@ -148,7 +216,9 @@ class VoucherPrintService {
     required double totalAmountUGX,
     String? footerNote,
   }) {
-    final waDigits = ReceiptPrintService.normalizeUgandaWhatsAppDigits(partyPhone);
+    final waDigits = ReceiptPrintService.normalizeUgandaWhatsAppDigits(
+      partyPhone,
+    );
 
     showModalBottomSheet(
       context: context,
@@ -165,15 +235,26 @@ class VoucherPrintService {
                 Expanded(
                   child: Text(
                     '$voucherTitle | $referenceCode',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: TmgColors.primaryNavy),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: TmgColors.primaryNavy,
+                    ),
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
               ],
             ),
             Text(
               '$partyLabel: $partyName${partyPhone != null && partyPhone.isNotEmpty ? " ($partyPhone)" : ""}',
-              style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.black87,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const Divider(),
             ...lineItems.entries.map(
@@ -183,7 +264,13 @@ class VoucherPrintService {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(e.key, style: const TextStyle(fontSize: 12.5)),
-                    Text(e.value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                    Text(
+                      e.value,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -192,10 +279,20 @@ class VoucherPrintService {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(totalLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(
+                  totalLabel,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
                 Text(
                   _fmtVoucherMoney(totalAmountUGX, business),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: TmgColors.statusGreen),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: TmgColors.statusGreen,
+                  ),
                 ),
               ],
             ),
@@ -222,7 +319,10 @@ class VoucherPrintService {
                         totalAmountUGX: totalAmountUGX,
                         footerNote: footerNote,
                       );
-                      await Printing.layoutPdf(name: '${referenceCode}_Voucher', onLayout: (_) async => bytes);
+                      await Printing.layoutPdf(
+                        name: '${referenceCode}_Voucher',
+                        onLayout: (_) async => bytes,
+                      );
                     },
                     icon: const Icon(Icons.print, size: 18),
                     label: const Text('Print PDF'),
@@ -249,7 +349,10 @@ class VoucherPrintService {
                         totalAmountUGX: totalAmountUGX,
                         footerNote: footerNote,
                       );
-                      await Printing.sharePdf(bytes: bytes, filename: '${referenceCode}_Voucher.pdf');
+                      await Printing.sharePdf(
+                        bytes: bytes,
+                        filename: '${referenceCode}_Voucher.pdf',
+                      );
                     },
                     icon: const Icon(Icons.picture_as_pdf, size: 18),
                     label: const Text('Share PDF (WhatsApp)'),
@@ -267,36 +370,47 @@ class VoucherPrintService {
                     side: const BorderSide(color: Color(0xFF16A34A)),
                   ),
                   onPressed: () {
-final summary = StringBuffer()
-..writeln('${business.bossName.toUpperCase()} | $voucherTitle')
-..writeln('Ref #: $referenceCode')
-..writeln('$partyLabel: $partyName');
-lineItems.forEach((k, v) => summary.writeln('| $k: $v'));
-summary.writeln('$totalLabel: ${_fmtVoucherMoney(totalAmountUGX, business)}');
-final uri = Uri.https('wa.me', '/$waDigits', {'text': summary.toString()});
-launchUrl(
-uri,
-mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
-webOnlyWindowName: '_blank',
-);
-},
-icon: const Icon(Icons.chat, size: 17),
-label: Text('Send Direct WhatsApp to $partyPhone'),
-),
-),
-],
-],
-),
-),
-);
-}
+                    final summary = StringBuffer()
+                      ..writeln(
+                        '${business.bossName.toUpperCase()} | $voucherTitle',
+                      )
+                      ..writeln('Ref #: $referenceCode')
+                      ..writeln('$partyLabel: $partyName');
+                    lineItems.forEach((k, v) => summary.writeln('| $k: $v'));
+                    summary.writeln(
+                      '$totalLabel: ${_fmtVoucherMoney(totalAmountUGX, business)}',
+                    );
+                    final uri = Uri.https('wa.me', '/$waDigits', {
+                      'text': summary.toString(),
+                    });
+                    launchUrl(
+                      uri,
+                      mode: kIsWeb
+                          ? LaunchMode.platformDefault
+                          : LaunchMode.externalApplication,
+                      webOnlyWindowName: '_blank',
+                    );
+                  },
+                  icon: const Icon(Icons.chat, size: 17),
+                  label: Text('Send Direct WhatsApp to $partyPhone'),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
-  static String buildPurchaseOrderWhatsappText({
-    required SupplierOrder order,
-  }) {
-    final itemsSummary = order.items.map((it) => '${it.name} x${it.qty} ${it.unit}').join(', ');
+  static String buildPurchaseOrderWhatsappText({required SupplierOrder order}) {
+    final itemsSummary = order.items
+        .map((it) => '${it.name} x${it.qty} ${it.unit}')
+        .join(', ');
     final neededStr = DateFormat('dd MMM yyyy').format(order.neededBy);
-    final totalStr = CurrencyService.format(order.totalAmount, order.currencyCode);
+    final totalStr = CurrencyService.format(
+      order.totalAmount,
+      order.currencyCode,
+    );
     return 'Hello ${order.supplierName}, New Purchase Order ${order.id}\n'
         'Deliver To: ${order.branchName}\n'
         'Items: $itemsSummary\n'
@@ -325,15 +439,28 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
             children: [
               pw.Text(
                 'PURCHASE ORDER - ${business.bossName.toUpperCase()}',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 16),
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
               pw.SizedBox(height: 6),
               pw.Text('Order #: ${order.id}  |  Date: $dateStr'),
-              pw.Text('Supplier: ${order.supplierName}${supplierPhone.trim().isNotEmpty ? ' | Phone: $supplierPhone' : ''}'),
+              pw.Text(
+                'Supplier: ${order.supplierName}${supplierPhone.trim().isNotEmpty ? ' | Phone: $supplierPhone' : ''}',
+              ),
               pw.Text('Deliver To: ${order.branchName}'),
-              pw.Text('Payment: ${order.paymentMethod}  |  Needed By: $neededStr'),
+              pw.Text(
+                'Payment: ${order.paymentMethod}  |  Needed By: $neededStr',
+              ),
               pw.Divider(),
-              pw.Text('ITEMS', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
+              pw.Text(
+                'ITEMS',
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
               pw.SizedBox(height: 4),
               ...order.items.map(
                 (it) => pw.Padding(
@@ -341,8 +468,17 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
                   child: pw.Row(
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
-                      pw.Expanded(child: pw.Text('${it.name} | ${it.qty} ${it.unit} @ ${CurrencyService.format(it.expectedPrice, order.currencyCode)}')),
-                      pw.Text(CurrencyService.format(it.lineTotal, order.currencyCode)),
+                      pw.Expanded(
+                        child: pw.Text(
+                          '${it.name} | ${it.qty} ${it.unit} @ ${CurrencyService.format(it.expectedPrice, order.currencyCode)}',
+                        ),
+                      ),
+                      pw.Text(
+                        CurrencyService.format(
+                          it.lineTotal,
+                          order.currencyCode,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -350,10 +486,15 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
               pw.Divider(),
               pw.Text(
                 'TOTAL: ${CurrencyService.format(order.totalAmount, order.currencyCode)}',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14),
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 14,
+                ),
               ),
               pw.SizedBox(height: 8),
-              pw.Text('Photos Attached: ${order.bossPhotoUrls.length} Photo(s) (${order.bossPhotoUrls.join(', ')})'),
+              pw.Text(
+                'Photos Attached: ${order.bossPhotoUrls.length} Photo(s) (${order.bossPhotoUrls.join(', ')})',
+              ),
               if (order.note.trim().isNotEmpty) pw.Text('Note: ${order.note}'),
               pw.SizedBox(height: 10),
               pw.Text('Prepared By: ${business.bossName}'),
@@ -388,7 +529,9 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
     final uri = Uri.https('wa.me', '/$digits', {'text': msg});
     return launchUrl(
       uri,
-      mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+      mode: kIsWeb
+          ? LaunchMode.platformDefault
+          : LaunchMode.externalApplication,
       webOnlyWindowName: '_blank',
     );
   }
@@ -413,9 +556,12 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
               style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
             ),
             pw.Text('Phone: ${business.phone}'),
-            if (business.address.isNotEmpty) pw.Text('Address: ${business.address}'),
-            if (business.taxNumber.isNotEmpty) pw.Text('TIN: ${business.taxNumber}'),
-            if (business.vatNumber.isNotEmpty) pw.Text('VAT: ${business.vatNumber}'),
+            if (business.address.isNotEmpty)
+              pw.Text('Address: ${business.address}'),
+            if (business.taxNumber.isNotEmpty)
+              pw.Text('TIN: ${business.taxNumber}'),
+            if (business.vatNumber.isNotEmpty)
+              pw.Text('VAT: ${business.vatNumber}'),
             pw.SizedBox(height: 12),
             pw.Divider(),
             pw.Text(
@@ -423,35 +569,63 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
               style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 8),
-            pw.Text('Bill Number: ${bill.billNumber}   |   Status: ${bill.status.label.toUpperCase()}'),
-            pw.Text('Billing Period: ${bill.billingPeriod}   |   Due Date: ${df.format(bill.dueDate)}'),
+            pw.Text(
+              'Bill Number: ${bill.billNumber}   |   Status: ${bill.status.label.toUpperCase()}',
+            ),
+            pw.Text(
+              'Billing Period: ${bill.billingPeriod}   |   Due Date: ${df.format(bill.dueDate)}',
+            ),
             pw.SizedBox(height: 10),
-            pw.Text('Customer: ${customer.fullName} (${customer.customerCode})'),
-            pw.Text('Phone: ${customer.phone}   |   Zone: ${customer.zoneName}'),
+            pw.Text(
+              'Customer: ${customer.fullName} (${customer.customerCode})',
+            ),
+            pw.Text(
+              'Phone: ${customer.phone}   |   Zone: ${customer.zoneName}',
+            ),
             pw.Text('Meter Number: ${bill.meterNumber}'),
             pw.SizedBox(height: 12),
             pw.Divider(),
-            pw.Text('METER CONSUMPTION & TARIFF SNAPSHOT', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+            pw.Text(
+              'METER CONSUMPTION & TARIFF SNAPSHOT',
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+            ),
             pw.SizedBox(height: 6),
-            pw.Text('Previous Reading: ${bill.previousReading.toStringAsFixed(2)} m3'),
-            pw.Text('Current Reading:  ${bill.currentReading.toStringAsFixed(2)} m3'),
-            pw.Text('Consumption:      ${bill.consumption.toStringAsFixed(2)} m3'),
-            pw.Text('Tariff Snapshot:  ${bill.currencyCode} ${bill.tariffPerUnit.toStringAsFixed(2)} / m3 (v${bill.tariffVersion})'),
+            pw.Text(
+              'Previous Reading: ${bill.previousReading.toStringAsFixed(2)} m3',
+            ),
+            pw.Text(
+              'Current Reading:  ${bill.currentReading.toStringAsFixed(2)} m3',
+            ),
+            pw.Text(
+              'Consumption:      ${bill.consumption.toStringAsFixed(2)} m3',
+            ),
+            pw.Text(
+              'Tariff Snapshot:  ${bill.currencyCode} ${bill.tariffPerUnit.toStringAsFixed(2)} / m3 (v${bill.tariffVersion})',
+            ),
             pw.SizedBox(height: 12),
             pw.Divider(),
-            pw.Text('Current Charge:          ${bill.currencyCode} ${bill.currentCharge.toStringAsFixed(2)}'),
-            pw.Text('Arrears Carried Forward: ${bill.currencyCode} ${bill.arrearsCarriedForward.toStringAsFixed(2)}'),
+            pw.Text(
+              'Current Charge:          ${bill.currencyCode} ${bill.currentCharge.toStringAsFixed(2)}',
+            ),
+            pw.Text(
+              'Arrears Carried Forward: ${bill.currencyCode} ${bill.arrearsCarriedForward.toStringAsFixed(2)}',
+            ),
             pw.Text(
               'TOTAL AMOUNT:            ${bill.currencyCode} ${bill.totalAmount.toStringAsFixed(2)}',
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13),
             ),
-            pw.Text('Amount Paid:             ${bill.currencyCode} ${bill.amountPaid.toStringAsFixed(2)}'),
+            pw.Text(
+              'Amount Paid:             ${bill.currencyCode} ${bill.amountPaid.toStringAsFixed(2)}',
+            ),
             pw.Text(
               'BALANCE DUE:             ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(2)}',
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13),
             ),
             pw.SizedBox(height: 18),
-            pw.Text('Generated offline by TMG Enterprise Water Utility Module.', style: const pw.TextStyle(fontSize: 9)),
+            pw.Text(
+              'Generated offline by TMG Enterprise Water Utility Module.',
+              style: const pw.TextStyle(fontSize: 9),
+            ),
           ],
         ),
       ),
@@ -469,7 +643,10 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
       customer: customer,
       bill: bill,
     );
-    await Printing.sharePdf(bytes: bytes, filename: '${bill.billNumber}_${customer.customerCode}.pdf');
+    await Printing.sharePdf(
+      bytes: bytes,
+      filename: '${bill.billNumber}_${customer.customerCode}.pdf',
+    );
   }
 
   static Future<Uint8List> buildWaterMeterQrTagPdfBytes({
@@ -494,11 +671,21 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
             children: [
               pw.Text(
                 business.bossName.toUpperCase(),
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11, color: PdfColor.fromHex('#0F2942')),
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 11,
+                  color: PdfColor.fromHex('#0F2942'),
+                ),
                 textAlign: pw.TextAlign.center,
               ),
               pw.SizedBox(height: 4),
-              pw.Text('OFFICIAL WATER METER TAG', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8.5)),
+              pw.Text(
+                'OFFICIAL WATER METER TAG',
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 8.5,
+                ),
+              ),
               pw.SizedBox(height: 10),
               pw.BarcodeWidget(
                 barcode: pw.Barcode.qrCode(),
@@ -508,9 +695,21 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
                 drawText: false,
               ),
               pw.SizedBox(height: 10),
-              pw.Text('METER #: ${customer.meterNumber}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
-              pw.Text('${customer.customerCode} | ${customer.fullName}', style: const pw.TextStyle(fontSize: 9)),
-              pw.Text('Zone: ${customer.zoneName}', style: const pw.TextStyle(fontSize: 8.5)),
+              pw.Text(
+                'METER #: ${customer.meterNumber}',
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+              pw.Text(
+                '${customer.customerCode} | ${customer.fullName}',
+                style: const pw.TextStyle(fontSize: 9),
+              ),
+              pw.Text(
+                'Zone: ${customer.zoneName}',
+                style: const pw.TextStyle(fontSize: 8.5),
+              ),
             ],
           ),
         ),
@@ -523,7 +722,13 @@ label: Text('Send Direct WhatsApp to $partyPhone'),
     required BusinessModel business,
     required WaterCustomerModel customer,
   }) async {
-    final bytes = await buildWaterMeterQrTagPdfBytes(business: business, customer: customer);
-    await Printing.sharePdf(bytes: bytes, filename: 'QR_TAG_${customer.meterNumber}.pdf');
+    final bytes = await buildWaterMeterQrTagPdfBytes(
+      business: business,
+      customer: customer,
+    );
+    await Printing.sharePdf(
+      bytes: bytes,
+      filename: 'QR_TAG_${customer.meterNumber}.pdf',
+    );
   }
 }
