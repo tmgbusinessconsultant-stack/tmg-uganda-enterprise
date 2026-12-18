@@ -1842,3 +1842,35 @@ exports.onMarketplaceNotificationSendPush = onDocumentCreated(
     if (cleanup.length > 0) await Promise.all(cleanup);
   }
 );
+
+/**
+ * Phase 4A-4: Real Background FCM Push to Seller on New Public Marketplace Order / RFQ
+ */
+exports.onMarketplaceRfqCreatedPush = onDocumentWritten("marketplace_rfqs/{rfqId}", async (event) => {
+  const before = event.data && event.data.before ? event.data.before.data() : null;
+  const after = event.data && event.data.after ? event.data.after.data() : null;
+  if (before || !after) return null;
+
+  const sellerBizId = String(after.sellerBusinessId || "").trim();
+  if (!sellerBizId) return null;
+
+  const tokens = await collectTokensForBusiness(sellerBizId);
+  const buyerName = String(after.buyerName || "Marketplace Buyer").trim();
+  const buyerPhone = String(after.buyerPhone || "").trim();
+  const currency = String(after.currency || "QAR").trim();
+  const total = Number(after.totalAmount || 0).toFixed(2);
+  const rfqId = String(after.rfqId || event.params.rfqId || "");
+
+  return sendFcmToTokens(
+    tokens,
+    {
+      title: `New Marketplace Order (${rfqId})`,
+      body: `${buyerName}${buyerPhone ? " (" + buyerPhone + ")" : ""} requested a quote/order totaling ${currency} ${total}.`,
+    },
+    {
+      type: "MARKETPLACE_RFQ_NEW",
+      rfqId,
+      businessId: sellerBizId,
+    }
+  );
+});
