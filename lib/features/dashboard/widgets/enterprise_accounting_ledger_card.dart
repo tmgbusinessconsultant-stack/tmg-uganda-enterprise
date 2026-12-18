@@ -86,8 +86,9 @@ class _EnterpriseAccountingLedgerCardState
                   showTitles: true,
                   getTitlesWidget: (v, _) {
                     final i = v.toInt();
-                    if (i < 0 || i >= labels.length)
+                    if (i < 0 || i >= labels.length) {
                       return const SizedBox.shrink();
+                    }
                     return Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
