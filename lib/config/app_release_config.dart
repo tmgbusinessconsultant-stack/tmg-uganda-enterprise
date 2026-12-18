@@ -9,7 +9,7 @@ class AppReleaseConfig {
   static const String releasesBaseUrl =
       'https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
   static const String githubLatestApiUrl =
-      'https://github.com/repos/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
+      'https://api.github.com/repos/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
   static const String androidApkUrl =
       '$releasesBaseUrl/download/TMG-Enterprise-Android.apk';
   static const String windowsSetupUrl =
