@@ -1926,6 +1926,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 88),
       ],
     );
   }

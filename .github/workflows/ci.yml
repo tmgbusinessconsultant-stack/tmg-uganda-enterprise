@@ -59,10 +59,25 @@ jobs:
       - name: Full Regression & Role-Separation Test Suite
         run: flutter test
 
-      - name: Build Production Web Bundle
+      - name: Sync web/version.json & Build Production Web Bundle
         run: |
-          APP_VER=$(awk '/^version:/ {print $2}' pubspec.yaml | cut -d'+' -f1)
-          flutter build web --release --no-wasm-dry-run --dart-define=TMG_APP_VERSION="$APP_VER"
+          RAW_VER=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          APP_VER=$(echo "$RAW_VER" | cut -d'+' -f1)
+          BUILD_NUM=$(echo "$RAW_VER" | cut -d'+' -f2)
+          cat <<EOF > web/version.json
+          {
+            "version": "$APP_VER",
+            "build_number": $BUILD_NUM,
+            "latestVersion": "$APP_VER",
+            "buildNumber": $BUILD_NUM,
+            "releaseNotes": "TMG Enterprise v$APP_VER: Signed GitHub Release Installers",
+            "downloadUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest",
+            "androidApkUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Android.apk",
+            "windowsSetupUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Windows-Setup.exe",
+            "windowsZipUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Business-Suite-Windows.zip"
+          }
+          EOF
+          flutter build web --release --no-wasm-dry-run --no-tree-shake-icons --dart-define=TMG_APP_VERSION="$APP_VER"
 
       - name: Upload Web Release Artifact
         uses: actions/upload-artifact@v4

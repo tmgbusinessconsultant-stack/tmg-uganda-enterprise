@@ -421,7 +421,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   String? _detectedHub;
   final TextEditingController _searchCtrl = TextEditingController();
 
-  String _detectVisitorHub() {
+  String? _detectVisitorHub() {
     final cCode = CountryDialService.detectDefaultCountry(widget.market)
         .isoCode;
     final cur = widget.market.currencyCode.trim().toUpperCase();
@@ -454,7 +454,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         tz.contains('bst')) {
       return 'London';
     }
-    return 'Doha';
+    return null;
   }
 
   @override
@@ -3050,8 +3050,30 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       'Pharmacy',
       'Services',
       'General',
-      ...listings.map((l) => l.category),
+      ...listings.map((l) => l.category.trim()).where((c) => c.isNotEmpty),
     };
+    final dynamicCities = <String>{};
+    for (final l in listings) {
+      final rawLoc = l.locationText.trim();
+      if (rawLoc.isEmpty) continue;
+      final parts = rawLoc.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+      dynamicCities.add(parts.isNotEmpty ? parts.last : rawLoc);
+    }
+    final activeHubs = <String>[
+      'ALL',
+      if (_detectedHub != null &&
+          dynamicCities.any((c) => c.toLowerCase() == _detectedHub!.toLowerCase()))
+        _detectedHub!,
+      ...dynamicCities.where(
+        (c) => _detectedHub == null || c.toLowerCase() != _detectedHub!.toLowerCase(),
+      ),
+    ];
+    final quickTags = listings
+        .map((l) => l.category.trim())
+        .where((c) => c.isNotEmpty && c.toUpperCase() != 'ALL')
+        .toSet()
+        .take(6)
+        .toList();
     return Column(
       children: [
         // FROZEN TOP COMMAND BAR (Search + RFQ Cart pinned at top)
@@ -3068,7 +3090,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                 TextField(
                   controller: _searchCtrl,
                   decoration: const InputDecoration(
-                    hintText: 'Search products, pharmacies, rentals, kampala, doha...',
+                    hintText: 'Search products, services, categories, or cities...',
                     prefixIcon: Icon(Icons.search),
                     border: OutlineInputBorder(),
                     isDense: true,
@@ -3124,7 +3146,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       child: TextField(
                         controller: _searchCtrl,
                         decoration: const InputDecoration(
-                          hintText: 'Search products, pharmacies, rentals, kampala, doha...',
+                          hintText: 'Search products, services, categories, or cities...',
                           prefixIcon: Icon(Icons.search),
                           border: OutlineInputBorder(),
                           isDense: true,
@@ -3205,7 +3227,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               : TmgColors.statusGreen.withValues(alpha: 0.1),
                           label: Text(
                             _selectedHub == _detectedHub
-                                ? 'Near You: $_detectedHub (Active \u2713)'
+                                ? 'Near You: $_detectedHub (Active)'
                                 : 'Near You: $_detectedHub',
                             style: TextStyle(
                               fontSize: 11,
@@ -3224,14 +3246,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           },
                         ),
                       ),
-                    ...[
-                      'Coffee',
-                      'Pharmacy',
-                      'Salon',
-                      'Auto Repair',
-                      'Rentals',
-                      'Electronics',
-                    ].map(
+                    ...quickTags.map(
                       (tag) => Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ActionChip(
@@ -3560,7 +3575,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               const SizedBox(height: 6),
 
               _MarketArrowFilterRow(
-                children: _marketHubs
+                children: activeHubs
                     .map(
                       (hub) => Padding(
                         padding: const EdgeInsets.only(right: 6),

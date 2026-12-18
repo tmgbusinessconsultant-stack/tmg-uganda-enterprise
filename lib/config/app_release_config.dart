@@ -6,7 +6,10 @@ import 'package:http/http.dart' as http;
 class AppReleaseConfig {
   static const String repoSlug =
       'tmgbusinessconsultant-stack/tmg-enterprise-releases';
-  static const String releasesBaseUrl = 'https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
+  static const String releasesBaseUrl =
+      'https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
+  static const String githubLatestApiUrl =
+      'https://github.com/repos/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
   static const String androidApkUrl =
       '$releasesBaseUrl/download/TMG-Enterprise-Android.apk';
   static const String windowsSetupUrl =
@@ -25,30 +28,56 @@ class AppReleaseConfig {
     if (_cachedLiveVersion != null && _cachedLiveVersion!.isNotEmpty) {
       return _cachedLiveVersion!;
     }
-    if (!kIsWeb || const bool.fromEnvironment('FLUTTER_TEST')) {
+    if (const bool.fromEnvironment('FLUTTER_TEST')) {
       return installedVersion;
     }
+
+    // 1. Try live GitHub Releases API first so newly published tags appear immediately
     try {
-      final res = await http
+      final ghRes = await http
           .get(
-            Uri.parse(
-              'version.json?ts=${DateTime.now().millisecondsSinceEpoch}',
-            ),
+            Uri.parse(githubLatestApiUrl),
+            headers: const {'Accept': 'application/vnd.github+json'},
           )
-          .timeout(const Duration(milliseconds: 800));
-      if (res.statusCode == 200) {
-        final decoded = jsonDecode(res.body);
+          .timeout(const Duration(milliseconds: 1500));
+      if (ghRes.statusCode == 200) {
+        final decoded = jsonDecode(ghRes.body);
         if (decoded is Map<String, dynamic>) {
-          final ver = (decoded['latestVersion'] ?? decoded['version'] ?? '')
-              .toString()
-              .trim();
-          if (ver.isNotEmpty) {
-            _cachedLiveVersion = ver;
-            return ver;
+          final rawTag = (decoded['tag_name'] ?? '').toString().trim();
+          final cleanVer = rawTag.startsWith('v') ? rawTag.substring(1) : rawTag;
+          if (cleanVer.isNotEmpty) {
+            _cachedLiveVersion = cleanVer;
+            return cleanVer;
           }
         }
       }
     } catch (_) {}
+
+    // 2. Fallback to hosted web/version.json (cache-busted)
+    if (kIsWeb) {
+      try {
+        final res = await http
+            .get(
+              Uri.parse(
+                'version.json?ts=${DateTime.now().millisecondsSinceEpoch}',
+              ),
+            )
+            .timeout(const Duration(milliseconds: 800));
+        if (res.statusCode == 200) {
+          final decoded = jsonDecode(res.body);
+          if (decoded is Map<String, dynamic>) {
+            final ver = (decoded['latestVersion'] ?? decoded['version'] ?? '')
+                .toString()
+                .trim();
+            if (ver.isNotEmpty) {
+              _cachedLiveVersion = ver;
+              return ver;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
     return installedVersion;
   }
 }

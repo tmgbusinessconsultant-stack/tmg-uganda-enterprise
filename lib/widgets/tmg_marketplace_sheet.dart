@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../services/enterprise/enterprise_p2_engine.dart';
 import '../services/offline/tmg_store.dart';
@@ -72,7 +72,7 @@ class _TmgMarketplaceSheetState extends State<TmgMarketplaceSheet> {
               DropdownButtonFormField<double>(
                 initialValue: stars,
                 decoration: const InputDecoration(labelText: 'Rating', border: OutlineInputBorder(), isDense: true),
-                items: const [DropdownMenuItem(value: 5.0, child: Text('5.0 ★ — Outstanding')), DropdownMenuItem(value: 4.5, child: Text('4.5 ★ — Very Good')), DropdownMenuItem(value: 4.0, child: Text('4.0 ★ — Good'))],
+                items: const [DropdownMenuItem(value: 5.0, child: Text('5.0/5 — Outstanding')), DropdownMenuItem(value: 4.5, child: Text('4.5/5 — Very Good')), DropdownMenuItem(value: 4.0, child: Text('4.0/5 — Good'))],
                 onChanged: (v) {
                   if (v != null) setDialogState(() => stars = v);
                 },
@@ -149,7 +149,7 @@ class _TmgMarketplaceSheetState extends State<TmgMarketplaceSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(children: [Expanded(child: Text('${app.name} (${app.category})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5))), Text('${app.rating}★ • ${app.installCount} installs', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.amber))]),
+                          Row(children: [Expanded(child: Text('${app.name} (${app.category})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5))), Text('${app.rating}/5 • ${app.installCount} installs', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.amber))]),
                           const SizedBox(height: 4),
                           Text(app.description, style: const TextStyle(fontSize: 11.5, color: Colors.black87)),
                           const SizedBox(height: 4),

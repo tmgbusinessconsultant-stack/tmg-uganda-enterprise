@@ -6799,7 +6799,8 @@ class TmgStore extends ChangeNotifier {
     final listingId = '${biz.id}_${item.id}';
     try {
       final col = FirebaseFirestore.instance.collection('marketplace_goods');
-      if (biz.isOnMarketplace &&
+      if (biz.isVerifiedSeller &&
+          biz.isOnMarketplace &&
           item.isPublishedToMarketplace &&
           item.name.trim().isNotEmpty &&
           item.sellingPriceUGX > 0) {
@@ -6834,6 +6835,7 @@ class TmgStore extends ChangeNotifier {
           'unitLabel': config.unitLabel,
           'verificationStatus': biz.verificationStatus.name,
           'isVerifiedSeller': biz.isVerifiedSeller,
+          'moderationStatus': 'approved',
           'updatedAtUtc': DateTime.now().toUtc().toIso8601String(),
         }, SetOptions(merge: true));
       } else {

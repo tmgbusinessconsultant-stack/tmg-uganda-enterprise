@@ -140,7 +140,7 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
                             ),
                           ),
                           child: Text(
-                            '${allowed ? "✓" : "✕"} ${act.label}',
+                            '${allowed ? "ALLOW" : "DENY"} ${act.label}',
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
