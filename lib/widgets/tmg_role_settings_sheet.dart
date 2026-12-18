@@ -1,3 +1,4 @@
+import 'country_phone_field.dart';
 import '../config/app_release_config.dart';
 import '../services/governance/industry_migration_service.dart';
 import '../services/payments/payment_provider.dart';
@@ -336,18 +337,36 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<String>(
-                          isExpanded: true,
-                      initialValue: CountryDialService.countries.any((c) => c.isoCode == widget.store.defaultAdminCountryCode) ? widget.store.defaultAdminCountryCode : 'US',
-                      decoration: const InputDecoration(labelText: 'Default Country', border: OutlineInputBorder(), isDense: true),
-                      items: CountryDialService.countries
-                          .map((c) => DropdownMenuItem(value: c.isoCode, child: Text('${c.name} (${c.dialCode})', overflow: TextOverflow.ellipsis)))
-                          .toList(),
-                      onChanged: (code) {
-                        if (code == null) return;
-                        final info = CountryDialService.countries.firstWhere((c) => c.isoCode == code, orElse: () => CountryDialService.countries.first);
-                        widget.store.setDefaultPlatformLocale(countryCode: info.isoCode, currencyCode: info.currencyCode);
-                        setState(() {});
+                    child: Builder(
+                      builder: (ctx) {
+                        final activeCountry = CountryDialService.byIso(widget.store.defaultAdminCountryCode);
+                        return InkWell(
+                          onTap: () async {
+                            final picked = await showEnterpriseCountryPicker(
+                              context: ctx,
+                              selectedCountry: activeCountry,
+                            );
+                            if (picked != null) {
+                              widget.store.setDefaultPlatformLocale(countryCode: picked.isoCode, currencyCode: picked.currencyCode);
+                              setState(() {});
+                            }
+                          },
+                          child: InputDecorator(
+                            decoration: const InputDecoration(labelText: 'Default Country', border: OutlineInputBorder(), isDense: true),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    activeCountry.fullDisplayLabel,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                                const Icon(Icons.arrow_drop_down, size: 20),
+                              ],
+                            ),
+                          ),
+                        );
                       },
                     ),
                   ),

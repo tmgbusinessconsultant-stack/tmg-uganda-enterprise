@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import '../../models/partners/partner_profile.dart';
 import '../partners/partner_onboarding_sheet.dart';
 import '../partners/partner_hub_screen.dart';
@@ -94,7 +96,48 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   final _regOwnerPinCtrl = TextEditingController();
   final _regCashierPinCtrl = TextEditingController();
   final _regPaymentRefCtrl = TextEditingController();
+  bool _obscureSignInPin = true;
+  bool _obscureRegPins = true;
+  late String _regCountryIso = CountryDialService.detectDefaultCountry(
+    widget.initialMarketConfig,
+  ).isoCode;
   late String _regCurrency = widget.initialMarketConfig.currencyCode;
+
+  String? _selectedQuickAccountId;
+  final Set<String> _hiddenQuickAccountIds = <String>{};
+
+  void _forgetQuickAccount(BusinessModel biz) {
+    setState(() {
+      _hiddenQuickAccountIds.add(biz.id);
+      if (_selectedQuickAccountId == biz.id) {
+        _selectedQuickAccountId = null;
+        _phoneCtrl.clear();
+        _fullSignInPhone = '';
+        _pinCtrl.clear();
+      }
+      _errorMsg = null;
+    });
+  }
+
+  String _maskPhoneForAccountCard(String rawPhone) {
+    final clean = rawPhone.trim();
+    if (clean.length <= 6) return clean;
+    final prefix = clean.substring(0, clean.length > 8 ? 4 : 3);
+    final suffix = clean.substring(clean.length - 4);
+    return '$prefix \u2022\u2022\u2022\u2022 $suffix';
+  }
+
+  void _selectQuickAccount(BusinessModel biz) {
+    final isPersonal = biz.accountType == TmgAccountType.personal;
+    setState(() {
+      _selectedQuickAccountId = biz.id;
+      _role = isPersonal ? 'PERSONAL' : 'BOSS';
+      _phoneCtrl.text = biz.phone;
+      _fullSignInPhone = biz.phone;
+      _pinCtrl.clear();
+      _errorMsg = null;
+    });
+  }
 
   String _sectorTitle(BusinessType bt) {
     final cfg = BusinessTypeConfig.configs[bt];
@@ -528,7 +571,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       );
       return;
     }
-    final country = CountryDialService.byCurrency(_regCurrency);
+    final country = CountryDialService.byIso(_regCountryIso);
     final localFee = _planPriceInSelectedCurrency(plan);
     final workspaceDisplayName = isPersonal
         ? '$ownerName Personal'
@@ -1107,7 +1150,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       _regCurrency = availableCurrencies.first;
     }
     final isPersonalReg = _regAccountType == TmgAccountType.personal;
-    final regCountry = CountryDialService.byCurrency(_regCurrency);
+    final regCountry = CountryDialService.byIso(_regCountryIso);
     final availablePlans = _plansForSelectedType();
     if (!availablePlans.any((p) => p.planId == _selectedPlanId)) {
       _selectedPlanId = availablePlans.first.planId;
@@ -1128,14 +1171,14 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 500),
+              constraints: BoxConstraints(maxWidth: _tab == 0 ? 430 : 540),
               child: Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(22),
                 ),
-                elevation: 8,
+                elevation: 10,
                 child: Padding(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1146,56 +1189,74 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             _role = 'BOSS';
                           }
                         }),
-                        child: const Center(
-                          child: TmgBrandLogo(
-                            variant: TmgBrandVariant.consultingLight,
-                            size: 40,
-                            subtitle: 'Finance. Commerce. Growth.',
-                            wordmarkFontSize: 15,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0A192F),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: TmgColors.accentGold,
-                            width: 1.2,
-                          ),
-                        ),
-                        child: const Row(
+                        child: Column(
                           children: [
-                            Icon(
-                              Icons.public,
-                              color: TmgColors.accentGold,
-                              size: 17,
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Worldwide Edition \u2022 Multi-Currency & All Countries',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
+                            const Center(
+                              child: TmgBrandLogo(
+                                variant: TmgBrandVariant.consultingLight,
+                                size: 38,
+                                subtitle: 'Finance. Commerce. Growth.',
+                                wordmarkFontSize: 15,
                               ),
                             ),
-                            Icon(
-                              Icons.verified_user,
-                              color: TmgColors.accentGold,
-                              size: 15,
+                            const SizedBox(height: 6),
+                            Text(
+                              _tab == 0
+                                  ? 'Welcome back. Sign in to your workspace.'
+                                  : 'Create your global TMG Enterprise workspace.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF475569),
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      if (_tab == 1) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0A192F),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: TmgColors.accentGold,
+                              width: 1.1,
+                            ),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(
+                                Icons.public,
+                                color: TmgColors.accentGold,
+                                size: 16,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Worldwide Edition \u2022 Multi-Currency & All Countries',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                Icons.verified_user,
+                                color: TmgColors.accentGold,
+                                size: 14,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
                       if (_showSuccessCard)
                         _buildSuccessConfirmationCard()
                       else ...[
@@ -1270,68 +1331,347 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(color: TmgColors.statusRed),
                             ),
-                            child: Text(
-                              _errorMsg!,
-                              style: const TextStyle(
-                                color: TmgColors.statusRed,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 16,
+                                  color: TmgColors.statusRed,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _errorMsg!,
+                                    style: const TextStyle(
+                                      color: TmgColors.statusRed,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         if (_tab == 0) ...[
-                          const Text(
-                            'Select Your Role',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.5,
-                              color: TmgColors.primaryNavy,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final r in [
-                                ('BOSS', 'Owner', Icons.business_center),
-                                ('PERSONAL', 'Personal', Icons.account_balance_wallet),
-                                ('SUPERVISOR', 'Supervisor', Icons.verified_user),
-                                ('WORKER', 'Cashier POS', Icons.point_of_sale),
-                                ('SUPPLIER', 'Supplier', Icons.local_shipping),
-                                ('PARTNER', 'Partner', Icons.handshake),
-                                if (_showSuperAdminChip || _role == 'ADMIN')
-                                  ('ADMIN', 'Super Admin', Icons.admin_panel_settings),
-                              ])
-                                ChoiceChip(
-                                  selectedColor: TmgColors.primaryNavy,
-                                  avatar: Icon(
-                                    r.$3,
-                                    size: 15,
-                                    color: _role == r.$1
-                                        ? Colors.white
-                                        : TmgColors.primaryNavy,
+                          if (widget.store.businesses
+                              .where(
+                                (b) => !_hiddenQuickAccountIds.contains(b.id),
+                              )
+                              .isNotEmpty) ...[
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFCBD5E1),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.account_circle_outlined,
+                                        size: 14,
+                                        color: TmgColors.primaryNavy,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      const Expanded(
+                                        child: Text(
+                                          'PICK A SAVED WORKSPACE',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.6,
+                                            color: TmgColors.primaryNavy,
+                                          ),
+                                        ),
+                                      ),
+                                      if (_selectedQuickAccountId != null)
+                                        InkWell(
+                                          onTap: () => setState(() {
+                                            _selectedQuickAccountId = null;
+                                            _phoneCtrl.clear();
+                                            _fullSignInPhone = '';
+                                            _pinCtrl.clear();
+                                            _errorMsg = null;
+                                          }),
+                                          child: const Text(
+                                            'Use another account',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF0F62FE),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
-                                  label: Text(
-                                    r.$2,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: _role == r.$1
-                                          ? Colors.white
-                                          : TmgColors.primaryNavy,
+                                  const SizedBox(height: 6),
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children: [
+                                        for (final biz
+                                            in widget.store.businesses.where(
+                                              (b) => !_hiddenQuickAccountIds
+                                                  .contains(b.id),
+                                            ))
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              right: 6,
+                                            ),
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              onTap: () =>
+                                                  _selectQuickAccount(biz),
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                  milliseconds: 150,
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 7,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      _selectedQuickAccountId ==
+                                                          biz.id
+                                                      ? const Color(0xFFEFF6FF)
+                                                      : Colors.white,
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                  border: Border.all(
+                                                    color:
+                                                        _selectedQuickAccountId ==
+                                                            biz.id
+                                                        ? const Color(
+                                                            0xFF0F62FE,
+                                                          )
+                                                        : const Color(
+                                                            0xFFCBD5E1,
+                                                          ),
+                                                    width:
+                                                        _selectedQuickAccountId ==
+                                                            biz.id
+                                                        ? 1.5
+                                                        : 1.0,
+                                                  ),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    CircleAvatar(
+                                                      radius: 13,
+                                                      backgroundColor:
+                                                          TmgColors.primaryNavy,
+                                                      child: Text(
+                                                        biz.bossName
+                                                                .trim()
+                                                                .isNotEmpty
+                                                            ? biz.bossName
+                                                                  .trim()[0]
+                                                                  .toUpperCase()
+                                                            : 'T',
+                                                        style: const TextStyle(
+                                                          color: TmgColors
+                                                              .accentGold,
+                                                          fontSize: 11.5,
+                                                          fontWeight:
+                                                              FontWeight.w900,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          biz.bossName,
+                                                          style: const TextStyle(
+                                                            fontSize: 11.5,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            color: TmgColors
+                                                                .primaryNavy,
+                                                          ),
+                                                        ),
+                                                        Text(
+                                                          '${_maskPhoneForAccountCard(biz.phone)} \u2022 ${biz.currencyCode}',
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 10,
+                                                                color: Color(
+                                                                  0xFF475569,
+                                                                ),
+                                                              ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    Tooltip(
+                                                      message: 'Forget profile from quick list',
+                                                      child: InkWell(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              12,
+                                                            ),
+                                                        onTap: () =>
+                                                            _forgetQuickAccount(
+                                                              biz,
+                                                            ),
+                                                        child: const Padding(
+                                                          padding:
+                                                              EdgeInsets.all(3),
+                                                          child: Icon(
+                                                            Icons.close_rounded,
+                                                            size: 14,
+                                                            color: Color(
+                                                              0xFF64748B,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
-                                  selected: _role == r.$1,
-                                  onSelected: (_) => setState(() {
-                                    _role = r.$1;
-                                    _errorMsg = null;
-                                  }),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(left: 4, bottom: 5),
+                                  child: Text(
+                                    'ACCOUNT ACCESS ROLE',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 10.5,
+                                      letterSpacing: 0.6,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
                                 ),
-                            ],
+                                Wrap(
+                                  spacing: 5,
+                                  runSpacing: 5,
+                                  children: [
+                                    for (final r in [
+                                      ('BOSS', 'Owner', Icons.business_center),
+                                      (
+                                        'PERSONAL',
+                                        'Personal',
+                                        Icons.account_balance_wallet,
+                                      ),
+                                      (
+                                        'SUPERVISOR',
+                                        'Supervisor',
+                                        Icons.verified_user,
+                                      ),
+                                      (
+                                        'WORKER',
+                                        'Cashier POS',
+                                        Icons.point_of_sale,
+                                      ),
+                                      (
+                                        'SUPPLIER',
+                                        'Supplier',
+                                        Icons.local_shipping,
+                                      ),
+                                      ('PARTNER', 'Partner', Icons.handshake),
+                                      if (_showSuperAdminChip ||
+                                          _role == 'ADMIN')
+                                        (
+                                          'ADMIN',
+                                          'Super Admin',
+                                          Icons.admin_panel_settings,
+                                        ),
+                                    ])
+                                      InkWell(
+                                        borderRadius: BorderRadius.circular(8),
+                                        onTap: () => setState(() {
+                                          _role = r.$1;
+                                          _errorMsg = null;
+                                        }),
+                                        child: AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 160,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _role == r.$1
+                                                ? TmgColors.primaryNavy
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            border: Border.all(
+                                              color: _role == r.$1
+                                                  ? TmgColors.primaryNavy
+                                                  : const Color(0xFFCBD5E1),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                r.$3,
+                                                size: 13,
+                                                color: _role == r.$1
+                                                    ? TmgColors.accentGold
+                                                    : TmgColors.primaryNavy,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                r.$2,
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: _role == r.$1
+                                                      ? Colors.white
+                                                      : TmgColors.primaryNavy,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(height: 12),
                           const SizedBox(height: 12),
                           if (_role != 'ADMIN') ...[
                             CountryPhoneField(
@@ -1413,39 +1753,93 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 ? 6
                                 : 4,
                             keyboardType: TextInputType.number,
-                            obscureText: true,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            obscureText: _obscureSignInPin,
+                            onSubmitted: (_) => _handleSignIn(),
                             decoration: InputDecoration(
                               labelText: _role == 'ADMIN'
                                   ? 'Super Admin Master PIN (6-Digit) *'
                                   : (_role == 'SUPPLIER'
                                         ? 'Secret 6-Digit Supplier PIN *'
                                         : 'Secret 4-Digit PIN *'),
-                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(
+                                Icons.lock_outline_rounded,
+                                size: 19,
+                              ),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureSignInPin
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  size: 19,
+                                ),
+                                tooltip: _obscureSignInPin
+                                    ? 'Show PIN'
+                                    : 'Hide PIN',
+                                onPressed: () => setState(
+                                  () => _obscureSignInPin = !_obscureSignInPin,
+                                ),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                               isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 13,
+                              ),
                             ),
                           ),
-                          if (_role == 'BOSS')
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: _openForgotPinDialog,
-                                child: const Text(
-                                  'Forgot PIN?',
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.shield_outlined,
+                                size: 13.5,
+                                color: Color(0xFF64748B),
+                              ),
+                              const SizedBox(width: 4),
+                              const Expanded(
+                                child: Text(
+                                  'Secure PIN sign-in',
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11,
+                                    color: Color(0xFF64748B),
                                   ),
                                 ),
                               ),
-                            ),
-                          const SizedBox(height: 8),
+                              if (_role == 'BOSS')
+                                TextButton(
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  onPressed: _openForgotPinDialog,
+                                  child: const Text(
+                                    'Forgot PIN?',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.executiveGreen,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(14),
                               ),
                             ),
                             onPressed: _handleSignIn,
@@ -1459,7 +1853,36 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             ),
                           ),
                           if (_role == 'BOSS') ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Divider(
+                                    color: Colors.grey.shade300,
+                                    height: 1,
+                                  ),
+                                ),
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 10),
+                                  child: Text(
+                                    'OTHER SIGN-IN OPTIONS',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.6,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Divider(
+                                    color: Colors.grey.shade300,
+                                    height: 1,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
                             Row(
                               children: [
                                 Expanded(
@@ -1475,7 +1898,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         vertical: 11,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     onPressed: () => _handleEnterpriseSso(
@@ -1516,7 +1939,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         vertical: 11,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     onPressed: () => _handleEnterpriseSso(
@@ -1844,7 +2267,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 padding: const EdgeInsets.only(bottom: 7),
                                 child: InkWell(
                                   onHover: (h) => setState(
-                                    () => _hoveredPlanId = h ? plan.planId : null,
+                                    () =>
+                                        _hoveredPlanId = h ? plan.planId : null,
                                   ),
                                   hoverColor: const Color(0xFF0F62FE)
                                       .withValues(alpha: 0.08),
@@ -1863,14 +2287,16 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     duration: const Duration(milliseconds: 140),
                                     padding: const EdgeInsets.all(11),
                                     decoration: BoxDecoration(
-                                      color: _selectedPlanId == plan.planId ||
+                                      color:
+                                          _selectedPlanId == plan.planId ||
                                               _hoveredPlanId == plan.planId
                                           ? const Color(0xFF0F62FE)
                                                 .withValues(alpha: 0.07)
                                           : Colors.white,
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: _selectedPlanId == plan.planId ||
+                                        color:
+                                            _selectedPlanId == plan.planId ||
                                                 _hoveredPlanId == plan.planId
                                             ? const Color(0xFF0F62FE)
                                             : Colors.grey.shade300,
@@ -1988,17 +2414,50 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               ),
                             ),
                           ] else if (_regStep == 1) ...[
-                            Text(
-                              isPersonalReg
-                                  ? 'Personal Profile & Security PIN'
-                                  : 'Business Details & Security PINs',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13.5,
-                                color: TmgColors.primaryNavy,
-                              ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    isPersonalReg
+                                        ? '1. Personal Profile & Security'
+                                        : '1. Account Identity & Region',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 12.5,
+                                      color: TmgColors.primaryNavy,
+                                    ),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _obscureRegPins = !_obscureRegPins,
+                                  ),
+                                  icon: Icon(
+                                    _obscureRegPins
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                    size: 15,
+                                  ),
+                                  label: Text(
+                                    _obscureRegPins ? 'Show PINs' : 'Hide PINs',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             TextField(
                               controller: _regOwnerCtrl,
                               onChanged: (_) => setState(() {}),
@@ -2010,40 +2469,120 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 isDense: true,
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 9),
                             CountryPhoneField(
                               controller: _regPhoneCtrl,
                               marketConfig: _marketCfg,
+                              externalDialCode: regCountry.dialCode,
                               labelText: 'Mobile Phone / WhatsApp *',
+                              onCountryChanged: (c) =>
+                                  setState(() => _regCountryIso = c.isoCode),
                               onChanged: (val) =>
                                   setState(() => _fullRegPhone = val),
                             ),
-                            const SizedBox(height: 10),
-                            DropdownButtonFormField(
-                              isExpanded: true,
-                              initialValue: _regCurrency,
-                              decoration: InputDecoration(
-                                labelText:
-                                    'Country & Currency (${regCountry.name})',
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                              items: availableCurrencies.map((c) {
-                                final info = CountryDialService.byCurrency(c);
-                                return DropdownMenuItem(
-                                  value: c,
-                                  child: Text(
-                                    '$c \u2022 ${info.name} (${info.dialCode})',
-                                    overflow: TextOverflow.ellipsis,
+                            const SizedBox(height: 9),
+                            Row(
+                              children: [
+                                Expanded(
+                                  flex: 3,
+                                  child: SizedBox(
+                                    height: 46,
+                                    child: OutlinedButton(
+                                      onPressed: () async {
+                                        final picked =
+                                            await showEnterpriseCountryPicker(
+                                              context: context,
+                                              selectedCountry: regCountry,
+                                            );
+                                        if (picked != null && mounted) {
+                                          setState(() {
+                                            _regCountryIso = picked.isoCode;
+                                          });
+                                        }
+                                      },
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                        ),
+                                        side: const BorderSide(
+                                          color: Color(0xFF94A3B8),
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        backgroundColor: const Color(
+                                          0xFFF8FAFC,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              regCountry.fullDisplayLabel,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: TmgColors.primaryNavy,
+                                              ),
+                                            ),
+                                          ),
+                                          const Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            size: 18,
+                                            color: Color(0xFF475569),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                );
-                              }).toList(),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _regCurrency = v);
-                              },
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  flex: 2,
+                                  child: DropdownButtonFormField(
+                                    isExpanded: true,
+                                    initialValue: _regCurrency,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Billing Currency',
+                                      border: OutlineInputBorder(),
+                                      isDense: true,
+                                    ),
+                                    items: availableCurrencies.map((c) {
+                                      return DropdownMenuItem(
+                                        value: c,
+                                        child: Text(
+                                          c,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: (v) {
+                                      if (v != null) {
+                                        setState(() => _regCurrency = v);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
                             ),
                             if (!isPersonalReg) ...[
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 11),
+                              const Text(
+                                '2. Business Profile & Operating Hours',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12.5,
+                                  color: TmgColors.primaryNavy,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
                               TextField(
                                 controller: _regBizCtrl,
                                 onChanged: (_) => setState(() {}),
@@ -2053,7 +2592,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   isDense: true,
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 9),
                               Row(
                                 children: [
                                   Expanded(
@@ -2097,7 +2636,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 9),
                               Row(
                                 children: [
                                   Expanded(
@@ -2105,6 +2644,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       controller: _regOpenTimeCtrl,
                                       decoration: const InputDecoration(
                                         labelText: 'Opens (08:00)',
+                                        prefixIcon: Icon(
+                                          Icons.schedule_rounded,
+                                          size: 16,
+                                        ),
                                         border: OutlineInputBorder(),
                                         isDense: true,
                                       ),
@@ -2116,6 +2659,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       controller: _regCloseTimeCtrl,
                                       decoration: const InputDecoration(
                                         labelText: 'Closes (21:00)',
+                                        prefixIcon: Icon(
+                                          Icons.nightlight_round,
+                                          size: 16,
+                                        ),
                                         border: OutlineInputBorder(),
                                         isDense: true,
                                       ),
@@ -2124,13 +2671,27 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 ],
                               ),
                             ],
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 11),
+                            Text(
+                              isPersonalReg
+                                  ? '2. Workspace Security PIN'
+                                  : '3. Role Security PINs (Owner & Cashier)',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 12.5,
+                                color: TmgColors.primaryNavy,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
                             if (isPersonalReg)
                               TextField(
                                 controller: _regOwnerPinCtrl,
                                 maxLength: 4,
                                 keyboardType: TextInputType.number,
-                                obscureText: true,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                obscureText: _obscureRegPins,
                                 decoration: const InputDecoration(
                                   labelText: 'Create Your 4-Digit PIN *',
                                   border: OutlineInputBorder(),
@@ -2145,7 +2706,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       controller: _regOwnerPinCtrl,
                                       maxLength: 4,
                                       keyboardType: TextInputType.number,
-                                      obscureText: true,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                      obscureText: _obscureRegPins,
                                       decoration: const InputDecoration(
                                         labelText: 'Owner PIN (4-Digit) *',
                                         border: OutlineInputBorder(),
@@ -2159,7 +2723,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       controller: _regCashierPinCtrl,
                                       maxLength: 4,
                                       keyboardType: TextInputType.number,
-                                      obscureText: true,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                      obscureText: _obscureRegPins,
                                       decoration: const InputDecoration(
                                         labelText: 'Cashier PIN (4-Digit) *',
                                         border: OutlineInputBorder(),
@@ -2387,7 +2954,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Plan: ${selectedPlan.name} ($selectedPlanPriceText/mo) \u2022 Country: ${regCountry.name} \u2022 Currency: $_regCurrency',
+                                    'Plan: ${selectedPlan.name} ($selectedPlanPriceText/mo) \u2022 Country: ${regCountry.flagEmoji} ${regCountry.name} \u2022 Currency: $_regCurrency',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       color: Colors.black87,

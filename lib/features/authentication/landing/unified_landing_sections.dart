@@ -1077,12 +1077,12 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
       ('AI ASSISTANT', 'Business insights, Forecasting, Document generation, Marketplace discovery', Icons.auto_awesome, Colors.deepPurple),
     ];
         final whyTmg = [
-      ('Offline First', 'Continue selling without internet and auto-sync when reconnected.', Icons.wifi_off_rounded),
+      ('Offline First', 'Continue selling without internet and auto-sync when reconnected.', Icons.wifi_off),
       ('AI Powered', 'Built-in AI Auditor, Business Advisor, Document Studio & Public Marketplace.', Icons.auto_awesome),
       ('Multi-Currency 190+', 'Canonical USD analytics with automatic local display conversion.', Icons.currency_exchange),
       ('Multi-Branch', 'Manage 1 to unlimited locations with branch-level stock & PIN isolation.', Icons.account_tree_rounded),
-      ('Enterprise Security', 'Role permissions, SHA-256 PIN hashing, audit logs & device locks.', Icons.verified_user_rounded),
-      ('Global Ready', 'Runs natively across Web, Windows Desktop, Android, iPhone & Tablet.', Icons.devices_rounded),
+      ('Enterprise Security', 'Role permissions, SHA-256 PIN hashing, audit logs & device locks.', Icons.verified_user),
+      ('Global Ready', 'Runs natively across Web, Windows Desktop, Android, iPhone & Tablet.', Icons.devices),
     ];
     final aiCapabilities = [
       'AI Business Advisor',
