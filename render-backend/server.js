@@ -1119,6 +1119,38 @@ function startPartnerPushListeners() {
       );
     }
   }, (err) => console.error("marketplace_partner_notifications FCM listener error:", err));
+  let marketplaceRfqsInitialized = false;
+  db.collection("marketplace_rfqs").onSnapshot(async (snapshot) => {
+    if (!marketplaceRfqsInitialized) {
+      marketplaceRfqsInitialized = true;
+      return;
+    }
+    for (const change of snapshot.docChanges()) {
+      if (change.type !== "added") continue;
+      const after = change.doc.data() || {};
+      const sellerBizId = String(after.sellerBusinessId || "").trim();
+      if (!sellerBizId) continue;
+      const tokens = await collectRenderBusinessTokens(sellerBizId);
+      if (!tokens || tokens.length === 0) continue;
+      const buyerName = String(after.buyerName || "Marketplace Buyer").trim();
+      const buyerPhone = String(after.buyerPhone || "").trim();
+      const currency = String(after.currency || "QAR").trim();
+      const total = Number(after.totalAmount || 0).toFixed(2);
+      const rfqId = String(after.rfqId || change.doc.id || "");
+      await sendRenderFcmToTokens(
+        tokens,
+        {
+          title: `New Marketplace Order (${rfqId})`,
+          body: `${buyerName}${buyerPhone ? " (" + buyerPhone + ")" : ""} requested a quote/order totaling ${currency} ${total}.`,
+        },
+        {
+          type: "MARKETPLACE_RFQ_NEW",
+          rfqId,
+          businessId: sellerBizId,
+        }
+      );
+    }
+  }, (err) => console.error("marketplace_rfqs FCM listener error:", err));
 }
 
 // ===== TMG DEVICE INTELLIGENCE ? STATION ACTIVATION & HEARTBEAT =====
