@@ -1,3 +1,4 @@
+import '../../config/app_release_config.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -18,7 +19,7 @@ class AppUpdateStatus {
     required this.latestVersion,
     required this.latestBuild,
     this.releaseNotes = '',
-    this.downloadUrl = 'https://github.com',
+    this.downloadUrl = AppReleaseConfig.releasesBaseUrl,
     this.fromCache = false,
   });
 }
@@ -92,8 +93,7 @@ class UpdateService {
           final latestVer = (decoded['latestVersion'] ?? curVer).toString().trim();
           final latestBuild = (decoded['buildNumber'] as num?)?.toInt() ?? curBuild;
           final notes = (decoded['releaseNotes'] ?? '').toString().trim();
-          final url = (decoded['downloadUrl'] ??
-                  'https://github.com')
+          final url = (decoded['downloadUrl'] ?? AppReleaseConfig.releasesBaseUrl)
               .toString()
               .trim();
           final status = AppUpdateStatus(

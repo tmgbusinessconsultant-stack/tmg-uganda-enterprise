@@ -229,6 +229,8 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          repository: tmgbusinessconsultant-stack/tmg-enterprise-releases
+          token: ${{ secrets.RELEASE_REPO_TOKEN }}
           tag_name: ${{ needs.release-gate.outputs.tag_name }}
           files: final_release_assets/*
           overwrite_files: true
