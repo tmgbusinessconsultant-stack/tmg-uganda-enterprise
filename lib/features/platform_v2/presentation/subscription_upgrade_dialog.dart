@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,7 +33,7 @@ Future<void> showSubscriptionUpgradeDialog({
   bool pollingActive = false;
   String? statusBanner;
   bool statusIsError = false;
-  Map<String, bool> liveGateways = const {'paypal': true, 'mobile_money': true, 'stripe': false, 'flutterwave': false};
+  Map<String, bool> liveGateways = const {'pesapal': true, 'paypal': true, 'mobile_money': true, 'stripe': false, 'flutterwave': false};
   bool gatewaysLoaded = false;
   try {
   await showDialog<void>(
@@ -206,6 +206,49 @@ Future<void> showSubscriptionUpgradeDialog({
                             } else if (st == 'FAILED' || st == 'REJECTED') {
                               if (ctx.mounted) setD(() { pollingActive = false; statusIsError = true; statusBanner = '\u274C Mobile Money payment was declined or timed out. No funds were deducted.'; });
                               break;
+                            }
+                          }
+                        }
+                        return;
+                      }
+                      if (provider == PaymentGatewayProvider.pesapal) {
+                        final pspRes = await SubscriptionPaymentService.instance.createPesapalCheckoutOrder(
+                          user: user,
+                          targetPlan: plan,
+                          billingCycle: billingCycle,
+                          displayAmount: converted,
+                          displayCurrency: currencyCode,
+                        );
+                        setD(() {
+                          submitting = false;
+                          statusIsError = pspRes.error != null;
+                          pollingActive = pspRes.error == null;
+                          statusBanner = pspRes.error ??
+                              'Pesapal checkout opened! Complete payment (MoMo / Card) in the window\u2014this screen will unlock automatically.';
+                        });
+                        if (pspRes.error == null && pspRes.approvalUrl != null && pspRes.approvalUrl!.isNotEmpty) {
+                          final uri = Uri.tryParse(pspRes.approvalUrl!);
+                          if (uri != null) {
+                            await launchUrl(
+                              uri,
+                              mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+                              webOnlyWindowName: '_blank',
+                            );
+                          }
+                          final orderId = pspRes.paymentId ?? '';
+                          if (orderId.isNotEmpty) {
+                            for (int i = 0; i < 45 && pollingActive && ctx.mounted; i++) {
+                              await Future.delayed(const Duration(seconds: 3));
+                              final check = await SubscriptionPaymentService.instance.checkOrderStatus(reference: orderId);
+                              if (check.status == 'VERIFIED' || check.status == 'COMPLETED') {
+                                SubscriptionPaymentService.instance.applyLocalPlanActivation(uid: user.uid, planId: check.planId);
+                                onPlanActivated?.call();
+                                if (ctx.mounted) setD(() { pollingActive = false; statusIsError = false; statusBanner = '\u2705 Pesapal payment confirmed! Your ${plan.name} plan is now ACTIVE.'; });
+                                break;
+                              } else if (check.status == 'FAILED') {
+                                if (ctx.mounted) setD(() { pollingActive = false; statusIsError = true; statusBanner = '\u274C Pesapal payment was declined or cancelled.'; });
+                                break;
+                              }
                             }
                           }
                         }

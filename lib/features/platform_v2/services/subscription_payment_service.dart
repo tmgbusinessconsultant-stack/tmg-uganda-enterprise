@@ -1,4 +1,4 @@
-import 'package:http/http.dart' as http;
+﻿import 'package:http/http.dart' as http;
 import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -10,6 +10,7 @@ import '../domain/platform_v2_models.dart';
 import 'tmg_platform_v2_service.dart';
 
 enum PaymentGatewayProvider {
+  pesapal('pesapal', 'Pesapal (MTN MoMo / Airtel / M-Pesa / Visa / Mastercard)'),
   paypal('paypal', 'PayPal (Global PayPal & International Cards)'),
   stripe('stripe', 'Stripe (Global Cards / Apple Pay / Google Pay)'),
   flutterwave('flutterwave', 'Flutterwave (Africa & International Cards)'),
@@ -105,6 +106,51 @@ class SubscriptionPaymentService extends ChangeNotifier {
       return (error: 'PayPal connection error: $e', paymentId: null, approvalUrl: null);
     }
   }
+  
+  Future<({String? error, String? paymentId, String? approvalUrl})> createPesapalCheckoutOrder({
+    required TmgUserAccount user,
+    required TmgSubscriptionPlan targetPlan,
+    required String billingCycle,
+    required double displayAmount,
+    required String displayCurrency,
+    String backendBaseUrl = _backendBaseUrl,
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$backendBaseUrl/api/pesapal/create-order'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'uid': user.uid,
+          'businessId': user.linkedBusinessId ?? '',
+          'planId': targetPlan.planId,
+          'billingCycle': billingCycle,
+          'amount': displayAmount,
+          'currency': displayCurrency,
+          'customerEmail': user.email,
+          if (kIsWeb) 'appUrl': Uri.base.origin,
+        }),
+      );
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode != 200) {
+        return (error: (data['error'] ?? 'Pesapal order creation failed').toString(), paymentId: null, approvalUrl: null);
+      }
+      final orderId = (data['orderId'] ?? '').toString();
+      final approvalUrl = (data['approvalUrl'] ?? '').toString();
+      final intent = await createPendingCheckoutIntent(
+        user: user,
+        targetPlan: targetPlan,
+        provider: PaymentGatewayProvider.pesapal,
+        billingCycle: billingCycle,
+        displayAmount: displayAmount,
+        displayCurrency: displayCurrency,
+        externalReference: orderId,
+      );
+      return (error: intent.error, paymentId: orderId, approvalUrl: approvalUrl);
+    } on Exception catch (e) {
+      return (error: 'Pesapal connection error: $e', paymentId: null, approvalUrl: null);
+    }
+  }
+
   Future<({String? error, String? referenceId, String? status})> requestMobileMoneyPayment({
     required TmgUserAccount user,
     required TmgSubscriptionPlan targetPlan,
@@ -166,6 +212,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         final gw = (data['gateways'] as Map?) ?? const {};
         return {
+          'pesapal': gw['pesapal'] ?? true,
           'paypal': gw['paypal'] == true,
           'mobile_money': gw['mobile_money'] == true,
           'stripe': gw['stripe'] == true,
@@ -173,7 +220,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
         };
       }
     } on Exception catch (_) {}
-    return const {'paypal': true, 'mobile_money': true, 'stripe': false, 'flutterwave': false};
+    return const {'pesapal': true, 'paypal': true, 'mobile_money': true, 'stripe': false, 'flutterwave': false};
   }
 
   Future<({String status, String planId, String billingCycle})> checkOrderStatus({
@@ -182,7 +229,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
   }) async {
     try {
       final res = await http
-          .get(Uri.parse('$backendBaseUrl/api/payments/status/${Uri.encodeComponent(reference)}'))
+          .get(Uri.parse(reference.contains('-') && reference.length > 25 ? '$backendBaseUrl/api/pesapal/status/${Uri.encodeComponent(reference)}' : '$backendBaseUrl/api/payments/status/${Uri.encodeComponent(reference)}'))
           .timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -366,5 +413,6 @@ class SubscriptionPaymentService extends ChangeNotifier {
     _userSub = null;
   }
 }
+
 
 
