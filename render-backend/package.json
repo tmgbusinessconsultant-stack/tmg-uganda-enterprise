@@ -1,9 +1,17 @@
-﻿{
-  "name": "tmg-render-backend",
-  "version": "1.0.0",
-  "description": "TMG Global Payment Webhooks & AI Proxy on Render",
-  "main": "server.js",
-  "engines": { "node": ">=20.0.0" },
-  "scripts": { "start": "node server.js" },
-  "dependencies": { "express": "^4.21.1", "firebase-admin": "^12.7.0" }
+{
+    "name":  "tmg-render-backend",
+    "version":  "1.0.0",
+    "description":  "TMG Global Payment Webhooks \u0026 AI Proxy on Render",
+    "main":  "server.js",
+    "engines":  {
+                    "node":  "\u003e=20.0.0"
+                },
+    "scripts":  {
+                    "start":  "node server.js",
+                    "test":  "node --test"
+                },
+    "dependencies":  {
+                         "express":  "^4.21.1",
+                         "firebase-admin":  "^12.7.0"
+                     }
 }

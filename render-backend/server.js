@@ -50,7 +50,7 @@ async function activateVerifiedSubscription({ eventId, provider, reference, uid,
     tx.set(webhookRef, { eventId: String(eventId), provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, processedAtUtc: now.toISOString(), rawPayload: rawPayload || {} });
     tx.set(paymentRef, { paymentId: `${provider}_${reference}`, provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), status: "VERIFIED", verifiedAtUtc: now.toISOString() }, { merge: true });
     if (uid) tx.set(db.collection("users").doc(String(uid)), { subscriptionPlanId: targetPlan, status: "ACTIVE", subscriptionUpdatedAtUtc: now.toISOString(), subscriptionExpiresAtUtc: expiresAt.toISOString() }, { merge: true });
-    if (businessId) tx.set(db.collection("businesses").doc(String(businessId)), { planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1), trialEndsAt: expiresAt.toISOString(), isBlocked: false }, { merge: true });
+    if (businessId) tx.set(firestoreDb.collection("businesses").doc(String(businessId)), { planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1), trialEndsAt: expiresAt.toISOString(), isBlocked: false }, { merge: true });
     tx.set(subRef, { uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, provider, status: "ACTIVE", activatedAtUtc: now.toISOString(), expiresAtUtc: expiresAt.toISOString() }, { merge: true });
     tx.set(auditRef, { action: "SUBSCRIPTION_ACTIVATED_VIA_RENDER_WEBHOOK", provider, eventId: String(eventId), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), timestampUtc: now.toISOString() });
     return { duplicate: false, activated: true, planId: targetPlan, expiresAtUtc: expiresAt.toISOString() };
@@ -281,7 +281,7 @@ app.post("/api/pesapal/create-order", async (req, res) => {
       return res.status(orderRes.status || 400).json({ error: orderData.error?.message || "Pesapal order failed", details: orderData });
     }
 
-    await db.collection("pesapal_orders").doc(orderData.order_tracking_id).set({
+    await firestoreDb.collection("pesapal_orders").doc(orderData.order_tracking_id).set({
       orderTrackingId: orderData.order_tracking_id,
       merchantRef,
       uid,
@@ -320,10 +320,10 @@ app.get("/api/pesapal/status/:trackingId", async (req, res) => {
     const desc = String(stData.payment_status_description || "").toUpperCase();
     const mapped = desc === "COMPLETED" ? "VERIFIED" : (["FAILED", "INVALID", "REVERSED"].includes(desc) ? "FAILED" : "PENDING");
 
-    const snap = await db.collection("pesapal_orders").doc(trackingId).get();
+    const snap = await firestoreDb.collection("pesapal_orders").doc(trackingId).get();
     const meta = snap.exists ? (snap.data() || {}) : {};
     if (mapped === "VERIFIED" && snap.exists) {
-      await db.collection("pesapal_orders").doc(trackingId).set({ status: "VERIFIED", verifiedAtUtc: new Date().toISOString() }, { merge: true });
+      await firestoreDb.collection("pesapal_orders").doc(trackingId).set({ status: "VERIFIED", verifiedAtUtc: new Date().toISOString() }, { merge: true });
     }
     return res.status(200).json({
       status: mapped,
@@ -700,7 +700,7 @@ function createAiProxyHandler({
 app.post("/api/ai-proxy", createAiProxyHandler());
 
 // === SUPER ADMIN AUTONOMOUS AI SYSTEM AUDITOR ===
-app.post("/api/admin/ai-system-audit", async (req, res) => {
+function createAdminAuditHandler({ authClient = admin.auth(), firestoreDb = db, fetchImpl = fetch, getApiKey = () => process.env.GEMINI_API_KEY || "" } = {}) { return async (req, res) => {
   try {
     const authHeader = String(req.headers.authorization || "");
     const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -708,14 +708,14 @@ app.post("/api/admin/ai-system-audit", async (req, res) => {
 
     let decoded;
     try {
-      decoded = await admin.auth().verifyIdToken(idToken, true);
+      decoded = await authClient.verifyIdToken(idToken, true);
     } catch (_) {
       return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
     }
 
     // Strict server-managed Super Admin authorization (custom claim OR explicit SUPER_ADMIN doc)
     const uid = String(decoded.uid || "").trim();
-    const adminDoc = uid ? await db.collection("platform_admins").doc(uid).get() : { exists: false };
+    const adminDoc = uid ? await firestoreDb.collection("platform_admins").doc(uid).get() : { exists: false };
     const adminData = adminDoc.exists ? (adminDoc.data() || {}) : {};
     const isSuperAdmin =
       decoded.superAdmin === true ||
@@ -748,8 +748,8 @@ app.post("/api/admin/ai-system-audit", async (req, res) => {
 
     // Authoritative backend evidence from Firestore & server environment
     const [pendingPesapalSnap, businessesSnap] = await Promise.all([
-      db.collection("pesapal_orders").where("status", "==", "PENDING").limit(25).get().catch(() => ({ size: -1 })),
-      db.collection("businesses").limit(100).get().catch(() => ({ size: -1, docs: [] })),
+      firestoreDb.collection("pesapal_orders").where("status", "==", "PENDING").limit(25).get().catch(() => ({ size: -1 })),
+      firestoreDb.collection("businesses").limit(100).get().catch(() => ({ size: -1, docs: [] })),
     ]);
 
     let suspendedCount = 0;
@@ -773,7 +773,7 @@ app.post("/api/admin/ai-system-audit", async (req, res) => {
       unverifiedClientReportedTelemetry: safeClientDiag,
     };
 
-    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    const apiKey = String(getApiKey() || "").trim();
     if (!apiKey) {
       return res.status(503).json({
         status: "DEGRADED",
@@ -800,7 +800,7 @@ app.post("/api/admin/ai-system-audit", async (req, res) => {
     const timer = setTimeout(() => controller.abort(), 25000);
     let geminiResp;
     try {
-      geminiResp = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+      geminiResp = await fetchImpl("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
@@ -846,7 +846,8 @@ app.post("/api/admin/ai-system-audit", async (req, res) => {
       error: isTimeout ? "AI audit provider timed out" : "Internal audit execution error",
     });
   }
-});
+}; }
+app.post("/api/admin/ai-system-audit", createAdminAuditHandler());
 
 
 // ==============================================================================
@@ -1162,7 +1163,7 @@ app.post("/escrowDepositWebhook", async (req, res) => {
       });
       tx.set(sessionRef, { status: "SETTLED", settledAtUtc: nowIso }, { merge: true });
       if (businessId) {
-        tx.set(db.collection("businesses").doc(businessId), {
+        tx.set(firestoreDb.collection("businesses").doc(businessId), {
           escrowBalance: admin.firestore.FieldValue.increment(amount),
           lastEscrowDepositAtUtc: nowIso,
         }, { merge: true });
@@ -1325,7 +1326,7 @@ const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
 }
-module.exports = { app, createAiProxyHandler, ALLOWED_AI_MODELS };
+module.exports = { app, createAiProxyHandler, createAdminAuditHandler, ALLOWED_AI_MODELS };
 
 
 
