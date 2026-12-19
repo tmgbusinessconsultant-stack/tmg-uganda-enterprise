@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:hive/hive.dart';
 
@@ -10,8 +10,11 @@ class AiWorkspaceMemoryEngine {
   static final Map<String, Map<String, dynamic>> _ramStore =
       <String, Map<String, dynamic>>{};
 
-  static String _scopeKey(String businessId, String role) =>
-      '${businessId.trim().isEmpty ? 'default' : businessId.trim()}::${role.trim().toUpperCase()}';
+  static String _scopeKey(String businessId, String role) {
+      final cleanBiz = businessId.trim();
+    if (cleanBiz.isEmpty) throw ArgumentError('Valid businessId is required for AI workspace memory');
+    return '$cleanBiz::${role.trim().toUpperCase()}';
+  }
 
   static Future<Map<String, dynamic>> loadProfile(
     String businessId,
@@ -376,7 +379,7 @@ class AiWorkspaceMemoryEngine {
       'predictedHealthScore30d': predictedHealth30d,
       'benchmarkVerdict': gap >= 0
           ? 'Outperforming sector median net margin ($benchmarkMargin%) by +$gap%.'
-          : 'Trailing sector median net margin ($benchmarkMargin%) by ${gap.abs()}% — review supplier COGS & shrinkage.',
+          : 'Trailing sector median net margin ($benchmarkMargin%) by ${gap.abs()}% â€” review supplier COGS & shrinkage.',
     };
   }
 
@@ -645,3 +648,6 @@ class AiWorkspaceMemoryEngine {
     return parts.join(' ');
   }
 }
+
+
+

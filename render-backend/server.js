@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const crypto = require("crypto");
 const dns = require("dns").promises;
 const admin = require("firebase-admin");
@@ -548,7 +548,7 @@ app.post("/api/verify-domain", async (req, res) => {
   } catch (err) { return res.status(500).json({ error: String(err) }); }
 });
 
-const ALLOWED_AI_MODELS = new Set(["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-pro"]);
+const ALLOWED_AI_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro", "gemini-2.0-flash"]);
 const MAX_AI_PROMPT_CHARS = 12000;
 const MAX_AI_SYSTEM_CHARS = 8000;
 
@@ -578,7 +578,7 @@ function createAiProxyHandler({
         prompt,
         contents,
         systemInstruction = "",
-        model = "gemini-3.5-flash-lite",
+        model = "gemini-2.5-flash",
       } = req.body || {};
 
       const cleanBizId = String(businessId || "").trim();
@@ -616,6 +616,14 @@ function createAiProxyHandler({
       if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
         return res.status(403).json({ error: "Active tenant membership required for AI access" });
       }
+      if (tenantData.aiEnabled === false || tenantData.aiConsentGranted === false) {
+        return res.status(403).json({ error: "Workspace AI processing consent is disabled by administrator" });
+      }
+
+      const apiKey = String(getApiKey() || "").trim();
+      if (!apiKey) {
+        return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
+      }
 
       const planLower = String(tenantData.planName || "").toLowerCase();
       const dailyQuota = planLower.includes("enterprise") ? 1000 : 250;
@@ -643,11 +651,6 @@ function createAiProxyHandler({
 
       if (!quotaAllowed) {
         return res.status(429).json({ error: "Daily tenant AI quota exceeded", dailyQuota });
-      }
-
-      const apiKey = String(getApiKey() || "").trim();
-      if (!apiKey) {
-        return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
       }
 
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
@@ -695,6 +698,155 @@ function createAiProxyHandler({
 }
 
 app.post("/api/ai-proxy", createAiProxyHandler());
+
+// === SUPER ADMIN AUTONOMOUS AI SYSTEM AUDITOR ===
+app.post("/api/admin/ai-system-audit", async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || "");
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+
+    let decoded;
+    try {
+      decoded = await admin.auth().verifyIdToken(idToken, true);
+    } catch (_) {
+      return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+    }
+
+    // Strict server-managed Super Admin authorization (custom claim OR explicit SUPER_ADMIN doc)
+    const uid = String(decoded.uid || "").trim();
+    const adminDoc = uid ? await db.collection("platform_admins").doc(uid).get() : { exists: false };
+    const adminData = adminDoc.exists ? (adminDoc.data() || {}) : {};
+    const isSuperAdmin =
+      decoded.superAdmin === true ||
+      (adminDoc.exists && adminData.active === true && String(adminData.role || "").toUpperCase() === "SUPER_ADMIN");
+
+    if (!isSuperAdmin) {
+      return res.status(403).json({ error: "Platform Super Admin authorization required" });
+    }
+
+    // Validate & sanitize client-submitted telemetry (strict allowlist + 4KB cap)
+    const rawDiag = req.body?.clientDiagnostics && typeof req.body.clientDiagnostics === "object"
+      ? req.body.clientDiagnostics
+      : {};
+    const safeClientDiag = {
+      appHealthy: Boolean(rawDiag.appHealthy),
+      schemaVersion: Number(rawDiag.schemaVersion || 0),
+      integrityIssuesCount: Number(rawDiag.integrityIssuesCount || 0),
+      crashFreeUsersPercent: Number(rawDiag.crashFreeUsersPercent || 100),
+      fatalEventsCount: Number(rawDiag.fatalEventsCount || 0),
+      errorEventsCount: Number(rawDiag.errorEventsCount || 0),
+      aiGatewayOnline: Boolean(rawDiag.aiGatewayOnline),
+      totalBusinessesReported: Number(rawDiag.totalBusinesses || 0),
+      recentErrorCodes: Array.isArray(rawDiag.recentErrors)
+        ? rawDiag.recentErrors.slice(0, 8).map((x) => String(x || "").replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 64))
+        : [],
+    };
+    if (JSON.stringify(safeClientDiag).length > 4096) {
+      return res.status(400).json({ error: "Diagnostic payload exceeds allowed size" });
+    }
+
+    // Authoritative backend evidence from Firestore & server environment
+    const [pendingPesapalSnap, businessesSnap] = await Promise.all([
+      db.collection("pesapal_orders").where("status", "==", "PENDING").limit(25).get().catch(() => ({ size: -1 })),
+      db.collection("businesses").limit(100).get().catch(() => ({ size: -1, docs: [] })),
+    ]);
+
+    let suspendedCount = 0;
+    if (Array.isArray(businessesSnap.docs)) {
+      suspendedCount = businessesSnap.docs.filter((d) => (d.data() || {}).isBlocked === true).length;
+    }
+
+    const authoritativeSnapshot = {
+      timestampUtc: new Date().toISOString(),
+      configuredGateways: {
+        geminiAi: Boolean((process.env.GEMINI_API_KEY || "").trim()),
+        pesapal: Boolean((process.env.PESAPAL_CONSUMER_KEY || "").trim() && (process.env.PESAPAL_CONSUMER_SECRET || "").trim()),
+        pesapalEnv: (process.env.PESAPAL_ENV || "live").trim(),
+        paypal: Boolean((process.env.PAYPAL_CLIENT_ID || "").trim() && (process.env.PAYPAL_CLIENT_SECRET || "").trim()),
+      },
+      authoritativeFirestoreMetrics: {
+        sampledBusinesses: businessesSnap.size,
+        suspendedBusinesses: suspendedCount,
+        pendingPesapalOrders: pendingPesapalSnap.size,
+      },
+      unverifiedClientReportedTelemetry: safeClientDiag,
+    };
+
+    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    if (!apiKey) {
+      return res.status(503).json({
+        status: "DEGRADED",
+        error: "GEMINI_API_KEY not configured on Render",
+        snapshot: authoritativeSnapshot,
+      });
+    }
+
+    const auditPrompt = [
+      "You are the TMG Enterprise Autonomous System Auditor reporting to the Platform Owner (Super Admin).",
+      "Analyze this runtime telemetry snapshot. Distinguish authoritative backend evidence from client-reported telemetry.",
+      "Output four structured sections:",
+      "1. CRITICAL ISSUES (anything broken, unconfigured, or blocking revenue/users)",
+      "2. WARNINGS & PERFORMANCE (stuck pending orders, integrity notices, or latency risks)",
+      "3. GATEWAY & SYNC HEALTH (status of Gemini AI, Pesapal, PayPal, and Firestore)",
+      "4. RECOMMENDED ACTIONS (exact operational steps for the owner)",
+      "STRICT RULE: Base every finding strictly on the JSON evidence below. Never invent errors or numbers.",
+      "",
+      "EVIDENCE JSON:",
+      JSON.stringify(authoritativeSnapshot, null, 2),
+    ].join("\n");
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    let geminiResp;
+    try {
+      geminiResp = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: auditPrompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 1500 },
+        }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!geminiResp.ok) {
+      return res.status(502).json({
+        status: "FAILED",
+        error: `Upstream Gemini audit provider error (HTTP ${geminiResp.status})`,
+        snapshot: authoritativeSnapshot,
+      });
+    }
+
+    const geminiData = await geminiResp.json();
+    const aiReport = String(
+      geminiData?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || ""
+    ).trim();
+
+    if (!aiReport) {
+      return res.status(502).json({
+        status: "FAILED",
+        error: "Gemini audit provider returned an empty report",
+        snapshot: authoritativeSnapshot,
+      });
+    }
+
+    return res.status(200).json({
+      status: "OK",
+      snapshot: authoritativeSnapshot,
+      aiReport,
+    });
+  } catch (err) {
+    const isTimeout = err && err.name === "AbortError";
+    return res.status(isTimeout ? 504 : 500).json({
+      status: "FAILED",
+      error: isTimeout ? "AI audit provider timed out" : "Internal audit execution error",
+    });
+  }
+});
 
 
 // ==============================================================================
@@ -1174,6 +1326,9 @@ if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
 }
 module.exports = { app, createAiProxyHandler, ALLOWED_AI_MODELS };
+
+
+
 
 
 

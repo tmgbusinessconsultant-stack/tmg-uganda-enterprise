@@ -1,4 +1,4 @@
-import 'package:firebase_core/firebase_core.dart';
+﻿import 'package:firebase_core/firebase_core.dart';
 import '../firebase/firebase_auth_guard.dart';
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'ai_workspace_memory_engine.dart';
@@ -187,7 +187,7 @@ class TmgLiveAiService {
               ? store.adminMasterPin
               : 'tmg-session:${store.activeBusinessId}:${store.currentUserRole ?? "OWNER"}',
           contents: contents,
-          systemInstruction: systemInstruction,
+          systemInstruction: 'GROUNDING RULE: Answer strictly using the verified workspace metrics, sales, expenses, and inventory figures provided in context. Never invent or guess financial numbers; if a figure or date range is missing, state clearly what data is unavailable and recommend exact operational steps.\n$systemInstruction',
       workspaceRole: activeRole,
           timeout: const Duration(seconds: 55),
         );
@@ -454,7 +454,7 @@ class TmgLiveAiService {
       );
       return 'You are $brandScope Enterprise AI Advisor assisting TMG Super Admin. '
           'Deliver sharp, executive-ready answers on multi-currency SaaS growth, tax/regulatory compliance, and fleet health. '
-          'PRIVACY RULE: Only aggregate platform totals are provided—never request or expose individual client PII. '
+          'PRIVACY RULE: Only aggregate platform totals are providedâ€”never request or expose individual client PII. '
           'Fleet Summary: Total Clients ${clients.length}, Active Workspaces $activeCount, '
           'Total Collected ${collectedTotal.toStringAsFixed(0)} UGX, Total Balance Due ${dueTotal.toStringAsFixed(0)} UGX. $extraContext';
     }
@@ -500,3 +500,6 @@ class TmgLiveAiService {
         'Top Sellers: ${topItems.isEmpty ? 'None yet' : topItems}. Low Stock: ${lowItems.isEmpty ? 'None' : lowItems}. $extraContext';
   }
 }
+
+
+

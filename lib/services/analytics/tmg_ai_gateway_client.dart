@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -78,7 +78,7 @@ class TmgAiGatewayClient {
     List<Map<String, dynamic>>? contents,
     String systemInstruction = '',
     Duration timeout = const Duration(seconds: 65),
-    bool enforceTenantPolicy = false,
+    bool enforceTenantPolicy = true,
     String? adminPin,
     String? workspaceRole,
   }) async {
@@ -142,7 +142,7 @@ class TmgAiGatewayClient {
             await refreshGatewayStatus();
             continue;
           }
-          lastGatewayError = 'HTTP ${response.statusCode}: ${response.body}';
+          lastGatewayError = 'Gateway HTTP ${response.statusCode} ($model)';
           return null;
         } catch (e) {
           if (attempt == 0) {

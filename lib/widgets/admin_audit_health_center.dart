@@ -1,4 +1,4 @@
-﻿import '../services/customers/customer_service_hub_engine.dart';
+import '../services/customers/customer_service_hub_engine.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -9,6 +9,9 @@ import '../models/business_model.dart';
 import '../services/enterprise/enterprise_p2_engine.dart';
 import '../services/monitoring/app_telemetry_service.dart';
 import '../services/offline/tmg_store.dart';
+import 'package:http/http.dart' as http;
+import '../services/analytics/tmg_ai_gateway_client.dart';
+import '../services/security/integrity_validator.dart';
 import '../services/security/audit_log_service.dart';
 
 class AdminAuditAndHealthCenter extends StatefulWidget {
@@ -23,6 +26,64 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
   String _search = '';
   List<AuditLogEntry> _logs = [];
   bool _loading = true;
+  bool _auditingAi = false;
+  String? _aiAuditReport;
+  DateTime? _lastAiAuditAt;
+
+  Future<void> _runAiSystemAudit() async {
+    if (_auditingAi) return;
+    setState(() => _auditingAi = true);
+    try {
+      final integrity = IntegrityValidator.validate(
+        businesses: widget.store.businesses,
+        suppliers: widget.store.suppliers,
+        orders: widget.store.supplierOrders,
+        waterCustomers: widget.store.allWaterCustomers,
+      );
+      final events = AppTelemetryService.recentEvents;
+      final clientDiag = <String, dynamic>{
+        'appHealthy': integrity.isClean,
+        'schemaVersion': 1,
+        'integrityIssuesCount': integrity.issues.length,
+        'crashFreeUsersPercent': AppTelemetryService.crashFreeUsersPercent,
+        'fatalEventsCount': events.where((e) => e.level == 'FATAL').length,
+        'errorEventsCount': events.where((e) => e.level == 'ERROR').length,
+        'recentErrors': events
+            .where((e) => e.level == 'FATAL' || e.level == 'ERROR')
+            .take(8)
+            .map((e) => '${e.level}: ${e.message}')
+            .toList(),
+        'aiGatewayOnline': TmgAiGatewayClient.isGatewayOnline,
+        'totalBusinesses': widget.store.businesses.length,
+      };
+      final token = await TmgAiGatewayClient.resolveFirebaseIdToken();
+      final res = await http
+          .post(
+            Uri.parse('https://tmg-render-backend.onrender.com/api/admin/ai-system-audit'),
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'clientDiagnostics': clientDiag}),
+          )
+          .timeout(const Duration(seconds: 60));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _auditingAi = false;
+        _lastAiAuditAt = DateTime.now();
+        _aiAuditReport = res.statusCode == 200
+            ? (data['aiReport'] ?? 'Audit completed.').toString()
+            : 'Audit HTTP ${res.statusCode}: ${(data['error'] ?? 'Unable to complete audit').toString()}';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _auditingAi = false;
+        _aiAuditReport = 'AI System Audit connection error: $e';
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -73,6 +134,79 @@ class _AdminAuditAndHealthCenterState extends State<AdminAuditAndHealthCenter> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.store.currentUserRole == 'ADMIN')
+          Card(
+            color: const Color(0xFF0F172A),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: TmgColors.accentGold, width: 1.2),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.auto_awesome, color: TmgColors.accentGold, size: 20),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'SUPER ADMIN AI SYSTEM AUDITOR (RUNTIME HEALTH SCAN)',
+                          style: TextStyle(color: TmgColors.accentGold, fontWeight: FontWeight.w900, fontSize: 12.5),
+                        ),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: _auditingAi ? null : _runAiSystemAudit,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.accentGold,
+                          foregroundColor: TmgColors.primaryNavy,
+                        ),
+                        icon: _auditingAi
+                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.radar, size: 16),
+                        label: Text(_auditingAi ? 'Scanning App...' : 'Run AI System Health Scan', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Scans runtime database integrity, Crashlytics errors, Render backend health, Pesapal/PayPal gateways, and AI latency.',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                  if (_aiAuditReport != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.black38,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_lastAiAuditAt != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Text(
+                                'Last Scan: ${DateFormat('yyyy-MM-dd HH:mm:ss').format(_lastAiAuditAt!)}',
+                                style: const TextStyle(color: Colors.greenAccent, fontSize: 11, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          SelectableText(
+                            _aiAuditReport!,
+                            style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.45),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         Card(
           color: TmgColors.primaryNavy,
           child: Padding(
@@ -702,6 +836,9 @@ Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAl
     );
   }
 }
+
+
+
 
 
 
