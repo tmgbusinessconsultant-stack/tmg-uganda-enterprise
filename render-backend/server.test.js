@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { ALLOWED_AI_MODELS, createAiProxyHandler, createAdminAuditHandler } = require("./server");
+const { ALLOWED_AI_MODELS, createAiProxyHandler, createAdminAuditHandler, createLicenseIssueHandler } = require("./server");
 
 function mockRes() {
   return {
@@ -149,4 +149,75 @@ test("Admin Auditor returns verified Gemini report for authorized Super Admin", 
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.status, "OK");
   assert.match(res.body.aiReport, /CRITICAL ISSUES/);
+});
+test("License Issuer rejects unverified email identity with 403", async () => {
+  const handler = createLicenseIssueHandler({
+    authClient: { verifyIdToken: async () => ({ uid: "u1", email_verified: false }) },
+  });
+  const req = { headers: { authorization: "Bearer valid" }, body: { businessId: "biz_1" } };
+  const res = mockRes();
+  await handler(req, res);
+  assert.equal(res.statusCode, 403);
+});
+
+test("License Issuer rejects expired subscription with 403", async () => {
+  const pastIso = new Date(Date.now() - 86400000).toISOString();
+  const fakeDb = {
+    collection: (name) => ({
+      doc: () => ({
+        get: async () => ({
+          exists: true,
+          data: () => (name === "subscriptions" ? { status: "active", planId: "business", expiresAt: pastIso } : { isBlocked: false, planId: "business" }),
+        }),
+        collection: () => ({
+          doc: () => ({ get: async () => ({ exists: true, data: () => ({ status: "active" }) }) }),
+        }),
+      }),
+    }),
+  };
+  const handler = createLicenseIssueHandler({
+    authClient: { verifyIdToken: async () => ({ uid: "u1", email_verified: true }) },
+    firestoreDb: fakeDb,
+  });
+  const req = { headers: { authorization: "Bearer valid" }, body: { businessId: "biz_1" } };
+  const res = mockRes();
+  await handler(req, res);
+  assert.equal(res.statusCode, 403);
+});
+
+test("License Issuer returns RSA-2048 signed license for verified active subscriber", async () => {
+  const { generateKeyPairSync, verify } = require("node:crypto");
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: "spki", format: "pem" },
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  });
+  const futureIso = new Date(Date.now() + 30 * 86400000).toISOString();
+  const fakeDb = {
+    collection: (name) => ({
+      doc: () => ({
+        get: async () => ({
+          exists: true,
+          data: () => (name === "subscriptions" ? { status: "active", planId: "business", expiresAt: futureIso } : { isBlocked: false, planId: "business" }),
+        }),
+        collection: () => ({
+          doc: () => ({ get: async () => ({ exists: true, data: () => ({ status: "active" }) }) }),
+        }),
+      }),
+    }),
+  };
+  const handler = createLicenseIssueHandler({
+    authClient: { verifyIdToken: async () => ({ uid: "u1", email_verified: true }) },
+    firestoreDb: fakeDb,
+    getPrivateKey: () => privateKey,
+  });
+  const req = { headers: { authorization: "Bearer valid" }, body: { businessId: "biz_1" } };
+  const res = mockRes();
+  await handler(req, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.tenantId, "biz_1");
+  const d = res.body;
+  const canonical = `${d.licenseId}|${d.tenantId}|${d.uid}|${d.planId}|${d.issuedAtUtc}|${d.expiresAtUtc}|${d.offlineGraceDays}|${d.maxMonthlyReceipts}`;
+  const valid = verify("sha256", Buffer.from(canonical, "utf8"), publicKey, Buffer.from(d.signatureBase64, "base64"));
+  assert.equal(valid, true);
 });

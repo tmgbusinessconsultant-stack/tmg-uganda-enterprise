@@ -849,6 +849,110 @@ function createAdminAuditHandler({ authClient = admin.auth(), firestoreDb = db, 
 }; }
 app.post("/api/admin/ai-system-audit", createAdminAuditHandler());
 
+// === SERVER-ISSUED RSA-SHA256 SIGNED OFFLINE WORKSPACE LICENSE ===
+function createLicenseIssueHandler({
+  authClient = admin.auth(),
+  firestoreDb = db,
+  getPrivateKey = () => (process.env.TMG_LICENSE_RSA_PRIVATE_KEY || "").replace(/\\n/g, "\n").trim(),
+} = {}) {
+  return async (req, res) => {
+    try {
+      const authHeader = String(req.headers.authorization || "");
+      const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+
+      let decoded;
+      try {
+        decoded = await authClient.verifyIdToken(idToken, true);
+      } catch (_) {
+        return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+      }
+      if (!decoded.email_verified) {
+        return res.status(403).json({ error: "Verified email identity required to issue workspace license" });
+      }
+
+      const businessId = String((req.body || {}).businessId || "").trim();
+      if (!businessId) return res.status(400).json({ error: "businessId is required" });
+
+      const uid = String(decoded.uid || "").trim();
+      const tenantRef = firestoreDb.collection("businesses").doc(businessId);
+      const subRef = firestoreDb.collection("subscriptions").doc(uid);
+      const [tenantSnap, memberSnap, subSnap] = await Promise.all([
+        tenantRef.get(),
+        tenantRef.collection("members").doc(uid).get(),
+        subRef.get(),
+      ]);
+
+      if (!tenantSnap.exists) return res.status(404).json({ error: "Workspace not found" });
+      const tenantData = tenantSnap.data() || {};
+      if (tenantData.isBlocked === true) {
+        return res.status(403).json({ error: "Workspace is suspended" });
+      }
+      if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
+        return res.status(403).json({ error: "Active tenant membership required" });
+      }
+
+      const subData = subSnap.exists ? (subSnap.data() || {}) : {};
+      const subStatus = String(subData.status || tenantData.lifecycleState || "").toLowerCase();
+      if (subStatus === "suspended" || subStatus === "cancelled" || subStatus === "expired") {
+        return res.status(403).json({ error: "Authoritative subscription is inactive or expired" });
+      }
+
+      const planId = String(subData.planId || tenantData.planId || "").trim().toLowerCase();
+      const validPlans = ["free", "trial", "starter", "personal", "business", "enterprise"];
+      if (!validPlans.includes(planId)) {
+        return res.status(403).json({ error: "No valid subscription plan found for workspace" });
+      }
+
+      const rawExpiry = subData.expiresAt || tenantData.trialEndsAt;
+      let validUntilMs = NaN;
+      if (rawExpiry && typeof rawExpiry._seconds === "number") {
+        validUntilMs = rawExpiry._seconds * 1000;
+      } else if (typeof rawExpiry === "string" && rawExpiry.trim()) {
+        validUntilMs = Date.parse(rawExpiry);
+      }
+
+      const now = new Date();
+      if (planId !== "free" && (!Number.isFinite(validUntilMs) || validUntilMs <= now.getTime())) {
+        return res.status(403).json({ error: "Subscription or trial has expired; renewal required" });
+      }
+
+      const privateKeyPem = getPrivateKey();
+      if (!privateKeyPem) {
+        return res.status(503).json({ error: "License signing key not configured on server" });
+      }
+
+      const expiresAtUtc = planId === "free"
+        ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
+        : new Date(validUntilMs).toISOString();
+      const issuedAtUtc = now.toISOString();
+      const offlineGraceDays = 7;
+      const maxMonthlyReceipts = planId === "free" ? 30 : 999999;
+      const licenseId = `lic_${businessId}_${Date.now()}`;
+
+      const canonical = `${licenseId}|${businessId}|${uid}|${planId}|${issuedAtUtc}|${expiresAtUtc}|${offlineGraceDays}|${maxMonthlyReceipts}`;
+      const signatureBase64 = crypto
+        .sign("sha256", Buffer.from(canonical, "utf8"), privateKeyPem)
+        .toString("base64");
+
+      return res.status(200).json({
+        licenseId,
+        tenantId: businessId,
+        uid,
+        planId,
+        issuedAtUtc,
+        expiresAtUtc,
+        offlineGraceDays,
+        maxMonthlyReceipts,
+        signatureBase64,
+      });
+    } catch (err) {
+      return res.status(500).json({ error: "Unable to issue workspace license" });
+    }
+  };
+}
+app.post("/api/licenses/issue", createLicenseIssueHandler());
+
 
 // ==============================================================================
 // PHASE 4A & 4B: RENDER BACKEND FCM PUSH WORKER, PAYOUTS & ESCROW WEBHOOKS
@@ -1326,7 +1430,7 @@ const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
 }
-module.exports = { app, createAiProxyHandler, createAdminAuditHandler, ALLOWED_AI_MODELS };
+module.exports = { app, createAiProxyHandler, createAdminAuditHandler, createLicenseIssueHandler, ALLOWED_AI_MODELS };
 
 
 

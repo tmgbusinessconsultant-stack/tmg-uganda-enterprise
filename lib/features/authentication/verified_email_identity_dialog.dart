@@ -28,7 +28,9 @@ class _VerifiedEmailIdentityDialogState
     extends State<_VerifiedEmailIdentityDialog> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _createAccount = true;
+  bool _createAccount = false;
+  bool _obscurePassword = true;
+  String? _infoMessage;
   bool _awaitingVerification = false;
   bool _busy = false;
   String? _error;
@@ -129,7 +131,7 @@ class _VerifiedEmailIdentityDialogState
     try {
       await FirebaseAuthGuard.sendEmailVerification();
       if (mounted) {
-        setState(() => _error = 'A new verification message was sent.');
+        setState(() => _infoMessage = 'A new verification link was sent to your inbox.');
       }
     } catch (_) {
       if (mounted) {
@@ -206,15 +208,21 @@ class _VerifiedEmailIdentityDialogState
               const SizedBox(height: 10),
               TextField(
                 controller: _passwordController,
-                obscureText: true,
+                obscureText: _obscurePassword,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _busy ? null : _submit(),
                 autofillHints: [
                   _createAccount
                       ? AutofillHints.newPassword
                       : AutofillHints.password,
                 ],
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Password',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -236,6 +244,14 @@ class _VerifiedEmailIdentityDialogState
                   onPressed: _busy ? null : _sendPasswordReset,
                   child: const Text('Forgot password?'),
                 ),
+            ],
+            if (_infoMessage != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.green.shade300)),
+                child: Text(_infoMessage!, style: TextStyle(color: Colors.green.shade900, fontSize: 12.5)),
+              ),
             ],
             if (_error != null) ...[
               const SizedBox(height: 8),

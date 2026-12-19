@@ -397,7 +397,8 @@ class BusinessModel {
 
   bool get isViewOnlyLocked {
     if (isBlocked || lifecycleState == WorkspaceLifecycleState.suspended) return true;
-    if (isPaidActive || lifecycleState == WorkspaceLifecycleState.active) return false;
+    if (isPaidActive) return false;
+    if (lifecycleState == WorkspaceLifecycleState.active && DateTime.now().isBefore(trialEndsAt)) return false;
     return DateTime.now().isAfter(trialEndsAt) && graceDaysRemaining <= 0;
   }
 

@@ -386,7 +386,7 @@ async function activateVerifiedSubscription({
 }) {
   const cleanPlan = String(planId || "business").toLowerCase();
   const validPlans = ["free", "personal", "business", "enterprise"];
-  const targetPlan = validPlans.includes(cleanPlan) ? cleanPlan : "business";
+  if (!validPlans.includes(cleanPlan)) { throw new Error(`Invalid subscription plan: ${cleanPlan}`); } const targetPlan = cleanPlan;
   const now = new Date();
   const days = billingCycle === "yearly" ? 365 : 30;
   const expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);

@@ -179,7 +179,7 @@ class PaymentVerificationService extends ChangeNotifier {
     required String targetPlanId,
     required double amount,
     required String currency,
-    bool signatureValid = true,
+    bool signatureValid = false,
     int billingDays = 30,
   }) async {
     if (!signatureValid) {
@@ -193,8 +193,7 @@ class PaymentVerificationService extends ChangeNotifier {
     final isVerifiedEvent = cleanEvent.contains('completed') ||
         cleanEvent.contains('succeeded') ||
         cleanEvent.contains('captured') ||
-        cleanEvent.contains('verified') ||
-        cleanEvent.contains('paid');
+        cleanEvent.contains('verified');
     if (!isVerifiedEvent) {
       return PaymentVerificationResult(
         success: false,

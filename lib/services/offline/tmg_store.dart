@@ -1,3 +1,4 @@
+import '../security/tmg_workspace_authorization_service.dart';
 import 'network_probe.dart';
 import '../../config/app_release_config.dart';
 import '../security/pin_policy_service.dart';
@@ -7837,7 +7838,17 @@ class TmgStore extends ChangeNotifier {
     double taxRatePercent = 0,
     bool taxInclusive = false,
   }) {
-    if (activeBusiness.isBlocked || cart.isEmpty) return null;
+    final nowMonth = DateTime.now();
+    final monthReceiptsCount = receipts.where((r) =>
+      r.status == ReceiptStatus.completed &&
+      r.createdAt.year == nowMonth.year &&
+      r.createdAt.month == nowMonth.month
+    ).length;
+    final entitlement = TmgWorkspaceAuthorizationService.evaluateWorkspace(
+      activeBusiness,
+      currentMonthReceipts: monthReceiptsCount,
+    );
+    if (activeBusiness.isBlocked || activeBusiness.isViewOnlyLocked || !entitlement.canCreateTransactions || cart.isEmpty) return null;
     final branch = activeBusiness.branches.firstWhere(
       (b) => b.id == branchId,
       orElse: () => activeBusiness.branches.first,
