@@ -1,23 +1,143 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
+import '../services/messaging/conversation_authorization_service.dart';
 import '../services/offline/tmg_store.dart';
+
 class TmgNotificationCenter extends StatelessWidget {
   final TmgStore store;
   const TmgNotificationCenter({super.key, required this.store});
+
   @override
   Widget build(BuildContext context) {
-    final alerts = [...store.platformAdminAlerts, ...store.activeClientAlerts.where((a) => a.severity != 'INFO')];
+    final alerts = [
+      ...store.platformAdminAlerts,
+      ...store.activeClientAlerts.where((a) => a.severity != 'INFO'),
+    ];
     return OutlinedButton.icon(
       onPressed: () {
-        showModalBottomSheet(context: context, isScrollControlled: true, builder: (ctx) => Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('TMG SMART NOTIFICATIONS & ALERTS (${alerts.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)), IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx))]),
-          const Divider(),
-          if (alerts.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Text('All clients, stock levels, and payments are healthy!'))
-          else ConstrainedBox(constraints: const BoxConstraints(maxHeight: 360), child: ListView.builder(shrinkWrap: true, itemCount: alerts.length, itemBuilder: (_, i) { final a = alerts[i]; final bg = a.severity == 'RED' ? Colors.red.shade50 : a.severity == 'YELLOW' ? Colors.amber.shade50 : Colors.blue.shade50; final ic = a.severity == 'RED' ? TmgColors.statusRed : a.severity == 'YELLOW' ? TmgColors.accentGold : TmgColors.primaryNavy; return Card(color: bg, child: ListTile(dense: true, leading: Icon(Icons.notifications_active, color: ic), title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), subtitle: Text(a.message, style: const TextStyle(fontSize: 11)), onTap: () { if (a.businessId != null) { store.switchActiveBusiness(a.businessId!); } Navigator.pop(ctx); })); })),
-        ])));
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          builder: (ctx) => Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              MediaQuery.of(ctx).viewInsets.bottom + 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.notifications_active, color: TmgColors.primaryNavy, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'TMG ENTERPRISE ALERTS (${alerts.length})',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                if (alerts.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Center(
+                      child: Text(
+                        'All workspaces, stock levels, and payments are healthy!',
+                        style: TextStyle(color: Colors.black54, fontSize: 13),
+                      ),
+                    ),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 380),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: alerts.length,
+                      itemBuilder: (_, i) {
+                        final a = alerts[i];
+                        final isRed = a.severity == 'RED';
+                        final isYellow = a.severity == 'YELLOW';
+                        final bg = isRed
+                            ? Colors.red.shade50
+                            : isYellow
+                                ? Colors.amber.shade50
+                                : Colors.blue.shade50;
+                        final ic = isRed
+                            ? TmgColors.statusRed
+                            : isYellow
+                                ? TmgColors.accentGold
+                                : TmgColors.primaryNavy;
+                        return Card(
+                          color: bg,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            side: BorderSide(color: ic.withValues(alpha: 0.35)),
+                          ),
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(
+                              isRed ? Icons.error_outline : Icons.notifications_active_outlined,
+                              color: ic,
+                            ),
+                            title: Text(
+                              a.title,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                            ),
+                            subtitle: Text(a.message, style: const TextStyle(fontSize: 11.5)),
+                            onTap: () {
+                              final targetBizId = a.businessId;
+                              if (targetBizId != null && targetBizId.isNotEmpty) {
+                                final targetMatch = store.businesses.where((b) => b.id == targetBizId);
+                                if (targetMatch.isNotEmpty &&
+                                    ConversationAuthorizationService.canSwitchBusiness(
+                                      targetBusiness: targetMatch.first,
+                                      currentUserRole: store.currentUserRole,
+                                      activeWorkerId: store.activeWorkerId,
+                                    )) {
+                                  store.switchActiveBusiness(targetBizId);
+                                }
+                              }
+                              Navigator.pop(ctx);
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
       },
-      icon: Icon(Icons.notifications_active, size: 18, color: alerts.isNotEmpty ? TmgColors.statusRed : TmgColors.primaryNavy),
-      label: Text('Alerts (${alerts.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+      icon: Icon(
+        Icons.notifications_active,
+        size: 18,
+        color: alerts.isNotEmpty ? TmgColors.statusRed : TmgColors.primaryNavy,
+      ),
+      label: Text(
+        'Alerts (${alerts.length})',
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+      ),
     );
   }
 }

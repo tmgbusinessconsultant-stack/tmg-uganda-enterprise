@@ -1,3 +1,4 @@
+import '../services/messaging/messaging_attachment_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -92,6 +93,19 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (picked == null) return;
 
       final bytes = await picked.readAsBytes();
+      final photoCheck = MessagingAttachmentService.validateAttachment(
+        type: ChatAttachmentType.image,
+        fileName: picked.name,
+        byteLength: bytes.length,
+      );
+      if (!photoCheck.isValid) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(photoCheck.error), backgroundColor: TmgColors.statusRed),
+          );
+        }
+        return;
+      }
       final b64 = base64Encode(bytes);
 
       widget.store.sendMessage(
@@ -147,6 +161,20 @@ class _TmgChatBoxState extends State<TmgChatBox> {
         }
       }
       final b64 = rawBytes != null ? base64Encode(rawBytes) : null;
+      final docCheck = MessagingAttachmentService.validateAttachment(
+        type: ChatAttachmentType.file,
+        fileName: file.name,
+        byteLength: rawBytes?.length,
+        base64Payload: b64,
+      );
+      if (!docCheck.isValid) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(docCheck.error), backgroundColor: TmgColors.statusRed),
+          );
+        }
+        return;
+      }
 
       widget.store.sendMessage(
         channel: widget.channel,

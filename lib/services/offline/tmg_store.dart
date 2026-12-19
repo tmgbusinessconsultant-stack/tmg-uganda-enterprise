@@ -1,3 +1,5 @@
+import '../messaging/messaging_attachment_service.dart';
+import '../messaging/conversation_authorization_service.dart';
 import '../security/tmg_workspace_authorization_service.dart';
 import 'network_probe.dart';
 import '../../config/app_release_config.dart';
@@ -5207,7 +5209,9 @@ class TmgStore extends ChangeNotifier {
 
   void switchActiveBusiness(String businessId) {
     if (activeBusinessId == businessId) return;
-    if (!businesses.any((b) => b.id == businessId)) return;
+    final targetIdx = businesses.indexWhere((b) => b.id == businessId);
+    if (targetIdx < 0) return;
+    if (!ConversationAuthorizationService.canSwitchBusiness(targetBusiness: businesses[targetIdx], currentUserRole: currentUserRole, activeWorkerId: activeWorkerId)) return;
     stopRealtimeCloudSync();
     activeBusinessId = businessId;
     cart.clear();
@@ -7002,14 +7006,35 @@ class TmgStore extends ChangeNotifier {
     if (text.trim().isEmpty && attachmentType == ChatAttachmentType.none) {
       return;
     }
+    final attachmentCheck = MessagingAttachmentService.validateAttachment(
+      type: attachmentType,
+      fileName: attachmentName,
+      base64Payload: attachmentBase64,
+      audioDurationSec: audioDurationSec,
+    );
+    if (!attachmentCheck.isValid) {
+      return;
+    }
+    final actor = ConversationAuthorizationService.resolveCurrentActor(
+      activeBusiness: activeBusiness,
+      currentUserRole: currentUserRole,
+      activeWorkerId: activeWorkerId,
+      loggedInUserName: loggedInUserName,
+      loggedInBranchId: loggedInBranchId,
+      activePartnerSession: activePartnerSession,
+    );
+    if (actor == null) return;
+    final scopedBranch = (actor.role == 'BOSS' || actor.role == 'OWNER' || actor.role == 'ADMIN')
+        ? branchId
+        : actor.branchId;
     allMessages.add(
       ChatMessageModel(
         id: 'msg_${DateTime.now().microsecondsSinceEpoch}',
-        businessId: activeBusiness.id,
+        businessId: actor.businessId,
         channel: channel,
-        branchId: branchId,
-        senderRole: senderRole,
-        senderName: senderName,
+        branchId: scopedBranch,
+        senderRole: actor.role,
+        senderName: actor.displayName,
         text: text.trim(),
         sentAt: DateTime.now(),
         attachmentType: attachmentType,
@@ -7025,9 +7050,23 @@ class TmgStore extends ChangeNotifier {
   }
 
   bool deleteMessage(String messageId) {
-    final before = allMessages.length;
-    allMessages.removeWhere((m) => m.id == messageId);
-    if (allMessages.length == before) return false;
+    final idx = allMessages.indexWhere((m) => m.id == messageId);
+    if (idx < 0) return false;
+    final actor = ConversationAuthorizationService.resolveCurrentActor(
+      activeBusiness: activeBusiness,
+      currentUserRole: currentUserRole,
+      activeWorkerId: activeWorkerId,
+      loggedInUserName: loggedInUserName,
+      loggedInBranchId: loggedInBranchId,
+      activePartnerSession: activePartnerSession,
+    );
+    if (!ConversationAuthorizationService.canDeleteMessage(
+      actor: actor,
+      message: allMessages[idx],
+    )) {
+      return false;
+    }
+    allMessages.removeAt(idx);
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
@@ -9740,6 +9779,18 @@ class TmgStore extends ChangeNotifier {
     if (partnerId.isEmpty) {
       return 'Chat is enabled once a partner is assigned to this job.';
     }
+    final actor = ConversationAuthorizationService.resolveCurrentActor(
+      activeBusiness: activeBusiness,
+      currentUserRole: currentUserRole,
+      activeWorkerId: activeWorkerId,
+      loggedInUserName: loggedInUserName,
+      loggedInBranchId: loggedInBranchId,
+      activePartnerSession: activePartnerSession,
+    );
+    if (!ConversationAuthorizationService.canAccessPartnerJob(actor: actor, job: job)) {
+      return 'Unauthorized: You are not a verified participant in this partner job.';
+    }
+    final resolvedRole = actor!.role == 'PARTNER' ? 'PARTNER' : actor.role;
     final now = DateTime.now();
     final msg = PartnerJobMessage(
       messageId:
@@ -9747,8 +9798,8 @@ class TmgStore extends ChangeNotifier {
       jobId: job.jobId,
       businessId: job.businessId,
       partnerId: partnerId,
-      senderRole: senderRole,
-      senderName: senderName.trim().isEmpty ? senderRole : senderName.trim(),
+      senderRole: resolvedRole,
+      senderName: actor.displayName,
       body: trimmed,
       attachmentUrl: attachmentUrl?.trim().isEmpty == true
           ? null
@@ -9757,7 +9808,7 @@ class TmgStore extends ChangeNotifier {
     );
     allPartnerJobMessages.add(msg);
 
-    final notifyPartner = senderRole != 'PARTNER';
+    final notifyPartner = resolvedRole != 'PARTNER';
     _emitPartnerNotification(
       recipientId: notifyPartner ? partnerId : job.businessId,
       recipientRole: notifyPartner ? 'PARTNER' : 'BUSINESS',
@@ -9772,6 +9823,22 @@ class TmgStore extends ChangeNotifier {
   }
 
   List<PartnerJobMessage> messagesForPartnerJob(String jobId) {
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return const [];
+    final actor = ConversationAuthorizationService.resolveCurrentActor(
+      activeBusiness: activeBusiness,
+      currentUserRole: currentUserRole,
+      activeWorkerId: activeWorkerId,
+      loggedInUserName: loggedInUserName,
+      loggedInBranchId: loggedInBranchId,
+      activePartnerSession: activePartnerSession,
+    );
+    if (!ConversationAuthorizationService.canAccessPartnerJob(
+      actor: actor,
+      job: allPartnerJobs[jIdx],
+    )) {
+      return const [];
+    }
     return allPartnerJobMessages.where((m) => m.jobId == jobId).toList();
   }
 
@@ -9823,6 +9890,8 @@ class TmgStore extends ChangeNotifier {
   String? loginPartnerWithFirebaseUid(String firebaseUid) {
     final cleanUid = firebaseUid.trim();
     if (cleanUid.isEmpty) return 'Invalid Firebase session.';
+    final liveUid = FirebaseAuthGuard.currentUid;
+    if (FirebaseAuthGuard.isFirebaseReady && liveUid != null && liveUid != cleanUid) return 'Firebase session UID mismatch.';
     final match = allPartners.where((p) => p.firebaseUid == cleanUid).toList();
     if (match.isEmpty) {
       return 'No partner account linked to this Firebase user.';

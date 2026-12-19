@@ -463,7 +463,18 @@ service cloud.firestore {
       allow read: if isPlatformAdmin() ||
         (resource.data.recipientRole == 'PARTNER' && isPartnerActor(resource.data.recipientId)) ||
         (resource.data.recipientRole == 'BUSINESS' && isActiveTenantMember(resource.data.recipientId));
-      allow create: if isSignedIn();
+      allow create: if isPlatformAdmin() || (
+        isSignedIn() &&
+        request.resource.data.type in ['CHAT_MESSAGE', 'JOB_UPDATE', 'EVIDENCE_UPLOADED'] &&
+        request.resource.data.jobId is string &&
+        exists(/databases/$(database)/documents/marketplace_partner_jobs/$(request.resource.data.jobId)) &&
+        (
+          (request.resource.data.recipientRole == 'PARTNER' &&
+            isActiveTenantMember(get(/databases/$(database)/documents/marketplace_partner_jobs/$(request.resource.data.jobId)).data.businessId)) ||
+          (request.resource.data.recipientRole == 'BUSINESS' &&
+            isPartnerActor(get(/databases/$(database)/documents/marketplace_partner_jobs/$(request.resource.data.jobId)).data.assignedPartnerId))
+        )
+      );
       allow update: if isPlatformAdmin() ||
         (resource.data.recipientRole == 'PARTNER' && isPartnerActor(resource.data.recipientId)) ||
         (resource.data.recipientRole == 'BUSINESS' && isActiveTenantMember(resource.data.recipientId));
@@ -473,9 +484,18 @@ service cloud.firestore {
       allow read: if isPlatformAdmin() ||
         (resource.data.businessId is string && isActiveTenantMember(resource.data.businessId)) ||
         (resource.data.partnerId is string && isPartnerActor(resource.data.partnerId));
-      allow create: if isPlatformAdmin() ||
-        (request.resource.data.businessId is string && isActiveTenantMember(request.resource.data.businessId)) ||
-        (request.resource.data.partnerId is string && isPartnerActor(request.resource.data.partnerId));
+      allow create: if isPlatformAdmin() || (
+        request.resource.data.jobId is string &&
+        request.resource.data.businessId is string &&
+        request.resource.data.partnerId is string &&
+        exists(/databases/$(database)/documents/marketplace_partner_jobs/$(request.resource.data.jobId)) &&
+        get(/databases/$(database)/documents/marketplace_partner_jobs/$(request.resource.data.jobId)).data.businessId == request.resource.data.businessId &&
+        get(/databases/$(database)/documents/marketplace_partner_jobs/$(request.resource.data.jobId)).data.assignedPartnerId == request.resource.data.partnerId &&
+        (
+          (request.resource.data.senderRole != 'PARTNER' && isActiveTenantMember(request.resource.data.businessId)) ||
+          (request.resource.data.senderRole == 'PARTNER' && isPartnerActor(request.resource.data.partnerId))
+        )
+      );
       allow update, delete: if isPlatformAdmin();
     }
     match /business_fcm_tokens/{tokenId} {
