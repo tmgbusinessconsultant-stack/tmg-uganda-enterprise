@@ -856,6 +856,44 @@ app.post("/createEscrowDepositSession", async (req, res) => {
     const callbackUrl = String(returnUrl || "https://tmgbusinessconsulting.com");
     let checkoutUrl = `${callbackUrl}?session_id=${encodeURIComponent(sessionId)}&provider=${provider}&status=pending`;
 
+    if (provider === "PESAPAL" && process.env.PESAPAL_CONSUMER_KEY && process.env.PESAPAL_CONSUMER_SECRET) {
+      const pspToken = await getPesapalToken();
+      if (pspToken) {
+        const pspBase = getPesapalBaseUrl();
+        const ipnResp = await fetch(`${pspBase}/URLSetup/RegisterIPN`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${pspToken}`, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ url: "https://onrender.com", ipn_notification_type: "POST" }),
+        });
+        const ipnJson = await ipnResp.json();
+        const pspSupported = new Set(["UGX", "KES", "TZS", "RWF", "USD", "GBP", "EUR"]);
+        const chargeCurrency = pspSupported.has(currency) ? currency : "USD";
+        const chargeAmount = chargeCurrency === currency ? numericAmount : Number((numericAmount / 3.64).toFixed(2));
+        if (ipnJson.ipn_id) {
+          const pspOrderResp = await fetch(`${pspBase}/Transactions/SubmitOrderRequest`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${pspToken}`, "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              id: sessionId,
+              currency: chargeCurrency,
+              amount: chargeAmount,
+              description: `TMG Escrow Deposit (${sessionId})`,
+              callback_url: callbackUrl,
+              notification_id: ipnJson.ipn_id,
+              billing_address: {
+                email_address: customerEmail || caller.email || "finance@tmgbusinessconsulting.com",
+                first_name: "TMG Business",
+              },
+            }),
+          });
+          const pspOrderData = await pspOrderResp.json();
+          if (pspOrderResp.ok && pspOrderData.redirect_url) {
+            checkoutUrl = pspOrderData.redirect_url;
+          }
+        }
+      }
+    }
+
     if (provider === "TAP" && process.env.TAP_SECRET_KEY) {
       const tapResp = await fetch("https://api.tap.company/v2/charges", {
         method: "POST",
@@ -1136,6 +1174,7 @@ if (require.main === module) {
   app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
 }
 module.exports = { app, createAiProxyHandler, ALLOWED_AI_MODELS };
+
 
 
 

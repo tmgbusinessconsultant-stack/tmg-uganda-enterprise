@@ -212,12 +212,14 @@ Future<void> showSubscriptionUpgradeDialog({
                         return;
                       }
                       if (provider == PaymentGatewayProvider.pesapal) {
+                        const pesapalSupported = {'UGX', 'KES', 'TZS', 'RWF', 'USD', 'GBP', 'EUR'};
+                        final useNativeCurr = pesapalSupported.contains(currencyCode.toUpperCase());
                         final pspRes = await SubscriptionPaymentService.instance.createPesapalCheckoutOrder(
                           user: user,
                           targetPlan: plan,
                           billingCycle: billingCycle,
-                          displayAmount: converted,
-                          displayCurrency: currencyCode,
+                          displayAmount: useNativeCurr ? converted : usdBase.toDouble(),
+                          displayCurrency: useNativeCurr ? currencyCode.toUpperCase() : 'USD',
                         );
                         setD(() {
                           submitting = false;
@@ -314,3 +316,5 @@ Future<void> showSubscriptionUpgradeDialog({
     momoPhoneController.dispose();
   }
 }
+
+
