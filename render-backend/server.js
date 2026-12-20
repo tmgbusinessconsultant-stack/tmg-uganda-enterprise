@@ -1747,7 +1747,7 @@ function startPartnerPushListeners() {
 }
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
-  app.listen(PORT, () => { console.log(`TMG Render Backend listening on port ${PORT}`); });
+  app.listen(PORT, "0.0.0.0", () => { console.log(`TMG Render Backend listening on 0.0.0.0:${PORT}`); });
 }
 module.exports = { app, createAiProxyHandler, createAdminAuditHandler, createAdminPaymentVerifyHandler, createLicenseIssueHandler, ALLOWED_AI_MODELS };
 
