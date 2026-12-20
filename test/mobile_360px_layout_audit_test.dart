@@ -1,3 +1,4 @@
+import 'package:tmg_app/services/analytics/ai_executive_copilot_engine.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +63,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     final store = createMobileStore();
+    await tester.runAsync(() => AiExecutiveCopilotEngine.generateBriefing(store: store));
     await tester.pumpWidget(MaterialApp(home: AiExecutiveCopilotScreen(store: store)));
     await tester.pump();
     await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 3)));
