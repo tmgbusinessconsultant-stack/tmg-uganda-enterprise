@@ -212,6 +212,10 @@ class AiGovernancePolicyService {
     required String actorRole,
     required String actorName,
   }) async {
+    final normalizedRole = actorRole.trim().toUpperCase();
+    if (!const {'ADMIN', 'BOSS', 'OWNER', 'MANAGER', 'SYSTEM'}.contains(normalizedRole)) {
+      throw StateError('Unauthorized role ($actorRole) cannot modify tenant AI governance policy.');
+    }
     final cleanId = policy.businessId.trim();
     final normalized = policy.copyWith(
       retentionDays: policy.retentionDays.clamp(1, 3650),

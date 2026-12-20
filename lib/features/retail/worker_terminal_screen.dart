@@ -1,3 +1,4 @@
+import '../../services/security/tmg_workspace_authorization_service.dart';
 import '../../core/utils/country_dial_service.dart';
 import '../../widgets/country_phone_field.dart';
 import '../../services/pos/pos_receipt_security_service.dart';
@@ -74,6 +75,155 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     super.dispose();
   }
 
+  bool _isCheckingOut = false;
+
+  Future<void> _executeVerifiedCheckout({
+    required BuildContext context,
+    required BusinessModel biz,
+    required BranchModel branch,
+    required double finalPayable,
+    required double discountUGX,
+    required double rawDiscountVal,
+    required double taxRatePercent,
+    bool refocusSearchAfter = false,
+  }) async {
+    if (_isCheckingOut) return;
+    if (biz.isBlocked || biz.isViewOnlyLocked) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: TmgColors.statusRed,
+            content: Text('Sale unavailable: Workspace is suspended or view-only locked.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() => _isCheckingOut = true);
+    try {
+      if (_paymentMethod.isCredit) {
+        String? approvalPin;
+        if (finalPayable > widget.store.creditApprovalLimit &&
+            widget.store.currentUserRole == 'WORKER') {
+          final pinCtrl = TextEditingController();
+          approvalPin = await showDialog<String>(
+            context: context,
+            builder: (dCtx) => AlertDialog(
+              insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+              title: const Text('Supervisor / Owner Credit Approval'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Credit total (${widget.store.currencyCode}) exceeds limit (${widget.store.formatMoney(widget.store.creditApprovalLimit)}). Enter Supervisor or Owner 4-digit PIN:',
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: pinCtrl,
+                    maxLength: 4,
+                    keyboardType: TextInputType.number,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: '4-Digit Approval PIN *',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dCtx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(dCtx, pinCtrl.text.trim()),
+                  child: const Text('Approve'),
+                ),
+              ],
+            ),
+          );
+          if (!context.mounted) return;
+        }
+        final creditErr = widget.store.validateCreditCheckout(
+          branchId: branch.id,
+          amount: finalPayable,
+          customerName: _customerNameCtrl.text,
+          customerPhone: _customerPhoneCtrl.text,
+          approvalPin: approvalPin,
+        );
+        if (creditErr != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: TmgColors.statusRed,
+              content: Text(creditErr),
+            ),
+          );
+          return;
+        }
+      }
+
+      final exp = double.tryParse(_expCtrl.text) ?? 0;
+      final receipt = widget.store.checkoutCartWithReceipt(
+        branchId: branch.id,
+        workerName: _workerName,
+        cashierUserId: _workerId.isEmpty ? null : _workerId,
+        cashierEmployeeId: _workerId.isEmpty ? null : _workerId,
+        paymentMethod: _paymentMethod,
+        customerName: _customerNameCtrl.text.trim().isEmpty
+            ? 'Walk-In Customer'
+            : _customerNameCtrl.text.trim(),
+        customerPhone: _customerPhoneCtrl.text.trim(),
+        discountUGX: discountUGX,
+        discountLabel: _discountLabelCtrl.text.trim().isEmpty
+            ? (_discountType == 'PERCENT' && rawDiscountVal > 0
+                ? '${rawDiscountVal.toStringAsFixed(0)}% Off'
+                : 'Promo')
+            : _discountLabelCtrl.text.trim(),
+        expensesUGX: exp,
+        taxRatePercent: taxRatePercent,
+        taxInclusive: _taxInclusive,
+      );
+
+      if (receipt == null) {
+        final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(biz);
+        final reason = !decision.canCreateTransactions
+            ? (decision.denialReason.isNotEmpty ? decision.denialReason : 'Workspace license requires renewal.')
+            : (widget.store.cart.isEmpty
+                ? 'Cart is empty.'
+                : 'Checkout could not be completed. Check stock and workspace status.');
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: TmgColors.statusRed,
+              content: Text('Sale unavailable: $reason'),
+            ),
+          );
+        }
+        return;
+      }
+
+      _expCtrl.clear();
+      _discountCtrl.clear();
+      _discountLabelCtrl.clear();
+      _customerNameCtrl.clear();
+      _customerPhoneCtrl.clear();
+      setState(() => _paymentMethod = PaymentMethod.cash);
+      if (refocusSearchAfter) {
+        _searchFocusNode.requestFocus();
+      }
+      if (context.mounted && widget.store.autoShowReceiptAfterSale) {
+        showReceiptPreviewSheet(context, widget.store, receipt);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isCheckingOut = false);
+      } else {
+        _isCheckingOut = false;
+      }
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
@@ -137,6 +287,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
           ),
           const SizedBox(height: 12),
           TextField(
+            key: const Key('pos_unlock_pin_field'),
             controller: _pinCtrl,
             keyboardType: TextInputType.number,
             maxLength: 4,
@@ -156,6 +307,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
           ),
           const SizedBox(height: 12),
           ElevatedButton.icon(
+            key: const Key('pos_unlock_button'),
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusGreen,
               foregroundColor: Colors.white,
@@ -255,6 +407,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                     icon: const Icon(
                       Icons.receipt_long,
                       color: TmgColors.primaryNavy,
@@ -270,6 +424,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                     icon: const Icon(
                       Icons.build_circle_outlined,
                       color: TmgColors.primaryNavy,
@@ -306,6 +462,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       ),
                     ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                     icon: const Icon(
                       Icons.draw_outlined,
                       color: TmgColors.primaryNavy,
@@ -608,14 +766,19 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       ),
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 3),
-                        child: Wrap(
+child: Wrap(
                           spacing: 6,
                           runSpacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text(
-                              '${item.category}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 ${item.barcode}" : ""}',
-                              style: const TextStyle(fontSize: 11),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 160),
+                              child: Text(
+                                '${item.category}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 ${item.barcode}" : ""}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 11),
+                              ),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -628,8 +791,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               ),
                               child: Text(
                                 badgeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 9.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: badgeColor,
                                 ),
@@ -648,7 +813,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 child: Text(
                                   'IN CART \u00D7$inCartQty',
                                   style: const TextStyle(
-                                    fontSize: 9.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
                                   ),
@@ -1114,11 +1279,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         ),
                       const SizedBox(height: 2),
                       Text(
-                        'PAYABLE TOTAL: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})',
+                        'TOTAL TO PAY: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                          color: TmgColors.statusGreen,
+                          fontSize: 18,
+                          color: TmgColors.deepNavy,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -1141,143 +1306,18 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
-                          onPressed: biz.isBlocked || cartItems.isEmpty
+                          key: const Key('pos_complete_sale_button'),
+                          onPressed: biz.isBlocked || cartItems.isEmpty || _isCheckingOut
                               ? null
-                              : () async {
-                                  if (_paymentMethod.isCredit) {
-                                    String? approvalPin;
-                                    if (finalPayable >
-                                            widget.store.creditApprovalLimit &&
-                                        widget.store.currentUserRole ==
-                                            'WORKER') {
-                                      final pinCtrl = TextEditingController();
-                                      approvalPin = await showDialog<String>(
-                                        context: context,
-                                        builder: (dCtx) => AlertDialog(
-                                          insetPadding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 14,
-                                                vertical: 18,
-                                              ),
-                                          title: const Text(
-                                            'Supervisor / Owner Credit Approval',
-                                          ),
-                                          content: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                'Credit total (${widget.store.currencyCode}) exceeds limit (${widget.store.formatMoney(widget.store.creditApprovalLimit)}). Enter Supervisor or Owner 4-digit PIN:',
-                                              ),
-                                              const SizedBox(height: 10),
-                                              TextField(
-                                                controller: pinCtrl,
-                                                maxLength: 4,
-                                                keyboardType:
-                                                    TextInputType.number,
-                                                obscureText: true,
-                                                decoration:
-                                                    const InputDecoration(
-                                                      labelText: '4-Digit Approval PIN *',
-                                                      border:
-                                                          OutlineInputBorder(),
-                                                      isDense: true,
-                                                    ),
-                                              ),
-                                            ],
-                                          ),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.pop(dCtx),
-                                              child: const Text('Cancel'),
-                                            ),
-                                            ElevatedButton(
-                                              onPressed: () => Navigator.pop(
-                                                dCtx,
-                                                pinCtrl.text.trim(),
-                                              ),
-                                              child: const Text('Approve'),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                      if (!context.mounted) return;
-                                    }
-                                    final creditErr = widget.store
-                                        .validateCreditCheckout(
-                                          branchId: branch.id,
-                                          amount: finalPayable,
-                                          customerName: _customerNameCtrl.text,
-                                          customerPhone:
-                                              _customerPhoneCtrl.text,
-                                          approvalPin: approvalPin,
-                                        );
-                                    if (creditErr != null) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          backgroundColor: TmgColors.statusRed,
-                                          content: Text(creditErr),
-                                        ),
-                                      );
-                                      return;
-                                    }
-                                  }
-                                  final exp =
-                                      double.tryParse(_expCtrl.text) ?? 0;
-                                  final receipt = widget.store
-                                      .checkoutCartWithReceipt(
-                                        branchId: branch.id,
-                                        workerName: _workerName,
-                                        cashierUserId: _workerId.isEmpty
-                                            ? null
-                                            : _workerId,
-                                        cashierEmployeeId: _workerId.isEmpty
-                                            ? null
-                                            : _workerId,
-                                        paymentMethod: _paymentMethod,
-                                        customerName:
-                                            _customerNameCtrl.text
-                                                .trim()
-                                                .isEmpty
-                                            ? 'Walk-In Customer'
-                                            : _customerNameCtrl.text.trim(),
-                                        customerPhone: _customerPhoneCtrl.text
-                                            .trim(),
-                                        discountUGX: discountUGX,
-                                        discountLabel:
-                                            _discountLabelCtrl.text
-                                                .trim()
-                                                .isEmpty
-                                            ? (_discountType == 'PERCENT' &&
-                                                      rawDiscountVal > 0
-                                                  ? '${rawDiscountVal.toStringAsFixed(0)}% Off'
-                                                  : 'Promo')
-                                            : _discountLabelCtrl.text.trim(),
-                                        expensesUGX: exp,
-                                        taxRatePercent: taxRatePercent,
-                                        taxInclusive: _taxInclusive,
-                                      );
-                                  _expCtrl.clear();
-                                  _discountCtrl.clear();
-                                  _discountLabelCtrl.clear();
-                                  _customerNameCtrl.clear();
-                                  _customerPhoneCtrl.clear();
-                                  setState(
-                                    () => _paymentMethod = PaymentMethod.cash,
-                                  );
-                                  if (receipt != null &&
-                                      context.mounted &&
-                                      widget.store.autoShowReceiptAfterSale) {
-                                    showReceiptPreviewSheet(
-                                      context,
-                                      widget.store,
-                                      receipt,
-                                    );
-                                  }
-                                },
-                          icon: const Icon(Icons.receipt_long),
+                              : () => _executeVerifiedCheckout(
+                                    context: context,
+                                    biz: biz,
+                                    branch: branch,
+                                    finalPayable: finalPayable,
+                                    discountUGX: discountUGX,
+                                    rawDiscountVal: rawDiscountVal,
+                                    taxRatePercent: taxRatePercent,
+                                  ),                          icon: const Icon(Icons.receipt_long),
                           label: Text(
                             biz.isBlocked
                                 ? 'SHOP BLOCKED BY TMG'
@@ -1424,52 +1464,19 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       vertical: 11,
                     ),
                   ),
-                  onPressed: biz.isBlocked || _paymentMethod.isCredit
+                  key: const Key('pos_fast_pay_button'),
+                  onPressed: biz.isBlocked || _paymentMethod.isCredit || cartItems.isEmpty || _isCheckingOut
                       ? null
-                      : () {
-                          final exp = double.tryParse(_expCtrl.text) ?? 0;
-                          final receipt = widget.store.checkoutCartWithReceipt(
-                            branchId: branch.id,
-                            workerName: _workerName,
-                            cashierUserId: _workerId.isEmpty ? null : _workerId,
-                            cashierEmployeeId: _workerId.isEmpty
-                                ? null
-                                : _workerId,
-                            paymentMethod: _paymentMethod,
-                            customerName: _customerNameCtrl.text.trim().isEmpty
-                                ? 'Walk-In Customer'
-                                : _customerNameCtrl.text.trim(),
-                            customerPhone: _customerPhoneCtrl.text.trim(),
+                      : () => _executeVerifiedCheckout(
+                            context: context,
+                            biz: biz,
+                            branch: branch,
+                            finalPayable: finalPayable,
                             discountUGX: discountUGX,
-                            discountLabel:
-                                _discountLabelCtrl.text.trim().isEmpty
-                                ? (_discountType == 'PERCENT' &&
-                                          rawDiscountVal > 0
-                                      ? '${rawDiscountVal.toStringAsFixed(0)}% Off'
-                                      : 'Promo')
-                                : _discountLabelCtrl.text.trim(),
-                            expensesUGX: exp,
+                            rawDiscountVal: rawDiscountVal,
                             taxRatePercent: taxRatePercent,
-                            taxInclusive: _taxInclusive,
-                          );
-                          _expCtrl.clear();
-                          _discountCtrl.clear();
-                          _discountLabelCtrl.clear();
-                          _customerNameCtrl.clear();
-                          _customerPhoneCtrl.clear();
-                          setState(() => _paymentMethod = PaymentMethod.cash);
-                          _searchFocusNode.requestFocus();
-                          if (receipt != null &&
-                              context.mounted &&
-                              widget.store.autoShowReceiptAfterSale) {
-                            showReceiptPreviewSheet(
-                              context,
-                              widget.store,
-                              receipt,
-                            );
-                          }
-                        },
-                  icon: const Icon(Icons.flash_on, size: 16),
+                            refocusSearchAfter: true,
+                          ),                  icon: const Icon(Icons.flash_on, size: 16),
                   label: const Text(
                     'FAST PAY',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),

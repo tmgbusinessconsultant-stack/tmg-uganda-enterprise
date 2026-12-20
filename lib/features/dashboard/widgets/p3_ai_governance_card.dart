@@ -35,9 +35,16 @@ class _P3AiGovernanceCardState extends State<P3AiGovernanceCard> {
   }
 
   Future<void> _updatePolicy(TenantAiGovernancePolicy updated, String msg) async {
+    final currentRole = (widget.store.currentUserRole ?? '').trim().toUpperCase();
+    if (!const {'ADMIN', 'BOSS', 'OWNER', 'MANAGER'}.contains(currentRole)) {
+      if (mounted) {
+        setState(() => _statusMessage = 'Access denied: Owner or Manager authorization required to update AI policy.');
+      }
+      return;
+    }
     final saved = await AiGovernancePolicyService.savePolicy(
       policy: updated,
-      actorRole: widget.store.currentUserRole ?? 'BOSS',
+      actorRole: currentRole,
       actorName: widget.store.loggedInUserName.isNotEmpty
           ? widget.store.loggedInUserName
           : widget.store.activeBusiness.bossName,

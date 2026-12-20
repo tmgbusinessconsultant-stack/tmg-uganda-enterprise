@@ -1,3 +1,6 @@
+import 'platform_admin_navigation.dart';
+import '../../services/governance/platform_admin_access_service.dart';
+import '../../services/governance/platform_revenue_metrics_service.dart';
 import '../device_intelligence/presentation/device_intelligence_admin_tab.dart';
 
 import 'package:share_plus/share_plus.dart';
@@ -34,11 +37,22 @@ class TmgAdminPanelScreen extends StatefulWidget {
 class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
   String _search = '';
   String _filter = 'ALL';
-  int _adminTab = 0; // 0 = Client Fleet, 1 = MoMo & AI Fleet, 2 = Support Chat
+  int _adminTab = 0; // Legacy tab index mapped via PlatformAdminNavigation
+  PlatformAdminCategory _selectedCategory = PlatformAdminCategory.overview;
+  bool _sidebarExpanded = true;
+
+  void _selectCategory(PlatformAdminCategory category) {
+    final nav = PlatformAdminNavigation.itemFor(category);
+    setState(() {
+      _selectedCategory = category;
+      _adminTab = nav.legacyAdminTab;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.store.currentUserRole != 'ADMIN') {
+    final auth = PlatformAdminAccessService.evaluate(widget.store);
+    if (!auth.allowed) {
       return const Center(
         child: Text(
           'ACCESS DENIED \u2014 TMG PLATFORM ADMIN ONLY',
@@ -77,7 +91,75 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
       }
     }
 
-    return Column(
+    final isDesktop = MediaQuery.of(context).size.width >= 900;
+    Widget buildNavMenu({bool inDrawer = false}) {
+      return Material(
+        color: TmgColors.deepNavy,
+        child: SizedBox(
+          width: inDrawer ? null : (_sidebarExpanded ? 232 : 68),
+          child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              color: TmgColors.primaryNavy,
+              child: Row(
+                children: [
+                  const Icon(Icons.admin_panel_settings, color: Colors.amberAccent, size: 22),
+                  if (inDrawer || _sidebarExpanded) ...[
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'TMG Command Center',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                  if (!inDrawer)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(_sidebarExpanded ? Icons.chevron_left : Icons.chevron_right, color: Colors.white70, size: 18),
+                      onPressed: () => setState(() => _sidebarExpanded = !_sidebarExpanded),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: PlatformAdminNavigation.items.map((item) {
+                  final selected = _selectedCategory == item.category;
+                  return ListTile(
+                    dense: true,
+                    selected: selected,
+                    selectedTileColor: Colors.white.withValues(alpha: 0.14),
+                    leading: Icon(item.icon, color: selected ? Colors.amberAccent : Colors.white70, size: 20),
+                    title: (inDrawer || _sidebarExpanded)
+                        ? Text(
+                            item.label,
+                            style: TextStyle(
+                              color: selected ? Colors.white : Colors.white70,
+                              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                              fontSize: 12.5,
+                            ),
+                          )
+                        : null,
+                    onTap: () {
+                      _selectCategory(item.category);
+                      if (inDrawer) Navigator.pop(context);
+                    },
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+        ),
+      );
+    }
+
+    final mainWorkspace = Column(
       children: [
         Container(
           width: double.infinity,
@@ -356,39 +438,16 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
               if (_adminTab == 0 || _adminTab == 1)
                 Builder(
                   builder: (context) {
-                    final currency = activeBiz.currencyCode;
-                    final totalMrr = clients.fold<double>(
-                      0,
-                      (acc, b) =>
-                          acc +
-                          CurrencyService.convert(
-                            b.monthlyFeeUGX,
-                            b.currencyCode,
-                            currency,
-                          ),
-                    );
-                    final totalArr = totalMrr * 12;
-                    final collected = clients.fold<double>(
-                      0,
-                      (acc, b) =>
-                          acc +
-                          CurrencyService.convert(
-                            b.amountPaidUGX,
-                            b.currencyCode,
-                            currency,
-                          ),
-                    );
-                    final activeCount = clients
-                        .where((b) => !b.isBlocked)
-                        .length;
-                    final blockedCount = clients
-                        .where((b) => b.isBlocked)
-                        .length;
-                    final churnPct = clients.isEmpty
-                        ? 0.0
-                        : (blockedCount / clients.length) * 100.0;
-                    final collectionPct = totalMrr > 0
-                        ? (collected / totalMrr) * 100.0
+final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
+                    final currency = revSnap.reportingCurrency;
+                    final totalMrr = revSnap.contractedMrrUsd;
+                    final totalArr = revSnap.projectedArrUsd;
+                    final collected = revSnap.verifiedCollectedUsd;
+                    final activeCount = revSnap.activePaidSubscriptions;
+                    final blockedCount = revSnap.blockedTenants;
+                    final churnPct = revSnap.blockedTenantRatioPercent;
+                    final collectionPct = (totalMrr + revSnap.outstandingBalanceUsd) > 0
+                        ? (collected / (totalMrr + revSnap.outstandingBalanceUsd)) * 100.0
                         : 0.0;
 
                     return Card(
@@ -474,7 +533,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                                   ),
                                 ),
                                 Text(
-                                  "Churn Risk: ${churnPct.toStringAsFixed(1)}%",
+                                  "Blocked Ratio: ${churnPct.toStringAsFixed(1)}%",
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
@@ -495,7 +554,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                                       'Region: ${widget.store.isGlobalMarket ? "GLOBAL" : "AFRICA"}\n'
                                       'MRR: ${CurrencyService.format(totalMrr, currency)} | ARR: ${CurrencyService.format(totalArr, currency)}\n'
                                       'Active Fleet: $activeCount / ${clients.length} (Blocked: $blockedCount)\n'
-                                      'Collection: ${collectionPct.toStringAsFixed(1)}% | Churn Risk: ${churnPct.toStringAsFixed(1)}%';
+                                      'Collection: ${collectionPct.toStringAsFixed(1)}% | Blocked Ratio: ${churnPct.toStringAsFixed(1)}%';
                                   SharePlus.instance.share(
                                     ShareParams(text: hqSummary),
                                   );
@@ -1225,8 +1284,29 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
         ),
       ],
     );
+    final activeNav = PlatformAdminNavigation.itemFor(_selectedCategory);
+    return Scaffold(
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              backgroundColor: TmgColors.primaryNavy,
+              foregroundColor: Colors.white,
+              title: Text(
+                'TMG Command Center â€¢ ${activeNav.label}',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+            ),
+      drawer: isDesktop ? null : Drawer(child: buildNavMenu(inDrawer: true)),
+      body: isDesktop
+          ? Row(
+              children: [
+                buildNavMenu(inDrawer: false),
+                Expanded(child: mainWorkspace),
+              ],
+            )
+          : mainWorkspace,
+    );
   }
-
   void _showPriceDialog(BuildContext context, BusinessModel targetBiz) {
     final priceCtrl = TextEditingController(
       text: targetBiz.monthlyFeeUGX.toStringAsFixed(0),

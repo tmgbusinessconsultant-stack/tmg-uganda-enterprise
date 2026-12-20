@@ -192,6 +192,92 @@ try {
     }
   }
 
+  bool _showAllSuggestions = false;
+
+  Widget _buildFormattedAssistantBody(String rawText, {bool isError = false}) {
+    final cleaned = rawText.trim();
+    final splitIdx = cleaned.indexOf('\n### 2.');
+    final primaryPart = splitIdx > 0 ? cleaned.substring(0, splitIdx).trim() : cleaned;
+    final secondaryPart = splitIdx > 0 ? cleaned.substring(splitIdx + 1).trim() : '';
+
+    List<Widget> renderLines(String block, {double bodySize = 13.5}) {
+      final widgets = <Widget>[];
+      for (final rawLine in block.split('\n')) {
+        final line = rawLine.trim();
+        if (line.isEmpty) {
+          widgets.add(const SizedBox(height: 6));
+          continue;
+        }
+        if (line.startsWith('### ')) {
+          widgets.add(
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+              child: Text(
+                line.substring(4).trim(),
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: isError ? TmgColors.statusRed : TmgColors.deepNavy,
+                ),
+              ),
+            ),
+          );
+        } else {
+          final displayLine = line.replaceAll('**', '');
+          widgets.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text(
+                displayLine,
+                style: TextStyle(
+                  fontSize: bodySize,
+                  height: 1.45,
+                  color: isError ? TmgColors.statusRed : TmgColors.textDark,
+                ),
+              ),
+            ),
+          );
+        }
+      }
+      return widgets;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ...renderLines(primaryPart, bodySize: 13.8),
+        if (secondaryPart.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+              childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              dense: true,
+              collapsedBackgroundColor: Colors.white.withValues(alpha: 0.7),
+              backgroundColor: Colors.white.withValues(alpha: 0.9),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              title: const Text(
+                'Shift Context & Security Guardrails',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: TmgColors.primaryNavy,
+                ),
+              ),
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: renderLines(secondaryPart, bodySize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
   Widget _buildStructuredCard(CopilotResponse resp, String role) {
     final upperRole = role.toUpperCase();
     final isError = resp.type == CopilotResponseType.error;
@@ -272,14 +358,7 @@ try {
           ),
           const SizedBox(height: 8),
         ],
-        Text(
-          resp.answer,
-          style: TextStyle(
-            fontSize: 12.5,
-            height: 1.4,
-            color: isError ? TmgColors.statusRed : Colors.black87,
-          ),
-        ),
+        _buildFormattedAssistantBody(resp.answer, isError: isError),
         if (resp.recommendations.isNotEmpty) ...[
           const SizedBox(height: 8),
           ...resp.recommendations.map(
@@ -554,10 +633,7 @@ try {
                             )
                           : (msg.structured != null
                               ? _buildStructuredCard(msg.structured!, role)
-                              : Text(
-                                  msg.text,
-                                  style: const TextStyle(fontSize: 12.5, height: 1.4),
-                                )),
+                              : _buildFormattedAssistantBody(msg.text)),
                     ),
                   );
                 },
@@ -579,15 +655,24 @@ try {
                 child: Wrap(
                   spacing: 6,
                   runSpacing: 4,
-                  children: suggestions
-                      .map(
+                  children: [
+                    ...(_showAllSuggestions ? suggestions : suggestions.take(3)).map(
                         (s) => ActionChip(
                           visualDensity: VisualDensity.compact,
                           label: Text(s, style: const TextStyle(fontSize: 11)),
                           onPressed: () => _sendQuestion(s),
                         ),
-                      )
-                      .toList(),
+                      ),
+                    if (suggestions.length > 3)
+                      ActionChip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text(
+                          _showAllSuggestions ? 'Show Less' : 'More Suggestions (+${suggestions.length - 3})',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: TmgColors.primaryNavy),
+                        ),
+                        onPressed: () => setState(() => _showAllSuggestions = !_showAllSuggestions),
+                      ),
+                  ],
                 ),
               ),
             ),
