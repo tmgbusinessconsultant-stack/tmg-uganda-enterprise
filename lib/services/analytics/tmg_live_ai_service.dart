@@ -35,11 +35,13 @@ class AiChatTurn {
 class AiCoPilotReply {
   final String text;
   final bool isLiveOnline;
+  final bool isDemoMode;
   final bool fromCache;
   final String? diagnosticNote;
   const AiCoPilotReply({
     required this.text,
     required this.isLiveOnline,
+    this.isDemoMode = false,
     this.fromCache = false,
     this.diagnosticNote,
   });
@@ -108,21 +110,28 @@ class TmgLiveAiService {
       );
     }
     var idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
-    if (idToken == null || idToken.trim().isEmpty) {
+    if ((idToken == null || idToken.trim().isEmpty) && TmgAiGatewayClient.httpClientOverride == null) {
       await FirebaseAuthGuard.ensureSilentSession();
       idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
     }
     final activeRole = (store.currentUserRole ?? '').trim().toUpperCase();
-    if ((idToken == null || idToken.trim().isEmpty) && activeRole.isEmpty) {
-      final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(
+    final isDemoWorkspace =
+        store.activeBusinessId.trim().startsWith('demo_') ||
+        store.activeBusinessId.trim().startsWith('demo-');
+    if ((idToken == null || idToken.trim().isEmpty) && TmgAiGatewayClient.httpClientOverride == null) {
+      final demoAnswer = TmgOfflineFeatureCoach.formatExecutiveStandard(
         store: store,
         rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),
       );
+      final modeTag = (isDemoWorkspace || activeRole.isNotEmpty)
+          ? '[Interactive Demo AI - Sign in with your verified workspace account for live cloud Gemini AI]'
+          : '[Offline Sector Coach Active]';
       return AiCoPilotReply(
-        text: '$offline\n\n[Offline Sector Coach Active]',
+        text: '$demoAnswer\n\n$modeTag',
         isLiveOnline: false,
+        isDemoMode: isDemoWorkspace || activeRole.isNotEmpty,
         diagnosticNote:
-            'Sign in to a workspace to use live AI gateway',
+            'Demo or unauthenticated session using local workspace intelligence',
       );
     }
     final now = DateTime.now();

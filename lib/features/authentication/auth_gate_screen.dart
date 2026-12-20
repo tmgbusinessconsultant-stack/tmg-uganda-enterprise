@@ -788,7 +788,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Explore the unified TMG Enterprise Business OS (v5.1.0) \u2014 built for Retail, Pharmacy, Restaurant, Construction, Chemical/Process, Logistics, Manufacturing, Education, Professional Services, Distribution, NGO & Government:',
+              'Explore the unified TMG Enterprise Business OS (v${AppReleaseConfig.installedVersion}) \u2014 built for Retail, Pharmacy, Restaurant, Construction, Chemical/Process, Logistics, Manufacturing, Education, Professional Services, Distribution, NGO & Government:',
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,

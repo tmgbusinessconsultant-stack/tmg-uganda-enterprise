@@ -1,3 +1,4 @@
+import '../../config/app_release_config.dart';
 import '../../core/governance/tenant_data_context.dart';
 import '../../core/ontology/money.dart';
 import '../../core/tax/jurisdiction_tax_engine.dart';
@@ -562,7 +563,7 @@ class EnterpriseReportingEngine {
       }
     }
     buf.writeln('------------------------------------');
-    buf.writeln('_Sent via TMG Business Operating System v5.3.0_');
+    buf.writeln('_Sent via TMG Business Operating System v${AppReleaseConfig.installedVersion}_');
     return buf.toString();
   }
 

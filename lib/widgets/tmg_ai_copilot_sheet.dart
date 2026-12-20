@@ -57,6 +57,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
   final List<_CopilotMsg> _history = [];
   bool _isThinking = false;
   bool? _lastReplyLiveOverride;
+  bool? _lastReplyDemoOverride;
 
   String get _resolvedRole {
     if (widget.store.isPersonalWorkspace) return 'PERSONAL';
@@ -157,6 +158,7 @@ try {
       if (!mounted) return;
       setState(() {
         _lastReplyLiveOverride = reply.isLiveOnline;
+        _lastReplyDemoOverride = reply.isDemoMode;
         _history.add(
           _CopilotMsg(
             isUser: false,
@@ -519,7 +521,12 @@ try {
                       Text(
                         hasLiveKey
                             ? 'Live Gemini AI • Grounded Workspace Intelligence'
-                            : 'Offline App & Sector Coach',
+                            : ((_lastReplyDemoOverride ??
+                                    widget.store.activeBusinessId
+                                        .trim()
+                                        .startsWith('demo'))
+                                ? 'Interactive Demo AI • Local Workspace & Sector Coach'
+                                : 'Offline App & Sector Coach'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -533,9 +540,21 @@ try {
                 Chip(
                   backgroundColor: hasLiveKey
                       ? TmgColors.statusGreen
-                      : TmgColors.primaryNavy,
+                      : ((_lastReplyDemoOverride ??
+                              widget.store.activeBusinessId
+                                  .trim()
+                                  .startsWith('demo'))
+                          ? Colors.amber.shade800
+                          : TmgColors.primaryNavy),
                   label: Text(
-                    hasLiveKey ? 'LIVE' : 'OFFLINE',
+                    hasLiveKey
+                        ? 'LIVE'
+                        : ((_lastReplyDemoOverride ??
+                                widget.store.activeBusinessId
+                                    .trim()
+                                    .startsWith('demo'))
+                            ? 'DEMO'
+                            : 'OFFLINE'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,
