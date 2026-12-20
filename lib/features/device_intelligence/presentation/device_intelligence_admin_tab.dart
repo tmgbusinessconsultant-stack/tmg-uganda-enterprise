@@ -434,6 +434,7 @@ class _DeviceIntelligenceAdminTabState
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue:
                       _selectedCompanyId ??
                       (widget.store.isPlatformGovernanceMode

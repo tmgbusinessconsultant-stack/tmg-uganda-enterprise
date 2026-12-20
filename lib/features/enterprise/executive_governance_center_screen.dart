@@ -1,4 +1,4 @@
-﻿import '../dashboard/widgets/commercial_marketplace_card.dart';
+import '../dashboard/widgets/commercial_marketplace_card.dart';
 import '../dashboard/widgets/p3_ai_governance_card.dart';
 import '../dashboard/widgets/p4_ecosystem_marketplace_card.dart';
 import '../dashboard/widgets/customer_success_adoption_card.dart';
@@ -44,7 +44,7 @@ class ExecutiveGovernanceCenterScreen extends StatefulWidget {
     super.key,
     required this.store,
     required this.branchId,
-    this.initialSection = 'all',
+    this.initialSection = 'exec',
   });
 
   @override
@@ -71,6 +71,27 @@ class _ExecutiveGovernanceCenterScreenState
 
   @override
   Widget build(BuildContext context) {
+    final role = (widget.store.currentUserRole ?? '').trim().toUpperCase();
+    final canAccessGovernance = const {'ADMIN', 'BOSS', 'OWNER', 'MANAGER', 'SUPERVISOR'}.contains(role);
+    if (!canAccessGovernance) {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: TmgColors.primaryNavy,
+          foregroundColor: Colors.white,
+          title: const Text('Executive Governance Center'),
+        ),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Access Restricted: Business Owner or Authorized Manager permissions are required to view Executive Governance.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
@@ -90,6 +111,23 @@ class _ExecutiveGovernanceCenterScreenState
       body: FutureBuilder<ExecutiveGovernanceSnapshot>(
         future: _future,
         builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline, color: TmgColors.statusRed, size: 36),
+                    const SizedBox(height: 8),
+                    const Text('Unable to load Business Governance snapshot.', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(onPressed: _reload, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+                  ],
+                ),
+              ),
+            );
+          }
           if (!snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -322,14 +360,14 @@ class _ExecutiveGovernanceCenterScreenState
                           Icon(Icons.fact_check,
                               size: 18, color: TmgColors.primaryNavy),
                           SizedBox(width: 8),
-                          Text('PLATFORM HEALTH & AUDIT COMPLIANCE TRAIL',
+                          Text('BUSINESS WORKSPACE HEALTH & AUDIT TRAIL',
                               style: TextStyle(
                                   fontWeight: FontWeight.bold, fontSize: 12.5)),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Sync Queue: ${data.pendingSyncCount} pending \u2022 Hive Persistence: ${data.storageHealthy ? "HEALTHY (5 Enterprise Boxes)" : "CHECK"}',
+                        'Sync Queue: ${data.pendingSyncCount} pending \u2022 Local Storage: ${data.storageHealthy ? "VERIFIED ACTIVE" : "UNVERIFIED"} \u2022 Scope: ${widget.store.activeBusiness.businessName}',
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w600),
                       ),
@@ -401,10 +439,10 @@ class _ExecutiveGovernanceCenterScreenState
                         runSpacing: 6,
                         children: [
                           for (final tab in const [
-                            ('all', 'All Modules (22)'),
-                            ('exec', 'Executive 360°'),
+                            ('exec', 'Overview & Branches'),
                             ('finance', 'Finance & Ops'),
-                            ('security', 'Security & APIs'),
+                            ('security', 'Compliance & Security'),
+                            ('all', 'All Business Modules'),
                           ])
                             fl.ChoiceChip(
                               label: fl.Text(tab.$2, style: const fl.TextStyle(fontSize: 11.5, fontWeight: fl.FontWeight.w600)),

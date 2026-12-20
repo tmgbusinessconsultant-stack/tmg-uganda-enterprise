@@ -1,3 +1,5 @@
+import '../../../services/governance/platform_admin_access_service.dart';
+import '../../../services/offline/tmg_store.dart';
 import '../../developer_auth/developer_auth_gate.dart';
 import '../../../services/enterprise/enterprise_p2_engine.dart';
 import '../../../services/governance/platform_governance_control_service.dart';
@@ -8,7 +10,8 @@ import '../domain/platform_v2_models.dart';
 import '../services/tmg_platform_v2_service.dart';
 
 class PlatformV2AdminTab extends StatefulWidget {
-  const PlatformV2AdminTab({super.key});
+  final TmgStore? store;
+  const PlatformV2AdminTab({super.key, this.store});
 
   @override
   State<PlatformV2AdminTab> createState() => _PlatformV2AdminTabState();
@@ -221,19 +224,38 @@ class _PlatformV2AdminTabState extends State<PlatformV2AdminTab> {
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white),
 onPressed: () async {
-await SubscriptionPaymentService.instance.verifyAndActivatePendingPayment(
-paymentId: p['paymentId'].toString(),
-adminName: 'Platform Admin',
+final activeStore = widget.store;
+if (activeStore != null) {
+  final err = PlatformAdminAccessService.validatePaymentApproval(store: activeStore, intent: p);
+  if (err != null) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+    }
+    return;
+  }
+}
+final actor = activeStore != null ? PlatformAdminAccessService.evaluate(activeStore).actorName : 'Verified HQ Operator';
+final verifyErr = await SubscriptionPaymentService.instance.verifyAndActivatePendingPayment(
+  paymentId: p['paymentId'].toString(),
+  adminName: actor,
 );
+if (verifyErr != null && context.mounted) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(verifyErr)));
+}
 if (mounted) setState(() {});
 },
 child: const Text('Verify & Activate', style: TextStyle(fontSize: 11)),
 ),
 TextButton(
 onPressed: () async {
+final activeStore = widget.store;
+if (activeStore != null && !PlatformAdminAccessService.evaluate(activeStore).allowed) {
+  return;
+}
+final actor = activeStore != null ? PlatformAdminAccessService.evaluate(activeStore).actorName : 'Verified HQ Operator';
 await SubscriptionPaymentService.instance.rejectPendingPayment(
-paymentId: p['paymentId'].toString(),
-adminName: 'Platform Admin',
+  paymentId: p['paymentId'].toString(),
+  adminName: actor,
 );
 if (mounted) setState(() {});
 },
@@ -327,12 +349,14 @@ Card(
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'GLOBAL PLATFORM BROADCAST & VERSION GATE',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                            color: TmgColors.primaryNavy,
+                        const Expanded(
+                          child: Text(
+                            'GLOBAL PLATFORM BROADCAST & VERSION GATE',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              color: TmgColors.primaryNavy,
+                            ),
                           ),
                         ),
                         Chip(

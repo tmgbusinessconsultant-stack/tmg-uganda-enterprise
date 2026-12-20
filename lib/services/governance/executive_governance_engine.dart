@@ -1,4 +1,5 @@
-﻿import '../firebase/enterprise_cloud_sync_service.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import '../firebase/enterprise_cloud_sync_service.dart';
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
 import '../offline/tmg_store.dart';
@@ -61,6 +62,7 @@ class ExecutiveGovernanceEngine {
         .length;
     final delayed = store.supplierOrders
         .where((o) =>
+            o.companyId == biz.id &&
             o.status != 'DELIVERED' &&
             o.status != 'CANCELLED' &&
             now.isAfter(o.neededBy))
@@ -83,7 +85,13 @@ class ExecutiveGovernanceEngine {
         .where((a) => a.status == ApprovalDecisionStatus.pending)
         .length;
     final decidedApr = aprs.length - pendingApr;
-    final auditEntries = await AuditLogService.all(businessId: biz.id);
+    final allTenantEntries = await AuditLogService.all(businessId: biz.id);
+    final auditEntries = allTenantEntries.where((e) {
+      final roleUpper = e.actorRole.trim().toUpperCase();
+      final actionUpper = e.action.trim().toUpperCase();
+      final isPlatformGatewayEvent = roleUpper == 'SYSTEM' && actionUpper.startsWith('AI_GATEWAY_');
+      return !isPlatformGatewayEvent;
+    }).toList();
     DateTime? lastBackup;
     DateTime? lastRestore;
     for (final entry in auditEntries) {
@@ -149,7 +157,7 @@ class ExecutiveGovernanceEngine {
       lastBackupAt: lastBackup,
       lastRestoreAt: lastRestore,
       pendingSyncCount: store.pendingSyncCount + EnterpriseCloudSyncService.pendingCountForBusiness(biz.id),
-      storageHealthy: true,
+      storageHealthy: Hive.isBoxOpen('tmg_enterprise_box_v1') || Hive.isBoxOpen('tmg_audit_logs_v1'),
       recentAuditEntries: auditEntries.take(8).toList(),
     );
   }

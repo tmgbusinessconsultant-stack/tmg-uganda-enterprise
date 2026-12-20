@@ -33,18 +33,44 @@ Future<void> _prepareArabicRtlReceiptIfNeeded({
   }
 }
 
+enum PosReceiptRegistrationState {
+  notAttempted,
+  pending,
+  confirmed,
+  failed,
+}
+
+final Map<String, PosReceiptRegistrationState> _receiptRegistrationStates =
+    <String, PosReceiptRegistrationState>{};
+
+PosReceiptRegistrationState receiptRegistrationStateFor(
+  String businessId,
+  String receiptId,
+) {
+  return _receiptRegistrationStates['$businessId:$receiptId'] ??
+      PosReceiptRegistrationState.notAttempted;
+}
+
 Future<void> _registerPosReceiptPassport(
   BusinessModel biz,
   PosReceiptModel receipt,
 ) async {
+  final key = '${biz.id}:${receipt.id}';
+  final current = _receiptRegistrationStates[key];
+  if (current == PosReceiptRegistrationState.pending ||
+      current == PosReceiptRegistrationState.confirmed) {
+    return;
+  }
+  _receiptRegistrationStates[key] = PosReceiptRegistrationState.pending;
   try {
-    await http
+    final res = await http
         .post(
           Uri.parse(
             'https://tmg-render-backend.onrender.com/api/pos/receipts/register',
           ),
           headers: const {'Content-Type': 'application/json'},
           body: jsonEncode({
+            'receiptId': receipt.id,
             'receiptNumber': receipt.receiptNumber,
             'businessId': biz.id,
             'businessName': biz.businessName,
@@ -66,7 +92,14 @@ Future<void> _registerPosReceiptPassport(
           }),
         )
         .timeout(const Duration(seconds: 7));
-  } catch (_) {}
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      _receiptRegistrationStates[key] = PosReceiptRegistrationState.confirmed;
+    } else {
+      _receiptRegistrationStates[key] = PosReceiptRegistrationState.failed;
+    }
+  } catch (_) {
+    _receiptRegistrationStates[key] = PosReceiptRegistrationState.failed;
+  }
 }
 
 void showReceiptPreviewSheet(

@@ -1,4 +1,5 @@
-﻿import 'package:http/http.dart' as http;
+import '../../../services/analytics/tmg_ai_gateway_client.dart';
+import 'package:http/http.dart' as http;
 import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -315,29 +316,92 @@ class SubscriptionPaymentService extends ChangeNotifier {
     return (error: null, paymentId: paymentId);
   }
 
-  /// Spark-Compatible Admin Verification: Approves payment & upgrades user subscriptionPlanId
+  static const String _adminVerifyEndpoint =
+      'https://onrender.com';
+
+  /// Server-Authoritative Super Admin Verification:
+  /// Requires authenticated Firebase ID token + trusted providerReference + server 200 confirmation.
+  /// Never grants paid subscription entitlements locally if backend verification fails or is offline.
   Future<String?> verifyAndActivatePendingPayment({
     required String paymentId,
     required String adminName,
+    String? providerReference,
+    Future<String?> Function()? tokenResolver,
+    Future<http.Response> Function(Uri uri, {Map<String, String>? headers, Object? body})? httpPost,
   }) async {
     await ensureHydrated();
     final idx = _intents.indexWhere((p) => p['paymentId'] == paymentId);
     if (idx < 0) return 'Payment intent not found.';
+    if (adminName.trim().isEmpty) {
+      return 'Authenticated administrator identity is required.';
+    }
 
     final item = _intents[idx];
-    if (item['status'] == 'VERIFIED') return 'Payment already verified.';
+    final currentStatus = (item['status'] ?? 'PENDING').toString().toUpperCase();
+    if (currentStatus == 'VERIFIED') return 'Payment already verified.';
+    if (currentStatus == 'REJECTED') {
+      return 'Rejected payment intent cannot be activated.';
+    }
+
+    final resolvedRef = (providerReference ?? item['providerReference'] ?? item['reference'] ?? paymentId)
+        .toString()
+        .trim();
+    if (resolvedRef.isEmpty) {
+      return 'Trusted payment-provider reference is required.';
+    }
+
+    final resolveToken = tokenResolver ?? TmgAiGatewayClient.resolveFirebaseIdToken;
+    final token = await resolveToken();
+    if (token == null || token.trim().isEmpty) {
+      return 'Authenticated online Super Admin session is required to verify payments.';
+    }
+
+    final postFn = httpPost ?? http.post;
+    late final http.Response res;
+    try {
+      res = await postFn(
+        Uri.parse(_adminVerifyEndpoint),
+        headers: <String, String>{
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${token.trim()}',
+        },
+        body: jsonEncode(<String, dynamic>{
+          'paymentId': paymentId,
+          'providerReference': resolvedRef,
+        }),
+      ).timeout(const Duration(seconds: 20));
+    } on Exception catch (e) {
+      return 'Unable to reach billing verification server: $e';
+    }
+
+    if (res.statusCode != 200) {
+      try {
+        final errBody = jsonDecode(res.body);
+        if (errBody is Map && errBody['error'] != null) {
+          return errBody['error'].toString();
+        }
+      } catch (_) {}
+      return 'Server rejected payment verification (HTTP ${res.statusCode}).';
+    }
+
+    Map<String, dynamic> verifiedBody = const <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map<String, dynamic>) verifiedBody = decoded;
+    } catch (_) {}
 
     final nowUtc = DateTime.now().toUtc();
     final uid = (item['uid'] ?? '').toString();
-    final targetPlanId = (item['planId'] ?? 'business').toString();
-    final billingCycle = (item['billingCycle'] ?? 'monthly').toString();
-    final days = billingCycle == 'yearly' ? 365 : 30;
-    final expiresAtUtc = nowUtc.add(Duration(days: days));
+    final targetPlanId = (verifiedBody['planId'] ?? item['planId'] ?? 'business').toString();
+    final expiresAtUtc = (verifiedBody['expiresAtUtc'] ?? '').toString();
 
     item['status'] = 'VERIFIED';
+    item['providerReference'] = resolvedRef;
     item['verifiedBy'] = adminName;
     item['verifiedAtUtc'] = nowUtc.toIso8601String();
-    item['expiresAtUtc'] = expiresAtUtc.toIso8601String();
+    if (expiresAtUtc.isNotEmpty) {
+      item['expiresAtUtc'] = expiresAtUtc;
+    }
 
     final v2 = TmgPlatformV2Service.instance;
     for (final u in v2.allUsers) {
@@ -350,31 +414,8 @@ class SubscriptionPaymentService extends ChangeNotifier {
       v2.activeUser!.subscriptionPlanId = targetPlanId;
     }
 
-    if (_cloudReady) {
-      try {
-        await FirebaseFirestore.instance.collection('payments').doc(paymentId).set(item, SetOptions(merge: true));
-        if (uid.isNotEmpty) {
-          await FirebaseFirestore.instance.collection('users').doc(uid).set({
-            'subscriptionPlanId': targetPlanId,
-            'status': 'ACTIVE',
-            'subscriptionUpdatedAtUtc': nowUtc.toIso8601String(),
-            'subscriptionExpiresAtUtc': expiresAtUtc.toIso8601String(),
-          }, SetOptions(merge: true));
-        }
-        await FirebaseFirestore.instance.collection('audit_logs').add({
-          'action': 'SUBSCRIPTION_VERIFIED_BY_ADMIN',
-          'paymentId': paymentId,
-          'uid': uid,
-          'planId': targetPlanId,
-          'verifiedBy': adminName,
-          'timestampUtc': nowUtc.toIso8601String(),
-        });
-      } on Exception catch (e) {
-        debugPrint('Admin verification cloud sync warning: $e');
-      }
-    }
-
     await _persist();
+    notifyListeners();
     return null;
   }
 
