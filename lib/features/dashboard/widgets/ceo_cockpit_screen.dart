@@ -1,4 +1,4 @@
-﻿import 'package:fl_chart/fl_chart.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -97,6 +97,7 @@ class _CeoCockpitScreenState extends State<CeoCockpitScreen> {
             : TmgColors.statusRed;
 
     return Scaffold(
+      backgroundColor: TmgColors.bgLight,
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
         foregroundColor: Colors.white,
@@ -111,9 +112,9 @@ class _CeoCockpitScreenState extends State<CeoCockpitScreen> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.grey.shade300),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: TmgColors.borderSubtle),
             ),
             child: Row(
               children: [

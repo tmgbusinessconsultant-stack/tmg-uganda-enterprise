@@ -689,109 +689,126 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               ),
                             ),
 
-                          ShaderMask(
-                            shaderCallback: (bounds) => const LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              colors: [
-                                Colors.transparent,
-                                Colors.black,
-                                Colors.black,
-                                Colors.transparent,
-                              ],
-                              stops: [0.0, 0.02, 0.98, 1.0],
-                            ).createShader(bounds),
-                            blendMode: BlendMode.dstIn,
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  ChoiceChip(
-                                    selectedColor: TmgColors.primaryNavy,
-                                    label: Text(
-                                      'ALL BRANCHES',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        color: _selectedBranchId == 'ALL'
-                                            ? Colors.white
-                                            : TmgColors.primaryNavy,
-                                      ),
-                                    ),
-                                    selected: _selectedBranchId == 'ALL',
-                                    onSelected: (_) => setState(
-                                      () => _selectedBranchId = 'ALL',
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  ...biz.branches.map((b) {
-                                    final sel = _selectedBranchId == b.id;
-                                    return Padding(
-                                      padding: const EdgeInsets.only(right: 6),
-                                      child: ChoiceChip(
-                                        selectedColor: TmgColors.primaryNavy,
-                                        label: Text(
-                                          '${b.name} (${b.openTime}-${b.closeTime})',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                            color: sel
-                                                ? Colors.white
-                                                : TmgColors.primaryNavy,
-                                          ),
-                                        ),
-                                        selected: sel,
-                                        onSelected: (_) => setState(
-                                          () => _selectedBranchId = b.id,
-                                        ),
-                                      ),
-                                    );
-                                  }),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _kpiCard(
+                          Builder(
+                            builder: (context) {
+                              final selectedBranchName = _selectedBranchId == 'ALL'
+                                  ? 'All Branches (${biz.branches.length})'
+                                  : biz.branches
+                                      .where((b) => b.id == _selectedBranchId)
+                                      .map((b) => b.name)
+                                      .fold<String>('Selected Branch', (_, name) => name);
+                              final operatingProfit = totalSales - totalExpenses;
+                              final cards = [
+                                _kpiCard(
                                   'TOTAL SALES',
                                   widget.store.formatMoney(totalSales),
-                                  TmgColors.statusGreen,
+                                  TmgColors.executiveGreen,
+                                  subtitle: 'Recorded shift revenue',
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: _kpiCard(
+                                _kpiCard(
                                   'OPERATING PROFIT',
-                                  widget.store.formatMoney(
-                                    totalSales - totalExpenses,
-                                  ),
-                                  TmgColors.primaryNavy,
+                                  widget.store.formatMoney(operatingProfit),
+                                  operatingProfit >= 0 ? TmgColors.primaryNavy : TmgColors.statusRed,
+                                  subtitle: 'Sales less recorded expenses',
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _kpiCard(
+                                _kpiCard(
                                   'BRANCH ITEMS',
                                   '${branchItems.length}',
-                                  Colors.orange,
+                                  TmgColors.accentGold,
+                                  subtitle: 'Catalog SKUs in scope',
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: _kpiCard(
+                                _kpiCard(
                                   'SHIFT RECORDS',
                                   '${filteredRecords.length}',
-                                  Colors.teal,
+                                  const Color(0xFF0284C7),
+                                  subtitle: 'Completed shift logs',
                                 ),
-                              ),
-                            ],
+                              ];
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: TmgColors.borderSubtle),
+                                    ),
+                                    child: Wrap(
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      spacing: 12,
+                                      runSpacing: 6,
+                                      children: [
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(Icons.verified_outlined, size: 16, color: TmgColors.executiveGreen),
+                                            const SizedBox(width: 6),
+                                            Flexible(
+                                              child: Text(
+                                                'EXECUTIVE LEDGER • $selectedBranchName',
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: TmgColors.deepNavy,
+                                                  letterSpacing: 0.3,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Text(
+                                          'Cumulative Shift Ledger • Currency: ${biz.currencyCode} • Expenses: ${widget.store.formatMoney(totalExpenses)}',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: TmgColors.textMuted,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      final isDesktop = constraints.maxWidth >= 900;
+                                      if (isDesktop) {
+                                        return Row(
+                                          children: [
+                                            for (int i = 0; i < cards.length; i++) ...[
+                                              if (i > 0) const SizedBox(width: 12),
+                                              Expanded(child: cards[i]),
+                                            ],
+                                          ],
+                                        );
+                                      }
+                                      return Column(
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(child: cards[0]),
+                                              const SizedBox(width: 10),
+                                              Expanded(child: cards[1]),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Row(
+                                            children: [
+                                              Expanded(child: cards[2]),
+                                              const SizedBox(width: 10),
+                                              Expanded(child: cards[3]),
+                                            ],
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                           const SizedBox(height: 10),
                           Card(
@@ -828,11 +845,53 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 8),
+Container(
+                                    padding: const EdgeInsets.only(top: 4, bottom: 6),
+                                    child: const Row(
+                                      children: [
+                                        Icon(Icons.insights_rounded, size: 16, color: TmgColors.primaryNavy),
+                                        SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            'BUSINESS PERFORMANCE & ANALYTICS',
+                                            overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: TmgColors.deepNavy,
+                                              letterSpacing: 0.4,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                   PowerBiSuite(
                                     store: widget.store,
                                     branchId: _selectedBranchId,
                                   ),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 16),
+                                  Container(
+                                    padding: const EdgeInsets.only(top: 4, bottom: 6),
+                                    child: const Row(
+                                      children: [
+                                        Icon(Icons.description_outlined, size: 16, color: TmgColors.accentGold),
+                                        SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            'REPORTS & EXECUTIVE DOCUMENTS',
+                                            overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: TmgColors.deepNavy,
+                                              letterSpacing: 0.4,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                   BossEnterpriseBiAndDocsCard(
                                     store: widget.store,
                                     businessId: biz.id,
@@ -1289,7 +1348,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           ),
                           const SizedBox(height: 12),
                           const Text(
-                            'CORE OPERATIONS & WORKSPACES',
+                            'CATEGORY 1: SALES, OPERATIONS & WORKSPACES',
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
@@ -1893,7 +1952,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                           height: 2,
                                                         ),
                                                         Text(
-                                                          '${w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'CASHIER POS'} \u2022 Active PIN: ${w.pin}',
+                                                          '${w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'CASHIER POS'} \u2022 Access: PIN Protected',
                                                           style: const TextStyle(
                                                             fontSize: 11.5,
                                                             color: TmgColors
@@ -2460,6 +2519,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
             const SizedBox(height: 8),
             TextField(
               controller: pinCtrl,
+              obscureText: true,
               keyboardType: TextInputType.number,
               maxLength: 4,
               decoration: InputDecoration(
@@ -2933,7 +2993,12 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
     );
   }
 
-  Widget _kpiCard(String title, String value, Color color) {
+  Widget _kpiCard(
+    String title,
+    String value,
+    Color color, {
+    String? subtitle,
+  }) {
     final upper = title.toUpperCase();
     final icon = upper.contains('SALE') || upper.contains('REV')
         ? Icons.payments_rounded
@@ -2943,19 +3008,15 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
         ? Icons.inventory_2_rounded
         : Icons.receipt_long_rounded;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [color, color.withValues(alpha: 0.85)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white24),
+        border: Border.all(color: TmgColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: color.withValues(alpha: 0.22),
-            blurRadius: 8,
+            color: TmgColors.deepNavy.withValues(alpha: 0.05),
+            blurRadius: 10,
             offset: const Offset(0, 3),
           ),
         ],
@@ -2963,6 +3024,15 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            height: 3.5,
+            width: 36,
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -2972,32 +3042,55 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
+                    color: TmgColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.4,
                   ),
                 ),
               ),
-              Icon(icon, size: 15, color: Colors.white70),
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 16, color: color),
+              ),
             ],
           ),
-          const SizedBox(height: 5),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16.5,
-              fontWeight: FontWeight.w900,
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: const TextStyle(
+                color: TmgColors.deepNavy,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.3,
+              ),
             ),
           ),
+          if (subtitle != null && subtitle.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: TmgColors.textMuted,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
-
   void _openGlobalEnterpriseSearch(BuildContext context) {
     final searchCtrl = TextEditingController();
     String filter = 'ALL';
