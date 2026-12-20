@@ -317,7 +317,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
   }
 
   static const String _adminVerifyEndpoint =
-      'https://onrender.com';
+      'https://tmg-render-backend.onrender.com/api/admin/subscriptions/verify-payment';
 
   /// Server-Authoritative Super Admin Verification:
   /// Requires authenticated Firebase ID token + trusted providerReference + server 200 confirmation.

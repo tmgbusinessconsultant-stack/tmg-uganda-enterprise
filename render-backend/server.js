@@ -1439,7 +1439,7 @@ app.post("/createEscrowDepositSession", async (req, res) => {
         const ipnResp = await fetch(`${pspBase}/URLSetup/RegisterIPN`, {
           method: "POST",
           headers: { Authorization: `Bearer ${pspToken}`, "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ url: "https://onrender.com", ipn_notification_type: "POST" }),
+          body: JSON.stringify({ url: "https://tmg-render-backend.onrender.com/webhooks/pesapal", ipn_notification_type: "POST" }),
         });
         const ipnJson = await ipnResp.json();
         const pspSupported = new Set(["UGX", "KES", "TZS", "RWF", "USD", "GBP", "EUR"]);

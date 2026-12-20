@@ -633,7 +633,7 @@ label: const Text('Preset: TMG Render Health'),
 onPressed: () => setState(() {
 _httpMethod = 'GET';
 _urlCtrl.text =
-'onrender.com';
+'tmg-render-backend.onrender.com';
 }),
 ),
 ActionChip(

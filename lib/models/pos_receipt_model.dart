@@ -191,7 +191,7 @@ class PosReceiptModel {
   String get maskedCustomerPhone =>
       PosReceiptSecurityService.maskPhoneForReceipt(customerPhone);
   String get qrPassportUrl =>
-      'https://onrender.com/${Uri.encodeComponent(receiptNumber)}';
+      'https://tmg-render-backend.onrender.com/verify/${Uri.encodeComponent(receiptNumber)}';
 
   PosReceiptModel copyWith({
     ReceiptStatus? status,
