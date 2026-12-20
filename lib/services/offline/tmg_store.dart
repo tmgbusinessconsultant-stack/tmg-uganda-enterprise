@@ -6227,6 +6227,7 @@ class TmgStore extends ChangeNotifier {
           list.map((raw) {
             final m = raw as Map<String, dynamic>;
             final chIdx = (m['channel'] as int?) ?? 0;
+            final stateIdx = (m['deliveryState'] as int?) ?? MessageDeliveryState.sent.index;
             return ChatMessageModel(
               id: m['id'] as String,
               businessId: (m['businessId'] as String?) ?? 'biz_001',
@@ -6237,6 +6238,10 @@ class TmgStore extends ChangeNotifier {
               senderName: m['senderName'] as String,
               text: m['text'] as String,
               sentAt: DateTime.parse(m['sentAt'] as String),
+              deliveredAt: m['deliveredAt'] != null ? DateTime.tryParse(m['deliveredAt'].toString()) : null,
+              readAt: m['readAt'] != null ? DateTime.tryParse(m['readAt'].toString()) : null,
+              deliveryState: MessageDeliveryState
+                  .values[stateIdx.clamp(0, MessageDeliveryState.values.length - 1)],
             );
           }),
         );
@@ -6602,6 +6607,9 @@ class TmgStore extends ChangeNotifier {
                 'senderName': m.senderName,
                 'text': m.text,
                 'sentAt': m.sentAt.toIso8601String(),
+                'deliveryState': m.deliveryState.index,
+                if (m.deliveredAt != null) 'deliveredAt': m.deliveredAt!.toIso8601String(),
+                if (m.readAt != null) 'readAt': m.readAt!.toIso8601String(),
               },
             )
             .toList();
@@ -7027,16 +7035,22 @@ class TmgStore extends ChangeNotifier {
     final scopedBranch = (actor.role == 'BOSS' || actor.role == 'OWNER' || actor.role == 'ADMIN')
         ? branchId
         : actor.branchId;
+    final now = DateTime.now();
+    final initialDelivery = isCloudConnected
+        ? MessageDeliveryState.delivered
+        : MessageDeliveryState.sent;
     allMessages.add(
       ChatMessageModel(
-        id: 'msg_${DateTime.now().microsecondsSinceEpoch}',
+        id: 'msg_${now.microsecondsSinceEpoch}',
         businessId: actor.businessId,
         channel: channel,
         branchId: scopedBranch,
         senderRole: actor.role,
         senderName: actor.displayName,
         text: text.trim(),
-        sentAt: DateTime.now(),
+        sentAt: now,
+        deliveredAt: isCloudConnected ? now : null,
+        deliveryState: initialDelivery,
         attachmentType: attachmentType,
         attachmentPath: attachmentPath,
         attachmentBase64: attachmentBase64,
@@ -7044,9 +7058,126 @@ class TmgStore extends ChangeNotifier {
         audioDurationSec: audioDurationSec,
       ),
     );
+    setTypingStatus(
+      channel: channel,
+      branchId: scopedBranch,
+      senderRole: actor.role,
+      senderName: actor.displayName,
+      isTyping: false,
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
+  }
+
+  final Map<String, ({String senderName, String senderRole, DateTime expiresAt})> _typingPresence =
+      <String, ({String senderName, String senderRole, DateTime expiresAt})>{};
+
+  void setTypingStatus({
+    required MessageChannel channel,
+    required String branchId,
+    required String senderRole,
+    required String senderName,
+    required bool isTyping,
+  }) {
+    final cleanName = senderName.trim();
+    if (cleanName.isEmpty) return;
+    final key = '${activeBusiness.id}|${channel.name}|$branchId|${senderRole.trim().toUpperCase()}|$cleanName';
+    if (!isTyping) {
+      if (_typingPresence.remove(key) != null) {
+        notifyListeners();
+      }
+      return;
+    }
+    _typingPresence[key] = (
+      senderName: cleanName,
+      senderRole: senderRole.trim().toUpperCase(),
+      expiresAt: DateTime.now().add(const Duration(seconds: 4)),
+    );
+    notifyListeners();
+  }
+
+  List<String> activeTypersForThread({
+    required MessageChannel channel,
+    required String branchId,
+    required String excludeRole,
+    required String excludeName,
+  }) {
+    final now = DateTime.now();
+    _typingPresence.removeWhere((_, v) => now.isAfter(v.expiresAt));
+    final prefix = '${activeBusiness.id}|${channel.name}|';
+    final names = <String>[];
+    _typingPresence.forEach((key, val) {
+      if (!key.startsWith(prefix)) return;
+      final parts = key.split('|');
+      final msgBranch = parts.length > 2 ? parts[2] : 'ALL';
+      final branchMatches = branchId == 'ALL' || msgBranch == 'ALL' || msgBranch == branchId;
+      if (!branchMatches) return;
+      final sameUser = val.senderRole == excludeRole.trim().toUpperCase() &&
+          val.senderName.toLowerCase() == excludeName.trim().toLowerCase();
+      if (!sameUser && !names.contains(val.senderName)) {
+        names.add(val.senderName);
+      }
+    });
+    return names;
+  }
+
+  /// Promotes offline single-tick ('sent') messages to double-tick ('delivered') once online.
+  int syncMessageDeliveryReceipts() {
+    if (!isCloudConnected) return 0;
+    final now = DateTime.now();
+    var updated = 0;
+    for (var i = 0; i < allMessages.length; i++) {
+      final m = allMessages[i];
+      if (m.businessId == activeBusiness.id &&
+          (m.deliveryState == MessageDeliveryState.pending ||
+              m.deliveryState == MessageDeliveryState.sending ||
+              m.deliveryState == MessageDeliveryState.sent)) {
+        allMessages[i] = m.copyWith(
+          deliveryState: MessageDeliveryState.delivered,
+          deliveredAt: m.deliveredAt ?? now,
+        );
+        updated++;
+      }
+    }
+    if (updated > 0) {
+      _saveToDisk();
+      notifyListeners();
+    }
+    return updated;
+  }
+
+  /// Marks incoming messages from other participants in this thread as 'read' (turns sender ticks blue).
+  int markThreadMessagesRead({
+    required MessageChannel channel,
+    required String branchId,
+    required String readerRole,
+    required String readerName,
+  }) {
+    final now = DateTime.now();
+    var updated = 0;
+    for (var i = 0; i < allMessages.length; i++) {
+      final m = allMessages[i];
+      if (m.businessId != activeBusiness.id || m.channel != channel) continue;
+      final branchMatches = branchId == 'ALL' || m.branchId == 'ALL' || m.branchId == branchId;
+      if (!branchMatches) continue;
+      final isSender = m.senderRole.trim().toUpperCase() == readerRole.trim().toUpperCase() &&
+          m.senderName.trim().toLowerCase() == readerName.trim().toLowerCase();
+      if (isSender) continue;
+      if (m.deliveryState != MessageDeliveryState.read) {
+        allMessages[i] = m.copyWith(
+          deliveryState: MessageDeliveryState.read,
+          deliveredAt: m.deliveredAt ?? now,
+          readAt: now,
+        );
+        updated++;
+      }
+    }
+    if (updated > 0) {
+      _saveToDisk();
+      notifyListeners();
+    }
+    return updated;
   }
 
   bool deleteMessage(String messageId) {

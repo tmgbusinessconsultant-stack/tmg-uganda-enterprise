@@ -30,6 +30,8 @@ class ChatMessageModel {
   final String senderName;
   final String text;
   final DateTime sentAt;
+  final DateTime? deliveredAt;
+  final DateTime? readAt;
   final MessageDeliveryState deliveryState;
   final ChatAttachmentType attachmentType;
   final String? attachmentPath;
@@ -47,6 +49,8 @@ class ChatMessageModel {
     required this.senderName,
     required this.text,
     required this.sentAt,
+    this.deliveredAt,
+    this.readAt,
     this.deliveryState = MessageDeliveryState.pending,
     this.attachmentType = ChatAttachmentType.none,
     this.attachmentPath,
@@ -56,4 +60,30 @@ class ChatMessageModel {
   });
 
   bool get hasAttachment => attachmentType != ChatAttachmentType.none;
+
+  ChatMessageModel copyWith({
+    DateTime? deliveredAt,
+    DateTime? readAt,
+    MessageDeliveryState? deliveryState,
+  }) {
+    return ChatMessageModel(
+      id: id,
+      businessId: businessId,
+      channel: channel,
+      branchId: branchId,
+      senderUid: senderUid,
+      senderRole: senderRole,
+      senderName: senderName,
+      text: text,
+      sentAt: sentAt,
+      deliveredAt: deliveredAt ?? this.deliveredAt,
+      readAt: readAt ?? this.readAt,
+      deliveryState: deliveryState ?? this.deliveryState,
+      attachmentType: attachmentType,
+      attachmentPath: attachmentPath,
+      attachmentBase64: attachmentBase64,
+      attachmentName: attachmentName,
+      audioDurationSec: audioDurationSec,
+    );
+  }
 }

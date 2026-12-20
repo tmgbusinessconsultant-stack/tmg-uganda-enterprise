@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import '../services/messaging/messaging_attachment_service.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -41,6 +42,8 @@ class TmgChatBox extends StatefulWidget {
 
 class _TmgChatBoxState extends State<TmgChatBox> {
   final TextEditingController _msgCtrl = TextEditingController();
+  final FocusNode _inputFocusNode = FocusNode();
+  final ScrollController _scrollCtrl = ScrollController();
   final ImagePicker _imagePicker = ImagePicker();
   final AudioRecorder _recorder = AudioRecorder();
   final AudioPlayer _player = AudioPlayer();
@@ -48,6 +51,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
   bool _isRecording = false;
   int _recordSeconds = 0;
   Timer? _recordTimer;
+  Timer? _typingIdleTimer;
   String? _playingMessageId;
 
   @override
@@ -56,12 +60,66 @@ class _TmgChatBoxState extends State<TmgChatBox> {
     _player.onPlayerComplete.listen((_) {
       if (mounted) setState(() => _playingMessageId = null);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncReceiptsAndScroll();
+    });
+  }
+
+  void _syncReceiptsAndScroll({bool animateScroll = false}) {
+    widget.store.syncMessageDeliveryReceipts();
+    widget.store.markThreadMessagesRead(
+      channel: widget.channel,
+      branchId: widget.branchId,
+      readerRole: widget.currentRole,
+      readerName: widget.currentSenderName,
+    );
+    if (_scrollCtrl.hasClients) {
+      final target = _scrollCtrl.position.maxScrollExtent;
+      if (animateScroll) {
+        _scrollCtrl.animateTo(
+          target,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _scrollCtrl.jumpTo(target);
+      }
+    }
+  }
+
+  void _onComposerChanged(String value) {
+    final hasText = value.trim().isNotEmpty;
+    widget.store.setTypingStatus(
+      channel: widget.channel,
+      branchId: widget.branchId,
+      senderRole: widget.currentRole,
+      senderName: widget.currentSenderName,
+      isTyping: hasText,
+    );
+    _typingIdleTimer?.cancel();
+    if (hasText) {
+      _typingIdleTimer = Timer(const Duration(seconds: 3), () {
+        if (!mounted) return;
+        widget.store.setTypingStatus(
+          channel: widget.channel,
+          branchId: widget.branchId,
+          senderRole: widget.currentRole,
+          senderName: widget.currentSenderName,
+          isTyping: false,
+        );
+      });
+    }
+    setState(() {});
   }
 
   @override
   void dispose() {
     _recordTimer?.cancel();
+    _typingIdleTimer?.cancel();
     _msgCtrl.dispose();
+    _inputFocusNode.dispose();
+    _scrollCtrl.dispose();
     _recorder.dispose();
     _player.dispose();
     super.dispose();
@@ -79,8 +137,13 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       text: text,
     );
 
+    _typingIdleTimer?.cancel();
     _msgCtrl.clear();
+    _inputFocusNode.requestFocus();
     setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncReceiptsAndScroll(animateScroll: true);
+    });
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
@@ -468,12 +531,39 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                     ),
                   ),
                 ),
-                const Chip(
-                  label: Text(
-                    'Photo \u2022 File \u2022 Voice',
-                    style: TextStyle(fontSize: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: widget.store.isCloudConnected
+                        ? const Color(0xFFDCFCE7)
+                        : const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  visualDensity: VisualDensity.compact,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        widget.store.isCloudConnected ? Icons.done_all : Icons.check,
+                        size: 13,
+                        color: widget.store.isCloudConnected
+                            ? const Color(0xFF15803D)
+                            : const Color(0xFFB45309),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        widget.store.isCloudConnected
+                            ? 'Online \u2022 Live Receipts'
+                            : 'Offline \u2022 Queued (1 Tick)',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: widget.store.isCloudConnected
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFB45309),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -481,6 +571,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
             Container(
               constraints: const BoxConstraints(maxHeight: 280),
               child: SingleChildScrollView(
+                controller: _scrollCtrl,
                 child: Column(
                   children: [
                     if (thread.isEmpty)
@@ -501,9 +592,34 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                           isMe ||
                           widget.currentRole == 'BOSS' ||
                           widget.currentRole == 'ADMIN';
-                      final allSynced =
-                          widget.store.isCloudConnected &&
-                          widget.store.pendingSyncCount == 0;
+                      final effectiveState = (m.deliveryState == MessageDeliveryState.read)
+                          ? MessageDeliveryState.read
+                          : (widget.store.isCloudConnected &&
+                                  (m.deliveryState == MessageDeliveryState.delivered ||
+                                      m.deliveryState == MessageDeliveryState.sent))
+                              ? MessageDeliveryState.delivered
+                              : m.deliveryState;
+                      final IconData receiptIcon = switch (effectiveState) {
+                        MessageDeliveryState.read => Icons.done_all,
+                        MessageDeliveryState.delivered => Icons.done_all,
+                        MessageDeliveryState.sent => Icons.check,
+                        MessageDeliveryState.failed => Icons.error_outline,
+                        _ => Icons.access_time,
+                      };
+                      final Color receiptColor = switch (effectiveState) {
+                        MessageDeliveryState.read => const Color(0xFF38BDF8), // WhatsApp Blue Ticks
+                        MessageDeliveryState.delivered => Colors.white70, // Double Grey/White Ticks
+                        MessageDeliveryState.sent => Colors.white60, // Single Tick (Offline/Queued)
+                        MessageDeliveryState.failed => Colors.redAccent,
+                        _ => Colors.white54,
+                      };
+                      final String receiptTooltip = switch (effectiveState) {
+                        MessageDeliveryState.read => 'Read',
+                        MessageDeliveryState.delivered => 'Delivered',
+                        MessageDeliveryState.sent => 'Sent (Offline)',
+                        MessageDeliveryState.failed => 'Failed',
+                        _ => 'Pending',
+                      };
                       return Align(
                         alignment: isMe
                             ? Alignment.centerRight
@@ -541,12 +657,14 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                   ),
                                   if (isMe) ...[
                                     const SizedBox(width: 4),
-                                    Icon(
-                                      allSynced ? Icons.done_all : Icons.check,
-                                      size: 13,
-                                      color: allSynced
-                                          ? Colors.lightGreenAccent
-                                          : Colors.white70,
+                                    Tooltip(
+                                      message: receiptTooltip,
+                                      child: Icon(
+                                        receiptIcon,
+                                        key: Key('msg_tick_${m.id}_${effectiveState.name}'),
+                                        size: 14,
+                                        color: receiptColor,
+                                      ),
                                     ),
                                   ],
                                   if (canDelete) ...[
@@ -818,29 +936,86 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _msgCtrl,
-                    onSubmitted: (_) => _submitTextMessage(),
-                    decoration: const InputDecoration(
-                      hintText: 'Type message or caption...',
-                      border: OutlineInputBorder(),
-                      isDense: true,
+            Builder(
+              builder: (_) {
+                final typers = widget.store.activeTypersForThread(
+                  channel: widget.channel,
+                  branchId: widget.branchId,
+                  excludeRole: widget.currentRole,
+                  excludeName: widget.currentSenderName,
+                );
+                if (typers.isEmpty) return const SizedBox(height: 8);
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 6),
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: TmgColors.statusGreen),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '${typers.join(', ')} is typing...',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w600,
+                            color: TmgColors.statusGreen,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            SafeArea(
+              top: false,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Focus(
+                      onKeyEvent: (_, event) {
+                        if (event is KeyDownEvent &&
+                            event.logicalKey == LogicalKeyboardKey.enter &&
+                            !HardwareKeyboard.instance.isShiftPressed) {
+                          _submitTextMessage();
+                          return KeyEventResult.handled;
+                        }
+                        return KeyEventResult.ignored;
+                      },
+                      child: TextField(
+                        key: const Key('chat_composer_input'),
+                        controller: _msgCtrl,
+                        focusNode: _inputFocusNode,
+                        minLines: 1,
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.send,
+                        onChanged: _onComposerChanged,
+                        onSubmitted: (_) => _submitTextMessage(),
+                        decoration: const InputDecoration(
+                          hintText: 'Type a message (Enter to send, Shift+Enter for new line)...',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  style: IconButton.styleFrom(
-                    backgroundColor: TmgColors.statusGreen,
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    key: const Key('chat_composer_send_btn'),
+                    style: IconButton.styleFrom(
+                      backgroundColor: TmgColors.statusGreen,
+                    ),
+                    onPressed: _submitTextMessage,
+                    icon: const Icon(Icons.send),
                   ),
-                  onPressed: _submitTextMessage,
-                  icon: const Icon(Icons.send),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
