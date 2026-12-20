@@ -87,7 +87,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
           Container(
             color: Colors.white,
             padding: const EdgeInsets.all(10),
-            child: SegmentedButton<int>(
+            child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<int>(
               segments: [
                 ButtonSegment(
                   value: 0,
@@ -102,7 +102,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
               ],
               selected: {_tab},
               onSelectionChanged: (s) => setState(() => _tab = s.first),
-            ),
+            )),
           ),
           Expanded(
             child: ListView(

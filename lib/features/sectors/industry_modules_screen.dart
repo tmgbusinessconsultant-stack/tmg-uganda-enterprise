@@ -129,7 +129,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
             Container(
               color: Colors.white,
               padding: const EdgeInsets.all(10),
-              child: SegmentedButton<int>(
+              child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<int>(
                 segments: [
                   ButtonSegment(
                     value: 0,
@@ -149,7 +149,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                 ],
                 selected: {_tab},
                 onSelectionChanged: (s) => setState(() => _tab = s.first),
-              ),
+              )),
             ),
           Expanded(
             child: ListView(

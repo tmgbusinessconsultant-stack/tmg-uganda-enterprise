@@ -135,8 +135,11 @@ class _AiExecutiveCopilotScreenState extends State<AiExecutiveCopilotScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Text(
                             'EXECUTIVE BOARD BRIEFING',
@@ -154,6 +157,8 @@ class _AiExecutiveCopilotScreenState extends State<AiExecutiveCopilotScreen> {
                             ),
                             child: Text(
                               'AI Health: ${report.healthScore}/100 (${report.healthLabel})',
+                              maxLines: 1,
+                              softWrap: false,
                               style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,

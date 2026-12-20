@@ -1292,7 +1292,7 @@ child: Wrap(
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           labelText:
-                              'Shift Expenses (${widget.store.currencyCode}) - Optional',
+                              'Shift Expenses (${widget.store.currencyCode.trim().isEmpty ? 'USD' : widget.store.currencyCode.trim()}) - Optional',
                           border: const OutlineInputBorder(),
                           isDense: true,
                         ),
