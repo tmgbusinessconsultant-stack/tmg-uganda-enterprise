@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:hive/hive.dart';
 
@@ -10,17 +10,19 @@ class AiWorkspaceMemoryEngine {
   static final Map<String, Map<String, dynamic>> _ramStore =
       <String, Map<String, dynamic>>{};
 
-  static String _scopeKey(String businessId, String role) {
+  static String _scopeKey(String businessId, String role, {String? userId}) {
       final cleanBiz = businessId.trim();
     if (cleanBiz.isEmpty) throw ArgumentError('Valid businessId is required for AI workspace memory');
-    return '$cleanBiz::${role.trim().toUpperCase()}';
+    final cleanUser = (userId ?? '').trim();
+    return cleanUser.isEmpty ? '$cleanBiz::${role.trim().toUpperCase()}' : '$cleanBiz::${role.trim().toUpperCase()}::$cleanUser';
   }
 
   static Future<Map<String, dynamic>> loadProfile(
     String businessId,
-    String role,
-  ) async {
-    final key = _scopeKey(businessId, role);
+    String role, {
+    String? userId,
+  }) async {
+    final key = _scopeKey(businessId, role, userId: userId);
     if (_ramStore.containsKey(key)) {
       return Map<String, dynamic>.from(_ramStore[key]!);
     }
@@ -647,7 +649,18 @@ class AiWorkspaceMemoryEngine {
     ];
     return parts.join(' ');
   }
+
+  static Future<void> clearScopedMemory(
+    String businessId,
+    String role, {
+    String? userId,
+  }) async {
+    final key = _scopeKey(businessId, role, userId: userId);
+    _ramStore.remove(key);
+    try {
+      if (Hive.isBoxOpen(_boxName)) {
+        await Hive.box(_boxName).delete(key);
+      }
+    } catch (_) {}
+  }
 }
-
-
-

@@ -1,4 +1,4 @@
-﻿import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../firebase/firebase_auth_guard.dart';
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'ai_workspace_memory_engine.dart';
@@ -77,14 +77,16 @@ class TmgLiveAiService {
         (store.isPersonalWorkspace ||
             TmgPlatformV2Service.instance.isPersonalWorkspace)
         ? 'PERSONAL'
-        : (store.currentUserRole ?? 'BOSS');
+        : ((store.currentUserRole ?? '').trim().isEmpty ? 'GUEST' : store.currentUserRole!.trim().toUpperCase());
     final sector = store.activeBusiness.businessType.name;
     await AiWorkspaceMemoryEngine.recordClientInteraction(
       store: store,
       role: role,
       question: cleanQuestion,
     );
-    final cacheKey = '$role|$sector|${cleanQuestion.toLowerCase()}';
+    final bizScope = store.activeBusiness.id.trim();
+    final actorScope = (store.activeWorkerId ?? FirebaseAuthGuard.currentUid ?? 'owner').trim();
+    final cacheKey = '$bizScope|$actorScope|$role|$sector|${cleanQuestion.toLowerCase()}';
 
     if (history.isEmpty && _responseCache.containsKey(cacheKey)) {
       return AiCoPilotReply(
@@ -343,7 +345,7 @@ class TmgLiveAiService {
         (store.isPersonalWorkspace ||
             TmgPlatformV2Service.instance.isPersonalWorkspace)
         ? 'PERSONAL'
-        : (store.currentUserRole ?? 'BOSS');
+        : ((store.currentUserRole ?? '').trim().isEmpty ? 'GUEST' : store.currentUserRole!.trim().toUpperCase());
     final biz = store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
     final isGlobal = store.isGlobalMarket;

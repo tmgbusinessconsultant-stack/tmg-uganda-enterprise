@@ -1,11 +1,14 @@
-import '../features/enterprise/ai_executive_copilot_screen.dart';
-import '../features/unified_agenda/presentation/unified_agenda_sheet.dart';import '../services/analytics/tmg_ai_gateway_client.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/constants/business_types.dart';
 import '../core/theme/app_theme.dart';
+import '../features/communications/presentation/communications_hub_screen.dart';
+import '../features/enterprise/ai_executive_copilot_screen.dart';
+import '../features/unified_agenda/presentation/unified_agenda_sheet.dart';
+import '../models/ai_copilot_response.dart';
+import '../services/analytics/tmg_ai_gateway_client.dart';
+import '../services/analytics/tmg_ai_intent_router.dart';
 import '../services/analytics/tmg_live_ai_service.dart';
 import '../services/analytics/tmg_offline_feature_coach.dart';
 import '../services/offline/tmg_store.dart';
@@ -13,22 +16,37 @@ import '../services/offline/tmg_store.dart';
 class _CopilotMsg {
   final bool isUser;
   final String text;
+  final CopilotResponse? structured;
   final bool isLiveOnline;
   final bool fromCache;
   final DateTime at;
   _CopilotMsg({
     required this.isUser,
     required this.text,
+    this.structured,
     this.isLiveOnline = false,
     this.fromCache = false,
     required this.at,
   });
 }
 
+typedef CopilotReplyProvider = Future<AiCoPilotReply> Function({
+  required TmgStore store,
+  required String question,
+  required List<AiChatTurn> history,
+});
+
 class TmgAiCopilotSheet extends StatefulWidget {
   final TmgStore store;
   final String? initialPrompt;
-  const TmgAiCopilotSheet({super.key, required this.store, this.initialPrompt});
+  final CopilotReplyProvider? replyProvider;
+
+  const TmgAiCopilotSheet({
+    super.key,
+    required this.store,
+    this.initialPrompt,
+    this.replyProvider,
+  });
   @override
   State<TmgAiCopilotSheet> createState() => _TmgAiCopilotSheetState();
 }
@@ -39,6 +57,13 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
   final List<_CopilotMsg> _history = [];
   bool _isThinking = false;
   bool? _lastReplyLiveOverride;
+
+  String get _resolvedRole {
+    if (widget.store.isPersonalWorkspace) return 'PERSONAL';
+    final raw = (widget.store.currentUserRole ?? '').trim().toUpperCase();
+    return raw.isEmpty ? 'GUEST' : raw;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -57,9 +82,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
   }
 
   void _seedWelcomeMessage() {
-    final role = widget.store.isPersonalWorkspace
-        ? 'PERSONAL'
-        : (widget.store.currentUserRole ?? 'BOSS');
+    final role = _resolvedRole;
     final biz = widget.store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
     final hasLiveKey = _lastReplyLiveOverride ??
@@ -71,7 +94,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
       'WORKER' =>
         'Hello ${widget.store.loggedInUserName}! I am your TMG POS & Sector Assistant for ${config.title}.\n'
             'Ask me how to scan barcodes, record sales, print/WhatsApp receipts, or handle customer questions.',
-      'SUPERVISOR' =>
+      'SUPERVISOR' || 'MANAGER' =>
         'Hello ${widget.store.loggedInUserName}! I am your TMG Operations & Inventory AI Advisor for ${biz.bossName}.\n'
             'Ask me about fast-moving stock, low-stock & expiry alerts, restock audits, or shift reconciliation.',
       'SUPPLIER' =>
@@ -80,9 +103,11 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
       'ADMIN' =>
         'Welcome TMG Super Admin! I am your Enterprise Strategy & SaaS Operations AI Advisor.\n'
             'Ask me about fleet growth, multi-branch pricing strategy, tax & regulatory compliance, or GCC & international expansion.',
+      'BOSS' || 'OWNER' =>
+        'Hello ${biz.bossName}! I am your TMG Copilot — your intelligent business & everyday assistant for ${config.title}.\n'
+            'Ask me to analyze this month\'s sales, explain profit margins, draft customer messages, or guide you through TMG.',
       _ =>
-        'Hello ${biz.bossName}! I am your TMG Senior Business & Power BI AI Consultant for ${config.title}.\n'
-            'Ask me to analyze today\'s sales, net profit, low stock, peak rush hours, or draft supplier/staff messages.',
+        'Welcome to TMG Copilot! Sign in to your business or staff account to unlock workspace analytics, or ask a general business question below.',
     };
     _history.add(
       _CopilotMsg(
@@ -101,7 +126,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
     super.dispose();
   }
 
-  Future _sendQuestion(String raw) async {
+  Future<void> _sendQuestion(String raw) async {
     final trimmed = raw.trim();
     if (trimmed.isEmpty || _isThinking) return;
     setState(() {
@@ -118,64 +143,242 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
               .sublist(0, _history.length - 1)
               .map((m) => AiChatTurn(isUser: m.isUser, text: m.text))
               .toList();
-    final reply = await TmgLiveAiService.askCoPilot(
-      store: widget.store,
-      question: trimmed,
-      history: priorTurns,
-    );
-    if (!mounted) return;
-    setState(() {
-      _isThinking = false;
-      _lastReplyLiveOverride = reply.isLiveOnline;
-      _history.add(
-        _CopilotMsg(
-          isUser: false,
-          text: reply.text,
-          isLiveOnline: reply.isLiveOnline,
-          fromCache: reply.fromCache,
-          at: DateTime.now(),
-        ),
+try {
+      final reply = await (widget.replyProvider ?? TmgLiveAiService.askCoPilot)(
+        store: widget.store,
+        question: trimmed,
+        history: priorTurns,
       );
-    });
-    _scrollToBottom();
+      final structured = TmgAiIntentRouter.buildStructuredResponse(
+        store: widget.store,
+        question: trimmed,
+        rawModelAnswer: reply.text,
+      );
+      if (!mounted) return;
+      setState(() {
+        _lastReplyLiveOverride = reply.isLiveOnline;
+        _history.add(
+          _CopilotMsg(
+            isUser: false,
+            text: structured.type == CopilotResponseType.error
+                ? structured.answer
+                : reply.text,
+            structured: structured,
+            isLiveOnline: reply.isLiveOnline,
+            fromCache: reply.fromCache,
+            at: DateTime.now(),
+          ),
+        );
+      });
+    } catch (error) {
+      debugPrint('TMG Copilot request failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _history.add(
+          _CopilotMsg(
+            isUser: false,
+            text: 'TMG Copilot could not complete your request. Please try again.',
+            at: DateTime.now(),
+          ),
+        );
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isThinking = false;
+        });
+        _scrollToBottom();
+      }
+    }
   }
 
-
-
-
-  Widget _buildReplyActionChips(String replyText, String role) {
-    final lower = replyText.toLowerCase();
+  Widget _buildStructuredCard(CopilotResponse resp, String role) {
     final upperRole = role.toUpperCase();
-    final buttons = <Widget>[];
-    if (upperRole == 'BOSS' || upperRole == 'ADMIN') {
-      buttons.add(ActionChip(
-        avatar: const Icon(Icons.analytics_outlined, size: 14, color: TmgColors.primaryNavy),
-        label: const Text('Executive Briefing', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
-        visualDensity: VisualDensity.compact,
-        backgroundColor: Colors.white,
-        onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => AiExecutiveCopilotScreen(store: widget.store))); },
-      ));
-    }
-    if (lower.contains('agenda') || lower.contains('schedule') || lower.contains('deliver') || lower.contains('overdue') || upperRole == 'PERSONAL') {
-      buttons.add(ActionChip(
-        avatar: const Icon(Icons.event_note_outlined, size: 14, color: TmgColors.primaryNavy),
-        label: const Text('Open Agenda', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
-        visualDensity: VisualDensity.compact,
-        backgroundColor: Colors.white,
-        onPressed: () { showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => UnifiedAgendaSheet(store: widget.store)); },
-      ));
-    }
-    if (lower.contains('pin') || lower.contains('worker') || lower.contains('pos')) {
-      buttons.add(ActionChip(
-        avatar: const Icon(Icons.trending_up, size: 14, color: TmgColors.statusGreen),
-        label: const Text('Audit Profit & Stock', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
-        visualDensity: VisualDensity.compact,
-        backgroundColor: Colors.white,
-        onPressed: () => _sendQuestion('Analyze my profit margin & health score'),
-      ));
-    }
-    if (buttons.isEmpty) return const SizedBox.shrink();
-    return Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 6, runSpacing: 4, children: buttons));
+    final isError = resp.type == CopilotResponseType.error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: isError
+                ? Colors.red.shade50
+                : TmgColors.primaryNavy.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isError
+                  ? TmgColors.statusRed.withValues(alpha: 0.4)
+                  : TmgColors.primaryNavy.withValues(alpha: 0.2),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                isError ? Icons.lock_outline : Icons.insights_rounded,
+                size: 15,
+                color: isError ? TmgColors.statusRed : TmgColors.primaryNavy,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  resp.title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                    color: isError ? TmgColors.statusRed : TmgColors.primaryNavy,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (resp.metrics.isNotEmpty) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: resp.metrics
+                .map(
+                  (m) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.indigo.shade100),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          m.label,
+                          style: const TextStyle(fontSize: 10, color: Colors.black54, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          m.value,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w900,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          resp.answer,
+          style: TextStyle(
+            fontSize: 12.5,
+            height: 1.4,
+            color: isError ? TmgColors.statusRed : Colors.black87,
+          ),
+        ),
+        if (resp.recommendations.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          ...resp.recommendations.map(
+            (rec) => Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('• ', style: TextStyle(fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                  Expanded(child: Text(rec, style: const TextStyle(fontSize: 12))),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (resp.sourceReferences.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Verified Source: ${resp.sourceReferences.join(' • ')}',
+            style: const TextStyle(fontSize: 10, color: Colors.black54, fontStyle: FontStyle.italic),
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              ActionChip(
+                avatar: const Icon(Icons.copy, size: 13, color: TmgColors.primaryNavy),
+                label: const Text('Copy', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: Colors.white,
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: resp.answer));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Copied to clipboard'), duration: Duration(seconds: 1)),
+                  );
+                },
+              ),
+              ...resp.actions.map(
+                (act) => ActionChip(
+                  avatar: Icon(
+                    act.requiresApproval ? Icons.send_to_mobile_outlined : Icons.auto_awesome,
+                    size: 13,
+                    color: TmgColors.primaryNavy,
+                  ),
+                  label: Text(act.label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: Colors.white,
+                  onPressed: () {
+                    if (act.promptOrRoute == 'insert_composer') {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => CommunicationsHubScreen(store: widget.store)),
+                      );
+                    } else if (act.promptOrRoute.startsWith('/')) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => AiExecutiveCopilotScreen(store: widget.store)),
+                      );
+                    } else {
+                      _sendQuestion(act.promptOrRoute);
+                    }
+                  },
+                ),
+              ),
+              if (upperRole == 'BOSS' || upperRole == 'OWNER' || upperRole == 'ADMIN')
+                ActionChip(
+                  avatar: const Icon(Icons.analytics_outlined, size: 13, color: TmgColors.primaryNavy),
+                  label: const Text('Executive Briefing', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: Colors.white,
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => AiExecutiveCopilotScreen(store: widget.store)),
+                    );
+                  },
+                ),
+              if (upperRole == 'PERSONAL')
+                ActionChip(
+                  avatar: const Icon(Icons.event_note_outlined, size: 13, color: TmgColors.primaryNavy),
+                  label: const Text('Open Agenda', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: Colors.white,
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => UnifiedAgendaSheet(store: widget.store),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   void _scrollToBottom() {
@@ -188,15 +391,17 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
         );
       }
     });
-  }  @override
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final role = widget.store.currentUserRole ?? 'BOSS';
+    final role = _resolvedRole;
     final biz = widget.store.activeBusiness;
     final hasLiveKey = _lastReplyLiveOverride ??
         (TmgAiGatewayClient.isGatewayOnline &&
             TmgAiGatewayClient.isGeminiConfiguredOnServer);
     final suggestions = TmgOfflineFeatureCoach.suggestedPrompts(
-      role,
+      role == 'GUEST' ? 'WORKER' : role,
       biz.businessType,
     );
     return SizedBox(
@@ -224,7 +429,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'TMG AI CO-PILOT ($role)',
+                        'TMG COPILOT V3 ($role)',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -234,7 +439,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                       ),
                       Text(
                         hasLiveKey
-                            ? 'Live Gemini AI + Offline Coach'
+                            ? 'Live Gemini AI • Grounded Workspace Intelligence'
                             : 'Offline App & Sector Coach',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -259,6 +464,16 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                     ),
                   ),
                   visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  tooltip: 'Communications Hub',
+                  icon: const Icon(Icons.forum_outlined, size: 20),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => CommunicationsHubScreen(store: widget.store)),
+                    );
+                  },
                 ),
                 IconButton(
                   tooltip: 'Clear chat',
@@ -304,7 +519,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                             ),
                             SizedBox(width: 8),
                             Text(
-                              'TMG AI is analyzing...',
+                              'TMG Copilot is analyzing...',
                               style: TextStyle(fontSize: 12),
                             ),
                           ],
@@ -320,69 +535,29 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                     child: Container(
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       padding: const EdgeInsets.all(11),
-                      constraints: BoxConstraints(maxWidth: (MediaQuery.of(context).size.width * 0.84).clamp(280.0, 560.0)),
+                      constraints: BoxConstraints(
+                        maxWidth: (MediaQuery.of(context).size.width * 0.86).clamp(280.0, 620.0),
+                      ),
                       decoration: BoxDecoration(
                         color: msg.isUser
                             ? TmgColors.primaryNavy
                             : Colors.indigo.shade50,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: msg.isUser
-                            ? null
-                            : () {
-                                Clipboard.setData(
-                                  ClipboardData(text: msg.text),
-                                );
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'AI reply copied to clipboard!',
-                                    ),
-                                    duration: Duration(seconds: 1),
-                                  ),
-                                );
-                              },
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (!msg.isUser)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: Text(
-                                  msg.isLiveOnline
-                                      ? (msg.fromCache
-                                            ? 'TMG AI INSTANT GUIDE \u2022 TAP TO COPY'
-                                            : 'TMG LIVE GEMINI AI \u2022 TAP TO COPY')
-                                      : 'TMG OFFLINE SECTOR COACH \u2022 TAP TO COPY',
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: msg.isLiveOnline
-                                        ? TmgColors.statusGreen
-                                        : TmgColors.primaryNavy,
-                                  ),
-                                ),
+                      child: msg.isUser
+                          ? Text(
+                              msg.text,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.white,
                               ),
-                            msg.isUser
-                                ? Text(
-                                    msg.text,
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      _FormattedAiMarkdownBody(text: msg.text),
-                                      _buildReplyActionChips(msg.text, widget.store.currentUserRole ?? 'BOSS'),
-                                    ],
-                                  ),
-                          ],
-                        ),
-                      ),
+                            )
+                          : (msg.structured != null
+                              ? _buildStructuredCard(msg.structured!, role)
+                              : Text(
+                                  msg.text,
+                                  style: const TextStyle(fontSize: 12.5, height: 1.4),
+                                )),
                     ),
                   );
                 },
@@ -390,7 +565,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'TAP A QUICK GUIDE OR ASK ANY QUESTION:',
+              'SUGGESTED PROMPTS OR ASK ANYTHING:',
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
@@ -399,7 +574,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
             ),
             const SizedBox(height: 4),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 110),
+              constraints: const BoxConstraints(maxHeight: 96),
               child: SingleChildScrollView(
                 child: Wrap(
                   spacing: 6,
@@ -425,7 +600,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                     textInputAction: TextInputAction.send,
                     onSubmitted: _sendQuestion,
                     decoration: InputDecoration(
-                      hintText: 'Ask TMG AI anything about your business...',
+                      hintText: 'Ask TMG Copilot about sales, stock, help, or drafts...',
                       hintStyle: const TextStyle(fontSize: 12.5),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -438,111 +613,21 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: _isThinking
-                      ? null
-                      : () => _sendQuestion(_qCtrl.text),
-                  icon: const Icon(Icons.send, size: 16),
-                  label: const Text('Ask'),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: TmgColors.accentGold,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  onPressed: () => _sendQuestion(_qCtrl.text),
+                  child: const Icon(Icons.send_rounded, size: 18),
                 ),
               ],
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _FormattedAiMarkdownBody extends StatelessWidget {
-  final String text;
-  const _FormattedAiMarkdownBody({required this.text});
-
-  List<InlineSpan> _parseBoldSpans(String line, TextStyle baseStyle) {
-    final spans = <InlineSpan>[];
-    final parts = line.split('**');
-    for (int i = 0; i < parts.length; i++) {
-      if (parts[i].isEmpty) continue;
-      spans.add(
-        TextSpan(
-          text: parts[i],
-          style: i.isOdd
-              ? baseStyle.copyWith(fontWeight: FontWeight.w700)
-              : baseStyle,
-        ),
-      );
-    }
-    return spans;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final lines = text
-        .replaceAll('[Offline Sector Coach Active]', '')
-        .trim()
-        .split('\n');
-    const baseStyle = TextStyle(
-      fontSize: 12.5,
-      height: 1.38,
-      color: Colors.black87,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final rawLine in lines)
-          if (rawLine.trim().isEmpty)
-            const SizedBox(height: 5)
-          else if (rawLine.trim().startsWith('###') ||
-              RegExp(r'^[1-4]\)\s*\*\*.*\*\*').hasMatch(rawLine.trim()))
-            Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 2),
-              child: Text(
-                rawLine.trim().replaceFirst(RegExp(r'^#+\s*'), '').replaceAll('**', ''),
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: TmgColors.primaryNavy,
-                  letterSpacing: 0.1,
-                ),
-              ),
-            )
-          else if (rawLine.trim().startsWith('- ') ||
-              rawLine.trim().startsWith('• '))
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 3),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '• ',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: TmgColors.primaryNavy,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text.rich( TextSpan(
-                        children: _parseBoldSpans(
-                          rawLine.trim().replaceFirst(RegExp(r'^[-•]\s*'), ''),
-                          baseStyle,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Text.rich( TextSpan(
-                  children: _parseBoldSpans(rawLine.trim(), baseStyle),
-                ),
-              ),
-            ),
-      ],
     );
   }
 }
