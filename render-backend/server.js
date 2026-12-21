@@ -1988,7 +1988,7 @@ app.get("/api/device-telemetry", async (req, res) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4500);
     try {
-      const geoResp = await fetch("https://ipwho.is" + encodeURIComponent(rawIp), {
+      const geoResp = await fetch("https://ipwho.is/" + encodeURIComponent(rawIp), {
         signal: controller.signal,
         headers: { "Accept": "application/json" },
       });
