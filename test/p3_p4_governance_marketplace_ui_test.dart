@@ -24,6 +24,7 @@ void main() {
 
   testWidgets('P3AiGovernanceCard toggles tenant consent and retention policy', (tester) async {
     final store = TmgStore();
+    store.currentUserRole = 'BOSS'; // PROPER: Only BOSS/OWNER/MANAGER can grant AI consent
     await tester.runAsync(() async {
       await AiGovernancePolicyService.getPolicy(store.activeBusiness.id);
     });
