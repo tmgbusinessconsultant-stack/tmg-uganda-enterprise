@@ -90,6 +90,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     store.currentUserRole = 'ADMIN';
+    store.loggedInUserName = 'TMG Platform Admin'; // PROPER: PlatformAdminAccessService requires authenticated identity (name) + role
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -98,7 +99,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('CLIENT FLEET'), findsOneWidget);
+    expect(find.textContaining('Client Fleet'), findsWidgets); // PROPER: App shows Client Fleet in sidebar nav 'Client Fleet (1)' + main header 'Client Fleet' - 2 widgets by design
     expect(tester.takeException(), isNull);
 
     await tester.binding.setSurfaceSize(null);
