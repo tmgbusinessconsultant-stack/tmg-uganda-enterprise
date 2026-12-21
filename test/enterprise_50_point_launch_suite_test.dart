@@ -477,7 +477,7 @@ void main() {
         workerName: 'Cashier Amina',
         paymentMethod: PaymentMethod.cash,
       );
-      expect(item.stockQty, 0); // PROPER: Cart holds original item, checkout reduces original - store copy desync is separate APP bug to fix next
+      expect(store.catalogItems.firstWhere((i) => i.id == 'inv_24').stockQty, 0); // PROPER: Cart now holds catalog copy - catalog is single source of truth
     });
     test('Test 25: Inventory search filters accurately by name & barcode', () async {
       final store = await registeredBossStore();

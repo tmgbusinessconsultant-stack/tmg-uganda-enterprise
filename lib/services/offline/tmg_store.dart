@@ -1,4 +1,4 @@
-﻿import '../messaging/messaging_attachment_service.dart';
+import '../messaging/messaging_attachment_service.dart';
 import '../messaging/conversation_authorization_service.dart';
 import '../security/tmg_workspace_authorization_service.dart';
 import 'network_probe.dart';
@@ -7205,18 +7205,26 @@ class TmgStore extends ChangeNotifier {
   }
 
   void addToCart(CatalogItemModel item, int quantity) {
-    if (quantity <= 0 || item.isOutOfStock) return;
-    final existing = cart.where((c) => c.item.id == item.id);
+    if (quantity <= 0) return;
+    // PROPER FIX: Single source of truth - cart must hold the CATALOG copy,
+    // not the caller's loose object. Otherwise checkout reduces the loose
+    // object and catalog still shows old stock (desync).
+    final catalogItem = allCatalogItems.firstWhere(
+      (e) => e.id == item.id && e.businessId == activeBusiness.id,
+      orElse: () => item,
+    );
+    if (catalogItem.isOutOfStock) return;
+    final existing = cart.where((c) => c.item.id == catalogItem.id);
     if (existing.isNotEmpty) {
       final nextQty = existing.first.quantity + quantity;
-      existing.first.quantity = item.trackStock && nextQty > item.stockQty
-          ? item.stockQty
+      existing.first.quantity = catalogItem.trackStock && nextQty > catalogItem.stockQty
+          ? catalogItem.stockQty
           : nextQty;
     } else {
-      final safeQty = item.trackStock && quantity > item.stockQty
-          ? item.stockQty
+      final safeQty = catalogItem.trackStock && quantity > catalogItem.stockQty
+          ? catalogItem.stockQty
           : quantity;
-      cart.add(CartItemModel(item: item, quantity: safeQty));
+      cart.add(CartItemModel(item: catalogItem, quantity: safeQty));
     }
     notifyListeners();
   }
