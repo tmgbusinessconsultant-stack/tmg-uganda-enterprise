@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -45,6 +47,11 @@ void main() {
     final verifyErr = await pay.verifyAndActivatePendingPayment(
       paymentId: intent.paymentId!,
       adminName: 'Platform Admin',
+      tokenResolver: () async => 'unit_test_super_admin_token',
+      httpPost: (uri, {headers, body, encoding}) async => http.Response(
+        jsonEncode({'ok': true, 'verified': true}),
+        200,
+      ),
     );
     expect(verifyErr, isNull);
 

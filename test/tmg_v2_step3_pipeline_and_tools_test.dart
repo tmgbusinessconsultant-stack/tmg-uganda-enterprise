@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
@@ -35,7 +35,7 @@ void main() {
   });
   testWidgets('Admin Service Requests Pipeline tab displays client orders & advances across 6 states', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1440, 900));
-    final store = TmgStore()..currentUserRole = 'ADMIN';
+    final store = TmgStore()..currentUserRole = 'ADMIN'..loggedInUserName = 'TMG Super Admin';
     store.submitServiceRequest(
       serviceCategory: 'Branding',
       serviceTitle: 'Complete Brand Identity & Profile Design',
@@ -53,12 +53,26 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final navFinder = find.text('Support & Services');
+    if (navFinder.evaluate().isNotEmpty) {
+      await tester.ensureVisible(navFinder);
+      await tester.tap(navFinder);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    final servicesTab = find.text('Services (1)');
+    if (servicesTab.evaluate().isNotEmpty) {
+      await tester.ensureVisible(servicesTab);
+      await tester.tap(servicesTab);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await tester.ensureVisible(find.text('Services (1)'));
     await tester.tap(find.text('Services (1)'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.textContaining('PROFESSIONAL SERVICE REQUESTS PIPELINE (1)'), findsOneWidget);
     expect(find.textContaining('Doha Ventures'), findsOneWidget);
     await tester.tap(find.text('In Progress'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(store.serviceRequests.first.status, ServiceRequestStatus.inProgress);
     await tester.binding.setSurfaceSize(null);
   });

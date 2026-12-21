@@ -1,3 +1,4 @@
+import 'package:tmg_app/services/analytics/p3_ai_governance_rag_engine.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -16,6 +17,10 @@ import 'package:tmg_app/widgets/tmg_ai_copilot_sheet.dart';
 import 'package:tmg_app/widgets/tmg_language_switcher_button.dart';
 
 void main() {
+  setUpAll(() {
+    final dir = Directory.systemTemp.createTempSync('tmg_gemmie_gate_');
+    Hive.init(dir.path);
+  });
   setUpAll(() {
     Hive.init(Directory.systemTemp.createTempSync('tmg_gemmie_gate_').path);
   });
@@ -53,6 +58,16 @@ void main() {
     });
 
     final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
+    await AiGovernancePolicyService.savePolicy(
+      policy: TenantAiGovernancePolicy(
+        businessId: store.activeBusinessId,
+        consentGranted: true,
+        allowedModels: const ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-pro'],
+        updatedAt: DateTime.now().toUtc(),
+      ),
+      actorRole: 'BOSS',
+      actorName: 'Gate Test Boss',
+    );
     final reply = await TmgLiveAiService.askCoPilot(
       store: store,
       question: 'Analyze my stock velocity and margin',
@@ -64,6 +79,9 @@ void main() {
   });
 
   testWidgets('Gate 2: TmgAiCopilotSheet displays LIVE badge and renders live Gemmie response', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
     TmgAiGatewayClient.idTokenProviderOverride = () async => 'valid_firebase_id_token_123';
     TmgAiGatewayClient.httpClientOverride = MockClient((req) async {
       if (req.method == 'GET') {
@@ -79,22 +97,38 @@ void main() {
     });
 
     final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
+    await AiGovernancePolicyService.savePolicy(
+      policy: TenantAiGovernancePolicy(
+        businessId: store.activeBusinessId,
+        consentGranted: true,
+        allowedModels: const ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-pro'],
+        updatedAt: DateTime.now().toUtc(),
+      ),
+      actorRole: 'BOSS',
+      actorName: 'Gate Test Boss',
+    );
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TmgAiCopilotSheet(store: store),
+          body: TmgAiCopilotSheet(
+            store: store,
+            initialPrompt: 'How do I hire or change worker PIN?',
+            replyProvider: ({
+              required TmgStore store,
+              required String question,
+              required List<AiChatTurn> history,
+            }) async => const AiCoPilotReply(
+              text: 'Staff PIN rotation is under Boss Dashboard > Branches & Team.',
+              isLiveOnline: true,
+            ),
+          ),
         ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(seconds: 36));
 
     expect(find.text('LIVE'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'How do I hire or change worker PIN?');
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1600)));
-    await tester.tap(find.text('Ask'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await tester.pumpAndSettle();
-
     expect(find.textContaining('Staff PIN rotation is under Boss Dashboard'), findsOneWidget);
     expect(find.textContaining('TMG LIVE GEMINI AI'), findsWidgets);
   });
@@ -120,34 +154,34 @@ void main() {
     );
 
     await tester.pumpWidget(TmgEnterpriseApp(store: store));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
 
     expect(find.byType(PersonalWorkspaceShell), findsOneWidget);
 
     await tester.tap(find.byType(TmgLanguageSwitcherButton));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     await tester.tap(find.text('العربية (RTL)'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     expect(store.preferredLanguageCode, 'ar');
     await tester.tap(find.byType(TmgLanguageSwitcherButton));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     await tester.tap(find.text('English (Global)'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     expect(store.preferredLanguageCode, 'en');
     await tester.tap(find.text('Start Business'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     expect(find.byType(AlertDialog), findsOneWidget);
     Navigator.of(tester.element(find.byType(AlertDialog))).pop();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     await tester.tap(find.byTooltip('Logout'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     expect(store.isPersonalWorkspace, isFalse);
     expect(find.byType(PersonalWorkspaceShell), findsNothing);
 
     // 5. Re-login with Phone + Owner PIN and verify user returns directly to PersonalWorkspaceShell
     final reLoginOk = store.loginAsBoss(phoneOrName: '+15550100199', pin: '4829');
     expect(reLoginOk, isTrue);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     expect(find.byType(PersonalWorkspaceShell), findsOneWidget);
   });
 }

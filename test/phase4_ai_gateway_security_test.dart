@@ -1,3 +1,4 @@
+import 'package:tmg_app/services/analytics/p3_ai_governance_rag_engine.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,7 +49,17 @@ void main() {
     });
 
     test('TmgLiveAiService & TmgAiToolsEngine call authenticated AI Gateway with Bearer token and tenant businessId', () async {
-      final store = TmgStore();
+      final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
+      await AiGovernancePolicyService.savePolicy(
+        policy: TenantAiGovernancePolicy(
+          businessId: store.activeBusinessId,
+          consentGranted: true,
+          allowedModels: const ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-pro'],
+          updatedAt: DateTime.now().toUtc(),
+        ),
+        actorRole: 'BOSS',
+        actorName: 'Security Test Boss',
+      );
       final capturedRequests = <http.Request>[];
 
       TmgAiGatewayClient.gatewayUrlOverride = 'https://example.test';

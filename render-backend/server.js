@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const crypto = require("crypto");
 const dns = require("dns").promises;
 const admin = require("firebase-admin");
@@ -1936,22 +1936,94 @@ function startPartnerPushListeners() {
     }
   }, (err) => console.error("marketplace_partner_notifications FCM listener error:", err));
 }
+
+const _geoTelemetryCache = new Map();
+const GEO_CACHE_TTL_MS = 15 * 60 * 1000;
+
+function _parseUserAgentSummary(uaRaw) {
+  const ua = String(uaRaw || "");
+  let browser = "Client";
+  if (/Edg\//i.test(ua)) browser = "Microsoft Edge";
+  else if (/OPR\/|Opera/i.test(ua)) browser = "Opera";
+  else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = "Google Chrome";
+  else if (/Firefox\//i.test(ua)) browser = "Mozilla Firefox";
+  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "Apple Safari";
+  else if (/Dart\//i.test(ua)) browser = "TMG Native App";
+
+  let os = "";
+  if (/Windows NT/i.test(ua)) os = "Windows";
+  else if (/Android/i.test(ua)) os = "Android";
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+  else if (/Mac OS X/i.test(ua)) os = "macOS";
+  else if (/Linux/i.test(ua)) os = "Linux";
+
+  return os ? `${browser} (${os})` : browser;
+}
+
+app.get("/api/device-telemetry", async (req, res) => {
+  try {
+    const fwd = String(req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    const rawIp = fwd || String(req.socket?.remoteAddress || "").replace(/^::ffff:/, "").trim();
+    const clientAgent = _parseUserAgentSummary(req.headers["user-agent"]);
+    const isPrivateIp = !rawIp || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|localhost)/i.test(rawIp);
+
+    if (isPrivateIp) {
+      return res.json({
+        ok: true,
+        ip: rawIp || "local",
+        city: "",
+        region: "",
+        country: "",
+        countryCode: String(req.headers["cf-ipcountry"] || "").trim().toUpperCase(),
+        isp: "Local Network",
+        clientAgent,
+      });
+    }
+
+    const cached = _geoTelemetryCache.get(rawIp);
+    if (cached && (Date.now() - cached.ts) < GEO_CACHE_TTL_MS) {
+      return res.json({ ...cached.data, clientAgent });
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const geoResp = await fetch("https://ipwho.is" + encodeURIComponent(rawIp), {
+        signal: controller.signal,
+        headers: { "Accept": "application/json" },
+      });
+      const geo = await geoResp.json();
+      const payload = {
+        ok: true,
+        ip: rawIp,
+        city: geo && geo.success !== false ? String(geo.city || "").trim() : "",
+        region: geo && geo.success !== false ? String(geo.region || "").trim() : "",
+        country: geo && geo.success !== false ? String(geo.country || "").trim() : "",
+        countryCode: geo && geo.success !== false ? String(geo.country_code || "").trim().toUpperCase() : "",
+        timezone: geo && geo.success !== false && geo.timezone ? String(geo.timezone.id || "").trim() : "",
+        isp: geo && geo.success !== false && geo.connection ? String(geo.connection.isp || geo.connection.org || "").trim() : "",
+        clientAgent,
+      };
+      _geoTelemetryCache.set(rawIp, { ts: Date.now(), data: payload });
+      return res.json(payload);
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (err) {
+    return res.status(200).json({
+      ok: false,
+      city: "",
+      region: "",
+      country: "",
+      countryCode: "",
+      isp: "",
+      clientAgent: _parseUserAgentSummary(req.headers["user-agent"]),
+    });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, "0.0.0.0", () => { console.log(`TMG Render Backend listening on 0.0.0.0:${PORT}`); });
 }
 module.exports = { app, createAiProxyHandler, createAdminAuditHandler, createAdminPaymentVerifyHandler, createLicenseIssueHandler, ALLOWED_AI_MODELS };
-
-
-
-
-
-
-
-
-
-
-
-
-
-

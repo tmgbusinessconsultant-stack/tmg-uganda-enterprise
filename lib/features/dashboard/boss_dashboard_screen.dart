@@ -346,7 +346,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                       0,
                                                     ),
                                                 child: Text(
-                                                  'Effectiveness: Layout ${snap.layoutAcceptancePercent}% • AR ${snap.arabicAdoptionPercent}% • Self-Heal ${snap.selfHealingSuccessPercent}%',
+                                                  'Effectiveness: Layout ${snap.layoutAcceptancePercent}% â€¢ AR ${snap.arabicAdoptionPercent}% â€¢ Self-Heal ${snap.selfHealingSuccessPercent}%',
                                                   style: const TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w600,
@@ -748,7 +748,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             const SizedBox(width: 6),
                                             Flexible(
                                               child: Text(
-                                                'EXECUTIVE LEDGER • $selectedBranchName',
+                                                'EXECUTIVE LEDGER â€¢ $selectedBranchName',
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   fontSize: 11.5,
@@ -761,7 +761,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           ],
                                         ),
                                         Text(
-                                          'Cumulative Shift Ledger • Currency: ${biz.currencyCode} • Expenses: ${widget.store.formatMoney(totalExpenses)}',
+                                          'Cumulative Shift Ledger â€¢ Currency: ${biz.currencyCode} â€¢ Expenses: ${widget.store.formatMoney(totalExpenses)}',
                                           style: const TextStyle(
                                             fontSize: 11,
                                             color: TmgColors.textMuted,
@@ -2086,75 +2086,177 @@ Container(
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  FutureBuilder<String>(
-                                    future:
-                                        DeviceSessionService.getOrCreateDeviceId(),
+                                  FutureBuilder<List<dynamic>>(
+                                    future: Future.wait<dynamic>([
+                                      DeviceSessionService.getOrCreateDeviceId(),
+                                      DeviceSessionService.resolveLiveSessionTelemetry(),
+                                    ]),
                                     builder: (context, devSnap) {
-                                      final currentId =
-                                          devSnap.data ?? 'local_device';
-                                      return Container(
-                                        padding: const EdgeInsets.all(10),
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey.shade50,
-                                          borderRadius: BorderRadius.circular(
-                                            10,
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.black12,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.verified_user,
-                                              color: TmgColors.statusGreen,
-                                              size: 20,
+                                      final currentId = devSnap.hasData
+                                          ? (devSnap.data![0] as String)
+                                          : 'local_device';
+                                      final telemetry = devSnap.hasData
+                                          ? (devSnap.data![1] as Map<String, dynamic>)
+                                          : const <String, dynamic>{};
+                                      final agentLabel = (telemetry['clientAgent'] ?? '')
+                                              .toString()
+                                              .trim()
+                                              .isNotEmpty
+                                          ? telemetry['clientAgent'].toString().trim()
+                                          : DeviceSessionService.detectPlatformLabel();
+                                      final ipLabel = (telemetry['ip'] ?? '').toString().trim();
+                                      final liveLocation = DeviceSessionService.detectLocationSummary();
+                                      return Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(10),
+                                            decoration: BoxDecoration(
+                                              color: Colors.grey.shade50,
+                                              borderRadius: BorderRadius.circular(10),
+                                              border: Border.all(color: Colors.black12),
                                             ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    '${DeviceSessionService.detectPlatformLabel()} (Current Session)',
-                                                    style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      fontSize: 12.5,
-                                                    ),
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.verified_user,
+                                                  color: TmgColors.statusGreen,
+                                                  size: 20,
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        '$agentLabel (Current Session)',
+                                                        style: const TextStyle(
+                                                          fontWeight: FontWeight.bold,
+                                                          fontSize: 12.5,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        'Location: $liveLocation',
+                                                        maxLines: 2,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 11,
+                                                          color: TmgColors.primaryNavy,
+                                                          fontWeight: FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        ipLabel.isNotEmpty && ipLabel != 'local'
+                                                            ? 'Device ID: $currentId \u2022 IP: $ipLabel \u2022 TRUSTED'
+                                                            : 'Device ID: $currentId \u2022 Status: TRUSTED',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 11,
+                                                          color: TmgColors.statusGreen,
+                                                          fontWeight: FontWeight.w700,
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                  Text(
-                                                    'Location: ${DeviceSessionService.detectLocationSummary(fallbackCountry: biz.countryCode)}',
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      fontSize: 11,
-                                                      color:
-                                                          TmgColors.primaryNavy,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
-                                                  ),
-                                                  Text(
-                                                    'Device ID: $currentId \u2022 Status: TRUSTED',
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      fontSize: 11,
-                                                      color:
-                                                          TmgColors.statusGreen,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
+                                                ),
+                                              ],
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                          StreamBuilder<List<TrustedDeviceRecord>>(
+                                            stream: DeviceSessionService.watchTrustedDevices(biz.id),
+                                            builder: (context, listSnap) {
+                                              final remoteDevices = (listSnap.data ?? const <TrustedDeviceRecord>[])
+                                                  .where((d) => d.deviceId != currentId)
+                                                  .toList();
+                                              if (remoteDevices.isEmpty) {
+                                                return const SizedBox.shrink();
+                                              }
+                                              return Padding(
+                                                padding: const EdgeInsets.only(top: 8),
+                                                child: Column(
+                                                  children: remoteDevices.map((dev) {
+                                                    return Container(
+                                                      margin: const EdgeInsets.only(bottom: 6),
+                                                      padding: const EdgeInsets.all(10),
+                                                      decoration: BoxDecoration(
+                                                        color: dev.revoked
+                                                            ? Colors.red.shade50
+                                                            : Colors.white,
+                                                        borderRadius: BorderRadius.circular(10),
+                                                        border: Border.all(
+                                                          color: dev.revoked
+                                                              ? Colors.red.shade200
+                                                              : Colors.black12,
+                                                        ),
+                                                      ),
+                                                      child: Row(
+                                                        children: [
+                                                          Icon(
+                                                            dev.revoked
+                                                                ? Icons.block
+                                                                : Icons.devices_other,
+                                                            color: dev.revoked
+                                                                ? TmgColors.statusRed
+                                                                : TmgColors.primaryNavy,
+                                                            size: 19,
+                                                          ),
+                                                          const SizedBox(width: 10),
+                                                          Expanded(
+                                                            child: Column(
+                                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                                              children: [
+                                                                Text(
+                                                                  '${dev.platform} \u2022 ${dev.actorName} (${dev.actorRole})',
+                                                                  style: const TextStyle(
+                                                                    fontWeight: FontWeight.bold,
+                                                                    fontSize: 12,
+                                                                  ),
+                                                                ),
+                                                                Text(
+                                                                  'ID: ${dev.deviceId} \u2022 ${dev.revoked ? 'REVOKED' : 'ACTIVE'}',
+                                                                  style: TextStyle(
+                                                                    fontSize: 10.5,
+                                                                    color: dev.revoked
+                                                                        ? TmgColors.statusRed
+                                                                        : Colors.black54,
+                                                                    fontWeight: FontWeight.w600,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                          if (!dev.revoked)
+                                                            TextButton(
+                                                              onPressed: () async {
+                                                                try {
+                                                                  await DeviceSessionService.revokeDevice(
+                                                                    businessId: biz.id,
+                                                                    targetDeviceId: dev.deviceId,
+                                                                    revokedBy: widget.store.loggedInUserName.isNotEmpty
+                                                                        ? widget.store.loggedInUserName
+                                                                        : biz.bossName,
+                                                                  );
+                                                                } catch (_) {}
+                                                              },
+                                                              child: const Text(
+                                                                'Revoke',
+                                                                style: TextStyle(
+                                                                  color: TmgColors.statusRed,
+                                                                  fontWeight: FontWeight.bold,
+                                                                  fontSize: 11.5,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                        ],
+                                                      ),
+                                                    );
+                                                  }).toList(),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ],
                                       );
                                     },
                                   ),
@@ -3321,7 +3423,7 @@ Container(
                           trailing: Text(
                             n['channel'] == 'IN_APP'
                                 ? (n['status']?.toString() ?? 'LOCAL')
-                                : 'QUEUED • NOT CONFIRMED',
+                                : 'QUEUED â€¢ NOT CONFIRMED',
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,

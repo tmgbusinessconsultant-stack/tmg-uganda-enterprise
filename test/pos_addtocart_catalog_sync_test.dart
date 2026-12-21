@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/models/business_model.dart';
@@ -23,14 +24,14 @@ void main() {
     store.currentUserRole = 'BOSS';
     store.addCatalogItem(CatalogItemModel(id: 'itm_1', businessId: biz.id, branchId: 'br_pos_1', name: 'Printer', category: 'Hardware', costPriceUGX: 250, sellingPriceUGX: 400, trackStock: true, stockQty: 15));
     final catalogItem = store.itemsForBranch('br_pos_1').first;
-    print('BEFORE: catalog stock=${catalogItem.stockQty}');
+    debugPrint('BEFORE: catalog stock=${catalogItem.stockQty}');
     store.addToCart(catalogItem, 2);
-    print('CART: qty=${store.cart.first.quantity} cartItem is catalog copy=${identical(store.cart.first.item, catalogItem)}');
+    debugPrint('CART: qty=${store.cart.first.quantity} cartItem is catalog copy=${identical(store.cart.first.item, catalogItem)}');
     // Bypass license by using checkoutCart (no license check) - tests addToCart fix only
     store.checkoutCart(branchId: 'br_pos_1', workerName: 'Amina');
-    print('AFTER: catalog stock=${store.itemsForBranch('br_pos_1').first.stockQty}');
+    debugPrint('AFTER: catalog stock=${store.itemsForBranch('br_pos_1').first.stockQty}');
     expect(store.itemsForBranch('br_pos_1').first.stockQty, 13);
     expect(store.cart.isEmpty, true);
-    print('LOGIC PASSED - addToCart fix works, hang is in WorkerTerminalScreen widget');
+    debugPrint('LOGIC PASSED - addToCart fix works, hang is in WorkerTerminalScreen widget');
   });
 }

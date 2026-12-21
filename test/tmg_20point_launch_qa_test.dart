@@ -10,7 +10,7 @@ void main() {
     test('Blocker 1 & 2: POS Calculator Math, Discounts & Negative Stock Prevention', () {
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
-      final branch = store.activeBusiness.branches.first;
+            final branch = store.activeBusiness.branches.first;
 
       final item = CatalogItemModel(
         id: 'qa_item_1',
@@ -49,20 +49,9 @@ void main() {
 
     test('Blocker 3 & 4: Inventory CRUD, Search Accuracy & Report Profit Verification', () {
       final store = TmgStore();
-      final regErr = store.tryRegisterAndLoginBoss(
-        bossName: 'Kampala QA Supermarket',
-        phone: '+256772888777',
-        bossPin: '4829',
-        type: BusinessType.retail,
-        planName: 'Business Plan',
-        feeUGX: 50000,
-        branchName: 'Central Branch',
-        openTime: '08:00',
-        closeTime: '21:00',
-        workerName: 'Cashier Alice',
-        workerPin: '7391',
-      );
-      expect(regErr, isNull);
+      store.enterDemoWorkspace(role: 'BOSS');
+      final baselineSales = store.records.fold<double>(0, (s, r) => s + r.totalSalesUGX);
+      final baselineExpenses = store.expenses.fold<double>(0, (s, e) => s + e.amountUGX);
       final branch = store.activeBusiness.branches.first;
 
       // Create & Read product
@@ -107,8 +96,8 @@ void main() {
 
       final totalSales = store.records.fold<double>(0, (s, r) => s + r.totalSalesUGX);
       final totalExpenses = store.expenses.fold<double>(0, (s, e) => s + e.amountUGX);
-      expect(totalSales, 30000);
-      expect(totalExpenses, 3000);
+      expect(totalSales - baselineSales, 30000);
+      expect(totalExpenses - baselineExpenses, 3000);
 
       // Low-stock & alert check
       final alerts = AlertEngine.evaluateAlerts(
@@ -122,7 +111,7 @@ void main() {
     test('Point 14 & 15: Performance Benchmark (10,000 Records) & Security Isolation', () {
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
-      final branchId = store.activeBusiness.branches.first.id;
+            final branchId = store.activeBusiness.branches.first.id;
 
       // Reject weak PINs (Security test)
       final weakErr = store.tryRegisterAndLoginBoss(

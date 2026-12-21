@@ -75,31 +75,151 @@ class DeviceSessionService {
     }
   }
 
-  static String detectLocationSummary({String fallbackCountry = ''}) {
-    final now = DateTime.now();
+  static const _prefsLiveGeoCacheKey = 'tmg_live_session_geo_v2';
+  static Map<String, dynamic>? _cachedSessionTelemetry;
+
+  static String _formatUtcOffsetTag(DateTime now) {
     final offset = now.timeZoneOffset;
     final sign = offset.isNegative ? '-' : '+';
     final hrs = offset.inHours.abs().toString().padLeft(2, '0');
     final mins = (offset.inMinutes.abs() % 60).toString().padLeft(2, '0');
-    final utcTag = 'UTC$sign$hrs:$mins';
+    return 'UTC$sign$hrs:$mins';
+  }
+
+  static String _formatTelemetrySummary(Map<String, dynamic>? geo) {
+    final now = DateTime.now();
+    final utcTag = _formatUtcOffsetTag(now);
     final tzName = now.timeZoneName.trim();
-    final locale = PlatformDispatcher.instance.locale;
-    final region = (locale.countryCode ?? '').trim().isNotEmpty
-        ? locale.countryCode!.trim().toUpperCase()
-        : fallbackCountry.trim().toUpperCase();
-    final regionLabel = switch (region) {
-      'QA' => 'Doha, Qatar (QA)',
-      'UG' => 'Kampala, Uganda (UG)',
-      'AE' => 'Dubai, UAE (AE)',
-      'SA' => 'Riyadh, Saudi Arabia (SA)',
-      'KE' => 'Nairobi, Kenya (KE)',
-      'US' => 'United States (US)',
-      'GB' => 'United Kingdom (GB)',
-      _ => region.isNotEmpty ? 'Region: $region' : 'Local Workstation',
-    };
-    return tzName.isNotEmpty
-        ? '$regionLabel • $tzName ($utcTag)'
-        : '$regionLabel ($utcTag)';
+    final tzLabel = tzName.isNotEmpty ? '$tzName ($utcTag)' : utcTag;
+
+    if (geo != null) {
+      final city = (geo['city'] ?? '').toString().trim();
+      final region = (geo['region'] ?? '').toString().trim();
+      final country = (geo['country'] ?? '').toString().trim();
+      final code = (geo['countryCode'] ?? '').toString().trim().toUpperCase();
+      final isp = (geo['isp'] ?? '').toString().trim();
+
+      final placeParts = <String>[];
+      if (city.isNotEmpty) placeParts.add(city);
+      if (region.isNotEmpty && region.toLowerCase() != city.toLowerCase()) {
+        placeParts.add(region);
+      }
+      if (country.isNotEmpty) {
+        placeParts.add(code.isNotEmpty ? '$country ($code)' : country);
+      } else if (code.isNotEmpty) {
+        placeParts.add(code);
+      }
+
+      if (placeParts.isNotEmpty) {
+        final locText = placeParts.join(', ');
+        return isp.isNotEmpty && isp != 'Local Network'
+            ? '$locText \u2022 $tzLabel \u2022 $isp'
+            : '$locText \u2022 $tzLabel';
+      }
+    }
+    return 'Timezone: $tzLabel (Live IP location pending)';
+  }
+
+  static String detectLocationSummary({String fallbackCountry = ''}) {
+    return _formatTelemetrySummary(_cachedSessionTelemetry);
+  }
+
+  static Future<Map<String, dynamic>> resolveLiveSessionTelemetry({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _cachedSessionTelemetry != null) {
+      return _cachedSessionTelemetry!;
+    }
+
+    SharedPreferences? prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
+      if (!forceRefresh) {
+        final rawCached = prefs.getString(_prefsLiveGeoCacheKey);
+        if (rawCached != null && rawCached.isNotEmpty) {
+          final parsed = jsonDecode(rawCached);
+          if (parsed is Map<String, dynamic>) {
+            final ts = (parsed['_cachedAtMs'] as num?)?.toInt() ?? 0;
+            if (DateTime.now().millisecondsSinceEpoch - ts < 15 * 60 * 1000 &&
+                (parsed['country'] ?? '').toString().trim().isNotEmpty) {
+              _cachedSessionTelemetry = parsed;
+              return parsed;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    final base = _functionsBaseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    final endpoints = <Uri>[
+      Uri.parse('$base/api/device-telemetry'),
+      Uri.parse('https://ipwho.is'),
+    ];
+
+    for (final uri in endpoints) {
+      try {
+        final resp = await http.get(uri).timeout(const Duration(seconds: 6));
+        if (resp.statusCode == 200) {
+          final decoded = jsonDecode(resp.body);
+          if (decoded is Map<String, dynamic>) {
+            final normalized = <String, dynamic>{
+              'ip': (decoded['ip'] ?? '').toString().trim(),
+              'city': (decoded['city'] ?? '').toString().trim(),
+              'region': (decoded['region'] ?? '').toString().trim(),
+              'country': (decoded['country'] ?? '').toString().trim(),
+              'countryCode': (decoded['countryCode'] ?? decoded['country_code'] ?? '')
+                  .toString()
+                  .trim()
+                  .toUpperCase(),
+              'isp': (decoded['isp'] ??
+                      (decoded['connection'] is Map
+                          ? (decoded['connection']['isp'] ?? '')
+                          : ''))
+                  .toString()
+                  .trim(),
+              'clientAgent': (decoded['clientAgent'] ?? '').toString().trim(),
+              '_cachedAtMs': DateTime.now().millisecondsSinceEpoch,
+            };
+            if ((normalized['country'] as String).isNotEmpty ||
+                (normalized['city'] as String).isNotEmpty) {
+              _cachedSessionTelemetry = normalized;
+              try {
+                await prefs?.setString(
+                  _prefsLiveGeoCacheKey,
+                  jsonEncode(normalized),
+                );
+              } catch (_) {}
+              return normalized;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    return _cachedSessionTelemetry ?? const <String, dynamic>{};
+  }
+
+  static Stream<List<TrustedDeviceRecord>> watchTrustedDevices(
+    String businessId,
+  ) {
+    final cleanBiz = businessId.trim();
+    if (Firebase.apps.isEmpty || cleanBiz.isEmpty) {
+      return Stream<List<TrustedDeviceRecord>>.value(
+        const <TrustedDeviceRecord>[],
+      );
+    }
+    return FirebaseFirestore.instance
+        .collection('businesses')
+        .doc(cleanBiz)
+        .collection('trusted_devices')
+        .orderBy('lastLoginUtc', descending: true)
+        .limit(25)
+        .snapshots()
+        .map(
+          (snap) => snap.docs
+              .map((d) => TrustedDeviceRecord.fromMap(d.id, d.data()))
+              .toList(),
+        );
   }
 
   static String? _fallbackDeviceId;
