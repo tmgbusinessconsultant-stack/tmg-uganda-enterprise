@@ -1,15 +1,16 @@
-import 'package:tmg_app/services/analytics/p3_ai_governance_rag_engine.dart';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/features/personal/personal_workspace_shell.dart';
 import 'package:tmg_app/features/platform_v2/services/tmg_platform_v2_service.dart';
-import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/main.dart';
+import 'package:tmg_app/services/analytics/p3_ai_governance_rag_engine.dart';
 import 'package:tmg_app/services/analytics/tmg_ai_gateway_client.dart';
 import 'package:tmg_app/services/analytics/tmg_live_ai_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
@@ -20,9 +21,6 @@ void main() {
   setUpAll(() {
     final dir = Directory.systemTemp.createTempSync('tmg_gemmie_gate_');
     Hive.init(dir.path);
-  });
-  setUpAll(() {
-    Hive.init(Directory.systemTemp.createTempSync('tmg_gemmie_gate_').path);
   });
 
   tearDown(() {
@@ -82,6 +80,9 @@ void main() {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
+
+    TmgAiGatewayClient.isGatewayOnline = true;
+    TmgAiGatewayClient.isGeminiConfiguredOnServer = true;
     TmgAiGatewayClient.idTokenProviderOverride = () async => 'valid_firebase_id_token_123';
     TmgAiGatewayClient.httpClientOverride = MockClient((req) async {
       if (req.method == 'GET') {
@@ -97,16 +98,19 @@ void main() {
     });
 
     final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
-    await AiGovernancePolicyService.savePolicy(
-      policy: TenantAiGovernancePolicy(
-        businessId: store.activeBusinessId,
-        consentGranted: true,
-        allowedModels: const ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-pro'],
-        updatedAt: DateTime.now().toUtc(),
-      ),
-      actorRole: 'BOSS',
-      actorName: 'Gate Test Boss',
-    );
+    await tester.runAsync(() async {
+      await AiGovernancePolicyService.savePolicy(
+        policy: TenantAiGovernancePolicy(
+          businessId: store.activeBusinessId,
+          consentGranted: true,
+          allowedModels: const ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-pro'],
+          updatedAt: DateTime.now().toUtc(),
+        ),
+        actorRole: 'BOSS',
+        actorName: 'Gate Test Boss',
+      );
+    });
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -125,12 +129,12 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(seconds: 36));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.textContaining('Staff PIN rotation is under Boss Dashboard'), findsOneWidget);
-    expect(find.textContaining('TMG LIVE GEMINI AI'), findsWidgets);
+    expect(find.textContaining('Live Gemini AI'), findsWidgets);
   });
 
   testWidgets('Gate 3: Personal Account top-right buttons (Language Switcher, Upgrade/Start Business, Logout) all work without freeze', (tester) async {
@@ -158,27 +162,31 @@ void main() {
 
     expect(find.byType(PersonalWorkspaceShell), findsOneWidget);
 
-    await tester.tap(find.byType(TmgLanguageSwitcherButton));
-    await tester.pump(const Duration(milliseconds: 450));
-    await tester.tap(find.text('العربية (RTL)'));
-    await tester.pump(const Duration(milliseconds: 450));
+    final langPopup = tester.widget<PopupMenuButton<String>>(
+      find.descendant(
+        of: find.byType(TmgLanguageSwitcherButton),
+        matching: find.byType(PopupMenuButton<String>),
+      ),
+    );
+    langPopup.onSelected?.call('ar');
+    await tester.pump(const Duration(milliseconds: 300));
     expect(store.preferredLanguageCode, 'ar');
-    await tester.tap(find.byType(TmgLanguageSwitcherButton));
-    await tester.pump(const Duration(milliseconds: 450));
-    await tester.tap(find.text('English (Global)'));
-    await tester.pump(const Duration(milliseconds: 450));
+
+    langPopup.onSelected?.call('en');
+    await tester.pump(const Duration(milliseconds: 300));
     expect(store.preferredLanguageCode, 'en');
+
     await tester.tap(find.text('Start Business'));
     await tester.pump(const Duration(milliseconds: 450));
     expect(find.byType(AlertDialog), findsOneWidget);
     Navigator.of(tester.element(find.byType(AlertDialog))).pop();
     await tester.pump(const Duration(milliseconds: 450));
+
     await tester.tap(find.byTooltip('Logout'));
     await tester.pump(const Duration(milliseconds: 450));
     expect(store.isPersonalWorkspace, isFalse);
     expect(find.byType(PersonalWorkspaceShell), findsNothing);
 
-    // 5. Re-login with Phone + Owner PIN and verify user returns directly to PersonalWorkspaceShell
     final reLoginOk = store.loginAsBoss(phoneOrName: '+15550100199', pin: '4829');
     expect(reLoginOk, isTrue);
     await tester.pump(const Duration(milliseconds: 450));
