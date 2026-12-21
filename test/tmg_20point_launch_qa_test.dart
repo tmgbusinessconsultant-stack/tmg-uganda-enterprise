@@ -43,7 +43,8 @@ void main() {
       expect(receipt!.subtotalUGX, 96000);
       expect(receipt.discountUGX, 6000);
       expect(receipt.finalTotalUGX, 90000);
-      expect(item.stockQty, 2); // 5 - 3 = 2 (triggers low-stock alert <= 3)
+      final catalogCopy = store.allCatalogItems.firstWhere((e) => e.id == item.id);
+      expect(catalogCopy.stockQty, 2); // 5 - 3 = 2 (catalog is single source of truth, loose item object is stale)
     });
 
     test('Blocker 3 & 4: Inventory CRUD, Search Accuracy & Report Profit Verification', () {

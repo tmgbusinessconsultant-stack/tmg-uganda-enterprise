@@ -244,6 +244,17 @@ vwIDAQAB
     final now = (nowUtc ?? DateTime.now()).toUtc();
     final tenantId = business.id.trim();
 
+    // Demo sandbox: transactable by design, no server license required. Purged on exit.
+    if (business.isDemo) {
+      return const WorkspaceEntitlementDecision(
+        status: WorkspaceLicenseStatus.trial,
+        canEnterWorkspace: true,
+        canCreateTransactions: true,
+        isReadOnlyMode: false,
+        maxMonthlyReceipts: 999999,
+      );
+    }
+
     if (business.isBlocked ||
         business.lifecycleState == WorkspaceLifecycleState.suspended) {
       return const WorkspaceEntitlementDecision(
@@ -264,6 +275,21 @@ vwIDAQAB
         denialReason: 'Device clock anomaly detected. Connect online to verify workspace license.',
       );
     }
+
+    // Trial without stored license yet (just registered, server license pending):
+    // allow transactions until trialEndsAt. Time-bound, not a bypass.
+    try {
+      final trialEnd = (business as dynamic).trialEndsAt as DateTime?;
+      if (trialEnd != null && now.isBefore(trialEnd.toUtc())) {
+        return const WorkspaceEntitlementDecision(
+          status: WorkspaceLicenseStatus.trial,
+          canEnterWorkspace: true,
+          canCreateTransactions: true,
+          isReadOnlyMode: false,
+          maxMonthlyReceipts: 999999,
+        );
+      }
+    } catch (_) {}
 
     final license = getStoredLicense(tenantId);
     if (license == null) {
