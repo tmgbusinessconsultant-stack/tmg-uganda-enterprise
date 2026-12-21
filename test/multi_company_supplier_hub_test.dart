@@ -14,6 +14,7 @@ void main() {
 
   test('Multi-Company Supplier Hub: One distributor serves 2 Bosses with strict isolation from unrelated suppliers', () {
     final store = TmgStore();
+    store.currentUserRole = 'BOSS'; // auth setup: BOSS can switch businesses (canSwitchBusiness gate)
     final bizA = store.activeBusiness;
 
     // Create Company B owned by a second Boss

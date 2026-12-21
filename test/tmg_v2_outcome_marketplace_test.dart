@@ -138,6 +138,7 @@ void main() {
 
       // 6. Verify Admin Panel Services Pipeline displays the submitted request
       store.currentUserRole = 'ADMIN';
+      store.loggedInUserName = 'TMG Super Admin'; // PlatformAdminAccessService requires non-empty admin name
       await tester.binding.setSurfaceSize(const Size(1440, 900));
       await tester.pumpWidget(
         MaterialApp(

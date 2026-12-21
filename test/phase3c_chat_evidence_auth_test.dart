@@ -69,6 +69,7 @@ void main() {
       ),
       isNull,
     );
+    expect(store.loginAsPartner(phoneOrId: partner.phone, plainPin: '2468'), isNull); // switch actor to PARTNER
     expect(
       store.sendPartnerJobMessage(
         jobId: job.jobId,
