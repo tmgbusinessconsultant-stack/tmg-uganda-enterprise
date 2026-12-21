@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -232,7 +232,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
-    final config = BusinessTypeConfig.configs[biz.businessType]!;
+    final config = BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!;
     final tenant = _buildTenantContext(biz);
 
     final baseRecords = widget.branchId == 'ALL'
@@ -273,7 +273,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
         externalDatasets:
             BusinessGraphStore.datasetsFor(biz.id).where((d) => d.businessId == biz.id).toList(),
       );
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('PowerBiSuite graph build warning: $e\n$st');
       graph = null;
     }
 
@@ -464,7 +465,7 @@ _buildAiAdvisorView(aiReport),
 }
 Widget _buildExecutiveTabBar(BusinessTypeConfig config, AiBusinessReport aiReport) {
 final tabs = [
-('TREND', 'Overview • Sales vs Expenses', Icons.show_chart_rounded),
+('TREND', 'Overview â€¢ Sales vs Expenses', Icons.show_chart_rounded),
 ('FORECAST_AI2', 'Forecast & Root Cause', Icons.trending_up_rounded),
 ('AI', 'AI Insights (${aiReport.healthScore}/100)', Icons.auto_awesome),
 ('CATEGORIES', 'Categories & P&L', Icons.waterfall_chart_rounded),
@@ -582,7 +583,7 @@ final prev = series.sublist(0, mid).fold(0.0, (a, b) => a + b);
 final curr = series.sublist(mid).fold(0.0, (a, b) => a + b);
 if (prev <= 0) return fallback;
 final pct = ((curr - prev) / prev) * 100.0;
-return '${pct >= 0 ? "▲ +" : "▼ "}${pct.toStringAsFixed(1)}% vs prior';
+return '${pct >= 0 ? "â–² +" : "â–¼ "}${pct.toStringAsFixed(1)}% vs prior';
 }
 final revDelta = periodDeltaLabel(
 salesSeries,
@@ -590,7 +591,7 @@ salesSeries,
 );
 final profDelta = periodDeltaLabel(
 profitSeries,
-'${profitPositive ? "▲" : "▼"} ${report.netMarginPercent.toStringAsFixed(1)}% Net',
+'${profitPositive ? "â–²" : "â–¼"} ${report.netMarginPercent.toStringAsFixed(1)}% Net',
 );
 final forecastSeries = f30 != null
 ? [report.grossSalesUGX, f30.projectedRevenue.amount]
@@ -626,7 +627,7 @@ value: f30 != null
 ? f30.projectedRevenue.format()
 : CurrencyService.format(report.projectedMonthlySalesUGX, currencyCode),
 deltaBadge: fc != null
-? '${fc.evidence.confidencePercent}% Confidence • Projection'
+? '${fc.evidence.confidencePercent}% Confidence â€¢ Projection'
 : 'Projected Run-Rate',
 accentColor: Colors.indigo,
 icon: Icons.auto_graph_rounded,
@@ -681,7 +682,12 @@ required Color accentColor,
 required IconData icon,
 required List sparkline,
 }) {
-final pts = sparkline.length >= 2 ? sparkline : [0.0, sparkline.isNotEmpty ? sparkline.first : 0.0];
+final cleanSparkline = sparkline
+    .map((v) => (v is num && v.isFinite) ? v.toDouble() : 0.0)
+    .toList();
+final pts = cleanSparkline.length >= 2
+    ? cleanSparkline
+    : [0.0, cleanSparkline.isNotEmpty ? cleanSparkline.first : 0.0];
 return Container(
 padding: const EdgeInsets.all(12),
 decoration: BoxDecoration(
@@ -848,7 +854,7 @@ color: TmgColors.statusGreen.withValues(alpha: 0.14),
 borderRadius: BorderRadius.circular(12),
 ),
 child: Text(
-'Confidence ${fc.evidence.confidencePercent}% (±${(spreadRatio * 100).toStringAsFixed(0)}%)',
+'Confidence ${fc.evidence.confidencePercent}% (Â±${(spreadRatio * 100).toStringAsFixed(0)}%)',
 style: const TextStyle(
 fontSize: 10.5,
 fontWeight: FontWeight.bold,
@@ -1113,7 +1119,7 @@ child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
 const Text(
-'RISK HEAT MAP MATRIX (SEVERITY × DOMAIN)',
+'RISK HEAT MAP MATRIX (SEVERITY Ã— DOMAIN)',
 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: TmgColors.primaryNavy),
 ),
 const SizedBox(height: 8),
@@ -2017,3 +2023,4 @@ style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: TmgColo
 );
 }
 }
+

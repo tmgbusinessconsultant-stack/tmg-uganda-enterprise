@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const crypto = require("crypto");
 const dns = require("dns").promises;
 const admin = require("firebase-admin");
@@ -214,7 +214,7 @@ app.get("/api/paypal/capture-return", async (req, res) => {
     const btnHtml = safeRedirect
       ? `<a href="${safeRedirect}" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Return to TMG Platform</a>`
       : `<button onclick="window.close()" style="margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Return to TMG App</button>`;
-    return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Payment Confirmed</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>Ã¢Å“â€¦ Payment Confirmed!</h2><p>Your TMG subscription is activating automatically. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
+    return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Payment Confirmed</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Payment Confirmed!</h2><p>Your TMG subscription is activating automatically. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
   } catch (err) {
     return res.status(500).send(`Error: ${String(err)}`);
   }
@@ -356,10 +356,10 @@ app.post("/webhooks/paypal", async (req, res) => {
      });
      const verifyData = await verifyRes.json();
      if (verifyData.verification_status !== "SUCCESS") {
-       console.log("Ã¢ÂÅ’ PayPal webhook FAILED verification", verifyData);
+       console.log("ÃƒÂ¢Ã‚ÂÃ…â€™ PayPal webhook FAILED verification", verifyData);
        return res.status(401).json({ error: "Invalid PayPal signature" });
      }
-     console.log("Ã¢Å“â€¦ PayPal VERIFIED:", event.event_type, event.id);
+     console.log("ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ PayPal VERIFIED:", event.event_type, event.id);
      const eventType = String(event.event_type || "");
      if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.COMPLETED" || eventType === "PAYMENT.SALE.COMPLETED") {
        const resource = event.resource || {};
@@ -1270,6 +1270,197 @@ function createLicenseIssueHandler({
     }
   };
 }
+app.post("/provisionTenantOwner", async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || "");
+    if (!authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Missing Bearer token" });
+    }
+    const idToken = authHeader.slice(7).trim();
+    if (!idToken) {
+      return res.status(401).json({ error: "Empty Bearer token" });
+    }
+    if (!admin.apps.length) {
+      return res.status(503).json({ error: "Firebase Admin SDK not initialized" });
+    }
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    if (!decoded || !decoded.uid) {
+      return res.status(401).json({ error: "Invalid Firebase ID token" });
+    }
+    if (decoded.email_verified !== true) {
+      return res.status(403).json({ error: "Verified email identity required" });
+    }
+
+    const body = req.body || {};
+    const businessId = String(body.businessId || "").trim();
+    const displayName = String(body.displayName || "").trim();
+    if (!/^[a-zA-Z0-9_-]{4,128}$/.test(businessId)) {
+      return res.status(400).json({ error: "A valid businessId is required" });
+    }
+    if (!displayName) {
+      return res.status(400).json({ error: "A valid tenant displayName is required" });
+    }
+
+    const uid = String(decoded.uid);
+    const tenantRef = db.collection("businesses").doc(businessId);
+    const memberRef = tenantRef.collection("members").doc(uid);
+    const auditRef = tenantRef.collection("audit_logs").doc();
+
+    const ownerPermissions = [
+      "tenant.read",
+      "tenant.update",
+      "tenant.members.read",
+      "tenant.members.write",
+      "billing.manage",
+      "ai.use",
+    ];
+
+    const txOutcome = await db.runTransaction(async (tx) => {
+      const tenantSnap = await tx.get(tenantRef);
+      if (tenantSnap.exists) {
+        const existing = tenantSnap.data() || {};
+        if (String(existing.ownerUid || "") === uid) {
+          return { status: 200, alreadyOwned: true };
+        }
+        return { status: 409, conflict: true };
+      }
+
+      const nowIso = new Date().toISOString();
+      tx.create(tenantRef, {
+        id: businessId,
+        ownerUid: uid,
+        ownerEmail: decoded.email || "",
+        displayName,
+        phone: String(body.phone || "").trim(),
+        planName: "FREE", // Server-assigned; upgrades require verified billing webhook
+        currencyCode: String(body.currencyCode || "USD").trim(),
+        countryCode: String(body.countryCode || "US").trim(),
+        isPersonal: body.isPersonal === true,
+        isBlocked: false,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+
+      tx.set(memberRef, {
+        uid,
+        email: decoded.email || "",
+        role: "OWNER",
+        status: "ACTIVE",
+        permissions: ownerPermissions,
+        joinedAt: nowIso,
+      });
+
+      tx.create(auditRef, {
+        action: "TENANT_OWNER_PROVISIONED",
+        actorUid: uid,
+        tenantId: businessId,
+        timestamp: nowIso,
+      });
+
+      return { status: 201, created: true };
+    });
+
+    if (txOutcome.conflict) {
+      return res.status(409).json({
+        error: "Tenant already exists; existing ownership requires a reviewed recovery path",
+      });
+    }
+
+    return res.status(txOutcome.status).json({
+      ok: true,
+      businessId,
+      ownerUid: uid,
+      idempotent: txOutcome.alreadyOwned === true,
+    });
+  } catch (err) {
+    console.error("POST /provisionTenantOwner failed:", err);
+    return res.status(500).json({ error: "Unable to provision tenant owner" });
+  }
+});
+
+app.get("/api/my-tenants", async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || "");
+    if (!authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Missing Bearer token" });
+    }
+    const idToken = authHeader.slice(7).trim();
+    if (!idToken) {
+      return res.status(401).json({ error: "Empty Bearer token" });
+    }
+    if (!admin.apps.length) {
+      return res.status(503).json({ error: "Firebase Admin SDK not initialized" });
+    }
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    if (!decoded || !decoded.uid) {
+      return res.status(401).json({ error: "Invalid Firebase ID token" });
+    }
+    if (decoded.email_verified !== true) {
+      return res.status(403).json({ error: "Email verification required" });
+    }
+
+    const uid = String(decoded.uid);
+    const tenantsMap = new Map();
+
+    // 1. Direct owner match on businesses collection
+    const ownedSnap = await db
+      .collection("businesses")
+      .where("ownerUid", "==", uid)
+      .get();
+
+    ownedSnap.forEach((doc) => {
+      const data = doc.data() || {};
+      if (data.isBlocked !== true) {
+        tenantsMap.set(doc.id, {
+          id: doc.id,
+          businessName: data.displayName || data.businessName || doc.id,
+          planName: data.planName || "FREE",
+          currencyCode: data.currencyCode || "USD",
+          countryCode: data.countryCode || "US",
+          isPersonal: data.isPersonal === true,
+          role: "OWNER",
+        });
+      }
+    });
+
+    // 2. Member subcollection match across businesses
+    const memberSnap = await db
+      .collectionGroup("members")
+      .where("uid", "==", uid)
+      .get();
+
+    for (const mDoc of memberSnap.docs) {
+      const bizRef = mDoc.ref.parent.parent;
+      if (!bizRef || tenantsMap.has(bizRef.id)) continue;
+      const bSnap = await bizRef.get();
+      if (!bSnap.exists) continue;
+      const bData = bSnap.data() || {};
+      if (bData.isBlocked === true) continue;
+      const mData = mDoc.data() || {};
+      if (mData.status && mData.status !== "ACTIVE") continue;
+
+      tenantsMap.set(bizRef.id, {
+        id: bizRef.id,
+        businessName: bData.displayName || bData.businessName || bizRef.id,
+        planName: bData.planName || "FREE",
+        currencyCode: bData.currencyCode || "USD",
+        countryCode: bData.countryCode || "US",
+        isPersonal: bData.isPersonal === true,
+        role: mData.role || "MEMBER",
+      });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      uid,
+      tenants: Array.from(tenantsMap.values()),
+    });
+  } catch (err) {
+    console.error("GET /api/my-tenants failed:", err);
+    return res.status(500).json({ error: "Failed to retrieve authorized tenants" });
+  }
+});
+
 app.post("/api/licenses/issue", createLicenseIssueHandler());
 
 
@@ -1750,6 +1941,10 @@ if (require.main === module) {
   app.listen(PORT, "0.0.0.0", () => { console.log(`TMG Render Backend listening on 0.0.0.0:${PORT}`); });
 }
 module.exports = { app, createAiProxyHandler, createAdminAuditHandler, createAdminPaymentVerifyHandler, createLicenseIssueHandler, ALLOWED_AI_MODELS };
+
+
+
+
 
 
 

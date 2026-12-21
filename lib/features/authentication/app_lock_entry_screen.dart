@@ -1,3 +1,4 @@
+﻿import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/partners/partner_profile.dart';
@@ -103,10 +104,42 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   ).isoCode;
   late String _regCurrency = widget.initialMarketConfig.currencyCode;
 
+  static const String _hiddenAccountsBoxName = 'tmg_hidden_quick_accounts_v1';
   String? _selectedQuickAccountId;
   final Set<String> _hiddenQuickAccountIds = <String>{};
 
-  void _forgetQuickAccount(BusinessModel biz) {
+  bool _isSeedOrDemoBusiness(BusinessModel b) {
+    final idLower = b.id.trim().toLowerCase();
+    final nameLower = b.businessName.trim().toLowerCase();
+    return idLower.startsWith('demo_') ||
+        idLower.startsWith('demo-') ||
+        idLower.startsWith('seed_') ||
+        nameLower.contains('demo workspace');
+  }
+
+  List<BusinessModel> get _eligibleQuickAccounts {
+    return widget.store.businesses
+        .where((b) =>
+            !_isSeedOrDemoBusiness(b) &&
+            !_hiddenQuickAccountIds.contains(b.id))
+        .toList();
+  }
+
+  Future<void> _loadHiddenQuickAccounts() async {
+    try {
+      final box = Hive.isBoxOpen(_hiddenAccountsBoxName)
+          ? Hive.box(_hiddenAccountsBoxName)
+          : await Hive.openBox(_hiddenAccountsBoxName);
+      final saved = box.get('hidden_ids');
+      if (saved is List && mounted) {
+        setState(() {
+          _hiddenQuickAccountIds.addAll(saved.map((e) => e.toString()));
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _forgetQuickAccount(BusinessModel biz) async {
     setState(() {
       _hiddenQuickAccountIds.add(biz.id);
       if (_selectedQuickAccountId == biz.id) {
@@ -117,6 +150,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
       }
       _errorMsg = null;
     });
+    try {
+      final box = Hive.isBoxOpen(_hiddenAccountsBoxName)
+          ? Hive.box(_hiddenAccountsBoxName)
+          : await Hive.openBox(_hiddenAccountsBoxName);
+      await box.put('hidden_ids', _hiddenQuickAccountIds.toList());
+    } catch (_) {}
   }
 
   String _maskPhoneForAccountCard(String rawPhone) {
@@ -195,6 +234,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   @override
   void initState() {
     super.initState();
+    _loadHiddenQuickAccounts();
     _tab = widget.initialTab;
     if (widget.initialAccountType != null) {
       _regAccountType = widget.initialAccountType!;
@@ -1355,11 +1395,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                         ],
                         const SizedBox(height: 12),
                         if (_tab == 0) ...[
-                          if (widget.store.businesses
-                              .where(
-                                (b) => !_hiddenQuickAccountIds.contains(b.id),
-                              )
-                              .isNotEmpty) ...[
+                          if (_eligibleQuickAccounts.isNotEmpty) ...[
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
@@ -1416,11 +1452,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     scrollDirection: Axis.horizontal,
                                     child: Row(
                                       children: [
-                                        for (final biz
-                                            in widget.store.businesses.where(
-                                              (b) => !_hiddenQuickAccountIds
-                                                  .contains(b.id),
-                                            ))
+                                        for (final biz in _eligibleQuickAccounts)
                                           Padding(
                                             padding: const EdgeInsets.only(
                                               right: 6,
@@ -3052,3 +3084,6 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     );
   }
 }
+
+
+
