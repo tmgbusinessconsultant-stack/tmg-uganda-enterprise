@@ -6,10 +6,8 @@ import 'package:http/http.dart' as http;
 class AppReleaseConfig {
   static const String repoSlug =
       'tmgbusinessconsultant-stack/tmg-enterprise-releases';
-  static const String releasesBaseUrl =
-      'https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
-  static const String githubLatestApiUrl =
-      'https://api.github.com/repos/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
+  static const String releasesBaseUrl = 'https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
+  static const String githubLatestApiUrl = 'https://api.github.com/repos/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
   static const String androidApkUrl =
       '$releasesBaseUrl/download/TMG-Enterprise-Android.apk';
   static const String windowsSetupUrl =
@@ -19,20 +17,69 @@ class AppReleaseConfig {
 
   static const String installedVersion = String.fromEnvironment(
     'TMG_APP_VERSION',
-    defaultValue: '5.6.7',
+    defaultValue: '5.6.8',
   );
 
-  static String? _cachedLiveVersion;
+  static String? _cachedLiveInstallerVersion;
+  static String? _cachedLiveWebVersion;
 
-  static Future<String> resolveLatestReleaseVersion() async {
-    if (_cachedLiveVersion != null && _cachedLiveVersion!.isNotEmpty) {
-      return _cachedLiveVersion!;
+  static Future<Map<String, dynamic>?> _fetchWebManifest() async {
+    try {
+      final res = await http
+          .get(
+            Uri.parse(
+              'version.json?ts=${DateTime.now().millisecondsSinceEpoch}',
+            ),
+          )
+          .timeout(const Duration(milliseconds: 900));
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          return decoded;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Resolves the latest deployed Web version without falsely prompting native
+  /// Android/Windows clients when installers are still on an earlier release.
+  static Future<String> resolveLatestWebVersion() async {
+    if (_cachedLiveWebVersion != null && _cachedLiveWebVersion!.isNotEmpty) {
+      return _cachedLiveWebVersion!;
+    }
+    if (const bool.fromEnvironment('FLUTTER_TEST')) {
+      return installedVersion;
+    }
+    if (kIsWeb) {
+      final manifest = await _fetchWebManifest();
+      if (manifest != null) {
+        final ver = (manifest['webVersion'] ??
+                manifest['latestVersion'] ??
+                manifest['version'] ??
+                '')
+            .toString()
+            .trim();
+        if (ver.isNotEmpty) {
+          _cachedLiveWebVersion = ver;
+          return ver;
+        }
+      }
+    }
+    return installedVersion;
+  }
+
+  /// Resolves the latest published native installer release tag from GitHub Releases,
+  /// falling back to `latestInstallerVersion` in version.json.
+  static Future<String> resolveLatestInstallerVersion() async {
+    if (_cachedLiveInstallerVersion != null &&
+        _cachedLiveInstallerVersion!.isNotEmpty) {
+      return _cachedLiveInstallerVersion!;
     }
     if (const bool.fromEnvironment('FLUTTER_TEST')) {
       return installedVersion;
     }
 
-    // 1. Try live GitHub Releases API first so newly published tags appear immediately
     try {
       final ghRes = await http
           .get(
@@ -46,38 +93,38 @@ class AppReleaseConfig {
           final rawTag = (decoded['tag_name'] ?? '').toString().trim();
           final cleanVer = rawTag.startsWith('v') ? rawTag.substring(1) : rawTag;
           if (cleanVer.isNotEmpty) {
-            _cachedLiveVersion = cleanVer;
+            _cachedLiveInstallerVersion = cleanVer;
             return cleanVer;
           }
         }
       }
     } catch (_) {}
 
-    // 2. Fallback to hosted web/version.json (cache-busted)
     if (kIsWeb) {
-      try {
-        final res = await http
-            .get(
-              Uri.parse(
-                'version.json?ts=${DateTime.now().millisecondsSinceEpoch}',
-              ),
-            )
-            .timeout(const Duration(milliseconds: 800));
-        if (res.statusCode == 200) {
-          final decoded = jsonDecode(res.body);
-          if (decoded is Map<String, dynamic>) {
-            final ver = (decoded['latestVersion'] ?? decoded['version'] ?? '')
-                .toString()
-                .trim();
-            if (ver.isNotEmpty) {
-              _cachedLiveVersion = ver;
-              return ver;
-            }
-          }
+      final manifest = await _fetchWebManifest();
+      if (manifest != null) {
+        final ver = (manifest['latestInstallerVersion'] ??
+                manifest['windowsVersion'] ??
+                manifest['androidVersion'] ??
+                '')
+            .toString()
+            .trim();
+        if (ver.isNotEmpty) {
+          _cachedLiveInstallerVersion = ver;
+          return ver;
         }
-      } catch (_) {}
+      }
     }
 
     return installedVersion;
+  }
+
+  /// Platform-aware release resolver: Web checks Web manifest; native Desktop/Mobile
+  /// checks published GitHub Release installers.
+  static Future<String> resolveLatestReleaseVersion() {
+    if (kIsWeb) {
+      return resolveLatestWebVersion();
+    }
+    return resolveLatestInstallerVersion();
   }
 }

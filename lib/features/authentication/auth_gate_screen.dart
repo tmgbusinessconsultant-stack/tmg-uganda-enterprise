@@ -456,9 +456,10 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     );
   }
 
-  void _downloadWindowsZip() {
+  void _downloadWindowsInstaller() {
     _launchExternalUri(Uri.parse(AppReleaseConfig.windowsSetupUrl));
   }
+
 
   void _downloadAndroidApk() {
     _launchExternalUri(Uri.parse(AppReleaseConfig.androidApkUrl));
@@ -946,7 +947,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             ),
             SizedBox(height: 4),
             Text(
-              'Tap "Download Windows Installer (.exe)" below, extract the downloaded folder on your PC, and double-click Install-TMG-Business-Suite.cmd \u2014 or click the Install icon in Chrome/Edge.',
+              'Tap "Download Windows Installer (.exe)" below and run TMG-Enterprise-Windows-Setup.exe (or use the Portable ZIP archive for manual extraction) \u2014 or click the Install icon in Chrome/Edge.',
               style: TextStyle(fontSize: 12, height: 1.35),
             ),
             SizedBox(height: 10),
@@ -976,7 +977,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             OutlinedButton.icon(
               onPressed: () {
                 Navigator.pop(ctx);
-                _downloadWindowsZip();
+                _downloadWindowsInstaller();
               },
               icon: const Icon(Icons.desktop_windows, size: 17),
               label: const Text('Download Windows Installer (.exe)'),
@@ -3653,7 +3654,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       onWatchDemo: () =>
                           _showBookDemoOrSalesDialog(isEnterpriseSales: false),
                       onDownloadAndroid: _downloadAndroidApk,
-                      onDownloadWindows: _downloadWindowsZip,
+                      onDownloadWindows: _downloadWindowsInstaller,
                       previewCard: _buildHeroDashboardPreview(isWide: isWide),
                     ),
                   ),
@@ -3677,7 +3678,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           return;
                         }
                         if (title == 'DOWNLOAD_WINDOWS') {
-                          _downloadWindowsZip();
+                          _downloadWindowsInstaller();
                           return;
                         }
                         _showEnterprisePolicySheet(title);

@@ -1,11 +1,21 @@
 {
-  "version": "5.6.7",
-  "build_number": 142,
-  "latestVersion": "5.6.7",
-  "buildNumber": 142,
-  "releaseNotes": "TMG Enterprise v5.6.7: Live Online/Offline Network Badge, High-Contrast Executive Briefing & Signed GitHub Release Installers",
-  "downloadUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest",
-  "androidApkUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Android.apk",
-  "windowsSetupUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Windows-Setup.exe",
-  "windowsZipUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Business-Suite-Windows.zip"
+    "version":  "5.6.8",
+    "build_number":  143,
+    "latestVersion":  "5.6.8",
+    "buildNumber":  143,
+    "webVersion":  "5.6.8",
+    "webBuildNumber":  143,
+    "androidVersion":  "5.6.7",
+    "windowsVersion":  "5.6.7",
+    "latestInstallerVersion":  "5.6.7",
+    "releaseNotes":  "TMG Enterprise Web v5.6.8 (Auth, Account Recovery \u0026 PowerBI Resilience) | Desktop \u0026 Android Installers v5.6.7",
+    "platformReleaseNotes":  {
+                                 "web":  "v5.6.8: Render tenant provisioning \u0026 recovery, email verification cooldown, partner session restoration, PowerBI resilience \u0026 AI status clarity.",
+                                 "android":  "v5.6.7: Signed Android APK/AAB with live online/offline indicator \u0026 executive briefing.",
+                                 "windows":  "v5.6.7: Signed Windows Setup (.exe) \u0026 Portable ZIP with offline-first workspace sync."
+                             },
+    "downloadUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest",
+    "androidApkUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Android.apk",
+    "windowsSetupUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Windows-Setup.exe",
+    "windowsZipUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Business-Suite-Windows.zip"
 }
