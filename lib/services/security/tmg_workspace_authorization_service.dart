@@ -133,7 +133,7 @@ vwIDAQAB
     }
     try {
       final parser = enc.RSAKeyParser();
-      final dynamic pubKey = parser.parse(overridePublicKeyPem ?? publicKeyPem);
+      final dynamic pubKey = parser.parse(overridePublicKeyPem ?? debugPublicKeyPemOverride ?? publicKeyPem);
       final signer = enc.Signer(enc.RSASigner(enc.RSASignDigest.SHA256, publicKey: pubKey));
       final sigBytes = base64Decode(license.signatureBase64.trim());
       return signer.verifyBytes(
@@ -276,20 +276,6 @@ vwIDAQAB
       );
     }
 
-    // Trial without stored license yet (just registered, server license pending):
-    // allow transactions until trialEndsAt. Time-bound, not a bypass.
-    try {
-      final trialEnd = (business as dynamic).trialEndsAt as DateTime?;
-      if (trialEnd != null && now.isBefore(trialEnd.toUtc())) {
-        return const WorkspaceEntitlementDecision(
-          status: WorkspaceLicenseStatus.trial,
-          canEnterWorkspace: true,
-          canCreateTransactions: true,
-          isReadOnlyMode: false,
-          maxMonthlyReceipts: 999999,
-        );
-      }
-    } catch (_) {}
 
     final license = getStoredLicense(tenantId);
     if (license == null) {

@@ -73,6 +73,7 @@ Future<void> _issueValidPosLicense(String tenantId) async {
   final dynamic privKey = parser.parse(_testServerPrivateKeyPem);
   final signer = enc.Signer(enc.RSASigner(enc.RSASignDigest.SHA256, privateKey: privKey));
   final sig = signer.signBytes(Uint8List.fromList(utf8.encode(unsigned.canonicalPayload()))).base64;
+  TmgWorkspaceAuthorizationService.debugPublicKeyPemOverride = _testClientPublicKeyPem;
   await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(
     SignedWorkspaceLicense(
       licenseId: unsigned.licenseId,
@@ -162,6 +163,7 @@ Future<void> _unlockTerminal(WidgetTester tester, String pin) async {
 
 void main() {
 setUpAll(() async {
+    TmgWorkspaceAuthorizationService.debugPublicKeyPemOverride = null;
     await Hive.close();
     final dir = Directory.systemTemp.createTempSync('tmg_pos_mod_');
     Hive.init(dir.path);
@@ -237,7 +239,7 @@ testWidgets('2. P0 Checkout Failure Handling: Invalid PIN rejected & unlicensed 
     addTearDown(tester.view.resetPhysicalSize);
 
     final store = _createPosTestStore(role: 'BOSS');
-    await _issueValidPosLicense(store.activeBusiness.id);
+    await tester.runAsync(() => _issueValidPosLicense(store.activeBusiness.id));
     store.addToCart(store.itemsForBranch('br_pos_1').first, 2);
 
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: WorkerTerminalScreen(store: store))));
