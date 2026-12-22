@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import 'package:tmg_app/models/business_model.dart';
@@ -124,6 +124,7 @@ void main() {
         PublicMarketplaceListing.evaluatePublicationState(
           biz: store.activeBusiness,
           item: store.allCatalogItems.first,
+          explicitModerationStatus: MarketplaceListingStatus.approved,
         ),
         SellerPublicationLifecycleState.draft,
       );
@@ -135,6 +136,7 @@ void main() {
         PublicMarketplaceListing.evaluatePublicationState(
           biz: store.activeBusiness,
           item: store.allCatalogItems.first,
+          explicitModerationStatus: MarketplaceListingStatus.approved,
         ),
         SellerPublicationLifecycleState.awaitingSellerVerification,
       );
@@ -159,6 +161,7 @@ void main() {
         PublicMarketplaceListing.evaluatePublicationState(
           biz: store.activeBusiness,
           item: store.allCatalogItems.first,
+          explicitModerationStatus: MarketplaceListingStatus.approved,
         ),
         SellerPublicationLifecycleState.published,
       );
@@ -178,6 +181,7 @@ void main() {
         PublicMarketplaceListing.evaluatePublicationState(
           biz: store.activeBusiness,
           item: store.allCatalogItems.first,
+          explicitModerationStatus: MarketplaceListingStatus.approved,
         ),
         SellerPublicationLifecycleState.suspended,
       );

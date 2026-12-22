@@ -346,7 +346,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                       0,
                                                     ),
                                                 child: Text(
-                                                  'Effectiveness: Layout ${snap.layoutAcceptancePercent}% â€¢ AR ${snap.arabicAdoptionPercent}% â€¢ Self-Heal ${snap.selfHealingSuccessPercent}%',
+                                                  'Effectiveness: Layout ${snap.layoutAcceptancePercent}% \u2022 AR ${snap.arabicAdoptionPercent}% \u2022 Self-Heal ${snap.selfHealingSuccessPercent}%',
                                                   style: const TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w600,
@@ -748,7 +748,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             const SizedBox(width: 6),
                                             Flexible(
                                               child: Text(
-                                                'EXECUTIVE LEDGER â€¢ $selectedBranchName',
+                                                'EXECUTIVE LEDGER \u2022 $selectedBranchName',
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   fontSize: 11.5,
@@ -761,7 +761,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           ],
                                         ),
                                         Text(
-                                          'Cumulative Shift Ledger â€¢ Currency: ${biz.currencyCode} â€¢ Expenses: ${widget.store.formatMoney(totalExpenses)}',
+                                          'Cumulative Shift Ledger \u2022 Currency: ${biz.currencyCode} \u2022 Expenses: ${widget.store.formatMoney(totalExpenses)}',
                                           style: const TextStyle(
                                             fontSize: 11,
                                             color: TmgColors.textMuted,
@@ -3423,7 +3423,7 @@ Container(
                           trailing: Text(
                             n['channel'] == 'IN_APP'
                                 ? (n['status']?.toString() ?? 'LOCAL')
-                                : 'QUEUED â€¢ NOT CONFIRMED',
+                                : 'QUEUED \u2022 NOT CONFIRMED',
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,

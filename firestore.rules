@@ -374,9 +374,25 @@ service cloud.firestore {
       allow update: if isSignedIn() && (
         isPlatformAdmin() ||
         (
+          // 1. Seller actor: may only issue quotation or decline a PENDING RFQ
+          resource.data.sellerBusinessId is string &&
+          hasTenantPermission(resource.data.sellerBusinessId, 'tenant.read') &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status',
+            'sellerQuoteNote',
+            'activeQuotationId',
+            'quotedTotalAmount',
+            'updatedAtUtc'
+          ]) &&
           (
-            (resource.data.sellerBusinessId is string &&
-             hasTenantPermission(resource.data.sellerBusinessId, 'tenant.read')) ||
+            request.resource.data.status == resource.data.status ||
+            (resource.data.status == 'PENDING' &&
+             request.resource.data.status in ['QUOTED', 'DECLINED'])
+          )
+        ) ||
+        (
+          // 2. Buyer actor: may only cancel PENDING, respond to QUOTED, or convert ACCEPTED
+          (
             (resource.data.buyerBusinessId is string &&
              resource.data.buyerBusinessId.size() > 0 &&
              hasTenantPermission(resource.data.buyerBusinessId, 'tenant.read')) ||
@@ -386,21 +402,82 @@ service cloud.firestore {
           ) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'status',
-            'sellerQuoteNote',
             'buyerNote',
+            'acceptedQuotationId',
             'convertedReceiptId',
+            'procurementRequestId',
             'updatedAtUtc'
           ]) &&
           (
             request.resource.data.status == resource.data.status ||
-            (resource.data.status == 'PENDING' && request.resource.data.status in ['QUOTED', 'ACCEPTED', 'REJECTED', 'CANCELLED']) ||
-            (resource.data.status == 'QUOTED' && request.resource.data.status in ['ACCEPTED', 'REJECTED', 'CANCELLED']) ||
-            (resource.data.status == 'ACCEPTED' && request.resource.data.status in ['CONVERTED', 'CANCELLED'])
+            (resource.data.status == 'PENDING' &&
+             request.resource.data.status == 'CANCELLED') ||
+            (resource.data.status == 'QUOTED' &&
+             request.resource.data.status in ['ACCEPTED', 'REJECTED', 'CANCELLED']) ||
+            (resource.data.status == 'ACCEPTED' &&
+             request.resource.data.status == 'CONVERTED')
           )
         )
       );
       allow delete: if false;
 
+      match /quotations/{quotationId} {
+        allow read: if isSignedIn() && (
+          isPlatformAdmin() ||
+          hasTenantPermission(
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.sellerBusinessId,
+            'tenant.read'
+          ) ||
+          (
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId is string &&
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId.size() > 0 &&
+            hasTenantPermission(
+              get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId,
+              'tenant.read'
+            )
+          ) ||
+          (
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerUid is string &&
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerUid == request.auth.uid
+          )
+        );
+        allow create: if isSignedIn() && (
+          isPlatformAdmin() ||
+          (
+            request.resource.data.rfqId == rfqId &&
+            request.resource.data.sellerBusinessId ==
+              get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.sellerBusinessId &&
+            hasTenantPermission(request.resource.data.sellerBusinessId, 'tenant.read') &&
+            request.resource.data.status == 'QUOTED' &&
+            request.resource.data.totalAmount is number &&
+            request.resource.data.totalAmount >= 0
+          )
+        );
+        allow update: if isSignedIn() && (
+          isPlatformAdmin() ||
+          (
+            (
+              (resource.data.buyerBusinessId is string &&
+              resource.data.buyerBusinessId.size() > 0 &&
+              hasTenantPermission(resource.data.buyerBusinessId, 'tenant.read')) ||
+              (resource.data.buyerUid is string &&
+              resource.data.buyerUid.size() > 0 &&
+              resource.data.buyerUid == request.auth.uid)
+            ) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status',
+              'updatedAtUtc'
+            ]) &&
+            (
+              (resource.data.status == 'QUOTED' &&
+              request.resource.data.status in ['ACCEPTED', 'REJECTED']) ||
+              (resource.data.status == 'ACCEPTED' &&
+              request.resource.data.status == 'CONVERTED')
+            )
+          )
+        );
+        allow delete: if false;
+      }
       match /messages/{messageId} {
         allow read: if isSignedIn() && (
           isPlatformAdmin() ||

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/features/partners/partner_onboarding_sheet.dart';
@@ -77,6 +77,7 @@ void main() {
         sellingPriceUGX: 185.0,
         currencyCode: 'QAR',
         isPublishedToMarketplace: true,
+        industryAttributes: const {'marketplaceModerationStatus': 'approved'},
       );
       final publicListing = PublicMarketplaceListing.fromBusinessAndProduct(
         biz: store.activeBusiness,

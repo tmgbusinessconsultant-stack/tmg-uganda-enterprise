@@ -1,4 +1,4 @@
-import '../../../widgets/country_phone_field.dart';
+﻿import '../../../widgets/country_phone_field.dart';
 import '../../../core/utils/country_dial_service.dart';
 import '../../../core/utils/product_photo_helper.dart';
 
@@ -17,6 +17,11 @@ import '../../../firebase_options.dart';
 import '../../../models/business_model.dart';
 import '../services/marketplace_url_service.dart';
 import '../services/marketplace_analytics_engine.dart';
+import 'widgets/marketplace_listing_card.dart';
+import '../services/marketplace_ai_assistant_service.dart';
+import '../services/marketplace_discovery_service.dart';
+import '../services/marketplace_publication_policy.dart';
+import '../services/marketplace_rfq_policy.dart';
 import '../../../models/catalog_item_model.dart';
 import '../../../services/exports/ai_document_pdf_service.dart';
 import '../../../services/offline/tmg_store.dart';
@@ -39,6 +44,15 @@ enum MarketplaceListingStatus {
       orElse: () => MarketplaceListingStatus.pendingReview,
     );
   }
+}
+
+enum MarketplaceLoadStatus {
+  loading,
+  loaded,
+  empty,
+  offlineCache,
+  error,
+  retrying,
 }
 
 enum SellerPublicationLifecycleState {
@@ -107,32 +121,11 @@ class PublicMarketplaceListing {
     required CatalogItemModel item,
     MarketplaceListingStatus? explicitModerationStatus,
   }) {
-    if (biz.verificationStatus == SellerVerificationStatus.suspended ||
-        explicitModerationStatus == MarketplaceListingStatus.suspended) {
-      return SellerPublicationLifecycleState.suspended;
-    }
-    if (biz.verificationStatus == SellerVerificationStatus.rejected ||
-        explicitModerationStatus == MarketplaceListingStatus.rejected) {
-      return SellerPublicationLifecycleState.rejected;
-    }
-    if (!item.isPublishedToMarketplace) {
-      return SellerPublicationLifecycleState.draft;
-    }
-    if (!biz.isVerifiedSeller) {
-      return SellerPublicationLifecycleState.awaitingSellerVerification;
-    }
-    final effectiveMod = explicitModerationStatus ??
-        (biz.isVerifiedSeller
-            ? MarketplaceListingStatus.approved
-            : MarketplaceListingStatus.pendingReview);
-    if (effectiveMod == MarketplaceListingStatus.pendingReview ||
-        effectiveMod == MarketplaceListingStatus.draft) {
-      return SellerPublicationLifecycleState.pendingReview;
-    }
-    if (!biz.isOnMarketplace) {
-      return SellerPublicationLifecycleState.draft;
-    }
-    return SellerPublicationLifecycleState.published;
+    return MarketplacePublicationPolicy.evaluate(
+      biz: biz,
+      item: item,
+      explicitModerationStatus: explicitModerationStatus,
+    ).lifecycleState;
   }
 
   const PublicMarketplaceListing({
@@ -251,8 +244,8 @@ class PublicMarketplaceListing {
       sectorLabel: config.title,
       unitLabel: config.unitLabel,
       verificationStatus: biz.verificationStatus,
-      moderationStatus: biz.isVerifiedSeller
-          ? MarketplaceListingStatus.approved
+      moderationStatus: item is CatalogItemModel
+          ? MarketplacePublicationPolicy.resolveExplicitModerationStatus(item: item)
           : MarketplaceListingStatus.pendingReview,
       updatedAtUtc: updatedAtUtc ?? DateTime.now().toUtc().toIso8601String(),
     );
@@ -407,6 +400,7 @@ class MarketplaceRfqRecord {
   final List<Map<String, dynamic>> rawItems;
   final String convertedReceiptId;
   String status;
+  MarketplaceSubmissionState submissionState;
   final DateTime createdAt;
 
   MarketplaceRfqRecord({
@@ -427,15 +421,11 @@ class MarketplaceRfqRecord {
     this.rawItems = const [],
     this.convertedReceiptId = '',
     this.status = 'PENDING',
+    this.submissionState = MarketplaceSubmissionState.submitted,
     required this.createdAt,
   });
 
-  String get buyerDisplayStatus {
-    final s = status.trim().toUpperCase();
-    if (s == 'CONVERTED' || s == 'CONVERTED TO SALE') return 'CONVERTED';
-    if (s == 'ACCEPTED' || s == 'CONFIRMED') return 'ACCEPTED';
-    return 'PENDING';
-  }
+  String get buyerDisplayStatus => MarketplaceRfqPolicy.normalizeStatus(status);
 
   factory MarketplaceRfqRecord.fromFirestore(
     String id,
@@ -545,6 +535,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
 
   String? _detectedHub;
+  MarketplaceLoadStatus _loadStatus = MarketplaceLoadStatus.loading;
+  String? _remoteLoadError;
   final TextEditingController _searchCtrl = TextEditingController();
 
   String? _detectVisitorHub() {
@@ -607,14 +599,33 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     super.dispose();
   }
 
-  Future<void> _loadCloudListings({bool reset = true}) async {
-    if (!_cloudReady) return;
+  Future<void> _loadCloudListings({
+    bool reset = true,
+    bool isRetry = false,
+  }) async {
+    if (!_cloudReady) {
+      if (mounted) {
+        setState(() {
+          _loadStatus = MarketplaceLoadStatus.offlineCache;
+          _remoteLoadError = null;
+        });
+      }
+      return;
+    }
     if (reset) {
       _lastRemoteDoc = null;
       _hasMoreRemote = true;
     }
     if (!_hasMoreRemote || _isLoadingMore) return;
-    if (mounted) setState(() => _isLoadingMore = true);
+    if (mounted) {
+      setState(() {
+        _isLoadingMore = true;
+        _remoteLoadError = null;
+        _loadStatus = isRetry
+            ? MarketplaceLoadStatus.retrying
+            : MarketplaceLoadStatus.loading;
+      });
+    }
     try {
       Query<Map<String, dynamic>> q = FirebaseFirestore.instance
           .collection('public_marketplace_listings')
@@ -641,6 +652,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         _lastRemoteDoc = snap.docs.isNotEmpty ? snap.docs.last : _lastRemoteDoc;
         _hasMoreRemote = snap.docs.length >= _pageSize;
         _isLoadingMore = false;
+        _loadStatus = _remoteListings.isEmpty
+            ? MarketplaceLoadStatus.empty
+            : MarketplaceLoadStatus.loaded;
       });
     } catch (e) {
       try {
@@ -649,17 +663,30 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             .limit(_pageSize)
             .get();
         if (!mounted) return;
+        final fallbackFetched = snap.docs
+            .map((d) => PublicMarketplaceListing.fromMap(d.id, d.data()))
+            .where((x) => x.productName.isNotEmpty)
+            .toList()
+          ..sort((a, b) => b.updatedAtUtc.compareTo(a.updatedAtUtc));
         setState(() {
-          _remoteListings = snap.docs
-              .map((d) => PublicMarketplaceListing.fromMap(d.id, d.data()))
-              .where((x) => x.productName.isNotEmpty)
-              .toList();
-          _hasMoreRemote = false;
+          _remoteListings = fallbackFetched;
+          _lastRemoteDoc = snap.docs.isNotEmpty ? snap.docs.last : null;
+          _hasMoreRemote = snap.docs.length >= _pageSize;
           _isLoadingMore = false;
+          _loadStatus = _remoteListings.isEmpty
+              ? MarketplaceLoadStatus.empty
+              : MarketplaceLoadStatus.loaded;
         });
       } catch (err) {
-        if (mounted) setState(() => _isLoadingMore = false);
-        debugPrint('Marketplace fallback fetch skipped: $err');
+        if (mounted) {
+          setState(() {
+            _isLoadingMore = false;
+            _loadStatus = MarketplaceLoadStatus.error;
+            _remoteLoadError =
+                'Unable to sync marketplace listings right now. Check connection and retry.';
+          });
+        }
+        debugPrint('Marketplace cloud retrieval error: $err');
       }
     }
   }
@@ -673,56 +700,152 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       final bizItems = _store.allCatalogItems
           .where((i) => i.businessId == biz.id)
           .toList();
+      final activeListingIds = <String>{};
+      final existingSnap = await col
+          .where('businessId', isEqualTo: biz.id)
+          .get();
+      final remoteById = <String, Map<String, dynamic>>{
+        for (final doc in existingSnap.docs) doc.id: doc.data(),
+      };
+      final isAdmin = const {'PLATFORM_ADMIN', 'SUPER_ADMIN'}
+          .contains(widget.user.roleCode.trim().toUpperCase());
+
       for (final item in bizItems) {
         final listingId = '${biz.id}_${item.id}';
-        if (biz.isVerifiedSeller &&
-            biz.isOnMarketplace &&
+        final existingData = remoteById[listingId];
+        final remoteMod = existingData != null
+            ? MarketplaceListingStatus.fromName(
+                existingData['moderationStatus']?.toString(),
+              )
+            : null;
+        final decision = MarketplacePublicationPolicy.evaluate(
+          biz: biz,
+          item: item,
+          explicitModerationStatus: remoteMod,
+        );
+
+        final isSellerSubmitted = biz.isOnMarketplace &&
             item.isPublishedToMarketplace &&
             item.name.trim().isNotEmpty &&
-            item.sellingPriceUGX > 0) {
+            item.sellingPriceUGX > 0 &&
+            biz.verificationStatus != SellerVerificationStatus.suspended &&
+            biz.verificationStatus != SellerVerificationStatus.rejected &&
+            decision.effectiveModerationStatus != MarketplaceListingStatus.suspended &&
+            decision.effectiveModerationStatus != MarketplaceListingStatus.rejected;
+
+        if (isSellerSubmitted) {
+          activeListingIds.add(listingId);
           final listing = PublicMarketplaceListing.fromBusinessAndProduct(
             biz: biz,
             item: item,
           );
-          await col.doc(listingId).set(listing.toPublicMap());
+          final payload = listing.toPublicMap();
+          if (!isAdmin) {
+            // Seller clients submit pending review metadata compliant with firestore.rules
+            payload['verificationStatus'] = 'pending';
+            payload['moderationStatus'] =
+                MarketplaceListingStatus.pendingReview.name;
+            payload['isVerifiedSeller'] = false;
+            payload['verifiedBy'] = existingData?['verifiedBy'];
+            payload['verificationReference'] =
+                existingData?['verificationReference'];
+          } else {
+            payload['moderationStatus'] = decision.effectiveModerationStatus.name;
+          }
+          await col.doc(listingId).set(payload, SetOptions(merge: true));
         } else {
           await col.doc(listingId).delete().catchError((Object _) {});
         }
       }
+
+      // Clean up stale cloud listings whose local catalog items were deleted
+      for (final staleDoc in existingSnap.docs) {
+        if (!activeListingIds.contains(staleDoc.id)) {
+          await col.doc(staleDoc.id).delete().catchError((Object _) {});
+        }
+      }
       await _loadCloudListings();
     } catch (e) {
-      debugPrint('Marketplace sync skipped: $e');
+      debugPrint('Marketplace sync error: $e');
     }
   }
 
   List<PublicMarketplaceListing> _combinedListings() {
     final map = <String, PublicMarketplaceListing>{};
     for (final r in _remoteListings) {
-      map[r.listingId] = r;
+      if (r.isVerifiedSeller && r.isApprovedForPublic) {
+        map[r.listingId] = r;
+      }
     }
     for (final b in _store.businesses) {
       final items = _store.allCatalogItems.where((i) => i.businessId == b.id);
       for (final it in items) {
         final lid = '${b.id}_${it.id}';
-        if (b.isVerifiedSeller &&
-            b.isOnMarketplace &&
-            it.isPublishedToMarketplace) {
-          map[lid] = PublicMarketplaceListing.fromBusinessAndProduct(
-            biz: b,
-            item: it,
+        final existingRemote = map[lid];
+        final decision = MarketplacePublicationPolicy.evaluate(
+          biz: b,
+          item: it,
+          explicitModerationStatus: existingRemote?.moderationStatus,
+        );
+        if (decision.allowed) {
+          map[lid] = PublicMarketplaceListing(
+            listingId: lid,
+            businessId: b.id,
+            productId: it.id,
+            productName: it.name.trim(),
+            category: it.category.trim(),
+            description: (it.description ?? '').trim(),
+            price: it.sellingPriceUGX,
+            currency: b.currencyCode,
+            imageUrl: ProductPhotoHelper.sanitizeImageSource(it.imageUrl),
+            isAvailable: !it.isOutOfStock,
+            businessName: b.businessName.trim().isNotEmpty
+                ? b.businessName.trim()
+                : b.bossName.trim(),
+            locationText: (b.locationText ?? '').trim(),
+            countryCode: b.countryCode.trim().toUpperCase(),
+            city: PublicMarketplaceListing.parseStructuredLocation(
+              b.locationText ?? '',
+              fallbackCountryCode: b.countryCode,
+            ).city,
+            region: PublicMarketplaceListing.parseStructuredLocation(
+              b.locationText ?? '',
+              fallbackCountryCode: b.countryCode,
+            ).region,
+            serviceCoverage: (b.locationText ?? '').trim(),
+            whatsappPhone: (b.whatsappPhone ?? '').trim().isNotEmpty
+                ? b.whatsappPhone!.trim()
+                : b.phone.trim(),
+            websiteUrl: PublicMarketplaceListing.sanitizeWebsiteUrl(
+              b.publicWebsiteUrl,
+            ),
+            sectorType: b.businessType.name,
+            sectorLabel:
+                (BusinessTypeConfig.configs[b.businessType] ??
+                        BusinessTypeConfig.configs[BusinessType.retail]!)
+                    .title,
+            unitLabel:
+                (BusinessTypeConfig.configs[b.businessType] ??
+                        BusinessTypeConfig.configs[BusinessType.retail]!)
+                    .unitLabel,
+            verificationStatus: b.verificationStatus,
+            moderationStatus: MarketplaceListingStatus.approved,
+            updatedAtUtc:
+                existingRemote?.updatedAtUtc ??
+                DateTime.now().toUtc().toIso8601String(),
           );
-        } else if (b.id == _store.activeBusiness.id) {
+        } else {
+          // Authoritatively remove any ineligible or stale listing across all known businesses
           map.remove(lid);
         }
       }
     }
-    final myLoc = (_store.activeBusiness.locationText ?? '')
-        .trim()
-        .toLowerCase();
-    final myTokens = myLoc
-        .split(RegExp(r'[,\s]+'))
-        .where((t) => t.length >= 3)
-        .toSet();
+    final myParsed = widget.isPublicBuyerMode
+        ? (city: '', region: '', countryCode: '')
+        : PublicMarketplaceListing.parseStructuredLocation(
+            _store.activeBusiness.locationText ?? '',
+            fallbackCountryCode: _store.activeBusiness.countryCode,
+          );
     final q = _query.trim().toLowerCase();
     return map.values.where((item) {
       if (!item.isVerifiedSeller || !item.isApprovedForPublic) return false;
@@ -736,38 +859,21 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           item.category.toLowerCase() != _selectedCat.toLowerCase()) {
         return false;
       }
-      if (_selectedCountry != 'ALL' &&
-          item.countryCode.trim().toUpperCase() != _selectedCountry.toUpperCase()) {
-        return false;
-      }
-      if (_selectedHub != 'ALL' &&
-          !item.locationText.toLowerCase().contains(
-            _selectedHub.toLowerCase(),
-          ) &&
-          item.city.toLowerCase() != _selectedHub.toLowerCase()) {
-        return false;
-      }
-      if (_nearbyOnly && myTokens.isNotEmpty) {
-        final myParsed = PublicMarketplaceListing.parseStructuredLocation(
-          _store.activeBusiness.locationText ?? '',
-          fallbackCountryCode: _store.activeBusiness.countryCode,
-        );
-        final myCity = myParsed.city.toLowerCase();
-        final myRegion = myParsed.region.toLowerCase();
-        final itemCity = item.city.trim().toLowerCase();
-        final itemRegion = item.region.trim().toLowerCase();
-        final itemLocalityHay =
-            '${item.locationText} ${item.city} ${item.region} ${item.serviceCoverage}'
-                .toLowerCase();
-        final cityMatch = myCity.isNotEmpty &&
-            (itemCity == myCity || itemLocalityHay.contains(myCity));
-        final regionMatch = myRegion.isNotEmpty &&
-            (itemRegion == myRegion || itemLocalityHay.contains(myRegion));
-        final tokenMatch = myTokens.any((tok) => itemLocalityHay.contains(tok));
-        if (!cityMatch && !regionMatch && !tokenMatch) {
-          return false;
-        }
-      }
+      final matchesGeo = MarketplaceDiscoveryService.matchesLocationFilters(
+        selectedCountry: _selectedCountry,
+        selectedHub: _selectedHub,
+        nearbyOnly: _nearbyOnly,
+        itemCountryCode: item.countryCode,
+        itemCity: item.city,
+        itemRegion: item.region,
+        itemLocationText: item.locationText,
+        itemServiceCoverage: item.serviceCoverage,
+        viewerCity: myParsed.city,
+        viewerRegion: myParsed.region,
+        viewerCountryCode: myParsed.countryCode,
+        fallbackDetectedHub: _detectedHub,
+      );
+      if (!matchesGeo) return false;
       if (q.isNotEmpty) {
         final hay =
             '${item.productName} ${item.businessName} ${item.category} ${item.sectorLabel} ${item.locationText}'
@@ -781,6 +887,187 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         if (_sortMode == 'PRICE_DESC') return b.price.compareTo(a.price);
         return b.updatedAtUtc.compareTo(a.updatedAtUtc);
       });
+  }
+
+  void _openMarketplaceAiSourcingModal(
+    List<PublicMarketplaceListing> eligibleListings,
+  ) {
+    final queryCtrl = TextEditingController();
+    MarketplaceAiDiscoveryResult? aiResult;
+    bool isSearching = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (modalCtx, setModalState) {
+            Future<void> runSearch() async {
+              final q = queryCtrl.text.trim();
+              if (q.isEmpty) return;
+              setModalState(() => isSearching = true);
+              final res = await MarketplaceAiAssistantService.searchAndMatchSuppliers(
+                businessId: _store.activeBusinessId,
+                naturalLanguageQuery: q,
+                eligibleListings: eligibleListings,
+                workspaceRole: widget.user.roleCode,
+              );
+              if (modalCtx.mounted) {
+                setModalState(() {
+                  aiResult = res;
+                  isSearching = false;
+                });
+              }
+            }
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                MediaQuery.of(modalCtx).viewInsets.bottom + 16,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(modalCtx).size.height * 0.78,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: TmgColors.accentGold,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'TMG Grounded AI Sourcing & RFQ Assistant',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15,
+                              color: TmgColors.primaryNavy,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                    const Text(
+                      'Describe what you need. AI searches only verified, moderation-approved TMG sellers and prepares a draft RFQ for your review.',
+                      style: TextStyle(fontSize: 12, color: TmgColors.textMuted),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: queryCtrl,
+                            decoration: const InputDecoration(
+                              hintText:
+                                  'e.g., Find verified solar pumps in Kampala...',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            onSubmitted: (_) => runSearch(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: isSearching ? null : runSearch,
+                          icon: isSearching
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.search_rounded, size: 16),
+                          label: const Text('Match'),
+                        ),
+                      ],
+                    ),
+                    if (aiResult != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: TmgColors.primaryNavy.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          aiResult!.summary,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      if (aiResult!.matches.isNotEmpty)
+                        Flexible(
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: aiResult!.matches.length,
+                            itemBuilder: (_, idx) {
+                              final m = aiResult!.matches[idx];
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: ListTile(
+                                  title: Text(
+                                    '${m.listing.productName} • ${CurrencyService.format(m.listing.price, m.listing.currency)}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    m.matchReasons.join(' • '),
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                  trailing: OutlinedButton(
+                                    onPressed: () {
+                                      _addToRfqCart(m.listing);
+                                      Navigator.pop(ctx);
+                                      _openRfqCartAndInquiriesSheet();
+                                    },
+                                    child: const Text(
+                                      'Draft RFQ',
+                                      style: TextStyle(fontSize: 11.5),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   void _toggleSaved(String listingId) {
@@ -913,6 +1200,12 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         )
         .join('\n');
     final rfqId = 'RFQ-${DateTime.now().millisecondsSinceEpoch}';
+    final resolvedBuyerBusinessId = (widget.isPublicBuyerMode || authenticatedUid.isEmpty)
+        ? ''
+        : _store.activeBusinessId.trim();
+    final resolvedBuyerUid = widget.isPublicBuyerMode ? '' : authenticatedUid;
+    var submissionState = MarketplaceSubmissionState.pendingSync;
+
     if (_cloudReady) {
       try {
         await FirebaseFirestore.instance
@@ -923,12 +1216,12 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               'sellerBusinessId': seller.businessId,
               'sellerName': seller.businessName,
               'sellerWhatsappPhone': seller.whatsappPhone,
-              'buyerBusinessId': _store.activeBusinessId,
-              if (authenticatedUid.isNotEmpty) 'buyerUid': authenticatedUid,
+              'buyerBusinessId': resolvedBuyerBusinessId,
+              if (resolvedBuyerUid.isNotEmpty) 'buyerUid': resolvedBuyerUid,
               'buyerName': resolvedBuyerName,
               'buyerPhone': resolvedBuyerPhone,
               'buyerEmail': resolvedBuyerEmail,
-              'status': 'PENDING',
+              'status': MarketplaceRfqPolicy.statusPending,
               'currency': seller.currency,
               'totalAmount': total,
               'buyerNote': buyerNote.trim(),
@@ -945,8 +1238,20 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                   .toList(),
               'createdAtUtc': DateTime.now().toUtc().toIso8601String(),
             });
+        submissionState = MarketplaceSubmissionState.submitted;
       } catch (e) {
-        debugPrint('Cloud RFQ log skipped: $e');
+        debugPrint('Cloud RFQ submission failed: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              backgroundColor: TmgColors.statusRed,
+              content: Text(
+                'RFQ was not submitted to cloud. Please check your connection and retry.',
+              ),
+            ),
+          );
+        }
+        return;
       }
     }
     final serializedItems = sellerLines
@@ -966,8 +1271,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         MarketplaceRfqRecord(
           rfqId: rfqId,
           sellerBusinessId: seller.businessId,
-          buyerBusinessId: _store.activeBusinessId,
-          buyerUid: authenticatedUid,
+          buyerBusinessId: resolvedBuyerBusinessId,
+          buyerUid: resolvedBuyerUid,
           sellerName: seller.businessName,
           sellerWhatsappPhone: seller.whatsappPhone,
           buyerName: resolvedBuyerName,
@@ -979,7 +1284,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           itemCount: sellerLines.length,
           summaryText: linesText,
           rawItems: serializedItems,
-          status: 'PENDING',
+          status: MarketplaceRfqPolicy.statusPending,
+          submissionState: submissionState,
           createdAt: DateTime.now(),
         ),
       );
@@ -987,6 +1293,20 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         _rfqCart.remove(l.listing.listingId);
       }
     });
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: submissionState == MarketplaceSubmissionState.submitted
+              ? TmgColors.statusGreen
+              : TmgColors.accentGold,
+          content: Text(
+            submissionState == MarketplaceSubmissionState.submitted
+                ? 'RFQ $rfqId submitted to ${seller.businessName}.'
+                : 'RFQ $rfqId saved offline (Pending Sync).',
+          ),
+        ),
+      );
+    }
     final digits = seller.whatsappPhone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isNotEmpty) {
       final msg =
@@ -1925,31 +2245,56 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     final noteLine = rfq.buyerNote.trim().isNotEmpty
         ? 'Delivery & Terms Note: ${rfq.buyerNote.trim()}\n'
         : '';
-    return 'BUSINESS SUPPLY AGREEMENT & PROFORMA INVOICE\n\n'
+    final status = rfq.buyerDisplayStatus;
+    final isBindingDeal =
+        status == MarketplaceRfqPolicy.statusAccepted ||
+        status == MarketplaceRfqPolicy.statusConverted;
+    final isQuotedOffer = status == MarketplaceRfqPolicy.statusQuoted;
+    final docHeader = isBindingDeal
+        ? 'BINDING BUSINESS SUPPLY AGREEMENT & PROFORMA INVOICE'
+        : (isQuotedOffer
+              ? 'COMMERCIAL QUOTATION OFFER (PENDING BUYER ACCEPTANCE)'
+              : 'PRELIMINARY RFQ ENQUIRY SUMMARY (NON-BINDING)');
+    final section2Title = isBindingDeal
+        ? '2. AGREED GOODS & PRICING'
+        : (isQuotedOffer
+              ? '2. QUOTED GOODS & PRICING'
+              : '2. REQUESTED ITEMS & ESTIMATE');
+    final termsBlock = isBindingDeal
+        ? '\n3. COMMERCIAL TERMS\n'
+              '- Supplier confirms stock availability, quality specifications, and dispatch timeline.\n'
+              '- Buyer confirms acceptance of quoted unit prices and settlement terms.\n'
+              '\n4. AUTHORIZED SIGNATURES\n'
+              'Seller Authorized Signature: _____________________   Date: ___________\n\n'
+              'Buyer Authorized Signature:  _______________________   Date: ___________\n'
+        : '\n3. GOVERNANCE NOTICE\n'
+              '- This document reflects status [$status] and is not an accepted purchase order until formally accepted by the buyer.\n';
+
+    return '$docHeader\n\n'
         'RFQ Reference: ${rfq.rfqId}\n'
-        'Deal Status: ${rfq.buyerDisplayStatus}\n'
+        'Deal Status: $status\n'
         'Issued Date (UTC): ${DateTime.now().toUtc().toIso8601String()}\n'
         '$receiptLine'
         '\n1. PARTIES\n'
         '- Seller (Supplier): ${rfq.sellerName} (ID: ${rfq.sellerBusinessId})\n'
-        '- Buyer (Client): ${rfq.buyerName.trim().isNotEmpty ? rfq.buyerName.trim() : buyerBoss} (ID: ${_store.activeBusinessId})\n'
+        '- Buyer (Client): ${rfq.buyerName.trim().isNotEmpty ? rfq.buyerName.trim() : buyerBoss} (ID: ${rfq.buyerBusinessId.isNotEmpty ? rfq.buyerBusinessId : "GUEST"})\n'
         '$noteLine'
-        '\n2. AGREED GOODS & PRICING\n'
+        '\n$section2Title\n'
         '$itemsBlock\n'
-        'Total Contract Value: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}\n'
-        '\n3. COMMERCIAL TERMS\n'
-        '- Supplier confirms stock availability, quality specifications, and dispatch timeline.\n'
-        '- Buyer confirms acceptance of quoted unit prices and settlement terms.\n'
-        '\n4. AUTHORIZED SIGNATURES\n'
-        'Seller Authorized Signature: _____________________   Date: ___________\n\n'
-        'Buyer Authorized Signature:  _______________________   Date: ___________\n';
+        'Total Document Value: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}\n'
+        '$termsBlock';
   }
 
   Future<void> _exportRfqContractPdf(MarketplaceRfqRecord rfq) async {
+    final status = rfq.buyerDisplayStatus;
+    final isBinding =
+        status == MarketplaceRfqPolicy.statusAccepted ||
+        status == MarketplaceRfqPolicy.statusConverted;
     final content = _buildRfqContractText(rfq);
     await AiDocumentPdfService.shareOrDownloadPdf(
-      slug: 'contract_${rfq.rfqId}',
-      toolTitle: 'Supply Agreement & Proforma - ${rfq.rfqId}',
+      slug: '${isBinding ? "contract" : "rfq_summary"}_${rfq.rfqId}',
+      toolTitle:
+          '${isBinding ? "Supply Agreement & Proforma" : "RFQ Commercial Summary"} - ${rfq.rfqId}',
       content: content,
       marketConfig: widget.market,
     );
@@ -2188,36 +2533,85 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     return list;
   }
 
-  Future<void> _updateRfqStatus(
+  Future<bool> _updateRfqStatus(
     MarketplaceRfqRecord rfq,
     String newStatus, {
     String convertedReceiptId = '',
+    String sellerQuoteNote = '',
   }) async {
-    rfq.status = newStatus;
+    final normalizedNext = MarketplaceRfqPolicy.normalizeStatus(newStatus);
+    String currentUid = '';
+    try {
+      if (Firebase.apps.isNotEmpty) {
+        currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      }
+    } catch (_) {}
+    final actor = MarketplaceRfqPolicy.resolveActor(
+      isPlatformAdmin: const {'PLATFORM_ADMIN', 'SUPER_ADMIN'}.contains(widget.user.roleCode.trim().toUpperCase()),
+      activeBusinessId: _store.activeBusinessId,
+      currentUserUid: currentUid,
+      sellerBusinessId: rfq.sellerBusinessId,
+      buyerBusinessId: rfq.buyerBusinessId,
+      buyerUid: rfq.buyerUid,
+      isPublicBuyerMode: widget.isPublicBuyerMode,
+    );
+    final decision = MarketplaceRfqPolicy.validateTransition(
+      currentStatus: rfq.status,
+      nextStatus: normalizedNext,
+      actor: actor,
+    );
+    if (!decision.allowed) {
+      debugPrint('Blocked unauthorized RFQ transition: ${decision.reason}');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: TmgColors.statusRed,
+            content: Text(decision.reason),
+          ),
+        );
+      }
+      return false;
+    }
     if (_cloudReady) {
       try {
-        final payload = <String, dynamic>{'status': newStatus};
+        final payload = <String, dynamic>{
+          'status': normalizedNext,
+          'updatedAtUtc': DateTime.now().toUtc().toIso8601String(),
+        };
         if (convertedReceiptId.trim().isNotEmpty) {
           payload['convertedReceiptId'] = convertedReceiptId.trim();
+        }
+        if (sellerQuoteNote.trim().isNotEmpty) {
+          payload['sellerQuoteNote'] = sellerQuoteNote.trim();
         }
         await FirebaseFirestore.instance
             .collection('marketplace_rfqs')
             .doc(rfq.rfqId)
-            .set(payload, SetOptions(merge: true));
+            .update(payload);
       } catch (e) {
-        debugPrint('RFQ status cloud update skipped: $e');
+        debugPrint('RFQ status cloud update failed: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              backgroundColor: TmgColors.statusRed,
+              content: Text(
+                'Could not update RFQ status in cloud. Please check permissions and retry.',
+              ),
+            ),
+          );
+        }
+        return false;
       }
     }
+    rfq.status = normalizedNext;
+    return true;
   }
 
   Future<void> _openMyStorefrontDialog() async {
     final biz = _store.activeBusiness;
     bool isPublic = biz.isOnMarketplace;
     int dialogTab = 0;
-    await MarketplaceAnalyticsEngine.recordEvent(
-      businessId: biz.id,
-      storefrontViewsDelta: 1,
-    );
+    // Seller self-management view excluded from public buyer traffic (MKT-013).
     final incomingRfqs = await _fetchIncomingSellerRfqs(biz.id);
     if (!mounted) return;
     final locCtrl = TextEditingController(text: biz.locationText ?? '');
@@ -2708,94 +3102,71 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                     ),
                                                   ),
                                                 ),
-                                              if (!isConverted && !isConfirmed)
+                                              if (rfq.buyerDisplayStatus == MarketplaceRfqPolicy.statusPending) ...[
                                                 OutlinedButton.icon(
-                                                  style:
-                                                      OutlinedButton.styleFrom(
-                                                        visualDensity:
-                                                            VisualDensity
-                                                                .compact,
-                                                      ),
+                                                  style: OutlinedButton.styleFrom(
+                                                    visualDensity: VisualDensity.compact,
+                                                  ),
                                                   onPressed: () async {
-                                                    await _updateRfqStatus(
+                                                    final ok = await _updateRfqStatus(
                                                       rfq,
-                                                      'CONFIRMED',
+                                                      MarketplaceRfqPolicy.statusQuoted,
+                                                      sellerQuoteNote:
+                                                          'Commercial quote issued for ${CurrencyService.format(rfq.totalAmount, rfq.currency)}.',
                                                     );
-                                                    setD(() {});
+                                                    if (ok) setD(() {});
                                                   },
                                                   icon: const Icon(
-                                                    Icons.check,
+                                                    Icons.request_quote_outlined,
                                                     size: 15,
                                                   ),
                                                   label: const Text(
-                                                    'Confirm Quote',
+                                                    'Issue Quote',
                                                     style: TextStyle(
                                                       fontSize: 11.5,
                                                     ),
                                                   ),
                                                 ),
-                                              if (!isConverted)
-                                                ElevatedButton.icon(
-                                                  style:
-                                                      ElevatedButton.styleFrom(
-                                                        backgroundColor:
-                                                            TmgColors
-                                                                .statusGreen,
-                                                        foregroundColor:
-                                                            Colors.white,
-                                                        visualDensity:
-                                                            VisualDensity
-                                                                .compact,
-                                                      ),
+                                                TextButton.icon(
+                                                  style: TextButton.styleFrom(
+                                                    foregroundColor: TmgColors.statusRed,
+                                                    visualDensity: VisualDensity.compact,
+                                                  ),
                                                   onPressed: () async {
-                                                    final receipt = _store
-                                                        .convertMarketplaceRfqToSale(
-                                                          rfqId: rfq.rfqId,
-                                                          buyerName:
-                                                              rfq.buyerName,
-                                                          rawItems:
-                                                              rfq.rawItems,
-                                                          fallbackTotal:
-                                                              rfq.totalAmount,
-                                                          currencyCodeOverride:
-                                                              rfq.currency,
-                                                        );
-                                                    final recNo =
-                                                        receipt
-                                                            ?.receiptNumber ??
-                                                        '';
-                                                    await _updateRfqStatus(
+                                                    final ok = await _updateRfqStatus(
                                                       rfq,
-                                                      'CONVERTED TO SALE',
-                                                      convertedReceiptId: recNo,
+                                                      MarketplaceRfqPolicy.statusDeclined,
                                                     );
-                                                    setD(() {});
-                                                    if (ctx.mounted &&
-                                                        receipt != null) {
-                                                      ScaffoldMessenger.of(
-                                                        ctx,
-                                                      ).showSnackBar(
-                                                        SnackBar(
-                                                          backgroundColor:
-                                                              TmgColors
-                                                                  .statusGreen,
-                                                          content: Text(
-                                                            'Converted to Sale! Receipt ${receipt.receiptNumber} recorded & stock updated.',
-                                                          ),
-                                                        ),
-                                                      );
-                                                    }
+                                                    if (ok) setD(() {});
                                                   },
                                                   icon: const Icon(
-                                                    Icons.point_of_sale,
+                                                    Icons.close,
                                                     size: 15,
                                                   ),
                                                   label: const Text(
-                                                    'Convert to Sale & Receipt',
+                                                    'Decline',
                                                     style: TextStyle(
                                                       fontSize: 11.5,
-                                                      fontWeight:
-                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                              if (rfq.buyerDisplayStatus == MarketplaceRfqPolicy.statusQuoted)
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: TmgColors.accentGold.withValues(alpha: 0.12),
+                                                    borderRadius: BorderRadius.circular(8),
+                                                  ),
+                                                  child: const Text(
+                                                    'Quote Sent • Awaiting Buyer Acceptance',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: TmgColors.accentGold,
                                                     ),
                                                   ),
                                                 ),
@@ -3280,6 +3651,45 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         .toList();
     return Column(
       children: [
+        if (_loadStatus == MarketplaceLoadStatus.error ||
+            _loadStatus == MarketplaceLoadStatus.retrying)
+          Container(
+            width: double.infinity,
+            color: TmgColors.statusRed.withValues(alpha: 0.08),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.cloud_off_rounded,
+                  size: 18,
+                  color: TmgColors.statusRed,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _loadStatus == MarketplaceLoadStatus.retrying
+                        ? 'Reconnecting to TMG Global Marketplace...'
+                        : (_remoteLoadError ?? 'Cloud listing sync error.'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: TmgColors.textDark,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _loadStatus == MarketplaceLoadStatus.retrying
+                      ? null
+                      : () => _loadCloudListings(reset: true, isRetry: true),
+                  icon: const Icon(Icons.refresh, size: 15),
+                  label: const Text(
+                    'Retry',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
         // FROZEN TOP COMMAND BAR (Search + RFQ Cart pinned at top)
         Container(
           decoration: const BoxDecoration(
@@ -3304,6 +3714,24 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openMarketplaceAiSourcingModal(listings),
+                        icon: const Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 15,
+                          color: TmgColors.accentGold,
+                        ),
+                        label: const Text(
+                          'AI Match',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _openRfqCartAndInquiriesSheet,
@@ -3356,6 +3784,22 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           isDense: true,
                         ),
                         onChanged: (v) => setState(() => _query = v),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    OutlinedButton.icon(
+                      onPressed: () => _openMarketplaceAiSourcingModal(listings),
+                      icon: const Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 15,
+                        color: TmgColors.accentGold,
+                      ),
+                      label: const Text(
+                        'AI Sourcing',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -3941,15 +4385,30 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           color: Colors.black38,
                         ),
                         const SizedBox(height: 10),
-                        const Text(
-                          'No public marketplace listings match your filter.',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                        Text(
+                          (_query.trim().isNotEmpty ||
+                                  _selectedSector != 'ALL' ||
+                                  _selectedCountry != 'ALL' ||
+                                  _selectedHub != 'ALL' ||
+                                  _selectedCat != 'ALL' ||
+                                  _savedOnly)
+                              ? 'No public marketplace listings match your active filters.'
+                              : 'No verified public listings are live yet.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          widget.isPublicBuyerMode
-                              ? 'Try selecting All Sectors, All Cities, or ALL categories to explore available products & services.'
-                              : 'Businesses stay private by default. Tap "My Storefront" to publish selected items.',
+                          (_query.trim().isNotEmpty ||
+                                  _selectedSector != 'ALL' ||
+                                  _selectedCountry != 'ALL' ||
+                                  _selectedHub != 'ALL' ||
+                                  _selectedCat != 'ALL' ||
+                                  _savedOnly)
+                              ? 'Try clearing your search or selecting All Sectors, All Countries, and All Cities.'
+                              : (widget.isPublicBuyerMode
+                                    ? 'Businesses stay private until verified and approved. Tap "List Your Business Free" to showcase your products.'
+                                    : 'Businesses stay private by default. Tap "My Storefront" to publish selected items.'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 12,
@@ -3961,293 +4420,75 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                   ),
                 )
               else
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  itemCount:
-                      listings.length + (_hasMoreRemote && _cloudReady ? 1 : 0),
-                  itemBuilder: (listCtx, idx) {
-                    if (idx == listings.length) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Center(
-                          child: OutlinedButton.icon(
-                            onPressed: _isLoadingMore
-                                ? null
-                                : () => _loadCloudListings(reset: false),
-                            icon: _isLoadingMore
-                                ? const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.expand_more),
-                            label: Text(
-                              _isLoadingMore
-                                  ? 'Loading more...'
-                                  : 'Load More Global Listings',
-                            ),
-                          ),
+                LayoutBuilder(
+                  builder: (layoutCtx, constraints) {
+                    final maxW = constraints.maxWidth;
+                    final cols = maxW >= 1180 ? 3 : (maxW >= 760 ? 2 : 1);
+                    const gap = 12.0;
+                    final cardWidth = cols == 1
+                        ? maxW
+                        : (maxW - (gap * (cols - 1))) / cols;
+                    return Column(
+                      children: [
+                        Wrap(
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: listings.map((item) {
+                            final isSaved = _savedListingIds.contains(item.listingId);
+                            return SizedBox(
+                              width: cardWidth,
+                              child: MarketplaceListingCard(
+                                item: item,
+                                isSaved: isSaved,
+                                thumbnail: _productThumb(
+                                  item.imageUrl,
+                                  size: cols > 1 ? 84 : 76,
+                                ),
+                                onOpenStorefront: () =>
+                                    _openStorefrontModal(item, listings),
+                                onToggleSaved: () =>
+                                    _toggleSaved(item.listingId),
+                                onAddToRfq: () => _addToRfqCart(item),
+                                onOrderWhatsApp: () => _orderOnWhatsApp(item),
+                                onShareLink: () => _copyStorefrontLink(
+                                  item.shareStorefrontUrl,
+                                ),
+                                onOpenWebsite: item.websiteUrl.trim().isNotEmpty
+                                    ? () => _openWebsite(
+                                          item.websiteUrl,
+                                          businessId: item.businessId,
+                                        )
+                                    : null,
+                              ),
+                            );
+                          }).toList(),
                         ),
-                      );
-                    }
-                    final item = listings[idx];
-                    final isSaved = _savedListingIds.contains(item.listingId);
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: InkWell(
-                        onTap: () => _openStorefrontModal(item, listings),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _productThumb(item.imageUrl, size: 74),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            item.productName,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 14.5,
-                                            ),
-                                          ),
+                        if (_hasMoreRemote && _cloudReady)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            child: Center(
+                              child: OutlinedButton.icon(
+                                onPressed: _isLoadingMore
+                                    ? null
+                                    : () => _loadCloudListings(reset: false),
+                                icon: _isLoadingMore
+                                    ? const SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
                                         ),
-                                        IconButton(
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
-                                          icon: Icon(
-                                            isSaved
-                                                ? Icons.favorite
-                                                : Icons.favorite_border,
-                                            size: 19,
-                                            color: isSaved
-                                                ? TmgColors.statusRed
-                                                : Colors.black45,
-                                          ),
-                                          tooltip: isSaved
-                                              ? 'Remove from Saved'
-                                              : 'Save Item',
-                                          onPressed: () =>
-                                              _toggleSaved(item.listingId),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 7,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: item.isAvailable
-                                                ? Colors.green.shade50
-                                                : Colors.red.shade50,
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            item.isAvailable
-                                                ? 'Available'
-                                                : 'Out of Stock',
-                                            style: TextStyle(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.bold,
-                                              color: item.isAvailable
-                                                  ? TmgColors.statusGreen
-                                                  : TmgColors.statusRed,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      '${CurrencyService.format(item.price, item.currency)} / ${item.unitLabel}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 14,
-                                        color: TmgColors.primaryNavy,
-                                      ),
-                                    ),
-                                    if (item.description.trim().isNotEmpty) ...[
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        item.description,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.black87,
-                                        ),
-                                      ),
-                                    ],
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            '${item.businessName}${item.locationText.isNotEmpty ? " \u2022 ${item.locationText}" : ""}',
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.black54,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                        if (item.isVerifiedSeller) ...[
-                                          const SizedBox(width: 4),
-                                          const Icon(
-                                            Icons.verified,
-                                            size: 14,
-                                            color: TmgColors.statusGreen,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: TmgColors.primaryNavy.withValues(
-                                          alpha: 0.08,
-                                        ),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        item.sectorLabel,
-                                        style: const TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.bold,
-                                          color: TmgColors.primaryNavy,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 6,
-                                      children: [
-                                        ElevatedButton.icon(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor:
-                                                TmgColors.primaryNavy,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: 6,
-                                            ),
-                                            minimumSize: Size.zero,
-                                            tapTargetSize: MaterialTapTargetSize
-                                                .shrinkWrap,
-                                          ),
-                                          onPressed: () => _addToRfqCart(item),
-                                          icon: const Icon(
-                                            Icons.add_shopping_cart,
-                                            size: 14,
-                                          ),
-                                          label: const Text(
-                                            '+ Add to RFQ',
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                                        ElevatedButton.icon(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor:
-                                                TmgColors.statusGreen,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: 6,
-                                            ),
-                                            minimumSize: Size.zero,
-                                            tapTargetSize: MaterialTapTargetSize
-                                                .shrinkWrap,
-                                          ),
-                                          onPressed: () =>
-                                              _orderOnWhatsApp(item),
-                                          icon: const Icon(
-                                            Icons.chat,
-                                            size: 14,
-                                          ),
-                                          label: const Text(
-                                            'WhatsApp',
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                                        OutlinedButton.icon(
-                                          style: OutlinedButton.styleFrom(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: 6,
-                                            ),
-                                            minimumSize: Size.zero,
-                                            tapTargetSize: MaterialTapTargetSize
-                                                .shrinkWrap,
-                                          ),
-                                          onPressed: () => _copyStorefrontLink(
-                                            item.shareStorefrontUrl,
-                                          ),
-                                          icon: const Icon(
-                                            Icons.share,
-                                            size: 14,
-                                          ),
-                                          label: const Text(
-                                            'Share Link',
-                                            style: TextStyle(fontSize: 11.5),
-                                          ),
-                                        ),
-                                        if (item.websiteUrl.trim().isNotEmpty)
-                                          OutlinedButton.icon(
-                                            style: OutlinedButton.styleFrom(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 6,
-                                                  ),
-                                              minimumSize: Size.zero,
-                                              tapTargetSize:
-                                                  MaterialTapTargetSize
-                                                      .shrinkWrap,
-                                            ),
-                                            onPressed: () =>
-                                                _openWebsite(item.websiteUrl),
-                                            icon: const Icon(
-                                              Icons.language,
-                                              size: 14,
-                                            ),
-                                            label: const Text(
-                                              'Website',
-                                              style: TextStyle(fontSize: 11.5),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ],
+                                      )
+                                    : const Icon(Icons.expand_more_rounded),
+                                label: Text(
+                                  _isLoadingMore
+                                      ? 'Loading more...'
+                                      : 'Load More Global Listings',
                                 ),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
+                      ],
                     );
                   },
                 ),
