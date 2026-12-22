@@ -1,4 +1,4 @@
-# Miscellaneous
+﻿# Miscellaneous
 *.class
 *.log
 *.pyc
@@ -79,3 +79,6 @@ web/downloads/
 audit/
 *_inspect.txt
 ai_audit.txt
+.backups/
+*.bak
+*.before_*
