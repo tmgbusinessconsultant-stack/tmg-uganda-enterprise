@@ -133,7 +133,7 @@ vwIDAQAB
     }
     try {
       final parser = enc.RSAKeyParser();
-      final dynamic pubKey = parser.parse(overridePublicKeyPem ?? debugPublicKeyPemOverride ?? publicKeyPem);
+      final dynamic pubKey = parser.parse(overridePublicKeyPem ?? publicKeyPem);
       final signer = enc.Signer(enc.RSASigner(enc.RSASignDigest.SHA256, publicKey: pubKey));
       final sigBytes = base64Decode(license.signatureBase64.trim());
       return signer.verifyBytes(
