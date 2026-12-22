@@ -333,19 +333,56 @@ service cloud.firestore {
       allow create: if
         request.resource.data.rfqId == rfqId &&
         request.resource.data.sellerBusinessId is string &&
+        request.resource.data.sellerBusinessId.size() > 0 &&
         request.resource.data.buyerName is string &&
         request.resource.data.buyerName.size() > 0 &&
         request.resource.data.buyerPhone is string &&
         request.resource.data.buyerPhone.size() >= 6 &&
         request.resource.data.status == 'PENDING' &&
         request.resource.data.totalAmount is number &&
-        request.resource.data.totalAmount >= 0;
+        request.resource.data.totalAmount >= 0 &&
+        (!('buyerUid' in request.resource.data) ||
+         (isSignedIn() && request.resource.data.buyerUid == request.auth.uid)) &&
+        (!('buyerBusinessId' in request.resource.data) ||
+         request.resource.data.buyerBusinessId == '' ||
+         (isSignedIn() &&
+          request.resource.data.buyerBusinessId != request.resource.data.sellerBusinessId &&
+          hasTenantPermission(request.resource.data.buyerBusinessId, 'tenant.read')));
       allow read, update: if isSignedIn() && (
         isPlatformAdmin() ||
         (resource.data.sellerBusinessId is string &&
-         hasTenantPermission(resource.data.sellerBusinessId, 'tenant.read'))
+         hasTenantPermission(resource.data.sellerBusinessId, 'tenant.read')) ||
+        (resource.data.buyerBusinessId is string &&
+         resource.data.buyerBusinessId.size() > 0 &&
+         hasTenantPermission(resource.data.buyerBusinessId, 'tenant.read')) ||
+        (resource.data.buyerUid is string &&
+         resource.data.buyerUid.size() > 0 &&
+         resource.data.buyerUid == request.auth.uid)
       );
       allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read, create: if isSignedIn() && (
+          isPlatformAdmin() ||
+          hasTenantPermission(
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.sellerBusinessId,
+            'tenant.read'
+          ) ||
+          (
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId is string &&
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId.size() > 0 &&
+            hasTenantPermission(
+              get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId,
+              'tenant.read'
+            )
+          ) ||
+          (
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerUid is string &&
+            get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerUid == request.auth.uid
+          )
+        );
+        allow update, delete: if false;
+      }
     }
 
     match /marketplace_sellers/{businessId} {

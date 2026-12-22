@@ -3,6 +3,7 @@ import '../../../core/utils/country_dial_service.dart';
 import '../../../core/utils/product_photo_helper.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -30,11 +31,42 @@ enum MarketplaceListingStatus {
 
   static MarketplaceListingStatus fromName(String? raw) {
     final clean = (raw ?? '').trim().toLowerCase();
+    if (clean == 'published' || clean == 'live') {
+      return MarketplaceListingStatus.approved;
+    }
     return MarketplaceListingStatus.values.firstWhere(
       (e) => e.name.toLowerCase() == clean,
-      orElse: () => MarketplaceListingStatus.approved,
+      orElse: () => MarketplaceListingStatus.pendingReview,
     );
   }
+}
+
+enum SellerPublicationLifecycleState {
+  draft('Draft', 'Not submitted to the public marketplace yet.'),
+  awaitingSellerVerification(
+    'Awaiting Seller Verification',
+    'Complete seller KYC verification before listings become publicly visible.',
+  ),
+  pendingReview(
+    'Submitted for Review',
+    'Listing is queued for marketplace moderation approval.',
+  ),
+  published(
+    'Published & Live',
+    'Visible to buyers on TMG Global Marketplace.',
+  ),
+  rejected(
+    'Rejected',
+    'Listing or seller verification was declined. Update details and resubmit.',
+  ),
+  suspended(
+    'Suspended',
+    'Seller or listing is suspended by TMG Marketplace Governance.',
+  );
+
+  final String label;
+  final String sellerGuidance;
+  const SellerPublicationLifecycleState(this.label, this.sellerGuidance);
 }
 
 class PublicMarketplaceListing {
@@ -50,6 +82,10 @@ class PublicMarketplaceListing {
   final bool isAvailable;
   final String businessName;
   final String locationText;
+  final String countryCode;
+  final String city;
+  final String region;
+  final String serviceCoverage;
   final String whatsappPhone;
   final String websiteUrl;
   final String sectorType;
@@ -66,6 +102,39 @@ class PublicMarketplaceListing {
   bool get isApprovedForPublic =>
       moderationStatus == MarketplaceListingStatus.approved;
 
+  static SellerPublicationLifecycleState evaluatePublicationState({
+    required BusinessModel biz,
+    required CatalogItemModel item,
+    MarketplaceListingStatus? explicitModerationStatus,
+  }) {
+    if (biz.verificationStatus == SellerVerificationStatus.suspended ||
+        explicitModerationStatus == MarketplaceListingStatus.suspended) {
+      return SellerPublicationLifecycleState.suspended;
+    }
+    if (biz.verificationStatus == SellerVerificationStatus.rejected ||
+        explicitModerationStatus == MarketplaceListingStatus.rejected) {
+      return SellerPublicationLifecycleState.rejected;
+    }
+    if (!item.isPublishedToMarketplace) {
+      return SellerPublicationLifecycleState.draft;
+    }
+    if (!biz.isVerifiedSeller) {
+      return SellerPublicationLifecycleState.awaitingSellerVerification;
+    }
+    final effectiveMod = explicitModerationStatus ??
+        (biz.isVerifiedSeller
+            ? MarketplaceListingStatus.approved
+            : MarketplaceListingStatus.pendingReview);
+    if (effectiveMod == MarketplaceListingStatus.pendingReview ||
+        effectiveMod == MarketplaceListingStatus.draft) {
+      return SellerPublicationLifecycleState.pendingReview;
+    }
+    if (!biz.isOnMarketplace) {
+      return SellerPublicationLifecycleState.draft;
+    }
+    return SellerPublicationLifecycleState.published;
+  }
+
   const PublicMarketplaceListing({
     required this.listingId,
     required this.businessId,
@@ -79,13 +148,17 @@ class PublicMarketplaceListing {
     this.isAvailable = true,
     required this.businessName,
     required this.locationText,
+    this.countryCode = '',
+    this.city = '',
+    this.region = '',
+    this.serviceCoverage = '',
     required this.whatsappPhone,
     this.websiteUrl = '',
     this.sectorType = 'retail',
     this.sectorLabel = 'Retail & General Shop',
     this.unitLabel = 'unit',
     this.verificationStatus = SellerVerificationStatus.pending,
-    this.moderationStatus = MarketplaceListingStatus.approved,
+    this.moderationStatus = MarketplaceListingStatus.pendingReview,
     this.customStorefrontDomain = '',
     this.updatedAtUtc = '',
   });
@@ -112,6 +185,28 @@ class PublicMarketplaceListing {
       }
     }
     return '';
+  }
+
+  static ({String city, String region, String countryCode}) parseStructuredLocation(
+    String rawLocation, {
+    String fallbackCountryCode = '',
+  }) {
+    final parts = rawLocation
+        .split(',')
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
+    final cc = fallbackCountryCode.trim().toUpperCase();
+    if (parts.isEmpty) {
+      return (city: '', region: '', countryCode: cc);
+    }
+    if (parts.length == 1) {
+      return (city: parts[0], region: '', countryCode: cc);
+    }
+    if (parts.length == 2) {
+      return (city: parts[0], region: parts[1], countryCode: cc);
+    }
+    return (city: parts[0], region: parts[1], countryCode: cc.isNotEmpty ? cc : parts.last.toUpperCase());
   }
 
   factory PublicMarketplaceListing.fromBusinessAndProduct({
@@ -146,6 +241,10 @@ class PublicMarketplaceListing {
           ? biz.businessName.trim()
           : biz.bossName.trim(),
       locationText: loc,
+      countryCode: biz.countryCode.trim().toUpperCase(),
+      city: parseStructuredLocation(loc, fallbackCountryCode: biz.countryCode).city,
+      region: parseStructuredLocation(loc, fallbackCountryCode: biz.countryCode).region,
+      serviceCoverage: loc,
       whatsappPhone: wa,
       websiteUrl: sanitizeWebsiteUrl(biz.publicWebsiteUrl),
       sectorType: biz.businessType.name,
@@ -172,6 +271,10 @@ class PublicMarketplaceListing {
     'isAvailable': isAvailable,
     'businessName': businessName,
     'locationText': locationText,
+    if (countryCode.isNotEmpty) 'countryCode': countryCode,
+    if (city.isNotEmpty) 'city': city,
+    if (region.isNotEmpty) 'region': region,
+    if (serviceCoverage.isNotEmpty) 'serviceCoverage': serviceCoverage,
     'whatsappPhone': whatsappPhone,
     'websiteUrl': websiteUrl,
     'sectorType': sectorType,
@@ -209,6 +312,14 @@ class PublicMarketplaceListing {
       isAvailable: m['isAvailable'] != false,
       businessName: (m['businessName'] ?? '').toString(),
       locationText: loc,
+      countryCode: (m['countryCode'] ?? '').toString().trim().toUpperCase(),
+      city: (m['city'] ?? '').toString().trim().isNotEmpty
+          ? m['city'].toString().trim()
+          : parseStructuredLocation(loc).city,
+      region: (m['region'] ?? '').toString().trim().isNotEmpty
+          ? m['region'].toString().trim()
+          : parseStructuredLocation(loc).region,
+      serviceCoverage: (m['serviceCoverage'] ?? loc).toString().trim(),
       whatsappPhone: wa,
       websiteUrl: sanitizeWebsiteUrl((m['websiteUrl'] ?? '').toString()),
       sectorType: matchedType.name,
@@ -221,9 +332,16 @@ class PublicMarketplaceListing {
           : (m['isVerifiedSeller'] == true
                 ? SellerVerificationStatus.verified
                 : SellerVerificationStatus.pending),
-      moderationStatus: MarketplaceListingStatus.fromName(
-        m['moderationStatus']?.toString(),
-      ),
+      moderationStatus: m['moderationStatus'] != null &&
+              m['moderationStatus'].toString().trim().isNotEmpty
+          ? MarketplaceListingStatus.fromName(m['moderationStatus'].toString())
+          : ((m['verificationStatus'] != null
+                      ? SellerVerificationStatus.fromName(
+                          m['verificationStatus'].toString(),
+                        ) == SellerVerificationStatus.verified
+                      : m['isVerifiedSeller'] == true)
+                  ? MarketplaceListingStatus.approved
+                  : MarketplaceListingStatus.pendingReview),
       customStorefrontDomain: (m['customStorefrontDomain'] ?? '').toString(),
       updatedAtUtc: (m['updatedAtUtc'] ?? m['publishedAt'] ?? '').toString(),
     );
@@ -274,6 +392,8 @@ class MarketplaceRfqMessage {
 class MarketplaceRfqRecord {
   final String rfqId;
   final String sellerBusinessId;
+  final String buyerBusinessId;
+  final String buyerUid;
   final String sellerName;
   final String sellerWhatsappPhone;
   final String buyerName;
@@ -292,6 +412,8 @@ class MarketplaceRfqRecord {
   MarketplaceRfqRecord({
     required this.rfqId,
     required this.sellerBusinessId,
+    this.buyerBusinessId = '',
+    this.buyerUid = '',
     required this.sellerName,
     this.sellerWhatsappPhone = '',
     this.buyerName = 'Marketplace Buyer',
@@ -337,6 +459,8 @@ class MarketplaceRfqRecord {
     return MarketplaceRfqRecord(
       rfqId: (m['rfqId'] ?? id).toString(),
       sellerBusinessId: (m['sellerBusinessId'] ?? '').toString(),
+      buyerBusinessId: (m['buyerBusinessId'] ?? '').toString(),
+      buyerUid: (m['buyerUid'] ?? '').toString(),
       sellerName: (m['sellerName'] ?? 'Verified Seller').toString(),
       sellerWhatsappPhone: (m['sellerWhatsappPhone'] ?? '').toString(),
       buyerName: (m['buyerName'] ?? 'Marketplace Buyer').toString(),
@@ -617,9 +741,25 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         return false;
       }
       if (_nearbyOnly && myTokens.isNotEmpty) {
-        final itemLoc = item.locationText.toLowerCase();
-        final matchesNearby = myTokens.any((tok) => itemLoc.contains(tok));
-        if (!matchesNearby) return false;
+        final myParsed = PublicMarketplaceListing.parseStructuredLocation(
+          _store.activeBusiness.locationText ?? '',
+          fallbackCountryCode: _store.activeBusiness.countryCode,
+        );
+        final myCity = myParsed.city.toLowerCase();
+        final myRegion = myParsed.region.toLowerCase();
+        final itemCity = item.city.trim().toLowerCase();
+        final itemRegion = item.region.trim().toLowerCase();
+        final itemLocalityHay =
+            '${item.locationText} ${item.city} ${item.region} ${item.serviceCoverage}'
+                .toLowerCase();
+        final cityMatch = myCity.isNotEmpty &&
+            (itemCity == myCity || itemLocalityHay.contains(myCity));
+        final regionMatch = myRegion.isNotEmpty &&
+            (itemRegion == myRegion || itemLocalityHay.contains(myRegion));
+        final tokenMatch = myTokens.any((tok) => itemLocalityHay.contains(tok));
+        if (!cityMatch && !regionMatch && !tokenMatch) {
+          return false;
+        }
       }
       if (q.isNotEmpty) {
         final hay =
@@ -724,6 +864,25 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     String? guestPhone,
     String? guestEmail,
   }) async {
+    if (!widget.isPublicBuyerMode &&
+        seller.businessId.trim().isNotEmpty &&
+        seller.businessId.trim() == _store.activeBusinessId.trim()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: TmgColors.statusRed,
+            content: Text('You cannot submit a buyer RFQ to your own storefront.'),
+          ),
+        );
+      }
+      return;
+    }
+    String authenticatedUid = '';
+    try {
+      if (Firebase.apps.isNotEmpty) {
+        authenticatedUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      }
+    } catch (_) {}
     final resolvedBuyerName = (guestName ?? '').trim().isNotEmpty
         ? guestName!.trim()
         : (widget.isPublicBuyerMode
@@ -753,6 +912,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               'sellerName': seller.businessName,
               'sellerWhatsappPhone': seller.whatsappPhone,
               'buyerBusinessId': _store.activeBusinessId,
+              if (authenticatedUid.isNotEmpty) 'buyerUid': authenticatedUid,
               'buyerName': resolvedBuyerName,
               'buyerPhone': resolvedBuyerPhone,
               'buyerEmail': resolvedBuyerEmail,
@@ -794,6 +954,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         MarketplaceRfqRecord(
           rfqId: rfqId,
           sellerBusinessId: seller.businessId,
+          buyerBusinessId: _store.activeBusinessId,
+          buyerUid: authenticatedUid,
           sellerName: seller.businessName,
           sellerWhatsappPhone: seller.whatsappPhone,
           buyerName: resolvedBuyerName,
@@ -1483,9 +1645,28 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     if (text.isEmpty) {
       return;
     }
+    String senderUid = '';
+    try {
+      if (Firebase.apps.isNotEmpty) {
+        senderUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      }
+    } catch (_) {}
+    final activeBizId = _store.activeBusinessId.trim();
+    final isSeller =
+        activeBizId.isNotEmpty && activeBizId == rfq.sellerBusinessId.trim();
+    final isTenantBuyer =
+        activeBizId.isNotEmpty &&
+        rfq.buyerBusinessId.trim().isNotEmpty &&
+        activeBizId == rfq.buyerBusinessId.trim();
+    final isVerifiedUidBuyer =
+        senderUid.isNotEmpty &&
+        rfq.buyerUid.trim().isNotEmpty &&
+        senderUid == rfq.buyerUid.trim();
+    if (!isSeller && !isTenantBuyer && !isVerifiedUidBuyer) {
+      return;
+    }
     final msgId = 'MSG-${DateTime.now().millisecondsSinceEpoch}';
     final now = DateTime.now().toUtc();
-    final isSeller = _store.activeBusinessId == rfq.sellerBusinessId;
     final senderName = _store.activeBusiness.bossName;
     final msgObj = MarketplaceRfqMessage(
       messageId: msgId,
@@ -1509,7 +1690,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             .doc(msgId)
             .set({
               'messageId': msgId,
-              'senderBusinessId': _store.activeBusinessId,
+              'senderBusinessId': activeBizId,
+              if (senderUid.isNotEmpty) 'senderUid': senderUid,
               'senderName': senderName,
               'senderRole': isSeller ? 'SELLER' : 'BUYER',
               'text': text,
