@@ -1292,7 +1292,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
               backgroundColor: TmgColors.primaryNavy,
               foregroundColor: Colors.white,
               title: Text(
-                'TMG Command Center â€¢ ${activeNav.label}',
+                'TMG Command Center \u2022 ${activeNav.label}',
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
             ),

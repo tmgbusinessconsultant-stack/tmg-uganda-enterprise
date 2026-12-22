@@ -381,7 +381,7 @@ class AiWorkspaceMemoryEngine {
       'predictedHealthScore30d': predictedHealth30d,
       'benchmarkVerdict': gap >= 0
           ? 'Outperforming sector median net margin ($benchmarkMargin%) by +$gap%.'
-          : 'Trailing sector median net margin ($benchmarkMargin%) by ${gap.abs()}% â€” review supplier COGS & shrinkage.',
+          : 'Trailing sector median net margin ($benchmarkMargin%) by ${gap.abs()}% \u2014 review supplier COGS & shrinkage.',
     };
   }
 

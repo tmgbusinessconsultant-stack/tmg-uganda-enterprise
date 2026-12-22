@@ -498,8 +498,8 @@ Card(
                                     margin: const EdgeInsets.only(bottom: 6),
                                     child: ListTile(
                                       dense: true,
-                                      title: Text('${app.name} Ã¢â‚¬Â¢ ${app.developerName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                      subtitle: Text('Category: ${app.category} Ã¢â‚¬Â¢ Scopes: ${app.requestedPermissions.join(', ')}', style: const TextStyle(fontSize: 10.5)),
+                                      title: Text('${app.name} \u2022 ${app.developerName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      subtitle: Text('Category: ${app.category} \u2022 Scopes: ${app.requestedPermissions.join(', ')}', style: const TextStyle(fontSize: 10.5)),
                                       trailing: Wrap(spacing: 6, children: [
                                         FilledButton(key: Key('admin_certify_app_${app.appId}'), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F294A)), onPressed: () => _openCertifyAppDialog(app), child: const Text('Certify', style: TextStyle(fontSize: 11))),
                                         OutlinedButton(key: Key('admin_reject_app_${app.appId}'), onPressed: () { EnterpriseP2Engine.reviewMarketplaceApp(appId: app.appId, approve: false); setState(() {}); }, child: const Text('Reject', style: TextStyle(fontSize: 11))),
@@ -618,7 +618,7 @@ Card(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Certify & Publish Ã¢â‚¬Â¢ ${app.name}'),
+          title: Text('Certify & Publish \u2022 ${app.name}'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

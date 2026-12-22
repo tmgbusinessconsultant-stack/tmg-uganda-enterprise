@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -465,7 +465,7 @@ _buildAiAdvisorView(aiReport),
 }
 Widget _buildExecutiveTabBar(BusinessTypeConfig config, AiBusinessReport aiReport) {
 final tabs = [
-('TREND', 'Overview â€¢ Sales vs Expenses', Icons.show_chart_rounded),
+('TREND', 'Overview \u2022 Sales vs Expenses', Icons.show_chart_rounded),
 ('FORECAST_AI2', 'Forecast & Root Cause', Icons.trending_up_rounded),
 ('AI', 'AI Insights (${aiReport.healthScore}/100)', Icons.auto_awesome),
 ('CATEGORIES', 'Categories & P&L', Icons.waterfall_chart_rounded),
@@ -627,7 +627,7 @@ value: f30 != null
 ? f30.projectedRevenue.format()
 : CurrencyService.format(report.projectedMonthlySalesUGX, currencyCode),
 deltaBadge: fc != null
-? '${fc.evidence.confidencePercent}% Confidence â€¢ Projection'
+? '${fc.evidence.confidencePercent}% Confidence \u2022 Projection'
 : 'Projected Run-Rate',
 accentColor: Colors.indigo,
 icon: Icons.auto_graph_rounded,
