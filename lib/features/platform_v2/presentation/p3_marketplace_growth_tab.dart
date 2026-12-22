@@ -525,6 +525,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   String _selectedCat = 'ALL';
   String _selectedSector = 'ALL';
   String _selectedHub = 'ALL';
+  String _selectedCountry = 'ALL';
+  String _sortMode = 'RECENT';
   bool _nearbyOnly = false;
   bool _savedOnly = false;
   bool _isLoadingMore = false;
@@ -734,10 +736,15 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           item.category.toLowerCase() != _selectedCat.toLowerCase()) {
         return false;
       }
+      if (_selectedCountry != 'ALL' &&
+          item.countryCode.trim().toUpperCase() != _selectedCountry.toUpperCase()) {
+        return false;
+      }
       if (_selectedHub != 'ALL' &&
           !item.locationText.toLowerCase().contains(
             _selectedHub.toLowerCase(),
-          )) {
+          ) &&
+          item.city.toLowerCase() != _selectedHub.toLowerCase()) {
         return false;
       }
       if (_nearbyOnly && myTokens.isNotEmpty) {
@@ -768,7 +775,12 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         if (!hay.contains(q)) return false;
       }
       return true;
-    }).toList();
+    }).toList()
+      ..sort((a, b) {
+        if (_sortMode == 'PRICE_ASC') return a.price.compareTo(b.price);
+        if (_sortMode == 'PRICE_DESC') return b.price.compareTo(a.price);
+        return b.updatedAtUtc.compareTo(a.updatedAtUtc);
+      });
   }
 
   void _toggleSaved(String listingId) {
@@ -3129,8 +3141,18 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 fontSize: 12.5,
                               ),
                             ),
-                            subtitle: Text(
-                              '${CurrencyService.format(it.sellingPriceUGX, biz.currencyCode)} \u2022 ${it.category} \u2022 ${it.isOutOfStock ? "Out of Stock" : "In Stock"}',
+                            subtitle: Builder(
+                              builder: (_) {
+                                final pubState =
+                                    PublicMarketplaceListing.evaluatePublicationState(
+                                  biz: biz,
+                                  item: it,
+                                );
+                                return Text(
+                                  '${CurrencyService.format(it.sellingPriceUGX, biz.currencyCode)} \u2022 ${it.category} \u2022 ${it.isOutOfStock ? "Out of Stock" : "In Stock"}\nStatus: ${pubState.label} \u2014 ${pubState.sellerGuidance}',
+                                  style: const TextStyle(fontSize: 11.5),
+                                );
+                              },
                             ),
                             onChanged: (val) {
                               _store.toggleProductMarketplace(
@@ -3756,6 +3778,90 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               ),
               const SizedBox(height: 6),
 
+              Builder(
+                builder: (context) {
+                  final countries = <String>{
+                    'ALL',
+                    ...listings
+                        .map((e) => e.countryCode.trim().toUpperCase())
+                        .where((c) => c.isNotEmpty),
+                  }.toList();
+                  return _MarketArrowFilterRow(
+                    children: [
+                      ...countries.map(
+                        (cc) => Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            selectedColor: TmgColors.primaryNavy,
+                            avatar: cc == 'ALL'
+                                ? null
+                                : Icon(
+                                    Icons.public,
+                                    size: 13,
+                                    color: _selectedCountry == cc
+                                        ? Colors.white
+                                        : TmgColors.primaryNavy,
+                                  ),
+                            label: Text(
+                              cc == 'ALL' ? 'All Countries' : cc,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: _selectedCountry == cc
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: _selectedCountry == cc
+                                    ? Colors.white
+                                    : TmgColors.primaryNavy,
+                              ),
+                            ),
+                            selected: _selectedCountry == cc,
+                            onSelected: (bool v) => setState(
+                              () => _selectedCountry = v ? cc : 'ALL',
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        selectedColor: TmgColors.statusGreen,
+                        label: Text(
+                          'Price: Low \u2192 High',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: _sortMode == 'PRICE_ASC'
+                                ? Colors.white
+                                : TmgColors.primaryNavy,
+                          ),
+                        ),
+                        selected: _sortMode == 'PRICE_ASC',
+                        onSelected: (bool v) => setState(
+                          () => _sortMode = v ? 'PRICE_ASC' : 'RECENT',
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        selectedColor: TmgColors.statusGreen,
+                        label: Text(
+                          'Price: High \u2192 Low',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: _sortMode == 'PRICE_DESC'
+                                ? Colors.white
+                                : TmgColors.primaryNavy,
+                          ),
+                        ),
+                        selected: _sortMode == 'PRICE_DESC',
+                        onSelected: (bool v) => setState(
+                          () => _sortMode = v ? 'PRICE_DESC' : 'RECENT',
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 6),
               _MarketArrowFilterRow(
                 children: activeHubs
                     .map(

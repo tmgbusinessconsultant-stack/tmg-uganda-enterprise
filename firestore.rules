@@ -335,20 +335,32 @@ service cloud.firestore {
         request.resource.data.sellerBusinessId is string &&
         request.resource.data.sellerBusinessId.size() > 0 &&
         request.resource.data.buyerName is string &&
-        request.resource.data.buyerName.size() > 0 &&
+        request.resource.data.buyerName.size() >= 2 &&
         request.resource.data.buyerPhone is string &&
-        request.resource.data.buyerPhone.size() >= 6 &&
+        request.resource.data.buyerPhone.size() >= 7 &&
         request.resource.data.status == 'PENDING' &&
         request.resource.data.totalAmount is number &&
         request.resource.data.totalAmount >= 0 &&
-        (!('buyerUid' in request.resource.data) ||
-         (isSignedIn() && request.resource.data.buyerUid == request.auth.uid)) &&
-        (!('buyerBusinessId' in request.resource.data) ||
-         request.resource.data.buyerBusinessId == '' ||
-         (isSignedIn() &&
-          request.resource.data.buyerBusinessId != request.resource.data.sellerBusinessId &&
-          hasTenantPermission(request.resource.data.buyerBusinessId, 'tenant.read')));
-      allow read, update: if isSignedIn() && (
+        (
+          (
+            // Authenticated buyer workflow
+            isSignedIn() &&
+            (!('buyerUid' in request.resource.data) ||
+             request.resource.data.buyerUid == '' ||
+             request.resource.data.buyerUid == request.auth.uid) &&
+            (!('buyerBusinessId' in request.resource.data) ||
+             request.resource.data.buyerBusinessId == '' ||
+             (request.resource.data.buyerBusinessId != request.resource.data.sellerBusinessId &&
+              hasTenantPermission(request.resource.data.buyerBusinessId, 'tenant.read')))
+          ) ||
+          (
+            // Guest buyer workflow: strictly unprivileged, zero buyerUid/buyerBusinessId claims
+            !isSignedIn() &&
+            (!('buyerUid' in request.resource.data) || request.resource.data.buyerUid == '') &&
+            (!('buyerBusinessId' in request.resource.data) || request.resource.data.buyerBusinessId == '')
+          )
+        );
+      allow read: if isSignedIn() && (
         isPlatformAdmin() ||
         (resource.data.sellerBusinessId is string &&
          hasTenantPermission(resource.data.sellerBusinessId, 'tenant.read')) ||
@@ -359,10 +371,38 @@ service cloud.firestore {
          resource.data.buyerUid.size() > 0 &&
          resource.data.buyerUid == request.auth.uid)
       );
+      allow update: if isSignedIn() && (
+        isPlatformAdmin() ||
+        (
+          (
+            (resource.data.sellerBusinessId is string &&
+             hasTenantPermission(resource.data.sellerBusinessId, 'tenant.read')) ||
+            (resource.data.buyerBusinessId is string &&
+             resource.data.buyerBusinessId.size() > 0 &&
+             hasTenantPermission(resource.data.buyerBusinessId, 'tenant.read')) ||
+            (resource.data.buyerUid is string &&
+             resource.data.buyerUid.size() > 0 &&
+             resource.data.buyerUid == request.auth.uid)
+          ) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status',
+            'sellerQuoteNote',
+            'buyerNote',
+            'convertedReceiptId',
+            'updatedAtUtc'
+          ]) &&
+          (
+            request.resource.data.status == resource.data.status ||
+            (resource.data.status == 'PENDING' && request.resource.data.status in ['QUOTED', 'ACCEPTED', 'REJECTED', 'CANCELLED']) ||
+            (resource.data.status == 'QUOTED' && request.resource.data.status in ['ACCEPTED', 'REJECTED', 'CANCELLED']) ||
+            (resource.data.status == 'ACCEPTED' && request.resource.data.status in ['CONVERTED', 'CANCELLED'])
+          )
+        )
+      );
       allow delete: if false;
 
       match /messages/{messageId} {
-        allow read, create: if isSignedIn() && (
+        allow read: if isSignedIn() && (
           isPlatformAdmin() ||
           hasTenantPermission(
             get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.sellerBusinessId,
@@ -381,6 +421,37 @@ service cloud.firestore {
             get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerUid == request.auth.uid
           )
         );
+        allow create: if isSignedIn() &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 4000 &&
+          (
+            (
+              request.resource.data.senderRole == 'SELLER' &&
+              hasTenantPermission(
+                get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.sellerBusinessId,
+                'tenant.read'
+              )
+            ) ||
+            (
+              request.resource.data.senderRole == 'BUYER' &&
+              (
+                (
+                  get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId is string &&
+                  get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId.size() > 0 &&
+                  hasTenantPermission(
+                    get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerBusinessId,
+                    'tenant.read'
+                  )
+                ) ||
+                (
+                  get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerUid is string &&
+                  get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.buyerUid == request.auth.uid
+                )
+              )
+            )
+          );
         allow update, delete: if false;
       }
     }
@@ -395,7 +466,8 @@ service cloud.firestore {
         isPlatformAdmin() ||
         hasTenantPermission(businessId, 'analytics.read')
       );
-      allow create, update: if
+      allow create, update: if isSignedIn() &&
+        (isPlatformAdmin() || hasTenantPermission(businessId, 'tenant.update')) &&
         request.resource.data.businessId == businessId &&
         request.resource.data.storefrontViews is int && request.resource.data.storefrontViews >= 0 &&
         request.resource.data.productViews is int && request.resource.data.productViews >= 0 &&

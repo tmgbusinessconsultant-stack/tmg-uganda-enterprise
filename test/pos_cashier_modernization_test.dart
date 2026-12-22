@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:encrypt/encrypt.dart' as enc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,9 +72,13 @@ Future<void> _issueValidPosLicense(String tenantId) async {
   );
   final parser = enc.RSAKeyParser();
   final dynamic privKey = parser.parse(_testServerPrivateKeyPem);
-  final signer = enc.Signer(enc.RSASigner(enc.RSASignDigest.SHA256, privateKey: privKey));
-  final sig = signer.signBytes(Uint8List.fromList(utf8.encode(unsigned.canonicalPayload()))).base64;
-  TmgWorkspaceAuthorizationService.debugPublicKeyPemOverride = _testClientPublicKeyPem;
+  final signer = enc.Signer(
+    enc.RSASigner(enc.RSASignDigest.SHA256, privateKey: privKey),
+  );
+  final sig = signer
+      .signBytes(Uint8List.fromList(utf8.encode(unsigned.canonicalPayload())))
+      .base64;
+  TmgWorkspaceAuthorizationService.publicKeyPem = _testClientPublicKeyPem;
   await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(
     SignedWorkspaceLicense(
       licenseId: unsigned.licenseId,
@@ -120,10 +125,14 @@ TmgStore _createPosTestStore({String? role = 'BOSS'}) {
       ),
     ],
   );
-  store.businesses..clear()..add(biz);
+  store.businesses
+    ..clear()
+    ..add(biz);
   store.activeBusinessId = biz.id;
   store.currentUserRole = role;
-  store.loggedInUserName = role == 'WORKER' ? 'Amina Cashier' : 'Executive Owner';
+  store.loggedInUserName = role == 'WORKER'
+      ? 'Amina Cashier'
+      : 'Executive Owner';
   store.autoShowReceiptAfterSale = false;
   store.addCatalogItem(
     CatalogItemModel(
@@ -162,13 +171,11 @@ Future<void> _unlockTerminal(WidgetTester tester, String pin) async {
 }
 
 void main() {
-setUpAll(() async {
-    TmgWorkspaceAuthorizationService.debugPublicKeyPemOverride = null;
-    await Hive.close();
-    final dir = Directory.systemTemp.createTempSync('tmg_pos_mod_');
-    Hive.init(dir.path);
-    await Hive.openBox('tmg_signed_licenses_v1');
-    await Hive.openBox('tmg_audit_logs_v1');
+  late Directory hiveTempDir;
+
+  setUpAll(() async {
+    hiveTempDir = Directory.systemTemp.createTempSync('tmg_pos_mod_');
+    Hive.init(hiveTempDir.path);
   });
 
   setUp(() {
@@ -176,113 +183,169 @@ setUpAll(() async {
     TmgWorkspaceAuthorizationService.publicKeyPem = _testClientPublicKeyPem;
   });
 
-  testWidgets('1. P0 Security: Guest (null role) & WORKER cannot access Brand Wording or Delivery Center', (tester) async {
-    for (final role in [null, 'WORKER']) {
-      final store = _createPosTestStore(role: role);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PosReceiptsAndCustomersSheet(store: store, branchId: 'br_pos_1'),
+  tearDown(() {
+    TmgWorkspaceAuthorizationService.resetStateForTesting();
+  });
+
+  tearDownAll(() {
+    try {
+      if (hiveTempDir.existsSync()) {
+        hiveTempDir.deleteSync(recursive: true);
+      }
+    } catch (_) {}
+  });
+
+  testWidgets(
+    '1. P0 Security: Guest (null role) & WORKER cannot access Brand Wording or Delivery Center',
+    (tester) async {
+      for (final role in [null, 'WORKER']) {
+        final store = _createPosTestStore(role: role);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: PosReceiptsAndCustomersSheet(
+                store: store,
+                branchId: 'br_pos_1',
+              ),
+            ),
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('Brand Wording'), findsNothing);
-      expect(find.text('Delivery Center'), findsNothing);
-    }
-  });
+        expect(find.text('Brand Wording'), findsNothing);
+        expect(find.text('Delivery Center'), findsNothing);
+      }
+    },
+  );
 
-testWidgets('2. P0 Checkout Failure Handling: Invalid PIN rejected & unlicensed checkout preserves cart', (tester) async {
-    tester.view.physicalSize = const Size(1280, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-
-    final store = _createPosTestStore(role: 'BOSS');
-    store.addToCart(store.itemsForBranch('br_pos_1').first, 2);
-
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: WorkerTerminalScreen(store: store))));
-    await tester.pump();
-
-    // Invalid PIN must keep terminal locked
-    await tester.enterText(find.byKey(const Key('pos_unlock_pin_field')), '0000');
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('pos_unlock_button')));
-    await tester.pump();
-    expect(find.byKey(const Key('pos_unlock_pin_field')), findsOneWidget);
-
-    // Valid PIN unlocks terminal
-    await _unlockTerminal(tester, '4729');
-
-    final checkoutBtn = find.byKey(const Key('pos_complete_sale_button'));
-    expect(checkoutBtn, findsOneWidget);
-    final button = tester.widget<ElevatedButton>(checkoutBtn);
-    expect(button.onPressed, isNotNull);
-
-    // Unlicensed checkout must be rejected and preserve cart items
-    expect(
-      store.checkoutCartWithReceipt(
-        branchId: 'br_pos_1',
-        workerName: 'Amina Cashier',
-      ),
-      isNull,
-    );
-    expect(store.receiptsForBranch('br_pos_1').length, 0);
-    expect(store.cart.length, 1);
-    expect(store.cart.first.quantity, 2);
-  });
-
-  testWidgets('3. P0/P1 Licensed Sale: Completes checkout, deducts stock, and prevents double-click duplicate receipts', (tester) async {
-    tester.view.physicalSize = const Size(1280, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-
-    final store = _createPosTestStore(role: 'BOSS');
-    await tester.runAsync(() => _issueValidPosLicense(store.activeBusiness.id));
-    store.addToCart(store.itemsForBranch('br_pos_1').first, 2);
-
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: WorkerTerminalScreen(store: store))));
-    await tester.pump();
-    await _unlockTerminal(tester, '4729');
-
-    final checkoutBtn = find.byKey(const Key('pos_complete_sale_button'));
-    expect(checkoutBtn, findsOneWidget);
-    expect(find.textContaining('TOTAL TO PAY:'), findsOneWidget);
-    expect(tester.widget<ElevatedButton>(checkoutBtn).onPressed, isNotNull);
-
-    final receipt = store.checkoutCartWithReceipt(
-      branchId: 'br_pos_1',
-      workerName: 'Amina Cashier',
-    );
-    expect(receipt, isNotNull);
-    await tester.pump();
-
-    // Second attempt on empty cart must be blocked and checkout button disabled
-    expect(tester.widget<ElevatedButton>(checkoutBtn).onPressed, isNull);
-    expect(
-      store.checkoutCartWithReceipt(
-        branchId: 'br_pos_1',
-        workerName: 'Amina Cashier',
-      ),
-      isNull,
-    );
-    expect(store.receiptsForBranch('br_pos_1').length, 1);
-    expect(store.itemsForBranch('br_pos_1').first.stockQty, 13);
-  });
-
-  for (final width in [375.0, 768.0, 1024.0, 1440.0]) {
-    testWidgets('4. Responsive Cashier layout renders without overflow at ${width.toInt()}px width', (tester) async {
-      tester.view.physicalSize = Size(width, 900);
+  testWidgets(
+    '2. P0 Checkout Failure Handling: Invalid PIN rejected & unlicensed checkout preserves cart',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       final store = _createPosTestStore(role: 'BOSS');
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: WorkerTerminalScreen(store: store))));
+      store.addToCart(store.itemsForBranch('br_pos_1').first, 2);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: WorkerTerminalScreen(store: store)),
+        ),
+      );
+      await tester.pump();
+
+      // Invalid PIN must keep terminal locked
+      await tester.enterText(
+        find.byKey(const Key('pos_unlock_pin_field')),
+        '0000',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('pos_unlock_button')));
+      await tester.pump();
+      expect(find.byKey(const Key('pos_unlock_pin_field')), findsOneWidget);
+
+      // Valid PIN unlocks terminal
+      await _unlockTerminal(tester, '4729');
+
+      final checkoutBtn = find.byKey(const Key('pos_complete_sale_button'));
+      expect(checkoutBtn, findsOneWidget);
+      final button = tester.widget<ElevatedButton>(checkoutBtn);
+      expect(button.onPressed, isNotNull);
+
+      // Unlicensed checkout must be rejected and preserve cart items
+      expect(
+        store.checkoutCartWithReceipt(
+          branchId: 'br_pos_1',
+          workerName: 'Amina Cashier',
+        ),
+        isNull,
+      );
+      expect(store.receiptsForBranch('br_pos_1').length, 0);
+      expect(store.cart.length, 1);
+      expect(store.cart.first.quantity, 2);
+    },
+  );
+
+  testWidgets(
+    '3. P0/P1 Licensed Sale: Completes checkout, deducts stock, and prevents double-click duplicate receipts',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final store = _createPosTestStore(role: 'BOSS');
+      await tester.runAsync(
+        () => _issueValidPosLicense(store.activeBusiness.id),
+      );
+      store.addToCart(store.itemsForBranch('br_pos_1').first, 2);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: WorkerTerminalScreen(store: store)),
+        ),
+      );
       await tester.pump();
       await _unlockTerminal(tester, '4729');
 
-      expect(tester.takeException(), isNull);
-    });
+      final checkoutBtn = find.byKey(const Key('pos_complete_sale_button'));
+      expect(checkoutBtn, findsOneWidget);
+      expect(find.textContaining('TOTAL TO PAY:'), findsOneWidget);
+      expect(tester.widget<ElevatedButton>(checkoutBtn).onPressed, isNotNull);
+
+      final verticalListScrollable = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is ListView && w.scrollDirection == Axis.vertical,
+        ),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        checkoutBtn,
+        300,
+        scrollable: verticalListScrollable.first,
+      );
+
+      await tester.pump();
+      await tester.tap(checkoutBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(store.cart, isEmpty);
+
+      // Second attempt on empty cart must be blocked and checkout button disabled automatically
+      expect(tester.widget<ElevatedButton>(checkoutBtn).onPressed, isNull);
+      expect(
+        store.checkoutCartWithReceipt(
+          branchId: 'br_pos_1',
+          workerName: 'Amina Cashier',
+        ),
+        isNull,
+      );
+      expect(store.receiptsForBranch('br_pos_1').length, 1);
+      expect(store.itemsForBranch('br_pos_1').first.stockQty, 13);
+    },
+  );
+
+  for (final width in [375.0, 768.0, 1024.0, 1440.0]) {
+    testWidgets(
+      '4. Responsive Cashier layout renders without overflow at ${width.toInt()}px width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final store = _createPosTestStore(role: 'BOSS');
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: WorkerTerminalScreen(store: store)),
+          ),
+        );
+        await tester.pump();
+        await _unlockTerminal(tester, '4729');
+
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 }

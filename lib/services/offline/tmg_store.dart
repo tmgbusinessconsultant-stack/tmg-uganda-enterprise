@@ -5216,8 +5216,9 @@ class TmgStore extends ChangeNotifier {
       targetBusiness: businesses[targetIdx],
       currentUserRole: currentUserRole,
       activeWorkerId: activeWorkerId,
-    ))
+    )) {
       return;
+    }
     stopRealtimeCloudSync();
     activeBusinessId = businessId;
     cart.clear();
@@ -8066,8 +8067,9 @@ class TmgStore extends ChangeNotifier {
     if (activeBusiness.isBlocked ||
         activeBusiness.isViewOnlyLocked ||
         !entitlement.canCreateTransactions ||
-        cart.isEmpty)
+        cart.isEmpty) {
       return null;
+    }
     final branch = activeBusiness.branches.firstWhere(
       (b) => b.id == branchId,
       orElse: () => activeBusiness.branches.first,
@@ -10078,8 +10080,9 @@ class TmgStore extends ChangeNotifier {
     final liveUid = FirebaseAuthGuard.currentUid;
     if (FirebaseAuthGuard.isFirebaseReady &&
         liveUid != null &&
-        liveUid != cleanUid)
+        liveUid != cleanUid) {
       return 'Firebase session UID mismatch.';
+    }
     final match = allPartners.where((p) => p.firebaseUid == cleanUid).toList();
     if (match.isEmpty) {
       return 'No partner account linked to this Firebase user.';
