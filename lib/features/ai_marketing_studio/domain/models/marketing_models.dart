@@ -17,6 +17,21 @@ enum MarketingCampaignStatus {
   }
 }
 
+enum MarketingSyncStatus {
+  localSaved,
+  pendingSync,
+  synced,
+  syncFailed;
+
+  static MarketingSyncStatus fromName(String? raw) {
+    final clean = (raw ?? '').trim().toLowerCase();
+    return MarketingSyncStatus.values.firstWhere(
+      (e) => e.name.toLowerCase() == clean,
+      orElse: () => MarketingSyncStatus.localSaved,
+    );
+  }
+}
+
 class MarketingProductSnapshot {
   final String productId;
   final String productName;
@@ -49,7 +64,8 @@ class MarketingProductSnapshot {
     required String businessId,
     bool isOffline = false,
   }) {
-    if (item.businessId.trim().isNotEmpty && item.businessId.trim() != businessId.trim()) {
+    if (item.businessId.trim().isNotEmpty &&
+        item.businessId.trim() != businessId.trim()) {
       throw StateError('Cross-tenant product snapshot denied for ${item.id}.');
     }
     final price = item.sellingPriceUGX > 0 ? item.sellingPriceUGX : null;
@@ -58,7 +74,9 @@ class MarketingProductSnapshot {
       productName: item.name.trim(),
       description: (item.description ?? '').trim(),
       sellingPrice: price,
-      currency: item.currencyCode.trim().isEmpty ? 'USD' : item.currencyCode.trim().toUpperCase(),
+      currency: item.currencyCode.trim().isEmpty
+          ? 'USD'
+          : item.currencyCode.trim().toUpperCase(),
       availability: item.inventoryStatus,
       businessId: businessId.trim(),
       branchId: item.branchId.trim(),
@@ -82,19 +100,22 @@ class MarketingProductSnapshot {
     'isExpiredOffer': isExpiredOffer,
   };
 
-  factory MarketingProductSnapshot.fromMap(Map<String, dynamic> m) => MarketingProductSnapshot(
-    productId: m['productId']?.toString() ?? '',
-    productName: m['productName']?.toString() ?? '',
-    description: m['description']?.toString() ?? '',
-    sellingPrice: (m['sellingPrice'] as num?)?.toDouble(),
-    currency: m['currency']?.toString() ?? 'USD',
-    availability: m['availability']?.toString() ?? 'UNKNOWN',
-    businessId: m['businessId']?.toString() ?? '',
-    branchId: m['branchId']?.toString() ?? '',
-    capturedAtUtc: DateTime.tryParse(m['capturedAtUtc']?.toString() ?? '') ?? DateTime.now().toUtc(),
-    dataSource: m['dataSource']?.toString() ?? 'verified_catalog',
-    isExpiredOffer: m['isExpiredOffer'] == true,
-  );
+  factory MarketingProductSnapshot.fromMap(Map<String, dynamic> m) =>
+      MarketingProductSnapshot(
+        productId: m['productId']?.toString() ?? '',
+        productName: m['productName']?.toString() ?? '',
+        description: m['description']?.toString() ?? '',
+        sellingPrice: (m['sellingPrice'] as num?)?.toDouble(),
+        currency: m['currency']?.toString() ?? 'USD',
+        availability: m['availability']?.toString() ?? 'UNKNOWN',
+        businessId: m['businessId']?.toString() ?? '',
+        branchId: m['branchId']?.toString() ?? '',
+        capturedAtUtc:
+            DateTime.tryParse(m['capturedAtUtc']?.toString() ?? '') ??
+            DateTime.now().toUtc(),
+        dataSource: m['dataSource']?.toString() ?? 'verified_catalog',
+        isExpiredOffer: m['isExpiredOffer'] == true,
+      );
 }
 
 class MarketingBrandProfile {
@@ -137,21 +158,20 @@ class MarketingBrandProfile {
     String? contactPhone,
     String? storefrontUrl,
     String? defaultCta,
-  }) =>
-      MarketingBrandProfile(
-        businessId: businessId,
-        businessName: businessName ?? this.businessName,
-        tagline: tagline ?? this.tagline,
-        tone: tone ?? this.tone,
-        targetAudience: targetAudience ?? this.targetAudience,
-        preferredLanguage: preferredLanguage ?? this.preferredLanguage,
-        primaryHex: primaryHex ?? this.primaryHex,
-        accentHex: accentHex ?? this.accentHex,
-        contactPhone: contactPhone ?? this.contactPhone,
-        storefrontUrl: storefrontUrl ?? this.storefrontUrl,
-        defaultCta: defaultCta ?? this.defaultCta,
-        updatedAtUtc: DateTime.now().toUtc(),
-      );
+  }) => MarketingBrandProfile(
+    businessId: businessId,
+    businessName: businessName ?? this.businessName,
+    tagline: tagline ?? this.tagline,
+    tone: tone ?? this.tone,
+    targetAudience: targetAudience ?? this.targetAudience,
+    preferredLanguage: preferredLanguage ?? this.preferredLanguage,
+    primaryHex: primaryHex ?? this.primaryHex,
+    accentHex: accentHex ?? this.accentHex,
+    contactPhone: contactPhone ?? this.contactPhone,
+    storefrontUrl: storefrontUrl ?? this.storefrontUrl,
+    defaultCta: defaultCta ?? this.defaultCta,
+    updatedAtUtc: DateTime.now().toUtc(),
+  );
 
   Map<String, dynamic> toMap() => {
     'businessId': businessId,
@@ -168,20 +188,24 @@ class MarketingBrandProfile {
     'updatedAtUtc': updatedAtUtc.toIso8601String(),
   };
 
-  factory MarketingBrandProfile.fromMap(Map<String, dynamic> m) => MarketingBrandProfile(
-    businessId: m['businessId']?.toString() ?? '',
-    businessName: m['businessName']?.toString() ?? '',
-    tagline: m['tagline']?.toString() ?? '',
-    tone: m['tone']?.toString() ?? 'Professional & Welcoming',
-    targetAudience: m['targetAudience']?.toString() ?? 'Local & Regional Customers',
-    preferredLanguage: m['preferredLanguage']?.toString() ?? 'en',
-    primaryHex: m['primaryHex']?.toString() ?? '#0A192F',
-    accentHex: m['accentHex']?.toString() ?? '#D4AF37',
-    contactPhone: m['contactPhone']?.toString() ?? '',
-    storefrontUrl: m['storefrontUrl']?.toString() ?? '',
-    defaultCta: m['defaultCta']?.toString() ?? 'Order Now on WhatsApp',
-    updatedAtUtc: DateTime.tryParse(m['updatedAtUtc']?.toString() ?? '') ?? DateTime.now().toUtc(),
-  );
+  factory MarketingBrandProfile.fromMap(Map<String, dynamic> m) =>
+      MarketingBrandProfile(
+        businessId: m['businessId']?.toString() ?? '',
+        businessName: m['businessName']?.toString() ?? '',
+        tagline: m['tagline']?.toString() ?? '',
+        tone: m['tone']?.toString() ?? 'Professional & Welcoming',
+        targetAudience:
+            m['targetAudience']?.toString() ?? 'Local & Regional Customers',
+        preferredLanguage: m['preferredLanguage']?.toString() ?? 'en',
+        primaryHex: m['primaryHex']?.toString() ?? '#0A192F',
+        accentHex: m['accentHex']?.toString() ?? '#D4AF37',
+        contactPhone: m['contactPhone']?.toString() ?? '',
+        storefrontUrl: m['storefrontUrl']?.toString() ?? '',
+        defaultCta: m['defaultCta']?.toString() ?? 'Order Now on WhatsApp',
+        updatedAtUtc:
+            DateTime.tryParse(m['updatedAtUtc']?.toString() ?? '') ??
+            DateTime.now().toUtc(),
+      );
 }
 
 class CampaignScene {
@@ -240,12 +264,19 @@ class CampaignQualityReport {
     'qualityScore': qualityScore,
   };
 
-  factory CampaignQualityReport.fromMap(Map<String, dynamic> m) => CampaignQualityReport(
-    passedDeterministicChecks: m['passedDeterministicChecks'] == true,
-    blockingErrors: (m['blockingErrors'] as List?)?.map((e) => e.toString()).toList() ?? const [],
-    editorialWarnings: (m['editorialWarnings'] as List?)?.map((e) => e.toString()).toList() ?? const [],
-    qualityScore: (m['qualityScore'] as num?)?.toInt() ?? 0,
-  );
+  factory CampaignQualityReport.fromMap(Map<String, dynamic> m) =>
+      CampaignQualityReport(
+        passedDeterministicChecks: m['passedDeterministicChecks'] == true,
+        blockingErrors:
+            (m['blockingErrors'] as List?)?.map((e) => e.toString()).toList() ??
+            const [],
+        editorialWarnings:
+            (m['editorialWarnings'] as List?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const [],
+        qualityScore: (m['qualityScore'] as num?)?.toInt() ?? 0,
+      );
 }
 
 class MarketingCampaign {
@@ -253,6 +284,8 @@ class MarketingCampaign {
   final String businessId;
   final int revision;
   final MarketingCampaignStatus status;
+  final MarketingSyncStatus syncStatus;
+  final String? lastSyncError;
   final String title;
   final String platform;
   final String language;
@@ -275,6 +308,8 @@ class MarketingCampaign {
     required this.businessId,
     this.revision = 1,
     this.status = MarketingCampaignStatus.draft,
+    this.syncStatus = MarketingSyncStatus.localSaved,
+    this.lastSyncError,
     required this.title,
     required this.platform,
     required this.language,
@@ -296,6 +331,9 @@ class MarketingCampaign {
   MarketingCampaign copyWith({
     int? revision,
     MarketingCampaignStatus? status,
+    MarketingSyncStatus? syncStatus,
+    String? lastSyncError,
+    bool clearSyncError = false,
     String? title,
     String? platform,
     String? language,
@@ -310,35 +348,66 @@ class MarketingCampaign {
     CampaignQualityReport? qualityReport,
     String? approvedByUid,
     DateTime? approvedAtUtc,
-  }) =>
-      MarketingCampaign(
-        campaignId: campaignId,
-        businessId: businessId,
-        revision: revision ?? this.revision,
-        status: status ?? this.status,
-        title: title ?? this.title,
-        platform: platform ?? this.platform,
-        language: language ?? this.language,
-        objective: objective ?? this.objective,
-        durationSeconds: durationSeconds ?? this.durationSeconds,
-        headline: headline ?? this.headline,
-        caption: caption ?? this.caption,
-        whatsappMessage: whatsappMessage ?? this.whatsappMessage,
-        callToAction: callToAction ?? this.callToAction,
-        scenes: scenes ?? this.scenes,
-        productSnapshot: productSnapshot ?? this.productSnapshot,
-        qualityReport: qualityReport ?? this.qualityReport,
-        approvedByUid: approvedByUid ?? this.approvedByUid,
-        approvedAtUtc: approvedAtUtc ?? this.approvedAtUtc,
-        createdAtUtc: createdAtUtc,
-        updatedAtUtc: DateTime.now().toUtc(),
-      );
+    bool clearApproval = false,
+  }) => MarketingCampaign(
+    campaignId: campaignId,
+    businessId: businessId,
+    revision: revision ?? this.revision,
+    status: status ?? this.status,
+    syncStatus: syncStatus ?? this.syncStatus,
+    lastSyncError: clearSyncError
+        ? null
+        : (lastSyncError ?? this.lastSyncError),
+    title: title ?? this.title,
+    platform: platform ?? this.platform,
+    language: language ?? this.language,
+    objective: objective ?? this.objective,
+    durationSeconds: durationSeconds ?? this.durationSeconds,
+    headline: headline ?? this.headline,
+    caption: caption ?? this.caption,
+    whatsappMessage: whatsappMessage ?? this.whatsappMessage,
+    callToAction: callToAction ?? this.callToAction,
+    scenes: scenes ?? this.scenes,
+    productSnapshot: productSnapshot ?? this.productSnapshot,
+    qualityReport: qualityReport ?? this.qualityReport,
+    approvedByUid: clearApproval ? null : (approvedByUid ?? this.approvedByUid),
+    approvedAtUtc: clearApproval ? null : (approvedAtUtc ?? this.approvedAtUtc),
+    createdAtUtc: createdAtUtc,
+    updatedAtUtc: DateTime.now().toUtc(),
+  );
+
+  /// Materially edits campaign content and automatically invalidates any prior human approval.
+  MarketingCampaign withContentEdit({
+    String? title,
+    String? headline,
+    String? caption,
+    String? whatsappMessage,
+    String? callToAction,
+    List<CampaignScene>? scenes,
+  }) {
+    final nextStatus = status == MarketingCampaignStatus.approved
+        ? MarketingCampaignStatus.needsReview
+        : status;
+    return copyWith(
+      status: nextStatus,
+      syncStatus: MarketingSyncStatus.localSaved,
+      title: title,
+      headline: headline,
+      caption: caption,
+      whatsappMessage: whatsappMessage,
+      callToAction: callToAction,
+      scenes: scenes,
+      clearApproval: true,
+    );
+  }
 
   Map<String, dynamic> toMap() => {
     'campaignId': campaignId,
     'businessId': businessId,
     'revision': revision,
     'status': status.name,
+    'syncStatus': syncStatus.name,
+    if (lastSyncError != null) 'lastSyncError': lastSyncError,
     'title': title,
     'platform': platform,
     'language': language,
@@ -352,39 +421,52 @@ class MarketingCampaign {
     if (productSnapshot != null) 'productSnapshot': productSnapshot!.toMap(),
     if (qualityReport != null) 'qualityReport': qualityReport!.toMap(),
     if (approvedByUid != null) 'approvedByUid': approvedByUid,
-    if (approvedAtUtc != null) 'approvedAtUtc': approvedAtUtc!.toIso8601String(),
+    if (approvedAtUtc != null)
+      'approvedAtUtc': approvedAtUtc!.toIso8601String(),
     'createdAtUtc': createdAtUtc.toIso8601String(),
     'updatedAtUtc': updatedAtUtc.toIso8601String(),
   };
 
-  factory MarketingCampaign.fromMap(Map<String, dynamic> m) => MarketingCampaign(
-    campaignId: m['campaignId']?.toString() ?? '',
-    businessId: m['businessId']?.toString() ?? '',
-    revision: (m['revision'] as num?)?.toInt() ?? 1,
-    status: MarketingCampaignStatus.fromName(m['status']?.toString()),
-    title: m['title']?.toString() ?? '',
-    platform: m['platform']?.toString() ?? 'instagram_reels',
-    language: m['language']?.toString() ?? 'en',
-    objective: m['objective']?.toString() ?? 'Product Promotion',
-    durationSeconds: (m['durationSeconds'] as num?)?.toInt() ?? 30,
-    headline: m['headline']?.toString() ?? '',
-    caption: m['caption']?.toString() ?? '',
-    whatsappMessage: m['whatsappMessage']?.toString() ?? '',
-    callToAction: m['callToAction']?.toString() ?? '',
-    scenes: (m['scenes'] as List?)
-            ?.whereType<Map>()
-            .map((e) => CampaignScene.fromMap(Map<String, dynamic>.from(e)))
-            .toList() ??
-        const [],
-    productSnapshot: m['productSnapshot'] is Map
-        ? MarketingProductSnapshot.fromMap(Map<String, dynamic>.from(m['productSnapshot'] as Map))
-        : null,
-    qualityReport: m['qualityReport'] is Map
-        ? CampaignQualityReport.fromMap(Map<String, dynamic>.from(m['qualityReport'] as Map))
-        : null,
-    approvedByUid: m['approvedByUid']?.toString(),
-    approvedAtUtc: DateTime.tryParse(m['approvedAtUtc']?.toString() ?? ''),
-    createdAtUtc: DateTime.tryParse(m['createdAtUtc']?.toString() ?? '') ?? DateTime.now().toUtc(),
-    updatedAtUtc: DateTime.tryParse(m['updatedAtUtc']?.toString() ?? '') ?? DateTime.now().toUtc(),
-  );
+  factory MarketingCampaign.fromMap(Map<String, dynamic> m) =>
+      MarketingCampaign(
+        campaignId: m['campaignId']?.toString() ?? '',
+        businessId: m['businessId']?.toString() ?? '',
+        revision: (m['revision'] as num?)?.toInt() ?? 1,
+        status: MarketingCampaignStatus.fromName(m['status']?.toString()),
+        syncStatus: MarketingSyncStatus.fromName(m['syncStatus']?.toString()),
+        lastSyncError: m['lastSyncError']?.toString(),
+        title: m['title']?.toString() ?? '',
+        platform: m['platform']?.toString() ?? 'instagram_reels',
+        language: m['language']?.toString() ?? 'en',
+        objective: m['objective']?.toString() ?? 'Product Promotion',
+        durationSeconds: (m['durationSeconds'] as num?)?.toInt() ?? 30,
+        headline: m['headline']?.toString() ?? '',
+        caption: m['caption']?.toString() ?? '',
+        whatsappMessage: m['whatsappMessage']?.toString() ?? '',
+        callToAction: m['callToAction']?.toString() ?? '',
+        scenes:
+            (m['scenes'] as List?)
+                ?.whereType<Map>()
+                .map((e) => CampaignScene.fromMap(Map<String, dynamic>.from(e)))
+                .toList() ??
+            const [],
+        productSnapshot: m['productSnapshot'] is Map
+            ? MarketingProductSnapshot.fromMap(
+                Map<String, dynamic>.from(m['productSnapshot'] as Map),
+              )
+            : null,
+        qualityReport: m['qualityReport'] is Map
+            ? CampaignQualityReport.fromMap(
+                Map<String, dynamic>.from(m['qualityReport'] as Map),
+              )
+            : null,
+        approvedByUid: m['approvedByUid']?.toString(),
+        approvedAtUtc: DateTime.tryParse(m['approvedAtUtc']?.toString() ?? ''),
+        createdAtUtc:
+            DateTime.tryParse(m['createdAtUtc']?.toString() ?? '') ??
+            DateTime.now().toUtc(),
+        updatedAtUtc:
+            DateTime.tryParse(m['updatedAtUtc']?.toString() ?? '') ??
+            DateTime.now().toUtc(),
+      );
 }

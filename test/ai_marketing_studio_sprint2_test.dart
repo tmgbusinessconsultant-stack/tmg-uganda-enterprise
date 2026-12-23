@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/ai_marketing_studio/data/repositories/marketing_repository.dart';
@@ -15,7 +16,10 @@ void main() {
   });
 
   setUp(() {
-    repo = MarketingRepository(enableCloudSync: false);
+    repo = MarketingRepository(
+      enableCloudSync: false,
+      reviewerResolver: (_) async => (uid: 'uid_owner_01', canApprove: true),
+    );
   });
 
   tearDownAll(() async {
@@ -26,31 +30,34 @@ void main() {
   });
 
   group('Sprint 2: MarketingRepository Persistence, Tenant Isolation & Approval Gate', () {
-    test('Brand profile persists per tenant without leaking across businesses', () async {
-      final brandA = MarketingBrandProfile(
-        businessId: 'biz_alpha',
-        businessName: 'Alpha Bakery Doha',
-        tagline: 'Fresh Every Morning',
-        preferredLanguage: 'ar',
-        contactPhone: '+97450001111',
-        updatedAtUtc: DateTime.utc(2026, 12, 23),
-      );
-      await repo.saveBrandProfile(brandA);
+    test(
+      'Brand profile persists per tenant without leaking across businesses',
+      () async {
+        final brandA = MarketingBrandProfile(
+          businessId: 'biz_alpha',
+          businessName: 'Alpha Bakery Doha',
+          tagline: 'Fresh Every Morning',
+          preferredLanguage: 'ar',
+          contactPhone: '+97450001111',
+          updatedAtUtc: DateTime.utc(2026, 12, 23),
+        );
+        await repo.saveBrandProfile(brandA);
 
-      final loadedA = await repo.getBrandProfile(
-        businessId: 'biz_alpha',
-        defaultBusinessName: 'Fallback',
-      );
-      final loadedB = await repo.getBrandProfile(
-        businessId: 'biz_beta',
-        defaultBusinessName: 'Beta Electronics',
-      );
+        final loadedA = await repo.getBrandProfile(
+          businessId: 'biz_alpha',
+          defaultBusinessName: 'Fallback',
+        );
+        final loadedB = await repo.getBrandProfile(
+          businessId: 'biz_beta',
+          defaultBusinessName: 'Beta Electronics',
+        );
 
-      expect(loadedA.businessName, 'Alpha Bakery Doha');
-      expect(loadedA.preferredLanguage, 'ar');
-      expect(loadedB.businessName, 'Beta Electronics');
-      expect(loadedB.contactPhone, isEmpty);
-    });
+        expect(loadedA.businessName, 'Alpha Bakery Doha');
+        expect(loadedA.preferredLanguage, 'ar');
+        expect(loadedB.businessName, 'Beta Electronics');
+        expect(loadedB.contactPhone, isEmpty);
+      },
+    );
 
     test('Campaign list is strictly isolated per businessId and supports revision duplication', () async {
       final now = DateTime.utc(2026, 12, 23);
@@ -93,7 +100,10 @@ void main() {
       final listA = await repo.listCampaigns(businessId: 'biz_alpha');
       expect(listA.map((c) => c.campaignId), ['cmp_a1']);
 
-      final rev2 = await repo.duplicateAsRevision(source: cmpA, newCampaignId: 'cmp_a2');
+      final rev2 = await repo.duplicateAsRevision(
+        source: cmpA,
+        newCampaignId: 'cmp_a2',
+      );
       expect(rev2.revision, 2);
       expect(rev2.status, MarketingCampaignStatus.draft);
       expect(rev2.approvedByUid, isNull);
@@ -122,11 +132,7 @@ void main() {
       );
 
       await expectLater(
-        repo.approveCampaign(
-          campaign: invalidCmp,
-          brand: brand,
-          approvedByUid: 'uid_owner_01',
-        ),
+        repo.approveCampaign(campaign: invalidCmp, brand: brand),
         throwsStateError,
       );
 
@@ -156,7 +162,6 @@ void main() {
       final approved = await repo.approveCampaign(
         campaign: validCmp,
         brand: brand,
-        approvedByUid: 'uid_owner_01',
       );
       expect(approved.status, MarketingCampaignStatus.approved);
       expect(approved.approvedByUid, 'uid_owner_01');
