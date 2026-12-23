@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
@@ -28,13 +28,54 @@ void main() {
       await tester.tap(find.text('Sign In').first);
       await tester.pumpAndSettle();
       expect(find.byType(TmgAppLockEntryScreen), findsOneWidget);
-      expect(find.text('Owner'), findsOneWidget);
-      expect(find.text('Cashier POS'), findsOneWidget);
-      expect(find.text('Supplier'), findsOneWidget);
 
-      await tester.tap(find.text('Cashier POS'));
+      final accountDropdown = find.byKey(
+        const Key('login_account_type_dropdown'),
+      );
+      expect(accountDropdown, findsOneWidget);
+
+      final roleBefore = tester.widget<DropdownButtonFormField<String>>(
+        accountDropdown,
+      );
+      expect(roleBefore.initialValue, 'BOSS');
+
+      // Open compact Account Type dropdown and verify all customer roles exist
+      await tester.ensureVisible(accountDropdown);
+      await tester.tap(accountDropdown);
       await tester.pumpAndSettle();
+
+      expect(find.text('Personal'), findsWidgets);
+      expect(find.text('Supervisor'), findsWidgets);
+      expect(find.text('Cashier POS'), findsWidgets);
+      expect(find.text('Supplier'), findsWidgets);
+      expect(find.text('Network Partner'), findsWidgets);
+
+      // Select Cashier POS -> updates role to WORKER and keeps Select Branch hidden before phone match
+      await tester.tap(find.text('Cashier POS').last);
+      await tester.pumpAndSettle();
+
+      final selectedDropdown =
+          tester.state<FormFieldState<String>>(accountDropdown);
+      expect(selectedDropdown.value, 'WORKER');
+      expect(find.text('Cashier POS'), findsOneWidget);
       expect(find.text('Select Branch'), findsNothing);
+
+      // Switch to Supplier and verify Supplier-specific phone/ID field updates
+      await tester.ensureVisible(accountDropdown);
+      await tester.tap(accountDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Supplier').last);
+      await tester.pumpAndSettle();
+      expect(selectedDropdown.value, 'SUPPLIER');
+      expect(find.text('Supplier Phone or ID *'), findsOneWidget);
+
+      // Restore Owner role cleanly
+      await tester.ensureVisible(accountDropdown);
+      await tester.tap(accountDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Owner').last);
+      await tester.pumpAndSettle();
+      expect(selectedDropdown.value, 'BOSS');
     });
 
     testWidgets('2. Register 3-Step Wizard validates Step 1, preserves Back data, reaches Success', (tester) async {
