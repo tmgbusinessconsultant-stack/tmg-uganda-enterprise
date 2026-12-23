@@ -1,4 +1,4 @@
-﻿import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/partners/partner_profile.dart';
@@ -731,6 +731,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   void _openForgotPinDialog() {
     final recPhoneCtrl = TextEditingController();
     final recBranchCtrl = TextEditingController(text: 'Main Branch');
+    final recEmailCtrl = TextEditingController();
     final recNewPinCtrl = TextEditingController();
     String? recErr;
     showDialog(
@@ -810,6 +811,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                 final err = widget.store.recoverBossPin(
                   phone: recPhoneCtrl.text.trim(),
                   firstBranchName: recBranchCtrl.text.trim(),
+                  ownerEmail: recEmailCtrl.text.trim(),
                   newPin: recNewPinCtrl.text.trim(),
                 );
                 if (err != null) {
@@ -3084,6 +3086,3 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     );
   }
 }
-
-
-

@@ -1,0 +1,288 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:tmg_app/core/constants/business_types.dart';
+import 'package:tmg_app/features/partners/partner_onboarding_sheet.dart';
+import 'package:tmg_app/features/settings/data_management_screen.dart';
+import 'package:tmg_app/models/partners/partner_profile.dart';
+import 'package:tmg_app/services/offline/tmg_store.dart';
+import 'package:tmg_app/services/analytics/tmg_live_ai_service.dart';
+import 'package:tmg_app/services/firebase/cloud_account_sync_service.dart';
+import 'package:tmg_app/services/security/biometric_auth_service.dart';
+
+void main() {
+  late Directory tempHiveDir;
+
+  setUpAll(() async {
+    tempHiveDir = await Directory.systemTemp.createTemp('tmg_auth_continuity_');
+    Hive.init(tempHiveDir.path);
+  });
+
+  tearDownAll(() {
+    try {
+      if (tempHiveDir.existsSync()) {
+        tempHiveDir.deleteSync(recursive: true);
+      }
+    } catch (_) {}
+  });
+
+  group('TMG Authentication & Account Continuity Regression Suite', () {
+    test('AUTH-001: BiometricAuthService never persists plaintext PIN and scrubs legacy PINs', () async {
+      await BiometricAuthService.clearProfile();
+      await BiometricAuthService.rememberProfile(
+        const SavedBiometricProfile(
+          displayName: 'Doha Owner',
+          role: 'BOSS',
+          identifier: '+97455001122',
+          pin: '8392',
+        ),
+      );
+
+      final saved = BiometricAuthService.savedProfile;
+      expect(saved, isNotNull);
+      expect(saved!.identifier, '+97455001122');
+      expect(saved.pin, isEmpty);
+      expect(saved.toJson().containsKey('pin'), isFalse);
+
+      final parsedLegacy = SavedBiometricProfile.fromJson({
+        'displayName': 'Legacy User',
+        'role': 'BOSS',
+        'identifier': '+256700111222',
+        'pin': '9999',
+      });
+      expect(parsedLegacy.pin, isEmpty);
+    });
+
+    test('AUTH-002: recoverBossPin enforces registered owner email when email is linked', () {
+      final store = TmgStore();
+      final regErr = store.tryRegisterAndLoginBoss(
+        bossName: 'Amina Hassan',
+        phone: '+97455112233',
+        bossPin: '4829',
+        type: BusinessType.retail,
+        planName: 'Business Plan',
+        feeUGX: 60000,
+        branchName: 'West Bay HQ',
+        openTime: '08:00',
+        closeTime: '21:00',
+        workerName: 'Cashier One',
+        workerPin: '6193',
+      );
+      expect(regErr, isNull);
+
+      final bIdx = store.businesses.indexWhere((b) => b.id == store.activeBusiness.id);
+      store.businesses[bIdx] = store.businesses[bIdx].copyWith(email: 'amina@qatartrade.qa');
+
+      final rejectedErr = store.recoverBossPin(
+        phone: '+97455112233',
+        firstBranchName: 'West Bay HQ',
+        ownerEmail: 'attacker@evil.test',
+        newPin: '7391',
+      );
+      expect(rejectedErr, isNotNull);
+      expect(store.activeBusiness.verifyBossPin('4829'), isTrue);
+
+      final okErr = store.recoverBossPin(
+        phone: '+97455112233',
+        firstBranchName: 'West Bay HQ',
+        ownerEmail: 'amina@qatartrade.qa',
+        newPin: '7391',
+      );
+      expect(okErr, isNull);
+      expect(store.activeBusiness.verifyBossPin('7391'), isTrue);
+    });
+
+    test('AUTH-003 & AUTH-005: hydrateCloudTenantToSession validates tenant id & logout preserves offline workspaces', () {
+      final store = TmgStore();
+      store.tryRegisterAndLoginBoss(
+        bossName: 'Kampala Merchant',
+        phone: '+256772334455',
+        bossPin: '6142',
+        type: BusinessType.retail,
+        planName: 'Business Plan',
+        feeUGX: 60000,
+        branchName: 'Nakasero Hub',
+        openTime: '08:00',
+        closeTime: '21:00',
+        workerName: 'Cashier Two',
+        workerPin: '5281',
+      );
+      final savedBizId = store.activeBusiness.id;
+
+      expect(
+        () => store.hydrateCloudTenantToSession({'id': '', 'bossName': 'Invalid'}),
+        throwsArgumentError,
+      );
+
+      final hydrated = store.hydrateCloudTenantToSession({
+        'id': 'biz_cloud_verified_01',
+        'bossName': 'Verified Cloud Owner',
+        'phone': '+97455889900',
+        'email': 'owner@cloud.qa',
+        'currencyCode': 'QAR',
+        'countryCode': 'QA',
+      });
+      expect(hydrated.id, 'biz_cloud_verified_01');
+      expect(store.currentUserRole, 'BOSS');
+
+      store.logout(signOutCloud: false);
+      expect(store.currentUserRole, isNull);
+      expect(store.activeWorkerId, isNull);
+      expect(store.businesses.any((b) => b.id == savedBizId), isTrue);
+      expect(store.businesses.any((b) => b.id == 'biz_cloud_verified_01'), isTrue);
+    });
+
+    test('AUTH-004: bindPartnerFirebaseUid enforces caller authority & prevents cross-partner hijacking', () {
+      final store = TmgStore();
+      store.tryRegisterAndLoginBoss(
+        bossName: 'Platform Owner',
+        phone: '+97455000011',
+        bossPin: '5824',
+        type: BusinessType.retail,
+        planName: 'Business Plan',
+        feeUGX: 60000,
+        branchName: 'Doha HQ',
+        openTime: '08:00',
+        closeTime: '21:00',
+        workerName: 'Cashier Three',
+        workerPin: '3917',
+      );
+
+      final p1 = PartnerProfile(
+        partnerId: 'PRT-QA-01',
+        fullName: 'Tariq Logistics',
+        phone: '+97455007701',
+        type: PartnerType.deliveryRider,
+        countryCode: 'QA',
+        currencyCode: 'QAR',
+        city: 'Doha',
+        createdAt: DateTime.now(),
+        verificationStatus: PartnerVerificationStatus.verified,
+      );
+      final p2 = PartnerProfile(
+        partnerId: 'PRT-KE-02',
+        fullName: 'Nairobi Dispatch',
+        phone: '+254711002233',
+        type: PartnerType.deliveryRider,
+        countryCode: 'KE',
+        currencyCode: 'KES',
+        city: 'Nairobi',
+        createdAt: DateTime.now(),
+        verificationStatus: PartnerVerificationStatus.verified,
+      );
+      store.allPartners.addAll([p1, p2]);
+
+      final unauthBind = store.bindPartnerFirebaseUid(
+        partnerId: p1.partnerId,
+        firebaseUid: 'uid_partner_1',
+      );
+      expect(unauthBind, isNotNull);
+
+      store.currentUserRole = 'PLATFORM_ADMIN';
+      expect(
+        store.bindPartnerFirebaseUid(
+          partnerId: p1.partnerId,
+          firebaseUid: 'uid_partner_1',
+        ),
+        isNull,
+      );
+
+      final dupBind = store.bindPartnerFirebaseUid(
+        partnerId: p2.partnerId,
+        firebaseUid: 'uid_partner_1',
+      );
+      expect(dupBind, isNotNull);
+
+      expect(store.loginPartnerWithFirebaseUid('uid_partner_1'), isNull);
+      expect(store.activePartnerSession?.partnerId, p1.partnerId);
+      store.logoutPartner();
+      expect(store.activePartnerSession, isNull);
+    });
+
+    testWidgets('Phase 8 & 9: DataManagementScreen shows Account & Security Cloud Account status and activation entry', (tester) async {
+      final store = TmgStore();
+      store.tryRegisterAndLoginBoss(
+        bossName: 'Offline First Owner',
+        phone: '+256771009988',
+        bossPin: '7349',
+        type: BusinessType.retail,
+        planName: 'Business Plan',
+        feeUGX: 60000,
+        branchName: 'Entebbe Branch',
+        openTime: '08:00',
+        closeTime: '21:00',
+        workerName: 'Cashier Four',
+        workerPin: '4921',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DataManagementScreen(store: store),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Account & Security'), findsOneWidget);
+      expect(find.textContaining('Email not connected'), findsOneWidget);
+      expect(find.text('Activate Cloud Account'), findsOneWidget);
+    });
+
+    testWidgets('Phase 13: PartnerOnboardingSheet supports global countries beyond 4 presets', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PartnerOnboardingSheet(
+              onSubmitted: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Continue'));
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Qatar (QAR)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Saudi Arabia (SAR)'), findsWidgets);
+      expect(find.text('Tanzania (TZS)'), findsWidgets);
+    });
+test('Phase 9 & 15: requestEmailChange enforces auth session & Offline AI reports transparent status', () async {
+      final store = TmgStore();
+      store.tryRegisterAndLoginBoss(
+        bossName: 'Doha Cloud Merchant',
+        phone: '+97455778899',
+        bossPin: '8146',
+        type: BusinessType.retail,
+        planName: 'Business Plan',
+        feeUGX: 60000,
+        branchName: 'Lusail Tower',
+        openTime: '08:00',
+        closeTime: '21:00',
+        workerName: 'Cashier Five',
+        workerPin: '9274',
+      );
+
+      final unauthChange = await CloudAccountSyncService.requestEmailChange(
+        currentPassword: 'Password123!',
+        newEmail: 'new@lusail.qa',
+        business: store.activeBusiness,
+      );
+      expect(unauthChange.ok, isFalse);
+
+      TmgLiveAiService.forceOfflineMode = true;
+      try {
+        final aiReply = await TmgLiveAiService.askCoPilot(
+          store: store,
+          question: 'How do I check daily profit?',
+        );
+        expect(aiReply.isLiveOnline, isFalse);
+        expect(aiReply.text, contains('Offline Sector Coach Active'));
+      } finally {
+        TmgLiveAiService.forceOfflineMode = false;
+      }
+    });
+  });
+}

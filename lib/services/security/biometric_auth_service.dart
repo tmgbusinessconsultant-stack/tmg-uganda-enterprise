@@ -9,7 +9,7 @@ class SavedBiometricProfile {
     required this.displayName,
     required this.role,
     required this.identifier,
-    required this.pin,
+    this.pin = '',
     this.companyPhone = '',
     this.branchId = '',
     this.workerId = '',
@@ -21,21 +21,23 @@ class SavedBiometricProfile {
   final String companyPhone;
   final String branchId;
   final String workerId;
+
+  /// Never persists plaintext PINs to disk.
   Map<String, dynamic> toJson() => {
     'displayName': displayName,
     'role': role,
     'identifier': identifier,
-    'pin': pin,
     'companyPhone': companyPhone,
     'branchId': branchId,
     'workerId': workerId,
   };
+
   factory SavedBiometricProfile.fromJson(Map<String, dynamic> m) {
     return SavedBiometricProfile(
       displayName: (m['displayName'] ?? 'TMG User').toString(),
       role: (m['role'] ?? 'BOSS').toString(),
       identifier: (m['identifier'] ?? '').toString(),
-      pin: (m['pin'] ?? '').toString(),
+      pin: '',
       companyPhone: (m['companyPhone'] ?? '').toString(),
       branchId: (m['branchId'] ?? '').toString(),
       workerId: (m['workerId'] ?? '').toString(),
@@ -57,24 +59,39 @@ class BiometricAuthService {
           : await Hive.openBox(_boxName);
       final raw = box.get('lastProfile');
       if (raw is String && raw.isNotEmpty) {
-        _cachedProfile = SavedBiometricProfile.fromJson(
-          Map<String, dynamic>.from(jsonDecode(raw) as Map),
-        );
+        final decoded = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+        final hadLegacyPin = (decoded['pin'] ?? '').toString().isNotEmpty;
+        _cachedProfile = SavedBiometricProfile.fromJson(decoded);
+        if (hadLegacyPin) {
+          // Scrub legacy plaintext PIN from disk immediately
+          await box.put('lastProfile', jsonEncode(_cachedProfile!.toJson()));
+        }
       }
     } catch (_) {}
     _loaded = true;
   }
 
   static SavedBiometricProfile? get savedProfile => _cachedProfile;
+
   static Future<void> rememberProfile(SavedBiometricProfile profile) async {
-    if (profile.pin.trim().isEmpty) return;
-    _cachedProfile = profile;
+    if (profile.identifier.trim().isEmpty && profile.workerId.trim().isEmpty) {
+      return;
+    }
+    final sanitized = SavedBiometricProfile(
+      displayName: profile.displayName,
+      role: profile.role,
+      identifier: profile.identifier,
+      pin: '',
+      companyPhone: profile.companyPhone,
+      branchId: profile.branchId,
+      workerId: profile.workerId,
+    );
+    _cachedProfile = sanitized;
     try {
       final box = Hive.isBoxOpen(_boxName)
           ? Hive.box(_boxName)
           : await Hive.openBox(_boxName);
-      // DEMO ONLY - PLAINTEXT PIN in unencrypted Hive. For production, move PIN to flutter_secure_storage.
-      await box.put('lastProfile', jsonEncode(profile.toJson()));
+      await box.put('lastProfile', jsonEncode(sanitized.toJson()));
     } catch (_) {}
   }
 

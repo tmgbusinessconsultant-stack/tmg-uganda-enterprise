@@ -1375,13 +1375,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       } else {
                                         _bossPhoneCtrl.text = saved.identifier;
                                       }
-                                      _pinCtrl.text = saved.pin;
+                                      _pinCtrl.clear();
                                     });
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                         backgroundColor: TmgColors.statusGreen,
                                         content: Text(
-                                          'Biometric verified! Tap Sign In button below to enter workspace.',
+                                          'Biometric verified! Enter your 4-digit PIN below to complete sign-in.',
                                         ),
                                       ),
                                     );
@@ -1841,7 +1841,6 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                           ? 'PERSONAL'
                                           : 'BOSS',
                                       identifier: _bossPhoneCtrl.text.trim(),
-                                      pin: _pinCtrl.text.trim(),
                                     ),
                                   );
                                   if (!mounted) {
@@ -1969,7 +1968,6 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       displayName: selectedWorker.name,
                                       role: _loginRole,
                                       identifier: selectedWorker.id,
-                                      pin: _pinCtrl.text.trim(),
                                       companyPhone: _workerCompanyPhoneCtrl.text
                                           .trim(),
                                       branchId: branch.id,

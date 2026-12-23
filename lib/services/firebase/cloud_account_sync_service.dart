@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
@@ -259,6 +259,49 @@ class CloudAccountSyncService {
     }
   }
 
+  static Future<({bool ok, String message})> requestEmailChange({
+    required String currentPassword,
+    required String newEmail,
+    required BusinessModel business,
+  }) async {
+    final cleanNew = newEmail.trim();
+    if (!cleanNew.contains('@') || currentPassword.trim().isEmpty) {
+      return (
+        ok: false,
+        message: 'Enter your current password and a valid new email address.'
+      );
+    }
+    if (!FirebaseAuthGuard.isFirebaseReady ||
+        FirebaseAuthGuard.currentUser == null ||
+        FirebaseAuthGuard.currentUser!.isAnonymous) {
+      return (
+        ok: false,
+        message: 'Sign in to your active cloud account before changing your email address.'
+      );
+    }
+    try {
+      await FirebaseAuthGuard.reauthenticateAndVerifyNewEmail(
+        currentPassword: currentPassword,
+        newEmail: cleanNew,
+      );
+      await persistIdentity(
+        email: cleanNew,
+        uid: FirebaseAuthGuard.currentUser?.uid,
+        businessId: business.id,
+        emailVerified: false,
+      );
+      return (
+        ok: true,
+        message:
+            'Verification link sent to $cleanNew. Open the link in your new inbox to finalize the email change while keeping your existing workspace.'
+      );
+    } on FirebaseAuthException catch (e) {
+      return (ok: false, message: _friendlyAuthError(e));
+    } catch (e) {
+      return (ok: false, message: 'Email change failed: $e');
+    }
+  }
+
   static Future<({bool ok, String message})> provisionVerifiedTenant({
     required BusinessModel business,
     String? backendBaseUrl,
@@ -486,5 +529,3 @@ class CloudAccountSyncService {
     }
   }
 }
-
-

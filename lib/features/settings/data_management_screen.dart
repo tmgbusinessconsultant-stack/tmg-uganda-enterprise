@@ -10,7 +10,10 @@ import '../../services/backup/encrypted_backup_service.dart';
 import '../../services/backup/restore_service.dart';
 import '../../services/backup/restore_validation_service.dart';
 import '../../services/offline/tmg_store.dart';
+import '../../models/business_model.dart';
 import '../../services/security/audit_log_service.dart';
+import '../../services/firebase/cloud_account_sync_service.dart';
+import '../../services/firebase/firebase_auth_guard.dart';
 import '../../services/security/permission_service.dart';
 import '../../services/security/update_service.dart';
 import 'business_audit_history_screen.dart';
@@ -315,6 +318,342 @@ color: accent,
 ),
 );
 }
+  Future<void> _showActivateCloudAccountDialog() async {
+    final biz = widget.store.activeBusiness;
+    final emailCtrl = TextEditingController(
+      text: biz.email.isNotEmpty
+          ? biz.email
+          : (CloudAccountSyncService.savedCloudEmail ?? ''),
+    );
+    final passCtrl = TextEditingController();
+    String? statusMsg;
+    bool busyDialog = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          title: const Text('Activate Cloud Account'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Connect an email & password to back up "${biz.bossName}" to TMG Cloud without creating a new workspace.',
+                  style: const TextStyle(fontSize: 12.5, color: Colors.black87),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Account Email *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: passCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Create Cloud Password (min 6 chars) *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                if (statusMsg != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    statusMsg!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busyDialog ? null : () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+            OutlinedButton(
+              onPressed: busyDialog
+                  ? null
+                  : () async {
+                      setD(() => busyDialog = true);
+                      final res =
+                          await CloudAccountSyncService.verifyEmailAndProvisionTenant(
+                        business: biz,
+                      );
+                      await _loadAuditLogs();
+                      if (!ctx.mounted) return;
+                      setD(() {
+                        busyDialog = false;
+                        statusMsg = res.message;
+                      });
+                      if (res.ok && mounted) {
+                        setState(() {});
+                      }
+                    },
+              child: const Text('I\'ve Verified, Activate'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TmgColors.primaryNavy,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: busyDialog
+                  ? null
+                  : () async {
+                      setD(() => busyDialog = true);
+                      final res =
+                          await CloudAccountSyncService.registerAndSendActivation(
+                        email: emailCtrl.text.trim(),
+                        password: passCtrl.text.trim(),
+                        business: biz,
+                      );
+                      await _loadAuditLogs();
+                      if (!ctx.mounted) return;
+                      setD(() {
+                        busyDialog = false;
+                        statusMsg = res.message;
+                      });
+                      if (mounted) setState(() {});
+                    },
+              child: const Text('Send Activation Link'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showChangeEmailDialog() async {
+    final biz = widget.store.activeBusiness;
+    final currentPassCtrl = TextEditingController();
+    final newEmailCtrl = TextEditingController();
+    String? statusMsg;
+    bool busyDialog = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          title: const Text('Change Account Email'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Re-enter your current cloud password and new email address. Your workspace ownership and offline records remain intact.',
+                  style: TextStyle(fontSize: 12.5, color: Colors.black87),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: currentPassCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Current Cloud Password *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: newEmailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'New Email Address *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                if (statusMsg != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    statusMsg!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busyDialog ? null : () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TmgColors.primaryNavy,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: busyDialog
+                  ? null
+                  : () async {
+                      setD(() => busyDialog = true);
+                      final res =
+                          await CloudAccountSyncService.requestEmailChange(
+                        currentPassword: currentPassCtrl.text.trim(),
+                        newEmail: newEmailCtrl.text.trim(),
+                        business: biz,
+                      );
+                      if (res.ok) {
+                        await AuditLogService.record(
+                          actorRole: widget.store.currentUserRole ?? 'BOSS',
+                          actorName: biz.bossName,
+                          businessId: biz.id,
+                          action: 'ACCOUNT_EMAIL_CHANGE_REQUESTED',
+                          details:
+                              'Verification sent to ${newEmailCtrl.text.trim()}',
+                        );
+                      }
+                      await _loadAuditLogs();
+                      if (!ctx.mounted) return;
+                      setD(() {
+                        busyDialog = false;
+                        statusMsg = res.message;
+                      });
+                      if (mounted) setState(() {});
+                    },
+              child: const Text('Verify & Update Email'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAccountAndSecurityCard(BusinessModel biz, int pendingSync) {
+    final liveUser = FirebaseAuthGuard.currentUser;
+    final linkedEmail = (liveUser?.email ??
+            CloudAccountSyncService.savedCloudEmail ??
+            biz.email)
+        .trim();
+    final hasEmail = linkedEmail.isNotEmpty;
+    final isVerified =
+        (liveUser != null && !liveUser.isAnonymous && liveUser.emailVerified) ||
+            CloudAccountSyncService.savedEmailVerified;
+    final isCloudActivated = isVerified || (CloudAccountSyncService.savedCloudBusinessId == biz.id && isVerified);
+
+    final String accountStateLabel;
+    final Color accountStateColor;
+    if (!hasEmail) {
+      accountStateLabel = 'Email not connected';
+      accountStateColor = Colors.orange.shade800;
+    } else if (!isVerified) {
+      accountStateLabel = 'Verification pending ($linkedEmail)';
+      accountStateColor = Colors.amber.shade900;
+    } else if (isCloudActivated) {
+      accountStateLabel = 'Cloud workspace activated ($linkedEmail)';
+      accountStateColor = TmgColors.statusGreen;
+    } else {
+      accountStateLabel = 'Email verified ($linkedEmail)';
+      accountStateColor = TmgColors.primaryNavy;
+    }
+
+    final syncStateLabel = !FirebaseAuthGuard.isFirebaseReady || !isCloudActivated
+        ? 'Synchronization unavailable (offline-first queue: $pendingSync)'
+        : (pendingSync == 0
+            ? 'Synchronization successful'
+            : 'Synchronization pending ($pendingSync queued)');
+
+    return Card(
+      elevation: 1.5,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.verified_user_outlined,
+                    color: TmgColors.primaryNavy, size: 20),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Account & Security \u2014 Cloud Account',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Status: $accountStateLabel',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: accountStateColor,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Sync: $syncStateLabel',
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: _showActivateCloudAccountDialog,
+                  icon: const Icon(Icons.cloud_done_outlined, size: 16),
+                  label: Text(
+                    isCloudActivated
+                        ? 'Manage Cloud Activation'
+                        : 'Activate Cloud Account',
+                  ),
+                ),
+                if (hasEmail && !isVerified)
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final res = await CloudAccountSyncService
+                          .resendVerificationEmail();
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(res.message)),
+                      );
+                    },
+                    icon: const Icon(Icons.mark_email_unread_outlined, size: 16),
+                    label: const Text('Resend Verification'),
+                  ),
+                if (hasEmail)
+                  OutlinedButton.icon(
+                    onPressed: _showChangeEmailDialog,
+                    icon: const Icon(Icons.alternate_email, size: 16),
+                    label: const Text('Change Email'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 @override
 Widget build(BuildContext context) {
 final report = _verificationReport;
@@ -337,6 +676,8 @@ style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
 body: ListView(
 padding: const EdgeInsets.all(16),
 children: [
+        _buildAccountAndSecurityCard(biz, pendingSync),
+        const SizedBox(height: 12),
 Container(
 padding: const EdgeInsets.all(14),
 decoration: BoxDecoration(

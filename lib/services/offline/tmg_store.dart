@@ -2426,15 +2426,17 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Boss Self-Service PIN Recovery: Verifies Registered Phone + Exact First Branch Name
+  /// Boss Self-Service PIN Recovery: Verifies Registered Phone + Branch + Owner Email/Cloud Session
   String? recoverBossPin({
     required String phone,
     required String firstBranchName,
     required String newPin,
+    String? ownerEmail,
   }) {
     final cleanPhone = phone.trim().toLowerCase().replaceAll(' ', '');
     final cleanBranch = firstBranchName.trim().toLowerCase();
     final cleanNewPin = newPin.trim();
+    final cleanEmail = (ownerEmail ?? '').trim().toLowerCase();
 
     if (!isStrongPin(cleanNewPin)) {
       return 'Choose a strong 4-digit PIN (do not use 1234, 0000, or repeated digits).';
@@ -2456,6 +2458,17 @@ class TmgStore extends ChangeNotifier {
     }
 
     final b = businesses[idx];
+    final registeredEmail = b.email.trim().toLowerCase();
+    if (registeredEmail.isNotEmpty) {
+      final liveEmail = (FirebaseAuthGuard.currentEmail ?? '').trim().toLowerCase();
+      final emailMatches =
+          (liveEmail.isNotEmpty && liveEmail == registeredEmail) ||
+          (cleanEmail.isNotEmpty && cleanEmail == registeredEmail);
+      if (!emailMatches) {
+        return 'Enter the registered owner email address (or sign in to your cloud account) to reset this workspace PIN.';
+      }
+    }
+
     final newCred = PinSecurityService.createCredential(cleanNewPin);
     businesses[idx] = b.copyWith(
       bossPinHash: newCred.hash,
@@ -2465,10 +2478,17 @@ class TmgStore extends ChangeNotifier {
     );
 
     _clearFailedAttempts();
+    AuditLogService.record(
+      actorRole: b.isPersonal ? 'PERSONAL' : 'BOSS',
+      actorName: b.bossName,
+      businessId: b.id,
+      action: 'OWNER_PIN_RESET',
+      details: 'Owner PIN reset after verified workspace identity check',
+    );
     _postSystemNotification(
       businessId: b.id,
       channel: MessageChannel.adminToBoss,
-      text: 'SECURITY NOTICE: Boss PIN was reset via verified Phone + Branch recovery.',
+      text: 'SECURITY NOTICE: Boss PIN was reset via verified owner identity recovery.',
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -5116,10 +5136,13 @@ class TmgStore extends ChangeNotifier {
     logout();
   }
 
-  void logout() {
+  void logout({bool signOutCloud = true}) {
     stopRealtimeCloudSync();
     currentUserRole = null;
     activeWorkerId = null;
+    if (activePartnerSession != null) {
+      logoutPartner();
+    }
     if (currentSupplierId != null) {
       recordSupplierAudit(
         supplierId: currentSupplierId!,
@@ -5133,12 +5156,34 @@ class TmgStore extends ChangeNotifier {
     loggedInUserName = '';
     loggedInBranchId = null;
     cart.clear();
+    if (signOutCloud && FirebaseAuthGuard.isFirebaseReady) {
+      unawaited(FirebaseAuthGuard.signOutCurrent());
+    }
     _saveToDisk();
     notifyListeners();
   }
 
-  BusinessModel hydrateCloudTenantToSession(Map<String, dynamic> tenant) {
+  BusinessModel hydrateCloudTenantToSession(
+    Map<String, dynamic> tenant, {
+    String? verifiedOwnerUid,
+  }) {
     final id = (tenant['id'] ?? '').toString().trim();
+    if (id.isEmpty) {
+      throw ArgumentError('Cloud tenant payload must include a non-empty id.');
+    }
+    final expectedOwnerUid =
+        (verifiedOwnerUid ?? tenant['ownerUid'] ?? tenant['uid'] ?? '')
+            .toString()
+            .trim();
+    final liveUid = (FirebaseAuthGuard.currentUid ?? '').trim();
+    if (FirebaseAuthGuard.isFirebaseReady) {
+      if (liveUid.isEmpty) {
+        throw StateError('Cannot hydrate cloud tenant without an active Firebase session.');
+      }
+      if (expectedOwnerUid.isNotEmpty && expectedOwnerUid != liveUid) {
+        throw StateError('Cloud tenant owner UID does not match active Firebase user.');
+      }
+    }
     final bossName =
         (tenant['bossName'] ?? tenant['name'] ?? 'TMG Cloud Workspace')
             .toString()
@@ -10058,16 +10103,39 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
-  /// Links a Firebase Auth UID to a partner profile for multi-device SSO/Auth session login.
+  /// Links a Firebase Auth UID to a partner profile after verifying caller ownership or Platform Admin authority.
   String? bindPartnerFirebaseUid({
     required String partnerId,
     required String firebaseUid,
   }) {
     final cleanUid = firebaseUid.trim();
     if (cleanUid.isEmpty) return 'Firebase UID cannot be empty.';
+    final isAdmin = currentUserRole == 'PLATFORM_ADMIN';
+    final liveUid = (FirebaseAuthGuard.currentUid ?? '').trim();
+    final isAuthenticatedPartnerSelf =
+        activePartnerSession?.partnerId == partnerId &&
+        (!FirebaseAuthGuard.isFirebaseReady || liveUid == cleanUid);
+    final isMatchingFirebaseCaller =
+        FirebaseAuthGuard.isFirebaseReady && liveUid.isNotEmpty && liveUid == cleanUid;
+    if (!isAdmin && !isAuthenticatedPartnerSelf && !isMatchingFirebaseCaller) {
+      return 'Unauthorized partner identity binding: sign in as this partner or Platform Admin.';
+    }
+    final duplicateIdx = allPartners.indexWhere(
+      (p) => p.firebaseUid == cleanUid && p.partnerId != partnerId,
+    );
+    if (duplicateIdx != -1) {
+      return 'This Firebase account is already linked to another partner profile.';
+    }
     final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
     if (pIdx == -1) return 'Partner not found.';
     allPartners[pIdx] = allPartners[pIdx].copyWith(firebaseUid: cleanUid);
+    AuditLogService.record(
+      actorRole: isAdmin ? 'PLATFORM_ADMIN' : 'PARTNER',
+      actorName: allPartners[pIdx].fullName,
+      businessId: activeBusinessId,
+      action: 'PARTNER_FIREBASE_UID_BOUND',
+      details: 'Linked Firebase UID to partner ${allPartners[pIdx].partnerId}',
+    );
     _saveToDisk();
     notifyListeners();
     return null;

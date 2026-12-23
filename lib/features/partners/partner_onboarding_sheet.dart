@@ -145,7 +145,59 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                       TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Full Name *', border: OutlineInputBorder(), isDense: true)),
                       TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone Number *', border: OutlineInputBorder(), isDense: true)),
                       TextField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email (Optional)', border: OutlineInputBorder(), isDense: true)),
-                      DropdownButtonFormField<String>(isExpanded: true, value: _countryCode, decoration: const InputDecoration(labelText: 'Country', border: OutlineInputBorder(), isDense: true), items: const [DropdownMenuItem(value: 'QA', child: Text('Qatar (QAR)')), DropdownMenuItem(value: 'UG', child: Text('Uganda (UGX)')), DropdownMenuItem(value: 'KE', child: Text('Kenya (KES)')), DropdownMenuItem(value: 'AE', child: Text('UAE (AED)'))], onChanged: (v) { if (v != null) { setState(() { _countryCode = v; _currencyCode = v == 'QA' ? 'QAR' : v == 'UG' ? 'UGX' : v == 'KE' ? 'KES' : 'AED'; }); } }),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        value: _countryCode,
+                        decoration: const InputDecoration(
+                          labelText: 'Country & Currency *',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 'QA', child: Text('Qatar (QAR)')),
+                          DropdownMenuItem(value: 'UG', child: Text('Uganda (UGX)')),
+                          DropdownMenuItem(value: 'KE', child: Text('Kenya (KES)')),
+                          DropdownMenuItem(value: 'AE', child: Text('United Arab Emirates (AED)')),
+                          DropdownMenuItem(value: 'SA', child: Text('Saudi Arabia (SAR)')),
+                          DropdownMenuItem(value: 'TZ', child: Text('Tanzania (TZS)')),
+                          DropdownMenuItem(value: 'RW', child: Text('Rwanda (RWF)')),
+                          DropdownMenuItem(value: 'SS', child: Text('South Sudan (SSP)')),
+                          DropdownMenuItem(value: 'ZA', child: Text('South Africa (ZAR)')),
+                          DropdownMenuItem(value: 'NG', child: Text('Nigeria (NGN)')),
+                          DropdownMenuItem(value: 'IN', child: Text('India (INR)')),
+                          DropdownMenuItem(value: 'GB', child: Text('United Kingdom (GBP)')),
+                          DropdownMenuItem(value: 'EU', child: Text('European Union (EUR)')),
+                          DropdownMenuItem(value: 'US', child: Text('United States (USD)')),
+                          DropdownMenuItem(value: 'CA', child: Text('Canada (CAD)')),
+                          DropdownMenuItem(value: 'AU', child: Text('Australia (AUD)')),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) {
+                            const map = <String, String>{
+                              'QA': 'QAR',
+                              'UG': 'UGX',
+                              'KE': 'KES',
+                              'AE': 'AED',
+                              'SA': 'SAR',
+                              'TZ': 'TZS',
+                              'RW': 'RWF',
+                              'SS': 'SSP',
+                              'ZA': 'ZAR',
+                              'NG': 'NGN',
+                              'IN': 'INR',
+                              'GB': 'GBP',
+                              'EU': 'EUR',
+                              'US': 'USD',
+                              'CA': 'CAD',
+                              'AU': 'AUD',
+                            };
+                            setState(() {
+                              _countryCode = v;
+                              _currencyCode = map[v] ?? 'USD';
+                            });
+                          }
+                        },
+                      ),
                       TextField(controller: _cityCtrl, decoration: const InputDecoration(labelText: 'City / Operating Zone', border: OutlineInputBorder(), isDense: true)),
                       TextField(controller: _pinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: true, decoration: const InputDecoration(labelText: 'Create 4-Digit Login PIN *', counterText: '', border: OutlineInputBorder(), isDense: true)),
                     ],

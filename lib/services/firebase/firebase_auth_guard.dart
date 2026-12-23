@@ -33,6 +33,10 @@ class FirebaseAuthGuard {
     return currentUser?.uid;
   }
 
+  static String? get currentEmail {
+    return currentUser?.email;
+  }
+
   static Future<void> signOutCurrent() async {
     if (!isFirebaseReady) return;
     await FirebaseAuth.instance.signOut();
@@ -88,6 +92,22 @@ class FirebaseAuthGuard {
 
   static Future<void> sendPasswordResetEmail(String email) {
     return FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+  }
+
+  static Future<void> reauthenticateAndVerifyNewEmail({
+    required String currentPassword,
+    required String newEmail,
+  }) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.isAnonymous || (user.email ?? '').trim().isEmpty) {
+      throw StateError('Sign in with your verified email account before changing email.');
+    }
+    final cred = EmailAuthProvider.credential(
+      email: user.email!.trim(),
+      password: currentPassword.trim(),
+    );
+    await user.reauthenticateWithCredential(cred);
+    await user.verifyBeforeUpdateEmail(newEmail.trim());
   }
 
   /// Ensures the device has a valid Firebase Auth session in the background
