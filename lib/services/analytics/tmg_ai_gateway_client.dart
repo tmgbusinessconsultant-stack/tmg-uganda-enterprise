@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -99,7 +99,10 @@ class TmgAiGatewayClient {
     final String workspaceSession = cleanRole.isNotEmpty
         ? '$cleanBizId:$cleanRole'
         : '';
-    if (primaryBearer.isEmpty && workspaceSession.isEmpty) return null;
+    if (primaryBearer.isEmpty && httpClientOverride == null) {
+      lastGatewayError = 'Authentication required: sign in with a verified cloud account.';
+      return null;
+    }
 
     final client = httpClientOverride ?? http.Client();
     final shouldClose = httpClientOverride == null;

@@ -1,4 +1,4 @@
-﻿class DocumentQualityScore {
+class DocumentQualityScore {
   final int structureScore;
   final int completenessScore;
   final int readabilityScore;
@@ -7,6 +7,8 @@
   final String grade;
   final bool isClientReady;
   final String readinessStatus;
+  final bool hasCriticalDefect;
+  final List<String> criticalIssues;
 
   const DocumentQualityScore({
     required this.structureScore,
@@ -17,6 +19,8 @@
     required this.grade,
     required this.isClientReady,
     required this.readinessStatus,
+    this.hasCriticalDefect = false,
+    this.criticalIssues = const <String>[],
   });
 }
 
@@ -58,9 +62,21 @@ class DocumentQualityScorer {
         lower.contains('55,000,000 ugx') || lower.contains(r'$22,000 / mo');
     final needsLegalFooter = slug == 'business-contracts';
     final hasLegalFooter = lower.contains('qualified legal counsel');
+    final criticalIssues = <String>[];
+    if (RegExp(r'\[(TODO|INSERT|PLACEHOLDER|TBD)[^\]]*\]', caseSensitive: false).hasMatch(content)) {
+      criticalIssues.add('Unreplaced template placeholder detected');
+    }
+    if (lower.contains('pbkdf2:') || lower.contains('sha256:') || lower.contains('adminmasterpin')) {
+      criticalIssues.add('Sensitive credential artifact detected');
+    }
+    if (hasHardcodedSample) {
+      criticalIssues.add('Unverified sample currency figure detected');
+    }
+
     int compliance = 95;
     if (hasHardcodedSample) compliance -= 25;
     if (needsLegalFooter && !hasLegalFooter) compliance -= 20;
+    if (criticalIssues.isNotEmpty) compliance -= 25;
     compliance = compliance.clamp(0, 100);
 
     final overall = ((structure.clamp(0, 100) * 0.25) +
@@ -82,9 +98,11 @@ class DocumentQualityScorer {
                         ? 'C'
                         : 'FAIL';
 
-    final clientReady = overall >= clientReadyThreshold;
-    final readiness =
-        clientReady ? 'Client Ready' : 'Draft Only (Below Quality Gate)';
+    final hasCriticalDefect = criticalIssues.isNotEmpty;
+    final clientReady = !hasCriticalDefect && overall >= clientReadyThreshold;
+    final readiness = hasCriticalDefect
+        ? 'Draft Only (Critical Factual/Privacy Issue)'
+        : (clientReady ? 'Client Ready' : 'Draft Only (Below Quality Gate)');
 
     return DocumentQualityScore(
       structureScore: structure.clamp(0, 100),
@@ -95,6 +113,8 @@ class DocumentQualityScorer {
       grade: grade,
       isClientReady: clientReady,
       readinessStatus: readiness,
+      hasCriticalDefect: hasCriticalDefect,
+      criticalIssues: criticalIssues,
     );
   }
 

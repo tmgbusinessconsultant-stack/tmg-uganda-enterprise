@@ -9,9 +9,13 @@ class AiDocumentHistoryService {
     _activeBusinessId = businessId.trim();
   }
 
+  static void clearActiveContext() {
+    _activeBusinessId = '';
+  }
+
   static String _resolvedBoxName([String? businessId]) {
     final id = (businessId ?? _activeBusinessId).trim();
-    return id.isEmpty ? boxName : '${boxName}_$id';
+    return id.isEmpty ? '${boxName}_unscoped_guest' : '${boxName}_$id';
   }
   static final List<String> _recentEvents = [];
 
@@ -25,11 +29,11 @@ class AiDocumentHistoryService {
     if (_recentEvents.length > 10) _recentEvents.removeLast();
   }
 
-  static Future<Box<AiHistoryItem>> _ensureBox() async {
+  static Future<Box<AiHistoryItem>> _ensureBox([String? businessId]) async {
     if (!Hive.isAdapterRegistered(40)) {
       Hive.registerAdapter(AiHistoryItemAdapter());
     }
-    final targetBox = _resolvedBoxName(); if (Hive.isBoxOpen(targetBox)) {
+    final targetBox = _resolvedBoxName(businessId); if (Hive.isBoxOpen(targetBox)) {
       return Hive.box<AiHistoryItem>(targetBox);
     }
     return Hive.openBox<AiHistoryItem>(targetBox);
@@ -43,8 +47,9 @@ class AiDocumentHistoryService {
     required bool usedLiveGemini,
     String currencyCode = 'USD',
     String status = 'DRAFT',
+    String? businessId,
   }) async {
-    final box = await _ensureBox();
+    final box = await _ensureBox(businessId);
     final id = 'doc_${DateTime.now().microsecondsSinceEpoch}';
     final now = DateTime.now();
     final item = AiHistoryItem(
@@ -97,8 +102,8 @@ class AiDocumentHistoryService {
     return updated;
   }
 
-  static Future<List<AiHistoryItem>> all() async {
-    final box = await _ensureBox();
+  static Future<List<AiHistoryItem>> all({String? businessId}) async {
+    final box = await _ensureBox(businessId);
     final items = box.values.toList();
     items.sort((a, b) => b.effectiveUpdatedAt.compareTo(a.effectiveUpdatedAt));
     return items;

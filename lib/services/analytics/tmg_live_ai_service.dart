@@ -50,16 +50,25 @@ class AiCoPilotReply {
 class TmgLiveAiService {
   static const int _maxHistoryTurns = 20;
   static const Duration _minRequestInterval = Duration(milliseconds: 1500);
-  static DateTime? _lastRequestAt;
+  static final Map<String, DateTime> _lastRequestAtByScope = <String, DateTime>{};
 
   static final Map<String, String> _responseCache = <String, String>{};
-  static String _rollingSummary = '';
+  static final Map<String, String> _scopedRollingSummaries = <String, String>{};
 
   @visibleForTesting
   static bool forceOfflineMode = false;
 
-  static void clearSessionMemory() {
-    _rollingSummary = '';
+  static void clearSessionMemory({String? businessId}) {
+    if (businessId == null || businessId.trim().isEmpty) {
+      _scopedRollingSummaries.clear();
+      _responseCache.clear();
+      _lastRequestAtByScope.clear();
+      return;
+    }
+    final prefix = '${businessId.trim()}|';
+    _scopedRollingSummaries.removeWhere((k, _) => k.startsWith(prefix));
+    _responseCache.removeWhere((k, _) => k.startsWith(prefix));
+    _lastRequestAtByScope.removeWhere((k, _) => k.startsWith(prefix));
   }
 
   static Future<AiCoPilotReply> askCoPilot({
@@ -81,22 +90,17 @@ class TmgLiveAiService {
         ? 'PERSONAL'
         : ((store.currentUserRole ?? '').trim().isEmpty ? 'GUEST' : store.currentUserRole!.trim().toUpperCase());
     final sector = store.activeBusiness.businessType.name;
+    final bizScope = store.activeBusiness.id.trim();
+    final actorScope = (store.activeWorkerId ?? FirebaseAuthGuard.currentUid ?? 'owner').trim();
+    final scopeId = '$bizScope|$actorScope|$role';
+    final dataVersion = '${store.allRecords.length}:${store.allCatalogItems.length}:${store.sessionGeneration}';
+    final cacheKey = '$scopeId|$sector|$dataVersion|${cleanQuestion.toLowerCase()}';
+
     await AiWorkspaceMemoryEngine.recordClientInteraction(
       store: store,
       role: role,
       question: cleanQuestion,
     );
-    final bizScope = store.activeBusiness.id.trim();
-    final actorScope = (store.activeWorkerId ?? FirebaseAuthGuard.currentUid ?? 'owner').trim();
-    final cacheKey = '$bizScope|$actorScope|$role|$sector|${cleanQuestion.toLowerCase()}';
-
-    if (history.isEmpty && _responseCache.containsKey(cacheKey)) {
-      return AiCoPilotReply(
-        text: _responseCache[cacheKey]!,
-        isLiveOnline: true,
-        fromCache: true,
-      );
-    }
 
     if (forceOfflineMode) {
       final offline = TmgOfflineFeatureCoach.formatExecutiveStandard(
@@ -109,6 +113,16 @@ class TmgLiveAiService {
         diagnosticNote: 'Offline mode active',
       );
     }
+
+    if (history.isEmpty && _responseCache.containsKey(cacheKey)) {
+      return AiCoPilotReply(
+        text: _responseCache[cacheKey]!,
+        isLiveOnline: false,
+        fromCache: true,
+        diagnosticNote: 'Cached workspace guidance',
+      );
+    }
+
     var idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
     if ((idToken == null || idToken.trim().isEmpty) && TmgAiGatewayClient.httpClientOverride == null) {
       await FirebaseAuthGuard.ensureSilentSession();
@@ -135,15 +149,16 @@ class TmgLiveAiService {
       );
     }
     final now = DateTime.now();
-    if (Firebase.apps.isNotEmpty && _lastRequestAt != null &&
-        now.difference(_lastRequestAt!) < _minRequestInterval) {
+    final lastAt = _lastRequestAtByScope[scopeId];
+    if (Firebase.apps.isNotEmpty && lastAt != null &&
+        now.difference(lastAt) < _minRequestInterval) {
       return const AiCoPilotReply(
         text: 'Please wait a moment before sending another question.',
         isLiveOnline: false,
         diagnosticNote: 'Rate limit throttle (1.5s)',
       );
     }
-    _lastRequestAt = now;
+    _lastRequestAtByScope[scopeId] = now;
     if (history.length > _maxHistoryTurns) {
       final olderTurns = history.sublist(0, history.length - _maxHistoryTurns);
       final highlights = olderTurns
@@ -155,7 +170,7 @@ class TmgLiveAiService {
           )
           .join(' | ');
       if (highlights.isNotEmpty) {
-        _rollingSummary = 'Earlier session topics: $highlights';
+        _scopedRollingSummaries[scopeId] = 'Earlier session topics: $highlights';
       }
     }
     final ragKnowledge = _retrieveKnowledgeBaseContext(
@@ -165,7 +180,7 @@ class TmgLiveAiService {
     final systemInstruction = _buildRoleScopedContext(
       store,
       ragKnowledge: ragKnowledge,
-      rollingSummary: _rollingSummary,
+      rollingSummary: _scopedRollingSummaries[scopeId] ?? '',
     );
     final contents = <Map<String, dynamic>>[];
     final recentTurns = history.length > _maxHistoryTurns
@@ -194,12 +209,9 @@ class TmgLiveAiService {
           businessId: store.activeBusinessId,
           model: model,
           prompt: cleanQuestion,
-          adminPin: store.currentUserRole == 'ADMIN'
-              ? store.adminMasterPin
-              : 'tmg-session:${store.activeBusinessId}:${store.currentUserRole ?? "OWNER"}',
           contents: contents,
           systemInstruction: 'GROUNDING RULE: Answer strictly using the verified workspace metrics, sales, expenses, and inventory figures provided in context. Never invent or guess financial numbers; if a figure or date range is missing, state clearly what data is unavailable and recommend exact operational steps.\n$systemInstruction',
-      workspaceRole: activeRole,
+          workspaceRole: activeRole,
           timeout: const Duration(seconds: 55),
         );
         if (replyText != null && replyText.isNotEmpty) {
@@ -469,28 +481,41 @@ class TmgLiveAiService {
           'Fleet Summary: Total Clients ${clients.length}, Active Workspaces $activeCount, '
           'Total Collected ${collectedTotal.toStringAsFixed(0)} UGX, Total Balance Due ${dueTotal.toStringAsFixed(0)} UGX. $extraContext';
     }
+    final tenantRecords = store.records.where((r) => r.businessId == biz.id).toList();
+    final tenantItems = store.catalogItems.where((i) => i.businessId == biz.id).toList();
+    final tenantReceipts = store.receipts.where((rc) => rc.businessId == biz.id).toList();
+    final tenantCustomers = store.customers.where((c) => c.businessId == biz.id).toList();
     final report = TmgAiAnalyst.analyzeBusiness(
       business: biz,
-      records: store.records,
-      items: store.catalogItems,
-      receipts: store.receipts,
-      customers: store.customers,
+      records: tenantRecords,
+      items: tenantItems,
+      receipts: tenantReceipts,
+      customers: tenantCustomers,
     );
-    final creditDue = store.customers.fold(
+    final creditDue = tenantCustomers.fold(
       0.0,
       (acc, c) => acc + c.creditBalanceUGX,
     );
-    final lowItems = store.catalogItems
+    final lowItems = tenantItems
         .where((i) => i.trackStock && i.isLowStock)
         .take(8)
         .map((i) => i.name)
         .join(', ');
     final topItems =
-        ([...store.catalogItems]
+        ([...tenantItems]
               ..sort((a, b) => b.unitsSold.compareTo(a.unitsSold)))
             .take(5)
             .map((i) => '${i.name} (${i.unitsSold} sold)')
             .join(', ');
+    final verifiedFinancialLedger =
+        'VERIFIED TENANT METRICS (${biz.id}, Currency ${store.currencyCode}): '
+        'Gross Sales=${report.grossSalesUGX.toStringAsFixed(0)}, '
+        'COGS=${report.cogsUGX.toStringAsFixed(0)}, '
+        'True Net Profit=${report.trueNetProfitUGX.toStringAsFixed(0)}, '
+        'Net Margin=${report.netMarginPercent.toStringAsFixed(1)}%, '
+        'Outstanding Customer Credit=${creditDue.toStringAsFixed(0)}, '
+        'Low Stock=${lowItems.isEmpty ? "None" : lowItems}, '
+        'Top SKUs=${topItems.isEmpty ? "None" : topItems}.';
     final bench = AiWorkspaceMemoryEngine.evaluateBenchmarksAndPrediction(
       store: store,
       report: report,
@@ -501,7 +526,7 @@ class TmgLiveAiService {
     );
     final lib = AiWorkspaceMemoryEngine.deepIndustryLibrary(biz.businessType);
     return 'You are $brandScope Senior Business & Power BI AI Consultant advising ${biz.bossName} (${config.title}, ${biz.branches.length} branch(es), currency ${store.currencyCode}). '
-        'Industry Benchmarks & Prediction: ${bench['benchmarkVerdict']} Predicted 30d Health Score: ${bench['predictedHealthScore30d']}/100. '
+        '$verifiedFinancialLedger Industry Benchmarks & Prediction: ${bench['benchmarkVerdict']} Predicted 30d Health Score: ${bench['predictedHealthScore30d']}/100. '
         'Industry Risks to Watch: ${(lib['risks'] as List).join(', ')}. '
         'Customer Success Status: ${cs['customerSuccessStatus']}. '
         'Give concise, high-impact executive advice grounded in the live numbers below. '
@@ -511,7 +536,3 @@ class TmgLiveAiService {
         'Top Sellers: ${topItems.isEmpty ? 'None yet' : topItems}. Low Stock: ${lowItems.isEmpty ? 'None' : lowItems}. $extraContext';
   }
 }
-
-
-
-

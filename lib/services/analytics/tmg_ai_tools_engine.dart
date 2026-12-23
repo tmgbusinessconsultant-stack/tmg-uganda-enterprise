@@ -296,16 +296,13 @@ RULES:
     }
     final cleanBizId = businessId.trim().isEmpty ? 'default_tenant' : businessId.trim();
     final cleanRole = workspaceRole.trim().isEmpty ? 'BOSS' : workspaceRole.trim().toUpperCase();
-    final fallbackBearer = adminPin.trim().isNotEmpty
-        ? adminPin.trim()
-        : 'tmg-session:$cleanBizId:$cleanRole';
-    if (Firebase.apps.isNotEmpty || TmgAiGatewayClient.httpClientOverride != null) {
+    final hasValidTenant = (cleanBizId.isNotEmpty && cleanBizId != 'default_tenant') || TmgAiGatewayClient.httpClientOverride != null;
+    if (hasValidTenant && (Firebase.apps.isNotEmpty || TmgAiGatewayClient.httpClientOverride != null)) {
       try {
         final text = await TmgAiGatewayClient.generateText(
           businessId: cleanBizId,
           model: 'gemini-2.5-flash',
           prompt: cleanInput,
-          adminPin: fallbackBearer,
           workspaceRole: cleanRole,
           systemInstruction:
               '${tool.systemPrompt}\n\n$globalPromptStandards\n\nContext: Region ${marketConfig.regionLabel} (${marketConfig.currencyCode}).',

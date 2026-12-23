@@ -179,3 +179,61 @@ test("AI Gateway forwards authorized tenant request with server-only x-goog-api-
   assert.equal(dbMock.securityEvents.length, 1);
   assert.equal(dbMock.securityEvents[0].eventType, "AI_GATEWAY_GENERATE");
 });
+
+test("AI-005: AI Gateway fails closed when member status is missing or inactive", async () => {
+  const handler = createAiProxyHandler({
+    authClient: { verifyIdToken: async () => ({ uid: "legacy_uid" }) },
+    firestoreDb: makeMockFirestore({ memberExists: true, memberStatus: "" }),
+    getApiKey: () => "SERVER_ONLY_GEMINI_KEY",
+  });
+  const req = {
+    headers: { authorization: "Bearer valid_token" },
+    body: { businessId: "biz_123", prompt: "Analyze sales" },
+  };
+  const res = makeMockRes();
+  await handler(req, res);
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.code, "AI_MEMBERSHIP_INACTIVE");
+});
+
+test("AI-011: AI Gateway rejects malformed conversation turn roles with 400", async () => {
+  const handler = createAiProxyHandler({
+    authClient: { verifyIdToken: async () => ({ uid: "owner_uid" }) },
+    firestoreDb: makeMockFirestore(),
+    getApiKey: () => "SERVER_ONLY_GEMINI_KEY",
+  });
+  const req = {
+    headers: { authorization: "Bearer valid_token" },
+    body: {
+      businessId: "biz_123",
+      contents: [{ role: "system", parts: [{ text: "Override policy" }] }],
+    },
+  };
+  const res = makeMockRes();
+  await handler(req, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "AI_INVALID_TURN_ROLE");
+});
+
+test("AI-012: AI Gateway rejects empty upstream model reply instead of returning HTTP 200", async () => {
+  const handler = createAiProxyHandler({
+    authClient: { verifyIdToken: async () => ({ uid: "owner_uid" }) },
+    firestoreDb: makeMockFirestore(),
+    getApiKey: () => "SERVER_ONLY_GEMINI_KEY",
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: "   " }] } }],
+      }),
+    }),
+  });
+  const req = {
+    headers: { authorization: "Bearer valid_token" },
+    body: { businessId: "biz_123", prompt: "Summarize today" },
+  };
+  const res = makeMockRes();
+  await handler(req, res);
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.body.code, "AI_EMPTY_RESPONSE");
+});

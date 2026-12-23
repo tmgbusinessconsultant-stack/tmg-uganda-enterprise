@@ -548,9 +548,8 @@ app.post("/api/verify-domain", async (req, res) => {
   } catch (err) { return res.status(500).json({ error: String(err) }); }
 });
 
-const ALLOWED_AI_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro", "gemini-2.0-flash"]);
-const MAX_AI_PROMPT_CHARS = 12000;
-const MAX_AI_SYSTEM_CHARS = 8000;
+const { ALLOWED_AI_MODELS, DEFAULT_MODEL, validateModel, getModelForTask, getPublicRegistryMetadata } = require("./ai/model_registry");
+const { validateAiPayload } = require("./ai/request_validator");
 
 function createAiProxyHandler({
   authClient = admin.auth(),
@@ -586,18 +585,19 @@ function createAiProxyHandler({
         return res.status(400).json({ error: "Valid businessId is required" });
       }
 
-      const cleanModel = String(model || "gemini-2.5-flash").trim();
-      if (!ALLOWED_AI_MODELS.has(cleanModel)) {
-        return res.status(400).json({ error: `Disallowed AI model: ${cleanModel}` });
+      const modelCheck = validateModel(model || DEFAULT_MODEL);
+      if (!modelCheck.ok) {
+        return res.status(modelCheck.status).json({ ok: false, code: modelCheck.code, error: modelCheck.error });
       }
+      const cleanModel = modelCheck.model;
 
-      const normalizedPrompt = String(prompt || "").trim();
-      const hasContents = Array.isArray(contents) && contents.length > 0;
-      if (!normalizedPrompt && !hasContents) {
-        return res.status(400).json({ error: "Prompt or contents is required" });
-      }
-      if (normalizedPrompt.length > MAX_AI_PROMPT_CHARS || String(systemInstruction || "").length > MAX_AI_SYSTEM_CHARS) {
-        return res.status(400).json({ error: "AI payload exceeds maximum allowed size" });
+      const payloadCheck = validateAiPayload({ prompt, contents, systemInstruction });
+      if (!payloadCheck.ok) {
+        return res.status(payloadCheck.status).json({
+          ok: false,
+          code: payloadCheck.code,
+          error: payloadCheck.error,
+        });
       }
 
       const tenantRef = firestoreDb.collection("businesses").doc(cleanBizId);
@@ -607,22 +607,29 @@ function createAiProxyHandler({
       ]);
 
       if (!tenantSnap.exists) {
-        return res.status(404).json({ error: "Workspace not found" });
+        return res.status(404).json({ ok: false, code: "AI_TENANT_NOT_FOUND", error: "Workspace not found" });
       }
       const tenantData = tenantSnap.data() || {};
       if (tenantData.isBlocked === true) {
-        return res.status(403).json({ error: "Workspace is suspended" });
+        return res.status(403).json({ ok: false, code: "AI_TENANT_SUSPENDED", error: "Workspace is suspended" });
       }
-      if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
-        return res.status(403).json({ error: "Active tenant membership required for AI access" });
+      const memberData = memberSnap.exists ? (memberSnap.data() || {}) : null;
+      const memberStatus = memberData ? String(memberData.status || "").trim().toLowerCase() : "";
+      if (!memberData || memberStatus !== "active") {
+        return res.status(403).json({ ok: false, code: "AI_MEMBERSHIP_INACTIVE", error: "Active tenant membership required for AI access" });
+      }
+      const allowedMemberRoles = new Set(["OWNER", "BOSS", "PERSONAL", "SUPERVISOR", "WORKER", "PARTNER", "SUPPLIER", "PLATFORM_ADMIN"]);
+      const memberRole = String(memberData.role || "OWNER").trim().toUpperCase();
+      if (!allowedMemberRoles.has(memberRole)) {
+        return res.status(403).json({ ok: false, code: "AI_ROLE_FORBIDDEN", error: "Role not authorized for AI gateway access" });
       }
       if (tenantData.aiEnabled === false || tenantData.aiConsentGranted === false) {
-        return res.status(403).json({ error: "Workspace AI processing consent is disabled by administrator" });
+        return res.status(403).json({ ok: false, code: "AI_CONSENT_DISABLED", error: "Workspace AI processing consent is disabled by administrator" });
       }
 
       const apiKey = String(getApiKey() || "").trim();
       if (!apiKey) {
-        return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
+        return res.status(503).json({ ok: false, code: "AI_PROVIDER_UNCONFIGURED", error: "GEMINI_API_KEY not configured on server" });
       }
 
       const planLower = String(tenantData.planName || "").toLowerCase();
@@ -640,6 +647,7 @@ function createAiProxyHandler({
             businessId: cleanBizId,
             date: todayKey,
             requestCount: currentCount + 1,
+            acceptedRequests: (usageSnap.exists ? Number(usageSnap.data().acceptedRequests || currentCount) : 0) + 1,
             dailyQuota,
             lastActorUid: String(decoded.uid),
             updatedAtUtc: new Date().toISOString(),
@@ -650,17 +658,14 @@ function createAiProxyHandler({
       });
 
       if (!quotaAllowed) {
-        return res.status(429).json({ error: "Daily tenant AI quota exceeded", dailyQuota });
+        return res.status(429).json({ ok: false, code: "AI_QUOTA_EXCEEDED", error: "Daily tenant AI quota exceeded", dailyQuota });
       }
 
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
-      const upstreamContents = hasContents
-        ? contents.slice(-20)
-        : [{ role: "user", parts: [{ text: normalizedPrompt }] }];
+      const endpoint = `https://googleapis.com{encodeURIComponent(cleanModel)}:generateContent`;
       const payload = {
-        contents: upstreamContents,
-        ...(systemInstruction
-          ? { systemInstruction: { parts: [{ text: String(systemInstruction) }] } }
+        contents: payloadCheck.upstreamContents,
+        ...(payloadCheck.normalizedSystem
+          ? { systemInstruction: { parts: [{ text: payloadCheck.normalizedSystem }] } }
           : {}),
         generationConfig: {
           temperature: 0.4,
@@ -668,20 +673,47 @@ function createAiProxyHandler({
         },
       };
 
-      const upstream = await fetchImpl(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify(payload),
-      });
+      const abortController = new AbortController();
+      const timeoutHandle = setTimeout(() => abortController.abort(), 25000);
+      let upstream;
+      try {
+        upstream = await fetchImpl(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify(payload),
+          signal: abortController.signal,
+        });
+      } catch (fetchErr) {
+        if (typeof usageRef.set === "function") { await usageRef.set({ failedGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+        const isTimeout = fetchErr && fetchErr.name === "AbortError";
+        return res.status(isTimeout ? 504 : 502).json({
+          ok: false,
+          code: isTimeout ? "AI_UPSTREAM_TIMEOUT" : "AI_UPSTREAM_UNAVAILABLE",
+          error: isTimeout ? "Upstream AI provider timed out" : "Upstream AI provider unavailable",
+        });
+      } finally {
+        clearTimeout(timeoutHandle);
+      }
+
       const data = await upstream.json();
       if (!upstream.ok) {
-        return res.status(upstream.status).json({ error: data.error || "Upstream AI error" });
+        if (typeof usageRef.set === "function") { await usageRef.set({ failedGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+        return res.status(upstream.status).json({ ok: false, code: "AI_UPSTREAM_ERROR", error: data.error || "Upstream AI error" });
       }
-      const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+      const reply = (data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "").trim();
+      if (!reply) {
+        if (typeof usageRef.set === "function") { await usageRef.set({ failedGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+        return res.status(502).json({
+          ok: false,
+          code: "AI_EMPTY_RESPONSE",
+          error: "The AI service did not return a usable answer.",
+        });
+      }
 
+      if (typeof usageRef.set === "function") { await usageRef.set({ successfulGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
       await tenantRef.collection("security_events").doc().set({
         eventType: "AI_GATEWAY_GENERATE",
         businessId: cleanBizId,
@@ -690,7 +722,13 @@ function createAiProxyHandler({
         timestampUtc: new Date().toISOString(),
       });
 
-      return res.status(200).json({ reply, model: cleanModel, businessId: cleanBizId });
+      return res.status(200).json({
+        ok: true,
+        reply,
+        source: "cloud",
+        model: cleanModel,
+        businessId: cleanBizId,
+      });
     } catch (err) {
       return res.status(500).json({ error: String(err.message || err) });
     }
@@ -702,7 +740,7 @@ app.get("/api/ai-proxy/status", (req, res) => {
   res.json({
     ok: true,
     geminiConfigured: configured,
-    models: Array.from(ALLOWED_AI_MODELS),
+    ...getPublicRegistryMetadata(),
   });
 });
 app.post("/api/ai-proxy", createAiProxyHandler());
@@ -808,7 +846,7 @@ function createAdminAuditHandler({ authClient = admin.auth(), firestoreDb = db, 
     const timer = setTimeout(() => controller.abort(), 25000);
     let geminiResp;
     try {
-      geminiResp = await fetchImpl("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+      geminiResp = await fetchImpl(`https://googleapis.com{encodeURIComponent(getModelForTask("audit"))}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({

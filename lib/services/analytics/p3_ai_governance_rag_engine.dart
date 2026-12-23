@@ -29,7 +29,7 @@ class TenantAiGovernancePolicy {
     this.workflowAutomationEnabled = true,
     this.retentionDays = 30,
     this.allowedProviders = const ['google'],
-    this.allowedModels = const ['gemini-3.5-flash-lite', 'gemini-3.5-pro'],
+    this.allowedModels = const ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.0-flash'],
     this.updatedBy = 'SYSTEM',
     required this.updatedAt,
   });
@@ -242,21 +242,47 @@ class AiGovernancePolicyService {
     return normalized;
   }
 
+  static const Map<String, String> legacyModelMigrations = {
+    'gemini-3.5-flash-lite': 'gemini-2.5-flash-lite',
+    'gemini-3.5-pro': 'gemini-2.5-pro',
+  };
+
+  static const Set<String> approvedRegistryModels = {
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.5-pro',
+    'gemini-2.0-flash',
+  };
+
+  static List<String> normalizeAllowedModels(List<String> rawModels) {
+    final normalized = <String>{};
+    for (final raw in rawModels) {
+      final clean = raw.trim();
+      if (clean.isEmpty) continue;
+      final mapped = legacyModelMigrations[clean] ?? clean;
+      if (approvedRegistryModels.contains(mapped)) {
+        normalized.add(mapped);
+      }
+    }
+    return normalized.toList(growable: false);
+  }
+
   static String selectModelForTier({
     required TenantAiGovernancePolicy policy,
     required AiTaskTier tier,
   }) {
     final preferred = switch (tier) {
-      AiTaskTier.fast => 'gemini-3.5-flash-lite',
-      AiTaskTier.balanced => 'gemini-3.5-flash-lite',
-      AiTaskTier.reasoning => 'gemini-3.5-pro',
-      AiTaskTier.forecasting => 'gemini-3.5-pro',
+      AiTaskTier.fast => 'gemini-2.5-flash-lite',
+      AiTaskTier.balanced => 'gemini-2.5-flash',
+      AiTaskTier.reasoning => 'gemini-2.5-pro',
+      AiTaskTier.forecasting => 'gemini-2.5-pro',
     };
-    if (policy.allowedModels.contains(preferred)) {
+    final effectiveAllowed = normalizeAllowedModels(policy.allowedModels);
+    if (effectiveAllowed.contains(preferred)) {
       return preferred;
     }
-    return policy.allowedModels.isNotEmpty
-        ? policy.allowedModels.first
+    return effectiveAllowed.isNotEmpty
+        ? effectiveAllowed.first
         : preferred;
   }
 

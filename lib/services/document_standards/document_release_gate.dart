@@ -1,4 +1,4 @@
-﻿import 'document_quality_scorer.dart';
+import 'document_quality_scorer.dart';
 
 enum DocumentReleaseDecision {
   clientReady('Client Ready'),
@@ -12,7 +12,7 @@ class DocumentReleaseGate {
   static const int minimumClientReadyScore = 85;
 
   static DocumentReleaseDecision evaluate(DocumentQualityScore score) {
-    if (score.overallScore < minimumClientReadyScore) {
+    if (score.hasCriticalDefect || score.overallScore < minimumClientReadyScore) {
       return DocumentReleaseDecision.draftOnly;
     }
     return DocumentReleaseDecision.clientReady;
