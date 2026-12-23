@@ -1239,6 +1239,107 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     );
   }
 
+  Future<void> _openCloudSuperAdminDialog() async {
+    final emailCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    final newPinCtrl = TextEditingController(text: _pinCtrl.text.trim());
+    String? dialogErr;
+    bool busy = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dCtx) => StatefulBuilder(
+        builder: (dCtx, setDialogState) => AlertDialog(
+          title: const Text('Verified Super Admin HQ Sign-In'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Sign in with your authorized Firebase Super Admin email to unlock HQ & Client Management on any device.',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Super Admin Email *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: passCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Password *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: newPinCtrl,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Set Local 6-Digit Master PIN (Optional)',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                if (dialogErr != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      dialogErr!,
+                      style: const TextStyle(color: Colors.red, fontSize: 12),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(dCtx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        busy = true;
+                        dialogErr = null;
+                      });
+                      final err = await widget.store.loginWithVerifiedAdminEmail(
+                        email: emailCtrl.text,
+                        password: passCtrl.text,
+                        setLocalPin: newPinCtrl.text,
+                      );
+                      if (!dCtx.mounted) return;
+                      if (err == null) {
+                        Navigator.pop(dCtx);
+                      } else {
+                        setDialogState(() {
+                          busy = false;
+                          dialogErr = err;
+                        });
+                      }
+                    },
+              child: Text(busy ? 'Verifying...' : 'Unlock HQ'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeBiz = widget.store.businesses.isNotEmpty
@@ -1857,6 +1958,21 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               ),
                             ),
                           ),
+                          if (_role == 'ADMIN') ...[
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: () => _openCloudSuperAdminDialog(),
+                                icon: const Icon(Icons.verified_user_outlined, size: 17),
+                                label: const Text(
+                                  'Sign In with Super Admin Cloud Email',
+                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                          ],
                           Row(
                             children: [
                               const Icon(

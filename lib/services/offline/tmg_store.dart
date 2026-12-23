@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import '../messaging/messaging_attachment_service.dart';
 import '../messaging/conversation_authorization_service.dart';
 import '../security/tmg_workspace_authorization_service.dart';
@@ -2287,6 +2288,89 @@ class TmgStore extends ChangeNotifier {
     _saveToDisk();
     notifyListeners();
     return true;
+  }
+
+  /// Authenticates a Super Admin via Firebase Auth email/password and verifies
+  /// server-enforced membership in `tmg_platform_admins/{uid}` or `platform_admins/{uid}`.
+  Future<String?> loginWithVerifiedAdminEmail({
+    required String email,
+    required String password,
+    String? setLocalPin,
+  }) async {
+    if (isLoginLockedOut) {
+      return 'Too many failed attempts. Please wait before trying again.';
+    }
+    final cleanEmail = email.trim();
+    if (cleanEmail.isEmpty || password.isEmpty) {
+      return 'Enter your Super Admin email and password.';
+    }
+    if (Firebase.apps.isEmpty) {
+      return 'Cloud authentication is unavailable offline.';
+    }
+    try {
+      final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: cleanEmail,
+        password: password,
+      );
+      final user = cred.user;
+      if (user == null) {
+        _registerFailedAttempt();
+        return 'Authentication failed.';
+      }
+      final uid = user.uid;
+      final fs = FirebaseFirestore.instance;
+      bool authorized = false;
+
+      try {
+        final tmgAdmin = await fs.collection('tmg_platform_admins').doc(uid).get();
+        if (tmgAdmin.exists &&
+            (tmgAdmin.data()?['status']?.toString().trim().toLowerCase() == 'active')) {
+          authorized = true;
+        }
+      } catch (_) {}
+
+      if (!authorized) {
+        try {
+          final legacyAdmin = await fs.collection('platform_admins').doc(uid).get();
+          final d = legacyAdmin.data() ?? const <String, dynamic>{};
+          if (legacyAdmin.exists &&
+              d['active'] == true &&
+              d['role']?.toString().trim().toUpperCase() == 'SUPER_ADMIN') {
+            authorized = true;
+          }
+        } catch (_) {}
+      }
+
+      if (!authorized) {
+        await FirebaseAuth.instance.signOut();
+        _registerFailedAttempt();
+        return 'Access denied: UID $uid is not an active Platform Super Admin.';
+      }
+
+      _clearFailedAttempts();
+      stopRealtimeCloudSync();
+      _purgeDemoData();
+
+      final cleanPin = (setLocalPin ?? '').trim();
+      if (cleanPin.length >= 4 && cleanPin.length <= 6 && int.tryParse(cleanPin) != null) {
+        adminMasterPin = cleanPin;
+      }
+
+      currentUserRole = 'ADMIN';
+      inspectedClientBusinessId = null;
+      activeWorkerId = null;
+      loggedInUserName = user.email ?? 'TMG Super Admin';
+      loggedInBranchId = null;
+      await loadRealCloudBusinessesForAdmin();
+      _saveToDisk();
+      notifyListeners();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      _registerFailedAttempt();
+      return e.message ?? 'Super Admin sign-in failed (${e.code}).';
+    } catch (e) {
+      return 'Super Admin verification error: $e';
+    }
   }
 
   bool loginAsBoss({required String phoneOrName, required String pin}) {
