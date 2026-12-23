@@ -48,11 +48,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final searchField = find.byType(TextField).first;
+      expect(find.text('Swipe filters sideways to see more'), findsOneWidget);
+      await tester.enterText(searchField, '__no_match_zzz__');
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+
       expect(
-        find.text('No public marketplace listings match your filter.'),
+        find.text('No public marketplace listings match your active filters.'),
         findsOneWidget,
       );
-      expect(find.text('Swipe filters sideways to see more'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

@@ -110,7 +110,8 @@ void main() {
       ),
     );
     store.verifyPartnerProfile(partner.partnerId, approved: true);
-    // Bind Firebase Auth UID and authenticate without PIN
+    // Authenticate partner ownership first, then bind Firebase Auth UID
+    expect(store.loginAsPartner(phoneOrId: partner.phone, plainPin: '9753'), isNull);
     expect(
       store.bindPartnerFirebaseUid(partnerId: partner.partnerId, firebaseUid: 'fb_uid_nadia_99'),
       isNull,

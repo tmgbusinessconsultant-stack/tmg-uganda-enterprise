@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -29,7 +29,9 @@ void main() {
     expect(find.byType(TmgAppLockEntryScreen), findsOneWidget);
     expect(find.text('Owner'), findsOneWidget);
 
-    await tester.tap(find.text('Cashier POS'));
+    await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cashier POS').last);
     await tester.pumpAndSettle();
     expect(find.text('Cashier POS'), findsOneWidget);
 
