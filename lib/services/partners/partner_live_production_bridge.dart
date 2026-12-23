@@ -45,7 +45,7 @@ class EscrowDepositSessionResult {
 
 class PartnerLiveProductionBridge {
   static const String defaultFunctionsBaseUrl =
-      'https://tmg-app.onrender.com';
+      'https://tmg-render-backend.onrender.com';
 
   static String functionsBaseUrl = const String.fromEnvironment(
     'TMG_FUNCTIONS_BASE_URL',

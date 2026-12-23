@@ -8,7 +8,7 @@ import 'p3_ai_governance_rag_engine.dart';
 
 class TmgAiGatewayClient {
   static const String defaultGatewayUrl = 'https://tmg-render-backend.onrender.com/api/ai-proxy';
-  static const String secondaryFirebaseGatewayUrl = 'https://us-central1-tmg-uganda-enterprise.cloudfunctions.net/aiProxy';
+  static const String secondaryFirebaseGatewayUrl = 'https://tmg-render-backend.onrender.com/api/ai-proxy';
 
   static String gatewayUrlOverride = '';
   static String? lastGatewayError;

@@ -1712,7 +1712,7 @@ app.post("/createEscrowDepositSession", async (req, res) => {
           customer: { email: customerEmail || caller.email || "finance@tmgbusinessconsulting.com" },
           metadata: { sessionId, businessId, jobId: jobId || "" },
           redirect: { url: callbackUrl },
-          post: { url: process.env.ESCROW_WEBHOOK_URL || "https://tmg-app.onrender.com/escrowDepositWebhook" },
+          post: { url: process.env.ESCROW_WEBHOOK_URL || "https://tmg-render-backend.onrender.com/escrowDepositWebhook" },
         }),
       });
       const tapData = await tapResp.json();
@@ -2154,6 +2154,64 @@ function createRevokeAllTenantDevicesHandler({ authClient = admin.auth(), firest
 
 app.post("/revokeTenantDevice", createRevokeTenantDeviceHandler());
 app.post("/revokeAllTenantDevices", createRevokeAllTenantDevicesHandler());
+
+app.post("/api/device-intel/repair-tickets", async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || "");
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+    if (!admin.apps.length) return res.status(503).json({ error: "Firebase Admin SDK not initialized" });
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    const body = req.body || {};
+    const businessId = String(body.businessId || "").trim();
+    const ticketId = String(body.ticketId || "").trim();
+    if (!businessId || !ticketId) {
+      return res.status(400).json({ error: "businessId and ticketId are required" });
+    }
+    const memberSnap = await db.collection("businesses").doc(businessId).collection("members").doc(decoded.uid).get();
+    const tenantSnap = await db.collection("businesses").doc(businessId).get();
+    if (!tenantSnap.exists || (!memberSnap.exists && String((tenantSnap.data() || {}).ownerUid || "") !== decoded.uid)) {
+      return res.status(403).json({ error: "Active tenant membership required" });
+    }
+    await db.collection("businesses").doc(businessId).collection("repair_tickets").doc(ticketId).set({
+      ...body,
+      updatedByUid: decoded.uid,
+      updatedAtUtc: new Date().toISOString(),
+    }, { merge: true });
+    return res.status(200).json({ ok: true, ticketId });
+  } catch (err) {
+    return res.status(500).json({ error: "Unable to sync repair ticket" });
+  }
+});
+
+app.post("/api/device-intel/sla-contracts", async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || "");
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+    if (!admin.apps.length) return res.status(503).json({ error: "Firebase Admin SDK not initialized" });
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    const body = req.body || {};
+    const businessId = String(body.businessId || "").trim();
+    const contractId = String(body.contractId || "").trim();
+    if (!businessId || !contractId) {
+      return res.status(400).json({ error: "businessId and contractId are required" });
+    }
+    const memberSnap = await db.collection("businesses").doc(businessId).collection("members").doc(decoded.uid).get();
+    const tenantSnap = await db.collection("businesses").doc(businessId).get();
+    if (!tenantSnap.exists || (!memberSnap.exists && String((tenantSnap.data() || {}).ownerUid || "") !== decoded.uid)) {
+      return res.status(403).json({ error: "Active tenant membership required" });
+    }
+    await db.collection("businesses").doc(businessId).collection("sla_contracts").doc(contractId).set({
+      ...body,
+      updatedByUid: decoded.uid,
+      updatedAtUtc: new Date().toISOString(),
+    }, { merge: true });
+    return res.status(200).json({ ok: true, contractId });
+  } catch (err) {
+    return res.status(500).json({ error: "Unable to sync SLA contract" });
+  }
+});
 
 app.get("/api/device-telemetry", async (req, res) => {
   try {
