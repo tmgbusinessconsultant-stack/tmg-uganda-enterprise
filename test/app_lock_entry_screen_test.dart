@@ -33,9 +33,8 @@ void main() {
       expect(find.text('One System. Two Worlds.'), findsNothing);
       expect(find.text('Sign In'), findsOneWidget);
       expect(find.text('Create Workspace'), findsOneWidget);
+      expect(find.byKey(const Key('login_account_type_dropdown')), findsOneWidget);
       expect(find.text('Owner'), findsOneWidget);
-      expect(find.text('Cashier POS'), findsOneWidget);
-      expect(find.text('Supplier'), findsOneWidget);
       expect(find.text('Super Admin'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.binding.setSurfaceSize(null);
@@ -57,7 +56,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('Worldwide Edition'), findsNothing);
-      await tester.tap(find.text('Cashier POS'));
+      await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cashier POS').last);
       await tester.pumpAndSettle();
       expect(find.text('Select Branch'), findsNothing);
       await tester.binding.setSurfaceSize(null);
@@ -181,7 +182,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cashier POS'));
+      await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cashier POS').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, workerPin);
       await tester.tap(find.text('SIGN IN TO EXECUTIVE DASHBOARD'));
@@ -210,7 +213,9 @@ void main() {
       expect(find.text('Super Admin'), findsNothing);
       await tester.longPress(find.byType(TmgBrandLogo));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Super Admin'));
+      await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Super Admin').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, store.adminMasterPin);
       await tester.tap(find.text('SIGN IN TO EXECUTIVE DASHBOARD'));

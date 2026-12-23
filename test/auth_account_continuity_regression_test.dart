@@ -289,7 +289,10 @@ test('Phase 9 & 15: requestEmailChange enforces auth session & Offline AI report
         TmgLiveAiService.forceOfflineMode = false;
       }
     });
-testWidgets('Phase 11 & 12: AppLockEntryScreen provides progressive disclosure for Other Login Options & Cloud Account Recovery', (tester) async {
+testWidgets('Phase 11 & 12: Compact Login uses single Account Type selector & consolidated More Sign-In Options', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
       final store = TmgStore();
       await tester.pumpWidget(
         MaterialApp(
@@ -298,16 +301,29 @@ testWidgets('Phase 11 & 12: AppLockEntryScreen provides progressive disclosure f
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Other Login Options'), findsOneWidget);
-      expect(find.text('Cloud Account & Recovery'), findsOneWidget);
+      // Compact default view: single Account Type selector, collapsed More Sign-In Options
+      expect(find.byKey(const Key('login_account_type_dropdown')), findsOneWidget);
+      expect(find.byKey(const Key('more_sign_in_options_toggle')), findsOneWidget);
+      expect(find.text('Google SSO'), findsNothing);
+      expect(find.text('Join TMG Partner Network'), findsNothing);
 
-      await tester.ensureVisible(find.textContaining('Other Login Options'));
-      await tester.tap(find.textContaining('Other Login Options'));
+      // Expand More Sign-In Options reveals Google SSO, Microsoft SSO, Partner Network & Cloud Account & Recovery
+      await tester.ensureVisible(find.byKey(const Key('more_sign_in_options_toggle')));
+      await tester.tap(find.byKey(const Key('more_sign_in_options_toggle')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Cashier POS'), findsOneWidget);
-      expect(find.text('Partner'), findsOneWidget);
-      expect(find.text('Supplier'), findsOneWidget);
+      expect(find.text('Google SSO'), findsOneWidget);
+      expect(find.text('Microsoft SSO'), findsOneWidget);
+      expect(find.text('Join TMG Partner Network'), findsOneWidget);
+      expect(find.text('Cloud Account & Recovery'), findsOneWidget);
+
+      // Compact Account Type dropdown switches roles cleanly
+      await tester.ensureVisible(find.byKey(const Key('login_account_type_dropdown')));
+      await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Network Partner').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Partner Phone or ID *'), findsOneWidget);
     });
 
     testWidgets('Phase 14: PlatformV2AdminTab renders Account Management & Tenant Oversight Center', (tester) async {

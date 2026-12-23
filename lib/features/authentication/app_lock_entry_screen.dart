@@ -1657,140 +1657,85 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 color: const Color(0xFFE2E8F0),
                               ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Padding(
-                                  padding: EdgeInsets.only(left: 4, bottom: 5),
-                                  child: Text(
-                                    'ACCOUNT ACCESS ROLE',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 10.5,
-                                      letterSpacing: 0.6,
-                                      color: Color(0xFF64748B),
-                                    ),
+                            child: DropdownButtonFormField<String>(
+                              key: const Key('login_account_type_dropdown'),
+                              isExpanded: true,
+                              initialValue: _role,
+                              decoration: const InputDecoration(
+                                labelText: 'Account Type',
+                                border: InputBorder.none,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                isDense: true,
+                              ),
+                              items: [
+                                for (final r in [
+                                  ('BOSS', 'Owner', Icons.business_center),
+                                  (
+                                    'PERSONAL',
+                                    'Personal',
+                                    Icons.account_balance_wallet,
                                   ),
-                                ),
-                                Wrap(
-                                  spacing: 5,
-                                  runSpacing: 5,
-                                  children: [
-                                    for (final r in [
-                                      ('BOSS', 'Owner', Icons.business_center),
-                                      (
-                                        'PERSONAL',
-                                        'Personal',
-                                        Icons.account_balance_wallet,
-                                      ),
-                                      (
-                                        'SUPERVISOR',
-                                        'Supervisor',
-                                        Icons.verified_user,
-                                      ),
-                                      (
-                                        'WORKER',
-                                        'Cashier POS',
-                                        Icons.point_of_sale,
-                                      ),
-                                      (
-                                        'SUPPLIER',
-                                        'Supplier',
-                                        Icons.local_shipping,
-                                      ),
-                                      if (_showOtherLoginOptions ||
-                                          _role == 'PARTNER')
-                                        ('PARTNER', 'Partner', Icons.handshake),
-                                      if (_showSuperAdminChip ||
-                                          _role == 'ADMIN')
-                                        (
-                                          'ADMIN',
-                                          'Super Admin',
-                                          Icons.admin_panel_settings,
+                                  (
+                                    'SUPERVISOR',
+                                    'Supervisor',
+                                    Icons.verified_user,
+                                  ),
+                                  (
+                                    'WORKER',
+                                    'Cashier POS',
+                                    Icons.point_of_sale,
+                                  ),
+                                  (
+                                    'SUPPLIER',
+                                    'Supplier',
+                                    Icons.local_shipping,
+                                  ),
+                                  (
+                                    'PARTNER',
+                                    'Network Partner',
+                                    Icons.handshake,
+                                  ),
+                                  if (_showSuperAdminChip || _role == 'ADMIN')
+                                    (
+                                      'ADMIN',
+                                      'Super Admin',
+                                      Icons.admin_panel_settings,
+                                    ),
+                                ])
+                                  DropdownMenuItem<String>(
+                                    value: r.$1,
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          r.$3,
+                                          size: 16,
+                                          color: TmgColors.primaryNavy,
                                         ),
-                                    ])
-                                      InkWell(
-                                        borderRadius: BorderRadius.circular(8),
-                                        onTap: () => setState(() {
-                                          _role = r.$1;
-                                          _errorMsg = null;
-                                        }),
-                                        child: AnimatedContainer(
-                                          duration: const Duration(
-                                            milliseconds: 160,
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 5,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: _role == r.$1
-                                                ? TmgColors.primaryNavy
-                                                : Colors.white,
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                            border: Border.all(
-                                              color: _role == r.$1
-                                                  ? TmgColors.primaryNavy
-                                                  : const Color(0xFFCBD5E1),
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                r.$3,
-                                                size: 13,
-                                                color: _role == r.$1
-                                                    ? TmgColors.accentGold
-                                                    : TmgColors.primaryNavy,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                r.$2,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: _role == r.$1
-                                                      ? Colors.white
-                                                      : TmgColors.primaryNavy,
-                                                ),
-                                              ),
-                                            ],
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          r.$2,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                            color: TmgColors.primaryNavy,
                                           ),
                                         ),
-                                      ),
-                                  ],
-                                ),
-                                  const SizedBox(height: 6),
-                                  Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: TextButton.icon(
-                                      style: TextButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        minimumSize: Size.zero,
-                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      onPressed: () => setState(
-                                        () => _showOtherLoginOptions = !_showOtherLoginOptions,
-                                      ),
-                                      icon: Icon(
-                                        _showOtherLoginOptions ? Icons.expand_less : Icons.expand_more,
-                                        size: 16,
-                                      ),
-                                      label: Text(
-                                        _showOtherLoginOptions
-                                            ? 'Hide Other Login Options'
-                                            : 'Other Login Options (Network Partner)',
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-                                      ),
+                                      ],
                                     ),
                                   ),
                               ],
+                              onChanged: (val) {
+                                if (val == null) return;
+                                setState(() {
+                                  _role = val;
+                                  _errorMsg = null;
+                                });
+                              },
                             ),
                           ),
-                          const SizedBox(height: 12),
                           const SizedBox(height: 12),
                           if (_role != 'ADMIN') ...[
                             CountryPhoneField(
@@ -1951,26 +1896,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 ),
                             ],
                           ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              onPressed: _openCloudAccountRecoverySheet,
-                              icon: const Icon(Icons.cloud_sync_outlined, size: 14, color: TmgColors.primaryNavy),
-                              label: const Text(
-                                'Cloud Account & Recovery',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: TmgColors.primaryNavy,
-                                ),
-                              ),
-                            ),
-                          ),
+
                           const SizedBox(height: 10),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
@@ -1991,116 +1917,6 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               ),
                             ),
                           ),
-                          if (_role == 'BOSS') ...[
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Divider(
-                                    color: Colors.grey.shade300,
-                                    height: 1,
-                                  ),
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 10),
-                                  child: Text(
-                                    'OTHER SIGN-IN OPTIONS',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.6,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Divider(
-                                    color: Colors.grey.shade300,
-                                    height: 1,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: TmgColors.primaryNavy,
-                                      side: BorderSide(
-                                        color: TmgColors.primaryNavy.withValues(
-                                          alpha: 0.35,
-                                        ),
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 11,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    onPressed: () => _handleEnterpriseSso(
-                                      EnterpriseSsoProvider.googleWorkspace,
-                                    ),
-                                    icon: const CircleAvatar(
-                                      radius: 9,
-                                      backgroundColor: Color(0xFF4285F4),
-                                      child: Text(
-                                        'G',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                    ),
-                                    label: const Text(
-                                      'Google SSO',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 11.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: TmgColors.primaryNavy,
-                                      side: BorderSide(
-                                        color: TmgColors.primaryNavy.withValues(
-                                          alpha: 0.35,
-                                        ),
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 11,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    onPressed: () => _handleEnterpriseSso(
-                                      EnterpriseSsoProvider.microsoftEntraId,
-                                    ),
-                                    icon: const Icon(
-                                      Icons.window_rounded,
-                                      size: 17,
-                                      color: Color(0xFF00A4EF),
-                                    ),
-                                    label: const Text(
-                                      'Microsoft SSO',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 11.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
                           if (_biometricAvailable &&
                               _role == 'BOSS' &&
                               widget.store.businesses.isNotEmpty) ...[
@@ -2119,7 +1935,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     vertical: 12,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: BorderRadius.circular(14),
                                   ),
                                 ),
                                 onPressed: _handleBiometricUnlock,
@@ -2138,85 +1954,149 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  TmgColors.primaryNavy.withValues(alpha: 0.06),
-                                  TmgColors.statusGreen.withValues(alpha: 0.08),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
+                          const SizedBox(height: 8),
+                          Center(
+                            child: TextButton.icon(
+                              key: const Key('more_sign_in_options_toggle'),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
                               ),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: TmgColors.primaryNavy.withValues(
-                                  alpha: 0.16,
+                              onPressed: () => setState(
+                                () => _showOtherLoginOptions =
+                                    !_showOtherLoginOptions,
+                              ),
+                              icon: Icon(
+                                _showOtherLoginOptions
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                                size: 18,
+                                color: TmgColors.primaryNavy,
+                              ),
+                              label: const Text(
+                                'More Sign-In Options',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                  color: TmgColors.primaryNavy,
                                 ),
                               ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(7),
-                                      decoration: BoxDecoration(
-                                        color: TmgColors.primaryNavy,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Icon(
-                                        Icons.handshake_rounded,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    const Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Join TMG Partner Network',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 13.5,
-                                              color: TmgColors.primaryNavy,
-                                            ),
-                                          ),
-                                          Text(
-                                            'Rider \u2022 Supplier \u2022 Technician \u2022 Freelancer \u2022 Agent',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: Colors.black54,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                          ),
+                          if (_showOtherLoginOptions) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFFE2E8F0),
                                 ),
-                                const SizedBox(height: 10),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: OutlinedButton.icon(
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor:
+                                                TmgColors.primaryNavy,
+                                            backgroundColor: Colors.white,
+                                            side: BorderSide(
+                                              color: TmgColors.primaryNavy
+                                                  .withValues(alpha: 0.3),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 10,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          onPressed: () => _handleEnterpriseSso(
+                                            EnterpriseSsoProvider.googleWorkspace,
+                                          ),
+                                          icon: const CircleAvatar(
+                                            radius: 8,
+                                            backgroundColor: Color(0xFF4285F4),
+                                            child: Text(
+                                              'G',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                          ),
+                                          label: const Text(
+                                            'Google SSO',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 11.5,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor:
+                                                TmgColors.primaryNavy,
+                                            backgroundColor: Colors.white,
+                                            side: BorderSide(
+                                              color: TmgColors.primaryNavy
+                                                  .withValues(alpha: 0.3),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 10,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          onPressed: () => _handleEnterpriseSso(
+                                            EnterpriseSsoProvider
+                                                .microsoftEntraId,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.window_rounded,
+                                            size: 16,
+                                            color: Color(0xFF00A4EF),
+                                          ),
+                                          label: const Text(
+                                            'Microsoft SSO',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 11.5,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: TmgColors.primaryNavy,
                                       backgroundColor: Colors.white,
                                       side: BorderSide(
                                         color: TmgColors.primaryNavy.withValues(
-                                          alpha: 0.3,
+                                          alpha: 0.25,
                                         ),
                                       ),
                                       padding: const EdgeInsets.symmetric(
-                                        vertical: 11,
+                                        vertical: 10,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
                                     ),
                                     onPressed: () async {
@@ -2254,21 +2134,51 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       );
                                     },
                                     icon: const Icon(
-                                      Icons.person_add_alt_1_rounded,
-                                      size: 17,
+                                      Icons.handshake_outlined,
+                                      size: 16,
                                     ),
                                     label: const Text(
-                                      'Apply to Supply, Deliver & Earn',
+                                      'Join TMG Partner Network',
                                       style: TextStyle(
                                         fontWeight: FontWeight.w700,
-                                        fontSize: 12.5,
+                                        fontSize: 12,
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 6),
+                                  OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: TmgColors.primaryNavy,
+                                      backgroundColor: Colors.white,
+                                      side: BorderSide(
+                                        color: TmgColors.primaryNavy.withValues(
+                                          alpha: 0.25,
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 10,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    onPressed: _openCloudAccountRecoverySheet,
+                                    icon: const Icon(
+                                      Icons.cloud_sync_outlined,
+                                      size: 16,
+                                    ),
+                                    label: const Text(
+                                      'Cloud Account & Recovery',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
+                          ],
                           const SizedBox(height: 8),
                           TextButton(
                             onPressed: () => setState(() {
