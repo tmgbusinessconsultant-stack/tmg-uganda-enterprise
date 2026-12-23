@@ -1998,6 +1998,163 @@ function _parseUserAgentSummary(uaRaw) {
   return os ? `${browser} (${os})` : browser;
 }
 
+async function verifyTenantSecurityOwner(req, res, authClient = admin.auth(), firestoreDb = db) {
+  const authHeader = String(req.headers.authorization || "");
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!idToken) {
+    res.status(401).json({ error: "Missing Firebase ID token" });
+    return null;
+  }
+  if (!admin.apps.length && authClient === admin.auth()) {
+    res.status(503).json({ error: "Firebase Admin SDK not initialized" });
+    return null;
+  }
+  let decoded;
+  try {
+    decoded = await authClient.verifyIdToken(idToken, true);
+  } catch (_) {
+    res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+    return null;
+  }
+  const businessId = String((req.body || {}).businessId || "").trim();
+  if (!/^[a-zA-Z0-9_-]{4,128}$/.test(businessId)) {
+    res.status(400).json({ error: "A valid businessId is required" });
+    return null;
+  }
+  const uid = String(decoded.uid || "").trim();
+  const tenantRef = firestoreDb.collection("businesses").doc(businessId);
+  const [tenantSnap, memberSnap] = await Promise.all([
+    tenantRef.get(),
+    tenantRef.collection("members").doc(uid).get(),
+  ]);
+  if (!tenantSnap.exists) {
+    res.status(404).json({ error: "Workspace not found" });
+    return null;
+  }
+  const tenantData = tenantSnap.data() || {};
+  const memberData = memberSnap.exists ? (memberSnap.data() || {}) : {};
+  const memberStatus = String(memberData.status || "").trim().toUpperCase();
+  const memberRole = String(memberData.role || "").trim().toUpperCase();
+  const memberPerms = Array.isArray(memberData.permissions) ? memberData.permissions.map(String) : [];
+
+  const isOwnerOrSecurityAdmin =
+    String(tenantData.ownerUid || "") === uid ||
+    (memberSnap.exists &&
+      (memberStatus === "ACTIVE" || memberStatus === "") &&
+      (["OWNER", "BOSS", "PERSONAL"].includes(memberRole) ||
+        memberPerms.includes("security.devices.manage") ||
+        memberPerms.includes("tenant.update")));
+
+  if (!isOwnerOrSecurityAdmin) {
+    res.status(403).json({ error: "An active owner actor session is required" });
+    return null;
+  }
+  return { decoded, uid, businessId, tenantRef };
+}
+
+function createRevokeTenantDeviceHandler({ authClient = admin.auth(), firestoreDb = db } = {}) {
+  return async (req, res) => {
+    try {
+      const ctx = await verifyTenantSecurityOwner(req, res, authClient, firestoreDb);
+      if (!ctx) return;
+
+      const targetDeviceId = String((req.body || {}).targetDeviceId || "").trim();
+      if (!/^[a-zA-Z0-9._:-]{4,160}$/.test(targetDeviceId)) {
+        return res.status(400).json({ error: "A valid targetDeviceId is required" });
+      }
+
+      const deviceRef = ctx.tenantRef.collection("trusted_devices").doc(targetDeviceId);
+      const auditRef = ctx.tenantRef.collection("security_events").doc();
+      const nowIso = new Date().toISOString();
+
+      await firestoreDb.runTransaction(async (tx) => {
+        const deviceSnap = await tx.get(deviceRef);
+        if (!deviceSnap.exists) {
+          const missing = new Error("Trusted device not found");
+          missing.code = "trusted-device-not-found";
+          throw missing;
+        }
+        const device = deviceSnap.data() || {};
+        if (String(device.businessId || ctx.businessId) !== ctx.businessId || device.revoked === true) {
+          const conflict = new Error("Trusted device is not active");
+          conflict.code = "trusted-device-not-active";
+          throw conflict;
+        }
+        tx.update(deviceRef, {
+          revoked: true,
+          revokedByUid: ctx.uid,
+          revokedAtUtc: nowIso,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        tx.create(auditRef, {
+          eventType: "DEVICE_REVOKED",
+          businessId: ctx.businessId,
+          targetDeviceId,
+          actorUid: ctx.uid,
+          timestampUtc: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      });
+
+      return res.status(200).json({ success: true, targetDeviceId });
+    } catch (err) {
+      if (err && err.code === "trusted-device-not-found") {
+        return res.status(404).json({ error: "Trusted device not found" });
+      }
+      if (err && err.code === "trusted-device-not-active") {
+        return res.status(409).json({ error: err.message });
+      }
+      console.error("POST /revokeTenantDevice failed:", err);
+      return res.status(500).json({ error: "Unable to revoke tenant device" });
+    }
+  };
+}
+
+function createRevokeAllTenantDevicesHandler({ authClient = admin.auth(), firestoreDb = db } = {}) {
+  return async (req, res) => {
+    try {
+      const ctx = await verifyTenantSecurityOwner(req, res, authClient, firestoreDb);
+      if (!ctx) return;
+
+      const devicesSnap = await ctx.tenantRef.collection("trusted_devices").get();
+      const batch = firestoreDb.batch();
+      let revokedCount = 0;
+      const nowIso = new Date().toISOString();
+
+      devicesSnap.forEach((doc) => {
+        if ((doc.data() || {}).revoked !== true) {
+          batch.update(doc.ref, {
+            revoked: true,
+            revokedAt: admin.firestore.FieldValue.serverTimestamp(),
+            revokedAtUtc: nowIso,
+            revokedByUid: ctx.uid,
+            revokedReason: "LOGOUT_ALL_DEVICES",
+          });
+          revokedCount += 1;
+        }
+      });
+
+      const auditRef = ctx.tenantRef.collection("security_events").doc();
+      batch.set(auditRef, {
+        eventType: "ALL_DEVICES_REVOKED",
+        businessId: ctx.businessId,
+        actorUid: ctx.uid,
+        revokedCount,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
+      await authClient.revokeRefreshTokens(ctx.uid);
+
+      return res.status(200).json({ ok: true, revokedCount });
+    } catch (err) {
+      console.error("POST /revokeAllTenantDevices failed:", err);
+      return res.status(500).json({ error: "Unable to revoke all tenant devices" });
+    }
+  };
+}
+
+app.post("/revokeTenantDevice", createRevokeTenantDeviceHandler());
+app.post("/revokeAllTenantDevices", createRevokeAllTenantDevicesHandler());
+
 app.get("/api/device-telemetry", async (req, res) => {
   try {
     const fwd = String(req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim();
