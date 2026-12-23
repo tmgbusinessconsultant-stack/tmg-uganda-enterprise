@@ -14,8 +14,8 @@
     "android": "v5.6.9: Signed Android APK/AAB with Super Admin Cloud HQ, offline-first sync & executive AI briefing.",
     "windows": "v5.6.9: Signed Windows Setup (.exe) & Portable ZIP with Super Admin Cloud HQ & offline workspace sync."
   },
-  "downloadUrl": "https://github.com",
-  "androidApkUrl": "https://github.com",
-  "windowsSetupUrl": "https://github.com",
-  "windowsZipUrl": "https://github.com"
+  "downloadUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest",
+  "androidApkUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Android.apk",
+  "windowsSetupUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Windows-Setup.exe",
+  "windowsZipUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Business-Suite-Windows.zip"
 }
