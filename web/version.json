@@ -1,21 +1,21 @@
 {
-    "version":  "5.6.8",
-    "build_number":  143,
-    "latestVersion":  "5.6.8",
-    "buildNumber":  143,
-    "webVersion":  "5.6.8",
-    "webBuildNumber":  143,
-    "androidVersion":  "5.6.8",
-    "windowsVersion":  "5.6.8",
-    "latestInstallerVersion":  "5.6.8",
-    "releaseNotes":  "TMG Enterprise v5.6.8: Real-World Device \u0026 IP Geolocation Telemetry, Auth \u0026 Account Recovery, PowerBI Resilience \u0026 Signed Installers",
-    "platformReleaseNotes":  {
-                                 "web":  "v5.6.8: Render tenant provisioning \u0026 recovery, email verification cooldown, partner session restoration, PowerBI resilience \u0026 AI status clarity.",
-                                 "android":  "v5.6.7: Signed Android APK/AAB with live online/offline indicator \u0026 executive briefing.",
-                                 "windows":  "v5.6.7: Signed Windows Setup (.exe) \u0026 Portable ZIP with offline-first workspace sync."
-                             },
-    "downloadUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest",
-    "androidApkUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Android.apk",
-    "windowsSetupUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Windows-Setup.exe",
-    "windowsZipUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Business-Suite-Windows.zip"
+  "version": "5.6.9",
+  "build_number": 144,
+  "latestVersion": "5.6.9",
+  "buildNumber": 144,
+  "webVersion": "5.6.9",
+  "webBuildNumber": 144,
+  "androidVersion": "5.6.9",
+  "windowsVersion": "5.6.9",
+  "latestInstallerVersion": "5.6.9",
+  "releaseNotes": "TMG Enterprise v5.6.9: Verified AI Gateway, Firestore Security Rules, Super Admin Cloud HQ, Cross-Device Client Sync & Signed Installers",
+  "platformReleaseNotes": {
+    "web": "v5.6.9: Server-verified Super Admin HQ, Render tenant provisioning & recovery, email verification, and grounded Gemini 2.5 AI.",
+    "android": "v5.6.9: Signed Android APK/AAB with Super Admin Cloud HQ, offline-first sync & executive AI briefing.",
+    "windows": "v5.6.9: Signed Windows Setup (.exe) & Portable ZIP with Super Admin Cloud HQ & offline workspace sync."
+  },
+  "downloadUrl": "https://github.com",
+  "androidApkUrl": "https://github.com",
+  "windowsSetupUrl": "https://github.com",
+  "windowsZipUrl": "https://github.com"
 }
