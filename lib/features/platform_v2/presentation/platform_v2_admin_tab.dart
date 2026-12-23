@@ -188,14 +188,38 @@ class _PlatformV2AdminTabState extends State<PlatformV2AdminTab> {
           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: TmgColors.primaryNavy),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            Chip(label: Text('Registered Users: ${users.length}')),
-            Chip(label: Text('Personal: $personalCount')),
-            Chip(label: Text('Business: $businessCount')),
-          ],
+        Card(
+          elevation: 1,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'ACCOUNT MANAGEMENT & TENANT OVERSIGHT CENTER',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12,
+                    color: TmgColors.primaryNavy,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Chip(label: Text('Registered Identities: ${users.length}')),
+                    Chip(label: Text('Business Tenants: ${widget.store?.businesses.where((b) => !b.isPersonal).length ?? businessCount}')),
+                    Chip(label: Text('Personal Accounts: $personalCount')),
+                    Chip(label: Text('Network Partners: ${widget.store?.allPartners.length ?? 0}')),
+                    Chip(label: Text('Suppliers: ${widget.store?.suppliers.length ?? 0}')),
+                    Chip(label: Text('Pending Sync Queue: ${widget.store?.pendingSyncCount ?? 0}')),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         Card(

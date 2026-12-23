@@ -55,6 +55,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   late final MarketConfig _marketCfg = widget.initialMarketConfig;
   String? _errorMsg;
   bool _showSuperAdminChip = false;
+  bool _showOtherLoginOptions = false;
   bool _biometricAvailable = false;
   String _biometricLabel = 'Unlock with Fingerprint / Face ID';
   final LocalAuthentication _localAuth = LocalAuthentication();
@@ -726,6 +727,64 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
 
   void _enterCreatedWorkspace() {
     widget.store.loginAsBoss(phoneOrName: _createdPhone, pin: _createdPin);
+  }
+
+  void _openCloudAccountRecoverySheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          MediaQuery.of(ctx).viewInsets.bottom + 20,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Cloud Account & Recovery',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+                color: TmgColors.primaryNavy,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Recover your local 4-digit PIN, restore an existing cloud workspace, or sign in after continuing offline.',
+              style: TextStyle(fontSize: 12.5, color: Colors.black54),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.pin_outlined, color: TmgColors.primaryNavy),
+              title: const Text('Reset 4-Digit Owner PIN', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+              subtitle: const Text('Verify registered phone, branch & owner email', style: TextStyle(fontSize: 11.5)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _openForgotPinDialog();
+              },
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.cloud_sync_outlined, color: TmgColors.executiveGreen),
+              title: const Text('Sign In with Cloud Email & Password', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+              subtitle: const Text('Restore verified workspace across devices or verify pending email', style: TextStyle(fontSize: 11.5)),
+              onTap: () {
+                Navigator.pop(ctx);
+                setState(() => _role = 'BOSS');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _openForgotPinDialog() {
@@ -1639,7 +1698,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         'Supplier',
                                         Icons.local_shipping,
                                       ),
-                                      ('PARTNER', 'Partner', Icons.handshake),
+                                      if (_showOtherLoginOptions ||
+                                          _role == 'PARTNER')
+                                        ('PARTNER', 'Partner', Icons.handshake),
                                       if (_showSuperAdminChip ||
                                           _role == 'ADMIN')
                                         (
@@ -1702,6 +1763,30 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       ),
                                   ],
                                 ),
+                                  const SizedBox(height: 6),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton.icon(
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      onPressed: () => setState(
+                                        () => _showOtherLoginOptions = !_showOtherLoginOptions,
+                                      ),
+                                      icon: Icon(
+                                        _showOtherLoginOptions ? Icons.expand_less : Icons.expand_more,
+                                        size: 16,
+                                      ),
+                                      label: Text(
+                                        _showOtherLoginOptions
+                                            ? 'Hide Other Login Options'
+                                            : 'Other Login Options (Network Partner)',
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -1865,6 +1950,26 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   ),
                                 ),
                             ],
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: _openCloudAccountRecoverySheet,
+                              icon: const Icon(Icons.cloud_sync_outlined, size: 14, color: TmgColors.primaryNavy),
+                              label: const Text(
+                                'Cloud Account & Recovery',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: TmgColors.primaryNavy,
+                                ),
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 10),
                           ElevatedButton.icon(

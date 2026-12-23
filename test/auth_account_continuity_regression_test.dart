@@ -2,8 +2,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
+import 'package:tmg_app/features/authentication/app_lock_entry_screen.dart';
 import 'package:tmg_app/features/partners/partner_onboarding_sheet.dart';
+import 'package:tmg_app/features/platform_v2/presentation/platform_v2_admin_tab.dart';
 import 'package:tmg_app/features/settings/data_management_screen.dart';
 import 'package:tmg_app/models/partners/partner_profile.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
@@ -283,6 +286,44 @@ test('Phase 9 & 15: requestEmailChange enforces auth session & Offline AI report
       } finally {
         TmgLiveAiService.forceOfflineMode = false;
       }
+    });
+testWidgets('Phase 11 & 12: AppLockEntryScreen provides progressive disclosure for Other Login Options & Cloud Account Recovery', (tester) async {
+      final store = TmgStore();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Other Login Options'), findsOneWidget);
+      expect(find.text('Cloud Account & Recovery'), findsOneWidget);
+
+      await tester.ensureVisible(find.textContaining('Other Login Options'));
+      await tester.tap(find.textContaining('Other Login Options'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cashier POS'), findsOneWidget);
+      expect(find.text('Partner'), findsOneWidget);
+      expect(find.text('Supplier'), findsOneWidget);
+    });
+
+    testWidgets('Phase 14: PlatformV2AdminTab renders Account Management & Tenant Oversight Center', (tester) async {
+      final store = TmgStore();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PlatformV2AdminTab(store: store),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('ACCOUNT MANAGEMENT & TENANT OVERSIGHT CENTER'), findsOneWidget);
+      expect(find.textContaining('Network Partners:'), findsOneWidget);
+      expect(find.textContaining('Pending Sync Queue:'), findsOneWidget);
     });
   });
 }
