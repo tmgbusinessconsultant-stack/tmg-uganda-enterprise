@@ -3,6 +3,7 @@ import '../core/config/market_config.dart';
 import '../core/constants/business_types.dart';
 import '../features/platform_v2/domain/platform_v2_models.dart';
 import '../features/platform_v2/services/tmg_platform_v2_service.dart';
+import '../services/security/pin_policy_service.dart';
 import '../services/security/pin_security_service.dart';
 
 class BranchModel {
@@ -71,7 +72,7 @@ class WorkerModel {
       id: id,
       name: name,
       branchId: branchId,
-      pin: plainPin.trim(),
+      pin: '',
       pinHash: cred.hash,
       pinSalt: cred.salt,
       pinIterations: cred.iterations,
@@ -81,12 +82,16 @@ class WorkerModel {
   }
 
   bool verifyPin(String candidatePin) {
+    final trimmedStored = pin.trim();
+    if (trimmedStored.startsWith('pbkdf2:') || trimmedStored.startsWith('sha256:')) {
+      return PinPolicyService.verifyPin(candidatePin, trimmedStored);
+    }
     return PinSecurityService.verifyPin(
       candidatePin,
       hash: pinHash,
       salt: pinSalt,
       iterations: pinIterations,
-      legacyPlainPin: pin,
+      legacyPlainPin: trimmedStored,
     );
   }
 }

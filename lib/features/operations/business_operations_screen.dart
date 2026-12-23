@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'supplier_orders_view.dart';
 import '../../widgets/country_phone_field.dart';
 
@@ -606,7 +607,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     final catCtrl = TextEditingController(text: 'General Wholesale');
     final purchaseCtrl = TextEditingController();
     final paidCtrl = TextEditingController();
-    final pinCtrl = TextEditingController(text: '739164');
+    final generatedPin = (100000 + Random.secure().nextInt(900000)).toString();
+    final pinCtrl = TextEditingController(text: generatedPin);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(

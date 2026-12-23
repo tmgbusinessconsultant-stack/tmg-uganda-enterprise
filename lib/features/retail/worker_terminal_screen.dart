@@ -7,6 +7,7 @@ import '../../services/analytics/dashboard_intelligence_engine.dart';
 import '../../services/enterprise/enterprise_p2_engine.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -32,6 +33,7 @@ class WorkerTerminalScreen extends StatefulWidget {
 class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   String _branchId = 'br_1';
   final _pinCtrl = TextEditingController();
+  final _pinFocusNode = FocusNode();
   final _searchCtrl = TextEditingController();
   final _searchFocusNode = FocusNode();
   final _scrollCtrl = ScrollController();
@@ -63,6 +65,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
       interactionsCount: 1,
     );
     _pinCtrl.dispose();
+    _pinFocusNode.dispose();
     _searchCtrl.dispose();
     _searchFocusNode.dispose();
     _scrollCtrl.dispose();
@@ -107,43 +110,57 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         if (finalPayable > widget.store.creditApprovalLimit &&
             widget.store.currentUserRole == 'WORKER') {
           final pinCtrl = TextEditingController();
-          approvalPin = await showDialog<String>(
-            context: context,
-            builder: (dCtx) => AlertDialog(
-              insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-              title: const Text('Supervisor / Owner Credit Approval'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Credit total (${widget.store.currencyCode}) exceeds limit (${widget.store.formatMoney(widget.store.creditApprovalLimit)}). Enter Supervisor or Owner 4-digit PIN:',
+          try {
+            approvalPin = await showDialog<String>(
+              context: context,
+              builder: (dCtx) => AlertDialog(
+                insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+                title: const Text('Supervisor / Owner Credit Approval'),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Credit total (${widget.store.currencyCode}) exceeds limit (${widget.store.formatMoney(widget.store.creditApprovalLimit)}). Enter Supervisor or Owner 4-digit PIN:',
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        key: const Key('pos_credit_approval_pin_field'),
+                        controller: pinCtrl,
+                        autofocus: true,
+                        maxLength: 4,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        obscureText: true,
+                        onSubmitted: (_) =>
+                            Navigator.pop(dCtx, pinCtrl.text.trim()),
+                        decoration: const InputDecoration(
+                          labelText: '4-Digit Approval PIN *',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: pinCtrl,
-                    maxLength: 4,
-                    keyboardType: TextInputType.number,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: '4-Digit Approval PIN *',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dCtx),
+                    child: const Text('Cancel'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pop(dCtx, pinCtrl.text.trim()),
+                    child: const Text('Approve'),
                   ),
                 ],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dCtx),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () => Navigator.pop(dCtx, pinCtrl.text.trim()),
-                  child: const Text('Approve'),
-                ),
-              ],
-            ),
-          );
+            );
+          } finally {
+            pinCtrl.dispose();
+          }
           if (!context.mounted) return;
         }
         final creditErr = widget.store.validateCreditCheckout(
@@ -289,9 +306,39 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
           TextField(
             key: const Key('pos_unlock_pin_field'),
             controller: _pinCtrl,
+            focusNode: _pinFocusNode,
             keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+            ],
             maxLength: 4,
             obscureText: !_revealPosUnlockPin,
+            onSubmitted: (_) {
+              final entered = _pinCtrl.text.trim();
+              final w = branch.workers.where((x) => x.verifyPin(entered));
+              if (w.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: TmgColors.statusRed,
+                    content: Text('Wrong PIN for ${branch.name}!'),
+                  ),
+                );
+                _pinFocusNode.requestFocus();
+                return;
+              }
+              setState(() {
+                _unlocked = true;
+                _workerName = w.first.name;
+                _workerId = w.first.id;
+                _pinCtrl.clear();
+              });
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && _unlocked) {
+                  _searchFocusNode.requestFocus();
+                }
+              });
+            },
             decoration: InputDecoration(
               labelText: 'Worker 4-Digit PIN',
               counterText: '',
@@ -299,8 +346,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 icon: Icon(
                   _revealPosUnlockPin ? Icons.visibility_off : Icons.visibility,
                 ),
-                onPressed: () =>
-                    setState(() => _revealPosUnlockPin = !_revealPosUnlockPin),
+                onPressed: () {
+                  setState(() => _revealPosUnlockPin = !_revealPosUnlockPin);
+                  _pinFocusNode.requestFocus();
+                },
               ),
               border: const OutlineInputBorder(),
             ),
@@ -314,9 +363,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
             onPressed: () {
-              final w = branch.workers.where(
-                (x) => x.pin == _pinCtrl.text.trim(),
-              );
+              final entered = _pinCtrl.text.trim();
+              final w = branch.workers.where((x) => x.verifyPin(entered));
               if (w.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -324,6 +372,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     content: Text('Wrong PIN for ${branch.name}!'),
                   ),
                 );
+                _pinFocusNode.requestFocus();
                 return;
               }
               setState(() {
@@ -331,6 +380,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 _workerName = w.first.name;
                 _workerId = w.first.id;
                 _pinCtrl.clear();
+              });
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && _unlocked) {
+                  _searchFocusNode.requestFocus();
+                }
               });
             },
             icon: const Icon(Icons.lock_open),
@@ -627,7 +681,6 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               TextField(
                 controller: _searchCtrl,
                 focusNode: _searchFocusNode,
-                autofocus: true,
                 decoration: InputDecoration(
                   hintText:
                       'Type ${config.itemLabel.toLowerCase()} name or barcode to filter...',
@@ -1746,9 +1799,14 @@ child: Wrap(
                   if (needsSup) ...[
                     const SizedBox(height: 10),
                     TextField(
+                      key: const Key('pos_supervisor_approval_pin_field'),
                       controller: supPinCtrl,
                       maxLength: 4,
                       keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
                       obscureText: true,
                       decoration: const InputDecoration(
                         labelText:
