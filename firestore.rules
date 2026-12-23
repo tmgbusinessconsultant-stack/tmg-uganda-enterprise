@@ -565,6 +565,7 @@ service cloud.firestore {
       allow create: if isPlatformAdmin() || (
         isSignedIn() &&
         request.resource.data.partnerId == partnerId &&
+        request.resource.data.firebaseUid == request.auth.uid &&
         request.resource.data.verificationStatus == 'pendingVerification' &&
         request.resource.data.isBlacklisted == false
       );
@@ -572,6 +573,7 @@ service cloud.firestore {
         isPartnerActor(partnerId) &&
         resource.data.isBlacklisted == false &&
         request.resource.data.partnerId == resource.data.partnerId &&
+        request.resource.data.firebaseUid == resource.data.firebaseUid &&
         request.resource.data.verificationStatus == resource.data.verificationStatus &&
         request.resource.data.isBlacklisted == resource.data.isBlacklisted &&
         request.resource.data.trustScore == resource.data.trustScore &&

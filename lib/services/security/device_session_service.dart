@@ -388,6 +388,30 @@ class DeviceSessionService {
     });
   }
 
+  static Future<void> revokeAllDevices({
+    required String businessId,
+    required String revokedBy,
+  }) async {
+    final user = FirebaseAuthGuard.currentUser;
+    final claims =
+        (await user?.getIdTokenResult())?.claims ?? const <String, dynamic>{};
+    if (user == null ||
+        user.isAnonymous ||
+        claims['actorSession'] != true ||
+        claims['businessId'] != businessId ||
+        businessId.isEmpty) {
+      throw StateError(
+        'An active tenant owner actor session is required for account-wide revocation.',
+      );
+    }
+    if (revokedBy.trim().isEmpty) {
+      throw ArgumentError.value(revokedBy, 'revokedBy', 'Must not be empty.');
+    }
+    await _postFunction('revokeAllTenantDevices', {
+      'businessId': businessId,
+    });
+  }
+
   static Future<Map<String, dynamic>> _postFunction(
     String functionName,
     Map<String, dynamic> body,

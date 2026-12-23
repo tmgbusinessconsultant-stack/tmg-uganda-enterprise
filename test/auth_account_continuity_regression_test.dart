@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -322,8 +324,132 @@ testWidgets('Phase 11 & 12: AppLockEntryScreen provides progressive disclosure f
       await tester.pumpAndSettle();
 
       expect(find.textContaining('ACCOUNT MANAGEMENT & TENANT OVERSIGHT CENTER'), findsOneWidget);
-      expect(find.textContaining('Network Partners:'), findsOneWidget);
+      expect(find.textContaining('Verified Partners:'), findsOneWidget);
+      expect(find.textContaining('Pending Partner KYC:'), findsOneWidget);
       expect(find.textContaining('Pending Sync Queue:'), findsOneWidget);
+    });
+test('Phase A: Partner PINs use PBKDF2-salted hashes, migrate legacy SHA-256 hashes, and block pending/blacklisted login', () async {
+      final store = TmgStore();
+      final registered = store.registerPartnerProfile(
+        PartnerProfile(
+          partnerId: 'draft_1',
+          type: PartnerType.deliveryRider,
+          fullName: 'Salim Al-Mansoor',
+          phone: '+97455123456',
+          email: 'salim@dohadelivery.qa',
+          countryCode: 'QA',
+          city: 'Doha',
+          currencyCode: 'QAR',
+          accessPin: '4927',
+          createdAt: DateTime.now(),
+        ),
+      );
+      expect(registered.accessPin.startsWith('pbkdf2:'), isTrue);
+
+      // Pending partner cannot gain verified session via loginAsPartner, but can check application status
+      expect(
+        store.loginAsPartner(phoneOrId: '+97455123456', plainPin: '4927'),
+        contains('pending KYC verification'),
+      );
+      expect(
+        store.checkPartnerApplicationStatus(phoneOrId: '+97455123456', plainPin: '4927'),
+        PartnerVerificationStatus.pendingVerification,
+      );
+
+      // Simulate legacy SHA-256 partner hash and verify seamless PBKDF2 migration after verification
+      final legacySha = sha256.convert(utf8.encode('tmg_partner_salt:7384')).toString();
+      final legacyPartner = PartnerProfile(
+        partnerId: 'PRT-LEGACY-01',
+        type: PartnerType.serviceProvider,
+        fullName: 'Legacy Partner',
+        phone: '+256772998877',
+        accessPin: legacySha,
+        verificationStatus: PartnerVerificationStatus.verified,
+        createdAt: DateTime.now(),
+      );
+      store.allPartners.add(legacyPartner);
+
+      expect(store.loginAsPartner(phoneOrId: '+256772998877', plainPin: '7384'), isNull);
+      final migrated = store.allPartners.firstWhere((p) => p.partnerId == 'PRT-LEGACY-01');
+      expect(migrated.accessPin.startsWith('pbkdf2:'), isTrue);
+
+      // Blacklisted partner is immediately blocked from establishing a session
+      store.logoutPartner();
+      final bIdx = store.allPartners.indexWhere((p) => p.partnerId == 'PRT-LEGACY-01');
+      store.allPartners[bIdx] = store.allPartners[bIdx].copyWith(isBlacklisted: true);
+      expect(
+        store.loginAsPartner(phoneOrId: '+256772998877', plainPin: '7384'),
+        contains('blacklisted'),
+      );
+    });
+
+    test('Phase B: logoutAllDevices increments sessionGeneration, clears all sessions & preserves local workspaces', () async {
+      final store = TmgStore();
+      store.tryRegisterAndLoginBoss(
+        bossName: 'Doha HQ Enterprise',
+        phone: '+97455990011',
+        bossPin: '6183',
+        type: BusinessType.retail,
+        planName: 'Enterprise Plan',
+        feeUGX: 150000,
+        branchName: 'West Bay Main',
+        openTime: '08:00',
+        closeTime: '22:00',
+        workerName: 'Cashier Alpha',
+        workerPin: '4729',
+      );
+      final bizId = store.activeBusiness.id;
+      final beforeGen = store.sessionGeneration;
+
+      await store.logoutAllDevices();
+      expect(store.sessionGeneration, beforeGen + 1);
+      expect(store.currentUserRole, isNull);
+      expect(store.activeWorkerId, isNull);
+      expect(store.businesses.any((b) => b.id == bizId), isTrue);
+    });
+test('Phase C: Cross-device tenant restoration hydrates tenant-scoped inventory & customers while blocking cross-tenant injection', () {
+      final store = TmgStore();
+      final restored = store.hydrateCloudTenantToSession({
+        'id': 'biz_doha_cross_01',
+        'bossName': 'Doha Global Foods',
+        'phone': '+97455443322',
+        'email': 'ops@dohaglobal.qa',
+        'currencyCode': 'QAR',
+        'countryCode': 'QA',
+        'products': [
+          {
+            'id': 'prod_valid_01',
+            'businessId': 'biz_doha_cross_01',
+            'branchId': 'br_main_biz_doha_cross_01',
+            'name': 'Premium Saffron 10g',
+            'sellingPriceUGX': 120.0,
+            'buyingPriceUGX': 80.0,
+            'stockQty': 25,
+          },
+          {
+            'id': 'prod_forged_other_tenant',
+            'businessId': 'biz_unrelated_99',
+            'branchId': 'br_other',
+            'name': 'Injected Item',
+            'sellingPriceUGX': 50.0,
+            'buyingPriceUGX': 20.0,
+            'stockQty': 5,
+          },
+        ],
+        'customers': [
+          {
+            'id': 'cust_valid_01',
+            'businessId': 'biz_doha_cross_01',
+            'name': 'Al Rayyan Hotel Group',
+            'phone': '+97444001122',
+          },
+        ],
+      });
+
+      expect(restored.id, 'biz_doha_cross_01');
+      expect(store.allCatalogItems.any((p) => p.id == 'prod_valid_01'), isTrue);
+      expect(store.allCatalogItems.any((p) => p.id == 'prod_forged_other_tenant'), isFalse);
+      expect(store.allCustomers.any((c) => c.id == 'cust_valid_01'), isTrue);
     });
   });
 }

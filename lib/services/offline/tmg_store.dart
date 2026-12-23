@@ -5118,7 +5118,7 @@ class TmgStore extends ChangeNotifier {
     return false;
   }
 
-  void logoutAllDevices() {
+  Future<void> logoutAllDevices() async {
     sessionGeneration++;
     final actor = loggedInUserName.isEmpty
         ? activeBusiness.bossName
@@ -5133,10 +5133,20 @@ class TmgStore extends ChangeNotifier {
       details:
           'Executed Logout From All Devices (session v$sessionGeneration).',
     );
-    logout();
+    if (FirebaseAuthGuard.isFirebaseReady && bizId.isNotEmpty) {
+      try {
+        await DeviceSessionService.revokeAllDevices(
+          businessId: bizId,
+          revokedBy: actor,
+        );
+      } catch (e) {
+        debugPrint('Remote device revocation deferred/offline: $e');
+      }
+    }
+    await logout(signOutCloud: true);
   }
 
-  void logout({bool signOutCloud = true}) {
+  Future<void> logout({bool signOutCloud = true}) async {
     stopRealtimeCloudSync();
     currentUserRole = null;
     activeWorkerId = null;
@@ -5157,7 +5167,7 @@ class TmgStore extends ChangeNotifier {
     loggedInBranchId = null;
     cart.clear();
     if (signOutCloud && FirebaseAuthGuard.isFirebaseReady) {
-      unawaited(FirebaseAuthGuard.signOutCurrent());
+      await FirebaseAuthGuard.signOutCurrent();
     }
     _saveToDisk();
     notifyListeners();
@@ -5248,9 +5258,84 @@ class TmgStore extends ChangeNotifier {
     activeBusinessId = restored.id;
     currentUserRole = isPersonal ? 'PERSONAL' : 'BOSS';
     loggedInUserName = restored.bossName;
+
+    // Hydrate tenant-scoped branches, inventory, workers, customers & sales records if included in snapshot
+    final rawBranches = tenant['branches'];
+    if (rawBranches is List && rawBranches.isNotEmpty) {
+      final parsedBranches = rawBranches
+          .whereType<Map>()
+          .map(
+            (m) => BranchModel(
+              id: (m['id'] ?? 'br_${DateTime.now().microsecondsSinceEpoch}').toString(),
+              name: (m['name'] ?? 'Branch').toString(),
+              openTime: (m['openTime'] ?? '08:00').toString(),
+              closeTime: (m['closeTime'] ?? '21:00').toString(),
+              workers: const [],
+            ),
+          )
+          .toList();
+      if (parsedBranches.isNotEmpty) {
+        final bIdx = businesses.indexWhere((b) => b.id == restored.id);
+        if (bIdx != -1) {
+          businesses[bIdx] = businesses[bIdx].copyWith(branches: parsedBranches);
+        }
+      }
+    }
+    final rawWorkers = tenant['workers'];
+    if (rawWorkers is List) {
+      for (final item in rawWorkers.whereType<Map>()) {
+        final m = Map<String, dynamic>.from(item);
+        if ((m['businessId'] ?? restored.id).toString() == restored.id) {
+          restoreWorker(m);
+        }
+      }
+    }
+    final rawProducts = tenant['products'];
+    if (rawProducts is List) {
+      for (final item in rawProducts.whereType<Map>()) {
+        final m = Map<String, dynamic>.from(item);
+        final itemId = (m['id'] ?? '').toString();
+        if ((m['businessId'] ?? '').toString() == restored.id &&
+            !allCatalogItems.any((p) => p.id == itemId)) {
+          restoreCatalogItem(m);
+        }
+      }
+    }
+    final rawCustomers = tenant['customers'];
+    if (rawCustomers is List) {
+      for (final item in rawCustomers.whereType<Map>()) {
+        final m = Map<String, dynamic>.from(item);
+        final cust = CustomerModel(
+          id: (m['id'] ?? 'cust_').toString(),
+          businessId: (m['businessId'] ?? '').toString(),
+          name: (m['name'] ?? 'Customer').toString(),
+          phone: (m['phone'] ?? '').toString(),
+          lastVisitAt: DateTime.tryParse((m['lastVisitAt'] ?? '').toString()) ?? DateTime.now(),
+        );
+        if (cust.businessId == restored.id &&
+            !allCustomers.any((c) => c.id == cust.id)) {
+          allCustomers.add(cust);
+        }
+      }
+    }
+    final rawRecords = tenant['records'];
+    if (rawRecords is List) {
+      for (final item in rawRecords.whereType<Map>()) {
+        final m = Map<String, dynamic>.from(item);
+        final recId = (m['id'] ?? '').toString();
+        if ((m['businessId'] ?? '').toString() == restored.id &&
+            !allRecords.any((r) => r.id == recId)) {
+          restoreSale(m);
+        }
+      }
+    }
+
+    if (FirebaseSyncService.isFirebaseReady) {
+      startRealtimeCloudSync(restored.id);
+    }
     _saveToDisk();
     notifyListeners();
-    return restored;
+    return businesses.firstWhere((b) => b.id == restored.id, orElse: () => restored);
   }
 
   void switchActiveBusiness(String businessId) {
@@ -9143,7 +9228,35 @@ class TmgStore extends ChangeNotifier {
 
   String _hashPartnerPin(String rawPin) {
     final cleaned = rawPin.trim();
-    return sha256.convert(utf8.encode('tmg_partner_salt:$cleaned')).toString();
+    return PinPolicyService.hashPin(cleaned);
+  }
+
+  bool _verifyAndMigratePartnerPin(int partnerIndex, String rawPin) {
+    final cleaned = rawPin.trim();
+    if (cleaned.isEmpty || partnerIndex < 0 || partnerIndex >= allPartners.length) {
+      return false;
+    }
+    final stored = allPartners[partnerIndex].accessPin.trim();
+    if (stored.isEmpty) return false;
+    if (PinPolicyService.verifyPin(cleaned, stored)) {
+      if (!stored.startsWith('pbkdf2:')) {
+        allPartners[partnerIndex] = allPartners[partnerIndex].copyWith(
+          accessPin: PinPolicyService.hashPin(cleaned),
+        );
+        _saveToDisk();
+      }
+      return true;
+    }
+    // Legacy fixed-salt SHA-256 compatibility with automatic PBKDF2 upgrade on login
+    final legacyHex = sha256.convert(utf8.encode('tmg_partner_salt:$cleaned')).toString();
+    if (stored == legacyHex) {
+      allPartners[partnerIndex] = allPartners[partnerIndex].copyWith(
+        accessPin: PinPolicyService.hashPin(cleaned),
+      );
+      _saveToDisk();
+      return true;
+    }
+    return false;
   }
 
   PartnerProfile registerPartnerProfile(PartnerProfile draft) {
@@ -9868,30 +9981,61 @@ class TmgStore extends ChangeNotifier {
     return true;
   }
 
+  /// Allows a partner applicant to safely check their KYC status without granting verified partner privileges.
+  PartnerVerificationStatus? checkPartnerApplicationStatus({
+    required String phoneOrId,
+    required String plainPin,
+  }) {
+    final q = phoneOrId.trim().toLowerCase();
+    for (var i = 0; i < allPartners.length; i++) {
+      final p = allPartners[i];
+      if ((p.phone.trim().toLowerCase() == q ||
+              p.partnerId.trim().toLowerCase() == q) &&
+          _verifyAndMigratePartnerPin(i, plainPin)) {
+        return allPartners[i].verificationStatus;
+      }
+    }
+    return null;
+  }
+
   String? loginAsPartner({
     required String phoneOrId,
     required String plainPin,
   }) {
     final q = phoneOrId.trim().toLowerCase();
-    final hashed = _hashPartnerPin(plainPin);
-    final match = allPartners.where(
-      (p) =>
-          (p.phone.trim().toLowerCase() == q ||
+    int matchedIdx = -1;
+    for (var i = 0; i < allPartners.length; i++) {
+      final p = allPartners[i];
+      if ((p.phone.trim().toLowerCase() == q ||
               p.partnerId.trim().toLowerCase() == q) &&
-          p.accessPin == hashed,
-    );
-    if (match.isEmpty) {
+          _verifyAndMigratePartnerPin(i, plainPin)) {
+        matchedIdx = i;
+        break;
+      }
+    }
+    if (matchedIdx == -1) {
       return 'Invalid Partner phone/ID or 4-digit PIN.';
     }
-    activePartnerSession = match.first;
-    _box?.put('active_partner_id', match.first.partnerId);
+    final partner = allPartners[matchedIdx];
+    if (partner.isBlacklisted) {
+      return 'Partner account is blacklisted or suspended. Contact TMG Compliance.';
+    }
+    if (partner.verificationStatus == PartnerVerificationStatus.suspended ||
+        partner.verificationStatus == PartnerVerificationStatus.rejected) {
+      return 'Partner account is ${partner.verificationStatus.name}.';
+    }
+    if (!partner.isVerified) {
+      return 'Partner account is pending KYC verification.';
+    }
+    activePartnerSession = partner;
+    _box?.put('active_partner_id', partner.partnerId);
     AuditLogService.record(
       actorRole: 'PARTNER',
-      actorName: match.first.fullName,
+      actorName: partner.fullName,
       businessId: activeBusinessId,
       action: 'PARTNER_SIGNED_IN',
       details:
-          'Partner ${match.first.fullName} (${match.first.partnerId}) signed in via PIN',
+          'Partner ${partner.fullName} (${partner.partnerId}) signed in via PBKDF2-verified PIN',
     );
     notifyListeners();
     return null;
@@ -10103,22 +10247,40 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
-  /// Links a Firebase Auth UID to a partner profile after verifying caller ownership or Platform Admin authority.
+  /// Links a Firebase Auth UID to a partner profile only after proving ownership of that specific partner profile or Platform Admin authority.
   String? bindPartnerFirebaseUid({
     required String partnerId,
     required String firebaseUid,
   }) {
     final cleanUid = firebaseUid.trim();
     if (cleanUid.isEmpty) return 'Firebase UID cannot be empty.';
+    final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+    if (pIdx == -1) return 'Partner not found.';
+    final targetPartner = allPartners[pIdx];
+
     final isAdmin = currentUserRole == 'PLATFORM_ADMIN';
     final liveUid = (FirebaseAuthGuard.currentUid ?? '').trim();
+    final liveEmail = (FirebaseAuthGuard.currentEmail ?? '').trim().toLowerCase();
+    final partnerEmail = targetPartner.email.trim().toLowerCase();
+
     final isAuthenticatedPartnerSelf =
         activePartnerSession?.partnerId == partnerId &&
         (!FirebaseAuthGuard.isFirebaseReady || liveUid == cleanUid);
-    final isMatchingFirebaseCaller =
-        FirebaseAuthGuard.isFirebaseReady && liveUid.isNotEmpty && liveUid == cleanUid;
-    if (!isAdmin && !isAuthenticatedPartnerSelf && !isMatchingFirebaseCaller) {
-      return 'Unauthorized partner identity binding: sign in as this partner or Platform Admin.';
+    final isVerifiedEmailOwner =
+        FirebaseAuthGuard.isFirebaseReady &&
+        FirebaseAuthGuard.hasVerifiedEmailIdentity &&
+        liveUid == cleanUid &&
+        partnerEmail.isNotEmpty &&
+        liveEmail == partnerEmail;
+
+    if (!isAdmin && !isAuthenticatedPartnerSelf && !isVerifiedEmailOwner) {
+      return 'Unauthorized partner identity binding: verify ownership of partner $partnerId first.';
+    }
+    if (targetPartner.firebaseUid != null &&
+        targetPartner.firebaseUid!.isNotEmpty &&
+        targetPartner.firebaseUid != cleanUid &&
+        !isAdmin) {
+      return 'Partner profile is already bound to another Firebase account.';
     }
     final duplicateIdx = allPartners.indexWhere(
       (p) => p.firebaseUid == cleanUid && p.partnerId != partnerId,
@@ -10126,19 +10288,28 @@ class TmgStore extends ChangeNotifier {
     if (duplicateIdx != -1) {
       return 'This Firebase account is already linked to another partner profile.';
     }
-    final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
-    if (pIdx == -1) return 'Partner not found.';
-    allPartners[pIdx] = allPartners[pIdx].copyWith(firebaseUid: cleanUid);
+    allPartners[pIdx] = targetPartner.copyWith(firebaseUid: cleanUid);
     AuditLogService.record(
       actorRole: isAdmin ? 'PLATFORM_ADMIN' : 'PARTNER',
-      actorName: allPartners[pIdx].fullName,
+      actorName: targetPartner.fullName,
       businessId: activeBusinessId,
       action: 'PARTNER_FIREBASE_UID_BOUND',
-      details: 'Linked Firebase UID to partner ${allPartners[pIdx].partnerId}',
+      details: 'Linked Firebase UID to partner ${targetPartner.partnerId}',
     );
     _saveToDisk();
     notifyListeners();
     return null;
+  }
+
+  /// Restores partner ecosystem from cloud if needed, then authenticates a verified, non-blacklisted partner by Firebase UID.
+  Future<String?> restoreAndLoginPartnerWithFirebaseUid(String firebaseUid) async {
+    final cleanUid = firebaseUid.trim();
+    if (cleanUid.isEmpty) return 'Invalid Firebase session.';
+    if (!allPartners.any((p) => p.firebaseUid == cleanUid)) {
+      final pulled = await FirebaseSyncService.pullPartnerEcosystem();
+      if (pulled != null) applyPartnerEcosystemSnapshot(pulled);
+    }
+    return loginPartnerWithFirebaseUid(cleanUid);
   }
 
   /// Authenticates a verified, non-blacklisted partner directly from a live Firebase Auth UID.

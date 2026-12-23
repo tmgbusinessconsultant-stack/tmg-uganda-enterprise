@@ -863,6 +863,64 @@ exports.revokeTenantDevice = onRequest(async (req, res) => {
   }
 });
 
+/**
+ * Revoke all trusted devices and refresh tokens for a tenant account (Logout All Devices).
+ */
+exports.revokeAllTenantDevices = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  try {
+    const authHeader = req.headers.authorization || "";
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    const { businessId } = req.body || {};
+    if (!validTenantId(businessId)) {
+      return res.status(400).json({ error: "A valid businessId is required" });
+    }
+
+    const actorContext = await getActiveLocalActorContext(decoded, businessId);
+    const membership = actorContext?.membership;
+    if (!membership || !membership.permissions.includes("security.devices.manage")) {
+      return res.status(403).json({ error: "An active owner actor session is required" });
+    }
+
+    const tenantRef = db.collection("businesses").doc(businessId);
+    const devicesSnap = await tenantRef.collection("trusted_devices").get();
+    const batch = db.batch();
+    let revokedCount = 0;
+    devicesSnap.forEach((doc) => {
+      if (doc.data()?.revoked !== true) {
+        batch.update(doc.ref, {
+          revoked: true,
+          revokedAt: admin.firestore.FieldValue.serverTimestamp(),
+          revokedByUid: decoded.uid,
+          revokedReason: "LOGOUT_ALL_DEVICES",
+        });
+        revokedCount += 1;
+      }
+    });
+    const auditRef = tenantRef.collection("security_events").doc();
+    batch.set(auditRef, {
+      eventType: "ALL_DEVICES_REVOKED",
+      businessId,
+      actorUid: decoded.uid,
+      revokedCount,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
+    await admin.auth().revokeRefreshTokens(decoded.uid);
+    return res.status(200).json({ ok: true, revokedCount });
+  } catch (err) {
+    console.error("revokeAllTenantDevices failed", err);
+    return res.status(500).json({ error: "Unable to revoke all tenant devices" });
+  }
+});
+
 exports.issueTenantSession = onRequest(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
   res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");

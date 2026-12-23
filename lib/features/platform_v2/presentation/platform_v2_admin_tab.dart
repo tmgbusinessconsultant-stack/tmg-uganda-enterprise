@@ -196,13 +196,33 @@ class _PlatformV2AdminTabState extends State<PlatformV2AdminTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'ACCOUNT MANAGEMENT & TENANT OVERSIGHT CENTER',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
-                    color: TmgColors.primaryNavy,
-                  ),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'ACCOUNT MANAGEMENT & TENANT OVERSIGHT CENTER',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12,
+                          color: TmgColors.primaryNavy,
+                        ),
+                      ),
+                    ),
+                    if (widget.store != null)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () async {
+                          await widget.store!.loadRealCloudBusinessesForAdmin();
+                          if (mounted) setState(() {});
+                        },
+                        icon: const Icon(Icons.sync, size: 15),
+                        label: const Text('Refresh Cloud Inventory', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -212,7 +232,8 @@ class _PlatformV2AdminTabState extends State<PlatformV2AdminTab> {
                     Chip(label: Text('Registered Identities: ${users.length}')),
                     Chip(label: Text('Business Tenants: ${widget.store?.businesses.where((b) => !b.isPersonal).length ?? businessCount}')),
                     Chip(label: Text('Personal Accounts: $personalCount')),
-                    Chip(label: Text('Network Partners: ${widget.store?.allPartners.length ?? 0}')),
+                    Chip(label: Text('Verified Partners: ${widget.store?.allPartners.where((p) => p.isVerified).length ?? 0}')),
+                    Chip(label: Text('Pending Partner KYC: ${widget.store?.allPartners.where((p) => !p.isVerified && !p.isBlacklisted).length ?? 0}')),
                     Chip(label: Text('Suppliers: ${widget.store?.suppliers.length ?? 0}')),
                     Chip(label: Text('Pending Sync Queue: ${widget.store?.pendingSyncCount ?? 0}')),
                   ],
