@@ -30,7 +30,8 @@ void main() {
 
   tearDown(() {
     BuyerBackendConfig.enforceBuyerIsolation = false;
-    TmgAiGatewayClient.policyEvaluatorOverride = null;
+    TmgAiGatewayClient.policyEvaluatorOverride =
+        TmgAiGatewayClient.defaultFailClosedPolicyEvaluator;
     TmgAiGatewayClient.httpClientOverride = null;
     TmgAiGatewayClient.gatewayUrlOverride = '';
   });

@@ -31,6 +31,11 @@ try {
     if ($indexHtml -notmatch "<title>Acme Retail Group</title>") {
         throw "apply_buyer_identity.ps1 did not update web/index.html title!"
     }
+    $gradleOut = Get-Content -LiteralPath (Join-Path $brandCopy "android\app\build.gradle.kts") -Raw
+    if ($gradleOut -notmatch 'applicationId = "com\.acmeretail\.marketingstudio"') {
+        throw "apply_buyer_identity.ps1 did not update Android applicationId!"
+    }
+    & "byok-factory\validators\validate_byok_kit.ps1" -PackageDir $brandCopy
 
     Write-Host "4. Testing export_byok_kit.ps1 refuses non-empty DestinationDir..." -ForegroundColor Cyan
     $refusedOverwrite = $false

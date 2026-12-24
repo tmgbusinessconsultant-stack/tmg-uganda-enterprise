@@ -1,10 +1,10 @@
-import '../../core/config/buyer_backend_config.dart';
-
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
+
+import '../../core/config/buyer_backend_config.dart';
 
 class TmgAiGatewayClient {
   static String get defaultGatewayUrl => BuyerBackendConfig.aiProxyUrl;
@@ -47,11 +47,26 @@ class TmgAiGatewayClient {
 
   static http.Client? httpClientOverride;
   static Future<String?> Function()? idTokenProviderOverride;
+
+  static const Set<String> _defaultApprovedModels = <String>{
+    'gemini-2.5-flash',
+    'gemini-2.5-pro',
+    'gemini-2.0-flash',
+  };
+
+  static Future<bool> defaultFailClosedPolicyEvaluator({
+    required String businessId,
+    required String requestedModel,
+  }) async {
+    if (businessId.trim().isEmpty) return false;
+    return _defaultApprovedModels.contains(requestedModel.trim());
+  }
+
   static Future<bool> Function({
     required String businessId,
     required String requestedModel,
   })?
-  policyEvaluatorOverride;
+  policyEvaluatorOverride = defaultFailClosedPolicyEvaluator;
 
   static Uri get resolvedUri {
     final raw = gatewayUrlOverride.trim().isNotEmpty
@@ -159,7 +174,6 @@ class TmgAiGatewayClient {
             final reply = (decoded['reply'] as String?)?.trim() ?? '';
             return reply.isEmpty ? null : reply;
           }
-          // Retry once if Render container is waking up from sleep (502/503/504)
           if (attempt == 0 &&
               (response.statusCode == 502 ||
                   response.statusCode == 503 ||
@@ -171,7 +185,6 @@ class TmgAiGatewayClient {
           return null;
         } catch (e) {
           if (attempt == 0) {
-            // Wake sleeping Render instance and retry once
             await refreshGatewayStatus();
             continue;
           }
