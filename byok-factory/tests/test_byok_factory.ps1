@@ -11,15 +11,28 @@ try {
     if (-not (Test-Path (Join-Path $cfgOut "client_config.env"))) { throw "client_config.env not generated" }
     if (-not (Test-Path (Join-Path $cfgOut "server_secrets.env"))) { throw "server_secrets.env not generated" }
 
-    Write-Host "2. Testing export_byok_kit.ps1 & validate_byok_kit.ps1 (clean export + exact paths)..." -ForegroundColor Cyan
+    Write-Host "2. Testing export_byok_kit.ps1, CycloneDX 1.5 SBOM & validate_byok_kit.ps1..." -ForegroundColor Cyan
     $kitOut = Join-Path $tmpBase "kit_export"
     & "byok-factory\scripts\export_byok_kit.ps1" -KitId "marketing_studio_byok_starter" -DestinationDir $kitOut
     if (-not (Test-Path (Join-Path $kitOut "lib\models\catalog_item_model.dart"))) {
         throw "Expected clean relative path lib\models\catalog_item_model.dart not found!"
     }
+    $sbom = Get-Content -LiteralPath (Join-Path $kitOut "SBOM.json") -Raw | ConvertFrom-Json
+    if ($sbom.bomFormat -ne "CycloneDX" -or $sbom.specVersion -ne "1.5" -or $sbom.components.Count -lt 10) {
+        throw "CycloneDX 1.5 SBOM missing resolved dependency components!"
+    }
     & "byok-factory\validators\validate_byok_kit.ps1" -PackageDir $kitOut
 
-    Write-Host "3. Testing export_byok_kit.ps1 refuses non-empty DestinationDir..." -ForegroundColor Cyan
+    Write-Host "3. Testing apply_buyer_identity.ps1 updates web title & manifest..." -ForegroundColor Cyan
+    $brandCopy = Join-Path $tmpBase "kit_branded"
+    Copy-Item -LiteralPath $kitOut -Destination $brandCopy -Recurse -Force
+    & "byok-factory\scripts\apply_buyer_identity.ps1" -PackageDir $brandCopy -BrandConfigPath "byok-factory\templates\brand_config.template.json"
+    $indexHtml = Get-Content -LiteralPath (Join-Path $brandCopy "web\index.html") -Raw
+    if ($indexHtml -notmatch "<title>Acme Retail Group</title>") {
+        throw "apply_buyer_identity.ps1 did not update web/index.html title!"
+    }
+
+    Write-Host "4. Testing export_byok_kit.ps1 refuses non-empty DestinationDir..." -ForegroundColor Cyan
     $refusedOverwrite = $false
     try {
         & "byok-factory\scripts\export_byok_kit.ps1" -KitId "marketing_studio_byok_starter" -DestinationDir $kitOut
@@ -30,7 +43,20 @@ try {
         throw "export_byok_kit.ps1 FAILED to refuse non-empty DestinationDir!"
     }
 
-    Write-Host "4. Testing validate_byok_kit.ps1 catches leaked API key & service account..." -ForegroundColor Cyan
+    Write-Host "5. Testing validate_byok_kit.ps1 rejects unlisted file tamper & leaked API key..." -ForegroundColor Cyan
+    $tamperFile = Join-Path $kitOut "unlisted_tamper.txt"
+    Set-Content -LiteralPath $tamperFile -Value "unauthorized file injection"
+    $caughtTamper = $false
+    try {
+        & "byok-factory\validators\validate_byok_kit.ps1" -PackageDir $kitOut
+    } catch {
+        $caughtTamper = $true
+    }
+    if (-not $caughtTamper) {
+        throw "validate_byok_kit.ps1 FAILED to reject unlisted file tamper!"
+    }
+    Remove-Item -LiteralPath $tamperFile -Force
+
     $leakyFile = Join-Path $kitOut "leaked_secret.dart"
     Set-Content -LiteralPath $leakyFile -Value "const kLeaked = 'AIzaSyDummyLeakedKey12345678901234567890123';"
     $caughtLeak = $false
@@ -43,7 +69,7 @@ try {
         throw "validate_byok_kit.ps1 FAILED to catch leaked API key!"
     }
 
-    Write-Host "`n=== SPRINT 5 BYOK WHITE-LABEL FACTORY TESTS PASSED (4/4) ===" -ForegroundColor Green
+    Write-Host "`n=== SPRINT 5F BYOK WHITE-LABEL FACTORY TESTS PASSED (5/5) ===" -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $tmpBase) {
         Remove-Item -LiteralPath $tmpBase -Recurse -Force -ErrorAction SilentlyContinue

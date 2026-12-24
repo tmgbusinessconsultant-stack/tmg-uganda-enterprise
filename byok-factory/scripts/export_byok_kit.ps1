@@ -157,19 +157,66 @@ self.addEventListener('push', function(event) {});
 
 [System.IO.File]::WriteAllText((Join-Path $fullDest "BYOK_KIT_MANIFEST.json"), ($kit | ConvertTo-Json -Depth 5), $utf8)
 
-# Generate Software Bill of Materials (SBOM.json)
+# Generate CycloneDX 1.5 Software Bill of Materials (SBOM.json) with resolved Dart & Node dependency versions
+$components = New-Object System.Collections.Generic.List[object]
+
+$lockPath = Join-Path $fullDest "pubspec.lock"
+if (Test-Path -LiteralPath $lockPath) {
+    $lockLines = Get-Content -LiteralPath $lockPath
+    $currentPkg = $null
+    foreach ($ln in $lockLines) {
+        if ($ln -match '^\s{2}([a-zA-Z0-9_]+):\s*$') {
+            $currentPkg = $Matches[1]
+        } elseif ($null -ne $currentPkg -and $ln -match '^\s{4}version:\s*"([^"]+)"') {
+            $ver = $Matches[1]
+            $components.Add([ordered]@{
+                type = "library"
+                name = $currentPkg
+                version = $ver
+                purl = "pkg:pub/$currentPkg@$ver"
+            })
+            $currentPkg = $null
+        }
+    }
+}
+
+$nodePkgPath = Join-Path $fullDest "render-backend\package.json"
+if (Test-Path -LiteralPath $nodePkgPath) {
+    $nodePkg = Get-Content -LiteralPath $nodePkgPath -Raw | ConvertFrom-Json
+    if ($null -ne $nodePkg.dependencies) {
+        foreach ($prop in $nodePkg.dependencies.PSObject.Properties) {
+            $cleanVer = $prop.Value.ToString().TrimStart('^','~')
+            $components.Add([ordered]@{
+                type = "library"
+                name = $prop.Name
+                version = $cleanVer
+                purl = "pkg:npm/$($prop.Name)@$cleanVer"
+            })
+        }
+    }
+}
+
 $exportedFiles = Get-ChildItem -LiteralPath $fullDest -Recurse -File | Sort-Object FullName
 $sbomObj = [ordered]@{
-    sbomFormat = "TMG-BYOK-SBOM-1.0"
-    generatedAtUtc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-    kitId = $kit.kitId
-    displayName = $kit.displayName
-    entryPoint = $kit.entryPoint
-    totalFiles = $exportedFiles.Count
-    clientBuildDefines = $kit.clientBuildDefines
-    serverOnlySecrets = $kit.serverOnlySecrets
+    bomFormat = "CycloneDX"
+    specVersion = "1.5"
+    version = 1
+    metadata = [ordered]@{
+        timestamp = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+        component = [ordered]@{
+            type = "application"
+            name = $kit.kitId
+            version = $manifest.schemaVersion
+            description = $kit.displayName
+        }
+        properties = @(
+            @{ name = "entryPoint"; value = $kit.entryPoint },
+            @{ name = "totalExportedFiles"; value = "$($exportedFiles.Count)" }
+        )
+    }
+    components = $components
 }
-[System.IO.File]::WriteAllText((Join-Path $fullDest "SBOM.json"), ($sbomObj | ConvertTo-Json -Depth 5), $utf8)
+[System.IO.File]::WriteAllText((Join-Path $fullDest "SBOM.json"), ($sbomObj | ConvertTo-Json -Depth 6), $utf8)
 
 # Generate deterministic SHA256SUMS.txt across all exported files (excluding SHA256SUMS.txt itself)
 $allForHash = Get-ChildItem -LiteralPath $fullDest -Recurse -File |

@@ -47,11 +47,14 @@ foreach ($f in $files) {
 
 $sumsPath = Join-Path $PackageDir "SHA256SUMS.txt"
 if (Test-Path -LiteralPath $sumsPath) {
+    $listedRelPaths = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
     $sumLines = Get-Content -LiteralPath $sumsPath | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
     foreach ($sl in $sumLines) {
         if ($sl -match '^([0-9a-f]{64})\s+(.+)$') {
             $expectedHash = $Matches[1]
-            $relItem = $Matches[2].Replace('/','\')
+            $relPosix = $Matches[2].Trim()
+            [void]$listedRelPaths.Add($relPosix)
+            $relItem = $relPosix.Replace('/','\')
             $targetItem = Join-Path $PackageDir $relItem
             if (-not (Test-Path -LiteralPath $targetItem)) {
                 $violations.Add("CHECKSUM_MISSING_FILE: $relItem")
@@ -61,6 +64,17 @@ if (Test-Path -LiteralPath $sumsPath) {
                     $violations.Add("CHECKSUM_MISMATCH: $relItem")
                 }
             }
+        } else {
+            $violations.Add("CHECKSUM_MALFORMED_LINE: $sl")
+        }
+    }
+
+    $pkgRootPrefix = (Resolve-Path -LiteralPath $PackageDir).Path.TrimEnd('\','/') + [System.IO.Path]::DirectorySeparatorChar
+    $diskFiles = Get-ChildItem -LiteralPath $PackageDir -Recurse -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" }
+    foreach ($df in $diskFiles) {
+        $relDisk = $df.FullName.Substring($pkgRootPrefix.Length).Replace('\','/')
+        if (-not $listedRelPaths.Contains($relDisk)) {
+            $violations.Add("UNLISTED_FILE_TAMPER: $relDisk")
         }
     }
 }
