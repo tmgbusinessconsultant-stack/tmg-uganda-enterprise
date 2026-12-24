@@ -103,7 +103,7 @@ class CampaignValidationService {
         }
         if (s.endSeconds <= s.startSeconds) {
           structuralAndFactualBlocking.add(
-            'Scene ${i + 1} has invalid duration (${s.startSeconds}s-${s.endSeconds}s).',
+            'Scene ${i + 1} has invalid timing (${s.startSeconds}s-${s.endSeconds}s).',
           );
         }
         if (s.visualDirection.trim().isEmpty || s.voiceover.trim().isEmpty) {
