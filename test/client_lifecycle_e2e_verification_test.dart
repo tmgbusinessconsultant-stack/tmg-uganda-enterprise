@@ -246,7 +246,7 @@ void main() {
     final branch = store.activeBusiness.branches.first;
     final worker = branch.workers.first;
 
-    // 1. Boss sends message while offline -> starts in 'sent' state
+    // 1. Boss sends message while offline -> queued in 'pending' state (not falsely 'delivered')
     store.isCloudConnected = false;
     store.sendMessage(
       channel: MessageChannel.bossToWorker,
@@ -255,19 +255,36 @@ void main() {
       senderName: 'Sarah Boss',
       text: 'Please verify evening cash float before closing.',
     );
-    final sentMsg = store.allMessages.lastWhere((m) => m.businessId == bizId);
-    expect(sentMsg.deliveryState, MessageDeliveryState.sent);
+    final pendingMsg = store.allMessages.lastWhere(
+      (m) => m.businessId == bizId,
+    );
+    expect(pendingMsg.deliveryState, MessageDeliveryState.pending);
+    expect(pendingMsg.deliveredAt, isNull);
 
-    // 2. Cloud reconnects -> promotes to 'delivered'
+    // 2. Cloud reconnects -> server accepts message ('sent'), still awaiting recipient acknowledgment
     store.isCloudConnected = true;
     final promoted = store.syncMessageDeliveryReceipts();
     expect(promoted, greaterThanOrEqualTo(1));
+    final serverAcceptedMsg = store.allMessages.lastWhere(
+      (m) => m.businessId == bizId,
+    );
+    expect(serverAcceptedMsg.deliveryState, MessageDeliveryState.sent);
+    expect(serverAcceptedMsg.deliveredAt, isNull);
+
+    // 3. Recipient Worker device acknowledges receipt -> transitions to 'delivered' with deliveredAt timestamp
+    final acked = store.acknowledgeMessageDelivery(
+      messageId: serverAcceptedMsg.id,
+      recipientRole: 'WORKER',
+      recipientName: worker.name,
+    );
+    expect(acked, isTrue);
     final deliveredMsg = store.allMessages.lastWhere(
       (m) => m.businessId == bizId,
     );
     expect(deliveredMsg.deliveryState, MessageDeliveryState.delivered);
+    expect(deliveredMsg.deliveredAt, isNotNull);
 
-    // 3. Worker opens thread on Branch dashboard -> marks message 'read' with readAt timestamp
+    // 4. Worker opens thread on Branch dashboard -> marks message 'read' with readAt timestamp
     store.currentUserRole = 'WORKER';
     store.activeWorkerId = worker.id;
     store.loggedInBranchId = branch.id;

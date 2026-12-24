@@ -1310,7 +1310,42 @@ class TmgStore extends ChangeNotifier {
     }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
+  void assertValidLiveTenantId(
+    String targetBusinessId, {
+    required String operation,
+  }) {
+    final cleanTarget = targetBusinessId.trim();
+    final cleanActive = activeBusiness.id.trim();
+    if (cleanTarget.isEmpty) {
+      throw ArgumentError('$operation requires a non-empty businessId.');
+    }
+    final bool activeIsDemo =
+        activeBusiness.isDemo ||
+        cleanActive == 'biz_001' ||
+        cleanActive == 'biz_demo_sandbox';
+    if (!activeIsDemo &&
+        (cleanTarget == 'biz_001' || cleanTarget == 'biz_demo_sandbox')) {
+      throw StateError(
+        '$operation rejected demo tenant ID "$cleanTarget" inside live workspace "$cleanActive".',
+      );
+    }
+    if (cleanTarget != cleanActive) {
+      throw StateError(
+        '$operation rejected cross-tenant businessId "$cleanTarget" (active: "$cleanActive").',
+      );
+    }
+  }
+
   void seedWaterDemoSample({bool forceRefresh = false}) {
+    final bool isDesignatedDemo =
+        activeBusiness.isDemo ||
+        activeBusiness.id == 'biz_001' ||
+        activeBusiness.id == 'biz_demo_sandbox';
+    if (!isDesignatedDemo) {
+      throw StateError(
+        'Demo water sample seeding is strictly restricted to designated demo workspaces.',
+      );
+    }
     if (forceRefresh) {
       allWaterCustomers.removeWhere((c) => c.companyId == activeBusinessId);
       allWaterReadings.removeWhere((r) => r.companyId == activeBusinessId);
@@ -7299,8 +7334,8 @@ class TmgStore extends ChangeNotifier {
         : actor.branchId;
     final now = DateTime.now();
     final initialDelivery = isCloudConnected
-        ? MessageDeliveryState.delivered
-        : MessageDeliveryState.sent;
+        ? MessageDeliveryState.sent
+        : MessageDeliveryState.pending;
     allMessages.add(
       ChatMessageModel(
         id: 'msg_${now.microsecondsSinceEpoch}',
@@ -7311,7 +7346,7 @@ class TmgStore extends ChangeNotifier {
         senderName: actor.displayName,
         text: text.trim(),
         sentAt: now,
-        deliveredAt: isCloudConnected ? now : null,
+        deliveredAt: null,
         deliveryState: initialDelivery,
         attachmentType: attachmentType,
         attachmentPath: attachmentPath,
@@ -7391,21 +7426,16 @@ class TmgStore extends ChangeNotifier {
     return names;
   }
 
-  /// Promotes offline single-tick ('sent') messages to double-tick ('delivered') once online.
+  /// Promotes queued offline ('pending'/'sending') messages to server-accepted ('sent') once online.
   int syncMessageDeliveryReceipts() {
     if (!isCloudConnected) return 0;
-    final now = DateTime.now();
     var updated = 0;
     for (var i = 0; i < allMessages.length; i++) {
       final m = allMessages[i];
       if (m.businessId == activeBusiness.id &&
           (m.deliveryState == MessageDeliveryState.pending ||
-              m.deliveryState == MessageDeliveryState.sending ||
-              m.deliveryState == MessageDeliveryState.sent)) {
-        allMessages[i] = m.copyWith(
-          deliveryState: MessageDeliveryState.delivered,
-          deliveredAt: m.deliveredAt ?? now,
-        );
+              m.deliveryState == MessageDeliveryState.sending)) {
+        allMessages[i] = m.copyWith(deliveryState: MessageDeliveryState.sent);
         updated++;
       }
     }
@@ -7414,6 +7444,35 @@ class TmgStore extends ChangeNotifier {
       notifyListeners();
     }
     return updated;
+  }
+
+  /// Records genuine recipient device delivery acknowledgment ('delivered' double-tick).
+  bool acknowledgeMessageDelivery({
+    required String messageId,
+    required String recipientRole,
+    required String recipientName,
+  }) {
+    final idx = allMessages.indexWhere(
+      (m) => m.id == messageId && m.businessId == activeBusiness.id,
+    );
+    if (idx == -1) return false;
+    final m = allMessages[idx];
+    final isSender =
+        m.senderRole.trim().toUpperCase() ==
+            recipientRole.trim().toUpperCase() &&
+        m.senderName.trim().toLowerCase() == recipientName.trim().toLowerCase();
+    if (isSender) return false;
+    if (m.deliveryState == MessageDeliveryState.delivered ||
+        m.deliveryState == MessageDeliveryState.read) {
+      return false;
+    }
+    allMessages[idx] = m.copyWith(
+      deliveryState: MessageDeliveryState.delivered,
+      deliveredAt: DateTime.now(),
+    );
+    _saveToDisk();
+    notifyListeners();
+    return true;
   }
 
   /// Marks incoming messages from other participants in this thread as 'read' (turns sender ticks blue).
@@ -7723,6 +7782,7 @@ class TmgStore extends ChangeNotifier {
 
   String? addCatalogItem(CatalogItemModel item) {
     guardBusinessOnly('Inventory & Product Catalog');
+    assertValidLiveTenantId(item.businessId, operation: 'addCatalogItem');
     final cleanBarcode = (item.barcode ?? '').trim();
     if (cleanBarcode.isNotEmpty) {
       final dup = allCatalogItems.where(
