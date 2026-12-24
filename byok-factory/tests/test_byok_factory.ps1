@@ -14,8 +14,8 @@ try {
     Write-Host "2. Testing export_byok_kit.ps1 & validate_byok_kit.ps1 (clean export + exact paths)..." -ForegroundColor Cyan
     $kitOut = Join-Path $tmpBase "kit_export"
     & "byok-factory\scripts\export_byok_kit.ps1" -KitId "marketing_studio_byok_starter" -DestinationDir $kitOut
-    if (-not (Test-Path (Join-Path $kitOut "lib\models\pos_receipt_model.dart"))) {
-        throw "Expected clean relative path lib\models\pos_receipt_model.dart not found!"
+    if (-not (Test-Path (Join-Path $kitOut "lib\models\catalog_item_model.dart"))) {
+        throw "Expected clean relative path lib\models\catalog_item_model.dart not found!"
     }
     & "byok-factory\validators\validate_byok_kit.ps1" -PackageDir $kitOut
 

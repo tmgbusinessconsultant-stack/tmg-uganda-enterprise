@@ -12,6 +12,7 @@ import '../services/knowledge_base_service.dart';
 import 'widgets/audit_tab.dart';
 import 'widgets/document_editor_sheet.dart';
 import 'widgets/generator_tab.dart';
+import '../../ai_marketing_studio/adapters/enterprise_marketing_workspace_adapter.dart';
 import '../../ai_marketing_studio/presentation/widgets/marketing_studio_tab.dart';
 import 'widgets/vault_tab.dart';
 
@@ -458,8 +459,10 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                       )
                     else if (_activeTab == 5 && canCreate)
                       MarketingStudioTab(
-                        store: widget.store,
-                        user: user,
+                        workspace: EnterpriseMarketingWorkspaceAdapter(
+                          store: widget.store,
+                          user: user,
+                        ),
                         market: _market,
                       )
                     else

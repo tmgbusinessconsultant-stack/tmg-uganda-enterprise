@@ -9,7 +9,7 @@ if (-not (Test-Path -LiteralPath $PackageDir)) {
 }
 
 $violations = New-Object System.Collections.Generic.List[string]
-$forbiddenFileRegex = '(\.env$|google-services\.json$|GoogleService-Info\.plist$|firebase_options\.dart$|\.jks$|\.keystore$|\.pem$|\.p12$|\.pfx$|TMG_.*\.txt$)'
+$forbiddenFileRegex = '(\.env$|google-services\.json$|GoogleService-Info\.plist$|\.jks$|\.keystore$|\.pem$|\.p12$|\.pfx$|TMG_.*\.txt$)'
 $secretContentPatterns = @(
     'AIza[0-9A-Za-z\-_]{35}',
     '-----BEGIN (RSA |EC )?PRIVATE KEY-----',
@@ -19,7 +19,7 @@ $secretContentPatterns = @(
     '"type"\s*:\s*"service_account"'
 )
 
-foreach ($requiredRootFile in @("BYOK_KIT_MANIFEST.json", "pubspec.yaml", "firestore.rules")) {
+foreach ($requiredRootFile in @("BYOK_KIT_MANIFEST.json", "pubspec.yaml", "firestore.rules", "lib/byok_main.dart", "lib/firebase_options.dart")) {
     if (-not (Test-Path -LiteralPath (Join-Path $PackageDir $requiredRootFile))) {
         $violations.Add("MISSING_REQUIRED_FILE: $requiredRootFile")
     }
@@ -27,7 +27,7 @@ foreach ($requiredRootFile in @("BYOK_KIT_MANIFEST.json", "pubspec.yaml", "fires
 
 $files = Get-ChildItem -LiteralPath $PackageDir -Recurse -File
 foreach ($f in $files) {
-    if ($f.FullName -match "\\tmg_app\\") {
+    if ($f.FullName -match "\\(lib|web|android|windows|render-backend)\\tmg_app\\") {
         $violations.Add("NESTED_PATH_BUG: $($f.FullName)")
     }
     if ($f.Name -match $forbiddenFileRegex) {

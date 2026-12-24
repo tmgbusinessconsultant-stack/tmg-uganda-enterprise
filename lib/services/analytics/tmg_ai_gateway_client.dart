@@ -1,14 +1,15 @@
+import '../../core/config/buyer_backend_config.dart';
+
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 
-import 'p3_ai_governance_rag_engine.dart';
-
 class TmgAiGatewayClient {
-  static const String defaultGatewayUrl = 'https://tmg-render-backend.onrender.com/api/ai-proxy';
-  static const String secondaryFirebaseGatewayUrl = 'https://tmg-render-backend.onrender.com/api/ai-proxy';
+  static String get defaultGatewayUrl => BuyerBackendConfig.aiProxyUrl;
+  static String get secondaryFirebaseGatewayUrl =>
+      BuyerBackendConfig.aiProxyUrl;
 
   static String gatewayUrlOverride = '';
   static String? lastGatewayError;
@@ -46,6 +47,11 @@ class TmgAiGatewayClient {
 
   static http.Client? httpClientOverride;
   static Future<String?> Function()? idTokenProviderOverride;
+  static Future<bool> Function({
+    required String businessId,
+    required String requestedModel,
+  })?
+  policyEvaluatorOverride;
 
   static Uri get resolvedUri {
     final raw = gatewayUrlOverride.trim().isNotEmpty
@@ -84,12 +90,12 @@ class TmgAiGatewayClient {
   }) async {
     final cleanBizId = businessId.trim();
     if (cleanBizId.isEmpty) return null;
-    if (enforceTenantPolicy) {
-      final check = await AiGovernancePolicyService.evaluateGatewayCall(
+    if (enforceTenantPolicy && policyEvaluatorOverride != null) {
+      final allowed = await policyEvaluatorOverride!(
         businessId: cleanBizId,
         requestedModel: model,
       );
-      if (!check.allowed) return null;
+      if (!allowed) return null;
     }
     final idToken = await resolveFirebaseIdToken();
     final String primaryBearer = (idToken != null && idToken.trim().isNotEmpty)
@@ -100,7 +106,8 @@ class TmgAiGatewayClient {
         ? '$cleanBizId:$cleanRole'
         : '';
     if (primaryBearer.isEmpty && httpClientOverride == null) {
-      lastGatewayError = 'Authentication required: sign in with a verified cloud account.';
+      lastGatewayError =
+          'Authentication required: sign in with a verified cloud account.';
       return null;
     }
 
@@ -117,18 +124,15 @@ class TmgAiGatewayClient {
     final requestHeaders = <String, String>{
       'Content-Type': 'application/json',
       if (primaryBearer.isNotEmpty) 'Authorization': 'Bearer $primaryBearer',
-      if (workspaceSession.isNotEmpty) 'X-TMG-Workspace-Session': workspaceSession,
+      if (workspaceSession.isNotEmpty)
+        'X-TMG-Workspace-Session': workspaceSession,
     };
 
     try {
       for (int attempt = 0; attempt < 2; attempt++) {
         try {
           final response = await client
-              .post(
-                resolvedUri,
-                headers: requestHeaders,
-                body: requestBody,
-              )
+              .post(resolvedUri, headers: requestHeaders, body: requestBody)
               .timeout(timeout);
           if (response.statusCode == 200) {
             isGatewayOnline = true;

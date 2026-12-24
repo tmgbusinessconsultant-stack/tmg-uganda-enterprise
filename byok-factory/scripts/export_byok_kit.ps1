@@ -47,7 +47,8 @@ $excludedPatterns = @(
     "\.env$",
     "google-services\.json$",
     "GoogleService-Info\.plist$",
-    "firebase_options\.dart$",
+    "firebase_options\.dart",
+    "firebase-messaging-sw\.js",
     "\.jks$",
     "\.keystore$",
     "\.pem$",
@@ -110,6 +111,48 @@ foreach ($cf in $codeFiles) {
         $scrubbed = $txt.Replace("https://onrender.com", "https://example.com").Replace("onrender.com", "example.com")
         [System.IO.File]::WriteAllText($cf.FullName, $scrubbed, $utf8)
     }
+}
+
+# Emit clean, secret-free BYOK lib/firebase_options.dart (buyer runs flutterfire configure or passes --dart-define)
+$exportedLibDir = Join-Path $fullDest "lib"
+if (Test-Path -LiteralPath $exportedLibDir) {
+    $fbOptionsTemplate = @"
+import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
+
+class DefaultFirebaseOptions {
+  static const String _apiKey = String.fromEnvironment('FIREBASE_WEB_API_KEY', defaultValue: '');
+  static const String _appId = String.fromEnvironment('FIREBASE_APP_ID', defaultValue: '');
+  static const String _messagingSenderId = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID', defaultValue: '');
+  static const String _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID', defaultValue: '');
+
+  static bool get isConfigured => _apiKey.isNotEmpty && _projectId.isNotEmpty;
+
+  static FirebaseOptions get currentPlatform {
+    if (!isConfigured) {
+      throw UnsupportedError(
+        'Buyer FirebaseOptions not configured yet. Run flutterfire configure or supply FIREBASE_WEB_API_KEY and FIREBASE_PROJECT_ID.',
+      );
+    }
+    return const FirebaseOptions(
+      apiKey: _apiKey,
+      appId: _appId,
+      messagingSenderId: _messagingSenderId,
+      projectId: _projectId,
+    );
+  }
+}
+"@
+    [System.IO.File]::WriteAllText((Join-Path $exportedLibDir "firebase_options.dart"), ($fbOptionsTemplate.TrimEnd() + "`n"), $utf8)
+}
+
+# Emit clean placeholder web/firebase-messaging-sw.js (zero TMG Firebase credentials)
+$exportedWebDir = Join-Path $fullDest "web"
+if (Test-Path -LiteralPath $exportedWebDir) {
+    $swPlaceholder = @"
+// Replace with your buyer Firebase Messaging Service Worker configuration
+self.addEventListener('push', function(event) {});
+"@
+    [System.IO.File]::WriteAllText((Join-Path $exportedWebDir "firebase-messaging-sw.js"), ($swPlaceholder.TrimEnd() + "`n"), $utf8)
 }
 
 [System.IO.File]::WriteAllText((Join-Path $fullDest "BYOK_KIT_MANIFEST.json"), ($kit | ConvertTo-Json -Depth 5), $utf8)

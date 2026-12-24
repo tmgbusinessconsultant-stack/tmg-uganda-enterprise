@@ -5,9 +5,7 @@ import 'package:printing/printing.dart';
 import '../../../../core/config/market_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../models/catalog_item_model.dart';
-import '../../../../services/offline/tmg_store.dart';
-import '../../../ai_center/domain/document_permissions.dart';
-import '../../../platform_v2/services/tmg_platform_v2_service.dart';
+import '../../domain/contracts/marketing_workspace.dart';
 import '../../data/repositories/marketing_repository.dart';
 import '../../data/services/marketing_ai_service.dart';
 import '../../data/services/marketing_export_service.dart';
@@ -15,16 +13,14 @@ import '../../domain/models/marketing_models.dart';
 import '../../domain/services/campaign_validation_service.dart';
 
 class MarketingStudioTab extends StatefulWidget {
-  final TmgStore store;
-  final TmgUserContext user;
+  final MarketingWorkspace workspace;
   final MarketConfig market;
   final MarketingRepository? repositoryOverride;
   final bool forceOfflineMode;
 
   const MarketingStudioTab({
     super.key,
-    required this.store,
-    required this.user,
+    required this.workspace,
     required this.market,
     this.repositoryOverride,
     this.forceOfflineMode = false,
@@ -66,7 +62,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
   void initState() {
     super.initState();
     _repo = widget.repositoryOverride ?? MarketingRepository();
-    _language = widget.store.isGlobalMarket ? 'en' : 'en';
+    _language = 'en';
     _loadWorkspaceData();
   }
 
@@ -85,15 +81,10 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
     super.dispose();
   }
 
-  String get _businessId => widget.store.activeBusiness.id.trim().isEmpty
-      ? 'biz_001'
-      : widget.store.activeBusiness.id.trim();
+  String get _businessId => widget.workspace.businessId.trim();
 
-  List<CatalogItemModel> get _tenantProducts => widget.store.allCatalogItems
-      .where(
-        (p) =>
-            p.businessId.trim().isEmpty || p.businessId.trim() == _businessId,
-      )
+  List<CatalogItemModel> get _tenantProducts => widget.workspace.catalogProducts
+      .where((item) => item.businessId == _businessId)
       .toList();
 
   Future<void> _loadWorkspaceData() async {
@@ -101,8 +92,8 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
     try {
       final brand = await _repo.getBrandProfile(
         businessId: _businessId,
-        defaultBusinessName: widget.store.activeBusiness.bossName,
-        defaultPhone: widget.store.activeBusiness.phone,
+        defaultBusinessName: widget.workspace.businessName,
+        defaultPhone: widget.workspace.contactPhone,
         defaultLanguage: _language,
       );
       final list = await _repo.listCampaigns(businessId: _businessId);
@@ -177,8 +168,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
     final brand = _brand;
     if (brand == null || _generating) return;
 
-    final v2 = TmgPlatformV2Service.instance;
-    final quotaErr = v2.checkAiGenerationQuota();
+    final quotaErr = widget.workspace.checkAiGenerationQuota();
     if (quotaErr != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(backgroundColor: TmgColors.statusRed, content: Text(quotaErr)),
@@ -214,13 +204,13 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
         ),
         brand: brand,
         forceOffline: widget.forceOfflineMode,
-        workspaceRole: widget.user.roleCode,
+        workspaceRole: widget.workspace.userRoleCode,
       );
 
       final saved = await _repo.saveCampaign(generated);
       final updatedList = await _repo.listCampaigns(businessId: _businessId);
       try {
-        v2.recordAiGenerated();
+        widget.workspace.recordAiGenerated();
       } catch (_) {}
       if (!mounted) return;
       setState(() {
@@ -848,9 +838,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         icon: const Icon(Icons.save_as, size: 16),
                         label: const Text('Save Edits'),
                       ),
-                      if (widget.user.hasPermission(
-                        DocumentPermission.approveDocuments,
-                      ))
+                      if (widget.workspace.canApproveCampaign)
                         ElevatedButton.icon(
                           key: const Key('marketing_approve_button'),
                           style: ElevatedButton.styleFrom(
