@@ -80,7 +80,7 @@ try {
         -KitId "marketing_studio_byok_starter" `
         -ReleaseVersion "1.0.0" `
         -BrandConfigPath "byok-factory\templates\brand_config.template.json" `
-        -OutputDir $relOut
+        -OutputDir $relOut -AllowDirtySource
     $relManifest = Get-Content -LiteralPath (Join-Path $relOut "RELEASE_MANIFEST.json") -Raw | ConvertFrom-Json
     $zipTarget = Join-Path $relOut $relManifest.archiveFileName
     if (-not (Test-Path -LiteralPath $zipTarget)) { throw "Release ZIP not created!" }

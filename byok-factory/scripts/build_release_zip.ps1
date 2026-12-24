@@ -9,7 +9,9 @@ param(
     [string]$BrandConfigPath = "",
 
     [Parameter(Mandatory = $true)]
-    [string]$OutputDir
+    [string]$OutputDir,
+
+    [switch]$AllowDirtySource
 )
 
 $ErrorActionPreference = "Stop"
@@ -33,6 +35,12 @@ if (Test-Path -LiteralPath $fullOut) {
     New-Item -ItemType Directory -Force -Path $fullOut | Out-Null
 }
 
+if (-not $AllowDirtySource) {
+    $dirtyTracked = git -C $repoRoot status --porcelain --untracked-files=no
+    if (-not [string]::IsNullOrWhiteSpace(($dirtyTracked -join ""))) {
+        throw "Refusing to package release from dirty Git working tree. Commit tracked changes first or pass -AllowDirtySource for local testing."
+    }
+}
 $commitSha = (git -C $repoRoot rev-parse --short HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($commitSha)) {
     throw "Unable to resolve source Git commit SHA."
