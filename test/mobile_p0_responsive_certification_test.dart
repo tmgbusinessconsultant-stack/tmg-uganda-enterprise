@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tmg_app/features/dashboard/boss_dashboard_screen.dart';
+import 'package:tmg_app/features/dashboard/widgets/executive_360_ceo_dashboard_card.dart';
+import 'package:tmg_app/features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
+import 'package:tmg_app/features/platform_v2/presentation/widgets/marketplace_listing_card.dart';
+import 'package:tmg_app/widgets/power_bi_chart.dart';
 import 'package:tmg_app/features/inventory/catalog_inventory_screen.dart';
 import 'package:tmg_app/features/retail/pos_receipts_customers_sheet.dart';
 import 'package:tmg_app/features/unified_agenda/presentation/unified_agenda_sheet.dart';
@@ -268,5 +272,136 @@ void main() {
         },
       );
     }
+  }
+
+  for (final textScale in <double>[1.0, 2.0]) {
+    testWidgets(
+      'P1-MOB-07: MarketplaceListingCard renders cleanly at 320px and ${(textScale * 100).toInt()}% text scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        const listing = PublicMarketplaceListing(
+          listingId: 'mkt_test_1',
+          businessId: 'biz_test_1',
+          productId: 'prod_test_1',
+          businessName: 'Al-Mansoori Industrial Cold Chain Supply Co.',
+          productName: 'Commercial Solar Cold-Room Compressor Unit 15HP',
+          description: 'High-efficiency tropicalized inverter compressor with 3-year warranty and regional installation support.',
+          category: 'Industrial Equipment',
+          sectorType: 'retail',
+          sectorLabel: 'Retail & Wholesale',
+          currency: 'QAR',
+          price: 18500,
+          unitLabel: 'unit',
+          isAvailable: true,
+          locationText: 'Doha Industrial Area, Street 42',
+          whatsappPhone: '+97455123456',
+          websiteUrl: 'https://example.com',
+        );
+
+        await tester.pumpWidget(
+          _scaledApp(
+            textScale: textScale,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: MarketplaceListingCard(
+                  item: listing,
+                  isSaved: true,
+                  thumbnail: const SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: Icon(Icons.ac_unit),
+                  ),
+                  onOpenStorefront: () {},
+                  onToggleSaved: () {},
+                  onAddToRfq: () {},
+                  onOrderWhatsApp: () {},
+                  onShareLink: () {},
+                  onOpenWebsite: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('+ Add to RFQ'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'P1-MOB-08: Executive360CeoDashboardCard renders cleanly at 320px and ${(textScale * 100).toInt()}% text scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final store = TmgStore();
+
+        await tester.pumpWidget(
+          _scaledApp(
+            textScale: textScale,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: Executive360CeoDashboardCard(
+                  businessId: store.activeBusiness.id,
+                  businessName: store.activeBusiness.businessName,
+                  currencyCode: store.activeBusiness.currencyCode,
+                  branches: store.activeBusiness.branches,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pump();
+
+        expect(
+          find.byKey(const Key('executive_360_ceo_dashboard_card')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'P1-MOB-09: PowerBiSuite renders cleanly at 320px and ${(textScale * 100).toInt()}% text scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final store = TmgStore();
+
+        await tester.pumpWidget(
+          _scaledApp(
+            textScale: textScale,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: PowerBiSuite(store: store, branchId: 'ALL'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('GROSS REVENUE'), findsOneWidget);
+      },
+    );
   }
 }

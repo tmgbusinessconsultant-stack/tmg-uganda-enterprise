@@ -1,5 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../models/business_model.dart';
 import '../../../services/analytics/executive_360_command_engine.dart';
@@ -49,20 +50,21 @@ class _Executive360CeoDashboardCardState
   @override
   Widget build(BuildContext context) {
     final s = _snap;
-    final tenantHealth =
-        EnterpriseTenantHealthEngine.evaluate(widget.businessId);
+    final tenantHealth = EnterpriseTenantHealthEngine.evaluate(
+      widget.businessId,
+    );
     final marginPositive = (s?.netMarginPercent ?? 0) >= 0;
     final complianceScore = s?.enterpriseComplianceScore ?? 0;
     final complianceColor = complianceScore >= 80
         ? TmgColors.statusGreen
         : complianceScore >= 60
-            ? TmgColors.accentGold
-            : Colors.redAccent;
+        ? TmgColors.accentGold
+        : Colors.redAccent;
     final tenantColor = tenantHealth.overallHealthPercent >= 80
         ? Colors.greenAccent
         : tenantHealth.overallHealthPercent >= 60
-            ? Colors.amberAccent
-            : Colors.redAccent;
+        ? Colors.amberAccent
+        : Colors.redAccent;
 
     return Container(
       key: const Key('executive_360_ceo_dashboard_card'),
@@ -87,7 +89,9 @@ class _Executive360CeoDashboardCardState
               child: Padding(
                 padding: EdgeInsets.all(12),
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: Colors.white),
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
               ),
             )
           : Column(
@@ -95,8 +99,11 @@ class _Executive360CeoDashboardCardState
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.radar_rounded,
-                        size: 20, color: Colors.amberAccent),
+                    const Icon(
+                      Icons.radar_rounded,
+                      size: 20,
+                      color: Colors.amberAccent,
+                    ),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
@@ -110,7 +117,9 @@ class _Executive360CeoDashboardCardState
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: tenantColor.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(12),
@@ -128,8 +137,11 @@ class _Executive360CeoDashboardCardState
                     IconButton(
                       key: const ValueKey('refresh_exec_360_btn'),
                       tooltip: 'Refresh 360\u00B0 KPIs',
-                      icon: const Icon(Icons.refresh,
-                          size: 17, color: Colors.white70),
+                      icon: const Icon(
+                        Icons.refresh,
+                        size: 17,
+                        color: Colors.white70,
+                      ),
                       onPressed: _load,
                     ),
                   ],
@@ -174,6 +186,10 @@ class _Executive360CeoDashboardCardState
                         icon: Icons.filter_alt_outlined,
                       ),
                     ];
+                    final textScale = MediaQuery.textScalerOf(context)
+                        .scale(1.0);
+                    final isCompact =
+                        constraints.maxWidth < 380 || textScale > 1.25;
                     if (constraints.maxWidth >= 640) {
                       return Row(
                         children: [
@@ -181,6 +197,17 @@ class _Executive360CeoDashboardCardState
                             Expanded(child: heroCards[i]),
                             if (i < heroCards.length - 1)
                               const SizedBox(width: 8),
+                          ],
+                        ],
+                      );
+                    }
+                    if (isCompact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (int i = 0; i < heroCards.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 8),
+                            heroCards[i],
                           ],
                         ],
                       );
@@ -223,9 +250,8 @@ class _Executive360CeoDashboardCardState
                         label: 'Tenant Health',
                         value:
                             '${tenantHealth.overallHealthPercent}% (${tenantHealth.healthStatus})',
-                        progress:
-                            (tenantHealth.overallHealthPercent / 100.0)
-                                .clamp(0.05, 1.0),
+                        progress: (tenantHealth.overallHealthPercent / 100.0)
+                            .clamp(0.05, 1.0),
                         accent: tenantColor,
                       ),
                     ),
@@ -236,190 +262,206 @@ class _Executive360CeoDashboardCardState
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _metricTile('Asset NBV',
-                        '${s.currencyCode} ${s.totalAssetNetBookValue.toStringAsFixed(0)}'),
                     _metricTile(
-                        'Action Queue', '${s.openApprovalsAndTasks} Open'),
-                    _metricTile('Unread Alerts',
-                        '${s.unreadNotificationsCount} Alerts'),
+                      'Asset NBV',
+                      '${s.currencyCode} ${s.totalAssetNetBookValue.toStringAsFixed(0)}',
+                    ),
+                    _metricTile(
+                      'Action Queue',
+                      '${s.openApprovalsAndTasks} Open',
+                    ),
+                    _metricTile(
+                      'Unread Alerts',
+                      '${s.unreadNotificationsCount} Alerts',
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   key: const ValueKey('copy_ceo_360_briefing_btn'),
-style: OutlinedButton.styleFrom(
-foregroundColor: Colors.white,
-side: const BorderSide(color: Colors.white38),
-),
-onPressed: () {
-final text = s.toCeoBriefingText();
-Clipboard.setData(ClipboardData(text: text));
-setState(() => _copiedBanner = text);
-},
-icon: const Icon(Icons.copy_all_outlined, size: 15),
-label: const Text(
-'Copy Executive 360\u00B0 Board Briefing',
-style: TextStyle(fontSize: 11.5),
-),
-),
-if (_copiedBanner != null) ...[
-const SizedBox(height: 8),
-Container(
-key: const Key('ceo_360_briefing_preview'),
-width: double.infinity,
-padding: const EdgeInsets.all(8),
-decoration: BoxDecoration(
-color: Colors.black.withValues(alpha: 0.25),
-borderRadius: BorderRadius.circular(8),
-),
-child: Text(
-_copiedBanner!,
-style:
-const TextStyle(fontSize: 10.5, color: Colors.white),
-),
-),
-],
-],
-),
-);
-}
-Widget _heroMetricCard({
-required String label,
-required String value,
-required String sub,
-required Color accent,
-required IconData icon,
-}) {
-return Container(
-padding: const EdgeInsets.all(10),
-decoration: BoxDecoration(
-color: Colors.white.withValues(alpha: 0.11),
-borderRadius: BorderRadius.circular(10),
-border: Border.all(color: accent.withValues(alpha: 0.35)),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-Flexible(
-child: Text(
-label,
-maxLines: 1,
-overflow: TextOverflow.ellipsis,
-style: const TextStyle(
-fontSize: 10,
-fontWeight: FontWeight.w700,
-color: Colors.white70,
-),
-),
-),
-Icon(icon, size: 14, color: accent),
-],
-),
-const SizedBox(height: 3),
-Text(
-value,
-maxLines: 1,
-overflow: TextOverflow.ellipsis,
-style: const TextStyle(
-fontSize: 14.5,
-fontWeight: FontWeight.w900,
-color: Colors.white,
-),
-),
-const SizedBox(height: 2),
-Text(
-sub,
-maxLines: 1,
-overflow: TextOverflow.ellipsis,
-style: TextStyle(
-fontSize: 9.5,
-fontWeight: FontWeight.w700,
-color: accent,
-),
-),
-],
-),
-);
-}
-Widget _gaugeCard({
-required String label,
-required String value,
-required double progress,
-required Color accent,
-}) {
-return Container(
-padding: const EdgeInsets.all(9),
-decoration: BoxDecoration(
-color: Colors.white.withValues(alpha: 0.08),
-borderRadius: BorderRadius.circular(9),
-border: Border.all(color: Colors.white24),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-Text(
-label,
-style: const TextStyle(
-fontSize: 10,
-fontWeight: FontWeight.w700,
-color: Colors.white70,
-),
-),
-Flexible(
-child: Text(
-value,
-maxLines: 1,
-overflow: TextOverflow.ellipsis,
-style: TextStyle(
-fontSize: 10.5,
-fontWeight: FontWeight.w900,
-color: accent,
-),
-),
-),
-],
-),
-const SizedBox(height: 5),
-ClipRRect(
-borderRadius: BorderRadius.circular(4),
-child: LinearProgressIndicator(
-value: progress,
-minHeight: 5,
-backgroundColor: Colors.white12,
-color: accent,
-),
-),
-],
-),
-);
-}
-Widget _metricTile(String label, String value) {
-return Container(
-padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-decoration: BoxDecoration(
-color: Colors.white.withValues(alpha: 0.09),
-borderRadius: BorderRadius.circular(9),
-border: Border.all(color: Colors.white24),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-mainAxisSize: MainAxisSize.min,
-children: [
-Text(label,
-style: const TextStyle(fontSize: 10, color: Colors.white70)),
-Text(value,
-style: const TextStyle(
-fontSize: 12,
-fontWeight: FontWeight.w700,
-color: Colors.white)),
-],
-),
-);
-}
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white38),
+                  ),
+                  onPressed: () {
+                    final text = s.toCeoBriefingText();
+                    Clipboard.setData(ClipboardData(text: text));
+                    setState(() => _copiedBanner = text);
+                  },
+                  icon: const Icon(Icons.copy_all_outlined, size: 15),
+                  label: const Text(
+                    'Copy Executive 360\u00B0 Board Briefing',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                ),
+                if (_copiedBanner != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    key: const Key('ceo_360_briefing_preview'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _copiedBanner!,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+
+  Widget _heroMetricCard({
+    required String label,
+    required String value,
+    required String sub,
+    required Color accent,
+    required IconData icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.11),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white70,
+                  ),
+                ),
+              ),
+              Icon(icon, size: 14, color: accent),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              color: accent,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _gaugeCard({
+    required String label,
+    required String value,
+    required double progress,
+    required Color accent,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white70,
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    color: accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 5,
+              backgroundColor: Colors.white12,
+              color: accent,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _metricTile(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 10, color: Colors.white70),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
