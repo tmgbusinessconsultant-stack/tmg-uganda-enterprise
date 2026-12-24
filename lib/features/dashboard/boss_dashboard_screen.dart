@@ -194,44 +194,52 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                         color: const Color(0xFFCBD5E1),
                                       ),
                                     ),
-                                    child: DropdownButtonHideUnderline(
-                                      child: DropdownButton<String>(
-                                        isDense: true,
-                                        value:
-                                            _selectedBranchId == 'ALL' ||
-                                                biz.branches.any(
-                                                  (b) =>
-                                                      b.id == _selectedBranchId,
-                                                )
-                                            ? _selectedBranchId
-                                            : 'ALL',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: TmgColors.primaryNavy,
-                                        ),
-                                        items: [
-                                          const DropdownMenuItem(
-                                            value: 'ALL',
-                                            child: Text('All Branches'),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 210,
+                                      ),
+                                      child: DropdownButtonHideUnderline(
+                                        child: DropdownButton<String>(
+                                          isDense: true,
+                                          isExpanded: true,
+                                          value:
+                                              _selectedBranchId == 'ALL' ||
+                                                  biz.branches.any(
+                                                    (b) =>
+                                                        b.id ==
+                                                        _selectedBranchId,
+                                                  )
+                                              ? _selectedBranchId
+                                              : 'ALL',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: TmgColors.primaryNavy,
                                           ),
-                                          ...biz.branches.map(
-                                            (br) => DropdownMenuItem(
-                                              value: br.id,
-                                              child: Text(
-                                                br.name,
-                                                overflow: TextOverflow.ellipsis,
+                                          items: [
+                                            const DropdownMenuItem(
+                                              value: 'ALL',
+                                              child: Text('All Branches'),
+                                            ),
+                                            ...biz.branches.map(
+                                              (br) => DropdownMenuItem(
+                                                value: br.id,
+                                                child: Text(
+                                                  br.name,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        ],
-                                        onChanged: (v) {
-                                          if (v != null) {
-                                            setState(
-                                              () => _selectedBranchId = v,
-                                            );
-                                          }
-                                        },
+                                          ],
+                                          onChanged: (v) {
+                                            if (v != null) {
+                                              setState(
+                                                () => _selectedBranchId = v,
+                                              );
+                                            }
+                                          },
+                                        ),
                                       ),
                                     ),
                                   ),

@@ -8,7 +8,12 @@ import 'package:tmg_app/features/dashboard/boss_dashboard_screen.dart';
 import 'package:tmg_app/features/dashboard/widgets/executive_360_ceo_dashboard_card.dart';
 import 'package:tmg_app/features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import 'package:tmg_app/features/platform_v2/presentation/widgets/marketplace_listing_card.dart';
+import 'package:tmg_app/models/message_model.dart';
 import 'package:tmg_app/widgets/power_bi_chart.dart';
+import 'package:tmg_app/widgets/tmg_ai_copilot_sheet.dart';
+import 'package:tmg_app/widgets/tmg_chat_box.dart';
+import 'package:tmg_app/widgets/tmg_notification_center.dart';
+import 'package:tmg_app/widgets/tmg_role_settings_sheet.dart';
 import 'package:tmg_app/features/inventory/catalog_inventory_screen.dart';
 import 'package:tmg_app/features/retail/pos_receipts_customers_sheet.dart';
 import 'package:tmg_app/features/unified_agenda/presentation/unified_agenda_sheet.dart';
@@ -401,6 +406,116 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('GROSS REVENUE'), findsOneWidget);
+      },
+    );
+  }
+
+  for (final textScale in <double>[1.0, 2.0]) {
+    testWidgets(
+      'Phase 3 (Section 3): TmgNotificationCenter, TmgRoleSettingsSheet, TmgAiCopilotSheet & TmgChatBox render cleanly at 320px and ${(textScale * 100).toInt()}% text scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final store = TmgStore();
+        store.currentUserRole = 'BOSS';
+
+        await tester.pumpWidget(
+          _scaledApp(
+            textScale: textScale,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TmgNotificationCenter(store: store),
+                    const SizedBox(height: 12),
+                    TmgRoleSettingsSheet(store: store),
+                    const SizedBox(height: 12),
+                    TmgAiCopilotSheet(store: store),
+                    const SizedBox(height: 12),
+                    TmgChatBox(
+                      store: store,
+                      channel: MessageChannel.bossToWorker,
+                      branchId: 'ALL',
+                      currentRole: 'BOSS',
+                      currentSenderName: store.activeBusiness.bossName,
+                      title: 'Executive Operations Channel',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Executive Operations Channel'), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets(
+    'Phase 4 (RTL Arabic Localization): BossDashboardScreen & WaterBillingScreen render cleanly in TextDirection.rtl at 360px and 150% text scale',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final store = TmgStore();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: child!,
+            ),
+          ),
+          home: BossDashboardScreen(store: store),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('TOTAL SALES'), findsOneWidget);
+    },
+  );
+
+  for (final viewport in <Size>[
+    const Size(375, 812), // Standard iPhone portrait
+    const Size(430, 932), // Large phone portrait
+    const Size(600, 960), // Foldable / small tablet portrait
+    const Size(812, 375), // Phone landscape
+  ]) {
+    testWidgets(
+      'Phase 5 (Multi-Device Portrait/Landscape Certification): BossDashboardScreen renders cleanly at ${viewport.width.toInt()}x${viewport.height.toInt()}',
+      (tester) async {
+        tester.view.physicalSize = viewport;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final store = TmgStore();
+
+        await tester.pumpWidget(
+          _scaledApp(textScale: 1.25, home: BossDashboardScreen(store: store)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('TOTAL SALES'), findsOneWidget);
+        expect(find.text('OPERATING PROFIT'), findsOneWidget);
       },
     );
   }

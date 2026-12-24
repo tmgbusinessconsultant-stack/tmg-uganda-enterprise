@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_theme.dart';
 import '../services/messaging/conversation_authorization_service.dart';
 import '../services/offline/tmg_store.dart';
@@ -35,19 +36,29 @@ class TmgNotificationCenter extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.notifications_active, color: TmgColors.primaryNavy, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          'TMG ENTERPRISE ALERTS (${alerts.length})',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 14,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.notifications_active,
                             color: TmgColors.primaryNavy,
+                            size: 20,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'TMG ENTERPRISE ALERTS (${alerts.length})',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14,
+                                color: TmgColors.primaryNavy,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
@@ -79,13 +90,13 @@ class TmgNotificationCenter extends StatelessWidget {
                         final bg = isRed
                             ? Colors.red.shade50
                             : isYellow
-                                ? Colors.amber.shade50
-                                : Colors.blue.shade50;
+                            ? Colors.amber.shade50
+                            : Colors.blue.shade50;
                         final ic = isRed
                             ? TmgColors.statusRed
                             : isYellow
-                                ? TmgColors.accentGold
-                                : TmgColors.primaryNavy;
+                            ? TmgColors.accentGold
+                            : TmgColors.primaryNavy;
                         return Card(
                           color: bg,
                           elevation: 0,
@@ -96,18 +107,29 @@ class TmgNotificationCenter extends StatelessWidget {
                           child: ListTile(
                             dense: true,
                             leading: Icon(
-                              isRed ? Icons.error_outline : Icons.notifications_active_outlined,
+                              isRed
+                                  ? Icons.error_outline
+                                  : Icons.notifications_active_outlined,
                               color: ic,
                             ),
                             title: Text(
                               a.title,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12.5,
+                              ),
                             ),
-                            subtitle: Text(a.message, style: const TextStyle(fontSize: 11.5)),
+                            subtitle: Text(
+                              a.message,
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
                             onTap: () {
                               final targetBizId = a.businessId;
-                              if (targetBizId != null && targetBizId.isNotEmpty) {
-                                final targetMatch = store.businesses.where((b) => b.id == targetBizId);
+                              if (targetBizId != null &&
+                                  targetBizId.isNotEmpty) {
+                                final targetMatch = store.businesses.where(
+                                  (b) => b.id == targetBizId,
+                                );
                                 if (targetMatch.isNotEmpty &&
                                     ConversationAuthorizationService.canSwitchBusiness(
                                       targetBusiness: targetMatch.first,

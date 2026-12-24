@@ -66,7 +66,9 @@ class _VerifiedEmailIdentityDialogState
             );
       final user = credential.user;
       if (user == null) {
-        setState(() => _error = 'Firebase did not return an authenticated user.');
+        setState(
+          () => _error = 'Firebase did not return an authenticated user.',
+        );
         return;
       }
       if (user.emailVerified) {
@@ -78,10 +80,10 @@ class _VerifiedEmailIdentityDialogState
     } on FirebaseAuthException catch (error) {
       if (!mounted) return;
       final message = switch (error.code) {
-        'email-already-in-use' || 'credential-already-in-use' =>
-          'This email already belongs to an account. Sign in to that account; existing local data will not be merged automatically.',
-        'invalid-credential' || 'wrong-password' || 'user-not-found' =>
-          'The email or password is not correct.',
+        'email-already-in-use' || 'credential-already-in-use' => 'This email already belongs to an account. Sign in to that account; existing local data will not be merged automatically.',
+        'invalid-credential' ||
+        'wrong-password' ||
+        'user-not-found' => 'The email or password is not correct.',
         'weak-password' => 'Choose a stronger password.',
         'operation-not-allowed' =>
           'Email/password sign-in is not enabled for this Firebase project.',
@@ -110,8 +112,7 @@ class _VerifiedEmailIdentityDialogState
         Navigator.of(context).pop(true);
       } else {
         setState(
-          () => _error =
-              'Email verification is not confirmed yet. Open the verification message, then try again.',
+          () => _error = 'Email verification is not confirmed yet. Open the verification message, then try again.',
         );
       }
     } catch (_) {
@@ -131,7 +132,10 @@ class _VerifiedEmailIdentityDialogState
     try {
       await FirebaseAuthGuard.sendEmailVerification();
       if (mounted) {
-        setState(() => _infoMessage = 'A new verification link was sent to your inbox.');
+        setState(
+          () =>
+              _infoMessage = 'A new verification link was sent to your inbox.',
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -156,13 +160,15 @@ class _VerifiedEmailIdentityDialogState
       await FirebaseAuthGuard.sendPasswordResetEmail(email);
       if (mounted) {
         setState(
-          () => _error = 'If the account exists, a password reset email was sent.',
+          () => _error =
+              'If the account exists, a password reset email was sent.',
         );
       }
     } on FirebaseAuthException {
       if (mounted) {
         setState(
-          () => _error = 'Could not send a password reset email. Try again later.',
+          () => _error =
+              'Could not send a password reset email. Try again later.',
         );
       }
     } finally {
@@ -179,11 +185,11 @@ class _VerifiedEmailIdentityDialogState
         awaitingVerification
             ? 'Verify your email'
             : _createAccount
-                ? 'Connect a verified email'
-                : 'Sign in with email',
+            ? 'Connect a verified email'
+            : 'Sign in with email',
       ),
-      content: SizedBox(
-        width: 420,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -220,8 +226,13 @@ class _VerifiedEmailIdentityDialogState
                   labelText: 'Password',
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
-                    icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                   ),
                 ),
               ),
@@ -230,9 +241,9 @@ class _VerifiedEmailIdentityDialogState
                 onPressed: _busy
                     ? null
                     : () => setState(() {
-                          _createAccount = !_createAccount;
-                          _error = null;
-                        }),
+                        _createAccount = !_createAccount;
+                        _error = null;
+                      }),
                 child: Text(
                   _createAccount
                       ? 'Already have an account? Sign in'
@@ -249,8 +260,18 @@ class _VerifiedEmailIdentityDialogState
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.green.shade300)),
-                child: Text(_infoMessage!, style: TextStyle(color: Colors.green.shade900, fontSize: 12.5)),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.green.shade300),
+                ),
+                child: Text(
+                  _infoMessage!,
+                  style: TextStyle(
+                    color: Colors.green.shade900,
+                    fontSize: 12.5,
+                  ),
+                ),
               ),
             ],
             if (_error != null) ...[
@@ -277,16 +298,15 @@ class _VerifiedEmailIdentityDialogState
             onPressed: _busy ? null : _checkVerification,
             child: Text(_busy ? 'Checking…' : 'I verified my email'),
           ),
-        ]
-        else
+        ] else
           FilledButton(
             onPressed: _busy ? null : _submit,
             child: Text(
               _busy
                   ? 'Please wait…'
                   : _createAccount
-                      ? 'Create account'
-                      : 'Sign in',
+                  ? 'Create account'
+                  : 'Sign in',
             ),
           ),
       ],

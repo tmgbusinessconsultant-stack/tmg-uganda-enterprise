@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
+
 import '../services/messaging/messaging_attachment_service.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -164,7 +166,10 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (!photoCheck.isValid) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(photoCheck.error), backgroundColor: TmgColors.statusRed),
+            SnackBar(
+              content: Text(photoCheck.error),
+              backgroundColor: TmgColors.statusRed,
+            ),
           );
         }
         return;
@@ -233,7 +238,10 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (!docCheck.isValid) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(docCheck.error), backgroundColor: TmgColors.statusRed),
+            SnackBar(
+              content: Text(docCheck.error),
+              backgroundColor: TmgColors.statusRed,
+            ),
           );
         }
         return;
@@ -531,38 +539,49 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: widget.store.isCloudConnected
-                        ? const Color(0xFFDCFCE7)
-                        : const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        widget.store.isCloudConnected ? Icons.done_all : Icons.check,
-                        size: 13,
-                        color: widget.store.isCloudConnected
-                            ? const Color(0xFF15803D)
-                            : const Color(0xFFB45309),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        widget.store.isCloudConnected
-                            ? 'Online \u2022 Live Receipts'
-                            : 'Offline \u2022 Queued (1 Tick)',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: widget.store.isCloudConnected
+                          ? const Color(0xFFDCFCE7)
+                          : const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          widget.store.isCloudConnected
+                              ? Icons.done_all
+                              : Icons.check,
+                          size: 13,
                           color: widget.store.isCloudConnected
                               ? const Color(0xFF15803D)
                               : const Color(0xFFB45309),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            widget.store.isCloudConnected
+                                ? 'Online \u2022 Live Receipts'
+                                : 'Offline \u2022 Queued (1 Tick)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: widget.store.isCloudConnected
+                                  ? const Color(0xFF15803D)
+                                  : const Color(0xFFB45309),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -592,13 +611,16 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                           isMe ||
                           widget.currentRole == 'BOSS' ||
                           widget.currentRole == 'ADMIN';
-                      final effectiveState = (m.deliveryState == MessageDeliveryState.read)
+                      final effectiveState =
+                          (m.deliveryState == MessageDeliveryState.read)
                           ? MessageDeliveryState.read
                           : (widget.store.isCloudConnected &&
-                                  (m.deliveryState == MessageDeliveryState.delivered ||
-                                      m.deliveryState == MessageDeliveryState.sent))
-                              ? MessageDeliveryState.delivered
-                              : m.deliveryState;
+                                (m.deliveryState ==
+                                        MessageDeliveryState.delivered ||
+                                    m.deliveryState ==
+                                        MessageDeliveryState.sent))
+                          ? MessageDeliveryState.delivered
+                          : m.deliveryState;
                       final IconData receiptIcon = switch (effectiveState) {
                         MessageDeliveryState.read => Icons.done_all,
                         MessageDeliveryState.delivered => Icons.done_all,
@@ -607,9 +629,13 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                         _ => Icons.access_time,
                       };
                       final Color receiptColor = switch (effectiveState) {
-                        MessageDeliveryState.read => const Color(0xFF38BDF8), // WhatsApp Blue Ticks
-                        MessageDeliveryState.delivered => Colors.white70, // Double Grey/White Ticks
-                        MessageDeliveryState.sent => Colors.white60, // Single Tick (Offline/Queued)
+                        MessageDeliveryState.read => const Color(
+                          0xFF38BDF8,
+                        ), // WhatsApp Blue Ticks
+                        MessageDeliveryState.delivered =>
+                          Colors.white70, // Double Grey/White Ticks
+                        MessageDeliveryState.sent =>
+                          Colors.white60, // Single Tick (Offline/Queued)
                         MessageDeliveryState.failed => Colors.redAccent,
                         _ => Colors.white54,
                       };
@@ -661,7 +687,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                       message: receiptTooltip,
                                       child: Icon(
                                         receiptIcon,
-                                        key: Key('msg_tick_${m.id}_${effectiveState.name}'),
+                                        key: Key(
+                                          'msg_tick_${m.id}_${effectiveState.name}',
+                                        ),
                                         size: 14,
                                         color: receiptColor,
                                       ),
@@ -952,7 +980,10 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                       const SizedBox(
                         width: 12,
                         height: 12,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: TmgColors.statusGreen),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: TmgColors.statusGreen,
+                        ),
                       ),
                       const SizedBox(width: 6),
                       Expanded(

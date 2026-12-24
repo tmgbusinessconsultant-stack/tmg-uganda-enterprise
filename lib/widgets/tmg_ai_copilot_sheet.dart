@@ -86,7 +86,8 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
     final role = _resolvedRole;
     final biz = widget.store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
-    final hasLiveKey = _lastReplyLiveOverride ??
+    final hasLiveKey =
+        _lastReplyLiveOverride ??
         (TmgAiGatewayClient.isGatewayOnline &&
             TmgAiGatewayClient.isGeminiConfiguredOnServer);
     final welcome = switch (role) {
@@ -107,8 +108,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
       'BOSS' || 'OWNER' =>
         'Hello ${biz.bossName}! I am your TMG Copilot — your intelligent business & everyday assistant for ${config.title}.\n'
             'Ask me to analyze this month\'s sales, explain profit margins, draft customer messages, or guide you through TMG.',
-      _ =>
-        'Welcome to TMG Copilot! Sign in to your business or staff account to unlock workspace analytics, or ask a general business question below.',
+      _ => 'Welcome to TMG Copilot! Sign in to your business or staff account to unlock workspace analytics, or ask a general business question below.',
     };
     _history.add(
       _CopilotMsg(
@@ -144,7 +144,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
               .sublist(0, _history.length - 1)
               .map((m) => AiChatTurn(isUser: m.isUser, text: m.text))
               .toList();
-try {
+    try {
       final reply = await (widget.replyProvider ?? TmgLiveAiService.askCoPilot)(
         store: widget.store,
         question: trimmed,
@@ -199,8 +199,12 @@ try {
   Widget _buildFormattedAssistantBody(String rawText, {bool isError = false}) {
     final cleaned = rawText.trim();
     final splitIdx = cleaned.indexOf('\n### 2.');
-    final primaryPart = splitIdx > 0 ? cleaned.substring(0, splitIdx).trim() : cleaned;
-    final secondaryPart = splitIdx > 0 ? cleaned.substring(splitIdx + 1).trim() : '';
+    final primaryPart = splitIdx > 0
+        ? cleaned.substring(0, splitIdx).trim()
+        : cleaned;
+    final secondaryPart = splitIdx > 0
+        ? cleaned.substring(splitIdx + 1).trim()
+        : '';
 
     List<Widget> renderLines(String block, {double bodySize = 13.5}) {
       final widgets = <Widget>[];
@@ -258,8 +262,12 @@ try {
               dense: true,
               collapsedBackgroundColor: Colors.white.withValues(alpha: 0.7),
               backgroundColor: Colors.white.withValues(alpha: 0.9),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              collapsedShape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
               title: const Text(
                 'Shift Context & Security Guardrails',
                 style: TextStyle(
@@ -280,6 +288,7 @@ try {
       ],
     );
   }
+
   Widget _buildStructuredCard(CopilotResponse resp, String role) {
     final upperRole = role.toUpperCase();
     final isError = resp.type == CopilotResponseType.error;
@@ -315,7 +324,9 @@ try {
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 12,
-                    color: isError ? TmgColors.statusRed : TmgColors.primaryNavy,
+                    color: isError
+                        ? TmgColors.statusRed
+                        : TmgColors.primaryNavy,
                   ),
                 ),
               ),
@@ -329,7 +340,10 @@ try {
             children: resp.metrics
                 .map(
                   (m) => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
@@ -341,7 +355,11 @@ try {
                       children: [
                         Text(
                           m.label,
-                          style: const TextStyle(fontSize: 10, color: Colors.black54, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: Colors.black54,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -369,8 +387,16 @@ try {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('• ', style: TextStyle(fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
-                  Expanded(child: Text(rec, style: const TextStyle(fontSize: 12))),
+                  const Text(
+                    '• ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(rec, style: const TextStyle(fontSize: 12)),
+                  ),
                 ],
               ),
             ),
@@ -380,7 +406,11 @@ try {
           const SizedBox(height: 6),
           Text(
             'Verified Source: ${resp.sourceReferences.join(' • ')}',
-            style: const TextStyle(fontSize: 10, color: Colors.black54, fontStyle: FontStyle.italic),
+            style: const TextStyle(
+              fontSize: 10,
+              color: Colors.black54,
+              fontStyle: FontStyle.italic,
+            ),
           ),
         ],
         Padding(
@@ -390,37 +420,61 @@ try {
             runSpacing: 4,
             children: [
               ActionChip(
-                avatar: const Icon(Icons.copy, size: 13, color: TmgColors.primaryNavy),
-                label: const Text('Copy', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                avatar: const Icon(
+                  Icons.copy,
+                  size: 13,
+                  color: TmgColors.primaryNavy,
+                ),
+                label: const Text(
+                  'Copy',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700),
+                ),
                 visualDensity: VisualDensity.compact,
                 backgroundColor: Colors.white,
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: resp.answer));
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Copied to clipboard'), duration: Duration(seconds: 1)),
+                    const SnackBar(
+                      content: Text('Copied to clipboard'),
+                      duration: Duration(seconds: 1),
+                    ),
                   );
                 },
               ),
               ...resp.actions.map(
                 (act) => ActionChip(
                   avatar: Icon(
-                    act.requiresApproval ? Icons.send_to_mobile_outlined : Icons.auto_awesome,
+                    act.requiresApproval
+                        ? Icons.send_to_mobile_outlined
+                        : Icons.auto_awesome,
                     size: 13,
                     color: TmgColors.primaryNavy,
                   ),
-                  label: Text(act.label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                  label: Text(
+                    act.label,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   visualDensity: VisualDensity.compact,
                   backgroundColor: Colors.white,
                   onPressed: () {
                     if (act.promptOrRoute == 'insert_composer') {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => CommunicationsHubScreen(store: widget.store)),
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              CommunicationsHubScreen(store: widget.store),
+                        ),
                       );
                     } else if (act.promptOrRoute.startsWith('/')) {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => AiExecutiveCopilotScreen(store: widget.store)),
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              AiExecutiveCopilotScreen(store: widget.store),
+                        ),
                       );
                     } else {
                       _sendQuestion(act.promptOrRoute);
@@ -428,23 +482,48 @@ try {
                   },
                 ),
               ),
-              if (upperRole == 'BOSS' || upperRole == 'OWNER' || upperRole == 'ADMIN')
+              if (upperRole == 'BOSS' ||
+                  upperRole == 'OWNER' ||
+                  upperRole == 'ADMIN')
                 ActionChip(
-                  avatar: const Icon(Icons.analytics_outlined, size: 13, color: TmgColors.primaryNavy),
-                  label: const Text('Executive Briefing', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                  avatar: const Icon(
+                    Icons.analytics_outlined,
+                    size: 13,
+                    color: TmgColors.primaryNavy,
+                  ),
+                  label: const Text(
+                    'Executive Briefing',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   visualDensity: VisualDensity.compact,
                   backgroundColor: Colors.white,
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => AiExecutiveCopilotScreen(store: widget.store)),
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            AiExecutiveCopilotScreen(store: widget.store),
+                      ),
                     );
                   },
                 ),
               if (upperRole == 'PERSONAL')
                 ActionChip(
-                  avatar: const Icon(Icons.event_note_outlined, size: 13, color: TmgColors.primaryNavy),
-                  label: const Text('Open Agenda', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                  avatar: const Icon(
+                    Icons.event_note_outlined,
+                    size: 13,
+                    color: TmgColors.primaryNavy,
+                  ),
+                  label: const Text(
+                    'Open Agenda',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   visualDensity: VisualDensity.compact,
                   backgroundColor: Colors.white,
                   onPressed: () {
@@ -478,7 +557,8 @@ try {
   Widget build(BuildContext context) {
     final role = _resolvedRole;
     final biz = widget.store.activeBusiness;
-    final hasLiveKey = _lastReplyLiveOverride ??
+    final hasLiveKey =
+        _lastReplyLiveOverride ??
         (TmgAiGatewayClient.isGatewayOnline &&
             TmgAiGatewayClient.isGeminiConfiguredOnServer);
     final suggestions = TmgOfflineFeatureCoach.suggestedPrompts(
@@ -506,6 +586,7 @@ try {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
+                  flex: 2,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -522,11 +603,11 @@ try {
                         hasLiveKey
                             ? 'Live Gemini AI • Grounded Workspace Intelligence'
                             : ((_lastReplyDemoOverride ??
-                                    widget.store.activeBusinessId
-                                        .trim()
-                                        .startsWith('demo'))
-                                ? 'Interactive Demo AI • Local Workspace & Sector Coach'
-                                : 'Offline App & Sector Coach'),
+                                      widget.store.activeBusinessId
+                                          .trim()
+                                          .startsWith('demo'))
+                                  ? 'Interactive Demo AI • Local Workspace & Sector Coach'
+                                  : 'Offline App & Sector Coach'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -537,31 +618,33 @@ try {
                     ],
                   ),
                 ),
-                Chip(
-                  backgroundColor: hasLiveKey
-                      ? TmgColors.statusGreen
-                      : ((_lastReplyDemoOverride ??
-                              widget.store.activeBusinessId
-                                  .trim()
-                                  .startsWith('demo'))
-                          ? Colors.amber.shade800
-                          : TmgColors.primaryNavy),
-                  label: Text(
-                    hasLiveKey
-                        ? 'LIVE'
+                Flexible(
+                  child: Chip(
+                    backgroundColor: hasLiveKey
+                        ? TmgColors.statusGreen
                         : ((_lastReplyDemoOverride ??
-                                widget.store.activeBusinessId
-                                    .trim()
-                                    .startsWith('demo'))
-                            ? 'DEMO'
-                            : 'OFFLINE'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
+                                  widget.store.activeBusinessId
+                                      .trim()
+                                      .startsWith('demo'))
+                              ? Colors.amber.shade800
+                              : TmgColors.primaryNavy),
+                    label: Text(
+                      hasLiveKey
+                          ? 'LIVE'
+                          : ((_lastReplyDemoOverride ??
+                                    widget.store.activeBusinessId
+                                        .trim()
+                                        .startsWith('demo'))
+                                ? 'DEMO'
+                                : 'OFFLINE'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
+                    visualDensity: VisualDensity.compact,
                   ),
-                  visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
                   tooltip: 'Communications Hub',
@@ -569,7 +652,10 @@ try {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => CommunicationsHubScreen(store: widget.store)),
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            CommunicationsHubScreen(store: widget.store),
+                      ),
                     );
                   },
                 ),
@@ -634,7 +720,8 @@ try {
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       padding: const EdgeInsets.all(11),
                       constraints: BoxConstraints(
-                        maxWidth: (MediaQuery.of(context).size.width * 0.86).clamp(280.0, 620.0),
+                        maxWidth: (MediaQuery.of(context).size.width * 0.86)
+                            .clamp(280.0, 620.0),
                       ),
                       decoration: BoxDecoration(
                         color: msg.isUser
@@ -651,8 +738,8 @@ try {
                               ),
                             )
                           : (msg.structured != null
-                              ? _buildStructuredCard(msg.structured!, role)
-                              : _buildFormattedAssistantBody(msg.text)),
+                                ? _buildStructuredCard(msg.structured!, role)
+                                : _buildFormattedAssistantBody(msg.text)),
                     ),
                   );
                 },
@@ -675,21 +762,33 @@ try {
                   spacing: 6,
                   runSpacing: 4,
                   children: [
-                    ...(_showAllSuggestions ? suggestions : suggestions.take(3)).map(
-                        (s) => ActionChip(
-                          visualDensity: VisualDensity.compact,
-                          label: Text(s, style: const TextStyle(fontSize: 11)),
-                          onPressed: () => _sendQuestion(s),
+                    ...(_showAllSuggestions ? suggestions : suggestions.take(3))
+                        .map(
+                          (s) => ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            label: Text(
+                              s,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            onPressed: () => _sendQuestion(s),
+                          ),
                         ),
-                      ),
                     if (suggestions.length > 3)
                       ActionChip(
                         visualDensity: VisualDensity.compact,
                         label: Text(
-                          _showAllSuggestions ? 'Show Less' : 'More Suggestions (+${suggestions.length - 3})',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: TmgColors.primaryNavy),
+                          _showAllSuggestions
+                              ? 'Show Less'
+                              : 'More Suggestions (+${suggestions.length - 3})',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: TmgColors.primaryNavy,
+                          ),
                         ),
-                        onPressed: () => setState(() => _showAllSuggestions = !_showAllSuggestions),
+                        onPressed: () => setState(
+                          () => _showAllSuggestions = !_showAllSuggestions,
+                        ),
                       ),
                   ],
                 ),
@@ -721,8 +820,13 @@ try {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
                     foregroundColor: TmgColors.accentGold,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   onPressed: () => _sendQuestion(_qCtrl.text),
                   child: const Icon(Icons.send_rounded, size: 18),
