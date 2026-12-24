@@ -11,8 +11,10 @@ class BuyerBackendConfig {
 
   static const String baseUrl = String.fromEnvironment(
     'TMG_FUNCTIONS_BASE_URL',
-    defaultValue: 'https://tmg-render-backend.onrender.com',
+    defaultValue: 'https://onrender.com',
   );
+
+  static bool enforceBuyerIsolation = false;
 
   static String get normalizedBaseUrl {
     final trimmed = baseUrl.trim();
@@ -25,8 +27,24 @@ class BuyerBackendConfig {
   static String get aiProxyUrl =>
       normalizedBaseUrl.isEmpty ? '' : '$normalizedBaseUrl/api/ai-proxy';
 
-  static bool get isConfigured =>
-      normalizedBaseUrl.isNotEmpty &&
-      (normalizedBaseUrl.startsWith('https://') ||
-          normalizedBaseUrl.startsWith('http://localhost'));
+  static bool get isConfigured => validateForBuyerDeployment() == null;
+
+  static String? validateForBuyerDeployment({String? overrideUrl}) {
+    final candidate = (overrideUrl ?? normalizedBaseUrl).trim();
+    if (candidate.isEmpty) {
+      return 'Buyer backend URL (TMG_FUNCTIONS_BASE_URL) is missing.';
+    }
+    final uri = Uri.tryParse(candidate);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      return 'Buyer backend URL is invalid: $candidate';
+    }
+    final isLocalhost = uri.host == 'localhost' || uri.host == '127.0.0.1';
+    if (uri.scheme != 'https' && !(isLocalhost && uri.scheme == 'http')) {
+      return 'Buyer backend URL must use HTTPS.';
+    }
+    if (uri.host.toLowerCase().contains('onrender.com')) {
+      return 'Buyer backend URL must not point to TMG production infrastructure.';
+    }
+    return null;
+  }
 }

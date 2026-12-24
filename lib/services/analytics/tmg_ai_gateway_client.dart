@@ -90,12 +90,30 @@ class TmgAiGatewayClient {
   }) async {
     final cleanBizId = businessId.trim();
     if (cleanBizId.isEmpty) return null;
-    if (enforceTenantPolicy && policyEvaluatorOverride != null) {
-      final allowed = await policyEvaluatorOverride!(
+    if (enforceTenantPolicy) {
+      final evaluator = policyEvaluatorOverride;
+      if (evaluator == null) {
+        lastGatewayError = 'AI governance policy evaluator is not configured.';
+        return null;
+      }
+      final allowed = await evaluator(
         businessId: cleanBizId,
         requestedModel: model,
       );
-      if (!allowed) return null;
+      if (!allowed) {
+        lastGatewayError = 'AI governance policy denied the request.';
+        return null;
+      }
+    }
+    if (BuyerBackendConfig.enforceBuyerIsolation) {
+      final targetBase = resolvedUri.replace(path: '').toString();
+      final isolationErr = BuyerBackendConfig.validateForBuyerDeployment(
+        overrideUrl: targetBase,
+      );
+      if (isolationErr != null) {
+        lastGatewayError = isolationErr;
+        return null;
+      }
     }
     final idToken = await resolveFirebaseIdToken();
     final String primaryBearer = (idToken != null && idToken.trim().isNotEmpty)
