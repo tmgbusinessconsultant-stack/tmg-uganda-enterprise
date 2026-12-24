@@ -2405,11 +2405,13 @@ function createEstablishActorSessionHandler(authClient = admin.auth(), firestore
         // P0-A: Atomic first-device bootstrap transaction preventing concurrent enrollment race
         const bootstrapRef = tenantRef.collection("security_bootstrap").doc("first_device");
         let bootstrapPermitted = false;
-        const runTx = typeof firestoreDb.runTransaction === "function"
-          ? firestoreDb.runTransaction.bind(firestoreDb)
-          : async (fn) => fn({ get: (ref) => ref.get(), set: (ref, d) => ref.set(d) });
+        if (typeof firestoreDb.runTransaction !== "function") {
+          return res.status(503).json({
+            error: "Atomic Firestore transactions are required for initial device bootstrap",
+          });
+        }
 
-        await runTx(async (tx) => {
+        await firestoreDb.runTransaction(async (tx) => {
           const [bootSnap, txDevSnap] = await Promise.all([
             tx.get(bootstrapRef),
             tx.get(deviceRef),

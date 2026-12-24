@@ -226,3 +226,109 @@ test('4. Brand profile ownership tampering is denied', async () => {
     })
   );
 });
+
+test('5. Real Firestore Emulator: atomic first-device bootstrap concurrency & live revocation across backend + rules', async () => {
+  const admin = require('../../../render-backend/node_modules/firebase-admin');
+  const { createEstablishActorSessionHandler, createAiProxyHandler } = require('../../../render-backend/server');
+
+  const adminApp = admin.apps.find((a) => a && a.name === 'emulator-admin-actor-test') ||
+    admin.initializeApp({ projectId: PROJECT_ID }, 'emulator-admin-actor-test');
+  const adminDb = adminApp.firestore();
+
+  await adminDb.doc('businesses/biz_emu_race').set({
+    ownerUid: 'owner_emu_1',
+    bossName: 'Emulator Race Corp',
+    lifecycleState: 'active',
+    aiConsentEnabled: true,
+  });
+  await adminDb.doc('businesses/biz_emu_race/members/owner_emu_1').set({
+    userId: 'owner_emu_1',
+    businessId: 'biz_emu_race',
+    role: 'BOSS',
+    status: 'active',
+    permissions: ['documents.read', 'documents.write', 'documents.approve'],
+    branchIds: ['ALL'],
+  });
+
+  const mockAuth = {
+    verifyIdToken: async () => ({
+      uid: 'owner_emu_1',
+      actorSession: true,
+      businessId: 'biz_emu_race',
+      branchId: 'ALL',
+      role: 'BOSS',
+      deviceId: 'dev_emu_first',
+    }),
+    createCustomToken: async (uid, claims) => `emu_tok_${uid}_${claims.deviceId}`,
+  };
+
+  function makeRes() {
+    return {
+      statusCode: 200,
+      body: null,
+      status(c) { this.statusCode = c; return this; },
+      json(p) { this.body = p; return this; },
+    };
+  }
+
+  const handler = createEstablishActorSessionHandler(mockAuth, adminDb);
+  const res1 = makeRes();
+  const res2 = makeRes();
+
+  // Fire two simultaneous first-device bootstrap requests against real Firestore Emulator transaction
+  await Promise.all([
+    handler({ headers: { authorization: 'Bearer tok' }, body: { businessId: 'biz_emu_race', deviceId: 'dev_emu_first' } }, res1),
+    handler({ headers: { authorization: 'Bearer tok' }, body: { businessId: 'biz_emu_race', deviceId: 'dev_emu_second' } }, res2),
+  ]);
+
+  const sortedStatuses = [res1.statusCode, res2.statusCode].sort();
+  assert.deepEqual(sortedStatuses, [200, 403]);
+
+  const winnerDeviceId = res1.statusCode === 200 ? 'dev_emu_first' : 'dev_emu_second';
+
+  // Verify enrolled device immediately satisfies Firestore security rules
+  const emuOwnerDb = tenantContext('owner_emu_1', 'biz_emu_race', 'BOSS', winnerDeviceId, 'ALL').firestore();
+  await assertSucceeds(
+    emuOwnerDb.doc('businesses/biz_emu_race/marketing_campaigns/cmp_emu_1').set({
+      campaignId: 'cmp_emu_1',
+      businessId: 'biz_emu_race',
+      revision: 1,
+      status: 'draft',
+      title: 'Real Emulator Campaign',
+      createdAtUtc: '2026-12-24T06:00:00Z',
+      updatedAtUtc: '2026-12-24T06:00:00Z',
+    })
+  );
+
+  // Revoke the device in real Firestore Emulator and confirm both Firestore rules and AI Proxy reject immediately
+  await adminDb.doc(`businesses/biz_emu_race/trusted_devices/${winnerDeviceId}`).update({ revoked: true });
+
+  await assertFails(
+    emuOwnerDb.doc('businesses/biz_emu_race/marketing_campaigns/cmp_emu_1').update({
+      title: 'Write After Revocation',
+    })
+  );
+
+  const aiMockAuth = {
+    verifyIdToken: async () => ({
+      uid: 'owner_emu_1',
+      actorSession: true,
+      businessId: 'biz_emu_race',
+      branchId: 'ALL',
+      role: 'BOSS',
+      deviceId: winnerDeviceId,
+    }),
+  };
+  const aiHandler = createAiProxyHandler({
+    authClient: aiMockAuth,
+    firestoreDb: adminDb,
+    getApiKey: () => 'test_key',
+    fetchImpl: async () => { throw new Error('Must not reach Gemini after revocation'); },
+  });
+  const resAi = makeRes();
+  await aiHandler(
+    { headers: { authorization: 'Bearer tok' }, body: { businessId: 'biz_emu_race', model: 'gemini-2.5-flash', prompt: 'Hi' } },
+    resAi
+  );
+  assert.equal(resAi.statusCode, 403);
+});
