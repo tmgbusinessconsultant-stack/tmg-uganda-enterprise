@@ -7,6 +7,7 @@ import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/features/ai_center/domain/document_permissions.dart';
 import 'package:tmg_app/features/ai_center/presentation/tmg_ai_center_screen.dart';
 import 'package:tmg_app/features/ai_marketing_studio/data/repositories/marketing_repository.dart';
+import 'package:tmg_app/services/security/enterprise_rbac_engine.dart';
 import 'package:tmg_app/features/ai_marketing_studio/presentation/widgets/marketing_studio_tab.dart';
 import 'package:tmg_app/models/catalog_item_model.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
@@ -37,7 +38,11 @@ void main() {
         store.currentUserRole = 'BOSS';
         final repo = MarketingRepository(
           enableCloudSync: false,
-          reviewerResolver: (_) async => (uid: 'uid_boss_01', canApprove: true),
+          actorResolver: (bizId) async => VerifiedMarketingActor(
+            uid: 'uid_boss_01',
+            businessId: bizId,
+            role: EnterpriseRole.bossOwner,
+          ),
         );
         final user = TmgUserContext.fromStore(store);
 
@@ -95,7 +100,11 @@ void main() {
 
         final repo = MarketingRepository(
           enableCloudSync: false,
-          reviewerResolver: (_) async => (uid: 'uid_boss_01', canApprove: true),
+          actorResolver: (bizId) async => VerifiedMarketingActor(
+            uid: 'uid_boss_01',
+            businessId: bizId,
+            role: EnterpriseRole.bossOwner,
+          ),
         );
         final user = TmgUserContext.fromStore(store);
 

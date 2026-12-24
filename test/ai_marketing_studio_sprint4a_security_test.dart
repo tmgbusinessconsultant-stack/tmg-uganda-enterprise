@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/ai_marketing_studio/data/repositories/marketing_repository.dart';
+import 'package:tmg_app/services/security/enterprise_rbac_engine.dart';
 import 'package:tmg_app/features/ai_marketing_studio/domain/models/marketing_models.dart';
 import 'package:tmg_app/features/ai_marketing_studio/domain/services/campaign_validation_service.dart';
 import 'package:tmg_app/models/catalog_item_model.dart';
@@ -42,7 +43,7 @@ void main() {
     test('Issue A: Unauthenticated or unauthorized reviewer cannot approve campaigns', () async {
       final unauthRepo = MarketingRepository(
         enableCloudSync: false,
-        reviewerResolver: (_) async => null,
+        actorResolver: (_) async => null,
       );
       final unauthorizedRepo = MarketingRepository(
         enableCloudSync: false,
@@ -80,7 +81,11 @@ void main() {
     test('Issue D: Editing approved campaign invalidates prior approval and resets status to needsReview', () async {
       final authRepo = MarketingRepository(
         enableCloudSync: false,
-        reviewerResolver: (_) async => (uid: 'uid_boss_01', canApprove: true),
+        actorResolver: (bizId) async => VerifiedMarketingActor(
+          uid: 'uid_boss_01',
+          businessId: bizId,
+          role: EnterpriseRole.bossOwner,
+        ),
       );
       final now = DateTime.utc(2026, 12, 23);
       final cmp = MarketingCampaign(

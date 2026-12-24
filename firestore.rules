@@ -82,9 +82,7 @@ service cloud.firestore {
         (subcollection == 'financial_periods' && hasTenantPermission(businessId, 'finance.read')) ||
         (subcollection == 'analytics_rollups' && hasTenantPermission(businessId, 'analytics.read')) ||
         (subcollection == 'governance' && hasTenantPermission(businessId, 'governance.read')) ||
-        (subcollection == 'domain_events' && hasTenantPermission(businessId, 'audit.read')) ||
-        (subcollection == 'marketing_campaigns' && hasTenantPermission(businessId, 'governance.read')) ||
-        (subcollection == 'marketing_brands' && hasTenantPermission(businessId, 'governance.read'));
+        (subcollection == 'domain_events' && hasTenantPermission(businessId, 'audit.read'));
     }
 
     function canWriteTenantCollection(businessId, subcollection) {
@@ -96,9 +94,7 @@ service cloud.firestore {
         (subcollection == 'pos_receipts' && hasTenantPermission(businessId, 'sales.write')) ||
         (subcollection == 'customers' && hasTenantPermission(businessId, 'crm.write')) ||
         (subcollection == 'financial_periods' && hasTenantPermission(businessId, 'finance.manage')) ||
-        (subcollection == 'governance' && hasTenantPermission(businessId, 'governance.manage')) ||
-        (subcollection == 'marketing_brands' && hasTenantPermission(businessId, 'governance.manage')) ||
-        (subcollection == 'marketing_campaigns' && hasTenantPermission(businessId, 'governance.manage') && (request.resource.data.status != 'approved' || request.resource.data.approvedByUid == request.auth.uid));
+        (subcollection == 'governance' && hasTenantPermission(businessId, 'governance.manage'));
     }
 
     function cannotChangeAuthorityFields() {
@@ -218,6 +214,37 @@ service cloud.firestore {
           (
             request.resource.data.documentStatus != 'approved' ||
             hasTenantPermission(businessId, 'documents.approve')
+          );
+        allow delete: if hasTenantPermission(businessId, 'documents.delete') &&
+          resource.data.businessId == businessId;
+      }
+
+      // Tenant-scoped AI Marketing Studio Brand Kit & Campaigns
+      match /marketing_brands/{brandId} {
+        allow read: if hasTenantPermission(businessId, 'documents.read') &&
+          resource.data.businessId == businessId;
+        allow create, update: if hasTenantPermission(businessId, 'documents.write') &&
+          request.resource.data.businessId == businessId;
+        allow delete: if hasTenantPermission(businessId, 'documents.delete') &&
+          resource.data.businessId == businessId;
+      }
+
+      match /marketing_campaigns/{campaignId} {
+        allow read: if hasTenantPermission(businessId, 'documents.read') &&
+          resource.data.businessId == businessId;
+        allow create: if hasTenantPermission(businessId, 'documents.write') &&
+          request.resource.data.businessId == businessId &&
+          request.resource.data.status != 'approved';
+        allow update: if hasTenantPermission(businessId, 'documents.write') &&
+          resource.data.businessId == businessId &&
+          request.resource.data.businessId == businessId &&
+          (
+            request.resource.data.status != 'approved' ||
+            (
+              hasTenantPermission(businessId, 'documents.approve') &&
+              request.resource.data.approvedByUid == request.auth.uid &&
+              request.resource.data.approvedAtUtc is string
+            )
           );
         allow delete: if hasTenantPermission(businessId, 'documents.delete') &&
           resource.data.businessId == businessId;

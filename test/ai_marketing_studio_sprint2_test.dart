@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/ai_marketing_studio/data/repositories/marketing_repository.dart';
+import 'package:tmg_app/services/security/enterprise_rbac_engine.dart';
 import 'package:tmg_app/features/ai_marketing_studio/domain/models/marketing_models.dart';
 
 void main() {
@@ -18,7 +19,11 @@ void main() {
   setUp(() {
     repo = MarketingRepository(
       enableCloudSync: false,
-      reviewerResolver: (_) async => (uid: 'uid_owner_01', canApprove: true),
+      actorResolver: (bizId) async => VerifiedMarketingActor(
+        uid: 'uid_owner_01',
+        businessId: bizId,
+        role: EnterpriseRole.bossOwner,
+      ),
     );
   });
 

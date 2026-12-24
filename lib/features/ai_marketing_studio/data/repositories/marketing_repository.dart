@@ -6,25 +6,41 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
+import '../../../../services/security/enterprise_rbac_engine.dart';
 import '../../domain/models/marketing_models.dart';
 import '../../domain/services/campaign_validation_service.dart';
 
-typedef VerifiedReviewerResolver =
-    Future<({String uid, bool canApprove})?> Function(String businessId);
+class VerifiedMarketingActor {
+  final String uid;
+  final String businessId;
+  final EnterpriseRole role;
+  final bool isActiveMember;
+
+  const VerifiedMarketingActor({
+    required this.uid,
+    required this.businessId,
+    required this.role,
+    this.isActiveMember = true,
+  });
+}
+
+typedef VerifiedActorResolver = Future<VerifiedMarketingActor?> Function(
+  String businessId,
+);
 
 class MarketingRepository {
   static const String _boxName = 'tmg_marketing_studio_v1';
 
   final FirebaseFirestore? _firestoreOverride;
-  final VerifiedReviewerResolver? _reviewerResolverOverride;
+  final VerifiedActorResolver? _actorResolverOverride;
   final bool enableCloudSync;
 
   MarketingRepository({
     FirebaseFirestore? firestore,
-    VerifiedReviewerResolver? reviewerResolver,
+    VerifiedActorResolver? actorResolver,
     this.enableCloudSync = true,
   }) : _firestoreOverride = firestore,
-       _reviewerResolverOverride = reviewerResolver;
+       _actorResolverOverride = actorResolver;
 
   Future<Box<String>> _openBox() async {
     if (Hive.isBoxOpen(_boxName)) {
@@ -40,18 +56,33 @@ class MarketingRepository {
     return FirebaseFirestore.instance;
   }
 
-  Future<({String uid, bool canApprove})?> _resolveVerifiedReviewer(
+  Future<VerifiedMarketingActor?> _resolveVerifiedActor(
     String businessId,
   ) async {
-    if (_reviewerResolverOverride != null) {
-      return _reviewerResolverOverride(businessId);
+    if (_actorResolverOverride != null) {
+      return _actorResolverOverride(businessId);
     }
     if (Firebase.apps.isEmpty) return null;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.isAnonymous || user.uid.trim().isEmpty) {
       return null;
     }
-    return (uid: user.uid.trim(), canApprove: true);
+    final tokenResult = await user.getIdTokenResult();
+    final claims = tokenResult.claims ?? const <String, dynamic>{};
+    final claimBiz = (claims['businessId'] ?? claims['tenantId'] ?? '')
+        .toString()
+        .trim();
+    final claimRole = (claims['role'] ?? 'WORKER').toString().trim();
+    final actorSession = claims['actorSession'] == true;
+    if (!actorSession || claimBiz.isEmpty || claimBiz != businessId.trim()) {
+      return null;
+    }
+    return VerifiedMarketingActor(
+      uid: user.uid.trim(),
+      businessId: claimBiz,
+      role: EnterpriseRole.fromCode(claimRole),
+      isActiveMember: true,
+    );
   }
 
   void _assertTenantScope(String expectedBusinessId, String recordBusinessId) {
@@ -172,9 +203,10 @@ class MarketingRepository {
     }
     if (campaign.status == MarketingCampaignStatus.approved &&
         (campaign.approvedByUid == null ||
-            campaign.approvedByUid!.trim().isEmpty)) {
+            campaign.approvedByUid!.trim().isEmpty ||
+            campaign.approvedAtUtc == null)) {
       throw StateError(
-        'Approved campaigns require a verified human reviewer UID.',
+        'Approved campaigns require a verified human reviewer UID and timestamp.',
       );
     }
 
@@ -232,15 +264,40 @@ class MarketingRepository {
     required MarketingBrandProfile brand,
   }) async {
     _assertTenantScope(campaign.businessId, brand.businessId);
-    final reviewer = await _resolveVerifiedReviewer(campaign.businessId);
-    if (reviewer == null || reviewer.uid.trim().isEmpty) {
+    final actor = await _resolveVerifiedActor(campaign.businessId);
+    if (actor == null || actor.uid.trim().isEmpty) {
       throw StateError(
-        'Authenticated cloud identity is required to approve a campaign.',
+        'Authenticated cloud session with active business membership is required to approve a campaign.',
       );
     }
-    if (!reviewer.canApprove) {
+    if (!actor.isActiveMember ||
+        actor.businessId.trim() != campaign.businessId.trim()) {
       throw StateError(
-        'Authenticated user lacks permission to approve marketing campaigns.',
+        'Reviewer does not hold active membership for business ${campaign.businessId}.',
+      );
+    }
+
+    if (actor.role == EnterpriseRole.externalPartner) {
+      throw const RbacAccessDeniedException(
+        'External partners cannot approve internal marketing campaigns.',
+      );
+    }
+    final canApprove = EnterpriseRbacEngine.canPerform(
+      businessId: campaign.businessId,
+      role: actor.role,
+      module: EnterpriseModule.documentCenter,
+      action: PermissionAction.approve,
+    );
+    if (!canApprove) {
+      throw RbacAccessDeniedException(
+        'Role ${actor.role.code} is not authorized to approve marketing campaigns.',
+      );
+    }
+
+    if (campaign.status == MarketingCampaignStatus.archived ||
+        campaign.status == MarketingCampaignStatus.failed) {
+      throw StateError(
+        'Campaign in status "${campaign.status.name}" cannot be approved directly.',
       );
     }
 
@@ -257,7 +314,7 @@ class MarketingRepository {
     final approved = campaign.copyWith(
       status: MarketingCampaignStatus.approved,
       qualityReport: report,
-      approvedByUid: reviewer.uid.trim(),
+      approvedByUid: actor.uid.trim(),
       approvedAtUtc: DateTime.now().toUtc(),
     );
     return saveCampaign(approved);
