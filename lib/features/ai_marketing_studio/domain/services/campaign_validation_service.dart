@@ -7,17 +7,27 @@ class CampaignValidationService {
     'zero risk forever',
     'free forever',
     'government endorsed',
+    'guaranteed 10x returns',
   ];
 
   static final RegExp _currencyAfterNumber = RegExp(
-    r'\b(\d+(?:[.,]\d+)?)\s*(qar|ugx|usd|kes|tzs|rwf|aed|sar|eur|gbp|inr)\b',
+    r'\b(\d+(?:[.,]\d+)?)\s*(qar|qr|ugx|ush|usd|kes|ksh|tzs|rwf|aed|sar|eur|gbp|inr)\b',
     caseSensitive: false,
   );
 
   static final RegExp _currencyBeforeNumber = RegExp(
-    r'\b(qar|ugx|usd|kes|tzs|rwf|aed|sar|eur|gbp|inr)\s*(\d+(?:[.,]\d+)?)\b',
+    r'(?:\b(qar|qr|ugx|ush|usd|kes|ksh|tzs|rwf|aed|sar|eur|gbp|inr)|(\$))\s*(\d+(?:[.,]\d+)?)\b',
     caseSensitive: false,
   );
+
+  static String _normalizeCurrencyCode(String raw) {
+    final clean = raw.trim().toUpperCase();
+    if (clean == 'QR') return 'QAR';
+    if (clean == 'USH') return 'UGX';
+    if (clean == 'KSH') return 'KES';
+    if (clean == r'$') return 'USD';
+    return clean;
+  }
 
   static List<({double amount, String currency})> _extractPriceClaims(
     String text,
@@ -26,14 +36,15 @@ class CampaignValidationService {
     for (final m in _currencyAfterNumber.allMatches(text)) {
       final rawNum = (m.group(1) ?? '').replaceAll(',', '');
       final parsed = double.tryParse(rawNum);
-      final curr = (m.group(2) ?? '').toUpperCase();
+      final curr = _normalizeCurrencyCode(m.group(2) ?? '');
       if (parsed != null && curr.isNotEmpty) {
         claims.add((amount: parsed, currency: curr));
       }
     }
     for (final m in _currencyBeforeNumber.allMatches(text)) {
-      final curr = (m.group(1) ?? '').toUpperCase();
-      final rawNum = (m.group(2) ?? '').replaceAll(',', '');
+      final rawCurr = (m.group(1) ?? m.group(2) ?? '');
+      final curr = _normalizeCurrencyCode(rawCurr);
+      final rawNum = (m.group(3) ?? '').replaceAll(',', '');
       final parsed = double.tryParse(rawNum);
       if (parsed != null && curr.isNotEmpty) {
         claims.add((amount: parsed, currency: curr));
@@ -45,25 +56,68 @@ class CampaignValidationService {
   static CampaignQualityReport evaluate({
     required MarketingCampaign campaign,
     required MarketingBrandProfile brand,
+    DateTime? referenceUtc,
   }) {
-    final blocking = <String>[];
-    final warnings = <String>[];
+    final nowUtc = (referenceUtc ?? DateTime.now()).toUtc();
+    final structuralAndFactualBlocking = <String>[];
+    final editorialWarnings = <String>[];
 
+    // =========================================================================
+    // LAYER 1: STRUCTURAL & TIMELINE VALIDATION
+    // =========================================================================
     if (campaign.businessId.trim().isEmpty ||
         campaign.businessId.trim() != brand.businessId.trim()) {
-      blocking.add('Tenant mismatch between campaign and brand profile.');
+      structuralAndFactualBlocking.add(
+        'Tenant mismatch between campaign and brand profile.',
+      );
     }
     if (campaign.headline.trim().isEmpty) {
-      blocking.add('Campaign headline is required.');
+      structuralAndFactualBlocking.add('Campaign headline is required.');
     }
     if (campaign.caption.trim().isEmpty &&
         campaign.whatsappMessage.trim().isEmpty) {
-      blocking.add(
+      structuralAndFactualBlocking.add(
         'At least one promotional copy block (caption or WhatsApp message) is required.',
       );
     }
     if (campaign.callToAction.trim().isEmpty) {
-      blocking.add('Call-to-action (CTA) is required.');
+      structuralAndFactualBlocking.add('Call-to-action (CTA) is required.');
+    }
+
+    if (campaign.scenes.isEmpty) {
+      structuralAndFactualBlocking.add(
+        'At least one storyboard scene is required.',
+      );
+    } else {
+      int prevEnd = 0;
+      for (int i = 0; i < campaign.scenes.length; i++) {
+        final s = campaign.scenes[i];
+        if (s.startSeconds < prevEnd) {
+          structuralAndFactualBlocking.add(
+            'Scene ${i + 1} overlaps previous scene (${s.startSeconds}s < ${prevEnd}s).',
+          );
+        } else if (s.startSeconds > prevEnd) {
+          structuralAndFactualBlocking.add(
+            'Timeline gap detected before Scene ${i + 1} (${prevEnd}s to ${s.startSeconds}s).',
+          );
+        }
+        if (s.endSeconds <= s.startSeconds) {
+          structuralAndFactualBlocking.add(
+            'Scene ${i + 1} has invalid duration (${s.startSeconds}s-${s.endSeconds}s).',
+          );
+        }
+        if (s.visualDirection.trim().isEmpty || s.voiceover.trim().isEmpty) {
+          structuralAndFactualBlocking.add(
+            'Scene ${i + 1} requires both visual direction and voiceover narration.',
+          );
+        }
+        prevEnd = s.endSeconds;
+      }
+      if (prevEnd > campaign.durationSeconds + 2) {
+        editorialWarnings.add(
+          'Total scene runtime (${prevEnd}s) exceeds target duration (${campaign.durationSeconds}s).',
+        );
+      }
     }
 
     final combinedRaw = [
@@ -76,14 +130,18 @@ class CampaignValidationService {
     ].join('\n');
     final combinedLower = combinedRaw.toLowerCase();
 
-    // Product factual grounding checks (Issue E: validate ALL price claims)
+    // =========================================================================
+    // LAYER 2: FACTUAL & POLICY GROUNDING VALIDATION
+    // =========================================================================
     final snap = campaign.productSnapshot;
     if (snap != null) {
       if (snap.businessId.trim() != campaign.businessId.trim()) {
-        blocking.add('Cross-tenant product snapshot detected.');
+        structuralAndFactualBlocking.add(
+          'Cross-tenant product snapshot detected.',
+        );
       }
       if (snap.isExpiredOffer) {
-        blocking.add(
+        structuralAndFactualBlocking.add(
           'Cannot promote an expired inventory batch or expired offer.',
         );
       }
@@ -93,15 +151,21 @@ class CampaignValidationService {
             snap.sellingPrice! == snap.sellingPrice!.roundToDouble()
             ? snap.sellingPrice!.toInt().toString()
             : snap.sellingPrice!.toStringAsFixed(2);
-        final expectedCurrency = snap.currency.trim().toUpperCase();
+        final expectedCurrency = _normalizeCurrencyCode(snap.currency);
 
-        if (!combinedLower.contains(expectedPriceStr)) {
-          blocking.add(
+        final hasMatchingClaim = claims.any(
+          (c) =>
+              c.currency == expectedCurrency &&
+              (c.amount - snap.sellingPrice!).abs() <= 0.009,
+        );
+        if (!hasMatchingClaim && !combinedLower.contains(expectedPriceStr)) {
+          structuralAndFactualBlocking.add(
             'Verified product price ($expectedPriceStr $expectedCurrency) is missing or altered in campaign copy.',
           );
         }
-        if (!combinedLower.contains(expectedCurrency.toLowerCase())) {
-          blocking.add(
+        if (!hasMatchingClaim &&
+            !combinedLower.contains(expectedCurrency.toLowerCase())) {
+          structuralAndFactualBlocking.add(
             'Verified product currency ($expectedCurrency) must match the catalog currency.',
           );
         }
@@ -109,75 +173,72 @@ class CampaignValidationService {
         for (final claim in claims) {
           final delta = (claim.amount - snap.sellingPrice!).abs();
           if (claim.currency != expectedCurrency || delta > 0.009) {
-            blocking.add(
+            structuralAndFactualBlocking.add(
               'Conflicting price claim (${claim.amount} ${claim.currency}) does not match verified catalog price ($expectedPriceStr $expectedCurrency).',
             );
           }
         }
       } else if (claims.isNotEmpty) {
-        blocking.add(
+        structuralAndFactualBlocking.add(
           'Fabricated price detected for a product without a confirmed selling price.',
         );
       }
 
       if (snap.availability == 'OUT_OF_STOCK') {
-        warnings.add(
+        editorialWarnings.add(
           'Selected product is currently OUT_OF_STOCK; verify restock before publishing.',
         );
       }
       if (snap.dataSource == 'offline_cache') {
-        warnings.add(
+        editorialWarnings.add(
           'Product snapshot was captured from offline cache; revalidate online before publishing.',
         );
       }
-    }
-
-    // Scene timeline integrity checks
-    if (campaign.scenes.isEmpty) {
-      blocking.add('At least one storyboard scene is required.');
-    } else {
-      int prevEnd = 0;
-      for (int i = 0; i < campaign.scenes.length; i++) {
-        final s = campaign.scenes[i];
-        if (s.startSeconds < prevEnd || s.endSeconds <= s.startSeconds) {
-          blocking.add(
-            'Scene ${i + 1} has invalid timing (${s.startSeconds}s-${s.endSeconds}s).',
-          );
-        }
-        if (s.visualDirection.trim().isEmpty || s.voiceover.trim().isEmpty) {
-          blocking.add(
-            'Scene ${i + 1} requires both visual direction and voiceover narration.',
-          );
-        }
-        prevEnd = s.endSeconds;
-      }
-      if (prevEnd > campaign.durationSeconds + 2) {
-        warnings.add(
-          'Total scene runtime (${prevEnd}s) exceeds target duration (${campaign.durationSeconds}s).',
+      if (nowUtc.difference(snap.capturedAtUtc).inHours >= 24) {
+        editorialWarnings.add(
+          'Product snapshot is older than 24 hours; refresh catalog price before approval.',
         );
       }
     }
 
-    // Policy & unsupported claims check
     for (final phrase in _unsupportedSuperlatives) {
       if (combinedLower.contains(phrase)) {
-        blocking.add('Unsupported promotional claim detected: "$phrase".');
+        structuralAndFactualBlocking.add(
+          'Unsupported promotional claim detected: "$phrase".',
+        );
       }
     }
 
+    // =========================================================================
+    // LAYER 3: EDITORIAL & BRAND CONSISTENCY REVIEW (cannot override Layer 1/2)
+    // =========================================================================
     if (brand.businessName.trim().isNotEmpty &&
         !combinedLower.contains(brand.businessName.trim().toLowerCase())) {
-      warnings.add(
+      editorialWarnings.add(
         'Brand name "${brand.businessName}" is not explicitly mentioned in the ad copy.',
       );
     }
 
-    final int score = (100 - (blocking.length * 25) - (warnings.length * 8))
-        .clamp(0, 100);
+    final cleanPhone = brand.contactPhone.trim();
+    final cleanUrl = brand.storefrontUrl.trim();
+    if (cleanPhone.isNotEmpty &&
+        cleanUrl.isNotEmpty &&
+        !combinedRaw.contains(cleanPhone) &&
+        !combinedLower.contains(cleanUrl.toLowerCase())) {
+      editorialWarnings.add(
+        'Neither verified contact phone ($cleanPhone) nor storefront URL is included in CTA.',
+      );
+    }
+
+    final int score =
+        (100 -
+                (structuralAndFactualBlocking.length * 25) -
+                (editorialWarnings.length * 8))
+            .clamp(0, 100);
     return CampaignQualityReport(
-      passedDeterministicChecks: blocking.isEmpty,
-      blockingErrors: List.unmodifiable(blocking),
-      editorialWarnings: List.unmodifiable(warnings),
+      passedDeterministicChecks: structuralAndFactualBlocking.isEmpty,
+      blockingErrors: List.unmodifiable(structuralAndFactualBlocking),
+      editorialWarnings: List.unmodifiable(editorialWarnings),
       qualityScore: score,
     );
   }
