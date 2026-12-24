@@ -618,7 +618,18 @@ function createAiProxyHandler({
       if (!memberData || memberStatus !== "active") {
         return res.status(403).json({ ok: false, code: "AI_MEMBERSHIP_INACTIVE", error: "Active tenant membership required for AI access" });
       }
-      const allowedMemberRoles = new Set(["OWNER", "BOSS", "PERSONAL", "SUPERVISOR", "WORKER", "PARTNER", "SUPPLIER", "PLATFORM_ADMIN"]);
+      if (decoded && decoded.actorSession === true) {
+        const claimBiz = String(decoded.businessId || "").trim();
+        const claimDev = String(decoded.deviceId || "").trim();
+        if (!claimBiz || claimBiz !== cleanBizId || !claimDev) {
+          return res.status(403).json({ ok: false, code: "AI_ACTOR_CLAIM_MISMATCH", error: "Actor session tenant or device claim mismatch" });
+        }
+        const devSnap = await tenantRef.collection("trusted_devices").doc(claimDev).get();
+        if (!devSnap.exists || (devSnap.data() || {}).revoked === true) {
+          return res.status(403).json({ ok: false, code: "AI_DEVICE_REVOKED", error: "Actor device has been revoked or is not trusted" });
+        }
+      }
+      const allowedMemberRoles = new Set(["OWNER", "BOSS", "MANAGER", "STAFF", "PERSONAL", "SUPERVISOR", "WORKER", "PARTNER", "SUPPLIER", "PLATFORM_ADMIN"]);
       const memberRole = String(memberData.role || "OWNER").trim().toUpperCase();
       if (!allowedMemberRoles.has(memberRole)) {
         return res.status(403).json({ ok: false, code: "AI_ROLE_FORBIDDEN", error: "Role not authorized for AI gateway access" });
@@ -2376,32 +2387,59 @@ function createEstablishActorSessionHandler(authClient = admin.auth(), firestore
         if (String(dev.actorRole || "").trim().toUpperCase() !== role) {
           return res.status(403).json({ error: "Trusted device role binding mismatch" });
         }
-        // P0-02: Trusted-device branch consistency
+        // P0-C: Exact trusted-device branch consistency matching firestore.rules
         const devBranch = String(dev.branchId || "").trim();
-        if (!devBranch || (devBranch !== "ALL" && devBranch !== branchId)) {
+        if (!devBranch || devBranch !== branchId) {
           return res.status(403).json({ error: "Trusted device branch binding mismatch" });
         }
         await deviceRef.update({ lastSeenAtUtc: nowIso });
       } else {
-        // P0-01: Separate first-device BOSS bootstrap from subsequent device enrollment
-        const existingDevicesSnap = await tenantRef.collection("trusted_devices").limit(1).get();
-        const isFirstDeviceBootstrap = existingDevicesSnap.empty === true;
-        const ownerUid = String(tenantData.ownerUid || "").trim();
-        const isVerifiedOwner = role === "BOSS" && (!ownerUid || ownerUid === uid);
-        if (!isFirstDeviceBootstrap || !isVerifiedOwner) {
+        // P0-B: Explicit verified owner UID required for first-device bootstrap
+        const ownerUid = String(tenantData.ownerUid || tenantData.workspaceOwnerId || "").trim();
+        if (role !== "BOSS" || !ownerUid || ownerUid !== uid) {
           return res.status(403).json({
-            error: "Untrusted device: additional device enrollment requires explicit authorization from a trusted device",
+            error: "Untrusted device: explicit verified Business Owner identity is required for initial device bootstrap",
           });
         }
-        await deviceRef.set({
-          userId: uid,
-          businessId,
-          branchId,
-          actorRole: role,
-          revoked: false,
-          enrolledAtUtc: nowIso,
-          lastSeenAtUtc: nowIso,
+
+        // P0-A: Atomic first-device bootstrap transaction preventing concurrent enrollment race
+        const bootstrapRef = tenantRef.collection("security_bootstrap").doc("first_device");
+        let bootstrapPermitted = false;
+        const runTx = typeof firestoreDb.runTransaction === "function"
+          ? firestoreDb.runTransaction.bind(firestoreDb)
+          : async (fn) => fn({ get: (ref) => ref.get(), set: (ref, d) => ref.set(d) });
+
+        await runTx(async (tx) => {
+          const [bootSnap, txDevSnap] = await Promise.all([
+            tx.get(bootstrapRef),
+            tx.get(deviceRef),
+          ]);
+          if (bootSnap.exists || txDevSnap.exists) {
+            bootstrapPermitted = false;
+            return;
+          }
+          bootstrapPermitted = true;
+          tx.set(bootstrapRef, {
+            initialDeviceId: deviceId,
+            enrolledByUid: uid,
+            enrolledAtUtc: nowIso,
+          });
+          tx.set(deviceRef, {
+            userId: uid,
+            businessId,
+            branchId,
+            actorRole: role,
+            revoked: false,
+            enrolledAtUtc: nowIso,
+            lastSeenAtUtc: nowIso,
+          });
         });
+
+        if (!bootstrapPermitted) {
+          return res.status(403).json({
+            error: "Initial device bootstrap already completed; authorize additional devices from an existing trusted device",
+          });
+        }
       }
 
       // P0-04: Embed verified membership permissions directly in custom claims
