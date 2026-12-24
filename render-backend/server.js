@@ -2320,6 +2320,21 @@ function createEstablishActorSessionHandler(authClient = admin.auth(), firestore
         deviceRef.get(),
       ]);
 
+      // P0-03: Explicit tenant existence and active lifecycle verification
+      if (!tenantSnap.exists) {
+        return res.status(403).json({ error: "Business tenant does not exist" });
+      }
+      const tenantData = tenantSnap.data() || {};
+      const tenantLifecycle = String(
+        tenantData.lifecycleState || tenantData.status || "active"
+      ).trim().toLowerCase();
+      if (
+        tenantData.isBlocked === true ||
+        ["suspended", "blocked", "archived", "deleted"].includes(tenantLifecycle)
+      ) {
+        return res.status(403).json({ error: "Business tenant is suspended or inactive" });
+      }
+
       if (!memberSnap.exists) {
         return res.status(403).json({ error: "No active membership found for this business" });
       }
@@ -2361,11 +2376,21 @@ function createEstablishActorSessionHandler(authClient = admin.auth(), firestore
         if (String(dev.actorRole || "").trim().toUpperCase() !== role) {
           return res.status(403).json({ error: "Trusted device role binding mismatch" });
         }
+        // P0-02: Trusted-device branch consistency
+        const devBranch = String(dev.branchId || "").trim();
+        if (!devBranch || (devBranch !== "ALL" && devBranch !== branchId)) {
+          return res.status(403).json({ error: "Trusted device branch binding mismatch" });
+        }
         await deviceRef.update({ lastSeenAtUtc: nowIso });
       } else {
-        if (role !== "BOSS") {
+        // P0-01: Separate first-device BOSS bootstrap from subsequent device enrollment
+        const existingDevicesSnap = await tenantRef.collection("trusted_devices").limit(1).get();
+        const isFirstDeviceBootstrap = existingDevicesSnap.empty === true;
+        const ownerUid = String(tenantData.ownerUid || "").trim();
+        const isVerifiedOwner = role === "BOSS" && (!ownerUid || ownerUid === uid);
+        if (!isFirstDeviceBootstrap || !isVerifiedOwner) {
           return res.status(403).json({
-            error: "Untrusted device: a Business Owner must authorize this device before sign-in",
+            error: "Untrusted device: additional device enrollment requires explicit authorization from a trusted device",
           });
         }
         await deviceRef.set({
@@ -2379,15 +2404,16 @@ function createEstablishActorSessionHandler(authClient = admin.auth(), firestore
         });
       }
 
+      // P0-04: Embed verified membership permissions directly in custom claims
       const claims = {
         actorSession: true,
         businessId,
         branchId,
         role,
         deviceId,
+        permissions,
       };
       const customToken = await authClient.createCustomToken(uid, claims);
-      const tenantData = tenantSnap.exists ? (tenantSnap.data() || {}) : {};
       const businessName = String(
         member.businessName || tenantData.bossName || tenantData.name || businessId
       ).trim();

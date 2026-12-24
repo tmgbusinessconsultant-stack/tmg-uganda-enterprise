@@ -92,17 +92,10 @@ class BuyerActorSessionResolution {
   });
 
   bool get canGenerate =>
-      isCustomActorSession &&
-      (permissions.contains('documents.write') ||
-          roleCode == 'BOSS' ||
-          roleCode == 'MANAGER' ||
-          roleCode == 'STAFF');
+      isCustomActorSession && permissions.contains('documents.write');
 
   bool get canApprove =>
-      isCustomActorSession &&
-      (permissions.contains('documents.approve') ||
-          roleCode == 'BOSS' ||
-          roleCode == 'MANAGER');
+      isCustomActorSession && permissions.contains('documents.approve');
 }
 
 class BuyerAuthenticatedWorkspaceGate extends StatefulWidget {
@@ -225,12 +218,14 @@ class _BuyerAuthenticatedWorkspaceGateState
       return null;
     }
 
-    final perms = <String>[
-      'documents.read',
-      if (claimRole == 'BOSS' || claimRole == 'MANAGER' || claimRole == 'STAFF')
-        'documents.write',
-      if (claimRole == 'BOSS' || claimRole == 'MANAGER') 'documents.approve',
-    ];
+    final rawPerms = claims['permissions'];
+    if (rawPerms is! List) {
+      return null;
+    }
+    final perms = rawPerms
+        .map((p) => p.toString().trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
 
     return BuyerActorSessionResolution(
       uid: user.uid,
@@ -321,6 +316,12 @@ class _BuyerAuthenticatedWorkspaceGateState
       // 3. Establish custom actor session in FirebaseAuth
       await FirebaseAuth.instance.signInWithCustomToken(customToken);
     } catch (e) {
+      // P0-05: Ensure failed session establishment never leaves a partial Firebase session
+      if (widget.signInOverride == null && Firebase.apps.isNotEmpty) {
+        try {
+          await FirebaseAuth.instance.signOut();
+        } catch (_) {}
+      }
       if (mounted) {
         setState(() => _authError = e.toString());
       }

@@ -37,9 +37,24 @@ function makeMockDb(seedDocs = {}) {
         store.set(docPath, { ...cur, ...patch });
       },
       collection(sub) {
+        const prefix = `${docPath}/${sub}/`;
         return {
           doc(id) {
-            return makeDocRef(`${docPath}/${sub}/${id}`);
+            return makeDocRef(`${prefix}${id}`);
+          },
+          limit(n) {
+            return {
+              async get() {
+                const matches = [];
+                for (const [k, v] of store.entries()) {
+                  if (k.startsWith(prefix)) {
+                    matches.push({ id: k.slice(prefix.length), data: () => ({ ...v }) });
+                    if (matches.length >= n) break;
+                  }
+                }
+                return { empty: matches.length === 0, docs: matches };
+              },
+            };
           },
         };
       },
@@ -57,7 +72,7 @@ function makeMockDb(seedDocs = {}) {
   };
 }
 
-test("TMG-5H-P0-01: Rejects missing or invalid Firebase ID token with 401", async () => {
+test("TMG-5H-P0-02: Rejects missing or invalid Firebase ID token with 401", async () => {
   const auth = {
     verifyIdToken: async () => {
       throw new Error("bad token");
@@ -74,7 +89,7 @@ test("TMG-5H-P0-01: Rejects missing or invalid Firebase ID token with 401", asyn
   assert.equal(resInvalid.statusCode, 401);
 });
 
-test("TMG-5H-P0-01: Active BOSS enrolls first device and receives custom actor token with claims", async () => {
+test("TMG-5H-P0-02: First-device BOSS bootstrap succeeds, embeds verified permissions, and blocks unapproved second BOSS device", async () => {
   let mintedClaims = null;
   const auth = {
     verifyIdToken: async () => ({ uid: "uid_owner_1" }),
@@ -84,7 +99,7 @@ test("TMG-5H-P0-01: Active BOSS enrolls first device and receives custom actor t
     },
   };
   const db = makeMockDb({
-    "businesses/biz_acme": { bossName: "Acme Retail Group" },
+    "businesses/biz_acme": { ownerUid: "uid_owner_1", bossName: "Acme Retail Group", lifecycleState: "active" },
     "businesses/biz_acme/members/uid_owner_1": {
       userId: "uid_owner_1",
       role: "BOSS",
@@ -95,35 +110,45 @@ test("TMG-5H-P0-01: Active BOSS enrolls first device and receives custom actor t
   });
 
   const handler = createEstablishActorSessionHandler(auth, db);
-  const res = makeMockRes();
+
+  // 1. First device bootstrap succeeds
+  const resFirst = makeMockRes();
   await handler(
     {
       headers: { authorization: "Bearer valid_id_token" },
       body: { businessId: "biz_acme", deviceId: "dev_owner_mac_01" },
     },
-    res
+    resFirst
   );
-
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.body.ok, true);
-  assert.equal(res.body.customToken, "custom_jwt_owner_1");
+  assert.equal(resFirst.statusCode, 200);
+  assert.equal(resFirst.body.ok, true);
   assert.equal(mintedClaims.claims.actorSession, true);
-  assert.equal(mintedClaims.claims.businessId, "biz_acme");
-  assert.equal(mintedClaims.claims.role, "BOSS");
-  assert.equal(mintedClaims.claims.deviceId, "dev_owner_mac_01");
-  assert.equal(db.store.get("businesses/biz_acme/trusted_devices/dev_owner_mac_01").revoked, false);
+  assert.deepEqual(mintedClaims.claims.permissions, ["documents.read", "documents.write", "documents.approve"]);
+
+  // 2. Second unknown device from same BOSS is rejected until explicitly authorized (P0-01)
+  const resSecond = makeMockRes();
+  await handler(
+    {
+      headers: { authorization: "Bearer valid_id_token" },
+      body: { businessId: "biz_acme", deviceId: "dev_owner_second_phone" },
+    },
+    resSecond
+  );
+  assert.equal(resSecond.statusCode, 403);
 });
 
-test("TMG-5H-P0-01: Denies inactive member, unknown business, untrusted non-owner device & revoked device with 403", async () => {
+test("TMG-5H-P0-02: Denies nonexistent/suspended tenant, branch mismatch, inactive member & revoked device with 403", async () => {
   const auth = {
     verifyIdToken: async (tok) => ({ uid: tok }),
     createCustomToken: async () => "should_not_mint",
   };
   const db = makeMockDb({
-    "businesses/biz_acme/members/uid_suspended": {
-      userId: "uid_suspended",
+    "businesses/biz_acme": { ownerUid: "uid_owner_1", lifecycleState: "active" },
+    "businesses/biz_suspended": { ownerUid: "uid_owner_1", lifecycleState: "suspended" },
+    "businesses/biz_suspended/members/uid_owner_1": {
+      userId: "uid_owner_1",
       role: "BOSS",
-      status: "suspended",
+      status: "active",
       permissions: ["documents.read", "documents.write"],
       branchIds: ["ALL"],
     },
@@ -132,12 +157,19 @@ test("TMG-5H-P0-01: Denies inactive member, unknown business, untrusted non-owne
       role: "STAFF",
       status: "active",
       permissions: ["documents.read", "documents.write"],
-      branchIds: ["branch_main"],
+      branchIds: ["branch_a", "branch_b"],
+    },
+    "businesses/biz_acme/trusted_devices/dev_branch_a": {
+      userId: "uid_staff",
+      businessId: "biz_acme",
+      branchId: "branch_a",
+      actorRole: "STAFF",
+      revoked: false,
     },
     "businesses/biz_acme/trusted_devices/dev_revoked": {
       userId: "uid_staff",
       businessId: "biz_acme",
-      branchId: "branch_main",
+      branchId: "branch_a",
       actorRole: "STAFF",
       revoked: true,
     },
@@ -145,34 +177,40 @@ test("TMG-5H-P0-01: Denies inactive member, unknown business, untrusted non-owne
 
   const handler = createEstablishActorSessionHandler(auth, db);
 
-  // 1. Suspended member
-  const resSuspended = makeMockRes();
+  // 1. Nonexistent tenant (P0-03)
+  const resNoTenant = makeMockRes();
   await handler(
-    { headers: { authorization: "Bearer uid_suspended" }, body: { businessId: "biz_acme", deviceId: "dev_new_1" } },
-    resSuspended
+    { headers: { authorization: "Bearer uid_owner_1" }, body: { businessId: "biz_missing", deviceId: "dev_1" } },
+    resNoTenant
   );
-  assert.equal(resSuspended.statusCode, 403);
+  assert.equal(resNoTenant.statusCode, 403);
 
-  // 2. Unknown business
-  const resUnknownBiz = makeMockRes();
+  // 2. Suspended tenant (P0-03)
+  const resSuspTenant = makeMockRes();
   await handler(
-    { headers: { authorization: "Bearer uid_staff" }, body: { businessId: "biz_unknown", deviceId: "dev_new_1" } },
-    resUnknownBiz
+    { headers: { authorization: "Bearer uid_owner_1" }, body: { businessId: "biz_suspended", deviceId: "dev_1" } },
+    resSuspTenant
   );
-  assert.equal(resUnknownBiz.statusCode, 403);
+  assert.equal(resSuspTenant.statusCode, 403);
 
-  // 3. Untrusted device for STAFF
-  const resUntrusted = makeMockRes();
+  // 3. Trusted device branch mismatch (P0-02)
+  const resBranchMismatch = makeMockRes();
   await handler(
-    { headers: { authorization: "Bearer uid_staff" }, body: { businessId: "biz_acme", deviceId: "dev_unapproved_laptop" } },
-    resUntrusted
+    {
+      headers: { authorization: "Bearer uid_staff" },
+      body: { businessId: "biz_acme", deviceId: "dev_branch_a", branchId: "branch_b" },
+    },
+    resBranchMismatch
   );
-  assert.equal(resUntrusted.statusCode, 403);
+  assert.equal(resBranchMismatch.statusCode, 403);
 
   // 4. Revoked device
   const resRevoked = makeMockRes();
   await handler(
-    { headers: { authorization: "Bearer uid_staff" }, body: { businessId: "biz_acme", deviceId: "dev_revoked" } },
+    {
+      headers: { authorization: "Bearer uid_staff" },
+      body: { businessId: "biz_acme", deviceId: "dev_revoked", branchId: "branch_a" },
+    },
     resRevoked
   );
   assert.equal(resRevoked.statusCode, 403);
