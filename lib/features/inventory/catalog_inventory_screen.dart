@@ -433,90 +433,110 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
             ),
           )
         else if (widget.store.catalogIsGridView)
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 260,
-              childAspectRatio: 1.25,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-            ),
-            itemCount: filteredItems.length,
-            itemBuilder: (_, idx) {
-              final item = filteredItems[idx];
-              final statusColor = item.isOutOfStock
-                  ? TmgColors.statusRed
-                  : item.isLowStock
-                  ? Colors.orange
-                  : TmgColors.statusGreen;
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (ProductPhotoHelper.sanitizeImageSource(item.imageUrl)
-                          .isNotEmpty)
-                        Center(
-                          child: ProductPhotoHelper.buildThumbnail(
-                            item.imageUrl,
-                            size: 54,
-                            itemName: item.name,
-                            category: item.category,
-                          ),
-                        ),
-                      Text(
-                        item.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+              final isNarrowOrScaled =
+                  constraints.maxWidth < 380 || textScale > 1.25;
+              final cardExtent = isNarrowOrScaled
+                  ? (184.0 * textScale).clamp(184.0, 340.0)
+                  : (196.0 * textScale).clamp(196.0, 360.0);
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: isNarrowOrScaled
+                    ? SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 1,
+                        mainAxisExtent: cardExtent,
+                        mainAxisSpacing: 8,
+                      )
+                    : SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 260,
+                        mainAxisExtent: cardExtent,
+                        crossAxisSpacing: 8,
+                        mainAxisSpacing: 8,
                       ),
-                      Text(
-                        widget.store.formatMoney(item.sellingPriceUGX),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: TmgColors.primaryNavy,
-                          fontSize: 13.5,
-                        ),
-                      ),
-                      Row(
+                itemCount: filteredItems.length,
+                itemBuilder: (_, idx) {
+                  final item = filteredItems[idx];
+                  final statusColor = item.isOutOfStock
+                      ? TmgColors.statusRed
+                      : item.isLowStock
+                      ? Colors.orange
+                      : TmgColors.statusGreen;
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
+                          if (ProductPhotoHelper.sanitizeImageSource(
+                            item.imageUrl,
+                          ).isNotEmpty)
+                            Center(
+                              child: ProductPhotoHelper.buildThumbnail(
+                                item.imageUrl,
+                                size: 54,
+                                itemName: item.name,
+                                category: item.category,
+                              ),
+                            ),
                           Text(
-                            item.trackStock
-                                ? '${item.stockQty} left'
-                                : 'Service',
-                            style: TextStyle(
-                              fontSize: 11,
+                            item.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: statusColor,
+                              fontSize: 13,
                             ),
                           ),
-                          if (item.trackStock)
-                            TextButton(
-                              onPressed: () => _showQuickRestockDialog(
-                                context,
-                                item,
-                                config,
-                              ),
-                              child: const Text(
-                                '+ Restock',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                          Text(
+                            widget.store.formatMoney(item.sellingPriceUGX),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: TmgColors.primaryNavy,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  item.trackStock
+                                      ? '${item.stockQty} left'
+                                      : 'Service',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: statusColor,
+                                  ),
                                 ),
                               ),
-                            ),
+                              if (item.trackStock)
+                                TextButton(
+                                  onPressed: () => _showQuickRestockDialog(
+                                    context,
+                                    item,
+                                    config,
+                                  ),
+                                  child: const Text(
+                                    '+ Restock',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               );
             },
           )

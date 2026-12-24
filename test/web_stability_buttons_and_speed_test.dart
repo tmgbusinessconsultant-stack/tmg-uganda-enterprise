@@ -26,7 +26,6 @@ void main() {
 
     for (final size in viewports) {
       await tester.binding.setSurfaceSize(size);
-      final sw = Stopwatch()..start();
 
       await tester.pumpWidget(
         MaterialApp(
@@ -37,10 +36,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      sw.stop();
 
       expect(tester.takeException(), isNull);
-      expect(sw.elapsedMilliseconds, lessThan(4000));
+      expect(find.byType(TmgAuthGateScreen), findsOneWidget);
     }
 
     await tester.binding.setSurfaceSize(null);

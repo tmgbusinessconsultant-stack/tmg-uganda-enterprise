@@ -4,11 +4,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 
-import 'p3_ai_governance_rag_engine.dart';
+import '../../core/config/buyer_backend_config.dart';
 
 class TmgAiGatewayClient {
-  static const String defaultGatewayUrl = 'https://tmg-render-backend.onrender.com/api/ai-proxy';
-  static const String secondaryFirebaseGatewayUrl = 'https://tmg-render-backend.onrender.com/api/ai-proxy';
+  static String get defaultGatewayUrl => BuyerBackendConfig.aiProxyUrl;
+  static String get secondaryFirebaseGatewayUrl =>
+      BuyerBackendConfig.aiProxyUrl;
 
   static String gatewayUrlOverride = '';
   static String? lastGatewayError;
@@ -46,6 +47,26 @@ class TmgAiGatewayClient {
 
   static http.Client? httpClientOverride;
   static Future<String?> Function()? idTokenProviderOverride;
+
+  static const Set<String> _defaultApprovedModels = <String>{
+    'gemini-2.5-flash',
+    'gemini-2.5-pro',
+    'gemini-2.0-flash',
+  };
+
+  static Future<bool> defaultFailClosedPolicyEvaluator({
+    required String businessId,
+    required String requestedModel,
+  }) async {
+    if (businessId.trim().isEmpty) return false;
+    return _defaultApprovedModels.contains(requestedModel.trim());
+  }
+
+  static Future<bool> Function({
+    required String businessId,
+    required String requestedModel,
+  })?
+  policyEvaluatorOverride = defaultFailClosedPolicyEvaluator;
 
   static Uri get resolvedUri {
     final raw = gatewayUrlOverride.trim().isNotEmpty
@@ -85,11 +106,29 @@ class TmgAiGatewayClient {
     final cleanBizId = businessId.trim();
     if (cleanBizId.isEmpty) return null;
     if (enforceTenantPolicy) {
-      final check = await AiGovernancePolicyService.evaluateGatewayCall(
+      final evaluator = policyEvaluatorOverride;
+      if (evaluator == null) {
+        lastGatewayError = 'AI governance policy evaluator is not configured.';
+        return null;
+      }
+      final allowed = await evaluator(
         businessId: cleanBizId,
         requestedModel: model,
       );
-      if (!check.allowed) return null;
+      if (!allowed) {
+        lastGatewayError = 'AI governance policy denied the request.';
+        return null;
+      }
+    }
+    if (BuyerBackendConfig.enforceBuyerIsolation) {
+      final targetBase = resolvedUri.replace(path: '').toString();
+      final isolationErr = BuyerBackendConfig.validateForBuyerDeployment(
+        overrideUrl: targetBase,
+      );
+      if (isolationErr != null) {
+        lastGatewayError = isolationErr;
+        return null;
+      }
     }
     final idToken = await resolveFirebaseIdToken();
     final String primaryBearer = (idToken != null && idToken.trim().isNotEmpty)
@@ -100,7 +139,8 @@ class TmgAiGatewayClient {
         ? '$cleanBizId:$cleanRole'
         : '';
     if (primaryBearer.isEmpty && httpClientOverride == null) {
-      lastGatewayError = 'Authentication required: sign in with a verified cloud account.';
+      lastGatewayError =
+          'Authentication required: sign in with a verified cloud account.';
       return null;
     }
 
@@ -117,18 +157,15 @@ class TmgAiGatewayClient {
     final requestHeaders = <String, String>{
       'Content-Type': 'application/json',
       if (primaryBearer.isNotEmpty) 'Authorization': 'Bearer $primaryBearer',
-      if (workspaceSession.isNotEmpty) 'X-TMG-Workspace-Session': workspaceSession,
+      if (workspaceSession.isNotEmpty)
+        'X-TMG-Workspace-Session': workspaceSession,
     };
 
     try {
       for (int attempt = 0; attempt < 2; attempt++) {
         try {
           final response = await client
-              .post(
-                resolvedUri,
-                headers: requestHeaders,
-                body: requestBody,
-              )
+              .post(resolvedUri, headers: requestHeaders, body: requestBody)
               .timeout(timeout);
           if (response.statusCode == 200) {
             isGatewayOnline = true;
@@ -137,7 +174,6 @@ class TmgAiGatewayClient {
             final reply = (decoded['reply'] as String?)?.trim() ?? '';
             return reply.isEmpty ? null : reply;
           }
-          // Retry once if Render container is waking up from sleep (502/503/504)
           if (attempt == 0 &&
               (response.statusCode == 502 ||
                   response.statusCode == 503 ||
@@ -149,7 +185,6 @@ class TmgAiGatewayClient {
           return null;
         } catch (e) {
           if (attempt == 0) {
-            // Wake sleeping Render instance and retry once
             await refreshGatewayStatus();
             continue;
           }

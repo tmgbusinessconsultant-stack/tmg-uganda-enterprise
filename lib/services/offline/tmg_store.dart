@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../messaging/messaging_attachment_service.dart';
 import '../messaging/conversation_authorization_service.dart';
 import '../security/tmg_workspace_authorization_service.dart';
@@ -522,28 +523,6 @@ class TmgStore extends ChangeNotifier {
         ),
       ],
     ),
-    BusinessModel(
-      id: 'biz_002',
-      bossName: 'Dr. Namukasa Grace',
-      phone: '+256 701 889900',
-      businessType: BusinessType.pharmacy,
-      planName: 'Enterprise Plan',
-      monthlyFeeUGX: 150000,
-      amountPaidUGX: 150000,
-      isBlocked: false,
-      graceDaysRemaining: 24,
-      branches: [
-        BranchModel(
-          id: 'br_201',
-          name: 'Ntinda LifeCare Pharmacy',
-          openTime: '08:00',
-          closeTime: '22:00',
-          workers: [
-            WorkerModel(id: 'w201', name: 'Peter', branchId: 'br_201', pin: ''),
-          ],
-        ),
-      ],
-    ),
   ];
   BusinessModel get activeBusiness => businesses.firstWhere(
     (b) => b.id == activeBusinessId,
@@ -580,15 +559,6 @@ class TmgStore extends ChangeNotifier {
       closedPressedAt: DateTime.now().subtract(const Duration(hours: 2)),
       recordedByWorkerName: 'Sarah',
     ),
-    DailyRecordModel(
-      id: 'rec_201',
-      businessId: 'biz_002',
-      branchId: 'br_201',
-      date: DateTime.now(),
-      totalSalesUGX: 1450000,
-      totalExpensesUGX: 210000,
-      recordedByWorkerName: 'Peter',
-    ),
   ];
   final List<ChatMessageModel> allMessages = [
     ChatMessageModel(
@@ -620,16 +590,6 @@ class TmgStore extends ChangeNotifier {
       senderName: 'TMG Admin (Kampala)',
       text: 'Hello Kato, your Saturday sales rose 18%! Remember 100k UGX balance is due in 3 days.',
       sentAt: DateTime.now().subtract(const Duration(hours: 2)),
-    ),
-    ChatMessageModel(
-      id: 'm201',
-      businessId: 'biz_002',
-      channel: MessageChannel.adminToBoss,
-      branchId: 'ALL',
-      senderRole: 'TMG_ADMIN',
-      senderName: 'TMG Admin (Kampala)',
-      text: 'Welcome Dr. Grace! Your Ntinda Pharmacy batch & expiry alerts are active.',
-      sentAt: DateTime.now().subtract(const Duration(hours: 4)),
     ),
   ];
   final List<CatalogItemModel> allCatalogItems = [
@@ -670,20 +630,6 @@ class TmgStore extends ChangeNotifier {
       sellingPriceUGX: 8000,
       stockQty: 8,
       reorderLevel: 10,
-    ),
-    CatalogItemModel(
-      id: 'itm_201',
-      businessId: 'biz_002',
-      branchId: 'br_201',
-      name: 'Amoxicillin 500mg Strip',
-      category: 'Tablets & Capsules',
-      barcode: '6009990001112',
-      costPriceUGX: 4000,
-      sellingPriceUGX: 6500,
-      stockQty: 8,
-      reorderLevel: 10,
-      batchNumber: 'UG-2026-B9',
-      expiryDate: DateTime.now().add(const Duration(days: 1)),
     ),
   ];
   final List<PosReceiptModel> allReceipts = [];
@@ -1309,7 +1255,42 @@ class TmgStore extends ChangeNotifier {
     }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
+  void assertValidLiveTenantId(
+    String targetBusinessId, {
+    required String operation,
+  }) {
+    final cleanTarget = targetBusinessId.trim();
+    final cleanActive = activeBusiness.id.trim();
+    if (cleanTarget.isEmpty) {
+      throw ArgumentError('$operation requires a non-empty businessId.');
+    }
+    final bool activeIsDemo =
+        activeBusiness.isDemo ||
+        cleanActive == 'biz_001' ||
+        cleanActive == 'biz_demo_sandbox';
+    if (!activeIsDemo &&
+        (cleanTarget == 'biz_001' || cleanTarget == 'biz_demo_sandbox')) {
+      throw StateError(
+        '$operation rejected demo tenant ID "$cleanTarget" inside live workspace "$cleanActive".',
+      );
+    }
+    if (cleanTarget != cleanActive) {
+      throw StateError(
+        '$operation rejected cross-tenant businessId "$cleanTarget" (active: "$cleanActive").',
+      );
+    }
+  }
+
   void seedWaterDemoSample({bool forceRefresh = false}) {
+    final bool isDesignatedDemo =
+        activeBusiness.isDemo ||
+        activeBusiness.id == 'biz_001' ||
+        activeBusiness.id == 'biz_demo_sandbox';
+    if (!isDesignatedDemo) {
+      throw StateError(
+        'Demo water sample seeding is strictly restricted to designated demo workspaces.',
+      );
+    }
     if (forceRefresh) {
       allWaterCustomers.removeWhere((c) => c.companyId == activeBusinessId);
       allWaterReadings.removeWhere((r) => r.companyId == activeBusinessId);
@@ -2322,16 +2303,23 @@ class TmgStore extends ChangeNotifier {
       bool authorized = false;
 
       try {
-        final tmgAdmin = await fs.collection('tmg_platform_admins').doc(uid).get();
+        final tmgAdmin = await fs
+            .collection('tmg_platform_admins')
+            .doc(uid)
+            .get();
         if (tmgAdmin.exists &&
-            (tmgAdmin.data()?['status']?.toString().trim().toLowerCase() == 'active')) {
+            (tmgAdmin.data()?['status']?.toString().trim().toLowerCase() ==
+                'active')) {
           authorized = true;
         }
       } catch (_) {}
 
       if (!authorized) {
         try {
-          final legacyAdmin = await fs.collection('platform_admins').doc(uid).get();
+          final legacyAdmin = await fs
+              .collection('platform_admins')
+              .doc(uid)
+              .get();
           final d = legacyAdmin.data() ?? const <String, dynamic>{};
           if (legacyAdmin.exists &&
               d['active'] == true &&
@@ -2352,7 +2340,9 @@ class TmgStore extends ChangeNotifier {
       _purgeDemoData();
 
       final cleanPin = (setLocalPin ?? '').trim();
-      if (cleanPin.length >= 4 && cleanPin.length <= 6 && int.tryParse(cleanPin) != null) {
+      if (cleanPin.length >= 4 &&
+          cleanPin.length <= 6 &&
+          int.tryParse(cleanPin) != null) {
         adminMasterPin = cleanPin;
       }
 
@@ -2544,7 +2534,9 @@ class TmgStore extends ChangeNotifier {
     final b = businesses[idx];
     final registeredEmail = b.email.trim().toLowerCase();
     if (registeredEmail.isNotEmpty) {
-      final liveEmail = (FirebaseAuthGuard.currentEmail ?? '').trim().toLowerCase();
+      final liveEmail = (FirebaseAuthGuard.currentEmail ?? '')
+          .trim()
+          .toLowerCase();
       final emailMatches =
           (liveEmail.isNotEmpty && liveEmail == registeredEmail) ||
           (cleanEmail.isNotEmpty && cleanEmail == registeredEmail);
@@ -5272,10 +5264,14 @@ class TmgStore extends ChangeNotifier {
     final liveUid = (FirebaseAuthGuard.currentUid ?? '').trim();
     if (FirebaseAuthGuard.isFirebaseReady) {
       if (liveUid.isEmpty) {
-        throw StateError('Cannot hydrate cloud tenant without an active Firebase session.');
+        throw StateError(
+          'Cannot hydrate cloud tenant without an active Firebase session.',
+        );
       }
       if (expectedOwnerUid.isNotEmpty && expectedOwnerUid != liveUid) {
-        throw StateError('Cloud tenant owner UID does not match active Firebase user.');
+        throw StateError(
+          'Cloud tenant owner UID does not match active Firebase user.',
+        );
       }
     }
     final bossName =
@@ -5289,9 +5285,10 @@ class TmgStore extends ChangeNotifier {
     final countryCode = (tenant['countryCode'] ?? 'US').toString().trim();
     final isPersonal = tenant['isPersonal'] == true;
     final existingIdx = businesses.indexWhere((b) => b.id == id);
+    final BusinessModel restored;
     if (existingIdx != -1) {
       final existing = businesses[existingIdx];
-      final updated = existing.copyWith(
+      restored = existing.copyWith(
         bossName: bossName.isNotEmpty ? bossName : existing.bossName,
         planName: planName.isNotEmpty ? planName : existing.planName,
         currencyCode: currencyCode.isNotEmpty
@@ -5302,43 +5299,40 @@ class TmgStore extends ChangeNotifier {
             : existing.countryCode,
         email: email.isNotEmpty ? email : existing.email,
       );
-      businesses[existingIdx] = updated;
-      activeBusinessId = updated.id;
-      currentUserRole = isPersonal ? 'PERSONAL' : 'BOSS';
-      loggedInUserName = updated.bossName;
-      _saveToDisk();
-      notifyListeners();
-      return updated;
+      businesses[existingIdx] = restored;
+    } else {
+      restored = BusinessModel(
+        id: id.isNotEmpty
+            ? id
+            : 'biz_cloud_${DateTime.now().millisecondsSinceEpoch}',
+        bossName: bossName,
+        phone: phone,
+        email: email,
+        bossPinHash: '',
+        bossPinSalt: '',
+        businessType: BusinessType.retail,
+        planName: planName,
+        monthlyFeeUGX: 0,
+        amountPaidUGX: 0,
+        currencyCode: currencyCode,
+        countryCode: countryCode,
+        accountType: isPersonal
+            ? TmgAccountType.personal
+            : TmgAccountType.business,
+        branches: [
+          BranchModel(
+            id: 'br_main_${id.isNotEmpty ? id : 'cloud'}',
+            name: 'Main Branch',
+            openTime: '08:00',
+            closeTime: '21:00',
+            workers: const [],
+          ),
+        ],
+      );
     }
-    final restored = BusinessModel(
-      id: id.isNotEmpty
-          ? id
-          : 'biz_cloud_${DateTime.now().millisecondsSinceEpoch}',
-      bossName: bossName,
-      phone: phone,
-      email: email,
-      bossPinHash: '',
-      bossPinSalt: '',
-      businessType: BusinessType.retail,
-      planName: planName,
-      monthlyFeeUGX: 0,
-      amountPaidUGX: 0,
-      currencyCode: currencyCode,
-      countryCode: countryCode,
-      accountType: isPersonal
-          ? TmgAccountType.personal
-          : TmgAccountType.business,
-      branches: [
-        BranchModel(
-          id: 'br_main_${id.isNotEmpty ? id : 'cloud'}',
-          name: 'Main Branch',
-          openTime: '08:00',
-          closeTime: '21:00',
-          workers: const [],
-        ),
-      ],
-    );
-    businesses.add(restored);
+    if (existingIdx == -1) {
+      businesses.add(restored);
+    }
     activeBusinessId = restored.id;
     currentUserRole = isPersonal ? 'PERSONAL' : 'BOSS';
     loggedInUserName = restored.bossName;
@@ -5350,7 +5344,8 @@ class TmgStore extends ChangeNotifier {
           .whereType<Map>()
           .map(
             (m) => BranchModel(
-              id: (m['id'] ?? 'br_${DateTime.now().microsecondsSinceEpoch}').toString(),
+              id: (m['id'] ?? 'br_${DateTime.now().microsecondsSinceEpoch}')
+                  .toString(),
               name: (m['name'] ?? 'Branch').toString(),
               openTime: (m['openTime'] ?? '08:00').toString(),
               closeTime: (m['closeTime'] ?? '21:00').toString(),
@@ -5361,7 +5356,9 @@ class TmgStore extends ChangeNotifier {
       if (parsedBranches.isNotEmpty) {
         final bIdx = businesses.indexWhere((b) => b.id == restored.id);
         if (bIdx != -1) {
-          businesses[bIdx] = businesses[bIdx].copyWith(branches: parsedBranches);
+          businesses[bIdx] = businesses[bIdx].copyWith(
+            branches: parsedBranches,
+          );
         }
       }
     }
@@ -5394,7 +5391,9 @@ class TmgStore extends ChangeNotifier {
           businessId: (m['businessId'] ?? '').toString(),
           name: (m['name'] ?? 'Customer').toString(),
           phone: (m['phone'] ?? '').toString(),
-          lastVisitAt: DateTime.tryParse((m['lastVisitAt'] ?? '').toString()) ?? DateTime.now(),
+          lastVisitAt:
+              DateTime.tryParse((m['lastVisitAt'] ?? '').toString()) ??
+              DateTime.now(),
         );
         if (cust.businessId == restored.id &&
             !allCustomers.any((c) => c.id == cust.id)) {
@@ -5419,7 +5418,10 @@ class TmgStore extends ChangeNotifier {
     }
     _saveToDisk();
     notifyListeners();
-    return businesses.firstWhere((b) => b.id == restored.id, orElse: () => restored);
+    return businesses.firstWhere(
+      (b) => b.id == restored.id,
+      orElse: () => restored,
+    );
   }
 
   void switchActiveBusiness(String businessId) {
@@ -7078,7 +7080,9 @@ class TmgStore extends ChangeNotifier {
           'unitLabel': config.unitLabel,
           'verificationStatus': biz.verificationStatus.name,
           'isVerifiedSeller': biz.isVerifiedSeller,
-          'moderationStatus': biz.isVerifiedSeller ? 'approved' : 'pendingReview',
+          'moderationStatus': biz.isVerifiedSeller
+              ? 'approved'
+              : 'pendingReview',
           'updatedAtUtc': DateTime.now().toUtc().toIso8601String(),
         }, SetOptions(merge: true));
       } else {
@@ -7275,8 +7279,8 @@ class TmgStore extends ChangeNotifier {
         : actor.branchId;
     final now = DateTime.now();
     final initialDelivery = isCloudConnected
-        ? MessageDeliveryState.delivered
-        : MessageDeliveryState.sent;
+        ? MessageDeliveryState.sent
+        : MessageDeliveryState.pending;
     allMessages.add(
       ChatMessageModel(
         id: 'msg_${now.microsecondsSinceEpoch}',
@@ -7287,7 +7291,7 @@ class TmgStore extends ChangeNotifier {
         senderName: actor.displayName,
         text: text.trim(),
         sentAt: now,
-        deliveredAt: isCloudConnected ? now : null,
+        deliveredAt: null,
         deliveryState: initialDelivery,
         attachmentType: attachmentType,
         attachmentPath: attachmentPath,
@@ -7367,21 +7371,16 @@ class TmgStore extends ChangeNotifier {
     return names;
   }
 
-  /// Promotes offline single-tick ('sent') messages to double-tick ('delivered') once online.
+  /// Promotes queued offline ('pending'/'sending') messages to server-accepted ('sent') once online.
   int syncMessageDeliveryReceipts() {
     if (!isCloudConnected) return 0;
-    final now = DateTime.now();
     var updated = 0;
     for (var i = 0; i < allMessages.length; i++) {
       final m = allMessages[i];
       if (m.businessId == activeBusiness.id &&
           (m.deliveryState == MessageDeliveryState.pending ||
-              m.deliveryState == MessageDeliveryState.sending ||
-              m.deliveryState == MessageDeliveryState.sent)) {
-        allMessages[i] = m.copyWith(
-          deliveryState: MessageDeliveryState.delivered,
-          deliveredAt: m.deliveredAt ?? now,
-        );
+              m.deliveryState == MessageDeliveryState.sending)) {
+        allMessages[i] = m.copyWith(deliveryState: MessageDeliveryState.sent);
         updated++;
       }
     }
@@ -7390,6 +7389,35 @@ class TmgStore extends ChangeNotifier {
       notifyListeners();
     }
     return updated;
+  }
+
+  /// Records genuine recipient device delivery acknowledgment ('delivered' double-tick).
+  bool acknowledgeMessageDelivery({
+    required String messageId,
+    required String recipientRole,
+    required String recipientName,
+  }) {
+    final idx = allMessages.indexWhere(
+      (m) => m.id == messageId && m.businessId == activeBusiness.id,
+    );
+    if (idx == -1) return false;
+    final m = allMessages[idx];
+    final isSender =
+        m.senderRole.trim().toUpperCase() ==
+            recipientRole.trim().toUpperCase() &&
+        m.senderName.trim().toLowerCase() == recipientName.trim().toLowerCase();
+    if (isSender) return false;
+    if (m.deliveryState == MessageDeliveryState.delivered ||
+        m.deliveryState == MessageDeliveryState.read) {
+      return false;
+    }
+    allMessages[idx] = m.copyWith(
+      deliveryState: MessageDeliveryState.delivered,
+      deliveredAt: DateTime.now(),
+    );
+    _saveToDisk();
+    notifyListeners();
+    return true;
   }
 
   /// Marks incoming messages from other participants in this thread as 'read' (turns sender ticks blue).
@@ -7699,6 +7727,7 @@ class TmgStore extends ChangeNotifier {
 
   String? addCatalogItem(CatalogItemModel item) {
     guardBusinessOnly('Inventory & Product Catalog');
+    assertValidLiveTenantId(item.businessId, operation: 'addCatalogItem');
     final cleanBarcode = (item.barcode ?? '').trim();
     if (cleanBarcode.isNotEmpty) {
       final dup = allCatalogItems.where(
@@ -9317,7 +9346,9 @@ class TmgStore extends ChangeNotifier {
 
   bool _verifyAndMigratePartnerPin(int partnerIndex, String rawPin) {
     final cleaned = rawPin.trim();
-    if (cleaned.isEmpty || partnerIndex < 0 || partnerIndex >= allPartners.length) {
+    if (cleaned.isEmpty ||
+        partnerIndex < 0 ||
+        partnerIndex >= allPartners.length) {
       return false;
     }
     final stored = allPartners[partnerIndex].accessPin.trim();
@@ -9332,7 +9363,9 @@ class TmgStore extends ChangeNotifier {
       return true;
     }
     // Legacy fixed-salt SHA-256 compatibility with automatic PBKDF2 upgrade on login
-    final legacyHex = sha256.convert(utf8.encode('tmg_partner_salt:$cleaned')).toString();
+    final legacyHex = sha256
+        .convert(utf8.encode('tmg_partner_salt:$cleaned'))
+        .toString();
     if (stored == legacyHex) {
       allPartners[partnerIndex] = allPartners[partnerIndex].copyWith(
         accessPin: PinPolicyService.hashPin(cleaned),
@@ -10344,7 +10377,9 @@ class TmgStore extends ChangeNotifier {
 
     final isAdmin = currentUserRole == 'PLATFORM_ADMIN';
     final liveUid = (FirebaseAuthGuard.currentUid ?? '').trim();
-    final liveEmail = (FirebaseAuthGuard.currentEmail ?? '').trim().toLowerCase();
+    final liveEmail = (FirebaseAuthGuard.currentEmail ?? '')
+        .trim()
+        .toLowerCase();
     final partnerEmail = targetPartner.email.trim().toLowerCase();
 
     final isAuthenticatedPartnerSelf =
@@ -10386,7 +10421,9 @@ class TmgStore extends ChangeNotifier {
   }
 
   /// Restores partner ecosystem from cloud if needed, then authenticates a verified, non-blacklisted partner by Firebase UID.
-  Future<String?> restoreAndLoginPartnerWithFirebaseUid(String firebaseUid) async {
+  Future<String?> restoreAndLoginPartnerWithFirebaseUid(
+    String firebaseUid,
+  ) async {
     final cleanUid = firebaseUid.trim();
     if (cleanUid.isEmpty) return 'Invalid Firebase session.';
     if (!allPartners.any((p) => p.firebaseUid == cleanUid)) {

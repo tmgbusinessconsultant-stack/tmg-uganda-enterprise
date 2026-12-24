@@ -1,3 +1,5 @@
+import 'services/analytics/p3_ai_governance_rag_engine.dart';
+import 'services/analytics/tmg_ai_gateway_client.dart';
 import 'widgets/proactive_daily_briefing_banner.dart';
 import 'widgets/tmg_language_switcher_button.dart';
 
@@ -71,6 +73,14 @@ Future<void> _tmgFirebaseMessagingBackgroundHandler(
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppTelemetryService.installGlobalHandlers();
+  TmgAiGatewayClient.policyEvaluatorOverride =
+      ({required String businessId, required String requestedModel}) async {
+        final res = await AiGovernancePolicyService.evaluateGatewayCall(
+          businessId: businessId,
+          requestedModel: requestedModel,
+        );
+        return res.allowed;
+      };
   if (DefaultFirebaseOptions.isConfigured) {
     try {
       await Firebase.initializeApp(
@@ -130,7 +140,9 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
       listenable: _appState,
       builder: (context, _) {
         final v2 = _platform;
-        final isPersonal = v2.isPersonalWorkspace || (_store.currentUserRole != null && _store.isPersonalWorkspace);
+        final isPersonal =
+            v2.isPersonalWorkspace ||
+            (_store.currentUserRole != null && _store.isPersonalWorkspace);
         final role = _store.currentUserRole;
         final activeCfg = MarketConfig.forMarket(
           _selectedMarket ?? _detectedMarket,
@@ -275,10 +287,11 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
         ? Builder(
             builder: (personalCtx) {
               final isCompactPhone = MediaQuery.sizeOf(personalCtx).width < 430;
-              final planTitle = (_store.activeBusiness.planName.isNotEmpty
-                      ? _store.activeBusiness.planName
-                      : 'FREE')
-                  .toUpperCase();
+              final planTitle =
+                  (_store.activeBusiness.planName.isNotEmpty
+                          ? _store.activeBusiness.planName
+                          : 'FREE')
+                      .toUpperCase();
               Future<void> handlePersonalLogout() async {
                 try {
                   await FirebaseAuthGuard.signOutCurrent();
@@ -372,7 +385,8 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                 ),
                 body: PersonalWorkspaceShell(
                   store: _store,
-                  userId: v2.activeUser?.email ??
+                  userId:
+                      v2.activeUser?.email ??
                       (_store.loggedInUserName.isNotEmpty
                           ? _store.loggedInUserName
                           : 'local_user'),
@@ -644,6 +658,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
       final m = RegExp(r'^(.+?)\s*\(\1\)$', caseSensitive: false).firstMatch(t);
       return m != null ? m.group(1)!.trim() : t;
     }
+
     final roleTitle = isAdmin
         ? 'TMG ADMIN'
         : isWorker
@@ -977,7 +992,8 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                   ),
           ),
           if (_store.isDemoSession) DemoWorkspaceBanner(store: _store),
-          if (MediaQuery.sizeOf(context).height >= 680) ProactiveDailyBriefingBanner(store: _store),
+          if (MediaQuery.sizeOf(context).height >= 680)
+            ProactiveDailyBriefingBanner(store: _store),
           Expanded(
             child: useNavigationRail
                 ? Row(
@@ -1000,7 +1016,9 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      cleanProfileLabel(_store.activeBusiness.bossName),
+                                      cleanProfileLabel(
+                                        _store.activeBusiness.bossName,
+                                      ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -1137,7 +1155,10 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                   )
                 : LayoutBuilder(
                     builder: (context, bodyConstraints) {
-                      final stack = IndexedStack(index: safeIndex, children: pages);
+                      final stack = IndexedStack(
+                        index: safeIndex,
+                        children: pages,
+                      );
                       if (bodyConstraints.maxHeight < 360) {
                         return SingleChildScrollView(
                           child: SizedBox(height: 460, child: stack),

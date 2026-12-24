@@ -180,14 +180,15 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                   ),
                 ],
               ),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
                 children: [
                   ChoiceChip(
                     label: const Text('Today & 7-Day Agenda'),
                     selected: _modeIndex == 0,
                     onSelected: (_) => setState(() => _modeIndex = 0),
                   ),
-                  const SizedBox(width: 8),
                   ChoiceChip(
                     label: const Text('Month Calendar'),
                     selected: _modeIndex == 1,
@@ -231,7 +232,8 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<AgendaEventCategory>(
-                value: _newCategory,
+                isExpanded: true,
+                initialValue: _newCategory,
                 decoration: const InputDecoration(
                   isDense: true,
                   labelText: 'Category for this reminder',
@@ -243,6 +245,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                         value: c,
                         child: Text(
                           c.label,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12.5),
                         ),
                       ),
@@ -255,29 +258,48 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                 },
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: TextField(
-                      controller: _titleCtrl,
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        labelText: 'Title (e.g. QID Renewal, Supplier Payment)',
-                        border: OutlineInputBorder(),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                  final isCompact =
+                      constraints.maxWidth < 380 || textScale > 1.25;
+                  final titleField = TextField(
+                    controller: _titleCtrl,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      labelText: 'Title (e.g. QID Renewal, Supplier Payment)',
+                      border: OutlineInputBorder(),
+                    ),
+                  );
+                  final dateBtn = SizedBox(
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: _pickNewDate,
+                      icon: const Icon(Icons.event, size: 15),
+                      label: Text(
+                        _formatDate(_newEventDate),
+                        style: const TextStyle(fontSize: 11.5),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: _pickNewDate,
-                    icon: const Icon(Icons.event, size: 15),
-                    label: Text(
-                      _formatDate(_newEventDate),
-                      style: const TextStyle(fontSize: 11.5),
-                    ),
-                  ),
-                ],
+                  );
+                  if (isCompact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        titleField,
+                        const SizedBox(height: 8),
+                        dateBtn,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(flex: 3, child: titleField),
+                      const SizedBox(width: 8),
+                      dateBtn,
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 8),
               Row(
@@ -414,60 +436,68 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
             ],
           ),
           const SizedBox(height: 6),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: startOffset + daysInMonth,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
-              childAspectRatio: 1.15,
-            ),
-            itemBuilder: (context, index) {
-              if (index < startOffset) return const SizedBox.shrink();
-              final dayNum = index - startOffset + 1;
-              final cellDate = DateTime(
-                _focusedMonth.year,
-                _focusedMonth.month,
-                dayNum,
-              );
-              final isSelected = cellDate == _selectedDay;
-              final dotColor = eventDays[cellDate];
-              return InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => setState(() => _selectedDay = cellDate),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? TmgColors.primaryNavy
-                        : dotColor?.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '$dayNum',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected ? Colors.white : Colors.black87,
-                        ),
-                      ),
-                      if (dotColor != null)
-                        Container(
-                          margin: const EdgeInsets.only(top: 2),
-                          width: 5,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: isSelected ? Colors.amberAccent : dotColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                    ],
-                  ),
+          Builder(
+            builder: (context) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+              final cellAspect = (1.15 / textScale).clamp(0.55, 1.15);
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: startOffset + daysInMonth,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 4,
+                  crossAxisSpacing: 4,
+                  childAspectRatio: cellAspect,
                 ),
+                itemBuilder: (context, index) {
+                  if (index < startOffset) return const SizedBox.shrink();
+                  final dayNum = index - startOffset + 1;
+                  final cellDate = DateTime(
+                    _focusedMonth.year,
+                    _focusedMonth.month,
+                    dayNum,
+                  );
+                  final isSelected = cellDate == _selectedDay;
+                  final dotColor = eventDays[cellDate];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => _selectedDay = cellDate),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? TmgColors.primaryNavy
+                            : dotColor?.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '$dayNum',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: isSelected ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                          if (dotColor != null)
+                            Container(
+                              margin: const EdgeInsets.only(top: 2),
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.amberAccent
+                                    : dotColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               );
             },
           ),

@@ -194,44 +194,52 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                         color: const Color(0xFFCBD5E1),
                                       ),
                                     ),
-                                    child: DropdownButtonHideUnderline(
-                                      child: DropdownButton<String>(
-                                        isDense: true,
-                                        value:
-                                            _selectedBranchId == 'ALL' ||
-                                                biz.branches.any(
-                                                  (b) =>
-                                                      b.id == _selectedBranchId,
-                                                )
-                                            ? _selectedBranchId
-                                            : 'ALL',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: TmgColors.primaryNavy,
-                                        ),
-                                        items: [
-                                          const DropdownMenuItem(
-                                            value: 'ALL',
-                                            child: Text('All Branches'),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 210,
+                                      ),
+                                      child: DropdownButtonHideUnderline(
+                                        child: DropdownButton<String>(
+                                          isDense: true,
+                                          isExpanded: true,
+                                          value:
+                                              _selectedBranchId == 'ALL' ||
+                                                  biz.branches.any(
+                                                    (b) =>
+                                                        b.id ==
+                                                        _selectedBranchId,
+                                                  )
+                                              ? _selectedBranchId
+                                              : 'ALL',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: TmgColors.primaryNavy,
                                           ),
-                                          ...biz.branches.map(
-                                            (br) => DropdownMenuItem(
-                                              value: br.id,
-                                              child: Text(
-                                                br.name,
-                                                overflow: TextOverflow.ellipsis,
+                                          items: [
+                                            const DropdownMenuItem(
+                                              value: 'ALL',
+                                              child: Text('All Branches'),
+                                            ),
+                                            ...biz.branches.map(
+                                              (br) => DropdownMenuItem(
+                                                value: br.id,
+                                                child: Text(
+                                                  br.name,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        ],
-                                        onChanged: (v) {
-                                          if (v != null) {
-                                            setState(
-                                              () => _selectedBranchId = v,
-                                            );
-                                          }
-                                        },
+                                          ],
+                                          onChanged: (v) {
+                                            if (v != null) {
+                                              setState(
+                                                () => _selectedBranchId = v,
+                                              );
+                                            }
+                                          },
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -691,13 +699,18 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
 
                           Builder(
                             builder: (context) {
-                              final selectedBranchName = _selectedBranchId == 'ALL'
+                              final selectedBranchName =
+                                  _selectedBranchId == 'ALL'
                                   ? 'All Branches (${biz.branches.length})'
                                   : biz.branches
-                                      .where((b) => b.id == _selectedBranchId)
-                                      .map((b) => b.name)
-                                      .fold<String>('Selected Branch', (_, name) => name);
-                              final operatingProfit = totalSales - totalExpenses;
+                                        .where((b) => b.id == _selectedBranchId)
+                                        .map((b) => b.name)
+                                        .fold<String>(
+                                          'Selected Branch',
+                                          (_, name) => name,
+                                        );
+                              final operatingProfit =
+                                  totalSales - totalExpenses;
                               final cards = [
                                 _kpiCard(
                                   'TOTAL SALES',
@@ -708,7 +721,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 _kpiCard(
                                   'OPERATING PROFIT',
                                   widget.store.formatMoney(operatingProfit),
-                                  operatingProfit >= 0 ? TmgColors.primaryNavy : TmgColors.statusRed,
+                                  operatingProfit >= 0
+                                      ? TmgColors.primaryNavy
+                                      : TmgColors.statusRed,
                                   subtitle: 'Sales less recorded expenses',
                                 ),
                                 _kpiCard(
@@ -729,22 +744,32 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 children: [
                                   Container(
                                     width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: Colors.white,
                                       borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: TmgColors.borderSubtle),
+                                      border: Border.all(
+                                        color: TmgColors.borderSubtle,
+                                      ),
                                     ),
                                     child: Wrap(
                                       alignment: WrapAlignment.spaceBetween,
-                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
                                       spacing: 12,
                                       runSpacing: 6,
                                       children: [
                                         Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const Icon(Icons.verified_outlined, size: 16, color: TmgColors.executiveGreen),
+                                            const Icon(
+                                              Icons.verified_outlined,
+                                              size: 16,
+                                              color: TmgColors.executiveGreen,
+                                            ),
                                             const SizedBox(width: 6),
                                             Flexible(
                                               child: Text(
@@ -774,13 +799,42 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   const SizedBox(height: 12),
                                   LayoutBuilder(
                                     builder: (context, constraints) {
-                                      final isDesktop = constraints.maxWidth >= 900;
+                                      final textScale = MediaQuery.textScalerOf(
+                                        context,
+                                      ).scale(1.0);
+                                      final isDesktop =
+                                          constraints.maxWidth >= 900;
+                                      final isCompactPhone =
+                                          constraints.maxWidth < 380 ||
+                                          textScale > 1.25;
                                       if (isDesktop) {
                                         return Row(
                                           children: [
-                                            for (int i = 0; i < cards.length; i++) ...[
-                                              if (i > 0) const SizedBox(width: 12),
+                                            for (
+                                              int i = 0;
+                                              i < cards.length;
+                                              i++
+                                            ) ...[
+                                              if (i > 0)
+                                                const SizedBox(width: 12),
                                               Expanded(child: cards[i]),
+                                            ],
+                                          ],
+                                        );
+                                      }
+                                      if (isCompactPhone) {
+                                        return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            for (
+                                              int i = 0;
+                                              i < cards.length;
+                                              i++
+                                            ) ...[
+                                              if (i > 0)
+                                                const SizedBox(height: 10),
+                                              cards[i],
                                             ],
                                           ],
                                         );
@@ -845,20 +899,27 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 8),
-Container(
-                                    padding: const EdgeInsets.only(top: 4, bottom: 6),
+                                  Container(
+                                    padding: const EdgeInsets.only(
+                                      top: 4,
+                                      bottom: 6,
+                                    ),
                                     child: const Row(
                                       children: [
-                                        Icon(Icons.insights_rounded, size: 16, color: TmgColors.primaryNavy),
+                                        Icon(
+                                          Icons.insights_rounded,
+                                          size: 16,
+                                          color: TmgColors.primaryNavy,
+                                        ),
                                         SizedBox(width: 6),
                                         Expanded(
                                           child: Text(
                                             'BUSINESS PERFORMANCE & ANALYTICS',
                                             overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800,
-                                            color: TmgColors.deepNavy,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: TmgColors.deepNavy,
                                               letterSpacing: 0.4,
                                             ),
                                           ),
@@ -872,19 +933,26 @@ Container(
                                   ),
                                   const SizedBox(height: 16),
                                   Container(
-                                    padding: const EdgeInsets.only(top: 4, bottom: 6),
+                                    padding: const EdgeInsets.only(
+                                      top: 4,
+                                      bottom: 6,
+                                    ),
                                     child: const Row(
                                       children: [
-                                        Icon(Icons.description_outlined, size: 16, color: TmgColors.accentGold),
+                                        Icon(
+                                          Icons.description_outlined,
+                                          size: 16,
+                                          color: TmgColors.accentGold,
+                                        ),
                                         SizedBox(width: 6),
                                         Expanded(
                                           child: Text(
                                             'REPORTS & EXECUTIVE DOCUMENTS',
                                             overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800,
-                                            color: TmgColors.deepNavy,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: TmgColors.deepNavy,
                                               letterSpacing: 0.4,
                                             ),
                                           ),
@@ -2096,25 +2164,36 @@ Container(
                                           ? (devSnap.data![0] as String)
                                           : 'local_device';
                                       final telemetry = devSnap.hasData
-                                          ? (devSnap.data![1] as Map<String, dynamic>)
+                                          ? (devSnap.data![1]
+                                                as Map<String, dynamic>)
                                           : const <String, dynamic>{};
-                                      final agentLabel = (telemetry['clientAgent'] ?? '')
+                                      final agentLabel =
+                                          (telemetry['clientAgent'] ?? '')
                                               .toString()
                                               .trim()
                                               .isNotEmpty
-                                          ? telemetry['clientAgent'].toString().trim()
+                                          ? telemetry['clientAgent']
+                                                .toString()
+                                                .trim()
                                           : DeviceSessionService.detectPlatformLabel();
-                                      final ipLabel = (telemetry['ip'] ?? '').toString().trim();
-                                      final liveLocation = DeviceSessionService.detectLocationSummary();
+                                      final ipLabel = (telemetry['ip'] ?? '')
+                                          .toString()
+                                          .trim();
+                                      final liveLocation =
+                                          DeviceSessionService.detectLocationSummary();
                                       return Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Container(
                                             padding: const EdgeInsets.all(10),
                                             decoration: BoxDecoration(
                                               color: Colors.grey.shade50,
-                                              borderRadius: BorderRadius.circular(10),
-                                              border: Border.all(color: Colors.black12),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: Colors.black12,
+                                              ),
                                             ),
                                             child: Row(
                                               children: [
@@ -2126,35 +2205,46 @@ Container(
                                                 const SizedBox(width: 10),
                                                 Expanded(
                                                   child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
                                                     children: [
                                                       Text(
                                                         '$agentLabel (Current Session)',
                                                         style: const TextStyle(
-                                                          fontWeight: FontWeight.bold,
+                                                          fontWeight:
+                                                              FontWeight.bold,
                                                           fontSize: 12.5,
                                                         ),
                                                       ),
                                                       Text(
                                                         'Location: $liveLocation',
                                                         maxLines: 2,
-                                                        overflow: TextOverflow.ellipsis,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
                                                         style: const TextStyle(
                                                           fontSize: 11,
-                                                          color: TmgColors.primaryNavy,
-                                                          fontWeight: FontWeight.w600,
+                                                          color: TmgColors
+                                                              .primaryNavy,
+                                                          fontWeight:
+                                                              FontWeight.w600,
                                                         ),
                                                       ),
                                                       Text(
-                                                        ipLabel.isNotEmpty && ipLabel != 'local'
+                                                        ipLabel.isNotEmpty &&
+                                                                ipLabel !=
+                                                                    'local'
                                                             ? 'Device ID: $currentId \u2022 IP: $ipLabel \u2022 TRUSTED'
                                                             : 'Device ID: $currentId \u2022 Status: TRUSTED',
                                                         maxLines: 1,
-                                                        overflow: TextOverflow.ellipsis,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
                                                         style: const TextStyle(
                                                           fontSize: 11,
-                                                          color: TmgColors.statusGreen,
-                                                          fontWeight: FontWeight.w700,
+                                                          color: TmgColors
+                                                              .statusGreen,
+                                                          fontWeight:
+                                                              FontWeight.w700,
                                                         ),
                                                       ),
                                                     ],
@@ -2163,30 +2253,58 @@ Container(
                                               ],
                                             ),
                                           ),
-                                          StreamBuilder<List<TrustedDeviceRecord>>(
-                                            stream: DeviceSessionService.watchTrustedDevices(biz.id),
+                                          StreamBuilder<
+                                            List<TrustedDeviceRecord>
+                                          >(
+                                            stream:
+                                                DeviceSessionService.watchTrustedDevices(
+                                                  biz.id,
+                                                ),
                                             builder: (context, listSnap) {
-                                              final remoteDevices = (listSnap.data ?? const <TrustedDeviceRecord>[])
-                                                  .where((d) => d.deviceId != currentId)
-                                                  .toList();
+                                              final remoteDevices =
+                                                  (listSnap.data ??
+                                                          const <
+                                                            TrustedDeviceRecord
+                                                          >[])
+                                                      .where(
+                                                        (d) =>
+                                                            d.deviceId !=
+                                                            currentId,
+                                                      )
+                                                      .toList();
                                               if (remoteDevices.isEmpty) {
                                                 return const SizedBox.shrink();
                                               }
                                               return Padding(
-                                                padding: const EdgeInsets.only(top: 8),
+                                                padding: const EdgeInsets.only(
+                                                  top: 8,
+                                                ),
                                                 child: Column(
-                                                  children: remoteDevices.map((dev) {
+                                                  children: remoteDevices.map((
+                                                    dev,
+                                                  ) {
                                                     return Container(
-                                                      margin: const EdgeInsets.only(bottom: 6),
-                                                      padding: const EdgeInsets.all(10),
+                                                      margin:
+                                                          const EdgeInsets.only(
+                                                            bottom: 6,
+                                                          ),
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                            10,
+                                                          ),
                                                       decoration: BoxDecoration(
                                                         color: dev.revoked
                                                             ? Colors.red.shade50
                                                             : Colors.white,
-                                                        borderRadius: BorderRadius.circular(10),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              10,
+                                                            ),
                                                         border: Border.all(
                                                           color: dev.revoked
-                                                              ? Colors.red.shade200
+                                                              ? Colors
+                                                                    .red
+                                                                    .shade200
                                                               : Colors.black12,
                                                         ),
                                                       ),
@@ -2195,32 +2313,48 @@ Container(
                                                           Icon(
                                                             dev.revoked
                                                                 ? Icons.block
-                                                                : Icons.devices_other,
+                                                                : Icons
+                                                                      .devices_other,
                                                             color: dev.revoked
-                                                                ? TmgColors.statusRed
-                                                                : TmgColors.primaryNavy,
+                                                                ? TmgColors
+                                                                      .statusRed
+                                                                : TmgColors
+                                                                      .primaryNavy,
                                                             size: 19,
                                                           ),
-                                                          const SizedBox(width: 10),
+                                                          const SizedBox(
+                                                            width: 10,
+                                                          ),
                                                           Expanded(
                                                             child: Column(
-                                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                                              crossAxisAlignment:
+                                                                  CrossAxisAlignment
+                                                                      .start,
                                                               children: [
                                                                 Text(
                                                                   '${dev.platform} \u2022 ${dev.actorName} (${dev.actorRole})',
                                                                   style: const TextStyle(
-                                                                    fontWeight: FontWeight.bold,
-                                                                    fontSize: 12,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .bold,
+                                                                    fontSize:
+                                                                        12,
                                                                   ),
                                                                 ),
                                                                 Text(
                                                                   'ID: ${dev.deviceId} \u2022 ${dev.revoked ? 'REVOKED' : 'ACTIVE'}',
                                                                   style: TextStyle(
-                                                                    fontSize: 10.5,
-                                                                    color: dev.revoked
-                                                                        ? TmgColors.statusRed
-                                                                        : Colors.black54,
-                                                                    fontWeight: FontWeight.w600,
+                                                                    fontSize:
+                                                                        10.5,
+                                                                    color:
+                                                                        dev.revoked
+                                                                        ? TmgColors
+                                                                              .statusRed
+                                                                        : Colors
+                                                                              .black54,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w600,
                                                                   ),
                                                                 ),
                                                               ],
@@ -2231,10 +2365,18 @@ Container(
                                                               onPressed: () async {
                                                                 try {
                                                                   await DeviceSessionService.revokeDevice(
-                                                                    businessId: biz.id,
-                                                                    targetDeviceId: dev.deviceId,
-                                                                    revokedBy: widget.store.loggedInUserName.isNotEmpty
-                                                                        ? widget.store.loggedInUserName
+                                                                    businessId:
+                                                                        biz.id,
+                                                                    targetDeviceId:
+                                                                        dev.deviceId,
+                                                                    revokedBy:
+                                                                        widget
+                                                                            .store
+                                                                            .loggedInUserName
+                                                                            .isNotEmpty
+                                                                        ? widget
+                                                                              .store
+                                                                              .loggedInUserName
                                                                         : biz.bossName,
                                                                   );
                                                                 } catch (_) {}
@@ -2242,9 +2384,13 @@ Container(
                                                               child: const Text(
                                                                 'Revoke',
                                                                 style: TextStyle(
-                                                                  color: TmgColors.statusRed,
-                                                                  fontWeight: FontWeight.bold,
-                                                                  fontSize: 11.5,
+                                                                  color: TmgColors
+                                                                      .statusRed,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                  fontSize:
+                                                                      11.5,
                                                                 ),
                                                               ),
                                                             ),
@@ -3095,12 +3241,7 @@ Container(
     );
   }
 
-  Widget _kpiCard(
-    String title,
-    String value,
-    Color color, {
-    String? subtitle,
-  }) {
+  Widget _kpiCard(String title, String value, Color color, {String? subtitle}) {
     final upper = title.toUpperCase();
     final icon = upper.contains('SALE') || upper.contains('REV')
         ? Icons.payments_rounded
@@ -3193,6 +3334,7 @@ Container(
       ),
     );
   }
+
   void _openGlobalEnterpriseSearch(BuildContext context) {
     final searchCtrl = TextEditingController();
     String filter = 'ALL';

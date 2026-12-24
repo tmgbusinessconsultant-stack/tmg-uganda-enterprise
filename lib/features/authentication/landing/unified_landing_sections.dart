@@ -294,13 +294,17 @@ class UnifiedTopNavBar extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'TMG ENTERPRISE NAVIGATION',
-                    style: TextStyle(
-                      color: Colors.amberAccent,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12,
-                      letterSpacing: 0.6,
+                  const Flexible(
+                    child: Text(
+                      'TMG ENTERPRISE NAVIGATION',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.amberAccent,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                        letterSpacing: 0.6,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -677,13 +681,17 @@ class UnifiedHeroSection extends StatelessWidget {
                           size: 15,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          'OFFICIAL NATIVE INSTALLERS \u2022 LATEST RELEASE v$ver',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
+                        Flexible(
+                          child: Text(
+                            'OFFICIAL NATIVE INSTALLERS \u2022 LATEST RELEASE v$ver',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
                           ),
                         ),
                       ],
