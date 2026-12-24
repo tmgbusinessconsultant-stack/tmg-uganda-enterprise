@@ -2275,8 +2275,146 @@ app.get("/api/device-telemetry", async (req, res) => {
   }
 });
 
+function createEstablishActorSessionHandler(authClient = admin.auth(), firestoreDb = db) {
+  return async (req, res) => {
+    try {
+      const authHeader = String(req.headers.authorization || "");
+      const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      if (!idToken) {
+        return res.status(401).json({ error: "Missing Firebase ID token" });
+      }
+      if (!admin.apps.length && authClient === admin.auth()) {
+        return res.status(503).json({ error: "Firebase Admin SDK not initialized" });
+      }
+
+      let decoded;
+      try {
+        decoded = await authClient.verifyIdToken(idToken);
+      } catch (_) {
+        return res.status(401).json({ error: "Invalid or expired Firebase ID token" });
+      }
+
+      const uid = String(decoded.uid || "").trim();
+      const body = req.body || {};
+      const businessId = String(body.businessId || "").trim();
+      const deviceId = String(body.deviceId || "").trim();
+      const requestedBranchId = String(body.branchId || "").trim();
+
+      if (!uid) {
+        return res.status(401).json({ error: "Authenticated user UID is missing" });
+      }
+      if (!/^[a-zA-Z0-9._-]{3,120}$/.test(businessId)) {
+        return res.status(400).json({ error: "Valid businessId is required" });
+      }
+      if (!/^[a-zA-Z0-9._:-]{4,160}$/.test(deviceId)) {
+        return res.status(400).json({ error: "Valid deviceId is required" });
+      }
+
+      const tenantRef = firestoreDb.collection("businesses").doc(businessId);
+      const memberRef = tenantRef.collection("members").doc(uid);
+      const deviceRef = tenantRef.collection("trusted_devices").doc(deviceId);
+
+      const [tenantSnap, memberSnap, deviceSnap] = await Promise.all([
+        tenantRef.get(),
+        memberRef.get(),
+        deviceRef.get(),
+      ]);
+
+      if (!memberSnap.exists) {
+        return res.status(403).json({ error: "No active membership found for this business" });
+      }
+
+      const member = memberSnap.data() || {};
+      const memberStatus = String(member.status || "").trim().toLowerCase();
+      if (memberStatus !== "active") {
+        return res.status(403).json({ error: "Workspace membership is inactive or suspended" });
+      }
+      if (member.userId && String(member.userId).trim() !== uid) {
+        return res.status(403).json({ error: "Membership userId mismatch" });
+      }
+
+      const role = String(member.role || "WORKER").trim().toUpperCase();
+      const permissions = Array.isArray(member.permissions)
+        ? member.permissions.map((p) => String(p))
+        : [];
+      const branchIds = Array.isArray(member.branchIds) && member.branchIds.length > 0
+        ? member.branchIds.map((b) => String(b))
+        : ["ALL"];
+
+      let branchId = requestedBranchId;
+      if (!branchId) {
+        branchId = branchIds.includes("ALL") ? "ALL" : branchIds[0];
+      }
+      if (!branchIds.includes("ALL") && !branchIds.includes(branchId)) {
+        return res.status(403).json({ error: "Requested branchId is not authorized for this member" });
+      }
+
+      const nowIso = new Date().toISOString();
+      if (deviceSnap.exists) {
+        const dev = deviceSnap.data() || {};
+        if (dev.revoked === true) {
+          return res.status(403).json({ error: "This device has been revoked by a security administrator" });
+        }
+        if (String(dev.userId || "").trim() !== uid || String(dev.businessId || "").trim() !== businessId) {
+          return res.status(403).json({ error: "Trusted device is bound to a different user or tenant" });
+        }
+        if (String(dev.actorRole || "").trim().toUpperCase() !== role) {
+          return res.status(403).json({ error: "Trusted device role binding mismatch" });
+        }
+        await deviceRef.update({ lastSeenAtUtc: nowIso });
+      } else {
+        if (role !== "BOSS") {
+          return res.status(403).json({
+            error: "Untrusted device: a Business Owner must authorize this device before sign-in",
+          });
+        }
+        await deviceRef.set({
+          userId: uid,
+          businessId,
+          branchId,
+          actorRole: role,
+          revoked: false,
+          enrolledAtUtc: nowIso,
+          lastSeenAtUtc: nowIso,
+        });
+      }
+
+      const claims = {
+        actorSession: true,
+        businessId,
+        branchId,
+        role,
+        deviceId,
+      };
+      const customToken = await authClient.createCustomToken(uid, claims);
+      const tenantData = tenantSnap.exists ? (tenantSnap.data() || {}) : {};
+      const businessName = String(
+        member.businessName || tenantData.bossName || tenantData.name || businessId
+      ).trim();
+
+      return res.status(200).json({
+        ok: true,
+        customToken,
+        actorSession: {
+          uid,
+          businessId,
+          businessName,
+          branchId,
+          role,
+          permissions,
+          deviceId,
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err && err.message ? err.message : "Failed to establish actor session" });
+    }
+  };
+}
+
+app.post("/api/auth/establish-actor-session", createEstablishActorSessionHandler());
+
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, "0.0.0.0", () => { console.log(`TMG Render Backend listening on 0.0.0.0:${PORT}`); });
 }
-module.exports = { app, createAiProxyHandler, createAdminAuditHandler, createAdminPaymentVerifyHandler, createLicenseIssueHandler, ALLOWED_AI_MODELS };
+module.exports = { app, createAiProxyHandler, createAdminAuditHandler, createAdminPaymentVerifyHandler, createLicenseIssueHandler, createEstablishActorSessionHandler, ALLOWED_AI_MODELS };

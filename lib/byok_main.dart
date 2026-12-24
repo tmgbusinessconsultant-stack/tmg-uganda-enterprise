@@ -1,8 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:http/http.dart' as http;
 
 import 'core/config/buyer_backend_config.dart';
 import 'core/config/market_config.dart';
@@ -67,20 +70,63 @@ class TmgByokMarketingApp extends StatelessWidget {
   }
 }
 
+class BuyerActorSessionResolution {
+  final String uid;
+  final String businessId;
+  final String businessName;
+  final String branchId;
+  final String roleCode;
+  final String deviceId;
+  final List<String> permissions;
+  final bool isCustomActorSession;
+
+  const BuyerActorSessionResolution({
+    required this.uid,
+    required this.businessId,
+    required this.businessName,
+    required this.branchId,
+    required this.roleCode,
+    required this.deviceId,
+    required this.permissions,
+    required this.isCustomActorSession,
+  });
+
+  bool get canGenerate =>
+      isCustomActorSession &&
+      (permissions.contains('documents.write') ||
+          roleCode == 'BOSS' ||
+          roleCode == 'MANAGER' ||
+          roleCode == 'STAFF');
+
+  bool get canApprove =>
+      isCustomActorSession &&
+      (permissions.contains('documents.approve') ||
+          roleCode == 'BOSS' ||
+          roleCode == 'MANAGER');
+}
+
 class BuyerAuthenticatedWorkspaceGate extends StatefulWidget {
   final String? businessIdOverride;
   final String? backendBaseUrlOverride;
-  final Future<BuyerMembershipResolution?> Function(String uid, String bizId)?
-  membershipLoaderOverride;
+  final http.Client? httpClientOverride;
+  final Future<BuyerActorSessionResolution?> Function(User user, String bizId)?
+  sessionResolverOverride;
   final Stream<User?>? authStateStreamOverride;
-  final Future<void> Function(String email, String password)? signInOverride;
+  final Future<void> Function(
+    String email,
+    String password,
+    String businessId,
+    String deviceId,
+  )?
+  signInOverride;
   final Future<void> Function()? signOutOverride;
 
   const BuyerAuthenticatedWorkspaceGate({
     super.key,
     this.businessIdOverride,
     this.backendBaseUrlOverride,
-    this.membershipLoaderOverride,
+    this.httpClientOverride,
+    this.sessionResolverOverride,
     this.authStateStreamOverride,
     this.signInOverride,
     this.signOutOverride,
@@ -89,29 +135,6 @@ class BuyerAuthenticatedWorkspaceGate extends StatefulWidget {
   @override
   State<BuyerAuthenticatedWorkspaceGate> createState() =>
       _BuyerAuthenticatedWorkspaceGateState();
-}
-
-class BuyerMembershipResolution {
-  final String uid;
-  final String businessId;
-  final String businessName;
-  final String roleCode;
-  final bool isActive;
-
-  const BuyerMembershipResolution({
-    required this.uid,
-    required this.businessId,
-    required this.businessName,
-    required this.roleCode,
-    required this.isActive,
-  });
-
-  bool get canGenerate =>
-      isActive &&
-      (roleCode == 'BOSS' || roleCode == 'MANAGER' || roleCode == 'STAFF');
-
-  bool get canApprove =>
-      isActive && (roleCode == 'BOSS' || roleCode == 'MANAGER');
 }
 
 class _BuyerAuthenticatedWorkspaceGateState
@@ -123,6 +146,7 @@ class _BuyerAuthenticatedWorkspaceGateState
   );
   bool _signingIn = false;
   String? _authError;
+  String _deviceId = '';
 
   @override
   void initState() {
@@ -130,6 +154,30 @@ class _BuyerAuthenticatedWorkspaceGateState
     if (widget.businessIdOverride != null &&
         widget.businessIdOverride!.trim().isNotEmpty) {
       _bizCtrl.text = widget.businessIdOverride!.trim();
+    }
+    _initDeviceId();
+  }
+
+  Future<void> _initDeviceId() async {
+    try {
+      final box = await Hive.openBox<String>('tmg_byok_device_v1');
+      var stored = box.get('device_id') ?? '';
+      if (stored.trim().isEmpty) {
+        final rnd = Random.secure();
+        final suffix = List<int>.generate(
+          12,
+          (_) => rnd.nextInt(16),
+        ).map((n) => n.toRadixString(16)).join();
+        stored = 'byok_dev_$suffix';
+        await box.put('device_id', stored);
+      }
+      if (mounted) {
+        setState(() => _deviceId = stored);
+      } else {
+        _deviceId = stored;
+      }
+    } catch (_) {
+      _deviceId = 'byok_dev_ephemeral';
     }
   }
 
@@ -141,32 +189,58 @@ class _BuyerAuthenticatedWorkspaceGateState
     super.dispose();
   }
 
-  Future<BuyerMembershipResolution?> _resolveMembership(
-    String uid,
-    String bizId,
-  ) async {
-    if (widget.membershipLoaderOverride != null) {
-      return widget.membershipLoaderOverride!(uid, bizId);
+  String get _resolvedBackendBase {
+    final override = (widget.backendBaseUrlOverride ?? '').trim();
+    if (override.isNotEmpty) {
+      return override.endsWith('/')
+          ? override.substring(0, override.length - 1)
+          : override;
     }
-    if (Firebase.apps.isEmpty) return null;
-    final snap = await FirebaseFirestore.instance
-        .collection('businesses')
-        .doc(bizId)
-        .collection('members')
-        .doc(uid)
-        .get();
-    if (!snap.exists || snap.data() == null) return null;
-    final data = snap.data()!;
-    final status = (data['status'] ?? '').toString().toUpperCase();
-    final role = (data['role'] ?? 'WORKER').toString().toUpperCase();
-    final bizName = (data['businessName'] ?? BuyerBackendConfig.appBrandName)
-        .toString();
-    return BuyerMembershipResolution(
-      uid: uid,
-      businessId: bizId,
-      businessName: bizName,
-      roleCode: role,
-      isActive: status == 'ACTIVE',
+    return BuyerBackendConfig.normalizedBaseUrl;
+  }
+
+  Future<BuyerActorSessionResolution?> _verifyCustomActorClaims(
+    User user,
+    String expectedBizId,
+  ) async {
+    if (widget.sessionResolverOverride != null) {
+      return widget.sessionResolverOverride!(user, expectedBizId);
+    }
+    final tokenResult = await user.getIdTokenResult();
+    final claims = tokenResult.claims ?? const <String, dynamic>{};
+    final isCustomProvider = tokenResult.signInProvider == 'custom';
+    final actorSession = claims['actorSession'] == true;
+    final claimBiz = (claims['businessId'] ?? '').toString().trim();
+    final claimRole = (claims['role'] ?? '').toString().trim().toUpperCase();
+    final claimBranch = (claims['branchId'] ?? '').toString().trim();
+    final claimDevice = (claims['deviceId'] ?? '').toString().trim();
+
+    if (!isCustomProvider ||
+        !actorSession ||
+        claimBiz.isEmpty ||
+        claimBiz != expectedBizId ||
+        claimRole.isEmpty ||
+        claimBranch.isEmpty ||
+        claimDevice.isEmpty) {
+      return null;
+    }
+
+    final perms = <String>[
+      'documents.read',
+      if (claimRole == 'BOSS' || claimRole == 'MANAGER' || claimRole == 'STAFF')
+        'documents.write',
+      if (claimRole == 'BOSS' || claimRole == 'MANAGER') 'documents.approve',
+    ];
+
+    return BuyerActorSessionResolution(
+      uid: user.uid,
+      businessId: claimBiz,
+      businessName: BuyerBackendConfig.appBrandName,
+      branchId: claimBranch,
+      roleCode: claimRole,
+      deviceId: claimDevice,
+      permissions: perms,
+      isCustomActorSession: true,
     );
   }
 
@@ -175,30 +249,83 @@ class _BuyerAuthenticatedWorkspaceGateState
       _signingIn = true;
       _authError = null;
     });
+    final client = widget.httpClientOverride ?? http.Client();
+    final shouldClose = widget.httpClientOverride == null;
     try {
+      final bizId = _bizCtrl.text.trim();
       final email = _emailCtrl.text.trim();
       final pass = _passCtrl.text;
-      if (email.isEmpty || pass.isEmpty) {
-        throw StateError('Email and password are required.');
+      if (bizId.isEmpty || email.isEmpty || pass.isEmpty) {
+        throw StateError('Business ID, email, and password are required.');
       }
+
+      if (_deviceId.isEmpty) {
+        await _initDeviceId();
+      }
+
       if (widget.signInOverride != null) {
-        await widget.signInOverride!(email, pass);
-      } else {
-        if (Firebase.apps.isEmpty) {
-          throw StateError(
-            'Buyer Firebase project is not initialized. Configure firebase_options.dart first.',
-          );
-        }
-        await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: email,
-          password: pass,
+        await widget.signInOverride!(email, pass, bizId, _deviceId);
+        return;
+      }
+
+      if (Firebase.apps.isEmpty) {
+        throw StateError(
+          'Buyer Firebase project is not initialized. Configure firebase_options.dart first.',
         );
       }
+
+      // 1. Authenticate initial Firebase email/password identity
+      final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: pass,
+      );
+      final initialUser = cred.user;
+      final idToken = await initialUser?.getIdToken();
+      if (initialUser == null || idToken == null || idToken.trim().isEmpty) {
+        await FirebaseAuth.instance.signOut();
+        throw StateError('Failed to obtain verified Firebase ID token.');
+      }
+
+      // 2. Exchange ID token on trusted buyer backend for custom actor session token
+      final sessionUri = Uri.parse(
+        '$_resolvedBackendBase/api/auth/establish-actor-session',
+      );
+      final resp = await client
+          .post(
+            sessionUri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ${idToken.trim()}',
+            },
+            body: jsonEncode({'businessId': bizId, 'deviceId': _deviceId}),
+          )
+          .timeout(const Duration(seconds: 25));
+
+      if (resp.statusCode != 200) {
+        await FirebaseAuth.instance.signOut();
+        String msg = 'Actor session denied (HTTP ${resp.statusCode}).';
+        try {
+          final parsed = jsonDecode(resp.body) as Map<String, dynamic>;
+          if (parsed['error'] != null) msg = parsed['error'].toString();
+        } catch (_) {}
+        throw StateError(msg);
+      }
+
+      final decoded = jsonDecode(resp.body) as Map<String, dynamic>;
+      final customToken = (decoded['customToken'] ?? '').toString().trim();
+      if (customToken.isEmpty) {
+        await FirebaseAuth.instance.signOut();
+        throw StateError('Backend did not return a valid custom actor token.');
+      }
+
+      // 3. Establish custom actor session in FirebaseAuth
+      await FirebaseAuth.instance.signInWithCustomToken(customToken);
     } catch (e) {
       if (mounted) {
         setState(() => _authError = e.toString());
       }
     } finally {
+      if (shouldClose) client.close();
       if (mounted) {
         setState(() => _signingIn = false);
       }
@@ -323,26 +450,26 @@ class _BuyerAuthenticatedWorkspaceGateState
         }
 
         final bizId = _bizCtrl.text.trim();
-        return FutureBuilder<BuyerMembershipResolution?>(
+        return FutureBuilder<BuyerActorSessionResolution?>(
           future: bizId.isEmpty
-              ? Future<BuyerMembershipResolution?>.value(null)
-              : _resolveMembership(user.uid, bizId),
+              ? Future<BuyerActorSessionResolution?>.value(null)
+              : _verifyCustomActorClaims(user, bizId),
           builder: (context, memSnap) {
             if (memSnap.connectionState == ConnectionState.waiting) {
               return const Scaffold(
                 body: Center(child: CircularProgressIndicator()),
               );
             }
-            final membership = memSnap.data;
-            if (membership == null || !membership.isActive) {
+            final session = memSnap.data;
+            if (session == null || !session.isCustomActorSession) {
               return Scaffold(
-                appBar: AppBar(title: const Text('Access Denied')),
+                appBar: AppBar(title: const Text('Actor Session Required')),
                 body: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Text(
-                        'Fail-Closed Security Gate: No active business membership verified for this account.',
+                        'Fail-Closed Security Gate: Verified custom actor session and trusted device claims are required.',
                         style: TextStyle(color: Colors.red),
                       ),
                       const SizedBox(height: 12),
@@ -357,26 +484,27 @@ class _BuyerAuthenticatedWorkspaceGateState
             }
 
             final workspace = BuyerMarketingWorkspaceAdapter(
-              businessId: membership.businessId,
-              businessName: membership.businessName,
+              businessId: session.businessId,
+              businessName: session.businessName,
+              branchId: session.branchId,
               currencyCode: BuyerBackendConfig.defaultCurrencyCode,
-              userId: membership.uid,
-              userRoleCode: membership.roleCode,
-              canGenerateCampaign: membership.canGenerate,
-              canApproveCampaign: membership.canApprove,
+              userId: session.uid,
+              userRoleCode: session.roleCode,
+              canGenerateCampaign: session.canGenerate,
+              canApproveCampaign: session.canApprove,
             );
 
             return Scaffold(
               appBar: AppBar(
                 backgroundColor: TmgColors.primaryNavy,
                 foregroundColor: Colors.white,
-                title: Text(membership.businessName),
+                title: Text(session.businessName),
                 actions: [
                   IconButton(
                     key: const Key('byok_sign_out_btn'),
                     tooltip: 'Sign Out & Purge Tenant Cache',
                     icon: const Icon(Icons.logout),
-                    onPressed: () => _handleSignOut(membership.businessId),
+                    onPressed: () => _handleSignOut(session.businessId),
                   ),
                 ],
               ),
