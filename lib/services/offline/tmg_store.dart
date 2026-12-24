@@ -523,28 +523,6 @@ class TmgStore extends ChangeNotifier {
         ),
       ],
     ),
-    BusinessModel(
-      id: 'biz_002',
-      bossName: 'Dr. Namukasa Grace',
-      phone: '+256 701 889900',
-      businessType: BusinessType.pharmacy,
-      planName: 'Enterprise Plan',
-      monthlyFeeUGX: 150000,
-      amountPaidUGX: 150000,
-      isBlocked: false,
-      graceDaysRemaining: 24,
-      branches: [
-        BranchModel(
-          id: 'br_201',
-          name: 'Ntinda LifeCare Pharmacy',
-          openTime: '08:00',
-          closeTime: '22:00',
-          workers: [
-            WorkerModel(id: 'w201', name: 'Peter', branchId: 'br_201', pin: ''),
-          ],
-        ),
-      ],
-    ),
   ];
   BusinessModel get activeBusiness => businesses.firstWhere(
     (b) => b.id == activeBusinessId,
@@ -581,15 +559,6 @@ class TmgStore extends ChangeNotifier {
       closedPressedAt: DateTime.now().subtract(const Duration(hours: 2)),
       recordedByWorkerName: 'Sarah',
     ),
-    DailyRecordModel(
-      id: 'rec_201',
-      businessId: 'biz_002',
-      branchId: 'br_201',
-      date: DateTime.now(),
-      totalSalesUGX: 1450000,
-      totalExpensesUGX: 210000,
-      recordedByWorkerName: 'Peter',
-    ),
   ];
   final List<ChatMessageModel> allMessages = [
     ChatMessageModel(
@@ -621,16 +590,6 @@ class TmgStore extends ChangeNotifier {
       senderName: 'TMG Admin (Kampala)',
       text: 'Hello Kato, your Saturday sales rose 18%! Remember 100k UGX balance is due in 3 days.',
       sentAt: DateTime.now().subtract(const Duration(hours: 2)),
-    ),
-    ChatMessageModel(
-      id: 'm201',
-      businessId: 'biz_002',
-      channel: MessageChannel.adminToBoss,
-      branchId: 'ALL',
-      senderRole: 'TMG_ADMIN',
-      senderName: 'TMG Admin (Kampala)',
-      text: 'Welcome Dr. Grace! Your Ntinda Pharmacy batch & expiry alerts are active.',
-      sentAt: DateTime.now().subtract(const Duration(hours: 4)),
     ),
   ];
   final List<CatalogItemModel> allCatalogItems = [
@@ -671,20 +630,6 @@ class TmgStore extends ChangeNotifier {
       sellingPriceUGX: 8000,
       stockQty: 8,
       reorderLevel: 10,
-    ),
-    CatalogItemModel(
-      id: 'itm_201',
-      businessId: 'biz_002',
-      branchId: 'br_201',
-      name: 'Amoxicillin 500mg Strip',
-      category: 'Tablets & Capsules',
-      barcode: '6009990001112',
-      costPriceUGX: 4000,
-      sellingPriceUGX: 6500,
-      stockQty: 8,
-      reorderLevel: 10,
-      batchNumber: 'UG-2026-B9',
-      expiryDate: DateTime.now().add(const Duration(days: 1)),
     ),
   ];
   final List<PosReceiptModel> allReceipts = [];

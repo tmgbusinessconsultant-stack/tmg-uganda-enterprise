@@ -110,9 +110,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
   final Set<String> _hiddenQuickAccountIds = <String>{};
 
   bool _isSeedOrDemoBusiness(BusinessModel b) {
+    if (b.isDemo) return true;
     final idLower = b.id.trim().toLowerCase();
     final nameLower = b.businessName.trim().toLowerCase();
-    return idLower.startsWith('demo_') ||
+    return idLower == 'biz_001' ||
+        idLower == 'biz_002' ||
+        idLower.startsWith('demo_') ||
         idLower.startsWith('demo-') ||
         idLower.startsWith('seed_') ||
         nameLower.contains('demo workspace');
@@ -120,9 +123,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
 
   List<BusinessModel> get _eligibleQuickAccounts {
     return widget.store.businesses
-        .where((b) =>
-            !_isSeedOrDemoBusiness(b) &&
-            !_hiddenQuickAccountIds.contains(b.id))
+        .where(
+          (b) =>
+              !_isSeedOrDemoBusiness(b) &&
+              !_hiddenQuickAccountIds.contains(b.id),
+        )
         .toList();
   }
 
@@ -763,9 +768,18 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             const SizedBox(height: 12),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.pin_outlined, color: TmgColors.primaryNavy),
-              title: const Text('Reset 4-Digit Owner PIN', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-              subtitle: const Text('Verify registered phone, branch & owner email', style: TextStyle(fontSize: 11.5)),
+              leading: const Icon(
+                Icons.pin_outlined,
+                color: TmgColors.primaryNavy,
+              ),
+              title: const Text(
+                'Reset 4-Digit Owner PIN',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+              ),
+              subtitle: const Text(
+                'Verify registered phone, branch & owner email',
+                style: TextStyle(fontSize: 11.5),
+              ),
               onTap: () {
                 Navigator.pop(ctx);
                 _openForgotPinDialog();
@@ -773,9 +787,18 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.cloud_sync_outlined, color: TmgColors.executiveGreen),
-              title: const Text('Sign In with Cloud Email & Password', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-              subtitle: const Text('Restore verified workspace across devices or verify pending email', style: TextStyle(fontSize: 11.5)),
+              leading: const Icon(
+                Icons.cloud_sync_outlined,
+                color: TmgColors.executiveGreen,
+              ),
+              title: const Text(
+                'Sign In with Cloud Email & Password',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+              ),
+              subtitle: const Text(
+                'Restore verified workspace across devices or verify pending email',
+                style: TextStyle(fontSize: 11.5),
+              ),
               onTap: () {
                 Navigator.pop(ctx);
                 setState(() => _role = 'BOSS');
@@ -1317,11 +1340,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                         busy = true;
                         dialogErr = null;
                       });
-                      final err = await widget.store.loginWithVerifiedAdminEmail(
-                        email: emailCtrl.text,
-                        password: passCtrl.text,
-                        setLocalPin: newPinCtrl.text,
-                      );
+                      final err = await widget.store
+                          .loginWithVerifiedAdminEmail(
+                            email: emailCtrl.text,
+                            password: passCtrl.text,
+                            setLocalPin: newPinCtrl.text,
+                          );
                       if (!dCtx.mounted) return;
                       if (err == null) {
                         Navigator.pop(dCtx);
@@ -1614,7 +1638,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     scrollDirection: Axis.horizontal,
                                     child: Row(
                                       children: [
-                                        for (final biz in _eligibleQuickAccounts)
+                                        for (final biz
+                                            in _eligibleQuickAccounts)
                                           Padding(
                                             padding: const EdgeInsets.only(
                                               right: 6,
@@ -1964,10 +1989,16 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               width: double.infinity,
                               child: OutlinedButton.icon(
                                 onPressed: () => _openCloudSuperAdminDialog(),
-                                icon: const Icon(Icons.verified_user_outlined, size: 17),
+                                icon: const Icon(
+                                  Icons.verified_user_outlined,
+                                  size: 17,
+                                ),
                                 label: const Text(
                                   'Sign In with Super Admin Cloud Email',
-                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
                                 ),
                               ),
                             ),
@@ -2136,7 +2167,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                             ),
                                           ),
                                           onPressed: () => _handleEnterpriseSso(
-                                            EnterpriseSsoProvider.googleWorkspace,
+                                            EnterpriseSsoProvider
+                                                .googleWorkspace,
                                           ),
                                           icon: const CircleAvatar(
                                             radius: 8,
