@@ -23,7 +23,7 @@ TMG Enterprise OS (available on pre-configured TMG Smart Business Terminals, And
 - Escrow-protected job payouts credited to the Partner Wallet for withdrawal via Mobile Money, Bank Transfer, or IBAN.
 
 ### D. Freelancers & Personal Users (TMG Private Personal Space)
-- Personal Net Worth and multi-wallet tracker (PayPal, Bank, Card, Cash) across 190+ currencies.
+- Personal Net Worth and multi-wallet tracker (PayPal, Bank, Card, Cash) across global multi-currency support.
 - Encrypted Personal Document Vault, Unified Agenda & Calendar, and built-in AI Studio for proposals, invoices, and campaigns.
 
 ---
@@ -31,7 +31,7 @@ TMG Enterprise OS (available on pre-configured TMG Smart Business Terminals, And
 ## 3. Ready-to-Share Social & WhatsApp Copy (English)
 
 STOP LOSING MONEY TO MANUAL BOOKS & STOCK THEFT! Meet the TMG Smart Business Terminal — powered by TMG Enterprise OS (100% Offline-First + AI).
-- Businesses (13 Industries): Works 100% offline, branch-locked staff PINs, barcode POS, thermal receipts, double-entry accounting, and live multi-branch control across 190+ currencies (QAR, USD, UGX, AED, SAR).
+- Businesses (13 Industries): Works 100% offline, branch-locked staff PINs, barcode POS, thermal receipts, double-entry accounting, and live multi-branch control across global multi-currency support (QAR, USD, UGX, AED, SAR).
 - Suppliers: Dedicated Supplier Portal to receive digital purchase orders & Marketplace RFQs.
 - Partners & Job Seekers: KYC-verified Open Jobs board, live GPS dispatch, and Escrow-protected payouts to Mobile Money, Bank, or IBAN.
 - Freelancers & Personal Users: Net Worth & multi-wallet tracker, Encrypted Vault, Agenda & AI Studio.
@@ -42,7 +42,7 @@ Order your pre-configured TMG Counter Terminal or launch your 24-Hour Live Demo 
 ## 4. Ready-to-Share Social & WhatsApp Copy (Arabic)
 
 أوقف خسائر الدفاتر اليدوية وفقدان المخزون اليوم! اكتشف جهاز نقاط البيع الذكي من TMG المدعوم بنظام TMG Enterprise OS (يعمل بدون إنترنت 100% + ذكاء اصطناعي).
-- لأصحاب الأعمال (13 قطاعاً): يعمل بدون إنترنت 100%، أرقام سرية PIN مرتبطة بالفرع لكل موظف، مسح الباركود وطباعة الفواتير، محاسبة آلية، ومتابعة الفروع بأكثر من 190 عملة (QAR, USD, SAR, AED, UGX).
+- لأصحاب الأعمال (13 قطاعاً): يعمل بدون إنترنت 100%، أرقام سرية PIN مرتبطة بالفرع لكل موظف، مسح الباركود وطباعة الفواتير، محاسبة آلية، ومتابعة الفروع بدعم العملات العالمية والمحلية (QAR, USD, SAR, AED, UGX).
 - للموردين وتجار الجملة: بوابة موردين مستقلة لاستلام طلبات الشراء وعروض الأسعار (RFQs) مباشرة.
 - للباحثين عن عمل والسائقين والفنيين والشركاء: لوحة وظائف ومهام موثّقة مع نظام ضمان المدفوعات (Escrow) والسحب إلى الحساب البنكي أو IBAN أو المحفظة.
 - للمستقلين والاستخدام الشخصي: متابعة صافي الثروة والمحافظ، خزنة مستندات مشفّرة، جدول أعمال وأدوات ذكاء اصطناعي.
