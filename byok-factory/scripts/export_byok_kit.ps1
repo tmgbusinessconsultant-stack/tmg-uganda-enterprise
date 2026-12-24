@@ -156,4 +156,32 @@ self.addEventListener('push', function(event) {});
 }
 
 [System.IO.File]::WriteAllText((Join-Path $fullDest "BYOK_KIT_MANIFEST.json"), ($kit | ConvertTo-Json -Depth 5), $utf8)
-Write-Host "Exported clean BYOK kit '$KitId' to $fullDest" -ForegroundColor Green
+
+# Generate Software Bill of Materials (SBOM.json)
+$exportedFiles = Get-ChildItem -LiteralPath $fullDest -Recurse -File | Sort-Object FullName
+$sbomObj = [ordered]@{
+    sbomFormat = "TMG-BYOK-SBOM-1.0"
+    generatedAtUtc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    kitId = $kit.kitId
+    displayName = $kit.displayName
+    entryPoint = $kit.entryPoint
+    totalFiles = $exportedFiles.Count
+    clientBuildDefines = $kit.clientBuildDefines
+    serverOnlySecrets = $kit.serverOnlySecrets
+}
+[System.IO.File]::WriteAllText((Join-Path $fullDest "SBOM.json"), ($sbomObj | ConvertTo-Json -Depth 5), $utf8)
+
+# Generate deterministic SHA256SUMS.txt across all exported files (excluding SHA256SUMS.txt itself)
+$allForHash = Get-ChildItem -LiteralPath $fullDest -Recurse -File |
+    Where-Object { $_.Name -ne "SHA256SUMS.txt" } |
+    Sort-Object FullName
+$rootPrefix = $fullDest.TrimEnd('\','/') + [System.IO.Path]::DirectorySeparatorChar
+$hashLines = New-Object System.Collections.Generic.List[string]
+foreach ($hf in $allForHash) {
+    $rel = $hf.FullName.Substring($rootPrefix.Length).Replace('\','/')
+    $sha = (Get-FileHash -LiteralPath $hf.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    $hashLines.Add("$sha  $rel")
+}
+[System.IO.File]::WriteAllText((Join-Path $fullDest "SHA256SUMS.txt"), (($hashLines -join "`n") + "`n"), $utf8)
+
+Write-Host "Exported clean BYOK kit '$KitId' (with SBOM.json & SHA256SUMS.txt) to $fullDest" -ForegroundColor Green

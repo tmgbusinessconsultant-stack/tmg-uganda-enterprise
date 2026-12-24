@@ -19,7 +19,7 @@ $secretContentPatterns = @(
     '"type"\s*:\s*"service_account"'
 )
 
-foreach ($requiredRootFile in @("BYOK_KIT_MANIFEST.json", "pubspec.yaml", "firestore.rules", "lib/byok_main.dart", "lib/firebase_options.dart")) {
+foreach ($requiredRootFile in @("BYOK_KIT_MANIFEST.json", "pubspec.yaml", "firestore.rules", "lib/byok_main.dart", "lib/firebase_options.dart", "SBOM.json", "SHA256SUMS.txt")) {
     if (-not (Test-Path -LiteralPath (Join-Path $PackageDir $requiredRootFile))) {
         $violations.Add("MISSING_REQUIRED_FILE: $requiredRootFile")
     }
@@ -39,6 +39,26 @@ foreach ($f in $files) {
             foreach ($pat in $secretContentPatterns) {
                 if ($content -match $pat) {
                     $violations.Add("SECRET_OR_PROD_REF ($pat) in $($f.FullName)")
+                }
+            }
+        }
+    }
+}
+
+$sumsPath = Join-Path $PackageDir "SHA256SUMS.txt"
+if (Test-Path -LiteralPath $sumsPath) {
+    $sumLines = Get-Content -LiteralPath $sumsPath | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    foreach ($sl in $sumLines) {
+        if ($sl -match '^([0-9a-f]{64})\s+(.+)$') {
+            $expectedHash = $Matches[1]
+            $relItem = $Matches[2].Replace('/','\')
+            $targetItem = Join-Path $PackageDir $relItem
+            if (-not (Test-Path -LiteralPath $targetItem)) {
+                $violations.Add("CHECKSUM_MISSING_FILE: $relItem")
+            } else {
+                $actualHash = (Get-FileHash -LiteralPath $targetItem -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($actualHash -ne $expectedHash) {
+                    $violations.Add("CHECKSUM_MISMATCH: $relItem")
                 }
             }
         }
