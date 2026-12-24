@@ -29,6 +29,10 @@ class MarketingCampaignRequest {
   });
 }
 
+class MarketingAiCapability {
+  static const String structuredCampaignGeneration = 'gemini-2.5-flash';
+}
+
 class MarketingAiService {
   static const Set<String> supportedPlatforms = {
     'instagram_reels',
@@ -200,19 +204,65 @@ Required JSON Schema:
         ? request.durationSeconds
         : 30;
     final mid = dur ~/ 2;
+    final String headlineText;
+    final String captionText;
+    final String whatsappText;
+    final String localizedCta;
+    final String scene1Voice;
+    switch (request.language.trim().toLowerCase()) {
+      case 'ar':
+        headlineText = '$subject من ${brand.businessName}';
+        captionText =
+            'اكتشف $subject لدى ${brand.businessName}$priceTag. تواصل معنا: $contact';
+        whatsappText =
+            '*${brand.businessName}*\n$subject$priceTag\nاطلب الآن عبر واتساب: $contact';
+        localizedCta = 'اطلب الآن عبر واتساب ($contact)';
+        scene1Voice =
+            'ارتقِ بتجربتك مع $subject من ${brand.businessName}$priceTag.';
+        break;
+      case 'sw':
+        headlineText = '$subject kutoka ${brand.businessName}';
+        captionText =
+            'Pata $subject katika ${brand.businessName}$priceTag. Wasiliana nasi: $contact';
+        whatsappText =
+            '*${brand.businessName}*\n$subject$priceTag\nAgiza sasa kupitia WhatsApp: $contact';
+        localizedCta = 'Agiza Sasa WhatsApp ($contact)';
+        scene1Voice =
+            'Furahia ubora wa $subject kutoka ${brand.businessName}$priceTag.';
+        break;
+      case 'lg':
+        headlineText = '$subject okuva ku ${brand.businessName}';
+        captionText =
+            'Funa $subject ku ${brand.businessName}$priceTag. Tukubire: $contact';
+        whatsappText =
+            '*${brand.businessName}*\n$subject$priceTag\nLonda kati ku WhatsApp: $contact';
+        localizedCta = 'Londa Kati ku WhatsApp ($contact)';
+        scene1Voice =
+            'Londa $subject okuva ku ${brand.businessName}$priceTag leero.';
+        break;
+      default:
+        headlineText = '$subject by ${brand.businessName}';
+        captionText =
+            'Discover $subject at ${brand.businessName}$priceTag. $cta';
+        whatsappText = '*${brand.businessName}*\n$subject$priceTag\n$cta';
+        localizedCta = cta;
+        scene1Voice =
+            'Upgrade your day with $subject from ${brand.businessName}$priceTag.';
+    }
+
     final draft = MarketingCampaign(
       campaignId: request.campaignId,
       businessId: request.businessId,
       status: MarketingCampaignStatus.needsReview,
-      title: '$subject - ${request.platform}',
+      title: '$subject • ${request.platform}',
       platform: request.platform,
       language: request.language,
       objective: request.objective,
       durationSeconds: dur,
-      headline: '$subject by ${brand.businessName}',
-      caption: 'Discover $subject at ${brand.businessName}$priceTag. $cta',
-      whatsappMessage: '*${brand.businessName}*\n$subject$priceTag\n$cta',
-      callToAction: cta,
+      headline: headlineText,
+      caption: captionText,
+      whatsappMessage: whatsappText,
+      callToAction: localizedCta,
       productSnapshot: snap,
       scenes: [
         CampaignScene(
@@ -220,8 +270,7 @@ Required JSON Schema:
           endSeconds: mid,
           visualDirection:
               'Clean hero shot of $subject with ${brand.businessName} brand accents (${brand.primaryHex}, ${brand.accentHex}).',
-          voiceover:
-              'Upgrade your day with $subject from ${brand.businessName}$priceTag.',
+          voiceover: scene1Voice,
           onScreenText: '$subject$priceTag',
           imagePrompt:
               'Commercial studio photography of $subject, clean lighting, color palette ${brand.primaryHex} and ${brand.accentHex}, ultra sharp',
@@ -231,8 +280,8 @@ Required JSON Schema:
           endSeconds: dur,
           visualDirection:
               'Customer satisfaction shot transitioning to ${brand.businessName} contact card.',
-          voiceover: '$cta.',
-          onScreenText: cta,
+          voiceover: '$localizedCta.',
+          onScreenText: localizedCta,
           imagePrompt:
               'Modern retail showcase for ${brand.businessName}, warm natural lighting, crisp 4k commercial style',
         ),
@@ -312,7 +361,7 @@ Required JSON Schema:
     try {
       final raw = await TmgAiGatewayClient.generateText(
         businessId: request.businessId,
-        model: 'gemini-2.5-flash',
+        model: MarketingAiCapability.structuredCampaignGeneration,
         enforceTenantPolicy: enforceTenantPolicy,
         prompt: prompt,
         systemInstruction: 'You are the TMG Enterprise Commercial Marketing Director. Output only valid JSON matching the requested schema.',

@@ -154,7 +154,7 @@ void main() {
         scenes: const [
           CampaignScene(
             startSeconds: 0,
-            endSeconds: 15,
+            endSeconds: 30,
             visualDirection: 'Pouring coffee beside fresh pastries',
             voiceover: 'Start your morning at Alpha Bakery Doha.',
             onScreenText: 'Alpha Bakery Doha',

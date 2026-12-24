@@ -337,6 +337,7 @@ class MarketingRepository {
     final report = CampaignValidationService.evaluate(
       campaign: campaign,
       brand: brand,
+      strictApprovalGate: true,
     );
     if (!report.passedDeterministicChecks) {
       throw StateError(

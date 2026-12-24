@@ -11,12 +11,12 @@ class CampaignValidationService {
   ];
 
   static final RegExp _currencyAfterNumber = RegExp(
-    r'\b(\d+(?:[.,]\d+)?)\s*(qar|qr|ugx|ush|usd|kes|ksh|tzs|rwf|aed|sar|eur|gbp|inr)\b',
+    r'\b(\d+(?:,\d{3})*(?:\.\d+)?)\s*(qar|qr|ugx|ush|usd|kes|ksh|tzs|rwf|aed|sar|eur|gbp|inr)\b',
     caseSensitive: false,
   );
 
   static final RegExp _currencyBeforeNumber = RegExp(
-    r'(?:\b(qar|qr|ugx|ush|usd|kes|ksh|tzs|rwf|aed|sar|eur|gbp|inr)|(\$))\s*(\d+(?:[.,]\d+)?)\b',
+    r'(?:\b(qar|qr|ugx|ush|usd|kes|ksh|tzs|rwf|aed|sar|eur|gbp|inr)|(\$))\s*(\d+(?:,\d{3})*(?:\.\d+)?)\b',
     caseSensitive: false,
   );
 
@@ -29,16 +29,22 @@ class CampaignValidationService {
     return clean;
   }
 
-  static List<({double amount, String currency})> _extractPriceClaims(
-    String text,
-  ) {
-    final claims = <({double amount, String currency})>[];
+  static int _toMinorUnits(double amount) => (amount * 100).round();
+
+  static List<({int minorUnits, String displayAmount, String currency})>
+  _extractPriceClaims(String text) {
+    final claims =
+        <({int minorUnits, String displayAmount, String currency})>[];
     for (final m in _currencyAfterNumber.allMatches(text)) {
       final rawNum = (m.group(1) ?? '').replaceAll(',', '');
       final parsed = double.tryParse(rawNum);
       final curr = _normalizeCurrencyCode(m.group(2) ?? '');
       if (parsed != null && curr.isNotEmpty) {
-        claims.add((amount: parsed, currency: curr));
+        claims.add((
+          minorUnits: _toMinorUnits(parsed),
+          displayAmount: rawNum,
+          currency: curr,
+        ));
       }
     }
     for (final m in _currencyBeforeNumber.allMatches(text)) {
@@ -47,7 +53,11 @@ class CampaignValidationService {
       final rawNum = (m.group(3) ?? '').replaceAll(',', '');
       final parsed = double.tryParse(rawNum);
       if (parsed != null && curr.isNotEmpty) {
-        claims.add((amount: parsed, currency: curr));
+        claims.add((
+          minorUnits: _toMinorUnits(parsed),
+          displayAmount: rawNum,
+          currency: curr,
+        ));
       }
     }
     return claims;
@@ -57,13 +67,14 @@ class CampaignValidationService {
     required MarketingCampaign campaign,
     required MarketingBrandProfile brand,
     DateTime? referenceUtc,
+    bool strictApprovalGate = false,
   }) {
     final nowUtc = (referenceUtc ?? DateTime.now()).toUtc();
     final structuralAndFactualBlocking = <String>[];
     final editorialWarnings = <String>[];
 
     // =========================================================================
-    // LAYER 1: STRUCTURAL & TIMELINE VALIDATION
+    // LAYER 1: STRUCTURAL & EXACT STORYBOARD TIMELINE VALIDATION
     // =========================================================================
     if (campaign.businessId.trim().isEmpty ||
         campaign.businessId.trim() != brand.businessId.trim()) {
@@ -113,9 +124,9 @@ class CampaignValidationService {
         }
         prevEnd = s.endSeconds;
       }
-      if (prevEnd > campaign.durationSeconds + 2) {
-        editorialWarnings.add(
-          'Total scene runtime (${prevEnd}s) exceeds target duration (${campaign.durationSeconds}s).',
+      if (prevEnd != campaign.durationSeconds) {
+        structuralAndFactualBlocking.add(
+          'Storyboard must end at exactly ${campaign.durationSeconds} seconds (found ${prevEnd}s).',
         );
       }
     }
@@ -131,7 +142,7 @@ class CampaignValidationService {
     final combinedLower = combinedRaw.toLowerCase();
 
     // =========================================================================
-    // LAYER 2: FACTUAL & POLICY GROUNDING VALIDATION
+    // LAYER 2: FACTUAL, CURRENCY & PRODUCT FRESHNESS GROUNDING VALIDATION
     // =========================================================================
     final snap = campaign.productSnapshot;
     if (snap != null) {
@@ -147,6 +158,7 @@ class CampaignValidationService {
       }
       final claims = _extractPriceClaims(combinedRaw);
       if (snap.sellingPrice != null && snap.sellingPrice! > 0) {
+        final expectedMinor = _toMinorUnits(snap.sellingPrice!);
         final expectedPriceStr =
             snap.sellingPrice! == snap.sellingPrice!.roundToDouble()
             ? snap.sellingPrice!.toInt().toString()
@@ -155,8 +167,7 @@ class CampaignValidationService {
 
         final hasMatchingClaim = claims.any(
           (c) =>
-              c.currency == expectedCurrency &&
-              (c.amount - snap.sellingPrice!).abs() <= 0.009,
+              c.currency == expectedCurrency && c.minorUnits == expectedMinor,
         );
         if (!hasMatchingClaim && !combinedLower.contains(expectedPriceStr)) {
           structuralAndFactualBlocking.add(
@@ -171,10 +182,10 @@ class CampaignValidationService {
         }
 
         for (final claim in claims) {
-          final delta = (claim.amount - snap.sellingPrice!).abs();
-          if (claim.currency != expectedCurrency || delta > 0.009) {
+          if (claim.currency != expectedCurrency ||
+              claim.minorUnits != expectedMinor) {
             structuralAndFactualBlocking.add(
-              'Conflicting price claim (${claim.amount} ${claim.currency}) does not match verified catalog price ($expectedPriceStr $expectedCurrency).',
+              'Conflicting price claim (${claim.displayAmount} ${claim.currency}) does not match verified catalog price ($expectedPriceStr $expectedCurrency).',
             );
           }
         }
@@ -190,14 +201,26 @@ class CampaignValidationService {
         );
       }
       if (snap.dataSource == 'offline_cache') {
-        editorialWarnings.add(
-          'Product snapshot was captured from offline cache; revalidate online before publishing.',
-        );
+        if (strictApprovalGate) {
+          structuralAndFactualBlocking.add(
+            'Offline-cached product snapshot must be refreshed online before approval.',
+          );
+        } else {
+          editorialWarnings.add(
+            'Product snapshot was captured from offline cache; revalidate online before publishing.',
+          );
+        }
       }
       if (nowUtc.difference(snap.capturedAtUtc).inHours >= 24) {
-        editorialWarnings.add(
-          'Product snapshot is older than 24 hours; refresh catalog price before approval.',
-        );
+        if (strictApprovalGate) {
+          structuralAndFactualBlocking.add(
+            'Product snapshot is older than 24 hours; refresh catalog price before approval.',
+          );
+        } else {
+          editorialWarnings.add(
+            'Product snapshot is older than 24 hours; refresh catalog price before approval.',
+          );
+        }
       }
     }
 
