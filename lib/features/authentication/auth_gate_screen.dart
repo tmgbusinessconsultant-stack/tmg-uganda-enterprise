@@ -172,8 +172,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               color: TmgColors.primaryNavy,
             ),
           ),
-          content: SizedBox(
-            width: 440,
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -459,7 +459,6 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   void _downloadWindowsInstaller() {
     _launchExternalUri(Uri.parse(AppReleaseConfig.windowsSetupUrl));
   }
-
 
   void _downloadAndroidApk() {
     _launchExternalUri(Uri.parse(AppReleaseConfig.androidApkUrl));
