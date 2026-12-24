@@ -271,12 +271,19 @@ class MarketingRepository {
       if (_cloudWriterOverride != null) {
         await _cloudWriterOverride(cleanBiz, cleanId, synced.toMap());
       } else {
+        final firestorePayload = Map<String, dynamic>.from(synced.toMap());
+        if (synced.approvedByUid == null) {
+          firestorePayload['approvedByUid'] = FieldValue.delete();
+        }
+        if (synced.approvedAtUtc == null) {
+          firestorePayload['approvedAtUtc'] = FieldValue.delete();
+        }
         await _firestore!
             .collection('businesses')
             .doc(cleanBiz)
             .collection('marketing_campaigns')
             .doc(cleanId)
-            .set(synced.toMap(), SetOptions(merge: true));
+            .set(firestorePayload, SetOptions(merge: true));
       }
       await box.put(storageKey, jsonEncode(synced.toMap()));
       await box.delete(queueKey);

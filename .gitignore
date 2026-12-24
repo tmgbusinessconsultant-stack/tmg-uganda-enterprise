@@ -1,4 +1,4 @@
-﻿# Miscellaneous
+# Miscellaneous
 *.class
 *.log
 *.pyc
@@ -82,3 +82,5 @@ ai_audit.txt
 .backups/
 *.bak
 *.before_*
+byok-factory/tests/firestore/node_modules/
+firestore-debug.log

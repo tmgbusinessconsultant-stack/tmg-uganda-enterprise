@@ -219,11 +219,64 @@ service cloud.firestore {
           resource.data.businessId == businessId;
       }
 
+      function validMarketingIdentity(businessId, campaignId) {
+        return request.resource.data.businessId == businessId &&
+          request.resource.data.campaignId == campaignId;
+      }
+
+      function validMarketingRevision() {
+        return request.resource.data.revision is int &&
+          resource.data.revision is int &&
+          request.resource.data.revision >= resource.data.revision;
+      }
+
+      function validMarketingApproval(businessId) {
+        return hasTenantPermission(businessId, 'documents.approve') &&
+          request.resource.data.approvedByUid == request.auth.uid &&
+          request.resource.data.approvedAtUtc is string &&
+          request.resource.data.approvedAtUtc.size() >= 10;
+      }
+
+      function hasNoApprovalMetadata() {
+        return !request.resource.data.keys().hasAny([
+          'approvedByUid',
+          'approvedAtUtc'
+        ]);
+      }
+
+      function validMarketingCampaignUpdate(businessId, campaignId) {
+        return hasTenantPermission(businessId, 'documents.write') &&
+          resource.data.businessId == businessId &&
+          resource.data.campaignId == campaignId &&
+          validMarketingIdentity(businessId, campaignId) &&
+          request.resource.data.createdAtUtc == resource.data.createdAtUtc &&
+          validMarketingRevision() &&
+          (
+            (
+              request.resource.data.status == 'approved' &&
+              validMarketingApproval(businessId)
+            ) ||
+            (
+              resource.data.status == 'approved' &&
+              request.resource.data.status == 'needsReview' &&
+              hasNoApprovalMetadata()
+            ) ||
+            (
+              resource.data.status != 'approved' &&
+              request.resource.data.status != 'approved' &&
+              hasNoApprovalMetadata()
+            )
+          );
+      }
+
       // Tenant-scoped AI Marketing Studio Brand Kit & Campaigns
       match /marketing_brands/{brandId} {
         allow read: if hasTenantPermission(businessId, 'documents.read') &&
           resource.data.businessId == businessId;
-        allow create, update: if hasTenantPermission(businessId, 'documents.write') &&
+        allow create: if hasTenantPermission(businessId, 'documents.write') &&
+          request.resource.data.businessId == businessId;
+        allow update: if hasTenantPermission(businessId, 'documents.write') &&
+          resource.data.businessId == businessId &&
           request.resource.data.businessId == businessId;
         allow delete: if hasTenantPermission(businessId, 'documents.delete') &&
           resource.data.businessId == businessId;
@@ -233,19 +286,12 @@ service cloud.firestore {
         allow read: if hasTenantPermission(businessId, 'documents.read') &&
           resource.data.businessId == businessId;
         allow create: if hasTenantPermission(businessId, 'documents.write') &&
-          request.resource.data.businessId == businessId &&
-          request.resource.data.status != 'approved';
-        allow update: if hasTenantPermission(businessId, 'documents.write') &&
-          resource.data.businessId == businessId &&
-          request.resource.data.businessId == businessId &&
-          (
-            request.resource.data.status != 'approved' ||
-            (
-              hasTenantPermission(businessId, 'documents.approve') &&
-              request.resource.data.approvedByUid == request.auth.uid &&
-              request.resource.data.approvedAtUtc is string
-            )
-          );
+          validMarketingIdentity(businessId, campaignId) &&
+          request.resource.data.revision is int &&
+          request.resource.data.revision >= 1 &&
+          request.resource.data.status != 'approved' &&
+          hasNoApprovalMetadata();
+        allow update: if validMarketingCampaignUpdate(businessId, campaignId);
         allow delete: if hasTenantPermission(businessId, 'documents.delete') &&
           resource.data.businessId == businessId;
       }
