@@ -47,8 +47,11 @@ void main() {
       );
       final unauthorizedRepo = MarketingRepository(
         enableCloudSync: false,
-        reviewerResolver: (_) async =>
-            (uid: 'uid_cashier_1', canApprove: false),
+        actorResolver: (bizId) async => VerifiedMarketingActor(
+          uid: 'uid_cashier_1',
+          businessId: bizId,
+          role: EnterpriseRole.workerCashier,
+        ),
       );
 
       final now = DateTime.utc(2026, 12, 23);
@@ -74,7 +77,7 @@ void main() {
       );
       await expectLater(
         unauthorizedRepo.approveCampaign(campaign: cmp, brand: brand),
-        throwsStateError,
+        throwsA(isA<RbacAccessDeniedException>()),
       );
     });
 

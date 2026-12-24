@@ -33,11 +33,18 @@ class MarketingRepository {
 
   final FirebaseFirestore? _firestoreOverride;
   final VerifiedActorResolver? _actorResolverOverride;
+  final Future<void> Function(
+    String businessId,
+    String campaignId,
+    Map<String, dynamic> payload,
+  )?
+  _cloudWriterOverride;
   final bool enableCloudSync;
 
   MarketingRepository({
     FirebaseFirestore? firestore,
     VerifiedActorResolver? actorResolver,
+    this._cloudWriterOverride,
     this.enableCloudSync = true,
   }) : _firestoreOverride = firestore,
        _actorResolverOverride = actorResolver;
@@ -212,16 +219,35 @@ class MarketingRepository {
 
     final box = await _openBox();
     final storageKey = 'campaign_${cleanBiz}_$cleanId';
+    final queueKey = 'sync_queue_${cleanBiz}_$cleanId';
     final existingRaw = box.get(storageKey);
     if (existingRaw != null && existingRaw.isNotEmpty) {
       final existing = MarketingCampaign.fromMap(
         Map<String, dynamic>.from(jsonDecode(existingRaw) as Map),
       );
       _assertTenantScope(cleanBiz, existing.businessId);
+
+      // Sprint 4D: Revision conflict & approved-revision immutability protection
+      if (campaign.revision < existing.revision) {
+        throw StateError(
+          'Revision conflict: incoming revision ${campaign.revision} is older than stored revision ${existing.revision}.',
+        );
+      }
+      if (existing.status == MarketingCampaignStatus.approved &&
+          campaign.status == MarketingCampaignStatus.approved &&
+          campaign.revision == existing.revision &&
+          (campaign.headline != existing.headline ||
+              campaign.caption != existing.caption ||
+              campaign.whatsappMessage != existing.whatsappMessage ||
+              campaign.callToAction != existing.callToAction)) {
+        throw StateError(
+          'Approved campaign revision ${existing.revision} is immutable; create a new revision or edit to invalidate approval.',
+        );
+      }
     }
 
-    final fs = _firestore;
-    if (fs == null) {
+    final hasCloudTarget = _cloudWriterOverride != null || _firestore != null;
+    if (!hasCloudTarget) {
       final localOnly = campaign.copyWith(
         syncStatus: MarketingSyncStatus.localSaved,
         clearSyncError: true,
@@ -235,19 +261,25 @@ class MarketingRepository {
       clearSyncError: true,
     );
     await box.put(storageKey, jsonEncode(pending.toMap()));
+    await box.put(queueKey, cleanId);
 
     try {
       final synced = pending.copyWith(
         syncStatus: MarketingSyncStatus.synced,
         clearSyncError: true,
       );
-      await fs
-          .collection('businesses')
-          .doc(cleanBiz)
-          .collection('marketing_campaigns')
-          .doc(cleanId)
-          .set(synced.toMap(), SetOptions(merge: true));
+      if (_cloudWriterOverride != null) {
+        await _cloudWriterOverride(cleanBiz, cleanId, synced.toMap());
+      } else {
+        await _firestore!
+            .collection('businesses')
+            .doc(cleanBiz)
+            .collection('marketing_campaigns')
+            .doc(cleanId)
+            .set(synced.toMap(), SetOptions(merge: true));
+      }
       await box.put(storageKey, jsonEncode(synced.toMap()));
+      await box.delete(queueKey);
       return synced;
     } catch (e) {
       final failed = pending.copyWith(
@@ -255,6 +287,7 @@ class MarketingRepository {
         lastSyncError: e.toString(),
       );
       await box.put(storageKey, jsonEncode(failed.toMap()));
+      await box.put(queueKey, cleanId);
       return failed;
     }
   }
@@ -354,5 +387,62 @@ class MarketingRepository {
       updatedAtUtc: now,
     );
     return saveCampaign(copy);
+  }
+
+  /// Retries all durably queued campaign writes for the specified tenant.
+  Future<int> flushPendingSyncQueue({required String businessId}) async {
+    final cleanBiz = businessId.trim();
+    if (cleanBiz.isEmpty) return 0;
+    final box = await _openBox();
+    final queuePrefix = 'sync_queue_${cleanBiz}_';
+    final queuedIds = <String>[];
+    for (final k in box.keys) {
+      if (k is String && k.startsWith(queuePrefix)) {
+        final id = box.get(k);
+        if (id != null && id.trim().isNotEmpty) {
+          queuedIds.add(id.trim());
+        }
+      }
+    }
+
+    int syncedCount = 0;
+    for (final id in queuedIds) {
+      final raw = box.get('campaign_${cleanBiz}_$id');
+      if (raw == null || raw.isEmpty) {
+        await box.delete('$queuePrefix$id');
+        continue;
+      }
+      final cmp = MarketingCampaign.fromMap(
+        Map<String, dynamic>.from(jsonDecode(raw) as Map),
+      );
+      final updated = await saveCampaign(cmp);
+      if (updated.syncStatus == MarketingSyncStatus.synced) {
+        syncedCount++;
+      }
+    }
+    return syncedCount;
+  }
+
+  /// Clears cached campaigns, brand profile, and sync queue for a single business on workspace switch.
+  Future<void> purgeTenantCache({required String businessId}) async {
+    final cleanBiz = businessId.trim();
+    if (cleanBiz.isEmpty) return;
+    final box = await _openBox();
+    final toDelete = box.keys
+        .whereType<String>()
+        .where(
+          (k) =>
+              k == 'brand_$cleanBiz' ||
+              k.startsWith('campaign_${cleanBiz}_') ||
+              k.startsWith('sync_queue_${cleanBiz}_'),
+        )
+        .toList();
+    await box.deleteAll(toDelete);
+  }
+
+  /// Clears all local marketing cache entries on user sign-out.
+  Future<void> purgeAllLocalCaches() async {
+    final box = await _openBox();
+    await box.clear();
   }
 }
