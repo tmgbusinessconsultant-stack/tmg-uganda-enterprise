@@ -74,7 +74,20 @@ try {
         throw "validate_byok_kit.ps1 FAILED to catch leaked API key!"
     }
 
-    Write-Host "`n=== SPRINT 5F BYOK WHITE-LABEL FACTORY TESTS PASSED (5/5) ===" -ForegroundColor Green
+    Write-Host "6. Testing build_release_zip.ps1 produces certified ZIP, .sha256 & RELEASE_MANIFEST.json..." -ForegroundColor Cyan
+    $relOut = Join-Path $tmpBase "release_bundle"
+    & "byok-factory\scripts\build_release_zip.ps1" `
+        -KitId "marketing_studio_byok_starter" `
+        -ReleaseVersion "1.0.0" `
+        -BrandConfigPath "byok-factory\templates\brand_config.template.json" `
+        -OutputDir $relOut
+    $relManifest = Get-Content -LiteralPath (Join-Path $relOut "RELEASE_MANIFEST.json") -Raw | ConvertFrom-Json
+    $zipTarget = Join-Path $relOut $relManifest.archiveFileName
+    if (-not (Test-Path -LiteralPath $zipTarget)) { throw "Release ZIP not created!" }
+    $actualZipHash = (Get-FileHash -LiteralPath $zipTarget -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actualZipHash -ne $relManifest.archiveSha256) { throw "Release ZIP SHA-256 mismatch!" }
+
+    Write-Host "`n=== SPRINT 5F BYOK WHITE-LABEL FACTORY TESTS PASSED (6/6) ===" -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $tmpBase) {
         Remove-Item -LiteralPath $tmpBase -Recurse -Force -ErrorAction SilentlyContinue
