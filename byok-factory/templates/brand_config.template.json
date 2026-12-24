@@ -1,0 +1,13 @@
+{
+  "brandName": "Acme Retail Group",
+  "legalEntityName": "Acme Retail Group LLC",
+  "bundleId": "com.acmeretail.marketingstudio",
+  "primaryHex": "#0A192F",
+  "accentHex": "#D4AF37",
+  "defaultCurrencyCode": "USD",
+  "defaultLocale": "en",
+  "supportEmail": "support@example.com",
+  "supportWhatsApp": "+10000000000",
+  "firebaseProjectId": "acme-retail-prod",
+  "backendBaseUrl": "https://example.com"
+}

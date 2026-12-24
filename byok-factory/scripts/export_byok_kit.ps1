@@ -1,0 +1,116 @@
+param(
+    [Parameter(Mandatory = $false)]
+    [ValidateSet("marketing_studio_byok_starter")]
+    [string]$KitId = "marketing_studio_byok_starter",
+
+    [Parameter(Mandatory = $false)]
+    [string]$SourceRoot = ".",
+
+    [Parameter(Mandatory = $true)]
+    [string]$DestinationDir
+)
+
+$ErrorActionPreference = "Stop"
+if ([string]::IsNullOrWhiteSpace($DestinationDir)) {
+    throw "DestinationDir must not be empty."
+}
+
+$resolvedRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
+$fullDest = [System.IO.Path]::GetFullPath($DestinationDir)
+
+if ($fullDest.Equals($resolvedRoot, [System.StringComparison]::OrdinalIgnoreCase) -or
+    $fullDest.StartsWith($resolvedRoot + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "Unsafe DestinationDir: must be outside SourceRoot ($resolvedRoot)."
+}
+
+if (Test-Path -LiteralPath $fullDest) {
+    $existingItems = Get-ChildItem -LiteralPath $fullDest -Force -ErrorAction SilentlyContinue
+    if ($null -ne $existingItems -and $existingItems.Count -gt 0) {
+        throw "Refusing to overwrite non-empty DestinationDir: $fullDest. Provide a new or empty directory."
+    }
+} else {
+    New-Item -ItemType Directory -Force -Path $fullDest | Out-Null
+}
+
+$manifestPath = Join-Path $resolvedRoot "byok-factory\manifests\product_kits.json"
+if (-not (Test-Path -LiteralPath $manifestPath)) {
+    throw "Manifest missing: $manifestPath"
+}
+
+$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+$kit = $manifest.kits | Where-Object { $_.kitId -eq $KitId } | Select-Object -First 1
+if ($null -eq $kit) {
+    throw "Unknown KitId: $KitId"
+}
+
+$excludedPatterns = @(
+    "\.env$",
+    "google-services\.json$",
+    "GoogleService-Info\.plist$",
+    "firebase_options\.dart$",
+    "\.jks$",
+    "\.keystore$",
+    "\.pem$",
+    "\.p12$",
+    "TMG_.*\.txt$"
+)
+
+foreach ($relModule in $kit.includedPaths) {
+    $srcPath = Join-Path $resolvedRoot $relModule
+    if (-not (Test-Path -LiteralPath $srcPath)) {
+        throw "Allowlisted manifest path missing in source repository: $relModule"
+    }
+    $resolvedSource = (Resolve-Path -LiteralPath $srcPath).Path
+    $dstPath = Join-Path $fullDest $relModule
+
+    if ((Get-Item -LiteralPath $resolvedSource).PSIsContainer) {
+        New-Item -ItemType Directory -Force -Path $dstPath | Out-Null
+        $files = Get-ChildItem -LiteralPath $resolvedSource -Recurse -File
+        foreach ($f in $files) {
+            if ($f.FullName -match "\\node_modules\\" -or $f.FullName -match "\\\.git\\") { continue }
+            $skip = $false
+            foreach ($pat in $excludedPatterns) {
+                if ($f.Name -match $pat) { $skip = $true; break }
+            }
+            if ($skip) { continue }
+
+            $prefix = $resolvedSource.TrimEnd('\','/') + [System.IO.Path]::DirectorySeparatorChar
+            if (-not $f.FullName.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                throw "Unsafe relative export path detected for $($f.FullName)."
+            }
+            $relativeFile = $f.FullName.Substring($prefix.Length)
+            if ($relativeFile.StartsWith("..") -or [System.IO.Path]::IsPathRooted($relativeFile)) {
+                throw "Unsafe relative export path detected: $relativeFile"
+            }
+
+            $targetFile = Join-Path $dstPath $relativeFile
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $targetFile) | Out-Null
+            Copy-Item -LiteralPath $f.FullName -Destination $targetFile -Force
+        }
+    } else {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dstPath) | Out-Null
+        Copy-Item -LiteralPath $resolvedSource -Destination $dstPath -Force
+    }
+}
+
+foreach ($supportDir in @("templates", "documentation", "licensing")) {
+    $sDir = Join-Path $resolvedRoot "byok-factory\$supportDir"
+    if (Test-Path -LiteralPath $sDir) {
+        Copy-Item -LiteralPath $sDir -Destination (Join-Path $fullDest $supportDir) -Recurse -Force
+    }
+}
+
+# Require explicit buyer backend URL in exported Dart & Node files (zero TMG production default)
+$utf8 = [System.Text.UTF8Encoding]::new($false)
+$codeFiles = Get-ChildItem -LiteralPath $fullDest -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Extension -in @(".dart", ".js") }
+foreach ($cf in $codeFiles) {
+    $txt = [System.IO.File]::ReadAllText($cf.FullName, $utf8)
+    if ($txt -match "tmg-render-backend\.onrender\.com") {
+        $scrubbed = $txt.Replace("https://onrender.com", "https://example.com").Replace("onrender.com", "example.com")
+        [System.IO.File]::WriteAllText($cf.FullName, $scrubbed, $utf8)
+    }
+}
+
+[System.IO.File]::WriteAllText((Join-Path $fullDest "BYOK_KIT_MANIFEST.json"), ($kit | ConvertTo-Json -Depth 5), $utf8)
+Write-Host "Exported clean BYOK kit '$KitId' to $fullDest" -ForegroundColor Green

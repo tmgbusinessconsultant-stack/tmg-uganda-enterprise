@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.1.0",
+  "factoryName": "TMG Enterprise BYOK White-Label Starter Factory",
+  "releaseOrderNote": "Certify marketing_studio_byok_starter first before expanding to POS and Full ERP kits.",
+  "kits": [
+    {
+      "kitId": "marketing_studio_byok_starter",
+      "displayName": "TMG AI Marketing Studio & Document Suite (BYOK Starter Kit)",
+      "description": "Grounded catalog ad generator, 15/30/60s video scripts, 3-layer QA gate, RBAC approval workflow, multilingual RTL/PDF export, and Node AI Gateway.",
+      "includedPaths": [
+        "pubspec.yaml",
+        "pubspec.lock",
+        "analysis_options.yaml",
+        "firestore.rules",
+        "lib/core",
+        "lib/models",
+        "lib/features/ai_center",
+        "lib/features/ai_marketing_studio",
+        "lib/features/platform_v2",
+        "lib/services",
+        "render-backend"
+      ],
+      "clientBuildDefines": [
+        "APP_BRAND_NAME",
+        "APP_BUNDLE_ID",
+        "FIREBASE_PROJECT_ID",
+        "FIREBASE_WEB_API_KEY",
+        "TMG_FUNCTIONS_BASE_URL"
+      ],
+      "serverOnlySecrets": [
+        "GEMINI_API_KEY",
+        "FIREBASE_SERVICE_ACCOUNT_JSON",
+        "LICENSE_SIGNING_PRIVATE_KEY"
+      ]
+    }
+  ]
+}
