@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../messaging/messaging_attachment_service.dart';
 import '../messaging/conversation_authorization_service.dart';
 import '../security/tmg_workspace_authorization_service.dart';
@@ -2322,16 +2323,23 @@ class TmgStore extends ChangeNotifier {
       bool authorized = false;
 
       try {
-        final tmgAdmin = await fs.collection('tmg_platform_admins').doc(uid).get();
+        final tmgAdmin = await fs
+            .collection('tmg_platform_admins')
+            .doc(uid)
+            .get();
         if (tmgAdmin.exists &&
-            (tmgAdmin.data()?['status']?.toString().trim().toLowerCase() == 'active')) {
+            (tmgAdmin.data()?['status']?.toString().trim().toLowerCase() ==
+                'active')) {
           authorized = true;
         }
       } catch (_) {}
 
       if (!authorized) {
         try {
-          final legacyAdmin = await fs.collection('platform_admins').doc(uid).get();
+          final legacyAdmin = await fs
+              .collection('platform_admins')
+              .doc(uid)
+              .get();
           final d = legacyAdmin.data() ?? const <String, dynamic>{};
           if (legacyAdmin.exists &&
               d['active'] == true &&
@@ -2352,7 +2360,9 @@ class TmgStore extends ChangeNotifier {
       _purgeDemoData();
 
       final cleanPin = (setLocalPin ?? '').trim();
-      if (cleanPin.length >= 4 && cleanPin.length <= 6 && int.tryParse(cleanPin) != null) {
+      if (cleanPin.length >= 4 &&
+          cleanPin.length <= 6 &&
+          int.tryParse(cleanPin) != null) {
         adminMasterPin = cleanPin;
       }
 
@@ -2544,7 +2554,9 @@ class TmgStore extends ChangeNotifier {
     final b = businesses[idx];
     final registeredEmail = b.email.trim().toLowerCase();
     if (registeredEmail.isNotEmpty) {
-      final liveEmail = (FirebaseAuthGuard.currentEmail ?? '').trim().toLowerCase();
+      final liveEmail = (FirebaseAuthGuard.currentEmail ?? '')
+          .trim()
+          .toLowerCase();
       final emailMatches =
           (liveEmail.isNotEmpty && liveEmail == registeredEmail) ||
           (cleanEmail.isNotEmpty && cleanEmail == registeredEmail);
@@ -5272,10 +5284,14 @@ class TmgStore extends ChangeNotifier {
     final liveUid = (FirebaseAuthGuard.currentUid ?? '').trim();
     if (FirebaseAuthGuard.isFirebaseReady) {
       if (liveUid.isEmpty) {
-        throw StateError('Cannot hydrate cloud tenant without an active Firebase session.');
+        throw StateError(
+          'Cannot hydrate cloud tenant without an active Firebase session.',
+        );
       }
       if (expectedOwnerUid.isNotEmpty && expectedOwnerUid != liveUid) {
-        throw StateError('Cloud tenant owner UID does not match active Firebase user.');
+        throw StateError(
+          'Cloud tenant owner UID does not match active Firebase user.',
+        );
       }
     }
     final bossName =
@@ -5289,9 +5305,10 @@ class TmgStore extends ChangeNotifier {
     final countryCode = (tenant['countryCode'] ?? 'US').toString().trim();
     final isPersonal = tenant['isPersonal'] == true;
     final existingIdx = businesses.indexWhere((b) => b.id == id);
+    final BusinessModel restored;
     if (existingIdx != -1) {
       final existing = businesses[existingIdx];
-      final updated = existing.copyWith(
+      restored = existing.copyWith(
         bossName: bossName.isNotEmpty ? bossName : existing.bossName,
         planName: planName.isNotEmpty ? planName : existing.planName,
         currencyCode: currencyCode.isNotEmpty
@@ -5302,43 +5319,40 @@ class TmgStore extends ChangeNotifier {
             : existing.countryCode,
         email: email.isNotEmpty ? email : existing.email,
       );
-      businesses[existingIdx] = updated;
-      activeBusinessId = updated.id;
-      currentUserRole = isPersonal ? 'PERSONAL' : 'BOSS';
-      loggedInUserName = updated.bossName;
-      _saveToDisk();
-      notifyListeners();
-      return updated;
+      businesses[existingIdx] = restored;
+    } else {
+      restored = BusinessModel(
+        id: id.isNotEmpty
+            ? id
+            : 'biz_cloud_${DateTime.now().millisecondsSinceEpoch}',
+        bossName: bossName,
+        phone: phone,
+        email: email,
+        bossPinHash: '',
+        bossPinSalt: '',
+        businessType: BusinessType.retail,
+        planName: planName,
+        monthlyFeeUGX: 0,
+        amountPaidUGX: 0,
+        currencyCode: currencyCode,
+        countryCode: countryCode,
+        accountType: isPersonal
+            ? TmgAccountType.personal
+            : TmgAccountType.business,
+        branches: [
+          BranchModel(
+            id: 'br_main_${id.isNotEmpty ? id : 'cloud'}',
+            name: 'Main Branch',
+            openTime: '08:00',
+            closeTime: '21:00',
+            workers: const [],
+          ),
+        ],
+      );
     }
-    final restored = BusinessModel(
-      id: id.isNotEmpty
-          ? id
-          : 'biz_cloud_${DateTime.now().millisecondsSinceEpoch}',
-      bossName: bossName,
-      phone: phone,
-      email: email,
-      bossPinHash: '',
-      bossPinSalt: '',
-      businessType: BusinessType.retail,
-      planName: planName,
-      monthlyFeeUGX: 0,
-      amountPaidUGX: 0,
-      currencyCode: currencyCode,
-      countryCode: countryCode,
-      accountType: isPersonal
-          ? TmgAccountType.personal
-          : TmgAccountType.business,
-      branches: [
-        BranchModel(
-          id: 'br_main_${id.isNotEmpty ? id : 'cloud'}',
-          name: 'Main Branch',
-          openTime: '08:00',
-          closeTime: '21:00',
-          workers: const [],
-        ),
-      ],
-    );
-    businesses.add(restored);
+    if (existingIdx == -1) {
+      businesses.add(restored);
+    }
     activeBusinessId = restored.id;
     currentUserRole = isPersonal ? 'PERSONAL' : 'BOSS';
     loggedInUserName = restored.bossName;
@@ -5350,7 +5364,8 @@ class TmgStore extends ChangeNotifier {
           .whereType<Map>()
           .map(
             (m) => BranchModel(
-              id: (m['id'] ?? 'br_${DateTime.now().microsecondsSinceEpoch}').toString(),
+              id: (m['id'] ?? 'br_${DateTime.now().microsecondsSinceEpoch}')
+                  .toString(),
               name: (m['name'] ?? 'Branch').toString(),
               openTime: (m['openTime'] ?? '08:00').toString(),
               closeTime: (m['closeTime'] ?? '21:00').toString(),
@@ -5361,7 +5376,9 @@ class TmgStore extends ChangeNotifier {
       if (parsedBranches.isNotEmpty) {
         final bIdx = businesses.indexWhere((b) => b.id == restored.id);
         if (bIdx != -1) {
-          businesses[bIdx] = businesses[bIdx].copyWith(branches: parsedBranches);
+          businesses[bIdx] = businesses[bIdx].copyWith(
+            branches: parsedBranches,
+          );
         }
       }
     }
@@ -5394,7 +5411,9 @@ class TmgStore extends ChangeNotifier {
           businessId: (m['businessId'] ?? '').toString(),
           name: (m['name'] ?? 'Customer').toString(),
           phone: (m['phone'] ?? '').toString(),
-          lastVisitAt: DateTime.tryParse((m['lastVisitAt'] ?? '').toString()) ?? DateTime.now(),
+          lastVisitAt:
+              DateTime.tryParse((m['lastVisitAt'] ?? '').toString()) ??
+              DateTime.now(),
         );
         if (cust.businessId == restored.id &&
             !allCustomers.any((c) => c.id == cust.id)) {
@@ -5419,7 +5438,10 @@ class TmgStore extends ChangeNotifier {
     }
     _saveToDisk();
     notifyListeners();
-    return businesses.firstWhere((b) => b.id == restored.id, orElse: () => restored);
+    return businesses.firstWhere(
+      (b) => b.id == restored.id,
+      orElse: () => restored,
+    );
   }
 
   void switchActiveBusiness(String businessId) {
@@ -7078,7 +7100,9 @@ class TmgStore extends ChangeNotifier {
           'unitLabel': config.unitLabel,
           'verificationStatus': biz.verificationStatus.name,
           'isVerifiedSeller': biz.isVerifiedSeller,
-          'moderationStatus': biz.isVerifiedSeller ? 'approved' : 'pendingReview',
+          'moderationStatus': biz.isVerifiedSeller
+              ? 'approved'
+              : 'pendingReview',
           'updatedAtUtc': DateTime.now().toUtc().toIso8601String(),
         }, SetOptions(merge: true));
       } else {
@@ -9317,7 +9341,9 @@ class TmgStore extends ChangeNotifier {
 
   bool _verifyAndMigratePartnerPin(int partnerIndex, String rawPin) {
     final cleaned = rawPin.trim();
-    if (cleaned.isEmpty || partnerIndex < 0 || partnerIndex >= allPartners.length) {
+    if (cleaned.isEmpty ||
+        partnerIndex < 0 ||
+        partnerIndex >= allPartners.length) {
       return false;
     }
     final stored = allPartners[partnerIndex].accessPin.trim();
@@ -9332,7 +9358,9 @@ class TmgStore extends ChangeNotifier {
       return true;
     }
     // Legacy fixed-salt SHA-256 compatibility with automatic PBKDF2 upgrade on login
-    final legacyHex = sha256.convert(utf8.encode('tmg_partner_salt:$cleaned')).toString();
+    final legacyHex = sha256
+        .convert(utf8.encode('tmg_partner_salt:$cleaned'))
+        .toString();
     if (stored == legacyHex) {
       allPartners[partnerIndex] = allPartners[partnerIndex].copyWith(
         accessPin: PinPolicyService.hashPin(cleaned),
@@ -10344,7 +10372,9 @@ class TmgStore extends ChangeNotifier {
 
     final isAdmin = currentUserRole == 'PLATFORM_ADMIN';
     final liveUid = (FirebaseAuthGuard.currentUid ?? '').trim();
-    final liveEmail = (FirebaseAuthGuard.currentEmail ?? '').trim().toLowerCase();
+    final liveEmail = (FirebaseAuthGuard.currentEmail ?? '')
+        .trim()
+        .toLowerCase();
     final partnerEmail = targetPartner.email.trim().toLowerCase();
 
     final isAuthenticatedPartnerSelf =
@@ -10386,7 +10416,9 @@ class TmgStore extends ChangeNotifier {
   }
 
   /// Restores partner ecosystem from cloud if needed, then authenticates a verified, non-blacklisted partner by Firebase UID.
-  Future<String?> restoreAndLoginPartnerWithFirebaseUid(String firebaseUid) async {
+  Future<String?> restoreAndLoginPartnerWithFirebaseUid(
+    String firebaseUid,
+  ) async {
     final cleanUid = firebaseUid.trim();
     if (cleanUid.isEmpty) return 'Invalid Firebase session.';
     if (!allPartners.any((p) => p.firebaseUid == cleanUid)) {
