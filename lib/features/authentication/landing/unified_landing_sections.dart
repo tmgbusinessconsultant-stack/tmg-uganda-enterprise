@@ -1193,42 +1193,43 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
     ];
     final whyTmg = [
       (
-        'Offline First',
-        'Continue selling without internet and auto-sync when reconnected.',
+        'Offline-First POS & Sync',
+        'Sell without internet on dedicated counter devices and auto-sync when reconnected.',
         Icons.wifi_off,
       ),
       (
-        'AI Powered',
-        'Built-in AI Auditor, Business Advisor, Document Studio & Public Marketplace.',
-        Icons.auto_awesome,
+        '13 Industry Engines',
+        'Pre-built workflows for Retail, Pharmacy, Restaurant, Hardware, Fuel, Water, School, SACCO, Rentals & Fleet.',
+        Icons.category_rounded,
       ),
       (
-        'Multi-Currency 190+',
-        'Canonical USD analytics with automatic local display conversion.',
-        Icons.currency_exchange,
-      ),
-      (
-        'Multi-Branch',
-        'Manage 1 to unlimited locations with branch-level stock & PIN isolation.',
-        Icons.account_tree_rounded,
-      ),
-      (
-        'Enterprise Security',
-        'Role permissions, SHA-256 PIN hashing, audit logs & device locks.',
+        'Staff PIN & Anti-Shrinkage',
+        'Branch-locked worker PINs, shift cash checks, audit trails & AI anomaly alerts.',
         Icons.verified_user,
       ),
       (
-        'Global Ready',
-        'Runs natively across Web, Windows Desktop, Android, iPhone & Tablet.',
+        'Device & Hardware Ready',
+        'Works with TMG POS terminals, barcode scanners, thermal receipt printers & desktop stations.',
+        Icons.point_of_sale_rounded,
+      ),
+      (
+        'Multi-Currency 190+',
+        'Canonical USD analytics with automatic local display conversion across global branches.',
+        Icons.currency_exchange,
+      ),
+      (
+        'All-Platform Access',
+        'Runs natively across Android POS, iPhone, Tablet, Windows Desktop & Web.',
         Icons.devices,
       ),
     ];
     final aiCapabilities = [
       'AI Business Advisor',
+      'AI Marketing Studio & Campaigns',
       'Global & Nearby Marketplace',
       'AI Document Generator (PDF/DOCX)',
-      'AI Marketing Assistant',
       'AI Analytics & Anomaly Auditor',
+      'Omnichannel Team & Client Desk',
     ];
     final faqs = [
       (
