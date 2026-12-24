@@ -1213,7 +1213,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
         Icons.point_of_sale_rounded,
       ),
       (
-        'Multi-Currency 190+',
+        'Global Multi-Currency',
         'Canonical USD analytics with automatic local display conversion across global branches.',
         Icons.currency_exchange,
       ),
@@ -1238,7 +1238,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
       ),
       (
         'Does TMG support my currency?',
-        'Yes. TMG supports 190+ global currencies (USD, QAR, UGX, KES, AED, SAR, GBP, EUR, and more) with automatic conversion.',
+        'Yes. TMG supports 18+ global & regional currencies (USD, QAR, UGX, KES, AED, SAR, GBP, EUR, and more) with automatic conversion.',
       ),
       (
         'Can I manage multiple branches?',
