@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tmg_app/features/dashboard/boss_dashboard_screen.dart';
 import 'package:tmg_app/features/inventory/catalog_inventory_screen.dart';
 import 'package:tmg_app/features/retail/pos_receipts_customers_sheet.dart';
 import 'package:tmg_app/features/unified_agenda/presentation/unified_agenda_sheet.dart';
 import 'package:tmg_app/features/water/water_billing_screen.dart';
 import 'package:tmg_app/features/water/water_customer_registration_screen.dart';
+import 'package:tmg_app/core/constants/business_types.dart';
+import 'package:tmg_app/models/daily_record_model.dart';
 import 'package:tmg_app/models/water_customer_model.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
@@ -204,5 +207,66 @@ void main() {
         expect(find.text('Month Calendar'), findsOneWidget);
       },
     );
+  }
+
+  for (final width in <double>[320.0, 360.0]) {
+    for (final textScale in <double>[1.5, 2.0]) {
+      testWidgets(
+        'P0-MOB-02: BossDashboardScreen financial KPIs render cleanly at ${width.toInt()}px and ${(textScale * 100).toInt()}% text scale with large/negative balances',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 800);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          final store = TmgStore();
+          store.registerNewClient(
+            businessName: 'Al-Mansoori International Cold Chain & Supermarket Logistics Group',
+            bossName: 'Tariq Al-Mansoori',
+            bossPin: '4829',
+            phone: '+97455123456',
+            type: BusinessType.retail,
+            planName: 'Enterprise Plan',
+            feeUGX: 150000,
+            branchName: 'Doha Industrial Area Flagship Branch #01',
+            openTime: '06:00',
+            closeTime: '23:59',
+            managerName: 'Nadia',
+            managerPin: '7391',
+            currencyCode: 'UGX',
+            countryCode: 'UG',
+            dialCode: '+256',
+          );
+          final bizId = store.activeBusiness.id;
+          final branchId = store.activeBusiness.branches.first.id;
+
+          // Large sales & larger expenses -> negative operating profit (-125,450,000)
+          store.allRecords.add(
+            DailyRecordModel(
+              id: 'rec_boss_kpi_1',
+              businessId: bizId,
+              branchId: branchId,
+              date: DateTime.now(),
+              totalSalesUGX: 874550000,
+              totalExpensesUGX: 1000000000,
+              recordedByWorkerName: 'Nadia',
+            ),
+          );
+
+          await tester.pumpWidget(
+            _scaledApp(
+              textScale: textScale,
+              home: BossDashboardScreen(store: store),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('TOTAL SALES'), findsOneWidget);
+          expect(find.text('OPERATING PROFIT'), findsOneWidget);
+        },
+      );
+    }
   }
 }
