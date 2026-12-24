@@ -221,11 +221,11 @@ class _PosReceiptsAndCustomersSheetState
           title: const Text('AI Customer Reply Copilot (Human Review)'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+            child: Builder(
+              builder: (context) {
                 final isCompact =
-                    constraints.maxWidth < 360 || textScale > 1.25;
+                    MediaQuery.sizeOf(context).width < 480 ||
+                    MediaQuery.textScalerOf(context).scale(1.0) > 1.25;
                 final nameField = TextField(
                   controller: nameCtrl,
                   decoration: const InputDecoration(
