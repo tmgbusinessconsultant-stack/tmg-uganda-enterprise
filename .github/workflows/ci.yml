@@ -54,7 +54,7 @@ jobs:
         run: |
           npm --prefix render-backend install --no-audit --no-fund
           node --check render-backend/server.js
-          node --test render-backend/test/ai_gateway_security.test.js
+          npm --prefix render-backend test
 
       - name: Full Regression & Role-Separation Test Suite
         run: flutter test
@@ -104,10 +104,24 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Cache Firebase Emulator Binaries
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('functions/package-lock.json') }}
+
       - name: Install Cloud Functions Dependencies
         working-directory: functions
         run: npm ci
 
+      - name: Pre-download Firestore Emulator Binary
+        working-directory: functions
+        env:
+          CI: "true"
+        run: npx firebase setup:emulators:firestore
+
       - name: Run Firestore Rules & Tenant Authorization Emulator Suite
         working-directory: functions
+        env:
+          CI: "true"
         run: npm run test:security
