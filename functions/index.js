@@ -1932,3 +1932,27 @@ exports.onMarketplaceRfqCreatedPush = onDocumentWritten("marketplace_rfqs/{rfqId
     }
   );
 });
+
+/**
+ * Stage A2: Server-Enforced Marketing Campaign Publishing with Atomic Idempotency
+ */
+const { createPublishMarketingCampaignHandler } = require("./marketing/marketing_publishing_backend");
+exports.publishMarketingCampaign = onRequest(
+  createPublishMarketingCampaignHandler({
+    admin,
+    db,
+    getActiveLocalActorContext,
+  })
+);
+
+/**
+ * Stage C2: Server-Verified Marketing Campaign Analytics Ingestion
+ */
+const { createSyncMarketingAnalyticsHandler } = require("./marketing/marketing_analytics_backend");
+exports.syncMarketingCampaignAnalytics = onRequest(
+  createSyncMarketingAnalyticsHandler({
+    admin,
+    db,
+    getActiveLocalActorContext,
+  })
+);

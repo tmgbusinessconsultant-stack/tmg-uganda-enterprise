@@ -9,8 +9,14 @@ import '../../domain/contracts/marketing_workspace.dart';
 import '../../data/repositories/marketing_repository.dart';
 import '../../data/services/marketing_ai_service.dart';
 import '../../data/services/marketing_export_service.dart';
+import '../../data/services/marketing_image_generation_service.dart';
+import '../../data/repositories/marketing_template_repository.dart';
+import '../../domain/models/marketing_creative_asset.dart';
 import '../../domain/models/marketing_models.dart';
+import '../../data/repositories/marketing_video_timeline_repository.dart';
+import '../../domain/models/marketing_video_timeline.dart';
 import '../../domain/services/campaign_validation_service.dart';
+import 'marketing_video_studio_workspace.dart';
 
 class MarketingStudioTab extends StatefulWidget {
   final MarketingWorkspace workspace;
@@ -36,11 +42,16 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
   MarketingBrandProfile? _brand;
   List<MarketingCampaign> _campaigns = const [];
   MarketingCampaign? _activeCampaign;
+  MarketingCreativeAsset? _generatedGraphic;
+  MarketingCreativeAspectRatio _selectedAspectRatio =
+      MarketingCreativeAspectRatio.square1x1;
+  String? _selectedTemplateId;
   String? _selectedProductId;
+  bool _videoStudioExpanded = false;
 
   String _platform = 'instagram_reels';
   String _language = 'en';
-  final String _objective = 'Product Promotion';
+  String _objective = 'Product Promotion';
   int _durationSeconds = 30;
   bool _loading = true;
   bool _generating = false;
@@ -503,6 +514,46 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                     SizedBox(
                       width: 260,
                       child: DropdownButtonFormField<String?>(
+                        key: const Key('marketing_template_selector'),
+                        initialValue: _selectedTemplateId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Industry Template (8 Sectors)',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('Custom Campaign Brief'),
+                          ),
+                          ...MarketingTemplateRepository.templates.map(
+                            (t) => DropdownMenuItem<String?>(
+                              value: t.templateId,
+                              child: Text(
+                                '${t.category.label}: ${t.title}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (tplId) {
+                          setState(() {
+                            _selectedTemplateId = tplId;
+                            if (tplId != null) {
+                              final tpl = MarketingTemplateRepository.templates
+                                  .firstWhere((e) => e.templateId == tplId);
+                              _objective = tpl.objective;
+                              _platform = tpl.defaultPlatform;
+                              _durationSeconds = tpl.defaultDurationSeconds;
+                            }
+                          });
+                        },
+                      ),
+                    ),
+                    SizedBox(
+                      width: 260,
+                      child: DropdownButtonFormField<String?>(
                         initialValue: _selectedProductId,
                         isExpanded: true,
                         decoration: const InputDecoration(
@@ -864,8 +915,113 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         icon: const Icon(Icons.picture_as_pdf, size: 16),
                         label: const Text('Export PDF'),
                       ),
+                      FilledButton.tonalIcon(
+                        key: const Key('marketing_generate_graphic_button'),
+                        onPressed: () {
+                          final brand = _brand;
+                          if (brand == null) return;
+                          final asset =
+                              MarketingImageGenerationService.renderCampaignGraphic(
+                                campaign: active,
+                                brand: brand,
+                                aspectRatio: _selectedAspectRatio,
+                                format: MarketingCreativeFormat.png,
+                                previewScale: true,
+                              );
+                          setState(() => _generatedGraphic = asset);
+                        },
+                        icon: const Icon(Icons.image_outlined, size: 16),
+                        label: const Text('Generate Graphic'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('marketing_export_zip_button'),
+                        onPressed: () async {
+                          final brand = _brand;
+                          if (brand == null) return;
+                          final zipBytes =
+                              await MarketingExportService.buildCampaignDeliveryZip(
+                                campaign: active,
+                                brand: brand,
+                                marketConfig: widget.market,
+                                previewScaleGraphics: true,
+                              );
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: TmgColors.primaryNavy,
+                              content: Text(
+                                'Campaign ZIP bundle ready (${(zipBytes.length / 1024).toStringAsFixed(1)} KB: PDF, JSON, PNG, JPEG & SHA256SUMS).',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.folder_zip_outlined, size: 16),
+                        label: const Text('Export ZIP Bundle'),
+                      ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Graphic Format:',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: TmgColors.primaryNavy,
+                        ),
+                      ),
+                      for (final ratio in MarketingCreativeAspectRatio.values)
+                        ChoiceChip(
+                          label: Text(
+                            ratio.label,
+                            style: const TextStyle(fontSize: 10.5),
+                          ),
+                          selected: _selectedAspectRatio == ratio,
+                          onSelected: (_) {
+                            setState(() => _selectedAspectRatio = ratio);
+                          },
+                        ),
+                    ],
+                  ),
+                  if (_generatedGraphic != null &&
+                      _generatedGraphic!.campaignId == active.campaignId) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      key: const Key('marketing_generated_graphic_preview'),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PROMOTIONAL GRAPHIC (${_generatedGraphic!.widthPx}x${_generatedGraphic!.heightPx} PNG)',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                              color: TmgColors.primaryNavy,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.memory(
+                              _generatedGraphic!.bytes,
+                              height: 220,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -925,6 +1081,99 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
               ),
             ),
           ),
+          if (brand != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: TmgColors.primaryNavy.withValues(alpha: 0.14),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            '4. VIDEO AD STUDIO & TIMELINE EDITOR',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11.5,
+                              color: TmgColors.primaryNavy,
+                            ),
+                          ),
+                        ),
+                        FilledButton.icon(
+                          key: const Key('toggle_video_studio_button'),
+                          onPressed: () => setState(
+                            () => _videoStudioExpanded = !_videoStudioExpanded,
+                          ),
+                          icon: Icon(
+                            _videoStudioExpanded
+                                ? Icons.expand_less
+                                : Icons.movie_creation_outlined,
+                            size: 16,
+                          ),
+                          label: Text(
+                            _videoStudioExpanded
+                                ? 'Hide Video Studio'
+                                : 'Open Video Ad Studio',
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_videoStudioExpanded) ...[
+                      const SizedBox(height: 10),
+                      MarketingVideoStudioWorkspace(
+                        businessId: widget.workspace.businessId,
+                        brand: brand,
+                        timelineController: MarketingVideoTimelineController(
+                          initialTimeline: active != null
+                              ? MarketingVideoTimeline.fromCampaign(
+                                  campaign: active,
+                                )
+                              : MarketingVideoTimeline(
+                                  timelineId:
+                                      'tl_${widget.workspace.businessId}_draft',
+                                  businessId: widget.workspace.businessId,
+                                  campaignId: 'cmp_draft',
+                                  videoClips: [
+                                    MarketingTimelineClip(
+                                      clipId: 'clip_intro_1',
+                                      title: brand.businessName,
+                                      durationMs: 4000,
+                                      textOverlay: brand.tagline.isNotEmpty
+                                          ? brand.tagline
+                                          : brand.businessName,
+                                    ),
+                                  ],
+                                  updatedAtUtc: DateTime.now().toUtc(),
+                                ),
+                          autosaveRepository:
+                              const MarketingVideoTimelineRepository(),
+                        ),
+                        onExportMp4Requested: () {
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Video timeline saved! Ready for H.264 + AAC MP4 export & WhatsApp sharing.',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ],
     );

@@ -415,6 +415,7 @@ Required JSON Schema:
             parsed['callToAction']?.toString().trim() ?? brand.defaultCta,
         scenes: scenes,
         productSnapshot: request.productSnapshot,
+        generationSource: 'tmg_ai_gateway',
         createdAtUtc: now,
         updatedAtUtc: now,
       );

@@ -1,8 +1,14 @@
+import 'dart:convert';
 import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
 
 import '../../../../core/config/market_config.dart';
 import '../../../../services/exports/ai_document_pdf_service.dart';
+import '../../domain/models/marketing_creative_asset.dart';
 import '../../domain/models/marketing_models.dart';
+import 'marketing_image_generation_service.dart';
 
 class MarketingExportService {
   static String formatCampaignBrief({
@@ -72,5 +78,82 @@ class MarketingExportService {
       content: content,
       marketConfig: marketConfig,
     );
+  }
+
+  /// Structured JSON exchange payload with approval & content-hash metadata.
+  static String buildCampaignJson({
+    required MarketingCampaign campaign,
+    required MarketingBrandProfile brand,
+  }) {
+    final payload = {
+      'schemaVersion': '1.0',
+      'exportedAtUtc': DateTime.now().toUtc().toIso8601String(),
+      'approvalVerified': campaign.hasValidApproval,
+      'contentSha256': campaign.computeContentHash(),
+      'brand': brand.toMap(),
+      'campaign': campaign.toMap(),
+    };
+    return const JsonEncoder.withIndent('  ').convert(payload);
+  }
+
+  /// Complete campaign delivery ZIP containing PDF brief, JSON, PNG graphic, JPEG graphic & SHA256SUMS.txt.
+  static Future<Uint8List> buildCampaignDeliveryZip({
+    required MarketingCampaign campaign,
+    required MarketingBrandProfile brand,
+    required MarketConfig marketConfig,
+    bool previewScaleGraphics = false,
+  }) async {
+    if (campaign.businessId.trim() != brand.businessId.trim()) {
+      throw StateError(
+        'Tenant mismatch between campaign and brand profile during ZIP export.',
+      );
+    }
+
+    final pdfBytes = await buildCampaignPdfBytes(
+      campaign: campaign,
+      brand: brand,
+      marketConfig: marketConfig,
+    );
+    final jsonBytes = Uint8List.fromList(
+      utf8.encode(buildCampaignJson(campaign: campaign, brand: brand)),
+    );
+    final pngAsset = MarketingImageGenerationService.renderCampaignGraphic(
+      campaign: campaign,
+      brand: brand,
+      aspectRatio: MarketingCreativeAspectRatio.square1x1,
+      format: MarketingCreativeFormat.png,
+      previewScale: previewScaleGraphics,
+    );
+    final jpgAsset = MarketingImageGenerationService.renderCampaignGraphic(
+      campaign: campaign,
+      brand: brand,
+      aspectRatio: MarketingCreativeAspectRatio.square1x1,
+      format: MarketingCreativeFormat.jpeg,
+      previewScale: previewScaleGraphics,
+    );
+
+    final files = <String, Uint8List>{
+      'campaign_brief.pdf': pdfBytes,
+      'campaign.json': jsonBytes,
+      'creative_square_1x1.png': pngAsset.bytes,
+      'creative_square_1x1.jpg': jpgAsset.bytes,
+    };
+
+    final sumsBuf = StringBuffer();
+    final archive = Archive();
+    for (final entry in files.entries) {
+      final digest = sha256.convert(entry.value).toString();
+      sumsBuf.writeln('$digest *${entry.key}');
+      archive.addFile(ArchiveFile(entry.key, entry.value.length, entry.value));
+    }
+
+    final sumsBytes = Uint8List.fromList(utf8.encode(sumsBuf.toString()));
+    archive.addFile(ArchiveFile('SHA256SUMS.txt', sumsBytes.length, sumsBytes));
+
+    final encodedZip = ZipEncoder().encode(archive);
+    if (encodedZip == null) {
+      throw StateError('Failed to encode campaign delivery ZIP package.');
+    }
+    return Uint8List.fromList(encodedZip);
   }
 }
