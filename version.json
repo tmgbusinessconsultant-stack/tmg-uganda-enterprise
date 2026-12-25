@@ -1,21 +1,21 @@
 {
-  "version": "5.6.9",
-  "build_number": 144,
-  "latestVersion": "5.6.9",
-  "buildNumber": 144,
-  "webVersion": "5.6.9",
-  "webBuildNumber": 144,
-  "androidVersion": "5.6.9",
-  "windowsVersion": "5.6.9",
-  "latestInstallerVersion": "5.6.9",
-  "releaseNotes": "TMG Enterprise v5.6.9: Verified AI Gateway, Firestore Security Rules, Super Admin Cloud HQ, Cross-Device Client Sync & Signed Installers",
-  "platformReleaseNotes": {
-    "web": "v5.6.9: Server-verified Super Admin HQ, Render tenant provisioning & recovery, email verification, and grounded Gemini 2.5 AI.",
-    "android": "v5.6.9: Signed Android APK/AAB with Super Admin Cloud HQ, offline-first sync & executive AI briefing.",
-    "windows": "v5.6.9: Signed Windows Setup (.exe) & Portable ZIP with Super Admin Cloud HQ & offline workspace sync."
-  },
-  "downloadUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest",
-  "androidApkUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Android.apk",
-  "windowsSetupUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Windows-Setup.exe",
-  "windowsZipUrl": "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Business-Suite-Windows.zip"
+    "version":  "5.7.0",
+    "build_number":  145,
+    "latestVersion":  "5.7.0",
+    "buildNumber":  145,
+    "webVersion":  "5.7.0",
+    "webBuildNumber":  145,
+    "androidVersion":  "5.7.0",
+    "windowsVersion":  "5.7.0",
+    "latestInstallerVersion":  "5.7.0",
+    "releaseNotes":  "TMG Enterprise v5.7.0: AI Marketing \u0026 Video Production Studio, Multi-Track Timeline Editor, H.264+AAC MP4 Rendering, Arabic RTL \u0026 Commercial BYOK v2.3.0",
+    "platformReleaseNotes":  {
+                                 "web":  "v5.7.0: AI Marketing \u0026 Video Production Studio with offline media import, timeline editor, Arabic RTL \u0026 cloud MP4 export.",
+                                 "android":  "v5.7.0: Signed Android APK/AAB with AI Marketing \u0026 Video Studio, offline-first sync \u0026 executive AI briefing.",
+                                 "windows":  "v5.7.0: Signed Windows Setup (.exe) \u0026 Portable ZIP with AI Marketing \u0026 Video Studio \u0026 offline workspace sync."
+                             },
+    "downloadUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest",
+    "androidApkUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Android.apk",
+    "windowsSetupUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Enterprise-Windows-Setup.exe",
+    "windowsZipUrl":  "https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest/download/TMG-Business-Suite-Windows.zip"
 }
