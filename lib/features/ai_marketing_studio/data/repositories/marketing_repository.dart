@@ -208,13 +208,21 @@ class MarketingRepository {
     if (cleanBiz.isEmpty || cleanId.isEmpty) {
       throw ArgumentError('Campaign businessId and campaignId are required.');
     }
-    if (campaign.status == MarketingCampaignStatus.approved &&
-        (campaign.approvedByUid == null ||
-            campaign.approvedByUid!.trim().isEmpty ||
-            campaign.approvedAtUtc == null)) {
-      throw StateError(
-        'Approved campaigns require a verified human reviewer UID and timestamp.',
-      );
+    if (campaign.status == MarketingCampaignStatus.approved) {
+      if (campaign.approvedByUid == null ||
+          campaign.approvedByUid!.trim().isEmpty ||
+          campaign.approvedAtUtc == null) {
+        throw StateError(
+          'Approved campaigns require a verified human reviewer UID and timestamp.',
+        );
+      }
+      if (campaign.approvedContentHash != null &&
+          campaign.approvedContentHash!.trim().isNotEmpty &&
+          campaign.approvedContentHash != campaign.computeContentHash()) {
+        throw StateError(
+          'Approved campaign content hash mismatch: edit detected after approval.',
+        );
+      }
     }
 
     final box = await _openBox();
@@ -277,6 +285,9 @@ class MarketingRepository {
         }
         if (synced.approvedAtUtc == null) {
           firestorePayload['approvedAtUtc'] = FieldValue.delete();
+        }
+        if (synced.approvedContentHash == null) {
+          firestorePayload['approvedContentHash'] = FieldValue.delete();
         }
         await _firestore!
             .collection('businesses')
@@ -357,6 +368,7 @@ class MarketingRepository {
       qualityReport: report,
       approvedByUid: actor.uid.trim(),
       approvedAtUtc: DateTime.now().toUtc(),
+      approvedContentHash: campaign.computeContentHash(),
     );
     return saveCampaign(approved);
   }

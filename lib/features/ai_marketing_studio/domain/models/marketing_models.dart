@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 import '../../../../models/catalog_item_model.dart';
 
 enum MarketingCampaignStatus {
@@ -298,8 +302,10 @@ class MarketingCampaign {
   final List<CampaignScene> scenes;
   final MarketingProductSnapshot? productSnapshot;
   final CampaignQualityReport? qualityReport;
+  final String generationSource;
   final String? approvedByUid;
   final DateTime? approvedAtUtc;
+  final String? approvedContentHash;
   final DateTime createdAtUtc;
   final DateTime updatedAtUtc;
 
@@ -322,11 +328,43 @@ class MarketingCampaign {
     this.scenes = const [],
     this.productSnapshot,
     this.qualityReport,
+    this.generationSource = 'deterministic_fallback',
     this.approvedByUid,
     this.approvedAtUtc,
+    this.approvedContentHash,
     required this.createdAtUtc,
     required this.updatedAtUtc,
   });
+
+  bool get isFallbackDraft => generationSource != 'tmg_ai_gateway';
+
+  String computeContentHash() {
+    final canonical = jsonEncode({
+      'businessId': businessId.trim(),
+      'campaignId': campaignId.trim(),
+      'revision': revision,
+      'title': title.trim(),
+      'platform': platform.trim(),
+      'language': language.trim(),
+      'objective': objective.trim(),
+      'durationSeconds': durationSeconds,
+      'headline': headline.trim(),
+      'caption': caption.trim(),
+      'whatsappMessage': whatsappMessage.trim(),
+      'callToAction': callToAction.trim(),
+      'scenes': scenes.map((s) => s.toMap()).toList(),
+      'productSnapshot': productSnapshot?.toMap(),
+    });
+    return sha256.convert(utf8.encode(canonical)).toString();
+  }
+
+  bool get hasValidApproval =>
+      status == MarketingCampaignStatus.approved &&
+      approvedByUid != null &&
+      approvedByUid!.trim().isNotEmpty &&
+      approvedAtUtc != null &&
+      approvedContentHash != null &&
+      approvedContentHash == computeContentHash();
 
   MarketingCampaign copyWith({
     int? revision,
@@ -346,8 +384,10 @@ class MarketingCampaign {
     List<CampaignScene>? scenes,
     MarketingProductSnapshot? productSnapshot,
     CampaignQualityReport? qualityReport,
+    String? generationSource,
     String? approvedByUid,
     DateTime? approvedAtUtc,
+    String? approvedContentHash,
     bool clearApproval = false,
   }) => MarketingCampaign(
     campaignId: campaignId,
@@ -370,8 +410,12 @@ class MarketingCampaign {
     scenes: scenes ?? this.scenes,
     productSnapshot: productSnapshot ?? this.productSnapshot,
     qualityReport: qualityReport ?? this.qualityReport,
+    generationSource: generationSource ?? this.generationSource,
     approvedByUid: clearApproval ? null : (approvedByUid ?? this.approvedByUid),
     approvedAtUtc: clearApproval ? null : (approvedAtUtc ?? this.approvedAtUtc),
+    approvedContentHash: clearApproval
+        ? null
+        : (approvedContentHash ?? this.approvedContentHash),
     createdAtUtc: createdAtUtc,
     updatedAtUtc: DateTime.now().toUtc(),
   );
@@ -420,9 +464,11 @@ class MarketingCampaign {
     'scenes': scenes.map((s) => s.toMap()).toList(),
     if (productSnapshot != null) 'productSnapshot': productSnapshot!.toMap(),
     if (qualityReport != null) 'qualityReport': qualityReport!.toMap(),
+    'generationSource': generationSource,
     if (approvedByUid != null) 'approvedByUid': approvedByUid,
     if (approvedAtUtc != null)
       'approvedAtUtc': approvedAtUtc!.toIso8601String(),
+    if (approvedContentHash != null) 'approvedContentHash': approvedContentHash,
     'createdAtUtc': createdAtUtc.toIso8601String(),
     'updatedAtUtc': updatedAtUtc.toIso8601String(),
   };
@@ -460,8 +506,11 @@ class MarketingCampaign {
                 Map<String, dynamic>.from(m['qualityReport'] as Map),
               )
             : null,
+        generationSource:
+            m['generationSource']?.toString() ?? 'deterministic_fallback',
         approvedByUid: m['approvedByUid']?.toString(),
         approvedAtUtc: DateTime.tryParse(m['approvedAtUtc']?.toString() ?? ''),
+        approvedContentHash: m['approvedContentHash']?.toString(),
         createdAtUtc:
             DateTime.tryParse(m['createdAtUtc']?.toString() ?? '') ??
             DateTime.now().toUtc(),
