@@ -9,6 +9,54 @@ import '../../domain/models/marketing_models.dart';
 class MarketingImageGenerationService {
   const MarketingImageGenerationService._();
 
+  static bool isRtlLanguage(String language) =>
+      language.trim().toLowerCase() == 'ar';
+
+  static bool containsArabicScript(String text) {
+    for (final rune in text.runes) {
+      if ((rune >= 0x0600 && rune <= 0x06FF) ||
+          (rune >= 0x0750 && rune <= 0x077F) ||
+          (rune >= 0x08A0 && rune <= 0x08FF)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Preserves printable Latin/Unicode text for metadata while providing bitmap-safe fallback
+  /// when non-ASCII glyphs (e.g., Arabic) are rendered onto the built-in bitmap font canvas.
+  static String normalizeDisplayCopy(
+    String input, {
+    required String fallbackLabel,
+  }) {
+    final clean = input.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (clean.isEmpty) return fallbackLabel;
+    return clean;
+  }
+
+  static String _bitmapSafeText(String input, {required String rtlFallback}) {
+    final clean = input.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (clean.isEmpty) return '';
+    final asciiBuf = StringBuffer();
+    var nonAsciiCount = 0;
+    for (final code in clean.runes) {
+      if (code >= 32 && code <= 126) {
+        asciiBuf.writeCharCode(code);
+      } else {
+        nonAsciiCount++;
+        asciiBuf.write(' ');
+      }
+    }
+    final asciiClean = asciiBuf
+        .toString()
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (asciiClean.isEmpty && nonAsciiCount > 0) {
+      return rtlFallback;
+    }
+    return asciiClean.isEmpty ? rtlFallback : asciiClean;
+  }
+
   static img.ColorRgba8 _parseHexColor(
     String hex, {
     required img.ColorRgba8 fallback,
@@ -62,19 +110,7 @@ class MarketingImageGenerationService {
     return lines;
   }
 
-  static String _asciiSafe(String input) {
-    final buffer = StringBuffer();
-    for (final code in input.runes) {
-      if (code >= 32 && code <= 126) {
-        buffer.writeCharCode(code);
-      } else {
-        buffer.write(' ');
-      }
-    }
-    return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
-  }
-
-  /// Generates a real branded promotional graphic (PNG or JPEG) from a campaign & Brand Kit.
+  /// Renders a branded promotional graphic (PNG or JPEG) supporting RTL/Arabic & multilingual campaigns.
   static MarketingCreativeAsset renderCampaignGraphic({
     required MarketingCampaign campaign,
     required MarketingBrandProfile brand,
@@ -99,6 +135,11 @@ class MarketingImageGenerationService {
       );
     }
 
+    final rtl =
+        isRtlLanguage(campaign.language) ||
+        containsArabicScript(campaign.headline) ||
+        containsArabicScript(brand.businessName);
+
     final width = previewScale
         ? (aspectRatio.widthPx ~/ 2)
         : aspectRatio.widthPx;
@@ -120,7 +161,6 @@ class MarketingImageGenerationService {
     final canvas = img.Image(width: width, height: height);
     img.fill(canvas, color: primary);
 
-    // Top accent bar & outer frame
     final margin = (width * 0.055).round();
     img.fillRect(
       canvas,
@@ -131,7 +171,8 @@ class MarketingImageGenerationService {
       color: accent,
     );
 
-    // Central bright content card for crisp contrast
+    // Visual accent stripe positioned for RTL (right) vs LTR (left) layout
+    final stripeWidth = (width * 0.016).round().clamp(4, 24);
     final cardTop = (height * 0.16).round();
     final cardBottom = (height * 0.84).round();
     img.fillRect(
@@ -144,18 +185,24 @@ class MarketingImageGenerationService {
     );
     img.fillRect(
       canvas,
-      x1: margin,
+      x1: rtl ? (width - margin - stripeWidth) : margin,
       y1: cardTop,
-      x2: width - margin,
-      y2: cardTop + (height * 0.012).round(),
+      x2: rtl ? (width - margin) : (margin + stripeWidth),
+      y2: cardBottom,
       color: accent,
     );
 
-    // Brand header text on primary top band
-    final brandTitle = _asciiSafe(brand.businessName.toUpperCase());
+    final brandDisplay = normalizeDisplayCopy(
+      brand.businessName,
+      fallbackLabel: 'TMG MERCHANT',
+    );
+    final brandBitmap = _bitmapSafeText(
+      brandDisplay.toUpperCase(),
+      rtlFallback: 'TMG MERCHANT (${campaign.language.toUpperCase()})',
+    );
     img.drawString(
       canvas,
-      brandTitle.isEmpty ? 'TMG MERCHANT' : brandTitle,
+      brandBitmap,
       font: img.arial48,
       x: margin,
       y: (height * 0.06).round(),
@@ -163,8 +210,10 @@ class MarketingImageGenerationService {
     );
 
     final statusBadge = campaign.hasValidApproval
-        ? 'VERIFIED APPROVED CREATIVE'
-        : 'DRAFT PREVIEW - REVIEW REQUIRED';
+        ? (rtl
+              ? 'VERIFIED APPROVED CREATIVE [AR/RTL]'
+              : 'VERIFIED APPROVED CREATIVE')
+        : (rtl ? 'DRAFT PREVIEW [AR/RTL]' : 'DRAFT PREVIEW - REVIEW REQUIRED');
     img.drawString(
       canvas,
       statusBadge,
@@ -174,7 +223,6 @@ class MarketingImageGenerationService {
       color: accent,
     );
 
-    // Product price & verified catalog badge if present
     String? priceBadgeText;
     var contentY = cardTop + (height * 0.05).round();
     final snap = campaign.productSnapshot;
@@ -182,7 +230,16 @@ class MarketingImageGenerationService {
       final priceLabel = snap.sellingPrice != null
           ? ' - ${snap.currency} ${snap.sellingPrice!.toStringAsFixed(0)}'
           : '';
-      priceBadgeText = _asciiSafe('${snap.productName}$priceLabel');
+      priceBadgeText = normalizeDisplayCopy(
+        '${snap.productName}$priceLabel',
+        fallbackLabel: 'VERIFIED OFFER',
+      );
+      final badgeBitmap = _bitmapSafeText(
+        priceBadgeText,
+        rtlFallback: snap.sellingPrice != null
+            ? '${snap.currency} ${snap.sellingPrice!.toStringAsFixed(0)} SPECIAL OFFER'
+            : 'SPECIAL OFFER',
+      );
       final badgeHeight = (height * 0.065).round();
       img.fillRect(
         canvas,
@@ -194,7 +251,7 @@ class MarketingImageGenerationService {
       );
       img.drawString(
         canvas,
-        priceBadgeText,
+        badgeBitmap,
         font: img.arial24,
         x: margin + 48,
         y: contentY + (badgeHeight * 0.28).round(),
@@ -203,14 +260,19 @@ class MarketingImageGenerationService {
       contentY += badgeHeight + (height * 0.04).round();
     }
 
-    // Headline lines
     final rawHeadline = (customHeadlineOverride ?? campaign.headline).trim();
-    final headlineSafe = _asciiSafe(
+    final headlineDisplay = normalizeDisplayCopy(
       rawHeadline.isNotEmpty ? rawHeadline : campaign.title,
+      fallbackLabel: campaign.title,
+    );
+    final headlineBitmap = _bitmapSafeText(
+      headlineDisplay,
+      rtlFallback:
+          '${campaign.objective.toUpperCase()} (${campaign.language.toUpperCase()})',
     );
     final maxCharsHeadline =
         aspectRatio == MarketingCreativeAspectRatio.landscape16x9 ? 44 : 28;
-    final headlineLines = _wrapText(headlineSafe, maxCharsHeadline, 3);
+    final headlineLines = _wrapText(headlineBitmap, maxCharsHeadline, 3);
     for (final line in headlineLines) {
       img.drawString(
         canvas,
@@ -225,11 +287,17 @@ class MarketingImageGenerationService {
 
     contentY += 16;
 
-    // Supporting caption lines
-    final captionSafe = _asciiSafe(campaign.caption);
+    final captionDisplay = normalizeDisplayCopy(
+      campaign.caption,
+      fallbackLabel: '',
+    );
+    final captionBitmap = _bitmapSafeText(
+      captionDisplay,
+      rtlFallback: 'CONTACT US FOR DETAILS',
+    );
     final maxCharsCaption =
         aspectRatio == MarketingCreativeAspectRatio.landscape16x9 ? 64 : 40;
-    final captionLines = _wrapText(captionSafe, maxCharsCaption, 4);
+    final captionLines = _wrapText(captionBitmap, maxCharsCaption, 4);
     for (final line in captionLines) {
       img.drawString(
         canvas,
@@ -242,9 +310,15 @@ class MarketingImageGenerationService {
       contentY += 36;
     }
 
-    // CTA pill at bottom of card
     final rawCta = (customCtaOverride ?? campaign.callToAction).trim();
-    final ctaSafe = _asciiSafe(rawCta.isNotEmpty ? rawCta : brand.defaultCta);
+    final ctaDisplay = normalizeDisplayCopy(
+      rawCta.isNotEmpty ? rawCta : brand.defaultCta,
+      fallbackLabel: 'ORDER NOW',
+    );
+    final ctaBitmap = _bitmapSafeText(
+      ctaDisplay.toUpperCase(),
+      rtlFallback: 'ORDER NOW ON WHATSAPP',
+    );
     final ctaHeight = (height * 0.075).round();
     final ctaTop = cardBottom - ctaHeight - 28;
     img.fillRect(
@@ -257,20 +331,20 @@ class MarketingImageGenerationService {
     );
     img.drawString(
       canvas,
-      ctaSafe.isEmpty ? 'ORDER NOW' : ctaSafe.toUpperCase(),
+      ctaBitmap,
       font: img.arial24,
       x: margin + 52,
       y: ctaTop + (ctaHeight * 0.30).round(),
       color: white,
     );
 
-    // Footer contact & storefront line
-    final footerText = _asciiSafe(
+    final footerText = _bitmapSafeText(
       [
         if (brand.contactPhone.trim().isNotEmpty)
           'Tel: ${brand.contactPhone.trim()}',
         if (brand.storefrontUrl.trim().isNotEmpty) brand.storefrontUrl.trim(),
       ].join('  |  '),
+      rtlFallback: brand.contactPhone.trim(),
     );
     if (footerText.isNotEmpty) {
       img.drawString(
@@ -299,10 +373,10 @@ class MarketingImageGenerationService {
       widthPx: width,
       heightPx: height,
       sha256Hash: digest,
-      headline: headlineSafe,
-      subheadline: captionSafe,
+      headline: headlineDisplay,
+      subheadline: captionDisplay,
       priceBadgeText: priceBadgeText,
-      ctaText: ctaSafe,
+      ctaText: ctaDisplay,
       isApprovedCampaign: campaign.hasValidApproval,
       bytes: encoded,
       createdAtUtc: now,
