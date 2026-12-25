@@ -10,6 +10,7 @@ import '../../data/repositories/marketing_repository.dart';
 import '../../data/services/marketing_ai_service.dart';
 import '../../data/services/marketing_export_service.dart';
 import '../../data/services/marketing_image_generation_service.dart';
+import '../../data/repositories/marketing_template_repository.dart';
 import '../../domain/models/marketing_creative_asset.dart';
 import '../../domain/models/marketing_models.dart';
 import '../../domain/services/campaign_validation_service.dart';
@@ -41,11 +42,12 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
   MarketingCreativeAsset? _generatedGraphic;
   MarketingCreativeAspectRatio _selectedAspectRatio =
       MarketingCreativeAspectRatio.square1x1;
+  String? _selectedTemplateId;
   String? _selectedProductId;
 
   String _platform = 'instagram_reels';
   String _language = 'en';
-  final String _objective = 'Product Promotion';
+  String _objective = 'Product Promotion';
   int _durationSeconds = 30;
   bool _loading = true;
   bool _generating = false;
@@ -508,6 +510,46 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                     SizedBox(
                       width: 260,
                       child: DropdownButtonFormField<String?>(
+                        key: const Key('marketing_template_selector'),
+                        initialValue: _selectedTemplateId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Industry Template (8 Sectors)',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('Custom Campaign Brief'),
+                          ),
+                          ...MarketingTemplateRepository.templates.map(
+                            (t) => DropdownMenuItem<String?>(
+                              value: t.templateId,
+                              child: Text(
+                                '${t.category.label}: ${t.title}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (tplId) {
+                          setState(() {
+                            _selectedTemplateId = tplId;
+                            if (tplId != null) {
+                              final tpl = MarketingTemplateRepository.templates
+                                  .firstWhere((e) => e.templateId == tplId);
+                              _objective = tpl.objective;
+                              _platform = tpl.defaultPlatform;
+                              _durationSeconds = tpl.defaultDurationSeconds;
+                            }
+                          });
+                        },
+                      ),
+                    ),
+                    SizedBox(
+                      width: 260,
+                      child: DropdownButtonFormField<String?>(
                         initialValue: _selectedProductId,
                         isExpanded: true,
                         decoration: const InputDecoration(
@@ -886,6 +928,31 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         },
                         icon: const Icon(Icons.image_outlined, size: 16),
                         label: const Text('Generate Graphic'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('marketing_export_zip_button'),
+                        onPressed: () async {
+                          final brand = _brand;
+                          if (brand == null) return;
+                          final zipBytes =
+                              await MarketingExportService.buildCampaignDeliveryZip(
+                                campaign: active,
+                                brand: brand,
+                                marketConfig: widget.market,
+                                previewScaleGraphics: true,
+                              );
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: TmgColors.primaryNavy,
+                              content: Text(
+                                'Campaign ZIP bundle ready (${(zipBytes.length / 1024).toStringAsFixed(1)} KB: PDF, JSON, PNG, JPEG & SHA256SUMS).',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.folder_zip_outlined, size: 16),
+                        label: const Text('Export ZIP Bundle'),
                       ),
                     ],
                   ),
