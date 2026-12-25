@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.2.0",
+  "schemaVersion": "2.3.0",
   "factoryName": "TMG Enterprise BYOK White-Label Starter Factory",
   "releaseOrderNote": "100% closed transitive dependency graph for standalone lib/byok_main.dart.",
   "kits": [
