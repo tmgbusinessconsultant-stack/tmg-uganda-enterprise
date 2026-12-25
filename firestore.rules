@@ -856,6 +856,18 @@ service cloud.firestore {
         hasTenantPermission(businessId, 'governance.manage');
     }
 
+    match /businesses/{businessId}/marketing_publications/{publicationId} {
+      allow read: if isPlatformAdmin() || isActiveTenantMember(businessId);
+      allow create: if isPlatformAdmin() ||
+        (isActiveTenantMember(businessId) &&
+         hasTenantPermission(businessId, 'document_center.approve') &&
+         request.resource.data.businessId == businessId &&
+         request.resource.data.publishedByUid == request.auth.uid &&
+         request.resource.data.approvedContentHash is string &&
+         request.resource.data.providerPublicationId is string);
+      allow update, delete: if false;
+    }
+
     // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;

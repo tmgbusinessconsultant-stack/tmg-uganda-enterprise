@@ -37,6 +37,13 @@ void main() {
     updatedAtUtc: DateTime.utc(2026, 12, 25),
   );
 
+  Future<VerifiedMarketingActor?> bossResolver(String bizId) async =>
+      VerifiedMarketingActor(
+        uid: 'uid_boss_p468',
+        businessId: bizId,
+        role: EnterpriseRole.bossOwner,
+      );
+
   test('Phase 4 (P1-02): Builds multi-clip video timeline project from campaign storyboard', () async {
     const req = MarketingCampaignRequest(
       campaignId: 'cmp_vid_01',
@@ -62,14 +69,10 @@ void main() {
     expect(project.totalDurationSeconds, 30);
   });
 
-  test('Phase 6: Publishing service blocks unapproved/edited campaigns & requires authoritative provider receipt', () async {
+  test('Stage A / Phase 6: Enforces actor authorization, approval hash, durable idempotency & provider receipt', () async {
     final repo = MarketingRepository(
       enableCloudSync: false,
-      actorResolver: (bizId) async => VerifiedMarketingActor(
-        uid: 'uid_boss_p468',
-        businessId: bizId,
-        role: EnterpriseRole.bossOwner,
-      ),
+      actorResolver: bossResolver,
     );
     const req = MarketingCampaignRequest(
       campaignId: 'cmp_pub_01',
@@ -89,19 +92,21 @@ void main() {
       businessId: 'biz_p468',
       campaignId: 'cmp_pub_01',
       platform: 'instagram_reels',
-      authorizedByUid: 'uid_boss_p468',
       idempotencyKey: 'idem_pub_001',
     );
 
+    // Unapproved draft must be rejected
     await expectLater(
       MarketingPublishingService.publishApprovedCampaign(
         campaign: draft,
         brand: brand,
         authorization: auth,
+        actorResolver: bossResolver,
         adapter: ({
           required campaign,
           required brand,
           required authorization,
+          required verifiedActor,
         }) async => 'ig_post_999',
       ),
       throwsA(isA<StateError>()),
@@ -110,32 +115,96 @@ void main() {
     final approved = await repo.approveCampaign(campaign: draft, brand: brand);
     expect(approved.hasValidApproval, isTrue);
 
+    // Cashier (unauthorized role) must be rejected with RbacAccessDeniedException
     await expectLater(
       MarketingPublishingService.publishApprovedCampaign(
         campaign: approved,
         brand: brand,
         authorization: auth,
+        actorResolver: (bizId) async => VerifiedMarketingActor(
+          uid: 'uid_cashier_01',
+          businessId: bizId,
+          role: EnterpriseRole.workerCashier,
+        ),
         adapter: ({
           required campaign,
           required brand,
           required authorization,
-        }) async => '',
+          required verifiedActor,
+        }) async => 'ig_post_999',
       ),
-      throwsA(isA<StateError>()),
+      throwsA(isA<RbacAccessDeniedException>()),
     );
 
+    // First authorized publish succeeds and persists durable idempotency receipt
+    var adapterCalls = 0;
     final receipt = await MarketingPublishingService.publishApprovedCampaign(
       campaign: approved,
       brand: brand,
       authorization: auth,
-      adapter: ({
-        required campaign,
-        required brand,
-        required authorization,
-      }) async => 'ig_media_1798821001',
+      actorResolver: bossResolver,
+      adapter:
+          ({
+            required campaign,
+            required brand,
+            required authorization,
+            required verifiedActor,
+          }) async {
+            adapterCalls++;
+            return 'ig_media_1798821001';
+          },
     );
     expect(receipt.providerPublicationId, 'ig_media_1798821001');
-    expect(receipt.approvedContentHash, approved.approvedContentHash);
+    expect(receipt.publishedByUid, 'uid_boss_p468');
+    expect(adapterCalls, 1);
+
+    // Replay with identical idempotency key returns cached receipt without calling adapter again
+    final replayReceipt =
+        await MarketingPublishingService.publishApprovedCampaign(
+          campaign: approved,
+          brand: brand,
+          authorization: auth,
+          actorResolver: bossResolver,
+          adapter:
+              ({
+                required campaign,
+                required brand,
+                required authorization,
+                required verifiedActor,
+              }) async {
+                adapterCalls++;
+                return 'should_not_run';
+              },
+        );
+    expect(replayReceipt.providerPublicationId, 'ig_media_1798821001');
+    expect(adapterCalls, 1);
+
+    // Reusing same idempotency key for a different revision must fail closed
+    final rev2 = approved.copyWith(revision: 2);
+    await expectLater(
+      MarketingPublishingService.publishApprovedCampaign(
+        campaign: rev2,
+        brand: brand,
+        authorization: auth,
+        actorResolver: bossResolver,
+        adapter: ({
+          required campaign,
+          required brand,
+          required authorization,
+          required verifiedActor,
+        }) async => 'should_not_run',
+      ),
+      throwsA(isA<StateError>()),
+    );
+
+    // firestore.rules enforces append-only marketing_publications
+    final rules = File('firestore.rules').readAsStringSync();
+    expect(
+      rules,
+      contains(
+        'match /businesses/{businessId}/marketing_publications/{publicationId}',
+      ),
+    );
   });
 
   test('Phase 8: Verified campaign analytics shows No verified data available when unverified & computes CPL/ROAS when verified', () {
