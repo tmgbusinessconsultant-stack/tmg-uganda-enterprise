@@ -848,7 +848,7 @@ service cloud.firestore {
          request.resource.data.businessId == businessId &&
          request.resource.data.campaignId == campaignId &&
          (request.resource.data.status != 'approved' ||
-          (hasTenantPermission(businessId, 'document_center.approve') &&
+          (hasTenantPermission(businessId, 'documents.approve') &&
            request.resource.data.approvedByUid == request.auth.uid &&
            request.resource.data.approvedAtUtc is string &&
            request.resource.data.approvedContentHash is string)));
@@ -856,16 +856,16 @@ service cloud.firestore {
         hasTenantPermission(businessId, 'governance.manage');
     }
 
+    match /businesses/{businessId}/marketing_publish_jobs/{jobId} {
+      allow read: if isPlatformAdmin() ||
+        hasTenantPermission(businessId, 'documents.read');
+      allow create, update, delete: if false;
+    }
+
     match /businesses/{businessId}/marketing_publications/{publicationId} {
-      allow read: if isPlatformAdmin() || isActiveTenantMember(businessId);
-      allow create: if isPlatformAdmin() ||
-        (isActiveTenantMember(businessId) &&
-         hasTenantPermission(businessId, 'document_center.approve') &&
-         request.resource.data.businessId == businessId &&
-         request.resource.data.publishedByUid == request.auth.uid &&
-         request.resource.data.approvedContentHash is string &&
-         request.resource.data.providerPublicationId is string);
-      allow update, delete: if false;
+      allow read: if isPlatformAdmin() ||
+        hasTenantPermission(businessId, 'documents.read');
+      allow create, update, delete: if false;
     }
 
     // Deny everything else by default
