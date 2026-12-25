@@ -9,6 +9,8 @@ import '../../domain/contracts/marketing_workspace.dart';
 import '../../data/repositories/marketing_repository.dart';
 import '../../data/services/marketing_ai_service.dart';
 import '../../data/services/marketing_export_service.dart';
+import '../../data/services/marketing_image_generation_service.dart';
+import '../../domain/models/marketing_creative_asset.dart';
 import '../../domain/models/marketing_models.dart';
 import '../../domain/services/campaign_validation_service.dart';
 
@@ -36,6 +38,9 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
   MarketingBrandProfile? _brand;
   List<MarketingCampaign> _campaigns = const [];
   MarketingCampaign? _activeCampaign;
+  MarketingCreativeAsset? _generatedGraphic;
+  MarketingCreativeAspectRatio _selectedAspectRatio =
+      MarketingCreativeAspectRatio.square1x1;
   String? _selectedProductId;
 
   String _platform = 'instagram_reels';
@@ -864,8 +869,88 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         icon: const Icon(Icons.picture_as_pdf, size: 16),
                         label: const Text('Export PDF'),
                       ),
+                      FilledButton.tonalIcon(
+                        key: const Key('marketing_generate_graphic_button'),
+                        onPressed: () {
+                          final brand = _brand;
+                          if (brand == null) return;
+                          final asset =
+                              MarketingImageGenerationService.renderCampaignGraphic(
+                                campaign: active,
+                                brand: brand,
+                                aspectRatio: _selectedAspectRatio,
+                                format: MarketingCreativeFormat.png,
+                                previewScale: true,
+                              );
+                          setState(() => _generatedGraphic = asset);
+                        },
+                        icon: const Icon(Icons.image_outlined, size: 16),
+                        label: const Text('Generate Graphic'),
+                      ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Graphic Format:',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: TmgColors.primaryNavy,
+                        ),
+                      ),
+                      for (final ratio in MarketingCreativeAspectRatio.values)
+                        ChoiceChip(
+                          label: Text(
+                            ratio.label,
+                            style: const TextStyle(fontSize: 10.5),
+                          ),
+                          selected: _selectedAspectRatio == ratio,
+                          onSelected: (_) {
+                            setState(() => _selectedAspectRatio = ratio);
+                          },
+                        ),
+                    ],
+                  ),
+                  if (_generatedGraphic != null &&
+                      _generatedGraphic!.campaignId == active.campaignId) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      key: const Key('marketing_generated_graphic_preview'),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PROMOTIONAL GRAPHIC (${_generatedGraphic!.widthPx}x${_generatedGraphic!.heightPx} PNG)',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                              color: TmgColors.primaryNavy,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.memory(
+                              _generatedGraphic!.bytes,
+                              height: 220,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
