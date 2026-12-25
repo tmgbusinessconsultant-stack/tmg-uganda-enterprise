@@ -1944,3 +1944,15 @@ exports.publishMarketingCampaign = onRequest(
     getActiveLocalActorContext,
   })
 );
+
+/**
+ * Stage C2: Server-Verified Marketing Campaign Analytics Ingestion
+ */
+const { createSyncMarketingAnalyticsHandler } = require("./marketing/marketing_analytics_backend");
+exports.syncMarketingCampaignAnalytics = onRequest(
+  createSyncMarketingAnalyticsHandler({
+    admin,
+    db,
+    getActiveLocalActorContext,
+  })
+);

@@ -1,16 +1,15 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:hive/hive.dart';
 
 import '../../domain/models/marketing_campaign_metrics.dart';
-import 'marketing_publishing_service.dart';
 
-typedef MarketingProviderTelemetryFetcher =
+typedef MarketingServerAnalyticsFetcher =
     Future<Map<String, dynamic>?> Function({
       required String businessId,
       required String campaignId,
-      required String providerPublicationId,
-      required String platform,
+      required String publicationId,
     });
 
 class MarketingAnalyticsIngestionService {
@@ -28,32 +27,63 @@ class MarketingAnalyticsIngestionService {
   static String _storageKey(String businessId, String campaignId) =>
       'verified_metrics_${businessId.trim()}_${campaignId.trim()}';
 
-  /// Retrieves and persists verified campaign metrics ONLY when backed by an authentic
-  /// publication receipt and verified telemetry source. Never invents metrics.
-  static Future<MarketingCampaignMetrics> syncVerifiedMetrics({
-    required MarketingPublicationReceipt receipt,
-    required String verifiedDataSource,
-    required MarketingProviderTelemetryFetcher fetcher,
-  }) async {
-    final cleanBiz = receipt.businessId.trim();
-    final cleanCampaignId = receipt.campaignId.trim();
-    final cleanProviderId = receipt.providerPublicationId.trim();
-    final cleanSource = verifiedDataSource.trim();
+  static int? _validateNonNegativeInt(dynamic value, String fieldName) {
+    if (value == null) return null;
+    if (value is! num || !value.isFinite) {
+      throw FormatException('Invalid non-finite numeric value for $fieldName.');
+    }
+    final asInt = value.toInt();
+    if (asInt < 0 || asInt != value) {
+      throw FormatException(
+        'Metric $fieldName must be a non-negative integer (got $value).',
+      );
+    }
+    return asInt;
+  }
 
-    if (cleanBiz.isEmpty ||
-        cleanCampaignId.isEmpty ||
-        cleanProviderId.isEmpty ||
-        cleanSource.isEmpty) {
+  static double? _validateNonNegativeDouble(dynamic value, String fieldName) {
+    if (value == null) return null;
+    if (value is! num || !value.isFinite) {
+      throw FormatException(
+        'Invalid non-finite monetary value for $fieldName.',
+      );
+    }
+    final asDouble = value.toDouble();
+    if (asDouble < 0) {
+      throw FormatException(
+        'Monetary metric $fieldName cannot be negative (got $value).',
+      );
+    }
+    return asDouble;
+  }
+
+  static String _computeCacheDigest(Map<String, dynamic> payload) {
+    final canonical = jsonEncode(payload);
+    return sha256.convert(utf8.encode(canonical)).toString();
+  }
+
+  /// Validates and caches server-verified analytics telemetry.
+  /// Rejects client-forged payloads (serverVerified must be true) and negative/non-finite values.
+  static Future<MarketingCampaignMetrics> ingestServerVerifiedTelemetry({
+    required String expectedBusinessId,
+    required String expectedCampaignId,
+    required String expectedPublicationId,
+    required MarketingServerAnalyticsFetcher serverFetcher,
+  }) async {
+    final cleanBiz = expectedBusinessId.trim();
+    final cleanCampaignId = expectedCampaignId.trim();
+    final cleanPubId = expectedPublicationId.trim();
+
+    if (cleanBiz.isEmpty || cleanCampaignId.isEmpty || cleanPubId.isEmpty) {
       throw StateError(
-        'Verified publication receipt and data source are required before ingesting analytics.',
+        'businessId, campaignId, and publicationId are required for verified analytics.',
       );
     }
 
-    final raw = await fetcher(
+    final raw = await serverFetcher(
       businessId: cleanBiz,
       campaignId: cleanCampaignId,
-      providerPublicationId: cleanProviderId,
-      platform: receipt.platform,
+      publicationId: cleanPubId,
     );
 
     if (raw == null || raw.isEmpty) {
@@ -63,49 +93,85 @@ class MarketingAnalyticsIngestionService {
       );
     }
 
+    if (raw['serverVerified'] != true) {
+      throw StateError(
+        'Analytics payload rejected: serverVerified flag is missing or false.',
+      );
+    }
+    if (raw['businessId']?.toString().trim() != cleanBiz ||
+        raw['campaignId']?.toString().trim() != cleanCampaignId ||
+        raw['publicationId']?.toString().trim() != cleanPubId) {
+      throw StateError(
+        'Analytics payload rejected: tenant, campaign, or publication ID mismatch.',
+      );
+    }
+
+    final providerReceiptId = raw['providerReceiptId']?.toString().trim() ?? '';
+    final verifiedDataSource =
+        raw['verifiedDataSource']?.toString().trim() ?? '';
+    final syncedAt = DateTime.tryParse(raw['syncedAtUtc']?.toString() ?? '');
+    if (providerReceiptId.isEmpty ||
+        verifiedDataSource.isEmpty ||
+        syncedAt == null) {
+      throw StateError(
+        'Analytics payload rejected: missing authoritative provider receipt, source, or timestamp.',
+      );
+    }
+
+    final currency = (raw['currency']?.toString().trim() ?? '').toUpperCase();
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
+      throw FormatException('Invalid 3-letter ISO currency code: "$currency".');
+    }
+
+    final impressions = _validateNonNegativeInt(
+      raw['impressions'],
+      'impressions',
+    );
+    final reach = _validateNonNegativeInt(raw['reach'], 'reach');
+    final clicks = _validateNonNegativeInt(raw['clicks'], 'clicks');
+    final engagement = _validateNonNegativeInt(raw['engagement'], 'engagement');
+    final leads = _validateNonNegativeInt(raw['leads'], 'leads');
+    final conversions = _validateNonNegativeInt(
+      raw['conversions'],
+      'conversions',
+    );
+    final adSpend = _validateNonNegativeDouble(raw['adSpend'], 'adSpend');
+    final attributedRevenue = _validateNonNegativeDouble(
+      raw['attributedRevenue'],
+      'attributedRevenue',
+    );
+
     final metrics = MarketingCampaignMetrics(
       businessId: cleanBiz,
       campaignId: cleanCampaignId,
-      providerReceiptId: cleanProviderId,
-      verifiedDataSource: cleanSource,
-      impressions: (raw['impressions'] as num?)?.toInt() ?? 0,
-      reach: (raw['reach'] as num?)?.toInt() ?? 0,
-      clicks: (raw['clicks'] as num?)?.toInt() ?? 0,
-      engagement: (raw['engagement'] as num?)?.toInt() ?? 0,
-      leads: (raw['leads'] as num?)?.toInt() ?? 0,
-      conversions: (raw['conversions'] as num?)?.toInt() ?? 0,
-      adSpend: (raw['adSpend'] as num?)?.toDouble() ?? 0,
-      attributedRevenue: (raw['attributedRevenue'] as num?)?.toDouble() ?? 0,
-      currency: raw['currency']?.toString().trim().isNotEmpty == true
-          ? raw['currency'].toString().trim()
-          : 'USD',
-      syncedAtUtc: DateTime.now().toUtc(),
+      publicationId: cleanPubId,
+      providerReceiptId: providerReceiptId,
+      verifiedDataSource: verifiedDataSource,
+      serverVerified: true,
+      impressions: impressions,
+      reach: reach,
+      clicks: clicks,
+      engagement: engagement,
+      leads: leads,
+      conversions: conversions,
+      adSpend: adSpend,
+      attributedRevenue: attributedRevenue,
+      currency: currency,
+      syncedAtUtc: syncedAt.toUtc(),
     );
 
+    final mapPayload = metrics.toMap();
+    final digest = _computeCacheDigest(mapPayload);
     final box = await _openBox();
     await box.put(
       _storageKey(cleanBiz, cleanCampaignId),
-      jsonEncode({
-        'businessId': metrics.businessId,
-        'campaignId': metrics.campaignId,
-        'providerReceiptId': metrics.providerReceiptId,
-        'verifiedDataSource': metrics.verifiedDataSource,
-        'impressions': metrics.impressions,
-        'reach': metrics.reach,
-        'clicks': metrics.clicks,
-        'engagement': metrics.engagement,
-        'leads': metrics.leads,
-        'conversions': metrics.conversions,
-        'adSpend': metrics.adSpend,
-        'attributedRevenue': metrics.attributedRevenue,
-        'currency': metrics.currency,
-        'syncedAtUtc': metrics.syncedAtUtc!.toIso8601String(),
-      }),
+      jsonEncode({'payload': mapPayload, 'sha256': digest}),
     );
     return metrics;
   }
 
-  static Future<MarketingCampaignMetrics> loadMetrics({
+  /// Loads locally cached verified analytics, rejecting corrupted or tampered entries.
+  static Future<MarketingCampaignMetrics> loadCachedMetrics({
     required String businessId,
     required String campaignId,
   }) async {
@@ -118,35 +184,56 @@ class MarketingAnalyticsIngestionService {
       );
     }
     final box = await _openBox();
-    final raw = box.get(_storageKey(cleanBiz, cleanCampaignId));
+    final storageKey = _storageKey(cleanBiz, cleanCampaignId);
+    final raw = box.get(storageKey);
     if (raw == null || raw.trim().isEmpty) {
       return MarketingCampaignMetrics.unverified(
         businessId: cleanBiz,
         campaignId: cleanCampaignId,
       );
     }
-    final m = Map<String, dynamic>.from(jsonDecode(raw) as Map);
-    if (m['businessId']?.toString().trim() != cleanBiz) {
+    try {
+      final envelope = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      final payload = Map<String, dynamic>.from(envelope['payload'] as Map);
+      final storedHash = envelope['sha256']?.toString() ?? '';
+      if (storedHash.isEmpty || _computeCacheDigest(payload) != storedHash) {
+        await box.delete(storageKey);
+        return MarketingCampaignMetrics.unverified(
+          businessId: cleanBiz,
+          campaignId: cleanCampaignId,
+        );
+      }
+      final parsed = MarketingCampaignMetrics.fromMap(payload);
+      if (parsed.businessId.trim() != cleanBiz ||
+          parsed.campaignId.trim() != cleanCampaignId ||
+          !parsed.hasVerifiedData) {
+        return MarketingCampaignMetrics.unverified(
+          businessId: cleanBiz,
+          campaignId: cleanCampaignId,
+        );
+      }
+      return parsed;
+    } catch (_) {
+      await box.delete(storageKey);
       return MarketingCampaignMetrics.unverified(
         businessId: cleanBiz,
         campaignId: cleanCampaignId,
       );
     }
-    return MarketingCampaignMetrics(
-      businessId: cleanBiz,
-      campaignId: cleanCampaignId,
-      providerReceiptId: m['providerReceiptId']?.toString(),
-      verifiedDataSource: m['verifiedDataSource']?.toString(),
-      impressions: (m['impressions'] as num?)?.toInt() ?? 0,
-      reach: (m['reach'] as num?)?.toInt() ?? 0,
-      clicks: (m['clicks'] as num?)?.toInt() ?? 0,
-      engagement: (m['engagement'] as num?)?.toInt() ?? 0,
-      leads: (m['leads'] as num?)?.toInt() ?? 0,
-      conversions: (m['conversions'] as num?)?.toInt() ?? 0,
-      adSpend: (m['adSpend'] as num?)?.toDouble() ?? 0,
-      attributedRevenue: (m['attributedRevenue'] as num?)?.toDouble() ?? 0,
-      currency: m['currency']?.toString() ?? 'USD',
-      syncedAtUtc: DateTime.tryParse(m['syncedAtUtc']?.toString() ?? ''),
-    );
+  }
+
+  /// Clears cached analytics for a tenant on sign-out or tenant switch.
+  static Future<void> clearTenantCache(String businessId) async {
+    final cleanBiz = businessId.trim();
+    if (cleanBiz.isEmpty) return;
+    final prefix = 'verified_metrics_${cleanBiz}_';
+    final box = await _openBox();
+    final keysToRemove = box.keys
+        .whereType<String>()
+        .where((k) => k.startsWith(prefix))
+        .toList(growable: false);
+    if (keysToRemove.isNotEmpty) {
+      await box.deleteAll(keysToRemove);
+    }
   }
 }

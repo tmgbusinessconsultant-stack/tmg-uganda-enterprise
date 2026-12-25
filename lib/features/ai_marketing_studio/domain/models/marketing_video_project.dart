@@ -44,6 +44,7 @@ class MarketingVideoProject {
   final int totalDurationSeconds;
   final List<MarketingVideoTimelineClip> clips;
   final MarketingVideoRenderStatus renderStatus;
+  final String? outputGifUrl;
   final String? outputMp4Url;
   final String? renderError;
   final DateTime createdAtUtc;
@@ -57,15 +58,21 @@ class MarketingVideoProject {
     required this.totalDurationSeconds,
     required this.clips,
     this.renderStatus = MarketingVideoRenderStatus.queued,
+    this.outputGifUrl,
     this.outputMp4Url,
     this.renderError,
     required this.createdAtUtc,
   });
 
+  bool get hasRenderedGif =>
+      renderStatus == MarketingVideoRenderStatus.ready &&
+      outputGifUrl != null &&
+      outputGifUrl!.trim().isNotEmpty;
+
   bool get isPlayableReady =>
       renderStatus == MarketingVideoRenderStatus.ready &&
-      outputMp4Url != null &&
-      outputMp4Url!.trim().isNotEmpty;
+      ((outputGifUrl != null && outputGifUrl!.trim().isNotEmpty) ||
+          (outputMp4Url != null && outputMp4Url!.trim().isNotEmpty));
 
   factory MarketingVideoProject.fromCampaign({
     required MarketingCampaign campaign,

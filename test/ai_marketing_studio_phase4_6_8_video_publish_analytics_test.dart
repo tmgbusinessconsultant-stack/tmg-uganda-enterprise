@@ -222,6 +222,7 @@ void main() {
       campaignId: 'cmp_pub_01',
       providerReceiptId: 'ig_media_1798821001',
       verifiedDataSource: 'Meta Graph Insights API',
+      serverVerified: true,
       impressions: 12400,
       reach: 9800,
       clicks: 620,

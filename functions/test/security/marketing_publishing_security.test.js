@@ -297,3 +297,139 @@ test("Stage A2: Server-enforced marketing publishing authorization, hash integri
   });
   assert.equal(revokedRes.status, 403);
 });
+
+test("Stage C2: Server-verified analytics requires authentic publication receipt, rejects negative metrics & blocks direct client writes", async () => {
+  const businessId = `mkt-ana-biz-${Date.now()}`;
+  const otherBusinessId = `mkt-ana-other-${Date.now()}`;
+  const owner = await createActorSession({
+    businessId,
+    role: "OWNER",
+    permissions: ["tenant.read", "documents.read", "documents.write", "documents.approve", "analytics.read"],
+    deviceId: "dev_44444444444444444444",
+  });
+  const otherOwner = await createActorSession({
+    businessId: otherBusinessId,
+    role: "OWNER",
+    permissions: ["tenant.read", "documents.read", "documents.write", "documents.approve", "analytics.read"],
+    deviceId: "dev_55555555555555555555",
+  });
+
+  const campaignId = "cmp_stage_c2_01";
+  const publicationId = "idem_stage_c2_pub_01";
+
+  // Seed server-verified publication receipt
+  await db
+    .collection("businesses")
+    .doc(businessId)
+    .collection("marketing_publications")
+    .doc(publicationId)
+    .set({
+      businessId,
+      campaignId,
+      campaignRevision: 1,
+      approvedContentHash: "a".repeat(64),
+      platform: "instagram_reels",
+      idempotencyKey: publicationId,
+      providerPublicationId: "sandbox_instagram_reels_verified01",
+      providerMode: "sandbox",
+      publishedByUid: owner.uid,
+      publishedAtUtc: new Date().toISOString(),
+      serverVerified: true,
+    });
+
+  // 1. Missing publication receipt -> 404
+  const missingPubRes = await fetch(`${functionsEmulatorUrl}/syncMarketingCampaignAnalytics`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${owner.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      businessId,
+      campaignId,
+      publicationId: "non_existent_receipt",
+    }),
+  });
+  assert.equal(missingPubRes.status, 404);
+
+  // 2. Cross-tenant caller -> 403
+  const crossRes = await fetch(`${functionsEmulatorUrl}/syncMarketingCampaignAnalytics`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${otherOwner.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      businessId,
+      campaignId,
+      publicationId,
+    }),
+  });
+  assert.equal(crossRes.status, 403);
+
+  // 3. Negative impressions -> 400
+  const negRes = await fetch(`${functionsEmulatorUrl}/syncMarketingCampaignAnalytics`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${owner.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      businessId,
+      campaignId,
+      publicationId,
+      telemetryOverride: {
+        verifiedDataSource: "Meta Graph Insights API",
+        impressions: -10,
+        currency: "QAR",
+      },
+    }),
+  });
+  assert.equal(negRes.status, 400);
+
+  // 4. Valid server-verified telemetry -> 200 & persisted with serverVerified: true
+  const okRes = await fetch(`${functionsEmulatorUrl}/syncMarketingCampaignAnalytics`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${owner.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      businessId,
+      campaignId,
+      publicationId,
+      telemetryOverride: {
+        verifiedDataSource: "Meta Graph Insights API",
+        impressions: 8400,
+        reach: 6200,
+        clicks: 410,
+        leads: 25,
+        adSpend: 125,
+        attributedRevenue: 1125,
+        currency: "QAR",
+      },
+    }),
+  });
+  assert.equal(okRes.status, 200);
+  const okPayload = await okRes.json();
+  assert.equal(okPayload.metrics.serverVerified, true);
+  assert.equal(okPayload.metrics.impressions, 8400);
+
+  // 5. Direct client write to marketing_analytics -> 403
+  const directAnalyticsWriteRes = await fetch(
+    `${firestoreEmulatorUrl}/businesses/${businessId}/marketing_analytics/${campaignId}`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${owner.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        fields: {
+          impressions: { integerValue: "999999" },
+        },
+      }),
+    }
+  );
+  assert.equal(directAnalyticsWriteRes.status, 403);
+});

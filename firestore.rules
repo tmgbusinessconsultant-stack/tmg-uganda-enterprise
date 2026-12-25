@@ -868,6 +868,13 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    match /businesses/{businessId}/marketing_analytics/{campaignId} {
+      allow read: if isPlatformAdmin() ||
+        hasTenantPermission(businessId, 'analytics.read') ||
+        hasTenantPermission(businessId, 'documents.read');
+      allow create, update, delete: if false;
+    }
+
     // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;
