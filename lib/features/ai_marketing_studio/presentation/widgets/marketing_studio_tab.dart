@@ -13,7 +13,10 @@ import '../../data/services/marketing_image_generation_service.dart';
 import '../../data/repositories/marketing_template_repository.dart';
 import '../../domain/models/marketing_creative_asset.dart';
 import '../../domain/models/marketing_models.dart';
+import '../../data/repositories/marketing_video_timeline_repository.dart';
+import '../../domain/models/marketing_video_timeline.dart';
 import '../../domain/services/campaign_validation_service.dart';
+import 'marketing_video_studio_workspace.dart';
 
 class MarketingStudioTab extends StatefulWidget {
   final MarketingWorkspace workspace;
@@ -44,6 +47,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
       MarketingCreativeAspectRatio.square1x1;
   String? _selectedTemplateId;
   String? _selectedProductId;
+  bool _videoStudioExpanded = false;
 
   String _platform = 'instagram_reels';
   String _language = 'en';
@@ -1077,6 +1081,99 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
               ),
             ),
           ),
+          if (brand != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: TmgColors.primaryNavy.withValues(alpha: 0.14),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            '4. VIDEO AD STUDIO & TIMELINE EDITOR',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11.5,
+                              color: TmgColors.primaryNavy,
+                            ),
+                          ),
+                        ),
+                        FilledButton.icon(
+                          key: const Key('toggle_video_studio_button'),
+                          onPressed: () => setState(
+                            () => _videoStudioExpanded = !_videoStudioExpanded,
+                          ),
+                          icon: Icon(
+                            _videoStudioExpanded
+                                ? Icons.expand_less
+                                : Icons.movie_creation_outlined,
+                            size: 16,
+                          ),
+                          label: Text(
+                            _videoStudioExpanded
+                                ? 'Hide Video Studio'
+                                : 'Open Video Ad Studio',
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_videoStudioExpanded) ...[
+                      const SizedBox(height: 10),
+                      MarketingVideoStudioWorkspace(
+                        businessId: widget.workspace.businessId,
+                        brand: brand,
+                        timelineController: MarketingVideoTimelineController(
+                          initialTimeline: active != null
+                              ? MarketingVideoTimeline.fromCampaign(
+                                  campaign: active,
+                                )
+                              : MarketingVideoTimeline(
+                                  timelineId:
+                                      'tl_${widget.workspace.businessId}_draft',
+                                  businessId: widget.workspace.businessId,
+                                  campaignId: 'cmp_draft',
+                                  videoClips: [
+                                    MarketingTimelineClip(
+                                      clipId: 'clip_intro_1',
+                                      title: brand.businessName,
+                                      durationMs: 4000,
+                                      textOverlay: brand.tagline.isNotEmpty
+                                          ? brand.tagline
+                                          : brand.businessName,
+                                    ),
+                                  ],
+                                  updatedAtUtc: DateTime.now().toUtc(),
+                                ),
+                          autosaveRepository:
+                              const MarketingVideoTimelineRepository(),
+                        ),
+                        onExportMp4Requested: () {
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Video timeline saved! Ready for H.264 + AAC MP4 export & WhatsApp sharing.',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ],
     );
