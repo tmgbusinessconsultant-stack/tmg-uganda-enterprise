@@ -1,3 +1,4 @@
+import '../marketplace/customer_marketplace_service.dart';
 import '../finance/financial_reconciliation_service.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1790,6 +1791,8 @@ class TmgStore extends ChangeNotifier {
   }
 
   final SupplierAuthService supplierAuth = SupplierAuthService();
+  final CustomerMarketplaceService customerMarketplace =
+      CustomerMarketplaceService();
   final List<SupplierOrder> allSupplierOrders = [];
   List<SupplierOrder> get supplierOrders =>
       allSupplierOrders.where((o) => o.companyId == activeBusinessId).toList()
