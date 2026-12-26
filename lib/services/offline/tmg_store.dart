@@ -1,3 +1,4 @@
+import '../logistics/delivery_company_fleet_service.dart';
 import '../marketplace/customer_marketplace_service.dart';
 import '../finance/financial_reconciliation_service.dart';
 
@@ -1791,6 +1792,8 @@ class TmgStore extends ChangeNotifier {
   }
 
   final SupplierAuthService supplierAuth = SupplierAuthService();
+  final DeliveryCompanyFleetService deliveryCompanies =
+      DeliveryCompanyFleetService();
   final CustomerMarketplaceService customerMarketplace =
       CustomerMarketplaceService();
   final List<SupplierOrder> allSupplierOrders = [];
@@ -10588,14 +10591,26 @@ class TmgStore extends ChangeNotifier {
       return 'Partner is offline, outside shift hours, or at max daily job capacity.';
     }
     final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
-    if (jIdx == -1 || allPartnerJobs[jIdx].status != PartnerJobStatus.open) {
+    if (jIdx == -1 ||
+        allPartnerJobs[jIdx].status != PartnerJobStatus.open ||
+        (allPartnerJobs[jIdx].assignedPartnerId ?? '').isNotEmpty) {
       return 'This job is no longer available.';
+    }
+    if (allPartnerJobs[jIdx].requiredPartnerType != partner.type) {
+      return 'This job requires a ${allPartnerJobs[jIdx].requiredPartnerType.label}.';
     }
     final acceptedJob = allPartnerJobs[jIdx].copyWith(
       status: PartnerJobStatus.assigned,
       assignedPartnerId: partnerId,
     );
     allPartnerJobs[jIdx] = acceptedJob;
+    allPartners[pIdx] = partner.copyWith(
+      activeJobs: partner.activeJobs + 1,
+      totalAssignedJobs: partner.totalAssignedJobs + 1,
+      availability: partner.availability.copyWith(
+        currentActiveJobs: partner.availability.currentActiveJobs + 1,
+      ),
+    );
     _emitPartnerNotification(
       recipientId: acceptedJob.businessId,
       recipientRole: 'BUSINESS',
