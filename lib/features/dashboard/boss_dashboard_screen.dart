@@ -95,20 +95,11 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               .where((r) => r.branchId == _selectedBranchId)
               .toList();
     final branchItems = widget.store.itemsForBranch(_selectedBranchId);
-    final totalSales = filteredRecords.fold<double>(
-      0,
-      (s, r) => s + r.totalSalesUGX,
+    final financials = widget.store.reconciledFinancials(
+      branchId: _selectedBranchId,
     );
-    final categorizedExp =
-        (_selectedBranchId == 'ALL'
-                ? widget.store.expenses
-                : widget.store.expenses.where(
-                    (e) => e.branchId == _selectedBranchId,
-                  ))
-            .fold<double>(0, (s, e) => s + e.amountUGX);
-    final totalExpenses =
-        filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) +
-        categorizedExp;
+    final totalSales = financials.netSales;
+    final totalExpenses = financials.totalOperatingExpenses;
     final pendingMoMoCount = biz.momoPayments
         .where((p) => !p.isVerified && p.status != 'REJECTED')
         .length;
@@ -710,13 +701,15 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           (_, name) => name,
                                         );
                               final operatingProfit =
-                                  totalSales - totalExpenses;
+                                  financials.operatingProfit;
                               final cards = [
                                 _kpiCard(
                                   'TOTAL SALES',
                                   widget.store.formatMoney(totalSales),
                                   TmgColors.executiveGreen,
-                                  subtitle: 'Recorded shift revenue',
+                                  subtitle: financials.refundsTotal > 0
+                                      ? 'Net sales after refunds'
+                                      : 'Reconciled net sales',
                                 ),
                                 _kpiCard(
                                   'OPERATING PROFIT',
@@ -724,7 +717,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   operatingProfit >= 0
                                       ? TmgColors.primaryNavy
                                       : TmgColors.statusRed,
-                                  subtitle: 'Sales less recorded expenses',
+                                  subtitle:
+                                      'Gross ${widget.store.formatMoney(financials.grossProfit)} less exp ${widget.store.formatMoney(totalExpenses)}',
                                 ),
                                 _kpiCard(
                                   'BRANCH ITEMS',

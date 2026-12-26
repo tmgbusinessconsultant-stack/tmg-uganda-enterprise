@@ -200,8 +200,14 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
     final latestReceiptIso = branchReceipts.isNotEmpty
         ? (branchReceipts.first.createdAt as DateTime).toIso8601String()
         : 'none';
+    final scopedExpenses = widget.branchId == 'ALL'
+        ? widget.store.expenses
+        : widget.store.expenses
+              .where((e) => e.branchId == widget.branchId)
+              .toList();
+    final catExpSum = scopedExpenses.fold<double>(0, (s, e) => s + e.amountUGX);
     final sig =
-        '${biz.id}|${widget.branchId}|${filteredRecords.length}|${salesSum.toStringAsFixed(2)}|${expSum.toStringAsFixed(2)}|${branchItems.length}|${branchReceipts.length}|$latestReceiptIso|${widget.store.customers.length}|${tenantDatasets.length}|${_filterCtx.selectedBranch}|${_filterCtx.selectedCategory}';
+        '${biz.id}|${widget.branchId}|${filteredRecords.length}|${salesSum.toStringAsFixed(2)}|${expSum.toStringAsFixed(2)}|${catExpSum.toStringAsFixed(2)}|${branchItems.length}|${branchReceipts.length}|$latestReceiptIso|${widget.store.customers.length}|${tenantDatasets.length}|${_filterCtx.selectedBranch}|${_filterCtx.selectedCategory}';
     if (_cachedReport != null && _cachedSignature == sig) {
       return _cachedReport!;
     }
@@ -212,6 +218,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
       items: List.from(branchItems),
       receipts: List.from(branchReceipts),
       customers: widget.store.customers,
+      expenses: scopedExpenses,
     );
     return _cachedReport!;
   }

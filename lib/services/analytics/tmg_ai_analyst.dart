@@ -1,3 +1,5 @@
+import '../../models/expense_model.dart';
+import '../finance/financial_reconciliation_service.dart';
 import '../../core/utils/currency_service.dart';
 import '../../core/constants/business_types.dart';
 import '../../models/business_model.dart';
@@ -100,48 +102,33 @@ class TmgAiAnalyst {
     required List<CatalogItemModel> items,
     required List<PosReceiptModel> receipts,
     required List<CustomerModel> customers,
+    List<ExpenseModel> expenses = const [],
   }) {
     final config = BusinessTypeConfig.configs[business.businessType]!;
     final insights = <AiInsightCard>[];
 
-    // 1. Accounting-Grade Gross Sales, COGS, Gross Profit, Operating Expenses & True Net Profit
+    // 1. Accounting-Grade Net Sales, COGS, Gross Profit, Operating Expenses & True Net Profit
     final activeSalesRecords = records
-        .where((r) => !r.isClosedDay && r.totalSalesUGX > 0)
+        .where((r) => !r.isClosedDay && r.totalSalesUGX != 0)
         .toList();
-    final totalSales = activeSalesRecords.fold<double>(
-      0.0,
-      (s, r) => s + r.totalSalesUGX,
+    final reconciled = FinancialReconciliationService.reconcile(
+      businessId: business.id,
+      branchId: 'ALL',
+      records: records,
+      expenses: expenses,
+      receipts: receipts,
+      items: items,
     );
-    final totalExpenses = records.fold<double>(
-      0.0,
-      (s, r) => s + r.totalExpensesUGX,
-    );
-
     final itemById = {for (final i in items) i.id: i};
-    double cogs = 0.0;
-    if (receipts.isNotEmpty) {
-      for (final rec in receipts) {
-        for (final line in rec.items) {
-          final catItem = itemById[line.itemId];
-          if (catItem != null && catItem.costPriceUGX > 0) {
-            cogs += catItem.costPriceUGX * line.quantity;
-          }
-        }
-      }
-    }
-    if (cogs <= 0 && items.isNotEmpty) {
-      cogs = items.fold<double>(
-        0.0,
-        (s, i) => s + (i.costPriceUGX * i.unitsSold),
-      );
-    }
-    if (cogs > totalSales) cogs = totalSales * 0.65;
+    final totalSales = reconciled.netSales;
+    final totalExpenses = reconciled.totalOperatingExpenses;
+    final cogs = reconciled.cogs;
 
-    final grossProfit = totalSales - cogs;
+    final grossProfit = reconciled.grossProfit;
     final grossMarginPct = totalSales > 0
         ? (grossProfit / totalSales) * 100.0
         : 0.0;
-    final trueNetProfit = grossProfit - totalExpenses;
+    final trueNetProfit = reconciled.operatingProfit;
     final netMarginPct = totalSales > 0
         ? (trueNetProfit / totalSales) * 100.0
         : 0.0;
@@ -196,8 +183,12 @@ class TmgAiAnalyst {
     }).toList()..sort((a, b) => b.revenueUGX.compareTo(a.revenueUGX));
 
     // 3. Peak Shopping / Meal Hour & Busiest Day Detector
-    String peakHourLabel = activeSalesRecords.isNotEmpty ? 'Shift Summary Recorded' : 'Awaiting POS Checkouts';
-    String busiestDayLabel = activeSalesRecords.isNotEmpty ? 'Active Trading Days' : 'Awaiting POS Checkouts';
+    String peakHourLabel = activeSalesRecords.isNotEmpty
+        ? 'Shift Summary Recorded'
+        : 'Awaiting POS Checkouts';
+    String busiestDayLabel = activeSalesRecords.isNotEmpty
+        ? 'Active Trading Days'
+        : 'Awaiting POS Checkouts';
     if (receipts.isNotEmpty) {
       final hourBuckets = <int, double>{};
       final dayBuckets = <int, double>{};

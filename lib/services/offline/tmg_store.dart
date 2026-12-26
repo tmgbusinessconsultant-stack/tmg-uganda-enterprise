@@ -1,3 +1,5 @@
+import '../finance/financial_reconciliation_service.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../messaging/messaging_attachment_service.dart';
@@ -1814,6 +1816,16 @@ class TmgStore extends ChangeNotifier {
       customers.where((c) => c.creditBalanceUGX > 0).toList();
   List<SupplierModel> get suppliers =>
       allSuppliers.where((s) => s.businessId == activeBusinessId).toList();
+  ReconciledFinancialSummary reconciledFinancials({String branchId = 'ALL'}) =>
+      FinancialReconciliationService.reconcile(
+        businessId: activeBusinessId,
+        branchId: branchId,
+        records: records,
+        expenses: expenses,
+        receipts: receipts,
+        items: itemsForBranch(branchId),
+      );
+
   List<ExpenseModel> get expenses =>
       allExpenses.where((e) => e.businessId == activeBusinessId).toList()
         ..sort((a, b) => b.date.compareTo(a.date));
