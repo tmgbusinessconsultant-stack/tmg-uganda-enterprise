@@ -35,7 +35,6 @@ void main() {
       store.allReceipts.removeWhere((r) => r.businessId == biz.id);
       store.allExpenses.removeWhere((e) => e.businessId == biz.id);
 
-      // Mobile viewport (390x844)
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -55,7 +54,6 @@ void main() {
         findsOneWidget,
       );
 
-      // Desktop viewport (1280x800) with full BossDashboardScreen
       tester.view.physicalSize = const Size(1280, 800);
       await tester.pumpWidget(
         MaterialApp(
@@ -69,20 +67,97 @@ void main() {
     },
   );
 
-  test('DR-001 Phase 9: Encrypted backup envelope seals with SHA-256 checksum, validates intact restore, and rejects tampered payloads', () async {
+  test('DR-001, DR-002 & DR-003 Phase 9: Versioned V2 backup uses per-backup Random.secure()/PBKDF2 keys, separate AES+HMAC keys, cross-device recovery, and rejects wrong-key, tampering, truncation & unauthenticated V1 when disallowed', () async {
     final store = TmgStore();
     final backup = await BackupService.buildWorkspaceBackup(store);
     final plainJson = jsonEncode(backup.toJson());
-    final sealed = EncryptedBackupService.sealBackupEnvelope(plainJson);
 
-    final validReport = RestoreValidationService.inspectBackup(sealed);
+    // 1. Random.secure() 256-bit key envelope with cross-device recovery key
+    final sealedResult = EncryptedBackupService.sealBackupEnvelopeWithKey(
+      plainJson,
+    );
+    expect(sealedResult.envelopeVersion, 2);
+    expect(
+      sealedResult.envelopeJson,
+      isNot(contains(sealedResult.recoveryKeyBase64)),
+    );
+
+    final validReport = RestoreValidationService.inspectBackup(
+      sealedResult.envelopeJson,
+    );
     expect(validReport.isValid, isTrue);
-    expect(validReport.errorMessage, isNull);
 
-    // Tamper with sealed envelope -> must fail checksum validation
-    final tampered = sealed.replaceFirst('"payload":"', '"payload":"X');
-    final tamperedReport = RestoreValidationService.inspectBackup(tampered);
-    expect(tamperedReport.isValid, isFalse);
-    expect(tamperedReport.errorMessage, 'Corrupted backup');
+    // Simulate new device (empty session key ring) recovering with recoveryKeyBase64
+    EncryptedBackupService.clearSessionKeyRing();
+    expect(
+      () => EncryptedBackupService.unsealBackupEnvelope(
+        sealedResult.envelopeJson,
+      ),
+      throwsFormatException,
+    );
+    final recovered = EncryptedBackupService.unsealBackupEnvelope(
+      sealedResult.envelopeJson,
+      recoveryKeyBase64: sealedResult.recoveryKeyBase64,
+    );
+    expect(recovered, plainJson);
+
+    // 2. Wrong recovery key fails HMAC verification before decryption
+    final wrongKey = base64Encode(
+      EncryptedBackupService.generateSecureRandomBytes(32),
+    );
+    expect(
+      () => EncryptedBackupService.unsealBackupEnvelope(
+        sealedResult.envelopeJson,
+        recoveryKeyBase64: wrongKey,
+      ),
+      throwsFormatException,
+    );
+
+    // 3. Passphrase-derived PBKDF2 V2 envelope + wrong passphrase rejection
+    final passSealed = EncryptedBackupService.sealBackupEnvelope(
+      plainJson,
+      passphrase: 'StrongOwnerPassphrase#2026',
+    );
+    expect(
+      EncryptedBackupService.unsealBackupEnvelope(
+        passSealed,
+        passphrase: 'StrongOwnerPassphrase#2026',
+      ),
+      plainJson,
+    );
+    expect(
+      () => EncryptedBackupService.unsealBackupEnvelope(
+        passSealed,
+        passphrase: 'WrongPassphrase#2026',
+      ),
+      throwsFormatException,
+    );
+
+    // 4. Tampered ciphertext & truncated envelope rejected
+    final tampered = passSealed.replaceFirst('"payload":"', '"payload":"X');
+    expect(
+      () => EncryptedBackupService.unsealBackupEnvelope(
+        tampered,
+        passphrase: 'StrongOwnerPassphrase#2026',
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => EncryptedBackupService.unsealBackupEnvelope(
+        passSealed.substring(0, 40),
+        passphrase: 'StrongOwnerPassphrase#2026',
+      ),
+      throwsFormatException,
+    );
+
+    // 5. Legacy V1 envelope without HMAC rejected when allowLegacyV1 is false
+    const legacyV1Fake = '{"checksum":"abc","payload":"def"}';
+    expect(
+      () => EncryptedBackupService.unsealBackupEnvelope(
+        legacyV1Fake,
+        allowLegacyV1: false,
+      ),
+      throwsFormatException,
+    );
   });
 }

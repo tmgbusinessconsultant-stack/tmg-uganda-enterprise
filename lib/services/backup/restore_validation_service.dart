@@ -60,7 +60,8 @@ class RestoreValidationService {
     }
     String jsonText = rawContent.trim();
     final outer = jsonDecode(jsonText) as Map<String, dynamic>;
-    if (outer.containsKey('checksum') && outer.containsKey('payload')) {
+    if ((outer.containsKey('hmac') || outer.containsKey('checksum')) &&
+        outer.containsKey('payload')) {
       jsonText = EncryptedBackupService.unsealBackupEnvelope(jsonText);
     }
     final backup = WorkspaceBackup.fromJson(
