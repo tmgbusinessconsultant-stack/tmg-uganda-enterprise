@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import '../firebase/firebase_auth_guard.dart';
 import '../../models/business_model.dart';
 import '../../models/catalog_item_model.dart';
 import '../../models/customer_marketplace_models.dart';
@@ -35,7 +38,18 @@ class CustomerMarketplaceService {
   List<CustomerCartItem> cartForCustomer(String customerId) =>
       List.unmodifiable(_cartsByCustomerId[customerId] ?? const []);
 
-  ({String? error, CustomerMarketplaceAccount? account}) registerCustomer({
+  static String _generateSixDigitVerificationCode() {
+    final rng = Random.secure();
+    final n = 100000 + rng.nextInt(900000);
+    return n.toString();
+  }
+
+  ({
+    String? error,
+    CustomerMarketplaceAccount? account,
+    String? verificationCode,
+  })
+  registerCustomer({
     required String fullName,
     required String email,
     required String phone,
@@ -46,15 +60,24 @@ class CustomerMarketplaceService {
     final cleanEmail = email.trim().toLowerCase();
     final cleanPhone = phone.trim();
     if (cleanName.length < 2) {
-      return (error: 'Full name is required.', account: null);
+      return (
+        error: 'Full name is required.',
+        account: null,
+        verificationCode: null,
+      );
     }
     if (!cleanEmail.contains('@') || cleanEmail.length < 5) {
-      return (error: 'Valid email address is required.', account: null);
+      return (
+        error: 'Valid email address is required.',
+        account: null,
+        verificationCode: null,
+      );
     }
     if (_accountIdByEmail.containsKey(cleanEmail)) {
       return (
         error: 'An account with this email already exists.',
         account: null,
+        verificationCode: null,
       );
     }
     final pinErr = SupplierAuthService.validateNewPin(
@@ -62,12 +85,29 @@ class CustomerMarketplaceService {
       supplierPhone: cleanPhone,
     );
     if (pinErr != null) {
-      return (error: pinErr, account: null);
+      return (error: pinErr, account: null, verificationCode: null);
     }
     final salt = SupplierAuthService.generateSalt();
     final hash = SupplierAuthService.hashPin(plainPin, salt);
-    final id =
-        'cust_${DateTime.now().microsecondsSinceEpoch}_${_accountsById.length}';
+    final now = DateTime.now();
+
+    final firebaseVerifiedMatch =
+        FirebaseAuthGuard.hasVerifiedEmailIdentity &&
+        (FirebaseAuthGuard.currentEmail ?? '').trim().toLowerCase() ==
+            cleanEmail;
+
+    String? plainCode;
+    String codeSalt = '';
+    String codeHash = '';
+    DateTime? expiresAt;
+    if (!firebaseVerifiedMatch) {
+      plainCode = _generateSixDigitVerificationCode();
+      codeSalt = SupplierAuthService.generateSalt();
+      codeHash = SupplierAuthService.hashPin(plainCode, codeSalt);
+      expiresAt = now.add(const Duration(minutes: 15));
+    }
+
+    final id = 'cust_${now.microsecondsSinceEpoch}_${_accountsById.length}';
     final account = CustomerMarketplaceAccount(
       customerId: id,
       fullName: cleanName,
@@ -76,11 +116,82 @@ class CustomerMarketplaceService {
       deliveryAddress: deliveryAddress.trim(),
       pinHash: hash,
       pinSalt: salt,
-      createdAt: DateTime.now(),
+      emailVerified: firebaseVerifiedMatch,
+      emailVerifiedAt: firebaseVerifiedMatch ? now : null,
+      verificationCodeHash: codeHash,
+      verificationCodeSalt: codeSalt,
+      verificationExpiresAt: expiresAt,
+      createdAt: now,
     );
     _accountsById[id] = account;
     _accountIdByEmail[cleanEmail] = id;
-    return (error: null, account: account);
+    return (error: null, account: account, verificationCode: plainCode);
+  }
+
+  ({String? error, String? verificationCode}) resendCustomerEmailVerification(
+    String customerId,
+  ) {
+    final acc = _accountsById[customerId];
+    if (acc == null) {
+      return (error: 'Customer account not found.', verificationCode: null);
+    }
+    if (acc.emailVerified) {
+      return (error: null, verificationCode: null);
+    }
+    final plainCode = _generateSixDigitVerificationCode();
+    final codeSalt = SupplierAuthService.generateSalt();
+    final codeHash = SupplierAuthService.hashPin(plainCode, codeSalt);
+    _accountsById[customerId] = acc.copyWith(
+      verificationCodeHash: codeHash,
+      verificationCodeSalt: codeSalt,
+      verificationExpiresAt: DateTime.now().add(const Duration(minutes: 15)),
+      failedVerificationAttempts: 0,
+    );
+    return (error: null, verificationCode: plainCode);
+  }
+
+  String? verifyCustomerEmail({
+    required String customerId,
+    required String code,
+    DateTime? asOf,
+  }) {
+    final acc = _accountsById[customerId];
+    if (acc == null) return 'Customer account not found.';
+    if (acc.emailVerified) return null;
+
+    final now = asOf ?? DateTime.now();
+    if (acc.failedVerificationAttempts >= 5) {
+      return 'Too many failed verification attempts. Request a new code.';
+    }
+    if (acc.verificationExpiresAt != null &&
+        now.isAfter(acc.verificationExpiresAt!)) {
+      return 'Verification code has expired. Request a new code.';
+    }
+    final cleanCode = code.trim();
+    if (cleanCode.isEmpty ||
+        acc.verificationCodeHash.isEmpty ||
+        acc.verificationCodeSalt.isEmpty) {
+      return 'Invalid verification code.';
+    }
+    final ok = SupplierAuthService.verifyPin(
+      plainPin: cleanCode,
+      storedHash: acc.verificationCodeHash,
+      storedSalt: acc.verificationCodeSalt,
+    );
+    if (!ok) {
+      _accountsById[customerId] = acc.copyWith(
+        failedVerificationAttempts: acc.failedVerificationAttempts + 1,
+      );
+      return 'Invalid verification code.';
+    }
+    _accountsById[customerId] = acc.copyWith(
+      emailVerified: true,
+      emailVerifiedAt: now,
+      verificationCodeHash: '',
+      verificationCodeSalt: '',
+      failedVerificationAttempts: 0,
+    );
+    return null;
   }
 
   CustomerMarketplaceAccount? authenticateCustomer({
@@ -202,6 +313,12 @@ class CustomerMarketplaceService {
       return const CustomerMarketplaceCheckoutResult(
         success: false,
         error: 'Customer authentication required.',
+      );
+    }
+    if (!customer.emailVerified) {
+      return const CustomerMarketplaceCheckoutResult(
+        success: false,
+        error: 'Verify your email address before completing online checkout.',
       );
     }
     final cartItems = _cartsByCustomerId[customerId] ?? const [];

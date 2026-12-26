@@ -16,6 +16,12 @@ class CustomerMarketplaceAccount {
   final String deliveryAddress;
   final String pinHash;
   final String pinSalt;
+  final bool emailVerified;
+  final DateTime? emailVerifiedAt;
+  final String verificationCodeHash;
+  final String verificationCodeSalt;
+  final DateTime? verificationExpiresAt;
+  final int failedVerificationAttempts;
   final DateTime createdAt;
 
   const CustomerMarketplaceAccount({
@@ -26,8 +32,40 @@ class CustomerMarketplaceAccount {
     this.deliveryAddress = '',
     required this.pinHash,
     required this.pinSalt,
+    this.emailVerified = false,
+    this.emailVerifiedAt,
+    this.verificationCodeHash = '',
+    this.verificationCodeSalt = '',
+    this.verificationExpiresAt,
+    this.failedVerificationAttempts = 0,
     required this.createdAt,
   });
+
+  CustomerMarketplaceAccount copyWith({
+    String? deliveryAddress,
+    bool? emailVerified,
+    DateTime? emailVerifiedAt,
+    String? verificationCodeHash,
+    String? verificationCodeSalt,
+    DateTime? verificationExpiresAt,
+    int? failedVerificationAttempts,
+  }) => CustomerMarketplaceAccount(
+    customerId: customerId,
+    fullName: fullName,
+    email: email,
+    phone: phone,
+    deliveryAddress: deliveryAddress ?? this.deliveryAddress,
+    pinHash: pinHash,
+    pinSalt: pinSalt,
+    emailVerified: emailVerified ?? this.emailVerified,
+    emailVerifiedAt: emailVerifiedAt ?? this.emailVerifiedAt,
+    verificationCodeHash: verificationCodeHash ?? this.verificationCodeHash,
+    verificationCodeSalt: verificationCodeSalt ?? this.verificationCodeSalt,
+    verificationExpiresAt: verificationExpiresAt ?? this.verificationExpiresAt,
+    failedVerificationAttempts:
+        failedVerificationAttempts ?? this.failedVerificationAttempts,
+    createdAt: createdAt,
+  );
 
   Map<String, dynamic> toMap() => {
     'customerId': customerId,
@@ -37,6 +75,12 @@ class CustomerMarketplaceAccount {
     'deliveryAddress': deliveryAddress,
     'pinHash': pinHash,
     'pinSalt': pinSalt,
+    'emailVerified': emailVerified,
+    'emailVerifiedAt': ?emailVerifiedAt?.toIso8601String(),
+    'verificationCodeHash': verificationCodeHash,
+    'verificationCodeSalt': verificationCodeSalt,
+    'verificationExpiresAt': ?verificationExpiresAt?.toIso8601String(),
+    'failedVerificationAttempts': failedVerificationAttempts,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -49,6 +93,17 @@ class CustomerMarketplaceAccount {
         deliveryAddress: (m['deliveryAddress'] as String?) ?? '',
         pinHash: (m['pinHash'] as String?) ?? '',
         pinSalt: (m['pinSalt'] as String?) ?? '',
+        emailVerified: (m['emailVerified'] as bool?) ?? false,
+        emailVerifiedAt: m['emailVerifiedAt'] != null
+            ? DateTime.tryParse(m['emailVerifiedAt'].toString())
+            : null,
+        verificationCodeHash: (m['verificationCodeHash'] as String?) ?? '',
+        verificationCodeSalt: (m['verificationCodeSalt'] as String?) ?? '',
+        verificationExpiresAt: m['verificationExpiresAt'] != null
+            ? DateTime.tryParse(m['verificationExpiresAt'].toString())
+            : null,
+        failedVerificationAttempts:
+            (m['failedVerificationAttempts'] as num?)?.toInt() ?? 0,
         createdAt:
             DateTime.tryParse((m['createdAt'] as String?) ?? '') ??
             DateTime.now(),

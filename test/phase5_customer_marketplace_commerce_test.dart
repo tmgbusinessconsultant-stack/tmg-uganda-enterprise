@@ -21,7 +21,7 @@ void main() {
     } catch (_) {}
   });
 
-  test('MKT-001/002/003 E2E: Independent customer accounts, isolated customer cart (never mutating POS cart), authoritative pricing, idempotent checkout, cross-customer isolation & refund stock restoration', () {
+  test('MKT-001/002/003/004 E2E: Independent customer accounts, email verification gate, isolated cart, authoritative pricing, idempotent checkout, cross-customer isolation & refund stock restoration', () {
     final store = TmgStore();
     final biz = store.activeBusiness;
     final branchId = biz.branches.first.id;
@@ -65,6 +65,8 @@ void main() {
     );
     expect(regA.error, isNull);
     final custA = regA.account!;
+    expect(custA.emailVerified, isFalse);
+    expect(regA.verificationCode, isNotNull);
     expect(custA.pinHash, isNot('492817'));
     expect(
       mkt.authenticateCustomer(email: 'grace@example.com', plainPin: '492817'),
@@ -108,9 +110,32 @@ void main() {
     expect(addErr, isNull);
     expect(mkt.cartForCustomer(custA.customerId).length, 1);
     expect(mkt.cartForCustomer(custB.customerId), isEmpty);
-    expect(store.cart, isEmpty); // POS cashier cart untouched!
+    expect(store.cart, isEmpty);
 
-    // 4. Authoritative checkout pricing + idempotency key protection
+    // 4a. Unverified customer email is blocked from checkout until verified
+    final unverifiedCheckout = mkt.checkoutCustomerOrder(
+      customerId: custA.customerId,
+      business: biz,
+      catalogItems: store.allCatalogItems,
+      deliveryAddress: 'Kololo Hill Lane 4',
+    );
+    expect(unverifiedCheckout.success, isFalse);
+    expect(unverifiedCheckout.error, contains('Verify your email'));
+
+    // Wrong verification code fails; valid code verifies email
+    expect(
+      mkt.verifyCustomerEmail(customerId: custA.customerId, code: '000000'),
+      contains('Invalid verification code'),
+    );
+    expect(
+      mkt.verifyCustomerEmail(
+        customerId: custA.customerId,
+        code: regA.verificationCode!,
+      ),
+      isNull,
+    );
+
+    // 4b. Authoritative checkout pricing + idempotency key protection
     final checkout1 = mkt.checkoutCustomerOrder(
       customerId: custA.customerId,
       business: biz,
@@ -123,12 +148,11 @@ void main() {
     );
     expect(checkout1.success, isTrue);
     final order = checkout1.order!;
-    expect(order.subtotal, 1700); // 2 * 850 authoritative catalog price
+    expect(order.subtotal, 1700);
     expect(order.totalAmount, 1715);
     expect(order.status, CustomerOrderStatus.confirmed);
-    expect(publishedLaptop.stockQty, 1); // 3 - 2 = 1
+    expect(publishedLaptop.stockQty, 1);
 
-    // Retry with same idempotency key returns identical order without deducting remaining 1 unit
     final checkoutRetry = mkt.checkoutCustomerOrder(
       customerId: custA.customerId,
       business: biz,
@@ -140,7 +164,7 @@ void main() {
     expect(checkoutRetry.order!.orderId, order.orderId);
     expect(publishedLaptop.stockQty, 1);
 
-    // 5. Cross-customer isolation: Customer B cannot see or cancel Customer A's order
+    // 5. Cross-customer isolation
     expect(mkt.ordersForCustomer(custB.customerId), isEmpty);
     final crossCancelErr = mkt.cancelOrRefundCustomerOrder(
       orderId: order.orderId,
@@ -150,7 +174,7 @@ void main() {
     );
     expect(crossCancelErr, contains('Unauthorized'));
 
-    // 6. Authorized refund by Customer A restores stock (1 + 2 = 3) and marks order refunded
+    // 6. Authorized refund by Customer A restores stock
     final refundErr = mkt.cancelOrRefundCustomerOrder(
       orderId: order.orderId,
       requestingCustomerId: custA.customerId,
