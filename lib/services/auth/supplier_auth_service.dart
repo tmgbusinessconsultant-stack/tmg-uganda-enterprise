@@ -1,6 +1,8 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:math';
+
 import 'package:crypto/crypto.dart';
+
 import '../../models/supplier_model.dart';
 
 class SupplierSession {
@@ -26,8 +28,12 @@ class SupplierSession {
 
   bool isExpired([DateTime? now]) {
     final t = now ?? DateTime.now();
-    if (t.isAfter(expiresAt)) return true;
-    if (t.difference(lastActivityAt) >= const Duration(minutes: 30)) return true;
+    if (t.isAfter(expiresAt)) {
+      return true;
+    }
+    if (t.difference(lastActivityAt) >= const Duration(minutes: 30)) {
+      return true;
+    }
     return false;
   }
 
@@ -77,6 +83,16 @@ class SupplierAuthService {
     final rng = Random.secure();
     final bytes = List<int>.generate(byteLength, (_) => rng.nextInt(256));
     return base64UrlEncode(bytes);
+  }
+
+  static String generateTemporaryPin() {
+    final rng = Random.secure();
+    while (true) {
+      final candidate = (100000 + rng.nextInt(900000)).toString();
+      if (validateNewPin(candidate) == null) {
+        return candidate;
+      }
+    }
   }
 
   static String hashPin(String pin, String salt) {
@@ -144,11 +160,16 @@ class SupplierAuthService {
 
   bool _isRateLimited(String accountKey, String deviceId, DateTime now) {
     final cutoff = now.subtract(const Duration(minutes: 1));
-    final accList = (_accountAttemptTimestamps[accountKey] ?? []).where((ts) => ts.isAfter(cutoff)).toList();
-    final devList = (_deviceAttemptTimestamps[deviceId] ?? []).where((ts) => ts.isAfter(cutoff)).toList();
+    final accList = (_accountAttemptTimestamps[accountKey] ?? [])
+        .where((ts) => ts.isAfter(cutoff))
+        .toList();
+    final devList = (_deviceAttemptTimestamps[deviceId] ?? [])
+        .where((ts) => ts.isAfter(cutoff))
+        .toList();
     _accountAttemptTimestamps[accountKey] = accList;
     _deviceAttemptTimestamps[deviceId] = devList;
-    return accList.length >= maxAttemptsPerMinute || devList.length >= maxAttemptsPerMinute;
+    return accList.length >= maxAttemptsPerMinute ||
+        devList.length >= maxAttemptsPerMinute;
   }
 
   void _recordRateAttempt(String accountKey, String deviceId, DateTime now) {
@@ -156,18 +177,23 @@ class SupplierAuthService {
     _deviceAttemptTimestamps.putIfAbsent(deviceId, () => []).add(now);
   }
 
-  SupplierModel recordFailedAttempt(SupplierModel supplier, {DateTime? now, String deviceId = 'unknown'}) {
+  SupplierModel recordFailedAttempt(
+    SupplierModel supplier, {
+    DateTime? now,
+    String deviceId = 'unknown',
+  }) {
     final t = now ?? DateTime.now();
     final nextFails = supplier.failedAttempts + 1;
     if (nextFails >= maxFailedAttempts) {
       final until = t.add(lockoutDuration);
-      securityLogs.add('[${t.toIso8601String()}] LOCKOUT supplier=${supplier.id} device=$deviceId until=${until.toIso8601String()}');
-      return supplier.copyWith(
-        failedAttempts: nextFails,
-        lockedUntil: until,
+      securityLogs.add(
+        '[${t.toIso8601String()}] LOCKOUT supplier=${supplier.id} device=$deviceId until=${until.toIso8601String()}',
       );
+      return supplier.copyWith(failedAttempts: nextFails, lockedUntil: until);
     }
-    securityLogs.add('[${t.toIso8601String()}] FAILED_LOGIN supplier=${supplier.id} attempt=$nextFails/$maxFailedAttempts device=$deviceId');
+    securityLogs.add(
+      '[${t.toIso8601String()}] FAILED_LOGIN supplier=${supplier.id} attempt=$nextFails/$maxFailedAttempts device=$deviceId',
+    );
     return supplier.copyWith(failedAttempts: nextFails);
   }
 
@@ -180,7 +206,9 @@ class SupplierAuthService {
   }) {
     final t = now ?? DateTime.now();
     if (_isRateLimited(supplier.id, deviceId, t)) {
-      securityLogs.add('[${t.toIso8601String()}] RATE_LIMITED supplier=${supplier.id} device=$deviceId');
+      securityLogs.add(
+        '[${t.toIso8601String()}] RATE_LIMITED supplier=${supplier.id} device=$deviceId',
+      );
       return const SupplierAuthResult(
         success: false,
         error: 'Too many login attempts. Please wait 1 minute and try again.',
@@ -188,10 +216,13 @@ class SupplierAuthService {
     }
     _recordRateAttempt(supplier.id, deviceId, t);
     if (supplier.status != SupplierAccountStatus.active) {
-      securityLogs.add('[${t.toIso8601String()}] BLOCKED_STATUS supplier=${supplier.id} status=${supplier.status}');
+      securityLogs.add(
+        '[${t.toIso8601String()}] BLOCKED_STATUS supplier=${supplier.id} status=${supplier.status}',
+      );
       return SupplierAuthResult(
         success: false,
-        error: 'Supplier account is ${supplier.status}. Contact Owner to reactivate.',
+        error:
+            'Supplier account is ${supplier.status}. Contact Owner to reactivate.',
       );
     }
     if (isLocked(supplier, t)) {
@@ -199,7 +230,8 @@ class SupplierAuthService {
       final mins = rem.inMinutes + (rem.inSeconds % 60 > 0 ? 1 : 0);
       return SupplierAuthResult(
         success: false,
-        error: 'Account locked due to 3 failed attempts. Try again in $mins minute(s).',
+        error:
+            'Account locked due to 3 failed attempts. Try again in $mins minute(s).',
         lockoutRemaining: rem,
       );
     }
@@ -248,7 +280,9 @@ class SupplierAuthService {
       expiresAt: t.add(sessionMaxLifetime),
     );
     _activeSession = session;
-    securityLogs.add('[${t.toIso8601String()}] LOGIN_SUCCESS supplier=${cleaned.id} device=$deviceId mustChangePin=${cleaned.mustChangePin}');
+    securityLogs.add(
+      '[${t.toIso8601String()}] LOGIN_SUCCESS supplier=${cleaned.id} device=$deviceId mustChangePin=${cleaned.mustChangePin}',
+    );
     return SupplierAuthResult(
       success: true,
       supplier: cleaned,
@@ -270,12 +304,21 @@ class SupplierAuthService {
       storedHash: supplier.pinHash,
       storedSalt: supplier.pinSalt,
     )) {
-      return const SupplierAuthResult(success: false, error: 'Current PIN is incorrect.');
+      return const SupplierAuthResult(
+        success: false,
+        error: 'Current PIN is incorrect.',
+      );
     }
     if (currentPlainPin.trim() == newPlainPin.trim()) {
-      return const SupplierAuthResult(success: false, error: 'New PIN must be different from initial PIN.');
+      return const SupplierAuthResult(
+        success: false,
+        error: 'New PIN must be different from initial PIN.',
+      );
     }
-    final policyErr = validateNewPin(newPlainPin, supplierPhone: supplier.phone);
+    final policyErr = validateNewPin(
+      newPlainPin,
+      supplierPhone: supplier.phone,
+    );
     if (policyErr != null) {
       return SupplierAuthResult(success: false, error: policyErr);
     }
@@ -289,7 +332,9 @@ class SupplierAuthService {
       clearLockout: true,
     );
     onUpdateSupplier(updated);
-    securityLogs.add('[${t.toIso8601String()}] PIN_CHANGED supplier=${supplier.id}');
+    securityLogs.add(
+      '[${t.toIso8601String()}] PIN_CHANGED supplier=${supplier.id}',
+    );
     return SupplierAuthResult(
       success: true,
       supplier: updated,
@@ -300,7 +345,9 @@ class SupplierAuthService {
 
   void logout({void Function()? onClearSupplierCache}) {
     if (_activeSession != null) {
-      securityLogs.add('[${DateTime.now().toIso8601String()}] LOGOUT supplier=${_activeSession!.supplierId}');
+      securityLogs.add(
+        '[${DateTime.now().toIso8601String()}] LOGOUT supplier=${_activeSession!.supplierId}',
+      );
     }
     _activeSession = null;
     onClearSupplierCache?.call();

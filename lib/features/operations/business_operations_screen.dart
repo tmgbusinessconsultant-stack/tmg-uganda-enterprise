@@ -1,4 +1,4 @@
-import 'dart:math';
+import '../../services/auth/supplier_auth_service.dart';
 import 'supplier_orders_view.dart';
 import '../../widgets/country_phone_field.dart';
 
@@ -607,111 +607,152 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     final catCtrl = TextEditingController(text: 'General Wholesale');
     final purchaseCtrl = TextEditingController();
     final paidCtrl = TextEditingController();
-    final generatedPin = (100000 + Random.secure().nextInt(900000)).toString();
+    final generatedPin = SupplierAuthService.generateTemporaryPin();
     final pinCtrl = TextEditingController(text: generatedPin);
+    var obscurePin = true;
+    String? pinValidationError;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        scrollable: true,
-        title: const Text('+ Add Supplier'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Supplier / Distributor Name *',
-                border: OutlineInputBorder(),
-                isDense: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
+          scrollable: true,
+          title: const Text('+ Add Supplier'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Supplier / Distributor Name *',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            CountryPhoneField(
-              controller: phoneCtrl,
-              marketConfig: widget.store.marketConfig,
-              initialDialCode: widget.store.activeBusiness.dialCode,
-              labelText: 'Supplier Phone (Optional)',
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: catCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Category',
-                border: OutlineInputBorder(),
-                isDense: true,
+              const SizedBox(height: 8),
+              CountryPhoneField(
+                controller: phoneCtrl,
+                marketConfig: widget.store.marketConfig,
+                initialDialCode: widget.store.activeBusiness.dialCode,
+                labelText: 'Supplier Phone (Optional)',
               ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: purchaseCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText:
-                    'Initial Stock Billed (${widget.store.currencyCode})',
-                border: const OutlineInputBorder(),
-                isDense: true,
+              const SizedBox(height: 8),
+              TextField(
+                controller: catCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: paidCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Amount Paid Now (${widget.store.currencyCode})',
-                border: const OutlineInputBorder(),
-                isDense: true,
+              const SizedBox(height: 8),
+              TextField(
+                controller: purchaseCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText:
+                      'Initial Stock Billed (${widget.store.currencyCode})',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: pinCtrl,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              decoration: const InputDecoration(
-                labelText: 'Temporary 6-Digit Supplier Login PIN *',
-                border: OutlineInputBorder(),
-                isDense: true,
+              const SizedBox(height: 8),
+              TextField(
+                controller: paidCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Amount Paid Now (${widget.store.currencyCode})',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
               ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('add_supplier_pin_field'),
+                controller: pinCtrl,
+                obscureText: obscurePin,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                decoration: InputDecoration(
+                  labelText: 'Temporary 6-Digit Supplier Login PIN *',
+                  helperText: 'Reveal to share securely in person; supplier must change PIN on first login.',
+                  errorText: pinValidationError,
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                  suffixIcon: IconButton(
+                    key: const Key('toggle_supplier_pin_visibility'),
+                    tooltip: obscurePin
+                        ? 'Show temporary PIN'
+                        : 'Hide temporary PIN',
+                    icon: Icon(
+                      obscurePin ? Icons.visibility : Icons.visibility_off,
+                    ),
+                    onPressed: () =>
+                        setDialogState(() => obscurePin = !obscurePin),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              key: const Key('save_supplier_button'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TmgColors.primaryNavy,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                if (nameCtrl.text.trim().isEmpty) return;
+                final cleanPin = pinCtrl.text.trim();
+                final pinError = !RegExp(r'^[0-9]{6}$').hasMatch(cleanPin)
+                    ? 'Enter a valid 6-digit numeric temporary PIN for the supplier.'
+                    : SupplierAuthService.validateNewPin(
+                        cleanPin,
+                        supplierPhone: phoneCtrl.text,
+                      );
+                if (pinError != null) {
+                  setDialogState(() => pinValidationError = pinError);
+                  return;
+                }
+                try {
+                  widget.store.addSupplier(
+                    name: nameCtrl.text,
+                    phone: phoneCtrl.text,
+                    category: catCtrl.text,
+                    branchId: widget.branchId,
+                    initialPurchaseUGX: double.tryParse(purchaseCtrl.text) ?? 0,
+                    initialPaidUGX: double.tryParse(paidCtrl.text) ?? 0,
+                    initialPin: cleanPin,
+                  );
+                } on ArgumentError catch (e) {
+                  setDialogState(
+                    () => pinValidationError = e.message.toString(),
+                  );
+                  return;
+                }
+                final created = widget.store.suppliers.last;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: TmgColors.executiveGreen,
+                    content: Text(
+                      'Added ${created.name} (${created.supplierCode}). Supplier must change their temporary PIN on first login.',
+                    ),
+                  ),
+                );
+                setState(() {});
+                Navigator.pop(ctx);
+              },
+              child: const Text('Save Supplier'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              if (nameCtrl.text.trim().isEmpty) return;
-              widget.store.addSupplier(
-                name: nameCtrl.text,
-                phone: phoneCtrl.text,
-                category: catCtrl.text,
-                branchId: widget.branchId,
-                initialPurchaseUGX: double.tryParse(purchaseCtrl.text) ?? 0,
-                initialPaidUGX: double.tryParse(paidCtrl.text) ?? 0,
-                initialPin: pinCtrl.text.trim(),
-              );
-              final created = widget.store.suppliers.last;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  backgroundColor: TmgColors.executiveGreen,
-                  content: Text(
-                    'Added ${created.name} (${created.supplierCode}) \u2022 Login PIN: ${pinCtrl.text.trim().length == 6 ? pinCtrl.text.trim() : '482910'}',
-                  ),
-                ),
-              );
-              setState(() {});
-              Navigator.pop(ctx);
-            },
-            child: const Text('Save Supplier'),
-          ),
-        ],
       ),
     );
   }

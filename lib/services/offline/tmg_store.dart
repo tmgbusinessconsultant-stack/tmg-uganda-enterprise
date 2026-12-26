@@ -3370,9 +3370,23 @@ class TmgStore extends ChangeNotifier {
     String? initialPin,
   }) {
     final codeNum = (suppliers.length + 1).toString().padLeft(3, '0');
-    final pinToHash = (initialPin != null && initialPin.trim().length >= 6)
-        ? initialPin.trim()
-        : '482910';
+    final String pinToHash;
+    if (initialPin != null && initialPin.trim().isNotEmpty) {
+      final cleanPin = initialPin.trim();
+      if (!RegExp(r'^[0-9]{6}$').hasMatch(cleanPin)) {
+        throw ArgumentError('Temporary supplier PIN must be exactly 6 digits.');
+      }
+      final pinError = SupplierAuthService.validateNewPin(
+        cleanPin,
+        supplierPhone: phone,
+      );
+      if (pinError != null) {
+        throw ArgumentError(pinError);
+      }
+      pinToHash = cleanPin;
+    } else {
+      pinToHash = SupplierAuthService.generateTemporaryPin();
+    }
     final salt = SupplierAuthService.generateSalt();
     final hash = SupplierAuthService.hashPin(pinToHash, salt);
 
