@@ -1,4 +1,12 @@
-enum ExpiryStatus { expired, within7Days, within30Days, within60Days, within90Days, safe }
+enum ExpiryStatus {
+  expired,
+  within7Days,
+  within30Days,
+  within60Days,
+  within90Days,
+  safe,
+}
+
 class CatalogItemModel {
   final String id;
   final String businessId;
@@ -43,7 +51,9 @@ class CatalogItemModel {
     this.imageUrl,
     this.isPublishedToMarketplace = false,
     Map<String, dynamic>? industryAttributes,
-  }) : industryAttributes = Map<String, dynamic>.unmodifiable(industryAttributes ?? const {});
+  }) : industryAttributes = Map<String, dynamic>.unmodifiable(
+         industryAttributes ?? const {},
+       );
   double get unitProfitUGX => sellingPriceUGX - costPriceUGX;
   double get inventoryValueUGX => trackStock ? stockQty * costPriceUGX : 0;
   double get potentialRevenueUGX => trackStock ? stockQty * sellingPriceUGX : 0;
@@ -54,6 +64,7 @@ class CatalogItemModel {
     if (expiryDate == null) return null;
     return expiryDate!.difference(DateTime.now()).inDays;
   }
+
   ExpiryStatus get expiryStatus {
     final days = daysUntilExpiry;
     if (days == null) return ExpiryStatus.safe;
@@ -64,6 +75,7 @@ class CatalogItemModel {
     if (days <= 90) return ExpiryStatus.within90Days;
     return ExpiryStatus.safe;
   }
+
   String get expiryAlertLevel {
     final days = daysUntilExpiry;
     if (days == null) return 'NONE';
@@ -72,29 +84,62 @@ class CatalogItemModel {
     if (days <= 30) return 'INFO_30DAY';
     return 'OK';
   }
+
   String get inventoryStatus {
     if (!trackStock) return 'OPEN_SERVICE';
     if (isOutOfStock) return 'OUT_OF_STOCK';
     if (isLowStock) return 'LOW_STOCK';
     return 'GOOD';
   }
+
+  bool canFulfill(int qty) => qty > 0 && (!trackStock || stockQty >= qty);
+
+  bool tryReduceStock(int qty) {
+    if (!canFulfill(qty)) return false;
+    if (trackStock) {
+      stockQty -= qty;
+    }
+    unitsSold += qty;
+    return true;
+  }
+
   void reduceStock(int qty) {
     if (qty <= 0) return;
-    if (trackStock) { stockQty -= qty; if (stockQty < 0) stockQty = 0; }
+    if (trackStock) {
+      stockQty -= qty;
+      if (stockQty < 0) stockQty = 0;
+    }
     unitsSold += qty;
   }
+
   void increaseStock(int qty) {
     if (qty <= 0) return;
     if (trackStock) stockQty += qty;
   }
+
   Map<String, dynamic> toMap() => {
-    'id': id, 'businessId': businessId, 'branchId': branchId, 'name': name, 'category': category,
-    'costPriceUGX': costPriceUGX, 'sellingPriceUGX': sellingPriceUGX, 'currencyCode': currencyCode,
-    'trackStock': trackStock, 'stockQty': stockQty, 'reorderLevel': reorderLevel, 'unitsSold': unitsSold,
-    'supplierName': supplierName, 'supplierPhone': supplierPhone, 'barcode': barcode, 'batchNumber': batchNumber,
-    'expiryDate': expiryDate?.toIso8601String(), 'description': description, 'imageUrl': imageUrl,
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'name': name,
+    'category': category,
+    'costPriceUGX': costPriceUGX,
+    'sellingPriceUGX': sellingPriceUGX,
+    'currencyCode': currencyCode,
+    'trackStock': trackStock,
+    'stockQty': stockQty,
+    'reorderLevel': reorderLevel,
+    'unitsSold': unitsSold,
+    'supplierName': supplierName,
+    'supplierPhone': supplierPhone,
+    'barcode': barcode,
+    'batchNumber': batchNumber,
+    'expiryDate': expiryDate?.toIso8601String(),
+    'description': description,
+    'imageUrl': imageUrl,
     'isPublishedToMarketplace': isPublishedToMarketplace,
-    if (industryAttributes.isNotEmpty) 'industryAttributes': Map<String, dynamic>.from(industryAttributes),
+    if (industryAttributes.isNotEmpty)
+      'industryAttributes': Map<String, dynamic>.from(industryAttributes),
   };
   factory CatalogItemModel.fromMap(Map<String, dynamic> m) => CatalogItemModel(
     id: (m['id'] as String?) ?? 'itm_0',
@@ -113,10 +158,14 @@ class CatalogItemModel {
     supplierPhone: m['supplierPhone'] as String?,
     barcode: m['barcode'] as String?,
     batchNumber: m['batchNumber'] as String?,
-    expiryDate: m['expiryDate'] != null ? DateTime.tryParse(m['expiryDate'] as String) : null,
+    expiryDate: m['expiryDate'] != null
+        ? DateTime.tryParse(m['expiryDate'] as String)
+        : null,
     description: m['description'] as String?,
     imageUrl: m['imageUrl'] as String?,
     isPublishedToMarketplace: (m['isPublishedToMarketplace'] as bool?) ?? false,
-    industryAttributes: m['industryAttributes'] is Map ? Map<String, dynamic>.from(m['industryAttributes'] as Map) : const {},
+    industryAttributes: m['industryAttributes'] is Map
+        ? Map<String, dynamic>.from(m['industryAttributes'] as Map)
+        : const {},
   );
 }

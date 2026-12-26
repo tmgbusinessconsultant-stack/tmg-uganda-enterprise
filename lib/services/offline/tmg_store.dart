@@ -8306,6 +8306,9 @@ class TmgStore extends ChangeNotifier {
     return (error: null, entry: entry);
   }
 
+  String? lastCheckoutError;
+  final Map<String, PosReceiptModel> _checkoutIdempotencyReceipts = {};
+
   PosReceiptModel? checkoutCartWithReceipt({
     required String branchId,
     required String workerName,
@@ -8319,7 +8322,14 @@ class TmgStore extends ChangeNotifier {
     double expensesUGX = 0,
     double taxRatePercent = 0,
     bool taxInclusive = false,
+    String? idempotencyKey,
   }) {
+    lastCheckoutError = null;
+    final cleanIdemKey = idempotencyKey?.trim() ?? '';
+    if (cleanIdemKey.isNotEmpty &&
+        _checkoutIdempotencyReceipts.containsKey(cleanIdemKey)) {
+      return _checkoutIdempotencyReceipts[cleanIdemKey];
+    }
     final nowMonth = DateTime.now();
     final monthReceiptsCount = receipts
         .where(
@@ -8337,7 +8347,17 @@ class TmgStore extends ChangeNotifier {
         activeBusiness.isViewOnlyLocked ||
         !entitlement.canCreateTransactions ||
         cart.isEmpty) {
+      lastCheckoutError = cart.isEmpty
+          ? 'Cart is empty.'
+          : 'Workspace cannot create transactions right now.';
       return null;
+    }
+    for (final ci in cart) {
+      if (!ci.item.canFulfill(ci.quantity)) {
+        lastCheckoutError =
+            'Insufficient stock for ${ci.item.name}: requested ${ci.quantity}, available ${ci.item.stockQty}.';
+        return null;
+      }
     }
     final branch = activeBusiness.branches.firstWhere(
       (b) => b.id == branchId,
@@ -8424,6 +8444,9 @@ class TmgStore extends ChangeNotifier {
       createdAt: now,
     );
     allReceipts.insert(0, receipt);
+    if (cleanIdemKey.isNotEmpty) {
+      _checkoutIdempotencyReceipts[cleanIdemKey] = receipt;
+    }
     final amountMinor = (receipt.finalTotalUGX * 100).round();
     final isCredit = receipt.paymentMethod == PaymentMethod.creditPayLater;
     recordDomainEvent(
@@ -8833,10 +8856,18 @@ class TmgStore extends ChangeNotifier {
     required String workerName,
     double expensesUGX = 0,
   }) {
+    lastCheckoutError = null;
     if (activeBusiness.isBlocked || cart.isEmpty) return;
+    for (final cartItem in cart) {
+      if (!cartItem.item.canFulfill(cartItem.quantity)) {
+        lastCheckoutError =
+            'Insufficient stock for ${cartItem.item.name}: requested ${cartItem.quantity}, available ${cartItem.item.stockQty}.';
+        return;
+      }
+    }
     double salesTotal = 0;
     for (final cartItem in cart) {
-      cartItem.item.reduceStock(cartItem.quantity);
+      cartItem.item.tryReduceStock(cartItem.quantity);
       salesTotal += cartItem.total;
       if (cartItem.item.trackStock && cartItem.item.isLowStock) {
         postSystemNotification(
