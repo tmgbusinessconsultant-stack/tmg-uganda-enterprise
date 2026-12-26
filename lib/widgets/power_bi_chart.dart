@@ -297,20 +297,23 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
       filteredReceipts,
     );
     BusinessKnowledgeGraph? graph;
-    try {
-      graph = BusinessGraphEngine.buildGraph(
-        tenant: tenant,
-        business: biz,
-        internalRecords: filteredRecords,
-        internalItems: branchItems,
-        internalReceipts: filteredReceipts,
-        externalDatasets: BusinessGraphStore.datasetsFor(biz.id)
-            .where((d) => d.businessId == biz.id)
-            .toList(),
-      );
-    } catch (e, st) {
-      debugPrint('PowerBiSuite graph build warning: $e\n$st');
-      graph = null;
+    tenant.assertValidBoundary();
+    if (tenant.featureFlags.isEnabled(TmgIntelligenceFeature.businessGraph)) {
+      try {
+        graph = BusinessGraphEngine.buildGraph(
+          tenant: tenant,
+          business: biz,
+          internalRecords: filteredRecords,
+          internalItems: branchItems,
+          internalReceipts: filteredReceipts,
+          externalDatasets: BusinessGraphStore.datasetsFor(biz.id)
+              .where((d) => d.businessId == biz.id)
+              .toList(),
+        );
+      } catch (e, st) {
+        debugPrint('PowerBiSuite graph build warning: $e\n$st');
+        graph = null;
+      }
     }
 
     final bizDisplayName = biz.businessName.trim().isNotEmpty
