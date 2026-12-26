@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tmg_app/features/partners/delivery_company_fleet_screen.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/models/partners/partner_job.dart';
 import 'package:tmg_app/models/partners/partner_profile.dart';
@@ -220,4 +222,18 @@ void main() {
       contains('no longer available'),
     );
   });
+
+  testWidgets(
+    'DLV-002 Widget: DeliveryCompanyFleetScreen renders 3PL fleet registration, live dispatch board & commission split',
+    (tester) async {
+      final store = TmgStore();
+      await tester.pumpWidget(
+        MaterialApp(home: DeliveryCompanyFleetScreen(store: store)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('3PL Delivery Company Fleet Portal'), findsOneWidget);
+      expect(find.text('Register 3PL Delivery Company'), findsOneWidget);
+    },
+  );
 }

@@ -1,3 +1,5 @@
+import '../partners/delivery_company_fleet_screen.dart';
+
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter/services.dart';
 
@@ -2287,6 +2289,45 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     ),
                                     label: const Text(
                                       'Join TMG Partner Network',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: TmgColors.primaryNavy,
+                                      backgroundColor: Colors.white,
+                                      side: BorderSide(
+                                        color: TmgColors.primaryNavy.withValues(
+                                          alpha: 0.25,
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 10,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    onPressed: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              DeliveryCompanyFleetScreen(
+                                                store: widget.store,
+                                              ),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.local_shipping_outlined,
+                                      size: 16,
+                                    ),
+                                    label: const Text(
+                                      '3PL Delivery Company Fleet Portal',
                                       style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 12,
