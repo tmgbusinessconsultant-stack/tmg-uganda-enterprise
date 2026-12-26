@@ -317,11 +317,47 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
         ? biz.businessName.trim()
         : biz.bossName;
 
+    final hasAnyTransactions =
+        filteredRecords.isNotEmpty ||
+        filteredReceipts.isNotEmpty ||
+        widget.store.expenses.isNotEmpty;
+
     return Material(
       type: MaterialType.transparency,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (!hasAnyTransactions)
+            Container(
+              key: const Key('powerbi_empty_state_banner'),
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFCBD5E1)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.insights_outlined,
+                    size: 18,
+                    color: TmgColors.primaryNavy,
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'No transactions recorded yet for this scope. Complete a POS sale or shift record to populate live revenue, COGS & margin trends.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (!_canExportAndViewExecutiveBi)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
