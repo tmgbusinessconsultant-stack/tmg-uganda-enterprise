@@ -1,0 +1,307 @@
+﻿TMG ENTERPRISE - AUDIT 03: ALL-ROLE AUTHENTICATION
+=================================================
+Date: 2026-12-26T13:35:58.5938720+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: f1c5eeb
+Mode: READ ONLY
+
+
+========================================
+01 OWNER AND PERSONAL LOGIN
+========================================
+TOTAL MATCHES: 280
+lib\features\authentication\app_lock_entry_screen.dart:176: final isPersonal = biz.accountType == TmgAccountType.personal;
+lib\features\authentication\app_lock_entry_screen.dart:179: _role = isPersonal ? 'PERSONAL' : 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:196: if (_regAccountType == TmgAccountType.personal) {
+lib\features\authentication\app_lock_entry_screen.dart:197: return [v2.planById('personal_free'), v2.planById('personal_premium')];
+lib\features\authentication\app_lock_entry_screen.dart:216: if (_regAccountType == TmgAccountType.personal) {
+lib\features\authentication\app_lock_entry_screen.dart:220: return plan.planId == 'personal_premium'
+lib\features\authentication\app_lock_entry_screen.dart:247: _selectedPlanId = _regAccountType == TmgAccountType.personal
+lib\features\authentication\app_lock_entry_screen.dart:248: ? 'personal_free'
+lib\features\authentication\app_lock_entry_screen.dart:282: (_regAccountType == TmgAccountType.personal
+lib\features\authentication\app_lock_entry_screen.dart:283: ? 'personal_free'
+lib\features\authentication\app_lock_entry_screen.dart:397: final ok = widget.store.loginAsBossWithTrustedAuth(
+lib\features\authentication\app_lock_entry_screen.dart:495: if (_role == 'BOSS' || _role == 'PERSONAL') {
+lib\features\authentication\app_lock_entry_screen.dart:496: final ok = widget.store.loginAsBoss(phoneOrName: phoneInput, pin: pin);
+lib\features\authentication\app_lock_entry_screen.dart:522: if (matchedBiz.isPersonal) {
+lib\features\authentication\app_lock_entry_screen.dart:524: () => _errorMsg = 'Personal accounts do not have staff/cashier logins. Sign in as Owner.',
+lib\features\authentication\app_lock_entry_screen.dart:548: final isPersonal = _regAccountType == TmgAccountType.personal;
+lib\features\authentication\app_lock_entry_screen.dart:555: () => _errorMsg = isPersonal
+lib\features\authentication\app_lock_entry_screen.dart:561: if (!isPersonal && bizName.length < 2) {
+ADDITIONAL MATCHES OMITTED: 262
+
+========================================
+02 WORKER AND SUPERVISOR LOGIN
+========================================
+TOTAL MATCHES: 38
+lib\features\authentication\app_lock_entry_screen.dart:533: final ok = widget.store.loginAsWorker(
+lib\features\authentication\auth_gate_screen.dart:1956: .loginAsWorker(
+lib\services\offline\tmg_store.dart:416: String? activeWorkerId;
+lib\services\offline\tmg_store.dart:418: String? loggedInBranchId;
+lib\services\offline\tmg_store.dart:1995: loggedInBranchId != null &&
+lib\services\offline\tmg_store.dart:1996: loggedInBranchId!.isNotEmpty) {
+lib\services\offline\tmg_store.dart:1998: .where((i) => i.branchId == loggedInBranchId || i.branchId == 'ALL')
+lib\services\offline\tmg_store.dart:2265: activeWorkerId = null;
+lib\services\offline\tmg_store.dart:2267: loggedInBranchId = null;
+lib\services\offline\tmg_store.dart:2351: activeWorkerId = null;
+lib\services\offline\tmg_store.dart:2353: loggedInBranchId = null;
+lib\services\offline\tmg_store.dart:2381: activeWorkerId = null;
+lib\services\offline\tmg_store.dart:2383: loggedInBranchId = null;
+lib\services\offline\tmg_store.dart:2406: activeWorkerId = null;
+lib\services\offline\tmg_store.dart:2408: loggedInBranchId = null;
+lib\services\offline\tmg_store.dart:2415: bool loginAsWorker({
+lib\services\offline\tmg_store.dart:2439: activeWorkerId = w.id;
+lib\services\offline\tmg_store.dart:2441: loggedInBranchId = branch.id;
+ADDITIONAL MATCHES OMITTED: 20
+
+========================================
+03 SUPPLIER LOGIN
+========================================
+TOTAL MATCHES: 23
+lib\features\authentication\app_lock_entry_screen.dart:465: final res = widget.store.loginAsSupplier(
+lib\features\authentication\auth_gate_screen.dart:1745: final res = widget.store.loginAsSupplier(
+lib\features\supplier\supplier_home_screen.dart:55: if (supplier.mustChangePin) {
+lib\features\supplier\supplier_home_screen.dart:160: final err = widget.store.changeCurrentSupplierPin(
+lib\models\supplier_model.dart:24: final bool mustChangePin;
+lib\models\supplier_model.dart:43: this.mustChangePin = true,
+lib\models\supplier_model.dart:63: bool? mustChangePin,
+lib\models\supplier_model.dart:83: mustChangePin: mustChangePin ?? this.mustChangePin,
+lib\models\supplier_model.dart:104: 'mustChangePin': mustChangePin,
+lib\models\supplier_model.dart:124: mustChangePin: (m['mustChangePin'] as bool?) ?? true,
+lib\services\offline\tmg_store.dart:697: final salt = SupplierAuthService.generateSalt();
+lib\services\offline\tmg_store.dart:698: final hash = SupplierAuthService.hashPin(pin, salt);
+lib\services\offline\tmg_store.dart:702: mustChangePin: true,
+lib\services\offline\tmg_store.dart:1790: final SupplierAuthService supplierAuth = SupplierAuthService();
+lib\services\offline\tmg_store.dart:3376: final salt = SupplierAuthService.generateSalt();
+lib\services\offline\tmg_store.dart:3377: final hash = SupplierAuthService.hashPin(pinToHash, salt);
+lib\services\offline\tmg_store.dart:3392: mustChangePin: true,
+lib\services\offline\tmg_store.dart:3507: SupplierAuthResult loginAsSupplier({
+ADDITIONAL MATCHES OMITTED: 5
+
+========================================
+04 PARTNER AND RIDER LOGIN
+========================================
+TOTAL MATCHES: 52
+lib\features\authentication\app_lock_entry_screen.dart:482: final err = widget.store.loginAsPartner(
+lib\features\partners\partner_admin_oversight_card.dart:310: overrideRail: rail,
+lib\features\partners\partner_onboarding_sheet.dart:19: PartnerType _selectedType = PartnerType.deliveryRider;
+lib\features\partners\partner_onboarding_sheet.dart:97: vehicleType: _selectedType == PartnerType.deliveryRider ? _vehicleType : null,
+lib\features\partners\partner_onboarding_sheet.dart:131: if (_selectedType == PartnerType.deliveryRider)
+lib\features\partners\partner_realtime_alert_overlay.dart:45: final partner = widget.store.activePartnerSession;
+lib\features\partners\post_partner_job_sheet.dart:30: PartnerType _partnerType = PartnerType.deliveryRider;
+lib\models\partners\partner_job.dart:194: orElse: () => PartnerType.deliveryRider,
+lib\models\partners\partner_profile.dart:3: deliveryRider,
+lib\models\partners\partner_profile.dart:14: case PartnerType.deliveryRider:
+lib\models\partners\partner_profile.dart:15: return 'Delivery Rider';
+lib\models\partners\partner_profile.dart:29: case PartnerType.deliveryRider:
+lib\models\partners\partner_profile.dart:424: final typeName = (json['type'] ?? PartnerType.deliveryRider.name).toString();
+lib\models\partners\partner_profile.dart:430: type: PartnerType.values.firstWhere((e) => e.name == typeName, orElse: () => PartnerType.deliveryRider),
+lib\models\supplier_order.dart:161: final String driverName;
+lib\models\supplier_order.dart:162: final String driverPhone;
+lib\models\supplier_order.dart:196: this.driverName = '',
+lib\models\supplier_order.dart:197: this.driverPhone = '',
+ADDITIONAL MATCHES OMITTED: 34
+
+========================================
+05 EMAIL AND PASSWORD
+========================================
+TOTAL MATCHES: 6
+lib\features\authentication\verified_email_identity_dialog.dart:160: await FirebaseAuthGuard.sendPasswordResetEmail(email);
+lib\services\firebase\firebase_auth_guard.dart:58: return auth.createUserWithEmailAndPassword(
+lib\services\firebase\firebase_auth_guard.dart:68: return FirebaseAuth.instance.signInWithEmailAndPassword(
+lib\services\firebase\firebase_auth_guard.dart:93: static Future<void> sendPasswordResetEmail(String email) {
+lib\services\firebase\firebase_auth_guard.dart:94: return FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+lib\services\offline\tmg_store.dart:2292: final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+
+========================================
+06 GOOGLE AND MICROSOFT SSO
+========================================
+TOTAL MATCHES: 11
+lib\services\security\enterprise_sso_service.dart:55: final googleProvider = GoogleAuthProvider()
+lib\services\security\enterprise_sso_service.dart:59: ? await auth.signInWithPopup(googleProvider)
+lib\services\security\enterprise_sso_service.dart:60: : await auth.signInWithProvider(googleProvider);
+lib\services\security\enterprise_sso_service.dart:62: final msProvider = OAuthProvider('microsoft.com')
+lib\services\security\enterprise_sso_service.dart:66: ? await auth.signInWithPopup(msProvider)
+lib\services\security\enterprise_sso_service.dart:67: : await auth.signInWithProvider(msProvider);
+lib\services\security\enterprise_sso_service.dart:194: await auth.signInWithRedirect(GoogleAuthProvider());
+lib\services\security\enterprise_sso_service.dart:196: await auth.signInWithRedirect(OAuthProvider('microsoft.com'));
+lib\services\security\enterprise_sso_service.dart:222: final provider = OAuthProvider('apple.com')
+lib\services\security\enterprise_sso_service.dart:226: return FirebaseAuth.instance.signInWithPopup(provider);
+lib\services\security\enterprise_sso_service.dart:228: return FirebaseAuth.instance.signInWithProvider(provider);
+
+========================================
+07 BIOMETRIC LOGIN
+========================================
+TOTAL MATCHES: 62
+lib\features\authentication\app_lock_entry_screen.dart:59: bool _biometricAvailable = false;
+lib\features\authentication\app_lock_entry_screen.dart:60: String _biometricLabel = 'Unlock with Fingerprint / Face ID';
+lib\features\authentication\app_lock_entry_screen.dart:61: final LocalAuthentication _localAuth = LocalAuthentication();
+lib\features\authentication\app_lock_entry_screen.dart:258: _checkBiometrics();
+lib\features\authentication\app_lock_entry_screen.dart:316: Future<void> _checkBiometrics() async {
+lib\features\authentication\app_lock_entry_screen.dart:320: final canCheck = await _localAuth.canCheckBiometrics;
+lib\features\authentication\app_lock_entry_screen.dart:322: final enrolled = await _localAuth.getAvailableBiometrics();
+lib\features\authentication\app_lock_entry_screen.dart:324: final hasFace = enrolled.contains(BiometricType.face);
+lib\features\authentication\app_lock_entry_screen.dart:325: final hasFinger = enrolled.contains(BiometricType.fingerprint);
+lib\features\authentication\app_lock_entry_screen.dart:327: ? 'Unlock with Face ID / Fingerprint'
+lib\features\authentication\app_lock_entry_screen.dart:329: ? 'Unlock with Face ID'
+lib\features\authentication\app_lock_entry_screen.dart:331: ? 'Unlock with Fingerprint'
+lib\features\authentication\app_lock_entry_screen.dart:332: : 'Unlock with Device Biometrics';
+lib\features\authentication\app_lock_entry_screen.dart:335: _biometricAvailable = true;
+lib\features\authentication\app_lock_entry_screen.dart:336: _biometricLabel = label;
+lib\features\authentication\app_lock_entry_screen.dart:366: Future<void> _handleBiometricUnlock() async {
+lib\features\authentication\app_lock_entry_screen.dart:370: () => _errorMsg = 'Register or sign in once with your PIN before using Biometric Unlock.',
+lib\features\authentication\app_lock_entry_screen.dart:375: final didAuth = await _localAuth.authenticate(
+ADDITIONAL MATCHES OMITTED: 44
+
+========================================
+08 LOGOUT AND SESSION CLEARING
+========================================
+TOTAL MATCHES: 17
+lib\features\authentication\auth_gate_screen.dart:1750: await FirebaseAuthGuard.signOutCurrent();
+lib\features\authentication\auth_gate_screen.dart:1828: await FirebaseAuthGuard.signOutCurrent();
+lib\features\authentication\auth_gate_screen.dart:1954: await FirebaseAuthGuard.signOutCurrent();
+lib\services\firebase\firebase_auth_guard.dart:40: static Future<void> signOutCurrent() async {
+lib\services\firebase\firebase_auth_guard.dart:42: await FirebaseAuth.instance.signOut();
+lib\services\offline\tmg_store.dart:2333: await FirebaseAuth.instance.signOut();
+lib\services\offline\tmg_store.dart:3124: currentUserRole = null;
+lib\services\offline\tmg_store.dart:3135: supplierAuth.logout();
+lib\services\offline\tmg_store.dart:5191: logout();
+lib\services\offline\tmg_store.dart:5197: Future<void> logoutAllDevices() async {
+lib\services\offline\tmg_store.dart:5222: await logout(signOutCloud: true);
+lib\services\offline\tmg_store.dart:5225: Future<void> logout({bool signOutCloud = true}) async {
+lib\services\offline\tmg_store.dart:5227: currentUserRole = null;
+lib\services\offline\tmg_store.dart:5241: supplierAuth.logout();
+lib\services\offline\tmg_store.dart:5246: await FirebaseAuthGuard.signOutCurrent();
+lib\services\security\device_session_service.dart:337: await FirebaseAuth.instance.signOut();
+lib\services\security\device_session_service.dart:344: await FirebaseAuth.instance.signOut();
+
+========================================
+09 FAILED LOGIN AND LOCKOUT
+========================================
+TOTAL MATCHES: 29
+lib\features\authentication\app_lock_entry_screen.dart:441: if (widget.store.isLoginLockedOut) {
+lib\features\authentication\app_lock_entry_screen.dart:499: () => _errorMsg = widget.store.isLoginLockedOut
+lib\features\authentication\auth_gate_screen.dart:1115: if (widget.store.isLoginLockedOut) ...[
+lib\features\authentication\auth_gate_screen.dart:1731: if (widget.store.isLoginLockedOut) {
+lib\features\authentication\auth_gate_screen.dart:1872: widget.store.isLoginLockedOut
+lib\features\authentication\verified_email_identity_dialog.dart:84: 'invalid-credential' ||
+lib\services\firebase\cloud_account_sync_service.dart:517: case 'too-many-requests':
+lib\services\firebase\cloud_account_sync_service.dart:520: case 'invalid-credential':
+lib\services\offline\tmg_store.dart:429: int failedLoginAttempts = 0;
+lib\services\offline\tmg_store.dart:430: DateTime? loginLockedUntil;
+lib\services\offline\tmg_store.dart:2230: bool get isLoginLockedOut =>
+lib\services\offline\tmg_store.dart:2231: loginLockedUntil != null && DateTime.now().isBefore(loginLockedUntil!);
+lib\services\offline\tmg_store.dart:2234: if (!isLoginLockedOut) return 0;
+lib\services\offline\tmg_store.dart:2235: final sec = loginLockedUntil!.difference(DateTime.now()).inSeconds;
+lib\services\offline\tmg_store.dart:2240: failedLoginAttempts++;
+lib\services\offline\tmg_store.dart:2241: if (failedLoginAttempts >= 5) {
+lib\services\offline\tmg_store.dart:2242: loginLockedUntil = DateTime.now().add(const Duration(seconds: 60));
+lib\services\offline\tmg_store.dart:2243: failedLoginAttempts = 0;
+ADDITIONAL MATCHES OMITTED: 11
+
+========================================
+10 ACCOUNT RECOVERY
+========================================
+TOTAL MATCHES: 13
+lib\features\authentication\app_lock_entry_screen.dart:893: final err = widget.store.recoverBossPin(
+lib\features\authentication\auth_gate_screen.dart:720: final ok = widget.store.recoverAdminPinWithHqCode(
+lib\features\authentication\verified_email_identity_dialog.dart:149: Future<void> _sendPasswordReset() async {
+lib\features\authentication\verified_email_identity_dialog.dart:160: await FirebaseAuthGuard.sendPasswordResetEmail(email);
+lib\features\authentication\verified_email_identity_dialog.dart:255: onPressed: _busy ? null : _sendPasswordReset,
+lib\features\supplier\supplier_home_screen.dart:160: final err = widget.store.changeCurrentSupplierPin(
+lib\services\firebase\firebase_auth_guard.dart:93: static Future<void> sendPasswordResetEmail(String email) {
+lib\services\firebase\firebase_auth_guard.dart:94: return FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+lib\services\offline\tmg_store.dart:684: String? resetSupplierPin({
+lib\services\offline\tmg_store.dart:2504: String? recoverBossPin({
+lib\services\offline\tmg_store.dart:2576: bool recoverAdminPinWithHqCode({
+lib\services\offline\tmg_store.dart:3567: String? changeCurrentSupplierPin({
+lib\services\offline\tmg_store.dart:3602: String? resetSupplierPinByBoss({
+
+========================================
+11 DEVICE AND CLOUD CONTINUITY
+========================================
+TOTAL MATCHES: 157
+lib\features\authentication\app_lock_entry_screen.dart:765: 'Recover your local 4-digit PIN, restore an existing cloud workspace, or sign in after continuing offline.',
+lib\features\authentication\app_lock_entry_screen.dart:799: 'Restore verified workspace across devices or verify pending email',
+lib\features\authentication\app_lock_entry_screen.dart:1523: Icons.restore,
+lib\features\authentication\auth_gate_screen.dart:489: "1. Data Ownership: Every product, receipt, customer record, financial ledger, and document you create in TMG Enterprise belongs exclusively to your business or personal  [TRUNCATED]
+lib\features\authentication\auth_gate_screen.dart:1792: var cloudSessionReady = false;
+lib\features\authentication\auth_gate_screen.dart:1823: cloudSessionReady = true;
+lib\features\authentication\auth_gate_screen.dart:1831: if (cloudSessionReady) {
+lib\features\authentication\auth_gate_screen.dart:1858: if (!cloudSessionReady) {
+lib\features\authentication\auth_gate_screen.dart:1932: var cloudSessionReady = false;
+lib\features\authentication\auth_gate_screen.dart:1949: cloudSessionReady = true;
+lib\features\authentication\auth_gate_screen.dart:1963: if (cloudSessionReady || localSessionReady) {
+lib\features\authentication\auth_gate_screen.dart:1979: if (cloudSessionReady) {
+lib\features\authentication\auth_gate_screen.dart:1987: if (!cloudSessionReady) {
+lib\features\authentication\auth_gate_screen.dart:2172: .hydrateCloudTenantToSession(t);
+lib\features\partners\partner_admin_oversight_card.dart:437: icon: const Icon(Icons.restore_rounded, size: 17),
+lib\features\partners\partner_realtime_alert_overlay.dart:10: /// anywhere in the app (including live Firestore snapshots from other devices).
+lib\models\domain_event_model.dart:51: final String deviceId;
+lib\models\domain_event_model.dart:66: required this.deviceId,
+ADDITIONAL MATCHES OMITTED: 139
+
+========================================
+12 ROLE AND TENANT SECURITY
+========================================
+TOTAL MATCHES: 892
+lib\features\authentication\app_lock_entry_screen.dart:76: String? _createdBusinessId;
+lib\features\authentication\app_lock_entry_screen.dart:398: businessId: target.id,
+lib\features\authentication\app_lock_entry_screen.dart:534: businessId: matchedBiz.id,
+lib\features\authentication\app_lock_entry_screen.dart:658: _createdBusinessId = widget.store.businesses.first.id;
+lib\features\authentication\app_lock_entry_screen.dart:678: final businessId = _createdBusinessId;
+lib\features\authentication\app_lock_entry_screen.dart:679: if (businessId == null) {
+lib\features\authentication\app_lock_entry_screen.dart:709: (candidate) => candidate.id == businessId,
+lib\features\authentication\app_lock_entry_screen.dart:712: businessId: business.id,
+lib\features\authentication\auth_gate_screen.dart:812: '\u2022 Executive 360\u00B0 CEO Command, 12-Role RBAC, Legal Hold & Paymob/Flutterwave/WhatsApp',
+lib\features\authentication\auth_gate_screen.dart:839: businessId: widget.store.activeBusiness.id,
+lib\features\authentication\auth_gate_screen.dart:855: businessId: widget.store.activeBusiness.id,
+lib\features\authentication\auth_gate_screen.dart:862: businessId: widget.store.activeBusiness.id,
+lib\features\authentication\auth_gate_screen.dart:887: businessId: widget.store.activeBusiness.id,
+lib\features\authentication\auth_gate_screen.dart:1796: businessId: biz.id,
+lib\features\authentication\auth_gate_screen.dart:1802: businessId: biz.id,
+lib\features\authentication\auth_gate_screen.dart:1850: businessId: biz.id,
+lib\features\authentication\auth_gate_screen.dart:1937: businessId: matchedBiz.id,
+lib\features\authentication\auth_gate_screen.dart:1943: businessId: matchedBiz.id,
+ADDITIONAL MATCHES OMITTED: 874
+
+========================================
+13 AUTHENTICATION TESTS
+========================================
+TOTAL MATCHES: 700
+test\ai_marketing_studio_phase0_security_test.dart:33: test('P0-02: Offline fallback campaigns are explicitly marked as fallback drafts', () async {
+test\ai_marketing_studio_phase0_security_test.dart:49: expect(draft.isFallbackDraft, isTrue);
+test\ai_marketing_studio_phase0_security_test.dart:50: expect(draft.generationSource, 'deterministic_fallback');
+test\ai_marketing_studio_phase0_security_test.dart:51: expect(draft.hasValidApproval, isFalse);
+test\ai_marketing_studio_phase0_security_test.dart:54: test('P0-03: Human approval binds SHA-256 content hash and invalidates on any edit', () async {
+test\ai_marketing_studio_phase0_security_test.dart:80: expect(approved.status, MarketingCampaignStatus.approved);
+test\ai_marketing_studio_phase0_security_test.dart:81: expect(approved.approvedByUid, 'uid_owner_01');
+test\ai_marketing_studio_phase0_security_test.dart:82: expect(approved.approvedContentHash, isNotNull);
+test\ai_marketing_studio_phase0_security_test.dart:83: expect(approved.hasValidApproval, isTrue);
+test\ai_marketing_studio_phase0_security_test.dart:87: expect(tampered.hasValidApproval, isFalse);
+test\ai_marketing_studio_phase0_security_test.dart:88: await expectLater(repo.saveCampaign(tampered), throwsA(isA<StateError>()));
+test\ai_marketing_studio_phase0_security_test.dart:94: expect(edited.status, MarketingCampaignStatus.needsReview);
+test\ai_marketing_studio_phase0_security_test.dart:95: expect(edited.approvedByUid, isNull);
+test\ai_marketing_studio_phase0_security_test.dart:96: expect(edited.approvedContentHash, isNull);
+test\ai_marketing_studio_phase0_security_test.dart:97: expect(edited.hasValidApproval, isFalse);
+test\ai_marketing_studio_phase0_security_test.dart:100: test('P0-01: firestore.rules enforces tenant membership & approval hash for marketing collections', () {
+test\ai_marketing_studio_phase0_security_test.dart:102: expect(
+test\ai_marketing_studio_phase0_security_test.dart:106: expect(
+ADDITIONAL MATCHES OMITTED: 682
+
+=== KEY AUTHENTICATION FILES ===
+PRESENT: lib\features\authentication\app_lock_entry_screen.dart
+PRESENT: lib\features\authentication\auth_gate_screen.dart
+PRESENT: lib\services\offline\tmg_store.dart
+PRESENT: lib\services\firebase\firebase_auth_guard.dart
+PRESENT: lib\services\firebase\cloud_account_sync_service.dart
+PRESENT: lib\services\security\enterprise_sso_service.dart
+PRESENT: lib\services\security\device_session_service.dart
+
+=== AUDIT LIMITATIONS ===
+Static matches do not prove successful authentication.
+Actual Windows and Android login tests are still required.
+Cross-device restoration requires separate runtime evidence.
+Server-side role enforcement requires backend verification.
+No application source code was changed.

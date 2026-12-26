@@ -1,0 +1,433 @@
+﻿
+========================================
+FILE: lib\features\authentication\app_lock_entry_screen.dart
+========================================
+425:     _phoneCtrl.dispose();
+426:     _pinCtrl.dispose();
+427:     _regBizCtrl.dispose();
+428:     _regOwnerCtrl.dispose();
+429:     _regPhoneCtrl.dispose();
+430:     _regBranchCtrl.dispose();
+431:     _regOpenTimeCtrl.dispose();
+432:     _regCloseTimeCtrl.dispose();
+433:     _regOwnerPinCtrl.dispose();
+434:     _regCashierPinCtrl.dispose();
+435:     _regPaymentRefCtrl.dispose();
+436:     super.dispose();
+437:   }
+438: 
+439:   void _handleSignIn() {
+440:     setState(() => _errorMsg = null);
+441:     if (widget.store.isLoginLockedOut) {
+442:       setState(
+443:         () => _errorMsg =
+444:             'Too many failed PIN attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.',
+445:       );
+446:       return;
+447:     }
+448: 
+449:     final pin = _pinCtrl.text.trim();
+450:     final phoneInput = _fullSignInPhone.trim().isNotEmpty
+451:         ? _fullSignInPhone.trim()
+452:         : _phoneCtrl.text.trim();
+453: 
+454:     if (_role == 'ADMIN') {
+455:       if (widget.store.loginAsAdmin(pin)) return;
+456:       setState(() => _errorMsg = 'Invalid Super Admin Master PIN.');
+457:       return;
+458:     }
+459: 
+460:     if (_role == 'SUPPLIER') {
+461:       if (pin.length != 6) {
+462:         setState(() => _errorMsg = 'Enter your 6-digit Supplier PIN.');
+463:         return;
+464:       }
+465:       final res = widget.store.loginAsSupplier(
+466:         phoneOrCode: phoneInput,
+467:         plainPin: pin,
+468:       );
+469:       if (!res.success) {
+470:         setState(
+471:           () => _errorMsg =
+472:               res.error ?? 'Invalid Supplier phone/code or 6-digit PIN.',
+473:         );
+474:       }
+475:       return;
+
+========================================
+FILE: lib\features\authentication\auth_gate_screen.dart
+========================================
+690:                           mainAxisSize: MainAxisSize.min,
+691:                           children: [
+692:                             TextField(
+693:                               controller: hqCtrl,
+694:                               decoration: const InputDecoration(
+695:                                 labelText: 'HQ Master Recovery Code',
+696:                                 hintText: 'Enter HQ Master Recovery Code',
+697:                                 border: OutlineInputBorder(),
+698:                               ),
+699:                             ),
+700:                             const SizedBox(height: 10),
+701:                             TextField(
+702:                               controller: newPinCtrl,
+703:                               obscureText: true,
+704:                               keyboardType: TextInputType.number,
+705:                               maxLength: 6,
+706:                               decoration: const InputDecoration(
+707:                                 labelText: 'New Super Admin PIN (4-6 digits)',
+708:                                 border: OutlineInputBorder(),
+709:                               ),
+710:                             ),
+711:                           ],
+712:                         ),
+713:                         actions: [
+714:                           TextButton(
+715:                             onPressed: () => Navigator.pop(rCtx),
+716:                             child: const Text('Cancel'),
+717:                           ),
+718:                           ElevatedButton(
+719:                             onPressed: () {
+720:                               final ok = widget.store.recoverAdminPinWithHqCode(
+721:                                 recoveryCode: hqCtrl.text,
+722:                                 newPin: newPinCtrl.text,
+723:                               );
+724:                               if (ok &&
+725:                                   widget.store.loginAsAdmin(
+726:                                     newPinCtrl.text.trim(),
+727:                                   )) {
+728:                                 Navigator.pop(rCtx);
+729:                               } else {
+730:                                 _showError(
+731:                                   'Invalid HQ Recovery Code or PIN (must be 4-6 digits).',
+732:                                 );
+733:                               }
+734:                             },
+735:                             child: const Text('Save & Unlock HQ'),
+736:                           ),
+737:                         ],
+738:                       ),
+739:                     );
+740:                   },
+741:                   icon: const Icon(Icons.lock_reset, size: 16),
+742:                   label: const Text(
+743:                     'Set / Reset Admin PIN',
+744:                     style: TextStyle(fontSize: 12),
+745:                   ),
+746:                 ),
+747:               ),
+748:             ],
+749:           ),
+750:           actions: [
+751:             TextButton(
+752:               onPressed: () => Navigator.pop(ctx),
+753:               child: const Text('Cancel'),
+754:             ),
+755:             ElevatedButton(
+756:               onPressed: () {
+757:                 if (widget.store.loginAsAdmin(pinCtrl.text.trim())) {
+758:                   Navigator.pop(ctx);
+759:                 } else {
+760:                   _showError(
+761:                     'Invalid Super Admin PIN. Tap "Set / Reset Admin PIN" if not configured yet.',
+762:                   );
+763:                 }
+764:               },
+765:               child: const Text('Unlock HQ'),
+766:             ),
+767:           ],
+768:         ),
+769:       );
+770:     }
+771:   }
+772: 
+773:   void _showDemoPickerDialog() {
+774:     showDialog(
+775:       context: context,
+776:       builder: (ctx) => AlertDialog(
+777:         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+778:         scrollable: true,
+779:         title: const Row(
+780:           children: [
+
+========================================
+FILE: lib\services\security\enterprise_sso_service.dart
+========================================
+55:         final googleProvider = GoogleAuthProvider()
+56:           ..addScope('email')
+57:           ..addScope('profile');
+58:         cred = kIsWeb
+59:             ? await auth.signInWithPopup(googleProvider)
+60:             : await auth.signInWithProvider(googleProvider);
+61:       } else {
+62:         final msProvider = OAuthProvider('microsoft.com')
+63:           ..addScope('email')
+64:           ..addScope('profile');
+65:         cred = kIsWeb
+66:             ? await auth.signInWithPopup(msProvider)
+67:             : await auth.signInWithProvider(msProvider);
+68:       }
+69: 
+70:       final user = cred.user;
+71:       final email = (user?.email ?? '').trim();
+72:       final displayName = (user?.displayName ?? '').trim();
+73:       final actorLabel = displayName.isNotEmpty ? displayName : email;
+74: 
+75:       // 1. Check Super Admin custom claims or HQ admin email
+76:       Map<String, dynamic> claims = const {};
+77:       try {
+78:         final tokenRes = await user?.getIdTokenResult();
+79:         claims = tokenRes?.claims ?? const {};
+80:       } catch (_) {}
+81: 
+82:       final rawRoles = claims['roles'];
+83:       final claimRoles = <String>{
+84:         if (rawRoles is List) ...rawRoles.map((r) => r.toString().toLowerCase()),
+85:         if (claims['role'] is String) (claims['role'] as String).toLowerCase(),
+86:       };
+87:       final isSuperAdmin = claims['admin'] == true ||
+88:           claimRoles.contains('admin') ||
+89:           claimRoles.contains('super_admin') ||
+90:           email.toLowerCase() == 'info@tmgbusinessconsulting.com';
+91: 
+92:       if (isSuperAdmin && store.loginAsAdmin(store.adminMasterPin)) {
+93:         AuditLogService.record(
+94:           businessId: 'ADMIN_GLOBAL',
+95:           actorName: actorLabel,
+96:           actorRole: 'ADMIN',
+97:           action: 'ENTERPRISE_SSO_ADMIN_LOGIN',
+98:           details: 'Super Admin signed in via $label ($email)',
+99:         );
+100:         return EnterpriseSsoResult(
+101:           success: true,
+102:           message: 'Signed in via $label as TMG Super Admin',
+103:           email: email,
+104:           displayName: displayName,
+105:         );
+106:       }
+107: 
+108:       // 2. Strict Business Owner (BOSS) match ï¿½ no shared-device fallback
+109:       final lowerEmail = email.toLowerCase();
+110:       final lowerName = displayName.toLowerCase();
+
+========================================
+FILE: lib\services\governance\platform_admin_access_service.dart
+========================================
+1: import 'package:firebase_auth/firebase_auth.dart';
+2: import 'package:firebase_core/firebase_core.dart';
+3: import '../offline/tmg_store.dart';
+4: 
+5: class PlatformAdminDecision {
+6:   final bool allowed;
+7:   final bool hasVerifiedFirebaseSession;
+8:   final String actorName;
+9:   final String actorUid;
+10:   final String? denialReason;
+11: 
+12:   const PlatformAdminDecision({
+13:     required this.allowed,
+14:     required this.hasVerifiedFirebaseSession,
+15:     required this.actorName,
+16:     required this.actorUid,
+17:     this.denialReason,
+18:   });
+19: }
+20: 
+21: class PlatformAdminAccessService {
+22:   static const Set<String> _authorizedPlatformRoles = <String>{
+23:     'ADMIN',
+24:     'SUPER_ADMIN',
+25:     'PLATFORM_ADMIN',
+26:   };
+27: 
+28:   static String _resolveVerifiedFirebaseUid() {
+29:     try {
+30:       if (Firebase.apps.isEmpty) return '';
+31:       return (FirebaseAuth.instance.currentUser?.uid ?? '').trim();
+32:     } catch (_) {
+33:       return '';
+34:     }
+35:   }
+36: 
+37:   static PlatformAdminDecision evaluate(
+38:     TmgStore store, {
+39:     String? overrideActorUid,
+40:   }) {
+41:     final role = (store.currentUserRole ?? '').trim().toUpperCase();
+42:     if (!_authorizedPlatformRoles.contains(role)) {
+43:       return const PlatformAdminDecision(
+44:         allowed: false,
+45:         hasVerifiedFirebaseSession: false,
+46:         actorName: '',
+47:         actorUid: '',
+48:         denialReason: 'ACCESS DENIED â€” TMG PLATFORM SUPER ADMIN ONLY',
+49:       );
+50:     }
+51:     final actorName = store.loggedInUserName.trim();
+52:     // Never substitute activeBusinessId (a tenant workspace ID) as an administrator UID.
+53:     final resolvedUid = (overrideActorUid ?? _resolveVerifiedFirebaseUid()).trim();
+54:     if (actorName.isEmpty) {
+55:       return PlatformAdminDecision(
+56:         allowed: false,
+57:         hasVerifiedFirebaseSession: resolvedUid.isNotEmpty,
+58:         actorName: '',
+59:         actorUid: resolvedUid,
+60:         denialReason: 'Authenticated administrator identity is required for platform actions.',
+61:       );
+62:     }
+63:     return PlatformAdminDecision(
+64:       allowed: true,
+65:       hasVerifiedFirebaseSession: resolvedUid.isNotEmpty,
+66:       actorName: actorName,
+67:       actorUid: resolvedUid,
+68:     );
+69:   }
+70: 
+71:   static String? validatePaymentApproval({
+72:     required TmgStore store,
+73:     required Map<String, dynamic> intent,
+74:     String? overrideActorUid,
+75:   }) {
+76:     final decision = evaluate(store, overrideActorUid: overrideActorUid);
+77:     if (!decision.allowed) {
+78:       return decision.denialReason ?? 'Unauthorized platform administrator.';
+79:     }
+80:     final paymentId = (intent['paymentId'] ?? '').toString().trim();
+81:     if (paymentId.isEmpty) {
+82:       return 'Missing payment intent reference ID.';
+83:     }
+84:     final provider = (intent['provider'] ?? '').toString().trim();
+85:     if (provider.isEmpty) {
+86:       return 'Missing payment provider attribution.';
+87:     }
+88:     final currency = (intent['currency'] ?? '').toString().trim();
+89:     if (currency.isEmpty) {
+90:       return 'Missing transaction currency code.';
+91:     }
+92:     final amount = double.tryParse((intent['amount'] ?? '0').toString()) ?? 0.0;
+93:     if (amount <= 0) {
+94:       return 'Invalid payment amount ($amount). Provider confirmation required.';
+95:     }
+96:     final status = (intent['status'] ?? 'PENDING').toString().trim().toUpperCase();
+97:     if (status == 'VERIFIED' || status == 'ACTIVE' || status == 'REJECTED') {
+98:       return 'Payment intent $paymentId has already been processed ($status).';
+99:     }
+100:     return null;
+101:   }
+102: }
+
+========================================
+FILE: lib\services\firebase\firebase_auth_guard.dart
+========================================
+1: import 'package:firebase_auth/firebase_auth.dart';
+2: import 'package:firebase_core/firebase_core.dart';
+3: import 'package:flutter/foundation.dart';
+4: 
+5: class FirebaseAuthGuard {
+6:   static bool get isFirebaseReady => Firebase.apps.isNotEmpty;
+7: 
+8:   static User? get currentUser {
+9:     try {
+10:       return isFirebaseReady ? FirebaseAuth.instance.currentUser : null;
+11:     } catch (_) {
+12:       return null;
+13:     }
+14:   }
+15: 
+16:   static bool get hasVerifiedEmailIdentity {
+17:     final user = currentUser;
+18:     return user != null && !user.isAnonymous && user.emailVerified;
+19:   }
+20: 
+21:   static Future<bool> hasActiveLocalActor({String? businessId}) async {
+22:     final user = currentUser;
+23:     if (user == null || user.isAnonymous) return false;
+24:     final claims = (await user.getIdTokenResult()).claims ?? const <String, dynamic>{};
+25:     return claims['actorSession'] == true &&
+26:         (businessId == null || claims['businessId'] == businessId) &&
+27:         claims['role'] is String &&
+28:         claims['branchId'] is String &&
+29:         claims['deviceId'] is String;
+30:   }
+31: 
+32:   static String? get currentUid {
+33:     return currentUser?.uid;
+34:   }
+35: 
+36:   static String? get currentEmail {
+37:     return currentUser?.email;
+38:   }
+39: 
+40:   static Future<void> signOutCurrent() async {
+41:     if (!isFirebaseReady) return;
+42:     await FirebaseAuth.instance.signOut();
+43:   }
+44: 
+45:   static Future<UserCredential> createOrLinkEmailAccount({
+46:     required String email,
+47:     required String password,
+48:   }) async {
+49:     final auth = FirebaseAuth.instance;
+50:     final credential = EmailAuthProvider.credential(
+51:       email: email.trim(),
+52: [SENSITIVE LINE REDACTED]
+53:     );
+54:     final user = auth.currentUser;
+55:     if (user?.isAnonymous ?? false) {
+56:       return user!.linkWithCredential(credential);
+57:     }
+58:     return auth.createUserWithEmailAndPassword(
+59:       email: email.trim(),
+60: [SENSITIVE LINE REDACTED]
+61:     );
+62:   }
+63: 
+64:   static Future<UserCredential> signInWithEmail({
+65:     required String email,
+66:     required String password,
+67:   }) {
+68:     return FirebaseAuth.instance.signInWithEmailAndPassword(
+69:       email: email.trim(),
+70: [SENSITIVE LINE REDACTED]
+71:     );
+72:   }
+73: 
+74:   static Future<void> sendEmailVerification() async {
+75:     final user = FirebaseAuth.instance.currentUser;
+76:     if (user == null || user.isAnonymous) {
+77:       throw StateError(
+78:         'Sign in with an email account before requesting verification.',
+79:       );
+80:     }
+81:     if (!user.emailVerified) await user.sendEmailVerification();
+82:   }
+83: 
+84:   static Future<bool> reloadAndCheckEmailVerification() async {
+85:     final user = FirebaseAuth.instance.currentUser;
+86:     if (user == null || user.isAnonymous) return false;
+87:     await user.reload();
+88:     final refreshedUser = FirebaseAuth.instance.currentUser;
+89:     await refreshedUser?.getIdToken(true);
+90:     return refreshedUser?.emailVerified ?? false;
+91:   }
+92: 
+93:   static Future<void> sendPasswordResetEmail(String email) {
+94:     return FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+95:   }
+96: 
+97:   static Future<void> reauthenticateAndVerifyNewEmail({
+98:     required String currentPassword,
+99:     required String newEmail,
+100:   }) async {
+101:     final user = FirebaseAuth.instance.currentUser;
+102:     if (user == null || user.isAnonymous || (user.email ?? '').trim().isEmpty) {
+103:       throw StateError('Sign in with your verified email account before changing email.');
+104:     }
+105:     final cred = EmailAuthProvider.credential(
+106:       email: user.email!.trim(),
+107: [SENSITIVE LINE REDACTED]
+108:     );
+109:     await user.reauthenticateWithCredential(cred);
+110:     await user.verifyBeforeUpdateEmail(newEmail.trim());
+
+READ-ONLY SOURCE INSPECTION
+Live Firebase authentication not tested.

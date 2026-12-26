@@ -1,0 +1,558 @@
+﻿
+========================================
+FILE: lib\features\authentication\verified_email_identity_dialog.dart
+========================================
+45:   Future<void> _submit() async {
+46:     final email = _emailController.text.trim();
+47: [SENSITIVE LINE REDACTED]
+48:     if (!email.contains('@') || password.isEmpty) {
+49:       setState(() => _error = 'Enter a valid email address and password.');
+50:       return;
+51:     }
+52: 
+53:     setState(() {
+54:       _busy = true;
+55:       _error = null;
+56:     });
+57:     try {
+58:       final credential = _createAccount
+59:           ? await FirebaseAuthGuard.createOrLinkEmailAccount(
+60:               email: email,
+61: [SENSITIVE LINE REDACTED]
+62:             )
+63:           : await FirebaseAuthGuard.signInWithEmail(
+64:               email: email,
+65: [SENSITIVE LINE REDACTED]
+66:             );
+67:       final user = credential.user;
+68:       if (user == null) {
+69:         setState(
+70:           () => _error = 'Firebase did not return an authenticated user.',
+71:         );
+72:         return;
+73:       }
+74:       if (user.emailVerified) {
+75:         if (mounted) Navigator.of(context).pop(true);
+76:         return;
+77:       }
+78:       await FirebaseAuthGuard.sendEmailVerification();
+79:       if (mounted) setState(() => _awaitingVerification = true);
+80:     } on FirebaseAuthException catch (error) {
+81:       if (!mounted) return;
+82:       final message = switch (error.code) {
+83:         'email-already-in-use' || 'credential-already-in-use' => 'This email already belongs to an account. Sign in to that account; existing local data will not be merged automatically.',
+84:         'invalid-credential' ||
+85:         'wrong-password' ||
+86:         'user-not-found' => 'The email or password is not correct.',
+87:         'weak-password' => 'Choose a stronger password.',
+88:         'operation-not-allowed' =>
+89:           'Email/password sign-in is not enabled for this Firebase project.',
+90:         'network-request-failed' =>
+91:           'Could not reach Firebase. Check your connection and try again.',
+92:         _ => 'Email authentication failed. Please try again.',
+93:       };
+94:       setState(() => _error = message);
+95:     } catch (error) {
+96:       if (mounted) setState(() => _error = error.toString());
+97:     } finally {
+98:       if (mounted) setState(() => _busy = false);
+99:     }
+100:   }
+101: 
+102:   Future<void> _checkVerification() async {
+103:     setState(() {
+104:       _busy = true;
+105:       _error = null;
+106:     });
+107:     try {
+108:       final verified =
+109:           await FirebaseAuthGuard.reloadAndCheckEmailVerification();
+110:       if (!mounted) return;
+111:       if (verified) {
+112:         Navigator.of(context).pop(true);
+113:       } else {
+114:         setState(
+115:           () => _error = 'Email verification is not confirmed yet. Open the verification message, then try again.',
+116:         );
+117:       }
+118:     } catch (_) {
+119:       if (mounted) {
+120:         setState(() => _error = 'Could not refresh verification status.');
+121:       }
+122:     } finally {
+123:       if (mounted) setState(() => _busy = false);
+124:     }
+125:   }
+126: 
+127:   Future<void> _resendVerification() async {
+128:     setState(() {
+129:       _busy = true;
+130:       _error = null;
+131:     });
+132:     try {
+133:       await FirebaseAuthGuard.sendEmailVerification();
+134:       if (mounted) {
+135:         setState(
+136:           () =>
+137:               _infoMessage = 'A new verification link was sent to your inbox.',
+138:         );
+139:       }
+140:     } catch (_) {
+141:       if (mounted) {
+142:         setState(() => _error = 'Could not resend the verification message.');
+143:       }
+144:     } finally {
+145:       if (mounted) setState(() => _busy = false);
+146:     }
+147:   }
+148: 
+149:   Future<void> _sendPasswordReset() async {
+150:     final email = _emailController.text.trim();
+151:     if (!email.contains('@')) {
+152:       setState(() => _error = 'Enter your email address first.');
+153:       return;
+154:     }
+155:     setState(() {
+
+========================================
+FILE: lib\services\firebase\cloud_account_sync_service.dart
+========================================
+120:   static Future<({bool ok, bool emailVerified, String message})>
+121:       registerAndSendActivation({
+122:     required String email,
+123:     required String password,
+124:     required BusinessModel business,
+125:   }) async {
+126:     final cleanEmail = email.trim();
+127:     if (!cleanEmail.contains('@') || password.trim().length < 6) {
+128:       return (
+129:         ok: false,
+130:         emailVerified: false,
+131:         message: 'Enter a valid email and a password of at least 6 characters.'
+132:       );
+133:     }
+134:     if (!FirebaseAuthGuard.isFirebaseReady) {
+135:       await persistIdentity(
+136:         email: cleanEmail,
+137:         businessId: business.id,
+138:         emailVerified: false,
+139:       );
+140:       return (
+141:         ok: false,
+142:         emailVerified: false,
+143:         message:
+144:             'Cloud is offline. Your workspace is saved locally â€” tap Activate Cloud when reconnected.'
+145:       );
+146:     }
+147:     try {
+148:       await FirebaseAuthGuard.createOrLinkEmailAccount(
+149:         email: cleanEmail,
+150: [SENSITIVE LINE REDACTED]
+151:       );
+152:       await FirebaseAuthGuard.sendEmailVerification();
+153:       _lastVerificationSentAt = DateTime.now();
+154: 
+155:       await persistIdentity(
+156:         email: cleanEmail,
+157:         uid: FirebaseAuthGuard.currentUser?.uid,
+158:         businessId: business.id,
+159:         emailVerified: false,
+160:       );
+161:       return (
+162:         ok: true,
+163:         emailVerified: false,
+164:         message:
+165:             'Activation link sent to $cleanEmail. Click the link in your inbox, then tap "I\'ve Verified, Continue".'
+166:       );
+167:     } on FirebaseAuthException catch (e) {
+168:       return (
+169:         ok: false,
+170:         emailVerified: false,
+171:         message: _friendlyAuthError(e),
+172:       );
+173:     } catch (e) {
+174:       return (
+175:         ok: false,
+176:         emailVerified: false,
+177:         message: 'Registration failed: $e'
+178:       );
+179:     }
+180:   }
+181: 
+182:   static Future<({bool ok, String message})> resendVerificationEmail() async {
+183:     final waitSeconds = remainingResendCooldownSeconds;
+184:     if (waitSeconds > 0) {
+185:       return (
+186:         ok: false,
+187:         message:
+188:             'Please wait ${waitSeconds}s before requesting another verification link.'
+189:       );
+190:     }
+191:     final user = FirebaseAuthGuard.currentUser;
+192:     if (user == null || user.isAnonymous) {
+193:       return (
+194:         ok: false,
+195:         message: 'Sign in with your email and password first.'
+196:       );
+197:     }
+198:     try {
+199:       final alreadyVerified =
+200:           await FirebaseAuthGuard.reloadAndCheckEmailVerification();
+201:       if (alreadyVerified) {
+202:         return (
+203:           ok: true,
+204:           message:
+205:               'Your email is already verified! Tap "I\'ve Verified, Continue".'
+206:         );
+207:       }
+208:       await FirebaseAuthGuard.sendEmailVerification();
+209:       _lastVerificationSentAt = DateTime.now();
+210:       return (
+211:         ok: true,
+212:         message:
+213:             'A fresh verification link was sent to ${user.email}. Check your inbox and spam folder.'
+214:       );
+215:     } on FirebaseAuthException catch (e) {
+216:       return (ok: false, message: _friendlyAuthError(e));
+217:     } catch (e) {
+218:       return (ok: false, message: 'Could not resend verification email: $e');
+219:     }
+220:   }
+221: 
+222:   static Future<({bool ok, bool emailVerified, String message})>
+223:       verifyEmailAndProvisionTenant({required BusinessModel business}) async {
+224:     if (!FirebaseAuthGuard.isFirebaseReady ||
+225:         FirebaseAuthGuard.currentUser == null) {
+
+========================================
+FILE: lib\services\firebase\cloud_account_sync_service.dart
+========================================
+290:         businessId: business.id,
+291:         emailVerified: false,
+292:       );
+293:       return (
+294:         ok: true,
+295:         message:
+296:             'Verification link sent to $cleanNew. Open the link in your new inbox to finalize the email change while keeping your existing workspace.'
+297:       );
+298:     } on FirebaseAuthException catch (e) {
+299:       return (ok: false, message: _friendlyAuthError(e));
+300:     } catch (e) {
+301:       return (ok: false, message: 'Email change failed: $e');
+302:     }
+303:   }
+304: 
+305:   static Future<({bool ok, String message})> provisionVerifiedTenant({
+306:     required BusinessModel business,
+307:     String? backendBaseUrl,
+308:   }) async {
+309:     if (!FirebaseAuthGuard.hasVerifiedEmailIdentity) {
+310:       return (
+311:         ok: false,
+312:         message: 'Email verification is required before cloud provisioning.'
+313:       );
+314:     }
+315:     final resolvedBaseUrl = (backendBaseUrl != null &&
+316:             backendBaseUrl.trim().isNotEmpty &&
+317:             !backendBaseUrl.contains('cloudfunctions.net'))
+318:         ? backendBaseUrl.trim()
+319:         : defaultBackendBaseUrl;
+320:     try {
+321:       final user = FirebaseAuthGuard.currentUser;
+322:       final token = await user?.getIdToken(true);
+323:       if (token == null || token.isEmpty) {
+324:         return (ok: false, message: 'Missing verified session token.');
+325:       }
+326:       final res = await http
+327:           .post(
+328:             Uri.parse('$resolvedBaseUrl/provisionTenantOwner'),
+329:             headers: {
+330:               'Authorization': 'Bearer $token',
+331:               'Content-Type': 'application/json',
+332:             },
+333:             body: jsonEncode({
+334:               'businessId': business.id,
+335:               'displayName': business.bossName,
+336:               'phone': business.phone,
+337:               'planName': business.planName,
+338:               'currencyCode': business.currencyCode,
+339:               'countryCode': business.countryCode,
+340:               'isPersonal': business.isPersonal,
+341:             }),
+342:           )
+343:           .timeout(const Duration(seconds: 18));
+344:       final data = jsonDecode(res.body) as Map<String, dynamic>;
+345:       if (res.statusCode == 201 || res.statusCode == 200) {
+
+========================================
+FILE: lib\services\firebase\cloud_account_sync_service.dart
+========================================
+390:         preferredBusinessId: null,
+391:       );
+392:     }
+393:     if (!FirebaseAuthGuard.isFirebaseReady) {
+394:       return (
+395:         ok: false,
+396:         emailVerified: false,
+397:         needsEmailVerification: false,
+398:         message:
+399:             'Offline mode active â€” use your local device PIN or offline workspace.',
+400:         tenants: const <Map<String, dynamic>>[],
+401:         preferredBusinessId: null,
+402:       );
+403:     }
+404:     try {
+405:       final cred = await FirebaseAuthGuard.signInWithEmail(
+406:         email: cleanEmail,
+407: [SENSITIVE LINE REDACTED]
+408:       );
+409:       final verified =
+410:           await FirebaseAuthGuard.reloadAndCheckEmailVerification();
+411:       final user = FirebaseAuthGuard.currentUser ?? cred.user;
+412:       final uid = user?.uid ?? '';
+413:       await persistIdentity(
+414:         email: cleanEmail,
+415:         uid: uid,
+416:         emailVerified: verified,
+417:       );
+418: 
+419:       if (!verified) {
+420:         return (
+421:           ok: false,
+422:           emailVerified: false,
+423:           needsEmailVerification: true,
+424:           message:
+425:               'Email not verified yet for $cleanEmail. Click the link in your inbox, then tap "I\'ve Verified, Continue" or "Resend Verification".',
+426:           tenants: const <Map<String, dynamic>>[],
+427:           preferredBusinessId: null,
+428:         );
+429:       }
+430: 
+431:       final token = await user?.getIdToken(true);
+432:       if (token == null || token.isEmpty) {
+433:         return (
+434:           ok: false,
+435:           emailVerified: true,
+436:           needsEmailVerification: false,
+437:           message: 'Unable to retrieve cloud session token.',
+438:           tenants: const <Map<String, dynamic>>[],
+439:           preferredBusinessId: null,
+440:         );
+441:       }
+442: 
+443:       final res = await http
+444:           .get(
+445:             Uri.parse('$backendBaseUrl/api/my-tenants'),
+
+========================================
+FILE: lib\services\firebase\firebase_auth_guard.dart
+========================================
+65:     required String email,
+66:     required String password,
+67:   }) {
+68:     return FirebaseAuth.instance.signInWithEmailAndPassword(
+69:       email: email.trim(),
+70: [SENSITIVE LINE REDACTED]
+71:     );
+72:   }
+73: 
+74:   static Future<void> sendEmailVerification() async {
+75:     final user = FirebaseAuth.instance.currentUser;
+76:     if (user == null || user.isAnonymous) {
+77:       throw StateError(
+78:         'Sign in with an email account before requesting verification.',
+79:       );
+80:     }
+81:     if (!user.emailVerified) await user.sendEmailVerification();
+82:   }
+83: 
+84:   static Future<bool> reloadAndCheckEmailVerification() async {
+85:     final user = FirebaseAuth.instance.currentUser;
+86:     if (user == null || user.isAnonymous) return false;
+87:     await user.reload();
+88:     final refreshedUser = FirebaseAuth.instance.currentUser;
+89:     await refreshedUser?.getIdToken(true);
+90:     return refreshedUser?.emailVerified ?? false;
+91:   }
+92: 
+93:   static Future<void> sendPasswordResetEmail(String email) {
+94:     return FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+95:   }
+96: 
+97:   static Future<void> reauthenticateAndVerifyNewEmail({
+98:     required String currentPassword,
+99:     required String newEmail,
+100:   }) async {
+101:     final user = FirebaseAuth.instance.currentUser;
+102:     if (user == null || user.isAnonymous || (user.email ?? '').trim().isEmpty) {
+103:       throw StateError('Sign in with your verified email account before changing email.');
+104:     }
+105:     final cred = EmailAuthProvider.credential(
+106:       email: user.email!.trim(),
+107: [SENSITIVE LINE REDACTED]
+108:     );
+109:     await user.reauthenticateWithCredential(cred);
+110:     await user.verifyBeforeUpdateEmail(newEmail.trim());
+111:   }
+112: 
+113:   /// Ensures the device has a valid Firebase Auth session in the background
+114:   /// without blocking offline startup or requiring extra cashier passwords.
+115:   static Future<String?> ensureSilentSession() async {
+
+========================================
+FILE: lib\services\analytics\tmg_ai_gateway_client.dart
+========================================
+85:     try {
+86:       if (Firebase.apps.isEmpty) return null;
+87:       final user = FirebaseAuth.instance.currentUser;
+88:       if (user == null) return null;
+89:       return await user.getIdToken();
+90:     } catch (_) {
+91:       return null;
+92:     }
+93:   }
+94: 
+95:   static Future<String?> generateText({
+96:     required String businessId,
+97:     required String model,
+98:     String prompt = '',
+99:     List<Map<String, dynamic>>? contents,
+100:     String systemInstruction = '',
+101:     Duration timeout = const Duration(seconds: 65),
+102:     bool enforceTenantPolicy = true,
+103:     String? adminPin,
+104:     String? workspaceRole,
+105:   }) async {
+106:     final cleanBizId = businessId.trim();
+107:     if (cleanBizId.isEmpty) return null;
+108:     if (enforceTenantPolicy) {
+109:       final evaluator = policyEvaluatorOverride;
+110:       if (evaluator == null) {
+111:         lastGatewayError = 'AI governance policy evaluator is not configured.';
+112:         return null;
+113:       }
+114:       final allowed = await evaluator(
+115:         businessId: cleanBizId,
+116:         requestedModel: model,
+117:       );
+118:       if (!allowed) {
+119:         lastGatewayError = 'AI governance policy denied the request.';
+120:         return null;
+121:       }
+122:     }
+123:     if (BuyerBackendConfig.enforceBuyerIsolation) {
+124:       final targetBase = resolvedUri.replace(path: '').toString();
+125:       final isolationErr = BuyerBackendConfig.validateForBuyerDeployment(
+126:         overrideUrl: targetBase,
+127:       );
+128:       if (isolationErr != null) {
+129:         lastGatewayError = isolationErr;
+130:         return null;
+131:       }
+132:     }
+133:     final idToken = await resolveFirebaseIdToken();
+134:     final String primaryBearer = (idToken != null && idToken.trim().isNotEmpty)
+135:         ? idToken.trim()
+136:         : '';
+137:     final String cleanRole = (workspaceRole ?? '').trim().toUpperCase();
+138:     final String workspaceSession = cleanRole.isNotEmpty
+139:         ? '$cleanBizId:$cleanRole'
+140:         : '';
+141:     if (primaryBearer.isEmpty && httpClientOverride == null) {
+142:       lastGatewayError =
+143:           'Authentication required: sign in with a verified cloud account.';
+144:       return null;
+145:     }
+146: 
+147:     final client = httpClientOverride ?? http.Client();
+148:     final shouldClose = httpClientOverride == null;
+149:     final requestBody = jsonEncode({
+150:       'businessId': cleanBizId,
+151:       'model': model,
+152:       if (prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
+153:       if (contents != null && contents.isNotEmpty) 'contents': contents,
+154:       if (systemInstruction.trim().isNotEmpty)
+155:         'systemInstruction': systemInstruction.trim(),
+156:     });
+157:     final requestHeaders = <String, String>{
+158:       'Content-Type': 'application/json',
+159:       if (primaryBearer.isNotEmpty) 'Authorization': 'Bearer $primaryBearer',
+160:       if (workspaceSession.isNotEmpty)
+161:         'X-TMG-Workspace-Session': workspaceSession,
+162:     };
+163: 
+164:     try {
+165:       for (int attempt = 0; attempt < 2; attempt++) {
+166:         try {
+167:           final response = await client
+168:               .post(resolvedUri, headers: requestHeaders, body: requestBody)
+169:               .timeout(timeout);
+170:           if (response.statusCode == 200) {
+171:             isGatewayOnline = true;
+172:             lastGatewayError = null;
+173:             final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+174:             final reply = (decoded['reply'] as String?)?.trim() ?? '';
+175:             return reply.isEmpty ? null : reply;
+176:           }
+177:           if (attempt == 0 &&
+178:               (response.statusCode == 502 ||
+179:                   response.statusCode == 503 ||
+180:                   response.statusCode == 504)) {
+181:             await refreshGatewayStatus();
+182:             continue;
+183:           }
+184:           lastGatewayError = 'Gateway HTTP ${response.statusCode} ($model)';
+185:           return null;
+
+========================================
+FILE: functions\index.js
+========================================
+340:         windowStartedAtMs: now,
+341:         lockedUntilMs: 0,
+342:         updatedAt: FieldValue.serverTimestamp(),
+343:       });
+344:       return true;
+345:     }
+346: 
+347:     const windowStartedAtMs = Number(data.windowStartedAtMs || now);
+348:     const failuresInWindow = now - windowStartedAtMs > 15 * 60 * 1000
+349:       ? 1
+350:       : Number(data.failures || 0) + 1;
+351:     tx.set(limiterRef, {
+352:       failures: failuresInWindow >= 5 ? 0 : failuresInWindow,
+353:       windowStartedAtMs: failuresInWindow >= 5 ? now : windowStartedAtMs,
+354:       lockedUntilMs: failuresInWindow >= 5 ? now + 15 * 60 * 1000 : 0,
+355:       updatedAt: FieldValue.serverTimestamp(),
+356:     });
+357:     return failuresInWindow < 5;
+358:   });
+359: }
+360: 
+361: function isAuthTokenError(error) {
+362:   return typeof error?.code === "string" && error.code.startsWith("auth/");
+363: }
+364: 
+365: function hasVerifiedEmailIdentity(decoded) {
+366:   return decoded?.email_verified === true &&
+367:     typeof decoded.email === "string" &&
+368:     decoded.firebase?.sign_in_provider !== "anonymous";
+369: }
+370: 
+371: /**
+372:  * Atomic Server-Side Subscription Activation (Recommendation #8)
+373:  * Idempotent via payment_webhooks/{eventId}
+374:  */
+375: async function activateVerifiedSubscription({
+376:   eventId,
+377:   provider,
+378:   reference,
+379:   uid,
+380:   businessId,
+381:   planId,
+382:   billingCycle = "monthly",
+383:   amount,
+384:   currency,
+385:   rawPayload,
+
+READ-ONLY AUDIT
+NO APPLICATION SOURCE CHANGES

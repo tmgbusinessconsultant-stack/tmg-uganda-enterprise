@@ -1,0 +1,319 @@
+﻿TMG ENTERPRISE - AUDIT 05: SUPPLIER CHAIN
+========================================
+Date: 2026-12-26T13:42:40.7052804+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: f1c5eeb
+Mode: READ ONLY
+
+
+========================================
+01 SUPPLIER REGISTRATION
+========================================
+TOTAL MATCHES: 79
+lib\features\operations\business_operations_screen.dart:152: onPressed: () => _showAddSupplierDialog(context),
+lib\features\operations\business_operations_screen.dart:216: 'Reset PIN \u2022 ${sup.supplierCode}',
+lib\features\operations\business_operations_screen.dart:258: 'PIN reset for ${sup.supplierCode}. Supplier must change PIN on next login.',
+lib\features\operations\business_operations_screen.dart:290: '${sup.supplierCode} (${sup.name}) is now $nextStatus.',
+lib\features\operations\business_operations_screen.dart:604: void _showAddSupplierDialog(BuildContext context) {
+lib\features\operations\business_operations_screen.dart:691: widget.store.addSupplier(
+lib\features\operations\business_operations_screen.dart:705: 'Added ${created.name} (${created.supplierCode}) \u2022 Login PIN: ${pinCtrl.text.trim().length == 6 ? pinCtrl.text.trim() : '482910'}',
+lib\features\operations\supplier_audit_export_sheet.dart:23: final buf = StringBuffer('Timestamp,SupplierID,SupplierName,OrderID,EventType,Details,DeviceID\n');
+lib\features\operations\supplier_audit_export_sheet.dart:26: final safeName = e.supplierName.replaceAll(',', ' ');
+lib\features\operations\supplier_audit_export_sheet.dart:95: (s) => DropdownMenuItem(value: s.id, child: Text('${s.name} (${s.supplierCode})')),
+lib\features\operations\supplier_audit_export_sheet.dart:164: title: Text('${e.eventType} \u2022 ${e.supplierName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+lib\features\operations\supplier_orders_view.dart:96: !o.supplierName.toLowerCase().contains(q) &&
+ADDITIONAL MATCHES OMITTED: 67
+
+========================================
+02 SUPPLIER IDENTITY AND PORTAL
+========================================
+TOTAL MATCHES: 21
+lib\features\supplier\supplier_home_screen.dart:55: if (supplier.mustChangePin) {
+lib\features\supplier\supplier_home_screen.dart:160: final err = widget.store.changeCurrentSupplierPin(
+lib\models\supplier_model.dart:24: final bool mustChangePin;
+lib\models\supplier_model.dart:43: this.mustChangePin = true,
+lib\models\supplier_model.dart:63: bool? mustChangePin,
+lib\models\supplier_model.dart:83: mustChangePin: mustChangePin ?? this.mustChangePin,
+lib\models\supplier_model.dart:104: 'mustChangePin': mustChangePin,
+lib\models\supplier_model.dart:124: mustChangePin: (m['mustChangePin'] as bool?) ?? true,
+lib\services\offline\tmg_store.dart:697: final salt = SupplierAuthService.generateSalt();
+lib\services\offline\tmg_store.dart:698: final hash = SupplierAuthService.hashPin(pin, salt);
+lib\services\offline\tmg_store.dart:702: mustChangePin: true,
+lib\services\offline\tmg_store.dart:1790: final SupplierAuthService supplierAuth = SupplierAuthService();
+ADDITIONAL MATCHES OMITTED: 9
+
+========================================
+03 OPENING BALANCE AND DEBT
+========================================
+TOTAL MATCHES: 49
+lib\features\operations\business_operations_screen.dart:135: widget.store.totalSupplierDebtUGX,
+lib\features\operations\business_operations_screen.dart:184: 'Balance Owed: ${widget.store.formatMoney(sup.balanceOwedUGX)}',
+lib\features\operations\business_operations_screen.dart:187: color: sup.balanceOwedUGX > 0
+lib\features\operations\business_operations_screen.dart:190: fontWeight: sup.balanceOwedUGX > 0
+lib\features\operations\business_operations_screen.dart:323: totalAmountUGX: sup.balanceOwedUGX,
+lib\features\operations\business_operations_screen.dart:335: _showSupplierLedgerDialog(context, sup),
+lib\features\operations\business_operations_screen.dart:719: void _showSupplierLedgerDialog(BuildContext context, SupplierModel sup) {
+lib\models\business_model.dart:184: double amountPaidUGX;
+lib\models\business_model.dart:277: required this.amountPaidUGX,
+lib\models\business_model.dart:300: amountPaid: amountPaidUGX,
+lib\models\business_model.dart:353: required double amountPaid,
+lib\models\business_model.dart:359: if (amountPaid >= monthlyFee && monthlyFee > 0 && DateTime.now().isBefore(trialEndsAt)) {
+ADDITIONAL MATCHES OMITTED: 37
+
+========================================
+04 ORDER CREATION
+========================================
+TOTAL MATCHES: 428
+lib\features\operations\business_operations_screen.dart:17: final String branchId;
+lib\features\operations\business_operations_screen.dart:24: required this.branchId,
+lib\features\operations\business_operations_screen.dart:245: supplierId: sup.id,
+lib\features\operations\business_operations_screen.dart:284: supplierId: sup.id,
+lib\features\operations\business_operations_screen.dart:350: defaultBranchId: widget.branchId,
+lib\features\operations\business_operations_screen.dart:695: branchId: widget.branchId,
+lib\features\operations\business_operations_screen.dart:764: supplierId: sup.id,
+lib\features\operations\business_operations_screen.dart:869: branchId: widget.branchId == 'ALL'
+lib\features\operations\business_operations_screen.dart:871: : widget.branchId,
+lib\features\operations\business_operations_screen.dart:999: branchId: selectedWorker.branchId,
+lib\features\operations\supplier_audit_export_sheet.dart:13: String supplierIdFilter = 'ALL',
+lib\features\operations\supplier_audit_export_sheet.dart:19: supplierIdFilter: supplierIdFilter,
+ADDITIONAL MATCHES OMITTED: 416
+
+========================================
+05 PRODUCT SNAPSHOT
+========================================
+TOTAL MATCHES: 170
+lib\features\operations\business_operations_screen.dart:19: final String? initialItemName;
+lib\features\operations\business_operations_screen.dart:26: this.initialItemName,
+lib\features\operations\business_operations_screen.dart:351: initialItemName: widget.initialItemName,
+lib\features\operations\supplier_orders_view.dart:31: final String? initialItemName;
+lib\features\operations\supplier_orders_view.dart:37: this.initialItemName,
+lib\features\operations\supplier_orders_view.dart:80: if (widget.initialItemName != null && widget.initialItemName!.trim().isNotEmpty) {
+lib\features\operations\supplier_orders_view.dart:82: if (mounted) _openCreateOrderDialog(prefillItem: widget.initialItemName);
+lib\features\operations\supplier_orders_view.dart:148: final itemNameCtrl = TextEditingController(text: prefillItem ?? '');
+lib\features\operations\supplier_orders_view.dart:161: final name = itemNameCtrl.text.trim();
+lib\features\operations\supplier_orders_view.dart:172: itemNameCtrl.clear();
+lib\features\operations\supplier_orders_view.dart:292: controller: itemNameCtrl,
+lib\features\operations\supplier_orders_view.dart:340: Text(CurrencyService.format(it.lineTotal, widget.store.currencyCode), style: const TextStyle(fontWeight: FontWeight.bold)),
+ADDITIONAL MATCHES OMITTED: 158
+
+========================================
+06 ORDER PHOTOGRAPHS
+========================================
+TOTAL MATCHES: 70
+lib\features\operations\supplier_orders_view.dart:426: bossPhotoUrls: bossPhotos,
+lib\features\operations\supplier_orders_view.dart:524: if (current.bossPhotoUrls.isNotEmpty)
+lib\features\operations\supplier_orders_view.dart:525: Text('Owner Photos (${current.bossPhotoUrls.length}): ${current.bossPhotoUrls.join(', ')}',
+lib\features\operations\supplier_orders_view.dart:527: if (current.supplierPhotoUrls.isNotEmpty)
+lib\features\operations\supplier_orders_view.dart:528: Text('Supplier Delivery Photos (${current.supplierPhotoUrls.length}): ${current.supplierPhotoUrls.join(', ')}',
+lib\features\partners\partner_hub_screen.dart:538: proofPhotoUrl: proof,
+lib\features\partners\partner_hub_screen.dart:543: proofPhotoUrl: proof,
+lib\features\partners\partner_realtime_alert_overlay.dart:255: if (m.attachmentUrl != null && m.attachmentUrl!.isNotEmpty) ...[
+lib\features\partners\partner_realtime_alert_overlay.dart:258: 'Attachment: ${m.attachmentUrl}',
+lib\features\partners\partner_realtime_alert_overlay.dart:315: attachmentUrl: attachCtrl.text,
+lib\models\catalog_item_model.dart:21: final String? imageUrl;
+lib\models\catalog_item_model.dart:43: this.imageUrl,
+ADDITIONAL MATCHES OMITTED: 58
+
+========================================
+07 ORDER DELIVERY ADDRESS
+========================================
+TOTAL MATCHES: 49
+lib\features\operations\supplier_orders_view.dart:140: double? dropOffLat = initBr.latitude;
+lib\features\operations\supplier_orders_view.dart:141: double? dropOffLng = initBr.longitude;
+lib\features\operations\supplier_orders_view.dart:244: setModalState(() { dropOffLat = pos.latitude; dropOffLng = pos.longitude; });
+lib\features\operations\supplier_orders_view.dart:266: onChanged: (v) => dropOffLat = double.tryParse(v.trim()),
+lib\features\operations\supplier_orders_view.dart:275: onChanged: (v) => dropOffLng = double.tryParse(v.trim()),
+lib\features\operations\supplier_orders_view.dart:430: dropOffLat: double.tryParse(dropLatCtrl.text.trim()) ?? dropOffLat,
+lib\features\operations\supplier_orders_view.dart:431: dropOffLng: double.tryParse(dropLngCtrl.text.trim()) ?? dropOffLng,
+lib\features\operations\supplier_orders_view.dart:432: dropOffLabel: dropLabelCtrl.text.trim(),
+lib\features\supplier\supplier_order_detail_screen.dart:185: if (order.dropOffLat != null && order.dropOffLng != null) ...[
+lib\features\supplier\supplier_order_detail_screen.dart:196: Text('${order.branchName} (${order.dropOffLat!.toStringAsFixed(4)}, ${order.dropOffLng!.toStringAsFixed(4)})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeig [TRUNCATED]
+lib\features\supplier\supplier_order_detail_screen.dart:201: Uri.parse('https://google.com{order.dropOffLat},${order.dropOffLng}'),
+lib\features\supplier\supplier_order_detail_screen.dart:205: label: const Text('Navigate to Shop Drop-Off'),
+ADDITIONAL MATCHES OMITTED: 37
+
+========================================
+08 ORDER STATUS LIFECYCLE
+========================================
+TOTAL MATCHES: 200
+lib\features\operations\supplier_orders_view.dart:75: String _statusFilter = 'ALL'; // ALL | PENDING | ON_THE_WAY | DELIVERED
+lib\features\operations\supplier_orders_view.dart:90: if (_statusFilter == 'PENDING' && o.status != SupplierOrderStatus.pending) return false;
+lib\features\operations\supplier_orders_view.dart:91: if (_statusFilter == 'ON_THE_WAY' && o.status != SupplierOrderStatus.onTheWay) return false;
+lib\features\operations\supplier_orders_view.dart:92: if (_statusFilter == 'DELIVERED' && o.status != SupplierOrderStatus.delivered) return false;
+lib\features\operations\supplier_orders_view.dart:471: final statusColor = SupplierOrderStatus.color(current.status);
+lib\features\operations\supplier_orders_view.dart:498: SupplierOrderStatus.label(current.status),
+lib\features\operations\supplier_orders_view.dart:682: if (current.status == SupplierOrderStatus.pending) ...[
+lib\features\operations\supplier_orders_view.dart:686: widget.store.updateSupplierOrderStatus(
+lib\features\operations\supplier_orders_view.dart:688: newStatus: SupplierOrderStatus.accepted,
+lib\features\operations\supplier_orders_view.dart:697: widget.store.updateSupplierOrderStatus(
+lib\features\operations\supplier_orders_view.dart:699: newStatus: SupplierOrderStatus.declined,
+lib\features\operations\supplier_orders_view.dart:708: if (current.status == SupplierOrderStatus.accepted)
+ADDITIONAL MATCHES OMITTED: 188
+
+========================================
+09 DELIVERY CONFIRMATION
+========================================
+TOTAL MATCHES: 31
+lib\features\operations\supplier_orders_view.dart:770: final err = widget.store.confirmSupplierOrderReceived(
+lib\features\partners\partner_hub_screen.dart:538: proofPhotoUrl: proof,
+lib\features\partners\partner_hub_screen.dart:543: proofPhotoUrl: proof,
+lib\models\partners\partner_job.dart:46: final String? deliveryOtp;
+lib\models\partners\partner_job.dart:47: final String? proofPhotoUrl;
+lib\models\partners\partner_job.dart:76: this.deliveryOtp,
+lib\models\partners\partner_job.dart:77: this.proofPhotoUrl,
+lib\models\partners\partner_job.dart:95: (proofPhotoUrl != null && proofPhotoUrl!.isNotEmpty) ||
+lib\models\partners\partner_job.dart:108: String? deliveryOtp,
+lib\models\partners\partner_job.dart:109: String? proofPhotoUrl,
+lib\models\partners\partner_job.dart:137: deliveryOtp: deliveryOtp ?? this.deliveryOtp,
+lib\models\partners\partner_job.dart:138: proofPhotoUrl: proofPhotoUrl ?? this.proofPhotoUrl,
+ADDITIONAL MATCHES OMITTED: 19
+
+========================================
+10 INVENTORY UPDATES
+========================================
+TOTAL MATCHES: 61
+lib\models\catalog_item_model.dart:12: int stockQty;
+lib\models\catalog_item_model.dart:34: this.stockQty = 0,
+lib\models\catalog_item_model.dart:48: double get inventoryValueUGX => trackStock ? stockQty * costPriceUGX : 0;
+lib\models\catalog_item_model.dart:49: double get potentialRevenueUGX => trackStock ? stockQty * sellingPriceUGX : 0;
+lib\models\catalog_item_model.dart:50: double get potentialProfitUGX => trackStock ? stockQty * unitProfitUGX : 0;
+lib\models\catalog_item_model.dart:51: bool get isLowStock => trackStock && stockQty <= reorderLevel;
+lib\models\catalog_item_model.dart:52: bool get isOutOfStock => trackStock && stockQty <= 0;
+lib\models\catalog_item_model.dart:83: if (trackStock) { stockQty -= qty; if (stockQty < 0) stockQty = 0; }
+lib\models\catalog_item_model.dart:88: if (trackStock) stockQty += qty;
+lib\models\catalog_item_model.dart:93: 'trackStock': trackStock, 'stockQty': stockQty, 'reorderLevel': reorderLevel, 'unitsSold': unitsSold,
+lib\models\catalog_item_model.dart:109: stockQty: (m['stockQty'] as num?)?.toInt() ?? 0,
+lib\models\inventory_v2_model.dart:71: final bool isRestockable; // true = return to shelf stock; false = damaged/spoilage write-off
+ADDITIONAL MATCHES OMITTED: 49
+
+========================================
+11 SUPPLIER PAYMENTS
+========================================
+TOTAL MATCHES: 723
+lib\features\operations\business_operations_screen.dart:216: 'Reset PIN \u2022 ${sup.supplierCode}',
+lib\features\operations\business_operations_screen.dart:258: 'PIN reset for ${sup.supplierCode}. Supplier must change PIN on next login.',
+lib\features\operations\business_operations_screen.dart:290: '${sup.supplierCode} (${sup.name}) is now $nextStatus.',
+lib\features\operations\business_operations_screen.dart:310: referenceCode:
+lib\features\operations\business_operations_screen.dart:434: '${e.paymentMethod} \u2022 By ${e.recordedBy} \u2022 ${DateFormat('dd MMM yyyy HH:mm').format(e.date)}',
+lib\features\operations\business_operations_screen.dart:633: initialDialCode: widget.store.activeBusiness.dialCode,
+lib\features\operations\business_operations_screen.dart:651: 'Initial Stock Billed (${widget.store.currencyCode})',
+lib\features\operations\business_operations_screen.dart:661: labelText: 'Amount Paid Now (${widget.store.currencyCode})',
+lib\features\operations\business_operations_screen.dart:705: 'Added ${created.name} (${created.supplierCode}) \u2022 Login PIN: ${pinCtrl.text.trim().length == 6 ? pinCtrl.text.trim() : '482910'}',
+lib\features\operations\business_operations_screen.dart:832: labelText: 'Amount (${widget.store.currencyCode}) *',
+lib\features\operations\business_operations_screen.dart:875: paymentMethod: selectedMethod,
+lib\features\operations\supplier_audit_export_sheet.dart:95: (s) => DropdownMenuItem(value: s.id, child: Text('${s.name} (${s.supplierCode})')),
+ADDITIONAL MATCHES OMITTED: 711
+
+========================================
+12 SUPPLIER MARKETPLACE
+========================================
+TOTAL MATCHES: 6
+lib\models\business_model.dart:223: bool get isVerifiedSeller =>
+lib\services\offline\tmg_store.dart:7047: if (biz.isVerifiedSeller &&
+lib\services\offline\tmg_store.dart:7082: 'isVerifiedSeller': biz.isVerifiedSeller,
+lib\services\offline\tmg_store.dart:7083: 'moderationStatus': biz.isVerifiedSeller
+lib\services\offline\tmg_store.dart:7146: 'isVerifiedSeller': status == SellerVerificationStatus.verified,
+lib\services\offline\tmg_store.dart:7175: isOnMarketplace: isOnMarketplace && businesses[idx].isVerifiedSeller,
+
+========================================
+13 NOTIFICATIONS AND WHATSAPP
+========================================
+TOTAL MATCHES: 113
+lib\features\operations\business_operations_screen.dart:298: 'Share Supplier Voucher PDF (WhatsApp)',
+lib\features\operations\supplier_orders_view.dart:587: widget.store.shareSupplierOrderLocation(
+lib\features\operations\supplier_orders_view.dart:639: widget.store.shareSupplierOrderLocation(orderId: current.id, lat: lat, lng: lng);
+lib\features\operations\supplier_orders_view.dart:729: widget.store.shareSupplierOrderLocation(
+lib\features\operations\supplier_orders_view.dart:1011: final launched = await VoucherPrintService.sendPurchaseOrderViaWhatsapp(
+lib\features\operations\supplier_orders_view.dart:1020: : 'WhatsApp unavailable \u2014 sharing PO PDF instead.'),
+lib\features\operations\supplier_orders_view.dart:1031: label: const Text('Send PO (WhatsApp / PDF)', style: TextStyle(fontSize: 11.5)),
+lib\features\partners\partner_realtime_alert_overlay.dart:5: import '../../models/partners/partner_notification.dart';
+lib\features\partners\partner_realtime_alert_overlay.dart:8: /// Global wrapper that listens to [TmgStore.allPartnerNotifications] and displays
+lib\features\partners\partner_realtime_alert_overlay.dart:9: /// an immediate top banner + haptic/sound alert whenever a new notification arrives
+lib\features\partners\partner_realtime_alert_overlay.dart:27: PartnerNotification? _activeBanner;
+lib\features\partners\partner_realtime_alert_overlay.dart:32: for (final n in widget.store.allPartnerNotifications) {
+ADDITIONAL MATCHES OMITTED: 101
+
+========================================
+14 OFFLINE AND CLOUD SYNC
+========================================
+TOTAL MATCHES: 188
+lib\features\partners\partner_admin_oversight_card.dart:10: import 'partner_realtime_alert_overlay.dart';
+lib\features\partners\partner_realtime_alert_overlay.dart:11: class PartnerRealtimeAlertOverlay extends StatefulWidget {
+lib\features\partners\partner_realtime_alert_overlay.dart:15: const PartnerRealtimeAlertOverlay({
+lib\features\partners\partner_realtime_alert_overlay.dart:22: State<PartnerRealtimeAlertOverlay> createState() => _PartnerRealtimeAlertOverlayState();
+lib\features\partners\partner_realtime_alert_overlay.dart:25: class _PartnerRealtimeAlertOverlayState extends State<PartnerRealtimeAlertOverlay> {
+lib\models\ai_history_item.dart:1: import 'package:hive/hive.dart';
+lib\models\ai_history_item.dart:3: @HiveType(typeId: 40)
+lib\models\ai_history_item.dart:4: class AiHistoryItem extends HiveObject {
+lib\models\ai_history_item.dart:5: @HiveField(0)
+lib\models\ai_history_item.dart:8: @HiveField(1)
+lib\models\ai_history_item.dart:11: @HiveField(2)
+lib\models\ai_history_item.dart:14: @HiveField(3)
+ADDITIONAL MATCHES OMITTED: 176
+
+========================================
+15 SECURITY AND ISOLATION
+========================================
+TOTAL MATCHES: 710
+lib\features\operations\business_operations_screen.dart:245: supplierId: sup.id,
+lib\features\operations\business_operations_screen.dart:284: supplierId: sup.id,
+lib\features\operations\business_operations_screen.dart:764: supplierId: sup.id,
+lib\features\operations\supplier_audit_export_sheet.dart:13: String supplierIdFilter = 'ALL',
+lib\features\operations\supplier_audit_export_sheet.dart:19: supplierIdFilter: supplierIdFilter,
+lib\features\operations\supplier_audit_export_sheet.dart:23: final buf = StringBuffer('Timestamp,SupplierID,SupplierName,OrderID,EventType,Details,DeviceID\n');
+lib\features\operations\supplier_audit_export_sheet.dart:28: buf.writeln('$ts,${e.supplierId},$safeName,${e.orderId ?? ''},${e.eventType},$safeDetails,${e.deviceId}');
+lib\features\operations\supplier_audit_export_sheet.dart:35: String supplierIdFilter = 'ALL',
+lib\features\operations\supplier_audit_export_sheet.dart:40: if (supplierIdFilter != 'ALL' && e.supplierId != supplierIdFilter) return false;
+lib\features\operations\supplier_audit_export_sheet.dart:52: String _selectedSupplierId = 'ALL';
+lib\features\operations\supplier_audit_export_sheet.dart:62: supplierIdFilter: _selectedSupplierId,
+lib\features\operations\supplier_audit_export_sheet.dart:90: initialValue: _selectedSupplierId,
+ADDITIONAL MATCHES OMITTED: 698
+
+========================================
+16 SUPPLIER TEST COVERAGE
+========================================
+TOTAL MATCHES: 507
+test\credit_and_inventory_audit_test.dart:12: test('Credit Overpayment Validation, Collection Receipt, Audit Log, ExpiryStatus & Quick Restock', () {
+test\credit_and_inventory_audit_test.dart:18: expect(overErr, isNotNull);
+test\credit_and_inventory_audit_test.dart:19: expect(overErr, contains('Overpayment blocked'));
+test\credit_and_inventory_audit_test.dart:20: expect(cust.creditBalanceUGX, 500.0);
+test\credit_and_inventory_audit_test.dart:23: expect(okErr, isNull);
+test\credit_and_inventory_audit_test.dart:24: expect(cust.creditBalanceUGX, 300.0);
+test\credit_and_inventory_audit_test.dart:25: expect(store.lastCreditCollectionReceipt, isNotNull);
+test\credit_and_inventory_audit_test.dart:26: expect(store.lastCreditCollectionReceipt!.receiptNumber, startsWith('CR-'));
+test\credit_and_inventory_audit_test.dart:27: expect(store.healthAuditTrail.any((l) => l.contains('CREDIT_REPAYMENT')), isTrue);
+test\credit_and_inventory_audit_test.dart:37: expect(expItem.expiryStatus, ExpiryStatus.within60Days);
+test\credit_and_inventory_audit_test.dart:39: expect(store.catalogIsGridView, isTrue);
+test\delivery_step_d1_test.dart:14: testWidgets('Step D1: Drop-off GPS pin persists & renders Navigate to Shop Drop-Off for Supplier', (tester) async {
+ADDITIONAL MATCHES OMITTED: 495
+
+=== IMPORTANT SUPPLIER TEST FILES ===
+test\credit_and_inventory_audit_test.dart
+test\delivery_step_d1_test.dart
+test\delivery_step_d2_test.dart
+test\delivery_step_d3_test.dart
+test\features\platform_v2\marketplace_ai_assistant_test.dart
+test\features\platform_v2\marketplace_discovery_service_test.dart
+test\features\platform_v2\marketplace_listing_card_test.dart
+test\features\platform_v2\marketplace_publication_policy_test.dart
+test\features\platform_v2\marketplace_quotation_procurement_test.dart
+test\features\platform_v2\marketplace_rfq_policy_test.dart
+test\marketplace_p0_governance_and_discovery_test.dart
+test\multi_company_supplier_hub_test.dart
+test\option_a_marketplace_certification_billing_test.dart
+test\p0_marketplace_identity_integrity_test.dart
+test\p3_marketplace_referral_whitelabel_test.dart
+test\p3_p4_governance_marketplace_ui_test.dart
+test\p4_ecosystem_marketplace_certification_test.dart
+test\phase104_procurement_grn_scorecard_test.dart
+test\phase130_v50_commercial_marketplace_test.dart
+test\phase15_marketplace_governance_test.dart
+
+=== AUDIT LIMITATIONS ===
+Static matches identify code locations, not confirmed functionality.
+Order photo transfer requires runtime verification.
+Financial reconciliation requires controlled transactions.
+Supplier discovery requires actual account testing.
+Windows and Android verification remains required.
+No application source code was changed.

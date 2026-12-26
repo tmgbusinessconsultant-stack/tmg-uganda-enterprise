@@ -1,0 +1,355 @@
+﻿
+========================================
+FILE: lib\features\dashboard\boss_dashboard_screen.dart
+LINES: 85-115
+========================================
+85:         actorRole: 'BOSS',
+86:         sector: biz.businessType.name,
+87:       );
+88:     }
+89:     final config =
+90:         (BusinessTypeConfig.configs[biz.businessType] ??
+91:         BusinessTypeConfig.configs[BusinessType.retail]!);
+92:     final filteredRecords = _selectedBranchId == 'ALL'
+93:         ? widget.store.records
+94:         : widget.store.records
+95:               .where((r) => r.branchId == _selectedBranchId)
+96:               .toList();
+97:     final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+98:     final totalSales = filteredRecords.fold<double>(
+99:       0,
+100:       (s, r) => s + r.totalSalesUGX,
+101:     );
+102:     final categorizedExp =
+103:         (_selectedBranchId == 'ALL'
+104:                 ? widget.store.expenses
+105:                 : widget.store.expenses.where(
+106:                     (e) => e.branchId == _selectedBranchId,
+107:                   ))
+108:             .fold<double>(0, (s, e) => s + e.amountUGX);
+109:     final totalExpenses =
+110:         filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) +
+111:         categorizedExp;
+112:     final pendingMoMoCount = biz.momoPayments
+113:         .where((p) => !p.isVerified && p.status != 'REJECTED')
+114:         .length;
+115: 
+
+========================================
+FILE: lib\features\dashboard\boss_dashboard_screen.dart
+LINES: 700-735
+========================================
+700:                           Builder(
+701:                             builder: (context) {
+702:                               final selectedBranchName =
+703:                                   _selectedBranchId == 'ALL'
+704:                                   ? 'All Branches (${biz.branches.length})'
+705:                                   : biz.branches
+706:                                         .where((b) => b.id == _selectedBranchId)
+707:                                         .map((b) => b.name)
+708:                                         .fold<String>(
+709:                                           'Selected Branch',
+710:                                           (_, name) => name,
+711:                                         );
+712:                               final operatingProfit =
+713:                                   totalSales - totalExpenses;
+714:                               final cards = [
+715:                                 _kpiCard(
+716:                                   'TOTAL SALES',
+717:                                   widget.store.formatMoney(totalSales),
+718:                                   TmgColors.executiveGreen,
+719:                                   subtitle: 'Recorded shift revenue',
+720:                                 ),
+721:                                 _kpiCard(
+722:                                   'OPERATING PROFIT',
+723:                                   widget.store.formatMoney(operatingProfit),
+724:                                   operatingProfit >= 0
+725:                                       ? TmgColors.primaryNavy
+726:                                       : TmgColors.statusRed,
+727:                                   subtitle: 'Sales less recorded expenses',
+728:                                 ),
+729:                                 _kpiCard(
+730:                                   'BRANCH ITEMS',
+731:                                   '${branchItems.length}',
+732:                                   TmgColors.accentGold,
+733:                                   subtitle: 'Catalog SKUs in scope',
+734:                                 ),
+735:                                 _kpiCard(
+
+========================================
+FILE: lib\features\dashboard\boss_dashboard_screen.dart
+LINES: 915-985
+========================================
+915:                                         Expanded(
+916:                                           child: Text(
+917:                                             'BUSINESS PERFORMANCE & ANALYTICS',
+918:                                             overflow: TextOverflow.ellipsis,
+919:                                             style: TextStyle(
+920:                                               fontSize: 12,
+921:                                               fontWeight: FontWeight.w800,
+922:                                               color: TmgColors.deepNavy,
+923:                                               letterSpacing: 0.4,
+924:                                             ),
+925:                                           ),
+926:                                         ),
+927:                                       ],
+928:                                     ),
+929:                                   ),
+930:                                   PowerBiSuite(
+931:                                     store: widget.store,
+932:                                     branchId: _selectedBranchId,
+933:                                   ),
+934:                                   const SizedBox(height: 16),
+935:                                   Container(
+936:                                     padding: const EdgeInsets.only(
+937:                                       top: 4,
+938:                                       bottom: 6,
+939:                                     ),
+940:                                     child: const Row(
+941:                                       children: [
+942:                                         Icon(
+943:                                           Icons.description_outlined,
+944:                                           size: 16,
+945:                                           color: TmgColors.accentGold,
+946:                                         ),
+947:                                         SizedBox(width: 6),
+948:                                         Expanded(
+949:                                           child: Text(
+950:                                             'REPORTS & EXECUTIVE DOCUMENTS',
+951:                                             overflow: TextOverflow.ellipsis,
+952:                                             style: TextStyle(
+953:                                               fontSize: 12,
+954:                                               fontWeight: FontWeight.w800,
+955:                                               color: TmgColors.deepNavy,
+956:                                               letterSpacing: 0.4,
+957:                                             ),
+958:                                           ),
+959:                                         ),
+960:                                       ],
+961:                                     ),
+962:                                   ),
+963:                                   BossEnterpriseBiAndDocsCard(
+964:                                     store: widget.store,
+965:                                     businessId: biz.id,
+966:                                     businessName:
+967:                                         biz.businessName.trim().isNotEmpty
+968:                                         ? biz.businessName.trim()
+969:                                         : biz.bossName,
+970:                                     totalSales: totalSales,
+971:                                     totalExpenses: totalExpenses,
+972:                                     recordCount: filteredRecords.length,
+973:                                     workerCount: biz.branches.fold<int>(
+974:                                       0,
+975:                                       (s, br) => s + br.workers.length,
+976:                                     ),
+977:                                   ),
+978:                                 ],
+979:                               ),
+980:                             ),
+981:                           ),
+982:                           const SizedBox(height: 10),
+983:                           Card(
+984:                             color: const Color(0xFFF8FAFC),
+985:                             shape: RoundedRectangleBorder(
+
+========================================
+FILE: lib\features\dashboard\boss_dashboard_screen.dart
+LINES: 1045-1090
+========================================
+1045:                                       .length;
+1046:                               final openLeads =
+1047:                                   CrmPipelineEngine.opportunitiesForBusiness(
+1048:                                         biz.id,
+1049:                                       )
+1050:                                       .where(
+1051:                                         (l) =>
+1052:                                             !l.isWon &&
+1053:                                             l.stage != CrmLeadStage.lost,
+1054:                                       )
+1055:                                       .length;
+1056:                               final waitingApprovals =
+1057:                                   ApprovalWorkflowEngine.requestsForBusiness(
+1058:                                         biz.id,
+1059:                                       )
+1060:                                       .where(
+1061:                                         (a) =>
+1062:                                             a.status ==
+1063:                                             ApprovalDecisionStatus.pending,
+1064:                                       )
+1065:                                       .length;
+1066:                               return SingleChildScrollView(
+1067:                                 scrollDirection: Axis.horizontal,
+1068:                                 child: Row(
+1069:                                   children: [
+1070:                                     ActionChip(
+1071:                                       avatar: const Icon(
+1072:                                         Icons.shopping_bag,
+1073:                                         size: 15,
+1074:                                         color: TmgColors.primaryNavy,
+1075:                                       ),
+1076:                                       label: Text(
+1077:                                         'Pending POs: $pendingPos',
+1078:                                         style: const TextStyle(
+1079:                                           fontSize: 11,
+1080:                                           fontWeight: FontWeight.w600,
+1081:                                         ),
+1082:                                       ),
+1083:                                       onPressed: () => Navigator.push(
+1084:                                         context,
+1085:                                         MaterialPageRoute(
+1086:                                           builder: (_) =>
+1087:                                               BosEnterpriseWorkspaceScreen(
+1088:                                                 store: widget.store,
+1089:                                                 branchId: _selectedBranchId,
+1090:                                                 initialTab: BosEnterpriseTab
+
+========================================
+FILE: lib\features\inventory\catalog_inventory_screen.dart
+LINES: 465-490
+========================================
+465:                       ? Colors.orange
+466:                       : TmgColors.statusGreen;
+467:                   return Card(
+468:                     child: Padding(
+469:                       padding: const EdgeInsets.all(10),
+470:                       child: Column(
+471:                         crossAxisAlignment: CrossAxisAlignment.start,
+472:                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+473:                         children: [
+474:                           if (ProductPhotoHelper.sanitizeImageSource(
+475:                             item.imageUrl,
+476:                           ).isNotEmpty)
+477:                             Center(
+478:                               child: ProductPhotoHelper.buildThumbnail(
+479:                                 item.imageUrl,
+480:                                 size: 54,
+481:                                 itemName: item.name,
+482:                                 category: item.category,
+483:                               ),
+484:                             ),
+485:                           Text(
+486:                             item.name,
+487:                             maxLines: 2,
+488:                             overflow: TextOverflow.ellipsis,
+489:                             style: const TextStyle(
+490:                               fontWeight: FontWeight.bold,
+
+========================================
+FILE: lib\features\inventory\catalog_inventory_screen.dart
+LINES: 700-735
+========================================
+700:                   title: const Text(
+701:                     'List on Public Marketplace',
+702:                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+703:                   ),
+704:                   subtitle: Text(
+705:                     publish
+706:                         ? 'VISIBLE to buyers (if Storefront is ON)'
+707:                         : 'PRIVATE \u2014 Hidden from Marketplace',
+708:                   ),
+709:                   value: publish,
+710:                   onChanged: (v) => setD(() => publish = v),
+711:                 ),
+712:                 Row(
+713:                   children: [
+714:                     ProductPhotoHelper.buildThumbnail(imgCtrl.text, size: 52),
+715:                     const SizedBox(width: 8),
+716:                     Expanded(
+717:                       child: OutlinedButton.icon(
+718:                         onPressed: () async {
+719:                           final d =
+720:                               await ProductPhotoHelper.pickCompressedPhoto();
+721:                           if (d != null) {
+722:                             imgCtrl.text = d;
+723:                             setD(() {});
+724:                           }
+725:                         },
+726:                         icon: const Icon(Icons.add_a_photo_outlined, size: 16),
+727:                         label: const Text(
+728:                           'Upload Product Photo',
+729:                           style: TextStyle(fontSize: 12),
+730:                         ),
+731:                       ),
+732:                     ),
+733:                   ],
+734:                 ),
+735:                 const SizedBox(height: 8),
+
+========================================
+FILE: lib\services\offline\tmg_store.dart
+LINES: 3630-3700
+========================================
+3630:     required String supplierId,
+3631:     required String branchId,
+3632:     required List<OrderItem> items,
+3633:     List<String> bossPhotoUrls = const [],
+3634:     String note = '',
+3635:     DateTime? neededBy,
+3636:     String paymentMethod = 'COD',
+3637:     double? dropOffLat,
+3638:     double? dropOffLng,
+3639:     String dropOffLabel = '',
+3640:   }) {
+3641:     if (items.isEmpty) {
+3642:       return 'Add at least one item to send an order.';
+3643:     }
+3644:     if (bossPhotoUrls.length > SupplierOrderPhotoValidator.maxPhotosPerOrder) {
+3645:       return 'Maximum ${SupplierOrderPhotoValidator.maxPhotosPerOrder} photos allowed per order.';
+3646:     }
+3647:     for (final p in bossPhotoUrls) {
+3648:       final err = SupplierOrderPhotoValidator.validateFileNameAndSize(
+3649:         fileName: p,
+3650:       );
+3651:       if (err != null) return err;
+3652:     }
+3653:     final supIdx = allSuppliers.indexWhere((s) => s.id == supplierId);
+3654:     if (supIdx == -1) return 'Please select a valid supplier.';
+3655:     final sup = allSuppliers[supIdx];
+3656:     final br = activeBusiness.branches.firstWhere(
+3657:       (b) => b.id == branchId,
+3658:       orElse: () => activeBusiness.branches.first,
+3659:     );
+3660: 
+3661:     if (dropOffLat != null && dropOffLng != null) {
+3662:       final bIdx = activeBusiness.branches.indexWhere((x) => x.id == br.id);
+3663:       if (bIdx != -1) {
+3664:         activeBusiness.branches[bIdx] = BranchModel(
+3665:           id: br.id,
+3666:           name: br.name,
+3667:           openTime: br.openTime,
+3668:           closeTime: br.closeTime,
+3669:           workers: br.workers,
+3670:           latitude: dropOffLat,
+3671:           longitude: dropOffLng,
+3672:         );
+3673:       }
+3674:     }
+3675:     final cs = companySettings;
+3676:     final total = items.fold<double>(0, (acc, it) => acc + it.lineTotal);
+3677:     final seq = 1040 + allSupplierOrders.length + 1;
+3678:     final now = DateTime.now();
+3679:     final otp = (1000 + ((now.microsecondsSinceEpoch + seq * 37) % 9000))
+3680:         .toString();
+3681: 
+3682:     final order = SupplierOrder(
+3683:       id: 'TMG-$seq',
+3684:       companyId: activeBusinessId,
+3685:       supplierId: sup.id,
+3686:       supplierName: sup.name,
+3687:       branchId: br.id,
+3688:       branchName: br.name,
+3689:       currencyCode: cs.currencyCode,
+3690:       currencySymbol: cs.currencySymbol,
+3691:       items: items,
+3692:       bossPhotoUrls: List<String>.from(bossPhotoUrls),
+3693:       note: note.trim(),
+3694:       neededBy: neededBy ?? now.add(const Duration(days: 1)),
+3695:       paymentMethod: paymentMethod,
+3696:       status: SupplierOrderStatus.pending,
+3697:       totalAmount: total,
+3698:       dropOffLat: dropOffLat,
+3699:       dropOffLng: dropOffLng,
+3700:       dropOffLabel: dropOffLabel.trim().isNotEmpty
+
+READ-ONLY AUDIT
+NO SOURCE CHANGES

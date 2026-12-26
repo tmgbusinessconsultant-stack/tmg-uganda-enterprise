@@ -1,0 +1,306 @@
+﻿
+========================================
+FILE: lib\services\offline\tmg_store.dart
+========================================
+418:   String? loggedInBranchId;
+419:   String? currentSupplierId;
+420:   final List _supplierOrderCache = [];
+421: [SENSITIVE LINE REDACTED]
+422:   String preferredLanguageCode = '';
+423:   void setPreferredLanguageCode(String code) {
+424:     preferredLanguageCode = code.trim().toLowerCase();
+425:     notifyListeners();
+426:   }
+427: 
+428: [SENSITIVE LINE REDACTED]
+429:   int failedLoginAttempts = 0;
+430:   DateTime? loginLockedUntil;
+431:   final Set<String> recentlyUnlockedBusinessIds = {};
+432: [SENSITIVE LINE REDACTED]
+433:   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+2250:     loginLockedUntil = null;
+2251:   }
+2252: 
+2253:   bool loginAsAdmin(String pin) {
+2254:     if (isLoginLockedOut) return false;
+2255:     if (adminMasterPin.trim().isEmpty || pin.trim() != adminMasterPin.trim()) {
+2256:       _registerFailedAttempt();
+2257:       return false;
+2258:     }
+2259:     _clearFailedAttempts();
+2260:     stopRealtimeCloudSync();
+2343:       if (cleanPin.length >= 4 &&
+2344:           cleanPin.length <= 6 &&
+2345:           int.tryParse(cleanPin) != null) {
+2346: [SENSITIVE LINE REDACTED]
+2347:       }
+2348: 
+2349:       currentUserRole = 'ADMIN';
+2350:       inspectedClientBusinessId = null;
+2351:       activeWorkerId = null;
+2573:   }
+2574: 
+2575:   /// Stealth HQ Master Admin PIN Recovery
+2576:   bool recoverAdminPinWithHqCode({
+2577:     required String recoveryCode,
+2578:     required String newPin,
+2579:   }) {
+2580:     return false;
+2581:   }
+3051:     notifyListeners();
+3052:   }
+3053: 
+3054:   bool updateAdminMasterPin(String newPin) {
+3055:     final clean = newPin.trim();
+3056:     if (clean.length < 4 || clean.length > 6 || int.tryParse(clean) == null) {
+3057:       return false;
+3058:     }
+3059: [SENSITIVE LINE REDACTED]
+3060:     _saveToDisk();
+3061:     notifyListeners();
+3062:     return true;
+3063:   }
+3064: 
+
+========================================
+FILE: lib\services\security\enterprise_sso_service.dart
+========================================
+77:       try {
+78:         final tokenRes = await user?.getIdTokenResult();
+79:         claims = tokenRes?.claims ?? const {};
+80:       } catch (_) {}
+81: 
+82:       final rawRoles = claims['roles'];
+83:       final claimRoles = <String>{
+84:         if (rawRoles is List) ...rawRoles.map((r) => r.toString().toLowerCase()),
+85:         if (claims['role'] is String) (claims['role'] as String).toLowerCase(),
+86:       };
+87:       final isSuperAdmin = claims['admin'] == true ||
+88:           claimRoles.contains('admin') ||
+89:           claimRoles.contains('super_admin') ||
+90:           email.toLowerCase() == 'info@tmgbusinessconsulting.com';
+91: 
+92:       if (isSuperAdmin && store.loginAsAdmin(store.adminMasterPin)) {
+93:         AuditLogService.record(
+94:           businessId: 'ADMIN_GLOBAL',
+95:           actorName: actorLabel,
+96:           actorRole: 'ADMIN',
+97:           action: 'ENTERPRISE_SSO_ADMIN_LOGIN',
+184:         message:
+185:             'Welcome${displayName.isNotEmpty ? ", $displayName" : ""}! Complete your Business or Personal workspace setup below to activate your account.',
+186:       );
+187:     } on FirebaseAuthException catch (e) {
+188:       if (kIsWeb &&
+189:           (e.code == 'popup-blocked' ||
+190:               e.code == 'operation-not-supported-in-this-environment')) {
+191:         try {
+192:           final auth = FirebaseAuth.instance;
+199:             success: true,
+200:             message: 'Redirecting to $label...',
+201:           );
+202:         } catch (_) {}
+203:       }
+204:       final hint = e.code == 'unauthorized-domain'
+205:           ? 'Add this domain (e.g. 127.0.0.1 / tmgbusinessconsulting.com) in Firebase Console -> Authentication -> Settings -> Authorized domains.'
+206:           : e.code == 'operation-not-allowed'
+207:           ? 'Enable $label in Firebase Console -> Authentication -> Sign-in method.'
+210:         success: false,
+211:         message: '$label sign-in failed (${e.code}): $hint',
+212:       );
+213:     } catch (e) {
+214:       return EnterpriseSsoResult(
+215:         success: false,
+216:         message: '$label sign-in unavailable: $e',
+217:       );
+218:     }
+
+========================================
+FILE: lib\features\authentication\app_lock_entry_screen.dart
+========================================
+53:   int _regStep = 0;
+54:   String _role = 'BOSS';
+55:   late final MarketConfig _marketCfg = widget.initialMarketConfig;
+56:   String? _errorMsg;
+57:   bool _showSuperAdminChip = false;
+58:   bool _showOtherLoginOptions = false;
+59:   bool _biometricAvailable = false;
+60:   String _biometricLabel = 'Unlock with Fingerprint / Face ID';
+61:   final LocalAuthentication _localAuth = LocalAuthentication();
+154:         _fullSignInPhone = '';
+155:         _pinCtrl.clear();
+156:       }
+157:       _errorMsg = null;
+158:     });
+159:     try {
+160:       final box = Hive.isBoxOpen(_hiddenAccountsBoxName)
+161:           ? Hive.box(_hiddenAccountsBoxName)
+162:           : await Hive.openBox(_hiddenAccountsBoxName);
+180:       _phoneCtrl.text = biz.phone;
+181:       _fullSignInPhone = biz.phone;
+182:       _pinCtrl.clear();
+183:       _errorMsg = null;
+184:     });
+185:   }
+186: 
+187:   String _sectorTitle(BusinessType bt) {
+188:     final cfg = BusinessTypeConfig.configs[bt];
+292:         if (savedCurrency.isNotEmpty) _regCurrency = savedCurrency;
+293:         _regStep = (draft['step'] as num?)?.toInt().clamp(0, 2) ?? 0;
+294:         _hasResumableDraft = false;
+295:         _errorMsg = null;
+296:       });
+297:     } catch (_) {}
+298:   }
+299: 
+300:   Future<void> _persistDraft() async {
+340:   }
+341: 
+342:   Future<void> _handleEnterpriseSso(EnterpriseSsoProvider provider) async {
+343:     setState(() => _errorMsg = null);
+344:     final res = await EnterpriseSsoService.signInWithSso(
+345:       store: widget.store,
+346:       provider: provider,
+347:     );
+348:     if (!mounted) return;
+349:     if (!res.success) {
+350:       setState(() {
+351:         _errorMsg = res.message;
+352:         if (res.needsOnboarding) {
+353:           _tab = 1;
+354:           final prefillName = (res.displayName ?? '').trim();
+355:           if (prefillName.isNotEmpty && _regOwnerCtrl.text.trim().isEmpty) {
+356:             _regOwnerCtrl.text = prefillName;
+364:   }
+365: 
+366:   Future<void> _handleBiometricUnlock() async {
+367:     setState(() => _errorMsg = null);
+368:     if (widget.store.businesses.isEmpty) {
+369:       setState(
+370:         () => _errorMsg = 'Register or sign in once with your PIN before using Biometric Unlock.',
+371:       );
+372:       return;
+373:     }
+374:     try {
+375:       final didAuth = await _localAuth.authenticate(
+407:       }
+408:       if (!ok && mounted) {
+409:         setState(
+410:           () => _errorMsg =
+411:               'Biometric verified, please enter your PIN to complete sign-in.',
+412:         );
+413:       }
+414:     } catch (_) {
+415:       if (mounted) {
+416:         setState(
+417:           () => _errorMsg = 'Biometric unlock unavailable on this device. Please use your PIN.',
+418:         );
+419:       }
+420:     }
+421:   }
+422: 
+436:     super.dispose();
+437:   }
+438: 
+439:   void _handleSignIn() {
+440:     setState(() => _errorMsg = null);
+441:     if (widget.store.isLoginLockedOut) {
+442:       setState(
+443:         () => _errorMsg =
+444:             'Too many failed PIN attempts. Wait ${widget.store.loginLockoutSecondsLeft}s.',
+445:       );
+446:       return;
+447:     }
+448: 
+452:         : _phoneCtrl.text.trim();
+453: 
+454:     if (_role == 'ADMIN') {
+455:       if (widget.store.loginAsAdmin(pin)) return;
+456:       setState(() => _errorMsg = 'Invalid Super Admin Master PIN.');
+457:       return;
+458:     }
+459: 
+460:     if (_role == 'SUPPLIER') {
+461:       if (pin.length != 6) {
+462:         setState(() => _errorMsg = 'Enter your 6-digit Supplier PIN.');
+463:         return;
+464:       }
+465:       final res = widget.store.loginAsSupplier(
+466:         phoneOrCode: phoneInput,
+467:         plainPin: pin,
+468:       );
+469:       if (!res.success) {
+470:         setState(
+471:           () => _errorMsg =
+472:               res.error ?? 'Invalid Supplier phone/code or 6-digit PIN.',
+473:         );
+474:       }
+475:       return;
+476:     }
+477:     if (_role == 'PARTNER') {
+478:       if (pin.length != 4) {
+479:         setState(() => _errorMsg = 'Enter your 4-digit Partner PIN.');
+480:         return;
+481:       }
+482:       final err = widget.store.loginAsPartner(
+483:         phoneOrId: phoneInput,
+484:         plainPin: pin,
+485:       );
+486:       if (err != null) {
+487:         setState(() => _errorMsg = err);
+488:       }
+489:       return;
+490:     }
+491:     if (pin.length != 4) {
+492:       setState(() => _errorMsg = 'Enter your 4-digit PIN.');
+493:       return;
+494:     }
+495:     if (_role == 'BOSS' || _role == 'PERSONAL') {
+496:       final ok = widget.store.loginAsBoss(phoneOrName: phoneInput, pin: pin);
+497:       if (!ok) {
+
+========================================
+FILE: lib\features\authentication\auth_gate_screen.dart
+========================================
+601:     }
+602:   }
+603: 
+604:   void _showError(String msg) {
+605:     if (!mounted) return;
+606:     ScaffoldMessenger.of(context).showSnackBar(
+607:       SnackBar(backgroundColor: TmgColors.statusRed, content: Text(msg)),
+608:     );
+609:   }
+717:                           ),
+718:                           ElevatedButton(
+719:                             onPressed: () {
+720:                               final ok = widget.store.recoverAdminPinWithHqCode(
+721: [SENSITIVE LINE REDACTED]
+722:                                 newPin: newPinCtrl.text,
+723:                               );
+724:                               if (ok &&
+725:                                   widget.store.loginAsAdmin(
+726:                                     newPinCtrl.text.trim(),
+727:                                   )) {
+728:                                 Navigator.pop(rCtx);
+729:                               } else {
+730:                                 _showError(
+731:                                   'Invalid HQ Recovery Code or PIN (must be 4-6 digits).',
+732:                                 );
+733:                               }
+734:                             },
+735:                             child: const Text('Save & Unlock HQ'),
+754:             ),
+755:             ElevatedButton(
+756:               onPressed: () {
+757:                 if (widget.store.loginAsAdmin(pinCtrl.text.trim())) {
+758:                   Navigator.pop(ctx);
+759:                 } else {
+760:                   _showError(
+761:                     'Invalid Super Admin PIN. Tap "Set / Reset Admin PIN" if not configured yet.',
+762:                   );
+763:                 }
+764:               },
+765:               child: const Text('Unlock HQ'),
+
+READ-ONLY AUDIT
+NO APPLICATION SOURCE CHANGES

@@ -1,0 +1,312 @@
+﻿TMG ENTERPRISE - AUDIT 04
+EMPTY DASHBOARDS, FINANCE, POWER BI AND IMAGES
+================================================
+Date: 2026-12-26T13:38:09.2147397+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: f1c5eeb
+Mode: READ ONLY
+
+=== GIT STATUS ===
+?? TMG_AUDIT_01_ADMIN_FINAL_EVIDENCE.txt
+?? TMG_AUDIT_01_ADMIN_ROOT_CAUSE.txt
+?? TMG_AUDIT_01_SUPER_ADMIN.txt
+?? TMG_AUDIT_02_EMAIL_ROOT_CAUSE.txt
+?? TMG_AUDIT_02_EMAIL_VERIFICATION.txt
+?? TMG_AUDIT_03_ALL_ROLE_AUTH.txt
+?? TMG_FULL_SYSTEM_PRODUCTION_AUDIT.txt
+
+========================================
+01 NEW CLIENT EMPTY WORKSPACE
+========================================
+TOTAL MATCHES: 468
+lib\features\dashboard\boss_dashboard_screen.dart:29: import '../../services/customers/crm_pipeline_engine.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:47: import '../retail/pos_receipts_customers_sheet.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:63: DashboardTelemetryEngine.recordSessionDuration(
+lib\features\dashboard\boss_dashboard_screen.dart:92: final filteredRecords = _selectedBranchId == 'ALL'
+lib\features\dashboard\boss_dashboard_screen.dart:93: ? widget.store.records
+lib\features\dashboard\boss_dashboard_screen.dart:94: : widget.store.records
+lib\features\dashboard\boss_dashboard_screen.dart:98: final totalSales = filteredRecords.fold<double>(
+lib\features\dashboard\boss_dashboard_screen.dart:110: filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) +
+lib\features\dashboard\boss_dashboard_screen.dart:276: DashboardTelemetryEngine.recordSearchUsage(
+lib\features\dashboard\boss_dashboard_screen.dart:306: 'Global Search: Customers, Stock, Receipts, Ledger...',
+lib\features\dashboard\boss_dashboard_screen.dart:691: 'Water Utility (${widget.store.waterCustomersForActiveCompany().length})',
+lib\features\dashboard\boss_dashboard_screen.dart:736: 'SHIFT RECORDS',
+ADDITIONAL MATCHES OMITTED: 456
+
+========================================
+02 EMPTY DASHBOARD STATES
+========================================
+TOTAL MATCHES: 248
+lib\features\dashboard\boss_dashboard_screen.dart:1957: if (branch.workers.isEmpty)
+lib\features\dashboard\boss_dashboard_screen.dart:2275: if (remoteDevices.isEmpty) {
+lib\features\dashboard\boss_dashboard_screen.dart:3003: if (amt <= 0 || refCtrl.text.trim().isEmpty) return;
+lib\features\dashboard\boss_dashboard_screen.dart:3087: if (nameCtrl.text.trim().isEmpty) return;
+lib\features\dashboard\boss_dashboard_screen.dart:3224: if (nameCtrl.text.trim().isEmpty ||
+lib\features\dashboard\boss_dashboard_screen.dart:3427: child: results.isEmpty
+lib\features\dashboard\boss_dashboard_screen.dart:3526: child: items.isEmpty
+lib\features\inventory\catalog_inventory_screen.dart:426: if (filteredItems.isEmpty)
+lib\features\inventory\catalog_inventory_screen.dart:1023: addPhotoCtrl.text.isEmpty
+lib\features\inventory\catalog_inventory_screen.dart:1371: barcode: rawBarcode.isEmpty ? null : rawBarcode,
+lib\features\inventory\catalog_inventory_screen.dart:1385: description: serializedNotes.isEmpty
+lib\features\inventory\catalog_inventory_screen.dart:1388: imageUrl: addPhotoCtrl.text.trim().isEmpty
+ADDITIONAL MATCHES OMITTED: 236
+
+========================================
+03 GREY OR BLANK ANALYTICS PANELS
+========================================
+TOTAL MATCHES: 336
+lib\features\dashboard\boss_dashboard_screen.dart:122: Container(
+lib\features\dashboard\boss_dashboard_screen.dart:136: child: SizedBox(
+lib\features\dashboard\boss_dashboard_screen.dart:143: Container(
+lib\features\dashboard\boss_dashboard_screen.dart:185: Container(
+lib\features\dashboard\boss_dashboard_screen.dart:186: height: 26,
+lib\features\dashboard\boss_dashboard_screen.dart:246: Container(
+lib\features\dashboard\boss_dashboard_screen.dart:286: child: Container(
+lib\features\dashboard\boss_dashboard_screen.dart:292: color: Colors.grey.shade100,
+lib\features\dashboard\boss_dashboard_screen.dart:303: SizedBox(width: 8),
+lib\features\dashboard\boss_dashboard_screen.dart:320: const SizedBox(width: 8),
+lib\features\dashboard\boss_dashboard_screen.dart:382: const SizedBox(width: 4),
+lib\features\dashboard\boss_dashboard_screen.dart:399: child: Container(
+ADDITIONAL MATCHES OMITTED: 324
+
+========================================
+04 DASHBOARD SCROLLING
+========================================
+TOTAL MATCHES: 33
+lib\features\dashboard\boss_dashboard_screen.dart:465: child: SingleChildScrollView(
+lib\features\dashboard\boss_dashboard_screen.dart:513: child: ListView(
+lib\features\dashboard\boss_dashboard_screen.dart:1066: return SingleChildScrollView(
+lib\features\dashboard\boss_dashboard_screen.dart:1284: SingleChildScrollView(
+lib\features\dashboard\boss_dashboard_screen.dart:2733: return SingleChildScrollView(
+lib\features\dashboard\boss_dashboard_screen.dart:2870: child: SingleChildScrollView(
+lib\features\dashboard\boss_dashboard_screen.dart:3127: content: SingleChildScrollView(
+lib\features\dashboard\boss_dashboard_screen.dart:3400: SingleChildScrollView(
+lib\features\dashboard\boss_dashboard_screen.dart:3434: : ListView.separated(
+lib\features\dashboard\boss_dashboard_screen.dart:3536: : ListView.separated(
+lib\features\dashboard\boss_dashboard_screen.dart:3537: shrinkWrap: true,
+lib\features\dashboard\boss_dashboard_screen.dart:4061: child: SingleChildScrollView(
+ADDITIONAL MATCHES OMITTED: 21
+
+========================================
+05 POWER BI DATA CONNECTIONS
+========================================
+TOTAL MATCHES: 58
+lib\features\dashboard\boss_dashboard_screen.dart:930: PowerBiSuite(
+lib\features\dashboard\boss_dashboard_screen.dart:2132: FutureBuilder<String>(
+lib\features\dashboard\boss_dashboard_screen.dart:2157: FutureBuilder<List<dynamic>>(
+lib\features\dashboard\boss_dashboard_screen.dart:2256: StreamBuilder<
+lib\features\platform_v2\services\marketplace_analytics_engine.dart:114: FirebaseFirestore.instance
+lib\services\analytics\tmg_live_ai_service.dart:96: final dataVersion = '${store.allRecords.length}:${store.allCatalogItems.length}:${store.sessionGeneration}';
+lib\services\analytics\tmg_live_ai_service.dart:347: await FirebaseFirestore.instance.collection('ai_logs').add({
+lib\services\offline\tmg_store.dart:344: final snap = await FirebaseFirestore.instance
+lib\services\offline\tmg_store.dart:531: final List<DailyRecordModel> allRecords = [
+lib\services\offline\tmg_store.dart:635: final List<PosReceiptModel> allReceipts = [];
+lib\services\offline\tmg_store.dart:1454: allRecords.removeWhere((r) => r.businessId == businessId);
+lib\services\offline\tmg_store.dart:1456: allReceipts.removeWhere((r) => r.businessId == businessId);
+ADDITIONAL MATCHES OMITTED: 46
+
+========================================
+06 SALES AND REVENUE
+========================================
+TOTAL MATCHES: 138
+lib\features\dashboard\boss_dashboard_screen.dart:98: final totalSales = filteredRecords.fold<double>(
+lib\features\dashboard\boss_dashboard_screen.dart:100: (s, r) => s + r.totalSalesUGX,
+lib\features\dashboard\boss_dashboard_screen.dart:520: totalSales,
+lib\features\dashboard\boss_dashboard_screen.dart:713: totalSales - totalExpenses;
+lib\features\dashboard\boss_dashboard_screen.dart:717: widget.store.formatMoney(totalSales),
+lib\features\dashboard\boss_dashboard_screen.dart:970: totalSales: totalSales,
+lib\features\dashboard\boss_dashboard_screen.dart:2442: '${widget.store.formatMoney(rec.totalSalesUGX)} \u2022 Worker: ${rec.recordedByWorkerName}',
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:156: '${s.currencyCode} ${s.recognizedRevenue.toStringAsFixed(0)}',
+lib\services\analytics\ai_executive_copilot_engine.dart:174: final totalSales = matrix.fold<double>(0, (s, b) => s + b.totalSales);
+lib\services\analytics\ai_executive_copilot_engine.dart:176: final netProfit = totalSales - totalExpenses;
+lib\services\analytics\ai_executive_copilot_engine.dart:177: final marginPct = totalSales > 0 ? (netProfit / totalSales) * 100 : 0.0;
+lib\services\analytics\ai_executive_copilot_engine.dart:343: 'Consolidated network revenue stands at ${CurrencyService.format(totalSales, curr)} with net profit of ${CurrencyService.format(netProfit, curr)} (${marginPct.toStringAsF [TRUNCATED]
+ADDITIONAL MATCHES OMITTED: 126
+
+========================================
+07 PROFIT AND EXPENSE CALCULATIONS
+========================================
+TOTAL MATCHES: 146
+lib\features\dashboard\boss_dashboard_screen.dart:109: final totalExpenses =
+lib\features\dashboard\boss_dashboard_screen.dart:110: filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) +
+lib\features\dashboard\boss_dashboard_screen.dart:521: totalExpenses,
+lib\features\dashboard\boss_dashboard_screen.dart:712: final operatingProfit =
+lib\features\dashboard\boss_dashboard_screen.dart:713: totalSales - totalExpenses;
+lib\features\dashboard\boss_dashboard_screen.dart:723: widget.store.formatMoney(operatingProfit),
+lib\features\dashboard\boss_dashboard_screen.dart:724: operatingProfit >= 0
+lib\features\dashboard\boss_dashboard_screen.dart:789: 'Cumulative Shift Ledger \u2022 Currency: ${biz.currencyCode} \u2022 Expenses: ${widget.store.formatMoney(totalExpenses)}',
+lib\features\dashboard\boss_dashboard_screen.dart:971: totalExpenses: totalExpenses,
+lib\services\analytics\ai_executive_copilot_engine.dart:175: final totalExpenses = matrix.fold<double>(0, (s, b) => s + b.totalExpenses);
+lib\services\analytics\ai_executive_copilot_engine.dart:176: final netProfit = totalSales - totalExpenses;
+lib\services\analytics\ai_executive_copilot_engine.dart:177: final marginPct = totalSales > 0 ? (netProfit / totalSales) * 100 : 0.0;
+ADDITIONAL MATCHES OMITTED: 134
+
+========================================
+08 CURRENCY ACCURACY
+========================================
+TOTAL MATCHES: 341
+lib\features\dashboard\boss_dashboard_screen.dart:259: biz.currencyCode,
+lib\features\dashboard\boss_dashboard_screen.dart:717: widget.store.formatMoney(totalSales),
+lib\features\dashboard\boss_dashboard_screen.dart:723: widget.store.formatMoney(operatingProfit),
+lib\features\dashboard\boss_dashboard_screen.dart:789: 'Cumulative Shift Ledger \u2022 Currency: ${biz.currencyCode} \u2022 Expenses: ${widget.store.formatMoney(totalExpenses)}',
+lib\features\dashboard\boss_dashboard_screen.dart:2442: '${widget.store.formatMoney(rec.totalSalesUGX)} \u2022 Worker: ${rec.recordedByWorkerName}',
+lib\features\dashboard\boss_dashboard_screen.dart:2480: 'SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)',
+lib\features\dashboard\boss_dashboard_screen.dart:2488: 'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " \u2022 $pendingMoMoCo [TRUNCATED]
+lib\features\dashboard\boss_dashboard_screen.dart:2614: 'Ref: ${p.transactionRef} \u2022 ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
+lib\features\dashboard\boss_dashboard_screen.dart:2828: 'fee': CurrencyService.planFeeForCurrency('starter', biz.currencyCode),
+lib\features\dashboard\boss_dashboard_screen.dart:2833: 'fee': CurrencyService.planFeeForCurrency('business', biz.currencyCode),
+lib\features\dashboard\boss_dashboard_screen.dart:2840: biz.currencyCode,
+lib\features\dashboard\boss_dashboard_screen.dart:2850: biz.currencyCode,
+ADDITIONAL MATCHES OMITTED: 329
+
+========================================
+09 FORECASTING AND AI ANALYTICS
+========================================
+TOTAL MATCHES: 139
+lib\features\dashboard\boss_dashboard_screen.dart:26: import '../enterprise/enterprise_forecasting_screen.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:1008: 'Receipts, HR & Payroll, Exports, Governance, Forecasting, AI Copilot & Webhooks',
+lib\features\dashboard\boss_dashboard_screen.dart:1688: title: 'Enterprise Forecasting',
+lib\features\dashboard\boss_dashboard_screen.dart:1695: EnterpriseForecastingScreen(
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:183: '${s.currencyCode} ${s.weightedForecastValue.toStringAsFixed(0)}',
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:184: sub: 'Pipeline Forecast',
+lib\services\analytics\ai_executive_copilot_engine.dart:67: final int healthScore;
+lib\services\analytics\ai_executive_copilot_engine.dart:78: required this.healthScore,
+lib\services\analytics\ai_executive_copilot_engine.dart:93: buf.writeln('AI Health Score: $healthScore/100 ($healthLabel)');
+lib\services\analytics\ai_executive_copilot_engine.dart:128: '<p><strong>Business:</strong> $businessName | <strong>Generated:</strong> ${fmt.format(generatedAt)} | <strong>AI Health Score:</strong> $healthScore/100 ($healthLabel)< [TRUNCATED]
+lib\services\analytics\ai_executive_copilot_engine.dart:331: final compositeScore = ((gov.healthScore + comp.complianceScore) / 2)
+lib\services\analytics\ai_executive_copilot_engine.dart:340: ? '${topBranch.branchName} leads network profitability at ${CurrencyService.format(topBranch.netProfit, curr)} (${topBranch.healthScore}/100 health).'
+ADDITIONAL MATCHES OMITTED: 127
+
+========================================
+10 HARDCODED OR DEMO VALUES
+========================================
+TOTAL MATCHES: 51
+lib\services\analytics\ai_executive_copilot_engine.dart:120: String toDocxHtml() {
+lib\services\analytics\ai_workspace_memory_engine.dart:367: final actualMargin = (report.netMarginPercent as num).toDouble();
+lib\services\analytics\scheduled_digest_engine.dart:226: ? 'DIGEST_SIMULATED_FAILURE: ${sub.cadence.title}'
+lib\services\analytics\scheduled_digest_engine.dart:229: ? 'Simulated failure for ${sub.channel} • Recipient: ${sub.recipientContact}'
+lib\services\analytics\tmg_ai_gateway_client.dart:83: return 'unit_test_mock_firebase_token';
+lib\services\analytics\tmg_ai_tools_engine.dart:374: 1.3 Assumption Notice: All financial placeholders below require verified client baseline inputs prior to bank or investor submission.
+lib\services\offline\tmg_store.dart:284: String money(num value) => formatMoney(value.toDouble());
+lib\services\offline\tmg_store.dart:363: final fee = (d['monthlyFeeUGX'] as num?)?.toDouble() ?? 0;
+lib\services\offline\tmg_store.dart:364: final paid = (d['amountPaidUGX'] as num?)?.toDouble() ?? 0;
+lib\services\offline\tmg_store.dart:2261: _purgeDemoData();
+lib\services\offline\tmg_store.dart:2340: _purgeDemoData();
+lib\services\offline\tmg_store.dart:3097: void _purgeDemoData() {
+ADDITIONAL MATCHES OMITTED: 39
+
+========================================
+11 PRODUCT IMAGE QUALITY
+========================================
+TOTAL MATCHES: 30
+lib\features\inventory\catalog_inventory_screen.dart:475: item.imageUrl,
+lib\features\inventory\catalog_inventory_screen.dart:478: child: ProductPhotoHelper.buildThumbnail(
+lib\features\inventory\catalog_inventory_screen.dart:479: item.imageUrl,
+lib\features\inventory\catalog_inventory_screen.dart:577: ProductPhotoHelper.sanitizeImageSource(item.imageUrl)
+lib\features\inventory\catalog_inventory_screen.dart:579: ? ProductPhotoHelper.buildThumbnail(
+lib\features\inventory\catalog_inventory_screen.dart:580: item.imageUrl,
+lib\features\inventory\catalog_inventory_screen.dart:670: final imgCtrl = TextEditingController(text: item.imageUrl ?? '');
+lib\features\inventory\catalog_inventory_screen.dart:714: ProductPhotoHelper.buildThumbnail(imgCtrl.text, size: 52),
+lib\features\inventory\catalog_inventory_screen.dart:720: await ProductPhotoHelper.pickCompressedPhoto();
+lib\features\inventory\catalog_inventory_screen.dart:774: imageUrl: imgCtrl.text,
+lib\features\inventory\catalog_inventory_screen.dart:1003: ProductPhotoHelper.buildThumbnail(
+lib\features\inventory\catalog_inventory_screen.dart:1012: await ProductPhotoHelper.pickCompressedPhoto();
+ADDITIONAL MATCHES OMITTED: 18
+
+========================================
+12 IMAGE DISPLAY AND OVERLAYS
+========================================
+TOTAL MATCHES: 7
+lib\features\dashboard\boss_dashboard_screen.dart:1831: child: ClipRRect(
+lib\features\dashboard\boss_dashboard_screen.dart:1852: child: ClipRRect(
+lib\features\dashboard\boss_dashboard_screen.dart:2495: ClipRRect(
+lib\features\dashboard\boss_dashboard_screen.dart:3307: fit: BoxFit.scaleDown,
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:425: ClipRRect(
+lib\widgets\power_bi_chart.dart:830: fit: BoxFit.scaleDown,
+lib\widgets\tmg_enterprise_empty_state.dart:8: return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: Card(margin: const EdgeInsets.all(20), child: Padding(padding: const EdgeInse [TRUNCATED]
+
+========================================
+13 CHAT AND ORDER IMAGES
+========================================
+TOTAL MATCHES: 17
+lib\services\offline\tmg_store.dart:3633: List<String> bossPhotoUrls = const [],
+lib\services\offline\tmg_store.dart:3644: if (bossPhotoUrls.length > SupplierOrderPhotoValidator.maxPhotosPerOrder) {
+lib\services\offline\tmg_store.dart:3647: for (final p in bossPhotoUrls) {
+lib\services\offline\tmg_store.dart:3692: bossPhotoUrls: List<String>.from(bossPhotoUrls),
+lib\services\offline\tmg_store.dart:3774: existingCount: current.supplierPhotoUrls.length,
+lib\services\offline\tmg_store.dart:3779: final mergedPhotos = [...current.supplierPhotoUrls, ...newSupplierPhotos];
+lib\services\offline\tmg_store.dart:3805: supplierPhotoUrls: mergedPhotos,
+lib\services\offline\tmg_store.dart:4034: bossPhotoUrls: [...current.bossPhotoUrls, ...confirmationPhotos],
+lib\services\offline\tmg_store.dart:10258: String? attachmentUrl,
+lib\services\offline\tmg_store.dart:10262: (attachmentUrl == null || attachmentUrl.trim().isEmpty)) {
+lib\services\offline\tmg_store.dart:10297: attachmentUrl: attachmentUrl?.trim().isEmpty == true
+lib\services\offline\tmg_store.dart:10299: : attachmentUrl?.trim(),
+ADDITIONAL MATCHES OMITTED: 5
+
+========================================
+14 RESPONSIVE LAYOUT
+========================================
+TOTAL MATCHES: 215
+lib\features\dashboard\boss_dashboard_screen.dart:118: child: LayoutBuilder(
+lib\features\dashboard\boss_dashboard_screen.dart:119: builder: (context, viewportConstraints) {
+lib\features\dashboard\boss_dashboard_screen.dart:131: constraints: const BoxConstraints(maxWidth: 1320),
+lib\features\dashboard\boss_dashboard_screen.dart:138: child: Wrap(
+lib\features\dashboard\boss_dashboard_screen.dart:141: crossAxisAlignment: WrapCrossAlignment.center,
+lib\features\dashboard\boss_dashboard_screen.dart:144: constraints: const BoxConstraints(
+lib\features\dashboard\boss_dashboard_screen.dart:145: maxWidth: 165,
+lib\features\dashboard\boss_dashboard_screen.dart:160: overflow: TextOverflow.ellipsis,
+lib\features\dashboard\boss_dashboard_screen.dart:170: constraints: const BoxConstraints(
+lib\features\dashboard\boss_dashboard_screen.dart:171: maxWidth: 200,
+lib\features\dashboard\boss_dashboard_screen.dart:176: overflow: TextOverflow.ellipsis,
+lib\features\dashboard\boss_dashboard_screen.dart:198: constraints: const BoxConstraints(
+ADDITIONAL MATCHES OMITTED: 203
+
+========================================
+15 DASHBOARD TEST COVERAGE
+========================================
+TOTAL MATCHES: 327
+test\ai_copilot_all_dashboards_test.dart:16: test('AI Co-Pilot answers sector-specific questions accurately across all BusinessTypes and isolates Supplier from Owner financials', () async {
+test\ai_copilot_all_dashboards_test.dart:39: expect(bossReply.text.trim().length, greaterThan(40), reason: 'Empty BOSS reply for $sector');
+test\ai_copilot_all_dashboards_test.dart:40: expect(bossReply.text.contains('\u2022'), isFalse);
+test\ai_copilot_all_dashboards_test.dart:47: expect(workerReply.text.trim().length, greaterThan(40), reason: 'Empty WORKER reply for $sector');
+test\ai_copilot_all_dashboards_test.dart:56: expect(supReply.text.contains('SUPPLIER PORTAL'), isTrue);
+test\ai_copilot_all_dashboards_test.dart:57: expect(supReply.text.contains('True Net Profit'), isFalse);
+test\ai_copilot_all_dashboards_test.dart:65: expect(adminReply.text.contains('TMG PLATFORM FLEET SUMMARY'), isTrue);
+test\ai_copilot_all_dashboards_test.dart:68: test('Supervisor AI Co-Pilot reports goods movement rates & stock alerts while hiding Owner net profit and wholesale costs', () async {
+test\ai_copilot_all_dashboards_test.dart:77: expect(rateReply.text.contains('GOODS MOVEMENT & TURNOVER RATE'), isTrue);
+test\ai_copilot_all_dashboards_test.dart:78: expect(rateReply.text.contains('True Net Profit'), isFalse);
+test\ai_copilot_all_dashboards_test.dart:79: expect(rateReply.text.contains('COGS'), isFalse);
+test\ai_marketing_studio_phase1_image_engine_test.dart:42: test('P1-01: Renders valid decodable PNG and JPEG promotional graphics in all 3 aspect ratios', () async {
+ADDITIONAL MATCHES OMITTED: 315
+
+=== IMPORTANT TEST FILES ===
+test\ai_copilot_all_dashboards_test.dart
+test\ai_marketing_studio_phase1_image_engine_test.dart
+test\boss_dashboard_modernization_test.dart
+test\client_lifecycle_e2e_verification_test.dart
+test\client_locale_currency_architecture_test.dart
+test\company_currency_v2_test.dart
+test\currency_governance_audit_test.dart
+test\currency_market_test.dart
+test\item_photo_upload_and_display_test.dart
+test\mobile_p0_responsive_certification_test.dart
+test\multi_device_responsive_matrix_test.dart
+test\p0_personal_finance_and_quota_test.dart
+test\p1_personal_dashboard_and_automation_test.dart
+test\personal_and_business_empty_state_test.dart
+test\phase113_executive_360_ceo_dashboard_test.dart
+test\phase18_power_bi_governance_test.dart
+test\phase94_dashboard_intelligence_test.dart
+test\pos_branch_stock_and_photo_realtime_test.dart
+test\power_bi_supply_water_test.dart
+test\responsive_layout_regression_test.dart
+test\responsive_multi_device_test.dart
+
+=== AUDIT LIMITATIONS ===
+Static matches do not prove a feature works.
+Financial calculations require controlled transaction tests.
+Blank dashboard defects require runtime reproduction.
+Image clarity requires visual inspection.
+Windows and Android tests must be executed separately.
+No application source code was changed.

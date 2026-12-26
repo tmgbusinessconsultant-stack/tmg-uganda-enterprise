@@ -1,0 +1,625 @@
+﻿TMG ENTERPRISE - AUDIT 06: DELIVERY COMPANY
+========================================
+Date: 2026-12-26T13:56:21.3059486+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: f1c5eeb
+Mode: READ ONLY
+
+=== SOURCE INVENTORY ===
+Source files: 56
+Relevant test files: 16
+
+========================================
+01 DELIVERY COMPANY REGISTRATION
+========================================
+TOTAL MATCHES: 13
+lib\models\business_website.dart:4: final String companyName;
+lib\models\business_website.dart:20: required this.companyName,
+lib\models\business_website.dart:45: 'companyName': companyName,
+lib\models\business_website.dart:64: companyName: (map['companyName'] ?? '').toString(),
+lib\models\company_settings.dart:6: final String companyName;
+lib\models\company_settings.dart:17: required this.companyName,
+lib\models\company_settings.dart:32: companyName: biz.bossName,
+lib\models\company_settings.dart:45: 'companyName': companyName,
+lib\models\company_settings.dart:60: companyName: json['companyName'] as String? ?? 'TMG Enterprise',
+lib\models\developer\developer_identity_model.dart:6: final String companyName;
+lib\models\developer\developer_identity_model.dart:19: required this.companyName,
+lib\models\developer\developer_identity_model.dart:35: 'companyName': companyName,
+lib\models\developer\developer_identity_model.dart:49: companyName: (map['companyName'] ?? '').toString(),
+
+========================================
+02 COMPANY IDENTITY AND OWNERSHIP
+========================================
+TOTAL MATCHES: 712
+lib\features\partners\partner_realtime_alert_overlay.dart:50: final bizId = widget.store.activeBusinessId;
+lib\features\partners\post_partner_job_sheet.dart:71: businessId: biz.id,
+lib\models\auth_session_context.dart:8: final String tenantId;
+lib\models\auth_session_context.dart:19: required this.tenantId,
+lib\models\auth_session_context.dart:28: assert(tenantId.trim().isNotEmpty, 'AuthSessionContext.tenantId cannot be empty'),
+lib\models\auth_session_context.dart:53: final tenantId = (claims['tenantId'] as String?)?.trim() ??
+lib\models\auth_session_context.dart:54: (claims['businessId'] as String?)?.trim() ??
+lib\models\auth_session_context.dart:82: tenantId: tenantId,
+lib\models\auth_session_context.dart:94: 'tenantId': tenantId,
+lib\models\business_audit_log.dart:22: final String businessId;
+lib\models\business_audit_log.dart:32: required this.businessId,
+lib\models\business_audit_log.dart:43: 'businessId': businessId,
+lib\models\business_audit_log.dart:56: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\business_model.dart:176: final String workspaceOwnerId;
+lib\models\business_model.dart:177: final String createdBy;
+ADDITIONAL MATCHES OMITTED: 697
+
+========================================
+03 COMPANY LOGIN AND AUTHENTICATION
+========================================
+TOTAL MATCHES: 89
+lib\features\partners\partner_admin_oversight_card.dart:565: final res = await store.createPartnerEscrowDepositSession(
+lib\features\partners\partner_admin_oversight_card.dart:579: ? 'Escrow checkout ready (${res.gateway}): ${res.sessionId}'
+lib\features\partners\partner_realtime_alert_overlay.dart:45: final partner = widget.store.activePartnerSession;
+lib\models\auth_session_context.dart:4: /// Single source of truth for authenticated identity, tenant boundary, roles, and executive titles.
+lib\models\auth_session_context.dart:5: /// Services resolve identity exclusively from this session rather than caller-supplied strings.
+lib\models\auth_session_context.dart:6: class AuthSessionContext {
+lib\models\auth_session_context.dart:17: AuthSessionContext({
+lib\models\auth_session_context.dart:27: })  : assert(uid.trim().isNotEmpty, 'AuthSessionContext.uid cannot be empty'),
+lib\models\auth_session_context.dart:28: assert(tenantId.trim().isNotEmpty, 'AuthSessionContext.tenantId cannot be empty'),
+lib\models\auth_session_context.dart:45: /// Hydrates a trusted session directly from Firebase Auth User + verified ID Token Custom Claims.
+lib\models\auth_session_context.dart:46: static Future<AuthSessionContext> fromFirebaseUser(
+lib\models\auth_session_context.dart:80: return AuthSessionContext(
+lib\models\business_model.dart:84: bool verifyPin(String candidatePin) {
+lib\models\business_model.dart:87: return PinPolicyService.verifyPin(candidatePin, trimmedStored);
+lib\models\business_model.dart:89: return PinSecurityService.verifyPin(
+ADDITIONAL MATCHES OMITTED: 74
+
+========================================
+04 COMPANY ADMIN DASHBOARD
+========================================
+TOTAL MATCHES: 45
+lib\features\partners\partner_analytics_command_card.dart:25: final completedJobsCount = store.allPartnerJobs
+lib\features\partners\partner_analytics_command_card.dart:64: _kpiChip('Completed Jobs', '$completedJobsCount'),
+lib\features\partners\partner_hub_screen.dart:372: _metricPill('Completed', '${p.completedJobs} jobs'),
+lib\models\partners\partner_profile.dart:67: final int currentActiveJobs;
+lib\models\partners\partner_profile.dart:75: this.currentActiveJobs = 0,
+lib\models\partners\partner_profile.dart:78: bool get hasCapacity => currentActiveJobs < maxDailyJobs;
+lib\models\partners\partner_profile.dart:111: int? currentActiveJobs,
+lib\models\partners\partner_profile.dart:119: currentActiveJobs: currentActiveJobs ?? this.currentActiveJobs,
+lib\models\partners\partner_profile.dart:129: 'currentActiveJobs': currentActiveJobs,
+lib\models\partners\partner_profile.dart:138: currentActiveJobs: (json['currentActiveJobs'] as num?)?.toInt() ?? 0,
+lib\models\partners\partner_profile.dart:177: final int activeJobs;
+lib\models\partners\partner_profile.dart:183: final int completedJobs;
+lib\models\partners\partner_profile.dart:226: this.activeJobs = 0,
+lib\models\partners\partner_profile.dart:232: this.completedJobs = 0,
+lib\models\partners\partner_profile.dart:309: int? activeJobs,
+ADDITIONAL MATCHES OMITTED: 30
+
+========================================
+05 DRIVER REGISTRATION
+========================================
+TOTAL MATCHES: 17
+lib\models\supplier_order.dart:161: final String driverName;
+lib\models\supplier_order.dart:162: final String driverPhone;
+lib\models\supplier_order.dart:196: this.driverName = '',
+lib\models\supplier_order.dart:197: this.driverPhone = '',
+lib\models\supplier_order.dart:217: String? driverName,
+lib\models\supplier_order.dart:218: String? driverPhone,
+lib\models\supplier_order.dart:253: driverName: driverName ?? this.driverName,
+lib\models\supplier_order.dart:254: driverPhone: driverPhone ?? this.driverPhone,
+lib\models\supplier_order.dart:290: 'driverName': driverName,
+lib\models\supplier_order.dart:291: 'driverPhone': driverPhone,
+lib\models\supplier_order.dart:328: driverName: (m['driverName'] as String?) ?? '',
+lib\models\supplier_order.dart:329: driverPhone: (m['driverPhone'] as String?) ?? '',
+lib\services\offline\tmg_store.dart:3907: required String driverName,
+lib\services\offline\tmg_store.dart:3908: String driverPhone = '',
+lib\services\offline\tmg_store.dart:3911: final cleanDriver = driverName.trim();
+ADDITIONAL MATCHES OMITTED: 2
+
+========================================
+06 DRIVER LOGIN AND PERMISSIONS
+========================================
+TOTAL MATCHES: 296
+lib\features\operations\supplier_orders_view.dart:238: var perm = await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:239: if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:240: if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
+lib\features\operations\supplier_orders_view.dart:569: var perm = await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:570: if (perm == LocationPermission.denied) {
+lib\features\operations\supplier_orders_view.dart:571: perm = await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:573: if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+lib\features\operations\supplier_orders_view.dart:579: content: Text('GPS permission denied \u2014 enter coordinates manually below.'),
+lib\features\operations\supplier_orders_view.dart:676: // Role-specific Actions
+lib\features\operations\supplier_orders_view.dart:834: // Role Switch Banner (Same App: Owner View vs Supplier Portal View) & + New Order
+lib\features\partners\partner_admin_oversight_card.dart:190: senderRole: 'BUSINESS',
+lib\features\partners\partner_hub_screen.dart:298: content: Text('Enable device location permissions to broadcast live GPS.'),
+lib\features\partners\partner_onboarding_sheet.dart:124: title: '1. Select Your Earning Role',
+lib\features\partners\partner_onboarding_sheet.dart:129: ...PartnerType.values.map((role) => RadioListTile<PartnerType>(dense: true, value: role, groupValue: _selectedType, title: Text(role.label, style: const TextStyle(fontWei [TRUNCATED]
+lib\features\partners\partner_realtime_alert_overlay.dart:47: return n.recipientRole == 'PARTNER' &&
+ADDITIONAL MATCHES OMITTED: 281
+
+========================================
+07 VEHICLE MANAGEMENT
+========================================
+TOTAL MATCHES: 23
+lib\features\partners\partner_admin_oversight_card.dart:401: 'KYC ID: ${p.nationalIdRef ?? 'N/A'}${p.vehicleType != null ? ' | Vehicle: ${p.vehicleType}' : ''}',
+lib\features\partners\partner_onboarding_sheet.dart:20: String _vehicleType = 'Motorcycle';
+lib\features\partners\partner_onboarding_sheet.dart:97: vehicleType: _selectedType == PartnerType.deliveryRider ? _vehicleType : null,
+lib\features\partners\partner_onboarding_sheet.dart:132: DropdownButtonFormField<String>(isExpanded: true, value: _vehicleType, decoration: const InputDecoration(labelText: 'Vehicle Type', border: OutlineInputBorder(), isDense: [TRUNCATED]
+lib\models\business_model.dart:208: final String registrationNumber;
+lib\models\business_model.dart:262: this.registrationNumber = '',
+lib\models\business_model.dart:449: 'registrationNumber': registrationNumber,
+lib\models\business_model.dart:618: registrationNumber: (json['registrationNumber'] ?? '').toString(),
+lib\models\business_model.dart:712: String? registrationNumber,
+lib\models\business_model.dart:768: registrationNumber: registrationNumber ?? this.registrationNumber,
+lib\models\partners\partner_profile.dart:163: final String? vehicleType;
+lib\models\partners\partner_profile.dart:212: this.vehicleType,
+lib\models\partners\partner_profile.dart:295: String? vehicleType,
+lib\models\partners\partner_profile.dart:343: vehicleType: vehicleType ?? this.vehicleType,
+lib\models\partners\partner_profile.dart:394: 'vehicleType': vehicleType,
+ADDITIONAL MATCHES OMITTED: 8
+
+========================================
+08 DELIVERY REQUEST CREATION
+========================================
+TOTAL MATCHES: 0
+
+========================================
+09 DELIVERY JOB DISCOVERY
+========================================
+TOTAL MATCHES: 4
+lib\features\partners\partner_hub_screen.dart:136: final openJobs = widget.store.allPartnerJobs
+lib\features\partners\partner_hub_screen.dart:393: ButtonSegment(value: 0, label: Text('Open Jobs (${openJobs.length})'), icon: const Icon(Icons.work_outline)),
+lib\features\partners\partner_hub_screen.dart:422: if (openJobs.isEmpty)
+lib\features\partners\partner_hub_screen.dart:432: ...openJobs.map(
+
+========================================
+10 DISPATCH AND ASSIGNMENT
+========================================
+TOTAL MATCHES: 4
+lib\features\partners\partner_hub_screen.dart:247: p.availability.isOnline ? 'Online & Accepting Dispatch' : 'Offline (Paused)',
+lib\models\partners\partner_profile.dart:267: bool isDispatchEligibleAt(DateTime now) {
+lib\services\offline\tmg_store.dart:9675: /// Phase 2E.5: Permanently blacklist a partner from marketplace dispatch.
+lib\services\partners\partner_trust_service.dart:71: if (!p.isDispatchEligibleAt(now)) continue;
+
+========================================
+11 JOB ACCEPTANCE AND REJECTION
+========================================
+TOTAL MATCHES: 29
+lib\features\operations\supplier_orders_view.dart:688: newStatus: SupplierOrderStatus.accepted,
+lib\features\operations\supplier_orders_view.dart:708: if (current.status == SupplierOrderStatus.accepted)
+lib\features\operations\supplier_orders_view.dart:720: if (current.status == SupplierOrderStatus.accepted ||
+lib\features\partners\partner_onboarding_sheet.dart:32: bool _acceptedPartnerTerms = false;
+lib\features\partners\partner_onboarding_sheet.dart:75: if (!_acceptedPartnerTerms) {
+lib\features\partners\partner_onboarding_sheet.dart:241: CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true, value: _acceptedPartnerTerms, onChanged: (v) => setState(() => _acceptedPartnerTerms = v == true), title: c [TRUNCATED]
+lib\models\partners\partner_notification.dart:6: final String type; // 'JOB_POSTED' | 'JOB_ACCEPTED' | 'PROOF_SUBMITTED' | 'ESCROW_RELEASED' | 'DISPUTE' | 'PAYOUT'
+lib\models\supplier_order.dart:5: static const String accepted = 'ACCEPTED';
+lib\models\supplier_order.dart:15: accepted,
+lib\models\supplier_order.dart:28: case accepted:
+lib\models\supplier_order.dart:29: return 'Accepted';
+lib\models\supplier_order.dart:51: case accepted:
+lib\models\supplier_order.dart:164: final double? acceptedAmount;
+lib\models\supplier_order.dart:199: this.acceptedAmount,
+lib\models\supplier_order.dart:220: double? acceptedAmount,
+ADDITIONAL MATCHES OMITTED: 14
+
+========================================
+12 PICKUP AND DROP OFF
+========================================
+TOTAL MATCHES: 59
+lib\features\operations\supplier_orders_view.dart:140: double? dropOffLat = initBr.latitude;
+lib\features\operations\supplier_orders_view.dart:141: double? dropOffLng = initBr.longitude;
+lib\features\operations\supplier_orders_view.dart:244: setModalState(() { dropOffLat = pos.latitude; dropOffLng = pos.longitude; });
+lib\features\operations\supplier_orders_view.dart:266: onChanged: (v) => dropOffLat = double.tryParse(v.trim()),
+lib\features\operations\supplier_orders_view.dart:275: onChanged: (v) => dropOffLng = double.tryParse(v.trim()),
+lib\features\operations\supplier_orders_view.dart:430: dropOffLat: double.tryParse(dropLatCtrl.text.trim()) ?? dropOffLat,
+lib\features\operations\supplier_orders_view.dart:431: dropOffLng: double.tryParse(dropLngCtrl.text.trim()) ?? dropOffLng,
+lib\features\partners\partner_hub_screen.dart:466: Text('Pickup: ${job.pickupLocation}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+lib\features\partners\post_partner_job_sheet.dart:77: pickupLocation: pickup,
+lib\models\partners\partner_job.dart:35: final String pickupLocation;
+lib\models\partners\partner_job.dart:37: final double? pickupLat;
+lib\models\partners\partner_job.dart:38: final double? pickupLng;
+lib\models\partners\partner_job.dart:39: final double? dropoffLat;
+lib\models\partners\partner_job.dart:40: final double? dropoffLng;
+lib\models\partners\partner_job.dart:65: required this.pickupLocation,
+ADDITIONAL MATCHES OMITTED: 44
+
+========================================
+13 GPS AND NAVIGATION
+========================================
+TOTAL MATCHES: 70
+lib\features\operations\supplier_orders_view.dart:3: import 'package:geolocator/geolocator.dart';
+lib\features\operations\supplier_orders_view.dart:55: branches.first.latitude == null ||
+lib\features\operations\supplier_orders_view.dart:56: branches.first.longitude == null) {
+lib\features\operations\supplier_orders_view.dart:62: branches.first.latitude!,
+lib\features\operations\supplier_orders_view.dart:63: branches.first.longitude!,
+lib\features\operations\supplier_orders_view.dart:68: Future<void> _openGoogleMapPin(double lat, double lng) async {
+lib\features\operations\supplier_orders_view.dart:70: await launchUrl(uri, mode: LaunchMode.externalApplication);
+lib\features\operations\supplier_orders_view.dart:140: double? dropOffLat = initBr.latitude;
+lib\features\operations\supplier_orders_view.dart:141: double? dropOffLng = initBr.longitude;
+lib\features\operations\supplier_orders_view.dart:144: final dropLatCtrl = TextEditingController(text: initBr.latitude?.toStringAsFixed(5) ?? '');
+lib\features\operations\supplier_orders_view.dart:145: final dropLngCtrl = TextEditingController(text: initBr.longitude?.toStringAsFixed(5) ?? '');
+lib\features\operations\supplier_orders_view.dart:238: var perm = await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:239: if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:240: if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
+lib\features\operations\supplier_orders_view.dart:241: final pos = await Geolocator.getCurrentPosition();
+ADDITIONAL MATCHES OMITTED: 55
+
+========================================
+14 LIVE TRACKING
+========================================
+TOTAL MATCHES: 23
+lib\features\operations\business_operations_screen.dart:110: // TAB 0: SUPPLIERS & SUPPLIER DEBT TRACKING
+lib\features\operations\supplier_orders_view.dart:531: // Phase 2 Manual Location Tracking Box (Active ONLY when ON_THE_WAY)
+lib\features\operations\supplier_orders_view.dart:532: if (current.isTrackingAllowed) ...[
+lib\features\operations\supplier_orders_view.dart:544: 'DELIVERY LOCATION TRACKING (ACTIVE ON_THE_WAY ONLY)',
+lib\features\operations\supplier_orders_view.dart:1001: if (order.isTrackingAllowed && order.lastLat != null)
+lib\features\partners\partner_hub_screen.dart:265: widget.store.partnerLocationTracker.isTracking
+lib\features\partners\partner_hub_screen.dart:269: color: widget.store.partnerLocationTracker.isTracking
+lib\features\partners\partner_hub_screen.dart:276: widget.store.partnerLocationTracker.isTracking
+lib\features\partners\partner_hub_screen.dart:287: value: widget.store.partnerLocationTracker.isTracking,
+lib\models\supplier_order.dart:150: // Phase 2 Manual Location Tracking fields
+lib\models\supplier_order.dart:204: bool get isTrackingAllowed => status == SupplierOrderStatus.onTheWay;
+lib\services\offline\tmg_store.dart:3780: final stopTracking =
+lib\services\offline\tmg_store.dart:3806: clearLocation: stopTracking,
+lib\services\offline\tmg_store.dart:3823: if (!current.isTrackingAllowed) {
+lib\services\offline\tmg_store.dart:7594: return 'Stock tracking is disabled for ${item.name}.';
+ADDITIONAL MATCHES OMITTED: 8
+
+========================================
+15 DELIVERY STATUS LIFECYCLE
+========================================
+TOTAL MATCHES: 402
+lib\features\operations\supplier_orders_view.dart:75: String _statusFilter = 'ALL'; // ALL | PENDING | ON_THE_WAY | DELIVERED
+lib\features\operations\supplier_orders_view.dart:90: if (_statusFilter == 'PENDING' && o.status != SupplierOrderStatus.pending) return false;
+lib\features\operations\supplier_orders_view.dart:91: if (_statusFilter == 'ON_THE_WAY' && o.status != SupplierOrderStatus.onTheWay) return false;
+lib\features\operations\supplier_orders_view.dart:92: if (_statusFilter == 'DELIVERED' && o.status != SupplierOrderStatus.delivered) return false;
+lib\features\operations\supplier_orders_view.dart:682: if (current.status == SupplierOrderStatus.pending) ...[
+lib\features\operations\supplier_orders_view.dart:688: newStatus: SupplierOrderStatus.accepted,
+lib\features\operations\supplier_orders_view.dart:708: if (current.status == SupplierOrderStatus.accepted)
+lib\features\operations\supplier_orders_view.dart:720: if (current.status == SupplierOrderStatus.accepted ||
+lib\features\operations\supplier_orders_view.dart:727: newStatus: SupplierOrderStatus.onTheWay,
+lib\features\operations\supplier_orders_view.dart:740: if (current.status == SupplierOrderStatus.onTheWay)
+lib\features\operations\supplier_orders_view.dart:746: newStatus: SupplierOrderStatus.delivered,
+lib\features\operations\supplier_orders_view.dart:754: label: const Text('MARK DELIVERED'),
+lib\features\operations\supplier_orders_view.dart:765: current.status != SupplierOrderStatus.cancelled &&
+lib\features\operations\supplier_orders_view.dart:791: if (current.status == SupplierOrderStatus.pending)
+lib\features\operations\supplier_orders_view.dart:796: newStatus: SupplierOrderStatus.cancelled,
+ADDITIONAL MATCHES OMITTED: 387
+
+========================================
+16 DELIVERY CONFIRMATION
+========================================
+TOTAL MATCHES: 29
+lib\features\partners\partner_hub_screen.dart:538: proofPhotoUrl: proof,
+lib\features\partners\partner_hub_screen.dart:543: proofPhotoUrl: proof,
+lib\models\partners\partner_job.dart:46: final String? deliveryOtp;
+lib\models\partners\partner_job.dart:47: final String? proofPhotoUrl;
+lib\models\partners\partner_job.dart:76: this.deliveryOtp,
+lib\models\partners\partner_job.dart:77: this.proofPhotoUrl,
+lib\models\partners\partner_job.dart:95: (proofPhotoUrl != null && proofPhotoUrl!.isNotEmpty) ||
+lib\models\partners\partner_job.dart:108: String? deliveryOtp,
+lib\models\partners\partner_job.dart:109: String? proofPhotoUrl,
+lib\models\partners\partner_job.dart:137: deliveryOtp: deliveryOtp ?? this.deliveryOtp,
+lib\models\partners\partner_job.dart:138: proofPhotoUrl: proofPhotoUrl ?? this.proofPhotoUrl,
+lib\models\partners\partner_job.dart:171: 'deliveryOtp': deliveryOtp,
+lib\models\partners\partner_job.dart:172: 'proofPhotoUrl': proofPhotoUrl,
+lib\models\partners\partner_job.dart:212: deliveryOtp: json['deliveryOtp']?.toString(),
+lib\models\partners\partner_job.dart:213: proofPhotoUrl: json['proofPhotoUrl']?.toString(),
+ADDITIONAL MATCHES OMITTED: 14
+
+========================================
+17 DELIVERY PRICING
+========================================
+TOTAL MATCHES: 7
+lib\services\partners\partner_trust_service.dart:7: final double? distanceKm;
+lib\services\partners\partner_trust_service.dart:13: this.distanceKm,
+lib\services\partners\partner_trust_service.dart:50: static double calculateDistanceKm(double lat1, double lng1, double lat2, double lng2) {
+lib\services\partners\partner_trust_service.dart:79: distKm = calculateDistanceKm(p.lastLat!, p.lastLng!, job.pickupLat!, job.pickupLng!);
+lib\services\partners\partner_trust_service.dart:99: distanceKm: distKm,
+lib\services\partners\partner_trust_service.dart:108: if (a.distanceKm != null && b.distanceKm != null) {
+lib\services\partners\partner_trust_service.dart:109: return a.distanceKm!.compareTo(b.distanceKm!);
+
+========================================
+18 COMPANY EARNINGS
+========================================
+TOTAL MATCHES: 4
+lib\features\partners\partner_admin_oversight_card.dart:110: 'Platform Commission Revenue',
+lib\features\partners\post_partner_job_sheet.dart:162: if (v == PartnerType.salesAgent) _category = PartnerJobCategory.salesCommission;
+lib\models\partners\partner_job.dart:10: salesCommission,
+lib\models\partners\partner_profile.dart:36: return 'Onboard clients & earn verified sales commissions';
+
+========================================
+19 DRIVER EARNINGS
+========================================
+TOTAL MATCHES: 144
+lib\features\partners\partner_admin_oversight_card.dart:165: 'Net Payout: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)} | Platform Fee: ${job.currencyCode} ${job.platformFeeAmount.toStringAsFixed(2)}',
+lib\features\partners\partner_admin_oversight_card.dart:225: 'Reason: ${job.disputeReason ?? 'Under investigation'} | Held: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)}',
+lib\features\partners\partner_admin_oversight_card.dart:282: '${w.payoutMethod} (${w.payoutAccount}) | Status: ${w.status.name.toUpperCase()}',
+lib\features\partners\partner_admin_oversight_card.dart:305: payoutMethod: w.payoutMethod,
+lib\features\partners\partner_admin_oversight_card.dart:308: final err = await store.executeAutomatedPartnerPayout(
+lib\features\partners\partner_admin_oversight_card.dart:339: reason: 'Invalid payout account details',
+lib\features\partners\partner_admin_oversight_card.dart:420: 'Payout: ${p.payoutMethod} (${p.payoutAccount}) |  |  ${p.averageRating.toStringAsFixed(1)} | Trust: ${p.trustScore.toStringAsFixed(0)}/100',
+lib\features\partners\partner_analytics_command_card.dart:24: .fold(0.0, (acc, j) => acc + j.partnerPayoutAmount);
+lib\features\partners\partner_analytics_command_card.dart:65: _kpiChip('Pending Payouts', '$currency ${pendingWithdrawalTotal.toStringAsFixed(0)}'),
+lib\features\partners\partner_hub_screen.dart:41: final accountCtrl = TextEditingController(text: p.payoutAccount);
+lib\features\partners\partner_hub_screen.dart:42: String method = p.payoutMethod;
+lib\features\partners\partner_hub_screen.dart:70: labelText: 'Payout Method',
+lib\features\partners\partner_hub_screen.dart:87: labelText: 'Payout Phone / Account / IBAN',
+lib\features\partners\partner_hub_screen.dart:109: payoutMethod: method,
+lib\features\partners\partner_hub_screen.dart:110: payoutAccount: accountCtrl.text.trim(),
+ADDITIONAL MATCHES OMITTED: 129
+
+========================================
+20 DELIVERY PAYMENTS
+========================================
+TOTAL MATCHES: 790
+lib\features\operations\business_operations_screen.dart:216: 'Reset PIN \u2022 ${sup.supplierCode}',
+lib\features\operations\business_operations_screen.dart:258: 'PIN reset for ${sup.supplierCode}. Supplier must change PIN on next login.',
+lib\features\operations\business_operations_screen.dart:290: '${sup.supplierCode} (${sup.name}) is now $nextStatus.',
+lib\features\operations\business_operations_screen.dart:310: referenceCode:
+lib\features\operations\business_operations_screen.dart:434: '${e.paymentMethod} \u2022 By ${e.recordedBy} \u2022 ${DateFormat('dd MMM yyyy HH:mm').format(e.date)}',
+lib\features\operations\business_operations_screen.dart:633: initialDialCode: widget.store.activeBusiness.dialCode,
+lib\features\operations\business_operations_screen.dart:651: 'Initial Stock Billed (${widget.store.currencyCode})',
+lib\features\operations\business_operations_screen.dart:661: labelText: 'Amount Paid Now (${widget.store.currencyCode})',
+lib\features\operations\business_operations_screen.dart:705: 'Added ${created.name} (${created.supplierCode}) \u2022 Login PIN: ${pinCtrl.text.trim().length == 6 ? pinCtrl.text.trim() : '482910'}',
+lib\features\operations\business_operations_screen.dart:832: labelText: 'Amount (${widget.store.currencyCode}) *',
+lib\features\operations\business_operations_screen.dart:875: paymentMethod: selectedMethod,
+lib\features\operations\supplier_audit_export_sheet.dart:95: (s) => DropdownMenuItem(value: s.id, child: Text('${s.name} (${s.supplierCode})')),
+lib\features\operations\supplier_orders_view.dart:138: String paymentMethod = 'COD';
+lib\features\operations\supplier_orders_view.dart:194: 'New Supplier Order (${widget.store.currencyCode})',
+lib\features\operations\supplier_orders_view.dart:311: labelText: 'Price (${widget.store.currencyCode})',
+ADDITIONAL MATCHES OMITTED: 775
+
+========================================
+21 FINANCIAL LEDGER
+========================================
+TOTAL MATCHES: 46
+lib\features\operations\business_operations_screen.dart:184: 'Balance Owed: ${widget.store.formatMoney(sup.balanceOwedUGX)}',
+lib\features\operations\business_operations_screen.dart:187: color: sup.balanceOwedUGX > 0
+lib\features\operations\business_operations_screen.dart:190: fontWeight: sup.balanceOwedUGX > 0
+lib\features\operations\business_operations_screen.dart:323: totalAmountUGX: sup.balanceOwedUGX,
+lib\features\operations\business_operations_screen.dart:325: 'Official Supplier Ledger Voucher \u2022 ${biz.bossName}',
+lib\features\operations\business_operations_screen.dart:335: _showSupplierLedgerDialog(context, sup),
+lib\features\operations\business_operations_screen.dart:719: void _showSupplierLedgerDialog(BuildContext context, SupplierModel sup) {
+lib\features\operations\business_operations_screen.dart:727: title: Text('Update Ledger: ${sup.name}'),
+lib\models\domain_event_model.dart:17: class LedgerJournalLine {
+lib\models\domain_event_model.dart:23: const LedgerJournalLine({
+lib\models\domain_event_model.dart:37: factory LedgerJournalLine.fromJson(Map<String, dynamic> json) => LedgerJournalLine(
+lib\models\domain_event_model.dart:55: final List<LedgerJournalLine> journalLines;
+lib\models\domain_event_model.dart:115: .map((e) => LedgerJournalLine.fromJson(Map<String, dynamic>.from(e as Map)))
+lib\models\supplier_model.dart:50: double get balanceOwedUGX => (totalPurchasedUGX - totalPaidUGX).clamp(0, double.infinity);
+lib\models\water_billing_models.dart:119: class WaterLedgerTransaction {
+ADDITIONAL MATCHES OMITTED: 31
+
+========================================
+22 NOTIFICATIONS
+========================================
+TOTAL MATCHES: 102
+lib\features\operations\business_operations_screen.dart:298: 'Share Supplier Voucher PDF (WhatsApp)',
+lib\features\operations\supplier_orders_view.dart:1011: final launched = await VoucherPrintService.sendPurchaseOrderViaWhatsapp(
+lib\features\operations\supplier_orders_view.dart:1020: : 'WhatsApp unavailable \u2014 sharing PO PDF instead.'),
+lib\features\operations\supplier_orders_view.dart:1031: label: const Text('Send PO (WhatsApp / PDF)', style: TextStyle(fontSize: 11.5)),
+lib\features\partners\partner_realtime_alert_overlay.dart:5: import '../../models/partners/partner_notification.dart';
+lib\features\partners\partner_realtime_alert_overlay.dart:8: /// Global wrapper that listens to [TmgStore.allPartnerNotifications] and displays
+lib\features\partners\partner_realtime_alert_overlay.dart:9: /// an immediate top banner + haptic/sound alert whenever a new notification arrives
+lib\features\partners\partner_realtime_alert_overlay.dart:27: PartnerNotification? _activeBanner;
+lib\features\partners\partner_realtime_alert_overlay.dart:32: for (final n in widget.store.allPartnerNotifications) {
+lib\features\partners\partner_realtime_alert_overlay.dart:33: _seenIds.add(n.notificationId);
+lib\features\partners\partner_realtime_alert_overlay.dart:44: bool _isRelevantToCurrentActor(PartnerNotification n) {
+lib\features\partners\partner_realtime_alert_overlay.dart:60: PartnerNotification? newest;
+lib\features\partners\partner_realtime_alert_overlay.dart:61: for (final n in widget.store.allPartnerNotifications) {
+lib\features\partners\partner_realtime_alert_overlay.dart:62: if (!_seenIds.contains(n.notificationId)) {
+lib\features\partners\partner_realtime_alert_overlay.dart:63: _seenIds.add(n.notificationId);
+ADDITIONAL MATCHES OMITTED: 87
+
+========================================
+23 BUSINESS INTEGRATION
+========================================
+TOTAL MATCHES: 615
+lib\features\partners\partner_realtime_alert_overlay.dart:50: final bizId = widget.store.activeBusinessId;
+lib\features\partners\post_partner_job_sheet.dart:71: businessId: biz.id,
+lib\models\auth_session_context.dart:54: (claims['businessId'] as String?)?.trim() ??
+lib\models\business_audit_log.dart:22: final String businessId;
+lib\models\business_audit_log.dart:32: required this.businessId,
+lib\models\business_audit_log.dart:43: 'businessId': businessId,
+lib\models\business_audit_log.dart:56: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\business_model.dart:202: final String? parentBusinessId;
+lib\models\business_model.dart:256: this.parentBusinessId,
+lib\models\business_model.dart:382: bool get isSubsidiary => (parentBusinessId ?? '').trim().isNotEmpty;
+lib\models\business_model.dart:483: if (parentBusinessId != null) 'parentBusinessId': parentBusinessId,
+lib\models\business_model.dart:657: parentBusinessId: (json['parentBusinessId'] as String?)?.trim(),
+lib\models\business_model.dart:775: parentBusinessId: parentBusinessId ?? parentBusinessId,
+lib\models\business_website.dart:3: final String businessId;
+lib\models\business_website.dart:19: required this.businessId,
+ADDITIONAL MATCHES OMITTED: 600
+
+========================================
+24 SUPPLIER INTEGRATION
+========================================
+TOTAL MATCHES: 214
+lib\features\operations\business_operations_screen.dart:42: final orders = widget.store.supplierOrders;
+lib\features\operations\business_operations_screen.dart:245: supplierId: sup.id,
+lib\features\operations\business_operations_screen.dart:284: supplierId: sup.id,
+lib\features\operations\business_operations_screen.dart:348: SupplierOrdersView(
+lib\features\operations\business_operations_screen.dart:764: supplierId: sup.id,
+lib\features\operations\supplier_audit_export_sheet.dart:13: String supplierIdFilter = 'ALL',
+lib\features\operations\supplier_audit_export_sheet.dart:19: supplierIdFilter: supplierIdFilter,
+lib\features\operations\supplier_audit_export_sheet.dart:23: final buf = StringBuffer('Timestamp,SupplierID,SupplierName,OrderID,EventType,Details,DeviceID\n');
+lib\features\operations\supplier_audit_export_sheet.dart:28: buf.writeln('$ts,${e.supplierId},$safeName,${e.orderId ?? ''},${e.eventType},$safeDetails,${e.deviceId}');
+lib\features\operations\supplier_audit_export_sheet.dart:35: String supplierIdFilter = 'ALL',
+lib\features\operations\supplier_audit_export_sheet.dart:40: if (supplierIdFilter != 'ALL' && e.supplierId != supplierIdFilter) return false;
+lib\features\operations\supplier_audit_export_sheet.dart:52: String _selectedSupplierId = 'ALL';
+lib\features\operations\supplier_audit_export_sheet.dart:62: supplierIdFilter: _selectedSupplierId,
+lib\features\operations\supplier_audit_export_sheet.dart:90: initialValue: _selectedSupplierId,
+lib\features\operations\supplier_audit_export_sheet.dart:99: if (v != null) setState(() => _selectedSupplierId = v);
+ADDITIONAL MATCHES OMITTED: 199
+
+========================================
+25 OFFLINE PERSISTENCE
+========================================
+TOTAL MATCHES: 156
+lib\features\operations\business_operations_screen.dart:13: import '../../services/offline/tmg_store.dart';
+lib\features\operations\supplier_audit_export_sheet.dart:5: import '../../services/offline/tmg_store.dart';
+lib\features\operations\supplier_orders_view.dart:12: import '../../services/offline/tmg_store.dart';
+lib\features\partners\partner_admin_oversight_card.dart:7: import '../../services/offline/tmg_store.dart';
+lib\features\partners\partner_analytics_command_card.dart:6: import '../../services/offline/tmg_store.dart';
+lib\features\partners\partner_hub_screen.dart:7: import '../../services/offline/tmg_store.dart';
+lib\features\partners\partner_hub_screen.dart:247: p.availability.isOnline ? 'Online & Accepting Dispatch' : 'Offline (Paused)',
+lib\features\partners\partner_realtime_alert_overlay.dart:6: import '../../services/offline/tmg_store.dart';
+lib\features\partners\post_partner_job_sheet.dart:5: import '../../services/offline/tmg_store.dart';
+lib\models\ai_history_item.dart:1: import 'package:hive/hive.dart';
+lib\models\ai_history_item.dart:3: @HiveType(typeId: 40)
+lib\models\ai_history_item.dart:4: class AiHistoryItem extends HiveObject {
+lib\models\ai_history_item.dart:5: @HiveField(0)
+lib\models\ai_history_item.dart:8: @HiveField(1)
+lib\models\ai_history_item.dart:11: @HiveField(2)
+ADDITIONAL MATCHES OMITTED: 141
+
+========================================
+26 CLOUD SYNCHRONIZATION
+========================================
+TOTAL MATCHES: 58
+lib\features\partners\partner_admin_oversight_card.dart:10: import 'partner_realtime_alert_overlay.dart';
+lib\features\partners\partner_realtime_alert_overlay.dart:10: /// anywhere in the app (including live Firestore snapshots from other devices).
+lib\features\partners\partner_realtime_alert_overlay.dart:11: class PartnerRealtimeAlertOverlay extends StatefulWidget {
+lib\features\partners\partner_realtime_alert_overlay.dart:15: const PartnerRealtimeAlertOverlay({
+lib\features\partners\partner_realtime_alert_overlay.dart:22: State<PartnerRealtimeAlertOverlay> createState() => _PartnerRealtimeAlertOverlayState();
+lib\features\partners\partner_realtime_alert_overlay.dart:25: class _PartnerRealtimeAlertOverlayState extends State<PartnerRealtimeAlertOverlay> {
+lib\services\offline\tmg_store.dart:32: import 'package:cloud_firestore/cloud_firestore.dart';
+lib\services\offline\tmg_store.dart:292: bool isRealtimeCloudConnected = false;
+lib\services\offline\tmg_store.dart:293: String? realtimeCloudError;
+lib\services\offline\tmg_store.dart:295: int _cloudSyncGeneration = 0;
+lib\services\offline\tmg_store.dart:344: final snap = await FirebaseFirestore.instance
+lib\services\offline\tmg_store.dart:2146: await FirebaseFirestore.instance
+lib\services\offline\tmg_store.dart:2260: stopRealtimeCloudSync();
+lib\services\offline\tmg_store.dart:2302: final fs = FirebaseFirestore.instance;
+lib\services\offline\tmg_store.dart:2339: stopRealtimeCloudSync();
+ADDITIONAL MATCHES OMITTED: 43
+
+========================================
+27 SECURITY AND TENANT ISOLATION
+========================================
+TOTAL MATCHES: 154
+lib\features\operations\supplier_audit_export_sheet.dart:116: DropdownMenuItem(value: 'UNAUTHORIZED', child: Text('Unauthorized Block')),
+lib\features\operations\supplier_orders_view.dart:238: var perm = await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:239: if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:240: if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
+lib\features\operations\supplier_orders_view.dart:569: var perm = await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:570: if (perm == LocationPermission.denied) {
+lib\features\operations\supplier_orders_view.dart:571: perm = await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:573: if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+lib\features\operations\supplier_orders_view.dart:579: content: Text('GPS permission denied \u2014 enter coordinates manually below.'),
+lib\features\partners\partner_hub_screen.dart:298: content: Text('Enable device location permissions to broadcast live GPS.'),
+lib\models\auth_session_context.dart:8: final String tenantId;
+lib\models\auth_session_context.dart:19: required this.tenantId,
+lib\models\auth_session_context.dart:28: assert(tenantId.trim().isNotEmpty, 'AuthSessionContext.tenantId cannot be empty'),
+lib\models\auth_session_context.dart:53: final tenantId = (claims['tenantId'] as String?)?.trim() ??
+lib\models\auth_session_context.dart:82: tenantId: tenantId,
+ADDITIONAL MATCHES OMITTED: 139
+
+========================================
+28 AUDIT TRAIL
+========================================
+TOTAL MATCHES: 139
+lib\features\operations\supplier_audit_export_sheet.dart:14: String eventTypeFilter = 'ALL',
+lib\features\operations\supplier_audit_export_sheet.dart:20: eventTypeFilter: eventTypeFilter,
+lib\features\operations\supplier_audit_export_sheet.dart:23: final buf = StringBuffer('Timestamp,SupplierID,SupplierName,OrderID,EventType,Details,DeviceID\n');
+lib\features\operations\supplier_audit_export_sheet.dart:28: buf.writeln('$ts,${e.supplierId},$safeName,${e.orderId ?? ''},${e.eventType},$safeDetails,${e.deviceId}');
+lib\features\operations\supplier_audit_export_sheet.dart:36: String eventTypeFilter = 'ALL',
+lib\features\operations\supplier_audit_export_sheet.dart:41: if (eventTypeFilter != 'ALL' && e.eventType != eventTypeFilter) return false;
+lib\features\operations\supplier_audit_export_sheet.dart:53: String _selectedEventType = 'ALL';
+lib\features\operations\supplier_audit_export_sheet.dart:61: entries: widget.store.supplierAuditLogs,
+lib\features\operations\supplier_audit_export_sheet.dart:63: eventTypeFilter: _selectedEventType,
+lib\features\operations\supplier_audit_export_sheet.dart:107: initialValue: _selectedEventType,
+lib\features\operations\supplier_audit_export_sheet.dart:120: if (v != null) setState(() => _selectedEventType = v);
+lib\features\operations\supplier_audit_export_sheet.dart:139: entries: widget.store.supplierAuditLogs,
+lib\features\operations\supplier_audit_export_sheet.dart:141: eventTypeFilter: _selectedEventType,
+lib\features\operations\supplier_audit_export_sheet.dart:164: title: Text('${e.eventType} \u2022 ${e.supplierName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+lib\features\operations\supplier_orders_view.dart:873: avatar: const Icon(Icons.history, size: 15),
+ADDITIONAL MATCHES OMITTED: 124
+
+========================================
+29 ERROR HANDLING AND IDEMPOTENCY
+========================================
+TOTAL MATCHES: 136
+lib\features\operations\supplier_orders_view.dart:237: try {
+lib\features\operations\supplier_orders_view.dart:246: } catch (_) {}
+lib\features\operations\supplier_orders_view.dart:568: try {
+lib\features\operations\supplier_orders_view.dart:599: } catch (_) {
+lib\features\partners\partner_hub_screen.dart:633: if (w.transactions.isEmpty)
+lib\features\partners\partner_hub_screen.dart:637: child: Center(child: Text('No earnings transactions yet. Complete your first job to earn!')),
+lib\features\partners\partner_hub_screen.dart:641: ...w.transactions.map((tx) {
+lib\models\business_model.dart:102: final String transactionRef;
+lib\models\business_model.dart:115: required this.transactionRef,
+lib\models\business_model.dart:517: 'transactionRef': p.transactionRef,
+lib\models\business_model.dart:583: transactionRef: (pm['transactionRef'] ?? '').toString(),
+lib\models\document_governance_models.dart:483: class AuditEntry {
+lib\models\partners\partner_wallet.dart:1: class PartnerWalletTransaction {
+lib\models\partners\partner_wallet.dart:12: const PartnerWalletTransaction({
+lib\models\partners\partner_wallet.dart:36: factory PartnerWalletTransaction.fromJson(Map<String, dynamic> json) => PartnerWalletTransaction(
+ADDITIONAL MATCHES OMITTED: 121
+
+========================================
+30 DELIVERY TEST COVERAGE
+========================================
+TOTAL MATCHES: 251
+test\delivery_step_d1_test.dart:14: testWidgets('Step D1: Drop-off GPS pin persists & renders Navigate to Shop Drop-Off for Supplier', (tester) async {
+test\delivery_step_d1_test.dart:27: expect(err, isNull);
+test\delivery_step_d1_test.dart:29: expect(order.dropOffLat, 25.2854);
+test\delivery_step_d1_test.dart:30: expect(order.dropOffLng, 51.5310);
+test\delivery_step_d1_test.dart:32: expect(roundTrip.dropOffLat, 25.2854);
+test\delivery_step_d1_test.dart:33: expect(roundTrip.dropOffLng, 51.5310);
+test\delivery_step_d1_test.dart:44: expect(find.text('DESTINATION SHOP DROP-OFF PIN'), findsOneWidget);
+test\delivery_step_d1_test.dart:45: expect(find.text('Navigate to Shop Drop-Off'), findsOneWidget);
+test\delivery_step_d2_test.dart:14: test('Step D2: Driver assignment, 4-digit Handover OTP enforcement & idempotent confirmation', () {
+test\delivery_step_d2_test.dart:20: expect(
+test\delivery_step_d2_test.dart:30: expect(order.handoverOtp.length, 4);
+test\delivery_step_d2_test.dart:33: expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.accepted), isNull);
+test\delivery_step_d2_test.dart:34: expect(
+test\delivery_step_d2_test.dart:43: expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.preparing), isNull);
+test\delivery_step_d2_test.dart:44: expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.onTheWay), isNull);
+ADDITIONAL MATCHES OMITTED: 236
+
+=== RELEVANT DELIVERY TEST FILES ===
+test\delivery_step_d1_test.dart
+test\delivery_step_d2_test.dart
+test\delivery_step_d3_test.dart
+test\multi_company_supplier_hub_test.dart
+test\p0_personal_finance_and_quota_test.dart
+test\payment_return_flow_test.dart
+test\phase110_external_partner_portal_test.dart
+test\phase2b_sprint1_partner_network_test.dart
+test\phase2b_sprint2_e2e_partner_economy_test.dart
+test\phase3d_payment_gateway_payouts_test.dart
+test\stage4_payment_verification_lifecycle_test.dart
+test\supplier_auth_test.dart
+test\supplier_expansion_audit_test.dart
+test\supplier_order_tracking_test.dart
+test\supplier_portal_e2e_test.dart
+test\supplier_rbac_isolation_test.dart
+
+=== HIGH PRIORITY IMPLEMENTATION FILES ===
+lib\features\partners\partner_admin_oversight_card.dart
+lib\features\partners\partner_analytics_command_card.dart
+lib\features\partners\partner_hub_screen.dart
+lib\features\partners\partner_onboarding_sheet.dart
+lib\features\partners\partner_realtime_alert_overlay.dart
+lib\features\partners\post_partner_job_sheet.dart
+lib\models\partners\partner_dispute.dart
+lib\models\partners\partner_job.dart
+lib\models\partners\partner_job_message.dart
+lib\models\partners\partner_notification.dart
+lib\models\partners\partner_profile.dart
+lib\models\partners\partner_review.dart
+lib\models\partners\partner_wallet.dart
+lib\models\partners\partner_withdrawal_request.dart
+lib\services\partners\partner_live_production_bridge.dart
+lib\services\partners\partner_location_tracker.dart
+lib\services\partners\partner_payment_gateway_service.dart
+lib\services\partners\partner_trust_service.dart
+
+=== AUDIT LIMITATIONS ===
+Static matches do not prove functionality.
+A zero-match section does not prove a feature is missing.
+Financial reconciliation requires controlled tests.
+GPS and delivery confirmation require runtime verification.
+Cross-device synchronization requires integration testing.
+Role isolation requires authorization testing.
+Source excerpts may contain sensitive data; review before sharing.
+No application source code was changed.

@@ -1,0 +1,140 @@
+﻿TMG SUPER ADMIN HQ - FOCUSED AUDIT
+Date: 12/26/2026 13:25:41
+Commit: f1c5eeb
+Mode: READ ONLY
+
+
+=== ADMIN LOGIN ===
+Matches: 4
+lib\features\authentication\app_lock_entry_screen.dart:455: if (widget.store.loginAsAdmin(pin)) return;
+lib\features\authentication\auth_gate_screen.dart:725: widget.store.loginAsAdmin(
+lib\features\authentication\auth_gate_screen.dart:757: if (widget.store.loginAsAdmin(pinCtrl.text.trim())) {
+lib\services\security\enterprise_sso_service.dart:92: if (isSuperAdmin && store.loginAsAdmin(store.adminMasterPin)) {
+
+=== FIREBASE AUTH ===
+Matches: 78
+lib\features\authentication\app_lock_entry_screen.dart:402: if (FirebaseAuthGuard.isFirebaseReady &&
+lib\features\authentication\app_lock_entry_screen.dart:403: FirebaseAuthGuard.hasVerifiedEmailIdentity) {
+lib\features\authentication\app_lock_entry_screen.dart:692: if (!FirebaseAuthGuard.isFirebaseReady) {
+lib\features\authentication\app_lock_entry_screen.dart:698: if (!FirebaseAuthGuard.hasVerifiedEmailIdentity) {
+lib\features\authentication\auth_gate_screen.dart:1750: await FirebaseAuthGuard.signOutCurrent();
+lib\features\authentication\auth_gate_screen.dart:1828: await FirebaseAuthGuard.signOutCurrent();
+lib\features\authentication\auth_gate_screen.dart:1954: await FirebaseAuthGuard.signOutCurrent();
+lib\features\authentication\verified_email_identity_dialog.dart:59: ? await FirebaseAuthGuard.createOrLinkEmailAccount(
+lib\features\authentication\verified_email_identity_dialog.dart:63: : await FirebaseAuthGuard.signInWithEmail(
+lib\features\authentication\verified_email_identity_dialog.dart:78: await FirebaseAuthGuard.sendEmailVerification();
+lib\features\authentication\verified_email_identity_dialog.dart:80: } on FirebaseAuthException catch (error) {
+lib\features\authentication\verified_email_identity_dialog.dart:109: await FirebaseAuthGuard.reloadAndCheckEmailVerification();
+lib\features\authentication\verified_email_identity_dialog.dart:133: await FirebaseAuthGuard.sendEmailVerification();
+lib\features\authentication\verified_email_identity_dialog.dart:160: await FirebaseAuthGuard.sendPasswordResetEmail(email);
+lib\features\authentication\verified_email_identity_dialog.dart:167: } on FirebaseAuthException {
+lib\features\developer_auth\developer_auth_gate.dart:49: final user = FirebaseAuth.instance.currentUser;
+lib\features\developer_auth\developer_auth_gate.dart:93: final auth = FirebaseAuth.instance;
+lib\features\developer_auth\developer_auth_gate.dart:99: [SENSITIVE LINE REDACTED]
+lib\features\developer_auth\developer_auth_gate.dart:158: final fbUser = FirebaseAuth.instance.currentUser;
+lib\services\firebase\cloud_account_sync_service.dart:134: if (!FirebaseAuthGuard.isFirebaseReady) {
+lib\services\firebase\cloud_account_sync_service.dart:148: await FirebaseAuthGuard.createOrLinkEmailAccount(
+lib\services\firebase\cloud_account_sync_service.dart:152: await FirebaseAuthGuard.sendEmailVerification();
+lib\services\firebase\cloud_account_sync_service.dart:157: uid: FirebaseAuthGuard.currentUser?.uid,
+lib\services\firebase\cloud_account_sync_service.dart:167: } on FirebaseAuthException catch (e) {
+lib\services\firebase\cloud_account_sync_service.dart:191: final user = FirebaseAuthGuard.currentUser;
+
+=== LOGIN ERRORS ===
+Matches: 2
+lib\features\authentication\verified_email_identity_dialog.dart:92: _ => 'Email authentication failed. Please try again.',
+lib\services\firebase\cloud_account_sync_service.dart:528: return e.message ?? 'Authentication failed (${e.code}).';
+
+=== ADMIN IDENTITY ===
+Matches: 8
+lib\services\security\enterprise_security_mfa_engine.dart:7: platformSuperAdmin('PLATFORM_OWNER', 'SaaS Platform Owner / Super Admin'),
+lib\services\security\enterprise_security_mfa_engine.dart:75: return EnterpriseRoleTier.platformSuperAdmin;
+lib\services\security\enterprise_security_mfa_engine.dart:105: if (tier == EnterpriseRoleTier.platformSuperAdmin && isTenantLedgerMutation) {
+lib\services\security\enterprise_security_mfa_engine.dart:118: if (tier != EnterpriseRoleTier.platformSuperAdmin &&
+lib\services\security\enterprise_security_mfa_engine.dart:137: return tier == EnterpriseRoleTier.platformSuperAdmin ||
+lib\services\security\enterprise_sso_service.dart:87: final isSuperAdmin = claims['admin'] == true ||
+lib\services\security\enterprise_sso_service.dart:92: if (isSuperAdmin && store.loginAsAdmin(store.adminMasterPin)) {
+test\phase114_security_mfa_multitenant_isolation_test.dart:41: expect(EnterpriseSecurityMfaEngine.classifyRoleTier('ADMIN'), EnterpriseRoleTier.platformSuperAdmin);
+
+=== CUSTOM CLAIMS ===
+Matches: 9
+lib\features\developer_auth\developer_auth_gate.dart:163: final tokenRes = await fbUser.getIdTokenResult(true);
+lib\models\auth_session_context.dart:50: final tokenResult = await user.getIdTokenResult(forceRefresh);
+lib\services\firebase\firebase_auth_guard.dart:24: final claims = (await user.getIdTokenResult()).claims ?? const <String, dynamic>{};
+lib\services\firebase\firebase_sync_service.dart:255: final tokenResult = await user.getIdTokenResult();
+lib\services\security\device_session_service.dart:333: final claims = await signedIn.user?.getIdTokenResult(true);
+lib\services\security\device_session_service.dart:371: (await user?.getIdTokenResult())?.claims ?? const <String, dynamic>{};
+lib\services\security\device_session_service.dart:397: (await user?.getIdTokenResult())?.claims ?? const <String, dynamic>{};
+lib\services\security\enterprise_sso_service.dart:78: final tokenRes = await user?.getIdTokenResult();
+functions\test\security\tenant_authorization.test.js:336: await admin.auth().setCustomUserClaims(stranger.uid, {
+
+=== APP CHECK ===
+Matches: 0
+
+=== ADMIN ACCESS ===
+Matches: 15
+lib\features\admin\admin_panel_screen.dart:54: final auth = PlatformAdminAccessService.evaluate(widget.store);
+lib\features\platform_v2\presentation\platform_v2_admin_tab.dart:274: final err = PlatformAdminAccessService.validatePaymentApproval(store: activeStore, intent: p);
+lib\features\platform_v2\presentation\platform_v2_admin_tab.dart:282: final actor = activeStore != null ? PlatformAdminAccessService.evaluate(activeStore).actorName : 'Verified HQ Operator';
+lib\features\platform_v2\presentation\platform_v2_admin_tab.dart:297: if (activeStore != null && !PlatformAdminAccessService.evaluate(activeStore).allowed) {
+lib\features\platform_v2\presentation\platform_v2_admin_tab.dart:300: final actor = activeStore != null ? PlatformAdminAccessService.evaluate(activeStore).actorName : 'Verified HQ Operator';
+lib\services\governance\platform_admin_access_service.dart:21: class PlatformAdminAccessService {
+test\platform_super_admin_v2_test.dart:59: test('1. P0 Security: PlatformAdminAccessService never uses activeBusinessId as actorUid & enforces payment checks', () {
+test\platform_super_admin_v2_test.dart:60: expect(PlatformAdminAccessService.evaluate(createAdminStore(role: 'BOSS')).allowed, isFalse);
+test\platform_super_admin_v2_test.dart:61: expect(PlatformAdminAccessService.evaluate(createAdminStore(role: 'WORKER')).allowed, isFalse);
+test\platform_super_admin_v2_test.dart:62: expect(PlatformAdminAccessService.evaluate(createAdminStore(role: 'ADMIN', actorName: '')).allowed, isFalse);
+test\platform_super_admin_v2_test.dart:65: final offlineDecision = PlatformAdminAccessService.evaluate(validStore);
+test\platform_super_admin_v2_test.dart:71: final verifiedDecision = PlatformAdminAccessService.evaluate(validStore, overrideActorUid: 'uid_hq_admin_01');
+test\platform_super_admin_v2_test.dart:76: PlatformAdminAccessService.validatePaymentApproval(
+test\platform_super_admin_v2_test.dart:83: PlatformAdminAccessService.validatePaymentApproval(
+test\platform_super_admin_v2_test.dart:90: PlatformAdminAccessService.validatePaymentApproval(
+
+=== ACCOUNT RECOVERY ===
+Matches: 13
+lib\features\authentication\app_lock_entry_screen.dart:2278: onSignOut: () =>
+lib\features\authentication\auth_gate_screen.dart:720: final ok = widget.store.recoverAdminPinWithHqCode(
+lib\features\authentication\auth_gate_screen.dart:1750: await FirebaseAuthGuard.signOutCurrent();
+lib\features\authentication\auth_gate_screen.dart:1828: await FirebaseAuthGuard.signOutCurrent();
+lib\features\authentication\auth_gate_screen.dart:1954: await FirebaseAuthGuard.signOutCurrent();
+lib\features\authentication\verified_email_identity_dialog.dart:160: await FirebaseAuthGuard.sendPasswordResetEmail(email);
+lib\services\firebase\firebase_auth_guard.dart:40: static Future<void> signOutCurrent() async {
+lib\services\firebase\firebase_auth_guard.dart:42: await FirebaseAuth.instance.signOut();
+lib\services\firebase\firebase_auth_guard.dart:93: static Future<void> sendPasswordResetEmail(String email) {
+lib\services\firebase\firebase_auth_guard.dart:94: return FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+lib\services\security\device_session_service.dart:337: await FirebaseAuth.instance.signOut();
+lib\services\security\device_session_service.dart:344: await FirebaseAuth.instance.signOut();
+test\auth_account_continuity_regression_test.dart:134: store.logout(signOutCloud: false);
+
+=== BACKEND SECURITY ===
+Matches: 21
+functions\test\security\marketing_publishing_security.test.js:21: const user = await admin.auth().createUser({ email, password, emailVerified: true });
+functions\test\security\marketing_publishing_security.test.js:41: const customToken = await admin.auth().createCustomToken(uid, {
+functions\test\security\marketplace_security.test.js:19: const rootUser = await admin.auth().createUser({
+functions\test\security\marketplace_security.test.js:125: await admin.auth().deleteUser(actor.rootUid).catch(() => {});
+functions\test\security\marketplace_security.test.js:127: await admin.auth().deleteUser(actor.uid).catch(() => {});
+functions\test\security\tenant_authorization.test.js:21: const user = await admin.auth().createUser({ email, password, emailVerified });
+functions\test\security\tenant_authorization.test.js:181: await admin.auth().deleteUser(member.uid);
+functions\test\security\tenant_authorization.test.js:182: await admin.auth().deleteUser(stranger.uid);
+functions\test\security\tenant_authorization.test.js:183: if (ownerActor?.uid) await admin.auth().deleteUser(ownerActor.uid);
+functions\test\security\tenant_authorization.test.js:184: if (workerActor?.uid) await admin.auth().deleteUser(workerActor.uid);
+functions\test\security\tenant_authorization.test.js:213: const ownerClaims = await admin.auth().verifyIdToken(ownerActor.token);
+functions\test\security\tenant_authorization.test.js:259: const workerClaims = await admin.auth().verifyIdToken(workerActor.token);
+functions\test\security\tenant_authorization.test.js:336: await admin.auth().setCustomUserClaims(stranger.uid, {
+functions\test\security\tenant_authorization.test.js:657: await admin.auth().deleteUser(owner.uid);
+functions\test\security\tenant_authorization.test.js:658: await admin.auth().deleteUser(unverified.uid);
+functions\test\security\tenant_authorization.test.js:796: await admin.auth().deleteUser(ownerActor.uid);
+functions\test\security\tenant_authorization.test.js:860: await admin.auth().deleteUser(ownerA.uid);
+functions\test\security\tenant_authorization.test.js:861: await admin.auth().deleteUser(ownerB.uid);
+functions\test\security\tenant_authorization.test.js:1021: await admin.auth().deleteUser(actorA.uid);
+functions\test\security\tenant_authorization.test.js:1022: await admin.auth().deleteUser(actorB.uid);
+functions\test\security\tenant_authorization.test.js:1023: await admin.auth().deleteUser(workerActorA.uid);
+
+=== CONFIGURATION FILES ===
+PRESENT: firebase.json
+PRESENT: firestore.rules
+PRESENT: functions\index.js
+PRESENT: functions\package.json
+NOT FOUND: android\app\build.gradle
+PRESENT: android\app\build.gradle.kts
+PRESENT: android\app\src\main\AndroidManifest.xml
+
+Static evidence only; live authentication not verified.

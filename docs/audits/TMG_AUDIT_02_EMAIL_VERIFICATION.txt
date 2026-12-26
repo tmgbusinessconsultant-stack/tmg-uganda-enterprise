@@ -1,0 +1,269 @@
+﻿TMG ENTERPRISE - AUDIT 02: EMAIL VERIFICATION
+=============================================
+Date: 2026-12-26T13:31:18.2358011+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: f1c5eeb
+Mode: READ ONLY
+Focused files: 73
+
+=== GIT STATUS ===
+?? TMG_AUDIT_01_ADMIN_FINAL_EVIDENCE.txt
+?? TMG_AUDIT_01_ADMIN_ROOT_CAUSE.txt
+?? TMG_AUDIT_01_SUPER_ADMIN.txt
+?? TMG_FULL_SYSTEM_PRODUCTION_AUDIT.txt
+
+=============================================
+01 VERIFICATION EMAIL SENDING
+=============================================
+TOTAL MATCHES: 8
+lib\features\authentication\verified_email_identity_dialog.dart:78: await FirebaseAuthGuard.sendEmailVerification();
+lib\features\authentication\verified_email_identity_dialog.dart:133: await FirebaseAuthGuard.sendEmailVerification();
+lib\features\developer_auth\developer_auth_gate.dart:97: await cred.user?.sendEmailVerification();
+lib\services\firebase\cloud_account_sync_service.dart:152: await FirebaseAuthGuard.sendEmailVerification();
+lib\services\firebase\cloud_account_sync_service.dart:208: await FirebaseAuthGuard.sendEmailVerification();
+lib\services\firebase\firebase_auth_guard.dart:74: static Future<void> sendEmailVerification() async {
+lib\services\firebase\firebase_auth_guard.dart:81: if (!user.emailVerified) await user.sendEmailVerification();
+lib\services\firebase\firebase_auth_guard.dart:110: await user.verifyBeforeUpdateEmail(newEmail.trim());
+
+=============================================
+02 VERIFICATION LINK HANDLING
+=============================================
+TOTAL MATCHES: 0
+
+=============================================
+03 EXPIRED OR INVALID LINKS
+=============================================
+TOTAL MATCHES: 3
+lib\features\authentication\verified_email_identity_dialog.dart:83: 'email-already-in-use' || 'credential-already-in-use' => 'This email already belongs to an account. Sign in to that account; existing local data will not be merged automatically.',
+lib\services\firebase\cloud_account_sync_service.dart:517: case 'too-many-requests':
+lib\services\firebase\cloud_account_sync_service.dart:523: case 'email-already-in-use':
+
+=============================================
+04 EMAIL STATUS REFRESH
+=============================================
+TOTAL MATCHES: 66
+lib\features\authentication\auth_gate_screen.dart:2048: if (CloudAccountSyncService.savedEmailVerified)
+lib\features\authentication\verified_email_identity_dialog.dart:74: if (user.emailVerified) {
+lib\features\authentication\verified_email_identity_dialog.dart:109: await FirebaseAuthGuard.reloadAndCheckEmailVerification();
+lib\features\developer_auth\developer_auth_gate.dart:90: bool emailVerified = false;
+lib\features\developer_auth\developer_auth_gate.dart:102: emailVerified = cred.user?.emailVerified ?? false;
+lib\features\developer_auth\developer_auth_gate.dart:128: emailVerified: emailVerified,
+lib\features\developer_auth\developer_auth_gate.dart:159: if (session == null || fbUser == null || !fbUser.emailVerified) {
+lib\features\developer_auth\developer_auth_gate.dart:163: final tokenRes = await fbUser.getIdTokenResult(true);
+lib\features\developer_auth\developer_auth_gate.dart:179: emailVerified: true,
+lib\models\developer\developer_identity_model.dart:8: final bool emailVerified;
+lib\models\developer\developer_identity_model.dart:21: this.emailVerified = false,
+lib\models\developer\developer_identity_model.dart:37: 'emailVerified': emailVerified,
+lib\models\developer\developer_identity_model.dart:51: emailVerified: map['emailVerified'] == true,
+lib\services\firebase\cloud_account_sync_service.dart:24: static bool lastKnownEmailVerified = false;
+lib\services\firebase\cloud_account_sync_service.dart:25: static bool get savedEmailVerified => lastKnownEmailVerified;
+lib\services\firebase\cloud_account_sync_service.dart:51: lastKnownEmailVerified = box.get('emailVerified') == true;
+lib\services\firebase\cloud_account_sync_service.dart:73: bool? emailVerified,
+lib\services\firebase\cloud_account_sync_service.dart:80: if (emailVerified != null) lastKnownEmailVerified = emailVerified;
+lib\services\firebase\cloud_account_sync_service.dart:95: await box.put('emailVerified', lastKnownEmailVerified);
+lib\services\firebase\cloud_account_sync_service.dart:105: lastKnownEmailVerified = false;
+ADDITIONAL MATCHES OMITTED: 46
+
+=============================================
+05 EMAIL VERIFICATION UI
+=============================================
+TOTAL MATCHES: 15
+lib\features\authentication\app_lock_entry_screen.dart:699: final verified = await showVerifiedEmailIdentityDialog(context);
+lib\features\authentication\verified_email_identity_dialog.dart:7: Future<bool> showVerifiedEmailIdentityDialog(BuildContext context) async {
+lib\features\authentication\verified_email_identity_dialog.dart:14: builder: (_) => const _VerifiedEmailIdentityDialog(),
+lib\features\authentication\verified_email_identity_dialog.dart:19: class _VerifiedEmailIdentityDialog extends StatefulWidget {
+lib\features\authentication\verified_email_identity_dialog.dart:20: const _VerifiedEmailIdentityDialog();
+lib\features\authentication\verified_email_identity_dialog.dart:23: State<_VerifiedEmailIdentityDialog> createState() =>
+lib\features\authentication\verified_email_identity_dialog.dart:24: _VerifiedEmailIdentityDialogState();
+lib\features\authentication\verified_email_identity_dialog.dart:27: class _VerifiedEmailIdentityDialogState
+lib\features\authentication\verified_email_identity_dialog.dart:28: extends State<_VerifiedEmailIdentityDialog> {
+lib\features\authentication\verified_email_identity_dialog.dart:127: Future<void> _resendVerification() async {
+lib\features\authentication\verified_email_identity_dialog.dart:294: onPressed: _busy ? null : _resendVerification,
+lib\features\authentication\verified_email_identity_dialog.dart:295: child: const Text('Resend verification'),
+lib\services\firebase\cloud_account_sync_service.dart:182: static Future<({bool ok, String message})> resendVerificationEmail() async {
+lib\services\firebase\cloud_account_sync_service.dart:218: return (ok: false, message: 'Could not resend verification email: $e');
+lib\services\firebase\cloud_account_sync_service.dart:425: 'Email not verified yet for $cleanEmail. Click the link in your inbox, then tap "I\'ve Verified, Continue" or "Resend Verification".',
+
+=============================================
+06 AI ONLINE ACTIVATION
+=============================================
+TOTAL MATCHES: 27
+lib\features\authentication\app_lock_entry_screen.dart:403: FirebaseAuthGuard.hasVerifiedEmailIdentity) {
+lib\features\authentication\app_lock_entry_screen.dart:698: if (!FirebaseAuthGuard.hasVerifiedEmailIdentity) {
+lib\services\analytics\tmg_ai_gateway_client.dart:9: class TmgAiGatewayClient {
+lib\services\analytics\tmg_ai_gateway_client.dart:95: static Future<String?> generateText({
+lib\services\firebase\cloud_account_sync_service.dart:309: if (!FirebaseAuthGuard.hasVerifiedEmailIdentity) {
+lib\services\firebase\firebase_auth_guard.dart:16: static bool get hasVerifiedEmailIdentity {
+test\ai_deliverable_gateway_test.dart:10: import 'package:tmg_app/services/analytics/tmg_ai_gateway_client.dart';
+test\ai_deliverable_gateway_test.dart:19: TmgAiGatewayClient.httpClientOverride = null;
+test\ai_deliverable_gateway_test.dart:20: TmgAiGatewayClient.idTokenProviderOverride = null;
+test\ai_deliverable_gateway_test.dart:38: TmgAiGatewayClient.idTokenProviderOverride = () async => null;
+test\ai_deliverable_gateway_test.dart:39: TmgAiGatewayClient.httpClientOverride = MockClient((request) async {
+test\auth_account_continuity_regression_test.dart:280: TmgLiveAiService.forceOfflineMode = true;
+test\auth_account_continuity_regression_test.dart:286: expect(aiReply.isLiveOnline, isFalse);
+test\auth_account_continuity_regression_test.dart:289: TmgLiveAiService.forceOfflineMode = false;
+test\phase4_ai_gateway_security_test.dart:9: import 'package:tmg_app/services/analytics/tmg_ai_gateway_client.dart';
+test\phase4_ai_gateway_security_test.dart:23: TmgAiGatewayClient.gatewayUrlOverride = '';
+test\phase4_ai_gateway_security_test.dart:24: TmgAiGatewayClient.httpClientOverride = null;
+test\phase4_ai_gateway_security_test.dart:25: TmgAiGatewayClient.idTokenProviderOverride = null;
+test\phase4_ai_gateway_security_test.dart:41: TmgAiGatewayClient.idTokenProviderOverride = () async => null;
+test\phase4_ai_gateway_security_test.dart:47: expect(reply.isLiveOnline, isFalse);
+ADDITIONAL MATCHES OMITTED: 7
+
+=============================================
+07 OWNER EMAIL FLOW
+=============================================
+TOTAL MATCHES: 241
+lib\features\authentication\app_lock_entry_screen.dart:54: String _role = 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:179: _role = isPersonal ? 'PERSONAL' : 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:397: final ok = widget.store.loginAsBossWithTrustedAuth(
+lib\features\authentication\app_lock_entry_screen.dart:495: if (_role == 'BOSS' || _role == 'PERSONAL') {
+lib\features\authentication\app_lock_entry_screen.dart:496: final ok = widget.store.loginAsBoss(phoneOrName: phoneInput, pin: pin);
+lib\features\authentication\app_lock_entry_screen.dart:541: 'Invalid 4-digit Cashier PIN for ${matchedBiz!.bossName}.',
+lib\features\authentication\app_lock_entry_screen.dart:628: final err = widget.store.tryRegisterAndLoginBoss(
+lib\features\authentication\app_lock_entry_screen.dart:630: bossName: workspaceDisplayName,
+lib\features\authentication\app_lock_entry_screen.dart:632: bossPin: ownerPin,
+lib\features\authentication\app_lock_entry_screen.dart:715: : business.bossName,
+lib\features\authentication\app_lock_entry_screen.dart:734: widget.store.loginAsBoss(phoneOrName: _createdPhone, pin: _createdPin);
+lib\features\authentication\app_lock_entry_screen.dart:804: setState(() => _role = 'BOSS');
+lib\features\authentication\app_lock_entry_screen.dart:893: final err = widget.store.recoverBossPin(
+lib\features\authentication\app_lock_entry_screen.dart:1415: _role = 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:1695: biz.bossName
+lib\features\authentication\app_lock_entry_screen.dart:1698: ? biz.bossName
+lib\features\authentication\app_lock_entry_screen.dart:1718: biz.bossName,
+lib\features\authentication\app_lock_entry_screen.dart:1801: ('BOSS', 'Owner', Icons.business_center),
+lib\features\authentication\app_lock_entry_screen.dart:2024: if (_role == 'BOSS')
+lib\features\authentication\app_lock_entry_screen.dart:2068: _role == 'BOSS' &&
+ADDITIONAL MATCHES OMITTED: 221
+
+=============================================
+08 SUPPLIER EMAIL FLOW
+=============================================
+TOTAL MATCHES: 105
+lib\features\authentication\app_lock_entry_screen.dart:465: final res = widget.store.loginAsSupplier(
+lib\features\authentication\auth_gate_screen.dart:1745: final res = widget.store.loginAsSupplier(
+lib\features\authentication\auth_gate_screen.dart:2048: if (CloudAccountSyncService.savedEmailVerified)
+lib\features\authentication\verified_email_identity_dialog.dart:74: if (user.emailVerified) {
+lib\features\developer_auth\developer_auth_gate.dart:90: bool emailVerified = false;
+lib\features\developer_auth\developer_auth_gate.dart:102: emailVerified = cred.user?.emailVerified ?? false;
+lib\features\developer_auth\developer_auth_gate.dart:128: emailVerified: emailVerified,
+lib\features\developer_auth\developer_auth_gate.dart:159: if (session == null || fbUser == null || !fbUser.emailVerified) {
+lib\features\developer_auth\developer_auth_gate.dart:179: emailVerified: true,
+lib\features\operations\supplier_audit_export_sheet.dart:95: (s) => DropdownMenuItem(value: s.id, child: Text('${s.name} (${s.supplierCode})')),
+lib\features\supplier\supplier_home_screen.dart:82: 'Welcome, ${supplier.name} (${supplier.supplierCode})',
+lib\features\supplier\supplier_home_screen.dart:195: 'SUPPLIER PORTAL \u2022 ${supplier.name} (${supplier.supplierCode})',
+lib\features\supplier\supplier_home_screen.dart:533: Text('Supplier ID: ${supplier.supplierCode}'),
+lib\features\supplier\supplier_home_screen.dart:570: 'Supplier: ${supplier.name} (${supplier.supplierCode})\n'
+lib\models\supplier_model.dart:11: final String supplierCode; // e.g. SUP-001
+lib\models\supplier_model.dart:32: this.supplierCode = 'SUP-001',
+lib\models\supplier_model.dart:55: String? supplierCode,
+lib\models\supplier_model.dart:72: supplierCode: supplierCode ?? this.supplierCode,
+lib\models\supplier_model.dart:93: 'supplierCode': supplierCode,
+lib\models\supplier_model.dart:113: supplierCode: (m['supplierCode'] as String?) ?? 'SUP-001',
+ADDITIONAL MATCHES OMITTED: 85
+
+=============================================
+09 PARTNER AND RIDER EMAIL FLOW
+=============================================
+TOTAL MATCHES: 79
+lib\features\authentication\app_lock_entry_screen.dart:482: final err = widget.store.loginAsPartner(
+lib\features\authentication\auth_gate_screen.dart:2048: if (CloudAccountSyncService.savedEmailVerified)
+lib\features\authentication\verified_email_identity_dialog.dart:74: if (user.emailVerified) {
+lib\features\dashboard\widgets\external_partner_portal_card.dart:70: final session = ExternalPartnerPortalEngine.issuePartnerSession(
+lib\features\dashboard\widgets\external_partner_portal_card.dart:91: final session = ExternalPartnerPortalEngine.issuePartnerSession(
+lib\features\developer_auth\developer_auth_gate.dart:90: bool emailVerified = false;
+lib\features\developer_auth\developer_auth_gate.dart:102: emailVerified = cred.user?.emailVerified ?? false;
+lib\features\developer_auth\developer_auth_gate.dart:128: emailVerified: emailVerified,
+lib\features\developer_auth\developer_auth_gate.dart:159: if (session == null || fbUser == null || !fbUser.emailVerified) {
+lib\features\developer_auth\developer_auth_gate.dart:179: emailVerified: true,
+lib\features\partners\partner_realtime_alert_overlay.dart:45: final partner = widget.store.activePartnerSession;
+lib\models\developer\developer_identity_model.dart:8: final bool emailVerified;
+lib\models\developer\developer_identity_model.dart:21: this.emailVerified = false,
+lib\models\developer\developer_identity_model.dart:37: 'emailVerified': emailVerified,
+lib\models\developer\developer_identity_model.dart:51: emailVerified: map['emailVerified'] == true,
+lib\services\firebase\cloud_account_sync_service.dart:24: static bool lastKnownEmailVerified = false;
+lib\services\firebase\cloud_account_sync_service.dart:25: static bool get savedEmailVerified => lastKnownEmailVerified;
+lib\services\firebase\cloud_account_sync_service.dart:51: lastKnownEmailVerified = box.get('emailVerified') == true;
+lib\services\firebase\cloud_account_sync_service.dart:73: bool? emailVerified,
+lib\services\firebase\cloud_account_sync_service.dart:80: if (emailVerified != null) lastKnownEmailVerified = emailVerified;
+ADDITIONAL MATCHES OMITTED: 59
+
+=============================================
+10 EMAIL OTP SUPPORT
+=============================================
+TOTAL MATCHES: 4
+lib\services\firebase\cloud_account_sync_service.dart:28: static const Duration _resendCooldown = Duration(seconds: 60);
+lib\services\firebase\cloud_account_sync_service.dart:30: static int get remainingResendCooldownSeconds {
+lib\services\firebase\cloud_account_sync_service.dart:33: final remaining = _resendCooldown - elapsed;
+lib\services\firebase\cloud_account_sync_service.dart:183: final waitSeconds = remainingResendCooldownSeconds;
+
+=============================================
+11 FIREBASE BACKEND VERIFICATION
+=============================================
+TOTAL MATCHES: 40
+functions\index.js:217: return decoded?.actorSession === true &&
+functions\index.js:366: return decoded?.email_verified === true &&
+functions\index.js:704: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:807: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:880: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:934: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:1097: actorSession: true,
+functions\index.js:1134: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:1314: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:1446: return await admin.auth().verifyIdToken(idToken);
+functions\partner_marketplace_backend.js:37: actorSession: true,
+functions\marketing\marketing_analytics_backend.js:87: decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\marketing\marketing_publishing_backend.js:61: decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\test\security\marketing_publishing_security.test.js:17: async function createActorSession({ businessId, role, permissions, branchId = "branch-main", deviceId }) {
+functions\test\security\marketing_publishing_security.test.js:21: const user = await admin.auth().createUser({ email, password, emailVerified: true });
+functions\test\security\marketing_publishing_security.test.js:42: actorSession: true,
+functions\test\security\marketing_publishing_security.test.js:83: const owner = await createActorSession({
+functions\test\security\marketing_publishing_security.test.js:89: const cashier = await createActorSession({
+functions\test\security\marketing_publishing_security.test.js:95: const otherOwner = await createActorSession({
+functions\test\security\marketing_publishing_security.test.js:304: const owner = await createActorSession({
+ADDITIONAL MATCHES OMITTED: 20
+
+=============================================
+12 EMAIL VERIFICATION TESTS
+=============================================
+TOTAL MATCHES: 191
+lib\features\authentication\auth_gate_screen.dart:2048: if (CloudAccountSyncService.savedEmailVerified)
+lib\features\authentication\auth_gate_screen.dart:2250: await CloudAccountSyncService.verifyEmailAndProvisionTenant(
+lib\features\authentication\verified_email_identity_dialog.dart:34: bool _awaitingVerification = false;
+lib\features\authentication\verified_email_identity_dialog.dart:74: if (user.emailVerified) {
+lib\features\authentication\verified_email_identity_dialog.dart:78: await FirebaseAuthGuard.sendEmailVerification();
+lib\features\authentication\verified_email_identity_dialog.dart:79: if (mounted) setState(() => _awaitingVerification = true);
+lib\features\authentication\verified_email_identity_dialog.dart:102: Future<void> _checkVerification() async {
+lib\features\authentication\verified_email_identity_dialog.dart:109: await FirebaseAuthGuard.reloadAndCheckEmailVerification();
+lib\features\authentication\verified_email_identity_dialog.dart:115: () => _error = 'Email verification is not confirmed yet. Open the verification message, then try again.',
+lib\features\authentication\verified_email_identity_dialog.dart:120: setState(() => _error = 'Could not refresh verification status.');
+lib\features\authentication\verified_email_identity_dialog.dart:127: Future<void> _resendVerification() async {
+lib\features\authentication\verified_email_identity_dialog.dart:133: await FirebaseAuthGuard.sendEmailVerification();
+lib\features\authentication\verified_email_identity_dialog.dart:137: _infoMessage = 'A new verification link was sent to your inbox.',
+lib\features\authentication\verified_email_identity_dialog.dart:142: setState(() => _error = 'Could not resend the verification message.');
+lib\features\authentication\verified_email_identity_dialog.dart:181: final awaitingVerification = _awaitingVerification;
+lib\features\authentication\verified_email_identity_dialog.dart:185: awaitingVerification
+lib\features\authentication\verified_email_identity_dialog.dart:198: awaitingVerification
+lib\features\authentication\verified_email_identity_dialog.dart:199: ? 'A verification message was sent to ${_emailController.text.trim()}. Local/offline access remains available. Cloud access is not enabled until verification succeeds.'
+lib\features\authentication\verified_email_identity_dialog.dart:203: if (!awaitingVerification) ...[
+lib\features\authentication\verified_email_identity_dialog.dart:292: if (awaitingVerification) ...[
+ADDITIONAL MATCHES OMITTED: 171
+
+=== CRITICAL IMPLEMENTATION FILES ===
+PRESENT: lib\services\firebase\firebase_auth_guard.dart
+PRESENT: lib\services\firebase\cloud_account_sync_service.dart
+PRESENT: lib\features\authentication\verified_email_identity_dialog.dart
+PRESENT: lib\features\authentication\app_lock_entry_screen.dart
+PRESENT: lib\services\analytics\tmg_ai_gateway_client.dart
+PRESENT: lib\services\security\device_session_service.dart
+PRESENT: functions\index.js
+PRESENT: firebase.json
+
+=== AUDIT LIMITATIONS ===
+Static matches do not prove a feature works.
+Actual link expiry requires a controlled runtime test.
+Email scanner consumption requires email-provider evidence.
+Firebase Console settings require separate inspection.
+Windows and Android runtime tests ry.
+No application source code was changed.

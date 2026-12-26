@@ -1,0 +1,851 @@
+﻿TMG ENTERPRISE - AUDIT 09: POS FINANCIAL INTEGRITY
+========================================
+Date: 2026-12-26T14:07:46.3565592+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: f1c5eeb
+Mode: READ ONLY
+
+=== SOURCE INVENTORY ===
+Source files: 137
+Relevant test files: 20
+
+========================================
+01 CASHIER AUTHENTICATION
+========================================
+TOTAL MATCHES: 34
+lib\models\business_model.dart:46: this.pinIterations = PinSecurityService.testFastIterations,
+lib\models\business_model.dart:47: this.pinAlgorithm = PinSecurityService.defaultAlgorithm,
+lib\models\business_model.dart:52: ? PinSecurityService.createCredential(pin.trim(), iterations: pinIterations, saltOverride: _deterministicLegacySalt(id, pin.trim())).hash
+lib\models\business_model.dart:68: int iterations = PinSecurityService.defaultIterations,
+lib\models\business_model.dart:70: final cred = PinSecurityService.createCredential(plainPin, iterations: iterations);
+lib\models\business_model.dart:84: bool verifyPin(String candidatePin) {
+lib\models\business_model.dart:87: return PinPolicyService.verifyPin(candidatePin, trimmedStored);
+lib\models\business_model.dart:89: return PinSecurityService.verifyPin(
+lib\models\business_model.dart:235: this.bossPinIterations = PinSecurityService.testFastIterations,
+lib\models\business_model.dart:236: this.bossPinAlgorithm = PinSecurityService.defaultAlgorithm,
+lib\models\business_model.dart:327: ? PinSecurityService.createCredential(
+lib\models\business_model.dart:369: return PinSecurityService.verifyPin(
+lib\models\business_model.dart:552: final storedBossIter = (json['bossPinIterations'] as num?)?.toInt() ?? PinSecurityService.testFastIterations;
+lib\models\business_model.dart:553: final storedBossAlgo = (json['bossPinAlgorithm'] ?? PinSecurityService.defaultAlgorithm).toString();
+lib\models\business_model.dart:571: pinIterations: (wm['pinIterations'] as num?)?.toInt() ?? PinSecurityService.testFastIterations,
+ADDITIONAL MATCHES OMITTED: 19
+
+========================================
+02 CASHIER PERMISSIONS
+========================================
+TOTAL MATCHES: 122
+lib\features\dashboard\boss_dashboard_screen.dart:3174: labelText: 'Staff Role & Permissions',
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:2: import '../../ai_center/domain/document_permissions.dart';
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:30: permissions: Set<DocumentPermission>.from(DocumentPermission.values),
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:25: final grantedCount = EnterpriseRbacEngine.grantedPermissionsCount(
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:48: 'Enterprise RBAC & Granular Permission Matrix (12 Roles)',
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:106: children: PermissionAction.values.map((act) {
+lib\features\inventory\catalog_inventory_screen.dart:32: if (widget.store.isWorkerRole) {
+lib\features\operations\supplier_audit_export_sheet.dart:116: DropdownMenuItem(value: 'UNAUTHORIZED', child: Text('Unauthorized Block')),
+lib\features\operations\supplier_orders_view.dart:238: var perm = await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:239: if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:240: if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
+lib\features\operations\supplier_orders_view.dart:569: var perm = await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:570: if (perm == LocationPermission.denied) {
+lib\features\operations\supplier_orders_view.dart:571: perm = await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:573: if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+ADDITIONAL MATCHES OMITTED: 107
+
+========================================
+03 POS DASHBOARD
+========================================
+TOTAL MATCHES: 4
+lib\services\offline\tmg_store.dart:7483: void addToCart(CatalogItemModel item, int quantity) {
+lib\services\offline\tmg_store.dart:8283: PosReceiptModel? checkoutCartWithReceipt({
+lib\services\offline\tmg_store.dart:8431: // Reuse existing stock + daily record logic by calling checkoutCart logic manually
+lib\services\offline\tmg_store.dart:8805: void checkoutCart({
+
+========================================
+04 PRODUCT SELECTION
+========================================
+TOTAL MATCHES: 122
+lib\features\dashboard\boss_dashboard_screen.dart:97: final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+lib\features\dashboard\boss_dashboard_screen.dart:3699: List<CatalogItemModel> branchItems,
+lib\features\inventory\catalog_inventory_screen.dart:64: final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+lib\features\inventory\catalog_inventory_screen.dart:667: CatalogItemModel item,
+lib\features\inventory\catalog_inventory_screen.dart:790: CatalogItemModel item,
+lib\features\inventory\catalog_inventory_screen.dart:1334: final isDuplicate = widget.store.allCatalogItems.any(
+lib\features\inventory\catalog_inventory_screen.dart:1365: CatalogItemModel(
+lib\models\cart_item_model.dart:4: final CatalogItemModel item;
+lib\models\catalog_item_model.dart:2: class CatalogItemModel {
+lib\models\catalog_item_model.dart:24: CatalogItemModel({
+lib\models\catalog_item_model.dart:99: factory CatalogItemModel.fromMap(Map<String, dynamic> m) => CatalogItemModel(
+lib\services\analytics\ai_executive_copilot_engine.dart:374: .itemsForBranch(branchId)
+lib\services\analytics\ai_workspace_memory_engine.dart:300: ? store.itemsForBranch(scopedBranch)
+lib\services\analytics\ai_workspace_memory_engine.dart:301: : store.catalogItems;
+lib\services\analytics\ai_workspace_memory_engine.dart:371: final lowStockCount = store.catalogItems
+ADDITIONAL MATCHES OMITTED: 107
+
+========================================
+05 BARCODE SCANNING
+========================================
+TOTAL MATCHES: 81
+lib\features\dashboard\boss_dashboard_screen.dart:3965: 'POS Terminal, Barcode Inventory, Staff & Cashier PINs, Multi-Branch, and Marketplace Seller are locked on Personal accounts. Upgrade anytime without losing any of your d [TRUNCATED]
+lib\features\inventory\catalog_inventory_screen.dart:14: import '../../widgets/barcode_scanner_sheet.dart';
+lib\features\inventory\catalog_inventory_screen.dart:85: final matchCode = (item.barcode ?? '').toLowerCase().contains(q);
+lib\features\inventory\catalog_inventory_screen.dart:208: 'Search ${config.itemLabel.toLowerCase()}, category, or scan barcode...',
+lib\features\inventory\catalog_inventory_screen.dart:212: tooltip: 'Scan Barcode to Search',
+lib\features\inventory\catalog_inventory_screen.dart:217: builder: (_) => const BarcodeScannerSheet(),
+lib\features\inventory\catalog_inventory_screen.dart:431: 'No matching ${config.itemLabel.toLowerCase()}s found. Tap "+ Add ${config.itemLabel}" to register items with just Name & Price, or scan a barcode.',
+lib\features\inventory\catalog_inventory_screen.dart:608: '[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${widget.store.canViewWholesaleCosts && item.costPriceUGX > 0 ? " \u2022 Cost: ${widget.s [TRUNCATED]
+lib\features\inventory\catalog_inventory_screen.dart:916: final barcodeCtrl = TextEditingController();
+lib\features\inventory\catalog_inventory_screen.dart:1167: ? 'Hide Stock, Barcode, Cost & Expiry'
+lib\features\inventory\catalog_inventory_screen.dart:1168: : 'Stock, Barcode, Cost & Expiry Controls',
+lib\features\inventory\catalog_inventory_screen.dart:1175: title: 'Inventory, Barcode & Expiry Controls',
+lib\features\inventory\catalog_inventory_screen.dart:1203: controller: barcodeCtrl,
+lib\features\inventory\catalog_inventory_screen.dart:1205: labelText: 'Barcode / QR',
+lib\features\inventory\catalog_inventory_screen.dart:1216: tooltip: 'Scan Barcode',
+ADDITIONAL MATCHES OMITTED: 66
+
+========================================
+06 SHOPPING CART
+========================================
+TOTAL MATCHES: 86
+lib\features\dashboard\widgets\enterprise_procurement_grn_card.dart:104: receivedQuantity: 20,
+lib\features\dashboard\widgets\enterprise_procurement_grn_card.dart:105: damagedQuantity: 0,
+lib\features\inventory\catalog_inventory_screen.dart:834: labelText: 'Quantity Change (+ to Restock, - to Deduct) *',
+lib\models\cart_item_model.dart:3: class CartItemModel {
+lib\models\cart_item_model.dart:6: int quantity;
+lib\models\cart_item_model.dart:8: CartItemModel({
+lib\models\cart_item_model.dart:10: required this.quantity,
+lib\models\cart_item_model.dart:14: quantity * item.sellingPriceUGX;
+lib\models\inventory_v2_model.dart:10: final int quantity;
+lib\models\inventory_v2_model.dart:24: required this.quantity,
+lib\models\inventory_v2_model.dart:39: 'quantity': quantity,
+lib\models\inventory_v2_model.dart:54: quantity: (m['quantity'] as num?)?.toInt() ?? 0,
+lib\models\inventory_v2_model.dart:68: final int quantityReturned;
+lib\models\inventory_v2_model.dart:83: required this.quantityReturned,
+lib\models\inventory_v2_model.dart:99: 'quantityReturned': quantityReturned,
+ADDITIONAL MATCHES OMITTED: 71
+
+========================================
+07 PRODUCT PRICING
+========================================
+TOTAL MATCHES: 82
+lib\features\dashboard\widgets\ceo_cockpit_screen.dart:74: priceChangePercent: _priceDeltaPct,
+lib\features\inventory\catalog_inventory_screen.dart:495: widget.store.formatMoney(item.sellingPriceUGX),
+lib\features\inventory\catalog_inventory_screen.dart:600: '${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)}',
+lib\features\inventory\catalog_inventory_screen.dart:1373: sellingPriceUGX: sell,
+lib\features\operations\supplier_orders_view.dart:340: Text(CurrencyService.format(it.lineTotal, widget.store.currencyCode), style: const TextStyle(fontWeight: FontWeight.bold)),
+lib\features\operations\supplier_orders_view.dart:363: 'Total Order Value: ${CurrencyService.format(draftItems.fold<double>(0, (s, x) => s + x.lineTotal), widget.store.currencyCode)}',
+lib\features\operations\supplier_orders_view.dart:518: Text(CurrencyService.format(it.lineTotal, current.currencyCode)),
+lib\models\cart_item_model.dart:14: quantity * item.sellingPriceUGX;
+lib\models\catalog_item_model.dart:9: final double sellingPriceUGX;
+lib\models\catalog_item_model.dart:31: required this.sellingPriceUGX,
+lib\models\catalog_item_model.dart:47: double get unitProfitUGX => sellingPriceUGX - costPriceUGX;
+lib\models\catalog_item_model.dart:49: double get potentialRevenueUGX => trackStock ? stockQty * sellingPriceUGX : 0;
+lib\models\catalog_item_model.dart:92: 'costPriceUGX': costPriceUGX, 'sellingPriceUGX': sellingPriceUGX, 'currencyCode': currencyCode,
+lib\models\catalog_item_model.dart:106: sellingPriceUGX: (m['sellingPriceUGX'] as num?)?.toDouble() ?? 0,
+lib\models\pos_receipt_model.dart:49: final double unitPrice;
+ADDITIONAL MATCHES OMITTED: 67
+
+========================================
+08 DISCOUNTS
+========================================
+TOTAL MATCHES: 91
+lib\models\pos_receipt_model.dart:124: final double discountAmount;
+lib\models\pos_receipt_model.dart:125: final String? discountLabel;
+lib\models\pos_receipt_model.dart:156: double? discountAmount,
+lib\models\pos_receipt_model.dart:157: double? discountUGX,
+lib\models\pos_receipt_model.dart:158: this.discountLabel,
+lib\models\pos_receipt_model.dart:174: discountAmount = discountAmount ?? discountUGX ?? 0.0,
+lib\models\pos_receipt_model.dart:178: double get discountUGX => discountAmount;
+lib\models\pos_receipt_model.dart:183: MoneyAmount get discountMoney =>
+lib\models\pos_receipt_model.dart:184: MoneyAmount(amount: discountAmount, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:221: discountAmount: discountAmount,
+lib\models\pos_receipt_model.dart:222: discountLabel: discountLabel,
+lib\models\pos_receipt_model.dart:254: 'discountAmount': discountAmount,
+lib\models\pos_receipt_model.dart:255: 'discountUGX': discountAmount,
+lib\models\pos_receipt_model.dart:256: 'discountLabel': discountLabel,
+lib\models\pos_receipt_model.dart:324: discountAmount: CurrencyNeutralAdapter.readAmount(
+ADDITIONAL MATCHES OMITTED: 76
+
+========================================
+09 TAX CALCULATION
+========================================
+TOTAL MATCHES: 280
+lib\features\dashboard\boss_dashboard_screen.dart:473: avatar: Icon(
+lib\features\dashboard\boss_dashboard_screen.dart:653: ElevatedButton(
+lib\features\dashboard\boss_dashboard_screen.dart:654: style: ElevatedButton.styleFrom(
+lib\features\dashboard\boss_dashboard_screen.dart:675: child: ElevatedButton.icon(
+lib\features\dashboard\boss_dashboard_screen.dart:676: style: ElevatedButton.styleFrom(
+lib\features\dashboard\boss_dashboard_screen.dart:992: leading: const CircleAvatar(
+lib\features\dashboard\boss_dashboard_screen.dart:1071: avatar: const Icon(
+lib\features\dashboard\boss_dashboard_screen.dart:1098: avatar: const Icon(
+lib\features\dashboard\boss_dashboard_screen.dart:1125: avatar: const Icon(
+lib\features\dashboard\boss_dashboard_screen.dart:1152: avatar: const Icon(
+lib\features\dashboard\boss_dashboard_screen.dart:1252: child: ElevatedButton.icon(
+lib\features\dashboard\boss_dashboard_screen.dart:1253: style: ElevatedButton.styleFrom(
+lib\features\dashboard\boss_dashboard_screen.dart:1735: ElevatedButton.icon(
+lib\features\dashboard\boss_dashboard_screen.dart:1736: style: ElevatedButton.styleFrom(
+lib\features\dashboard\boss_dashboard_screen.dart:1877: child: ElevatedButton.icon(
+ADDITIONAL MATCHES OMITTED: 265
+
+========================================
+10 CURRENCY HANDLING
+========================================
+TOTAL MATCHES: 750
+lib\features\dashboard\boss_dashboard_screen.dart:259: biz.currencyCode,
+lib\features\dashboard\boss_dashboard_screen.dart:717: widget.store.formatMoney(totalSales),
+lib\features\dashboard\boss_dashboard_screen.dart:723: widget.store.formatMoney(operatingProfit),
+lib\features\dashboard\boss_dashboard_screen.dart:789: 'Cumulative Shift Ledger \u2022 Currency: ${biz.currencyCode} \u2022 Expenses: ${widget.store.formatMoney(totalExpenses)}',
+lib\features\dashboard\boss_dashboard_screen.dart:2442: '${widget.store.formatMoney(rec.totalSalesUGX)} \u2022 Worker: ${rec.recordedByWorkerName}',
+lib\features\dashboard\boss_dashboard_screen.dart:2480: 'SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)',
+lib\features\dashboard\boss_dashboard_screen.dart:2488: 'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " \u2022 $pendingMoMoCo [TRUNCATED]
+lib\features\dashboard\boss_dashboard_screen.dart:2614: 'Ref: ${p.transactionRef} \u2022 ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
+lib\features\dashboard\boss_dashboard_screen.dart:2828: 'fee': CurrencyService.planFeeForCurrency('starter', biz.currencyCode),
+lib\features\dashboard\boss_dashboard_screen.dart:2833: 'fee': CurrencyService.planFeeForCurrency('business', biz.currencyCode),
+lib\features\dashboard\boss_dashboard_screen.dart:2838: 'fee': CurrencyService.planFeeForCurrency(
+lib\features\dashboard\boss_dashboard_screen.dart:2840: biz.currencyCode,
+lib\features\dashboard\boss_dashboard_screen.dart:2848: selectedTargetFee = CurrencyService.planFeeForCurrency(
+lib\features\dashboard\boss_dashboard_screen.dart:2850: biz.currencyCode,
+lib\features\dashboard\boss_dashboard_screen.dart:2867: title: Text('PAY OR UPGRADE SUBSCRIPTION (${biz.currencyCode})'),
+ADDITIONAL MATCHES OMITTED: 735
+
+========================================
+11 CASH PAYMENTS
+========================================
+TOTAL MATCHES: 103
+lib\features\operations\business_operations_screen.dart:434: '${e.paymentMethod} \u2022 By ${e.recordedBy} \u2022 ${DateFormat('dd MMM yyyy HH:mm').format(e.date)}',
+lib\features\operations\business_operations_screen.dart:875: paymentMethod: selectedMethod,
+lib\features\operations\supplier_orders_view.dart:138: String paymentMethod = 'COD';
+lib\features\operations\supplier_orders_view.dart:394: initialValue: paymentMethod,
+lib\features\operations\supplier_orders_view.dart:400: if (v != null) setModalState(() => paymentMethod = v);
+lib\features\operations\supplier_orders_view.dart:429: paymentMethod: paymentMethod,
+lib\features\operations\supplier_orders_view.dart:506: 'Deliver To: ${current.branchName} \u2022 Total: ${CurrencyService.format(current.totalAmount, current.currencyCode)} (${current.paymentMethod})',
+lib\models\expense_model.dart:10: final String paymentMethod; // Cash, MTN MoMo, Airtel Money, Bank
+lib\models\expense_model.dart:23: this.paymentMethod = 'Cash',
+lib\models\expense_model.dart:37: 'paymentMethod': paymentMethod,
+lib\models\expense_model.dart:51: paymentMethod: (m['paymentMethod'] as String?) ?? 'Cash',
+lib\models\pos_receipt_model.dart:7: enum PaymentMethod { cash, mtnMomo, airtelMoney, bankCard, creditPayLater }
+lib\models\pos_receipt_model.dart:9: extension PaymentMethodLabel on PaymentMethod {
+lib\models\pos_receipt_model.dart:12: case PaymentMethod.cash:
+lib\models\pos_receipt_model.dart:14: case PaymentMethod.mtnMomo:
+ADDITIONAL MATCHES OMITTED: 88
+
+========================================
+12 MOBILE MONEY PAYMENTS
+========================================
+TOTAL MATCHES: 128
+lib\features\dashboard\boss_dashboard_screen.dart:112: final pendingMoMoCount = biz.momoPayments
+lib\features\dashboard\boss_dashboard_screen.dart:644: : 'SHOP BLOCKED: Pay TMG balance via MTN MoMo to unlock sales entry.',
+lib\features\dashboard\boss_dashboard_screen.dart:659: _showSubmitMoMoDialog(context, biz),
+lib\features\dashboard\boss_dashboard_screen.dart:2456: // SUB-TAB 2: MULTIMEDIA CHAT & MOMO BILLING
+lib\features\dashboard\boss_dashboard_screen.dart:2488: 'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " \u2022 $pendingMoMoCo [TRUNCATED]
+lib\features\dashboard\boss_dashboard_screen.dart:2551: _showSubmitMoMoDialog(context, biz),
+lib\features\dashboard\boss_dashboard_screen.dart:2570: if (biz.momoPayments.isNotEmpty) ...[
+lib\features\dashboard\boss_dashboard_screen.dart:2572: ...[biz.momoPayments.first]
+lib\features\dashboard\boss_dashboard_screen.dart:2814: void _showSubmitMoMoDialog(BuildContext context, BusinessModel biz) {
+lib\features\dashboard\boss_dashboard_screen.dart:2896: 'Instant Checkout (PayPal / MTN MoMo)',
+lib\features\dashboard\boss_dashboard_screen.dart:2981: ? 'MTN MoMo / Airtel Transaction ID *'
+lib\features\dashboard\boss_dashboard_screen.dart:3004: widget.store.submitMoMoPayment(
+lib\features\dashboard\boss_dashboard_screen.dart:3018: : 'MoMo receipt submitted! Status: PENDING VERIFICATION.',
+lib\features\dashboard\boss_dashboard_screen.dart:3166: label: const Text('Instant Checkout (PayPal / MTN MoMo)'),
+lib\features\dashboard\widgets\statutory_tax_reconciliation_card.dart:61: 'Statutory Regional Tax Engine & Bank / MoMo Reconciliation',
+ADDITIONAL MATCHES OMITTED: 113
+
+========================================
+13 CREDIT SALES
+========================================
+TOTAL MATCHES: 47
+lib\features\dashboard\widgets\enterprise_accounting_ledger_card.dart:338: : 'CR ${r.creditBalance.toStringAsFixed(0)}';
+lib\models\pos_receipt_model.dart:188: bool get isCreditSale => paymentMethod == PaymentMethod.creditPayLater;
+lib\models\pos_receipt_model.dart:362: double creditBalance;
+lib\models\pos_receipt_model.dart:374: double? creditBalance,
+lib\models\pos_receipt_model.dart:375: double? creditBalanceUGX,
+lib\models\pos_receipt_model.dart:381: creditBalance = creditBalance ?? creditBalanceUGX ?? 0.0;
+lib\models\pos_receipt_model.dart:384: double get creditBalanceUGX => creditBalance;
+lib\models\pos_receipt_model.dart:385: set creditBalanceUGX(double value) => creditBalance = value;
+lib\models\pos_receipt_model.dart:388: MoneyAmount creditBalanceMoney(String currencyCode) =>
+lib\models\pos_receipt_model.dart:389: MoneyAmount(amount: creditBalance, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:397: 'creditBalance': creditBalance,
+lib\models\pos_receipt_model.dart:398: 'creditBalanceUGX': creditBalance,
+lib\models\pos_receipt_model.dart:414: creditBalance: CurrencyNeutralAdapter.readAmount(
+lib\models\pos_receipt_model.dart:416: neutralKey: 'creditBalance',
+lib\models\pos_receipt_model.dart:417: legacyKeys: const ['creditBalanceUGX'],
+ADDITIONAL MATCHES OMITTED: 32
+
+========================================
+14 SPLIT PAYMENTS
+========================================
+TOTAL MATCHES: 0
+
+========================================
+15 PAYMENT VERIFICATION
+========================================
+TOTAL MATCHES: 26
+lib\models\business_model.dart:434: String get paymentStatusBadge {
+lib\services\offline\tmg_store.dart:2904: final nextState = PaymentVerificationService.instance
+lib\services\payments\payment_provider.dart:26: final String transactionReference;
+lib\services\payments\payment_provider.dart:34: required this.transactionReference,
+lib\services\payments\payment_provider.dart:84: transactionReference: ref,
+lib\services\payments\payment_provider.dart:118: transactionReference: ref,
+lib\services\payments\payment_provider.dart:155: transactionReference: ref,
+lib\services\payments\payment_provider.dart:189: transactionReference: ref,
+lib\services\payments\payment_provider.dart:233: transactionReference: ref,
+lib\services\payments\payment_provider.dart:270: transactionReference: ref,
+lib\services\payments\payment_verification_service.dart:19: final String transactionReference;
+lib\services\payments\payment_verification_service.dart:30: required this.transactionReference,
+lib\services\payments\payment_verification_service.dart:42: 'transactionReference': transactionReference,
+lib\services\payments\payment_verification_service.dart:55: transactionReference: (json['transactionReference'] ?? '').toString(),
+lib\services\payments\payment_verification_service.dart:80: class PaymentVerificationService extends ChangeNotifier {
+ADDITIONAL MATCHES OMITTED: 11
+
+========================================
+16 RECEIPT CREATION
+========================================
+TOTAL MATCHES: 52
+lib\models\inventory_v2_model.dart:66: final String receiptNumber;
+lib\models\inventory_v2_model.dart:81: required this.receiptNumber,
+lib\models\inventory_v2_model.dart:97: 'receiptNumber': receiptNumber,
+lib\models\inventory_v2_model.dart:113: receiptNumber: (m['receiptNumber'] as String?) ?? '',
+lib\models\pos_receipt_model.dart:109: class PosReceiptModel {
+lib\models\pos_receipt_model.dart:111: final String receiptNumber;
+lib\models\pos_receipt_model.dart:137: final String? refundOfReceiptNumber;
+lib\models\pos_receipt_model.dart:140: const PosReceiptModel({
+lib\models\pos_receipt_model.dart:142: required this.receiptNumber,
+lib\models\pos_receipt_model.dart:171: this.refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:198: '$_verifyBaseUrl/verify/${Uri.encodeComponent(receiptNumber)}';
+lib\models\pos_receipt_model.dart:200: PosReceiptModel copyWith({
+lib\models\pos_receipt_model.dart:206: }) => PosReceiptModel(
+lib\models\pos_receipt_model.dart:208: receiptNumber: receiptNumber,
+lib\models\pos_receipt_model.dart:234: refundOfReceiptNumber: refundOfReceiptNumber,
+ADDITIONAL MATCHES OMITTED: 37
+
+========================================
+17 RECEIPT NUMBERING
+========================================
+TOTAL MATCHES: 37
+lib\models\inventory_v2_model.dart:66: final String receiptNumber;
+lib\models\inventory_v2_model.dart:81: required this.receiptNumber,
+lib\models\inventory_v2_model.dart:97: 'receiptNumber': receiptNumber,
+lib\models\inventory_v2_model.dart:113: receiptNumber: (m['receiptNumber'] as String?) ?? '',
+lib\models\pos_receipt_model.dart:111: final String receiptNumber;
+lib\models\pos_receipt_model.dart:137: final String? refundOfReceiptNumber;
+lib\models\pos_receipt_model.dart:142: required this.receiptNumber,
+lib\models\pos_receipt_model.dart:171: this.refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:198: '$_verifyBaseUrl/verify/${Uri.encodeComponent(receiptNumber)}';
+lib\models\pos_receipt_model.dart:208: receiptNumber: receiptNumber,
+lib\models\pos_receipt_model.dart:234: refundOfReceiptNumber: refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:240: 'receiptNumber': receiptNumber,
+lib\models\pos_receipt_model.dart:271: 'refundOfReceiptNumber': refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:305: receiptNumber: m['receiptNumber'] as String,
+lib\models\pos_receipt_model.dart:350: refundOfReceiptNumber: m['refundOfReceiptNumber'] as String?,
+ADDITIONAL MATCHES OMITTED: 22
+
+========================================
+18 RECEIPT AUTHENTICITY
+========================================
+TOTAL MATCHES: 14
+lib\models\pos_receipt_model.dart:133: final String? receiptSignature;
+lib\models\pos_receipt_model.dart:167: this.receiptSignature,
+lib\models\pos_receipt_model.dart:190: PosReceiptSecurityService.verifyReceiptSignature(this);
+lib\models\pos_receipt_model.dart:192: PosReceiptSecurityService.maskPhoneForReceipt(customerPhone);
+lib\models\pos_receipt_model.dart:203: String? receiptSignature,
+lib\models\pos_receipt_model.dart:230: receiptSignature: receiptSignature ?? this.receiptSignature,
+lib\models\pos_receipt_model.dart:267: 'receiptSignature': receiptSignature,
+lib\models\pos_receipt_model.dart:341: receiptSignature: m['receiptSignature'] as String?,
+lib\services\offline\tmg_store.dart:8344: final taxBreakdown = PosReceiptSecurityService.calculateTaxBreakdown(
+lib\services\offline\tmg_store.dart:8387: receiptSignature: PosReceiptSecurityService.computeReceiptSignature(
+lib\widgets\receipt_preview_sheet.dart:89: 'receiptSignature': receipt.receiptSignature ?? '',
+lib\widgets\receipt_preview_sheet.dart:263: if (receipt.receiptSignature != null &&
+lib\widgets\receipt_preview_sheet.dart:264: receipt.receiptSignature!.isNotEmpty)
+lib\widgets\receipt_preview_sheet.dart:268: 'Sig: ${receipt.receiptSignature}',
+
+========================================
+19 STOCK DEDUCTION
+========================================
+TOTAL MATCHES: 77
+lib\features\inventory\catalog_inventory_screen.dart:508: ? '${item.stockQty} left'
+lib\features\inventory\catalog_inventory_screen.dart:565: ? 'Stock: ${item.stockQty} ${config.unitLabel}'
+lib\features\inventory\catalog_inventory_screen.dart:812: 'Current Stock: ${item.stockQty} ${config.unitLabel}',
+lib\features\inventory\catalog_inventory_screen.dart:1376: stockQty: trackStock ? qty : 0,
+lib\models\catalog_item_model.dart:12: int stockQty;
+lib\models\catalog_item_model.dart:34: this.stockQty = 0,
+lib\models\catalog_item_model.dart:48: double get inventoryValueUGX => trackStock ? stockQty * costPriceUGX : 0;
+lib\models\catalog_item_model.dart:49: double get potentialRevenueUGX => trackStock ? stockQty * sellingPriceUGX : 0;
+lib\models\catalog_item_model.dart:50: double get potentialProfitUGX => trackStock ? stockQty * unitProfitUGX : 0;
+lib\models\catalog_item_model.dart:51: bool get isLowStock => trackStock && stockQty <= reorderLevel;
+lib\models\catalog_item_model.dart:52: bool get isOutOfStock => trackStock && stockQty <= 0;
+lib\models\catalog_item_model.dart:81: void reduceStock(int qty) {
+lib\models\catalog_item_model.dart:83: if (trackStock) { stockQty -= qty; if (stockQty < 0) stockQty = 0; }
+lib\models\catalog_item_model.dart:88: if (trackStock) stockQty += qty;
+lib\models\catalog_item_model.dart:93: 'trackStock': trackStock, 'stockQty': stockQty, 'reorderLevel': reorderLevel, 'unitsSold': unitsSold,
+ADDITIONAL MATCHES OMITTED: 62
+
+========================================
+20 STOCK AVAILABILITY
+========================================
+TOTAL MATCHES: 84
+lib\features\inventory\catalog_inventory_screen.dart:462: final statusColor = item.isOutOfStock
+lib\features\inventory\catalog_inventory_screen.dart:508: ? '${item.stockQty} left'
+lib\features\inventory\catalog_inventory_screen.dart:559: final statusColor = item.isOutOfStock
+lib\features\inventory\catalog_inventory_screen.dart:565: ? 'Stock: ${item.stockQty} ${config.unitLabel}'
+lib\features\inventory\catalog_inventory_screen.dart:568: color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null,
+lib\features\inventory\catalog_inventory_screen.dart:588: item.isOutOfStock || isUrgent
+lib\features\inventory\catalog_inventory_screen.dart:812: 'Current Stock: ${item.stockQty} ${config.unitLabel}',
+lib\features\inventory\catalog_inventory_screen.dart:1376: stockQty: trackStock ? qty : 0,
+lib\models\catalog_item_model.dart:12: int stockQty;
+lib\models\catalog_item_model.dart:34: this.stockQty = 0,
+lib\models\catalog_item_model.dart:48: double get inventoryValueUGX => trackStock ? stockQty * costPriceUGX : 0;
+lib\models\catalog_item_model.dart:49: double get potentialRevenueUGX => trackStock ? stockQty * sellingPriceUGX : 0;
+lib\models\catalog_item_model.dart:50: double get potentialProfitUGX => trackStock ? stockQty * unitProfitUGX : 0;
+lib\models\catalog_item_model.dart:51: bool get isLowStock => trackStock && stockQty <= reorderLevel;
+lib\models\catalog_item_model.dart:52: bool get isOutOfStock => trackStock && stockQty <= 0;
+ADDITIONAL MATCHES OMITTED: 69
+
+========================================
+21 STOCK TRANSFERS
+========================================
+TOTAL MATCHES: 20
+lib\models\inventory_v2_model.dart:1: class StockTransferModel {
+lib\models\inventory_v2_model.dart:15: StockTransferModel({
+lib\models\inventory_v2_model.dart:45: factory StockTransferModel.fromMap(Map<String, dynamic> m) => StockTransferModel(
+lib\services\analytics\multi_branch_command_engine.dart:43: class StockTransferRecord {
+lib\services\analytics\multi_branch_command_engine.dart:55: const StockTransferRecord({
+lib\services\analytics\multi_branch_command_engine.dart:81: factory StockTransferRecord.fromMap(Map<String, dynamic> m) =>
+lib\services\analytics\multi_branch_command_engine.dart:82: StockTransferRecord(
+lib\services\analytics\multi_branch_command_engine.dart:102: static final List<StockTransferRecord> _transfers = [];
+lib\services\analytics\multi_branch_command_engine.dart:112: StockTransferRecord.fromMap(
+lib\services\analytics\multi_branch_command_engine.dart:120: static List<StockTransferRecord> transfersForBusiness(String businessId) =>
+lib\services\analytics\multi_branch_command_engine.dart:223: static Future<String?> transferStockBetweenBranches({
+lib\services\analytics\multi_branch_command_engine.dart:297: final record = StockTransferRecord(
+lib\services\offline\tmg_store.dart:1798: final List<StockTransferModel> allStockTransfers = [];
+lib\services\offline\tmg_store.dart:1834: List<StockTransferModel> get stockTransfers =>
+lib\services\offline\tmg_store.dart:1835: allStockTransfers.where((t) => t.businessId == activeBusinessId).toList()
+ADDITIONAL MATCHES OMITTED: 5
+
+========================================
+22 STOCK RETURNS
+========================================
+TOTAL MATCHES: 35
+lib\features\dashboard\boss_dashboard_screen.dart:3186: 'Supervisor (Restock, Transfers & Approvals)',
+lib\features\inventory\catalog_inventory_screen.dart:132: decision: 'CONVERTED_TO_RESTOCK',
+lib\features\inventory\catalog_inventory_screen.dart:137: 'Restock Now',
+lib\features\inventory\catalog_inventory_screen.dart:520: onPressed: () => _showQuickRestockDialog(
+lib\features\inventory\catalog_inventory_screen.dart:526: '+ Restock',
+lib\features\inventory\catalog_inventory_screen.dart:647: _showQuickRestockDialog(context, item, config),
+lib\features\inventory\catalog_inventory_screen.dart:650: 'Restock',
+lib\features\inventory\catalog_inventory_screen.dart:788: void _showQuickRestockDialog(
+lib\features\inventory\catalog_inventory_screen.dart:805: title: Text('Adjust / Restock \u2022 ${item.name}'),
+lib\features\inventory\catalog_inventory_screen.dart:834: labelText: 'Quantity Change (+ to Restock, - to Deduct) *',
+lib\models\inventory_v2_model.dart:71: final bool isRestockable; // true = return to shelf stock; false = damaged/spoilage write-off
+lib\models\inventory_v2_model.dart:86: this.isRestockable = true,
+lib\models\inventory_v2_model.dart:102: 'isRestockable': isRestockable,
+lib\models\inventory_v2_model.dart:118: isRestockable: (m['isRestockable'] as bool?) ?? true,
+lib\services\analytics\ai_executive_copilot_engine.dart:230: 'Create a proactive bulk restock PR to lock supplier pricing.',
+ADDITIONAL MATCHES OMITTED: 20
+
+========================================
+23 REFUNDS
+========================================
+TOTAL MATCHES: 22
+lib\models\inventory_v2_model.dart:69: final double refundAmountUGX;
+lib\models\inventory_v2_model.dart:84: required this.refundAmountUGX,
+lib\models\inventory_v2_model.dart:100: 'refundAmountUGX': refundAmountUGX,
+lib\models\inventory_v2_model.dart:116: refundAmountUGX: (m['refundAmountUGX'] as num?)?.toDouble() ?? 0,
+lib\models\pos_receipt_model.dart:137: final String? refundOfReceiptNumber;
+lib\models\pos_receipt_model.dart:171: this.refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:234: refundOfReceiptNumber: refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:271: 'refundOfReceiptNumber': refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:350: refundOfReceiptNumber: m['refundOfReceiptNumber'] as String?,
+lib\services\offline\tmg_store.dart:1841: saleReturns.fold<double>(0, (s, r) => s + r.refundAmountUGX);
+lib\services\offline\tmg_store.dart:4355: required double refundAmountUGX,
+lib\services\offline\tmg_store.dart:4364: if (quantityReturned <= 0 || refundAmountUGX < 0) {
+lib\services\offline\tmg_store.dart:4408: .fold<double>(0.0, (s, ret) => s + ret.refundAmountUGX);
+lib\services\offline\tmg_store.dart:4415: // if (refundAmountUGX > remainingRefundable + 0.01) return 'Refund (${formatMoney(refundAmountUGX)}) exceeds remaining refundable balance (${formatMoney(remainingRefunda [TRUNCATED]
+lib\services\offline\tmg_store.dart:4416: if (alreadyRefunded + refundAmountUGX > receipt.finalTotalUGX + 0.01) {
+ADDITIONAL MATCHES OMITTED: 7
+
+========================================
+24 SHIFT OPENING
+========================================
+TOTAL MATCHES: 0
+
+========================================
+25 SHIFT CLOSING
+========================================
+TOTAL MATCHES: 1
+lib\services\offline\tmg_store.dart:8227: closeShiftWithReconciliation({
+
+========================================
+26 CASH RECONCILIATION
+========================================
+TOTAL MATCHES: 10
+lib\services\offline\tmg_store.dart:205: final double expectedCash;
+lib\services\offline\tmg_store.dart:206: final double actualCash;
+lib\services\offline\tmg_store.dart:217: required this.expectedCash,
+lib\services\offline\tmg_store.dart:218: required this.actualCash,
+lib\services\offline\tmg_store.dart:8230: required double actualCashCounted,
+lib\services\offline\tmg_store.dart:8233: if (actualCashCounted < 0) {
+lib\services\offline\tmg_store.dart:8237: final variance = actualCashCounted - expected;
+lib\services\offline\tmg_store.dart:8262: expectedCash: expected,
+lib\services\offline\tmg_store.dart:8263: actualCash: actualCashCounted,
+lib\services\offline\tmg_store.dart:8275: 'Branch $branchId | Expected: ${formatMoney(expected)} | Actual: ${formatMoney(actualCashCounted)} | Variance: ${formatMoney(variance)} [$status]',
+
+========================================
+27 DAILY SALES RECORDS
+========================================
+TOTAL MATCHES: 71
+lib\features\dashboard\boss_dashboard_screen.dart:100: (s, r) => s + r.totalSalesUGX,
+lib\features\dashboard\boss_dashboard_screen.dart:2442: '${widget.store.formatMoney(rec.totalSalesUGX)} \u2022 Worker: ${rec.recordedByWorkerName}',
+lib\features\dashboard\boss_dashboard_screen.dart:3698: List<DailyRecordModel> filteredRecords,
+lib\models\daily_record_model.dart:3: class DailyRecordModel {
+lib\models\daily_record_model.dart:8: final double totalSalesUGX;
+lib\models\daily_record_model.dart:16: DailyRecordModel({
+lib\models\daily_record_model.dart:21: required this.totalSalesUGX,
+lib\models\daily_record_model.dart:30: double get netProfitUGX => totalSalesUGX - totalExpensesUGX;
+lib\models\daily_record_model.dart:33: if (!isClosedDay && totalSalesUGX > 0) return DayStatus.greenOpen;
+lib\models\daily_record_model.dart:50: 'totalSalesUGX': totalSalesUGX,
+lib\models\daily_record_model.dart:59: factory DailyRecordModel.fromMap(Map<String, dynamic> m) => DailyRecordModel(
+lib\models\daily_record_model.dart:64: totalSalesUGX: (m['totalSalesUGX'] as num?)?.toDouble() ?? 0,
+lib\services\analytics\multi_branch_command_engine.dart:139: (sum, r) => sum + r.totalSalesUGX,
+lib\services\analytics\p3_ai_governance_rag_engine.dart:477: final dailySales = totalSales / 30.0;
+lib\services\analytics\p3_ai_governance_rag_engine.dart:480: final projectedRev = double.parse((dailySales * scale).toStringAsFixed(2));
+ADDITIONAL MATCHES OMITTED: 56
+
+========================================
+28 COST OF GOODS SOLD
+========================================
+TOTAL MATCHES: 98
+lib\features\dashboard\widgets\ceo_cockpit_screen.dart:322: 'Supplier / COGS Shift',
+lib\features\dashboard\widgets\ceo_cockpit_screen.dart:917: ('Direct COGS', g.totalCogs.format(), 'Cost of Goods'),
+lib\features\inventory\catalog_inventory_screen.dart:608: '[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${widget.store.canViewWholesaleCosts && item.costPriceUGX > 0 ? " \u2022 Cost: ${widget.s [TRUNCATED]
+lib\features\inventory\catalog_inventory_screen.dart:1372: costPriceUGX: cost,
+lib\models\catalog_item_model.dart:8: final double costPriceUGX;
+lib\models\catalog_item_model.dart:30: this.costPriceUGX = 0,
+lib\models\catalog_item_model.dart:47: double get unitProfitUGX => sellingPriceUGX - costPriceUGX;
+lib\models\catalog_item_model.dart:48: double get inventoryValueUGX => trackStock ? stockQty * costPriceUGX : 0;
+lib\models\catalog_item_model.dart:92: 'costPriceUGX': costPriceUGX, 'sellingPriceUGX': sellingPriceUGX, 'currencyCode': currencyCode,
+lib\models\catalog_item_model.dart:105: costPriceUGX: (m['costPriceUGX'] as num?)?.toDouble() ?? 0,
+lib\services\analytics\ai_executive_copilot_engine.dart:384: expectedPrice: i.costPriceUGX > 0
+lib\services\analytics\ai_executive_copilot_engine.dart:385: ? i.costPriceUGX
+lib\services\analytics\ai_workspace_memory_engine.dart:384: : 'Trailing sector median net margin ($benchmarkMargin%) by ${gap.abs()}% \u2014 review supplier COGS & shrinkage.',
+lib\services\analytics\closed_loop_workflow_engine.dart:53: final lineCost = orderQty * item.costPriceUGX;
+lib\services\analytics\forecast_engine.dart:11: final Money projectedCogs;
+ADDITIONAL MATCHES OMITTED: 83
+
+========================================
+29 OPERATING EXPENSES
+========================================
+TOTAL MATCHES: 41
+lib\features\dashboard\boss_dashboard_screen.dart:102: final categorizedExp =
+lib\features\dashboard\boss_dashboard_screen.dart:110: filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) +
+lib\features\dashboard\boss_dashboard_screen.dart:111: categorizedExp;
+lib\features\operations\business_operations_screen.dart:377: widget.store.totalCategorizedExpensesUGX,
+lib\features\operations\business_operations_screen.dart:868: widget.store.addCategorizedExpense(
+lib\models\daily_record_model.dart:9: final double totalExpensesUGX;
+lib\models\daily_record_model.dart:22: required this.totalExpensesUGX,
+lib\models\daily_record_model.dart:30: double get netProfitUGX => totalSalesUGX - totalExpensesUGX;
+lib\models\daily_record_model.dart:51: 'totalExpensesUGX': totalExpensesUGX,
+lib\models\daily_record_model.dart:65: totalExpensesUGX: (m['totalExpensesUGX'] as num?)?.toDouble() ?? 0,
+lib\services\analytics\multi_branch_command_engine.dart:143: (sum, r) => sum + r.totalExpensesUGX,
+lib\services\analytics\tmg_ai_analyst.dart:66: final double operatingExpensesUGX;
+lib\services\analytics\tmg_ai_analyst.dart:84: required this.operatingExpensesUGX,
+lib\services\analytics\tmg_ai_analyst.dart:117: (s, r) => s + r.totalExpensesUGX,
+lib\services\analytics\tmg_ai_analyst.dart:585: operatingExpensesUGX: totalExpenses,
+ADDITIONAL MATCHES OMITTED: 26
+
+========================================
+30 PROFIT CALCULATION
+========================================
+TOTAL MATCHES: 95
+lib\features\dashboard\boss_dashboard_screen.dart:100: (s, r) => s + r.totalSalesUGX,
+lib\features\dashboard\boss_dashboard_screen.dart:110: filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) +
+lib\features\dashboard\boss_dashboard_screen.dart:712: final operatingProfit =
+lib\features\dashboard\boss_dashboard_screen.dart:723: widget.store.formatMoney(operatingProfit),
+lib\features\dashboard\boss_dashboard_screen.dart:724: operatingProfit >= 0
+lib\features\dashboard\boss_dashboard_screen.dart:2442: '${widget.store.formatMoney(rec.totalSalesUGX)} \u2022 Worker: ${rec.recordedByWorkerName}',
+lib\models\daily_record_model.dart:8: final double totalSalesUGX;
+lib\models\daily_record_model.dart:9: final double totalExpensesUGX;
+lib\models\daily_record_model.dart:21: required this.totalSalesUGX,
+lib\models\daily_record_model.dart:22: required this.totalExpensesUGX,
+lib\models\daily_record_model.dart:30: double get netProfitUGX => totalSalesUGX - totalExpensesUGX;
+lib\models\daily_record_model.dart:33: if (!isClosedDay && totalSalesUGX > 0) return DayStatus.greenOpen;
+lib\models\daily_record_model.dart:50: 'totalSalesUGX': totalSalesUGX,
+lib\models\daily_record_model.dart:51: 'totalExpensesUGX': totalExpensesUGX,
+lib\models\daily_record_model.dart:64: totalSalesUGX: (m['totalSalesUGX'] as num?)?.toDouble() ?? 0,
+ADDITIONAL MATCHES OMITTED: 80
+
+========================================
+31 DASHBOARD INTEGRATION
+========================================
+TOTAL MATCHES: 167
+lib\features\dashboard\boss_dashboard_screen.dart:51: class BossDashboardScreen extends StatefulWidget {
+lib\features\dashboard\boss_dashboard_screen.dart:53: const BossDashboardScreen({super.key, required this.store});
+lib\features\dashboard\boss_dashboard_screen.dart:55: State<BossDashboardScreen> createState() => _BossDashboardScreenState();
+lib\features\dashboard\boss_dashboard_screen.dart:58: class _BossDashboardScreenState extends State<BossDashboardScreen> {
+lib\features\dashboard\boss_dashboard_screen.dart:92: final filteredRecords = _selectedBranchId == 'ALL'
+lib\features\dashboard\boss_dashboard_screen.dart:98: final totalSales = filteredRecords.fold<double>(
+lib\features\dashboard\boss_dashboard_screen.dart:100: (s, r) => s + r.totalSalesUGX,
+lib\features\dashboard\boss_dashboard_screen.dart:109: final totalExpenses =
+lib\features\dashboard\boss_dashboard_screen.dart:110: filteredRecords.fold<double>(0, (s, r) => s + r.totalExpensesUGX) +
+lib\features\dashboard\boss_dashboard_screen.dart:520: totalSales,
+lib\features\dashboard\boss_dashboard_screen.dart:521: totalExpenses,
+lib\features\dashboard\boss_dashboard_screen.dart:712: final operatingProfit =
+lib\features\dashboard\boss_dashboard_screen.dart:713: totalSales - totalExpenses;
+lib\features\dashboard\boss_dashboard_screen.dart:717: widget.store.formatMoney(totalSales),
+lib\features\dashboard\boss_dashboard_screen.dart:723: widget.store.formatMoney(operatingProfit),
+ADDITIONAL MATCHES OMITTED: 152
+
+========================================
+32 POWER BI INTEGRATION
+========================================
+TOTAL MATCHES: 561
+lib\features\dashboard\boss_dashboard_screen.dart:2: import '../../services/analytics/dashboard_intelligence_engine.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:3: import '../../services/analytics/enterprise_effectiveness_scorecard.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:37: import '../../services/analytics/performance_inspector_engine.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:38: import '../../services/analytics/closed_loop_workflow_engine.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:65: branchId: _selectedBranchId,
+lib\features\dashboard\boss_dashboard_screen.dart:73: String _selectedBranchId = 'ALL';
+lib\features\dashboard\boss_dashboard_screen.dart:84: branchId: _selectedBranchId,
+lib\features\dashboard\boss_dashboard_screen.dart:92: final filteredRecords = _selectedBranchId == 'ALL'
+lib\features\dashboard\boss_dashboard_screen.dart:95: .where((r) => r.branchId == _selectedBranchId)
+lib\features\dashboard\boss_dashboard_screen.dart:97: final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+lib\features\dashboard\boss_dashboard_screen.dart:103: (_selectedBranchId == 'ALL'
+lib\features\dashboard\boss_dashboard_screen.dart:106: (e) => e.branchId == _selectedBranchId,
+lib\features\dashboard\boss_dashboard_screen.dart:206: _selectedBranchId == 'ALL' ||
+lib\features\dashboard\boss_dashboard_screen.dart:210: _selectedBranchId,
+lib\features\dashboard\boss_dashboard_screen.dart:212: ? _selectedBranchId
+ADDITIONAL MATCHES OMITTED: 546
+
+========================================
+33 MULTI BRANCH ISOLATION
+========================================
+TOTAL MATCHES: 1744
+lib\features\dashboard\boss_dashboard_screen.dart:64: businessId: widget.store.activeBusiness.id,
+lib\features\dashboard\boss_dashboard_screen.dart:65: branchId: _selectedBranchId,
+lib\features\dashboard\boss_dashboard_screen.dart:73: String _selectedBranchId = 'ALL';
+lib\features\dashboard\boss_dashboard_screen.dart:83: businessId: biz.id,
+lib\features\dashboard\boss_dashboard_screen.dart:84: branchId: _selectedBranchId,
+lib\features\dashboard\boss_dashboard_screen.dart:92: final filteredRecords = _selectedBranchId == 'ALL'
+lib\features\dashboard\boss_dashboard_screen.dart:95: .where((r) => r.branchId == _selectedBranchId)
+lib\features\dashboard\boss_dashboard_screen.dart:97: final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+lib\features\dashboard\boss_dashboard_screen.dart:103: (_selectedBranchId == 'ALL'
+lib\features\dashboard\boss_dashboard_screen.dart:106: (e) => e.branchId == _selectedBranchId,
+lib\features\dashboard\boss_dashboard_screen.dart:206: _selectedBranchId == 'ALL' ||
+lib\features\dashboard\boss_dashboard_screen.dart:210: _selectedBranchId,
+lib\features\dashboard\boss_dashboard_screen.dart:212: ? _selectedBranchId
+lib\features\dashboard\boss_dashboard_screen.dart:238: () => _selectedBranchId = v,
+lib\features\dashboard\boss_dashboard_screen.dart:277: businessId: widget.store.activeBusiness.id,
+ADDITIONAL MATCHES OMITTED: 1729
+
+========================================
+34 OFFLINE TRANSACTIONS
+========================================
+TOTAL MATCHES: 301
+lib\features\dashboard\boss_dashboard_screen.dart:45: import '../../services/offline/alert_engine.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:46: import '../../services/offline/tmg_store.dart';
+lib\features\dashboard\widgets\p3_ai_governance_card.dart:3: import '../../../services/offline/tmg_store.dart';
+lib\features\inventory\catalog_inventory_screen.dart:13: import '../../services/offline/tmg_store.dart';
+lib\features\operations\business_operations_screen.dart:13: import '../../services/offline/tmg_store.dart';
+lib\features\operations\supplier_audit_export_sheet.dart:5: import '../../services/offline/tmg_store.dart';
+lib\features\operations\supplier_orders_view.dart:12: import '../../services/offline/tmg_store.dart';
+lib\models\ai_history_item.dart:1: import 'package:hive/hive.dart';
+lib\models\ai_history_item.dart:3: @HiveType(typeId: 40)
+lib\models\ai_history_item.dart:4: class AiHistoryItem extends HiveObject {
+lib\models\ai_history_item.dart:5: @HiveField(0)
+lib\models\ai_history_item.dart:8: @HiveField(1)
+lib\models\ai_history_item.dart:11: @HiveField(2)
+lib\models\ai_history_item.dart:14: @HiveField(3)
+lib\models\ai_history_item.dart:17: @HiveField(4)
+ADDITIONAL MATCHES OMITTED: 286
+
+========================================
+35 CLOUD SYNCHRONIZATION
+========================================
+TOTAL MATCHES: 57
+lib\features\dashboard\widgets\enterprise_dr_and_field_ops_card.dart:25: final snaps = EnterpriseDisasterRecoveryEngine.snapshotsFor(widget.businessId);
+lib\features\dashboard\widgets\enterprise_dr_and_field_ops_card.dart:67: _chip('PIT Snapshots', snaps.length.toString(), const Color(0xFF0F294A)),
+lib\features\dashboard\widgets\multi_branch_governance_command_card.dart:316: _heatDot(row.syncStatus, 'Sync'),
+lib\services\analytics\enterprise_reporting_engine.dart:300: 'Backup Snapshots': '${comp.backupEvents}',
+lib\services\analytics\multi_branch_command_engine.dart:314: EnterpriseCloudSyncService.enqueueMutation(
+lib\services\analytics\tmg_live_ai_service.dart:347: await FirebaseFirestore.instance.collection('ai_logs').add({
+lib\services\offline\tmg_store.dart:292: bool isRealtimeCloudConnected = false;
+lib\services\offline\tmg_store.dart:293: String? realtimeCloudError;
+lib\services\offline\tmg_store.dart:295: int _cloudSyncGeneration = 0;
+lib\services\offline\tmg_store.dart:344: final snap = await FirebaseFirestore.instance
+lib\services\offline\tmg_store.dart:2146: await FirebaseFirestore.instance
+lib\services\offline\tmg_store.dart:2260: stopRealtimeCloudSync();
+lib\services\offline\tmg_store.dart:2302: final fs = FirebaseFirestore.instance;
+lib\services\offline\tmg_store.dart:2339: stopRealtimeCloudSync();
+lib\services\offline\tmg_store.dart:2378: stopRealtimeCloudSync();
+ADDITIONAL MATCHES OMITTED: 42
+
+========================================
+36 DUPLICATE TRANSACTION PREVENTION
+========================================
+TOTAL MATCHES: 145
+lib\features\dashboard\boss_dashboard_screen.dart:2614: 'Ref: ${p.transactionRef} \u2022 ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
+lib\features\dashboard\boss_dashboard_screen.dart:2622: ? 'Status: $statusLabel \u2014 Invalid Transaction ID. Tap Pay / Upgrade to resubmit.'
+lib\features\dashboard\boss_dashboard_screen.dart:2876: '1. Choose your plan (keep current or upgrade).\n2. Send Mobile Money to TMG Merchant Code.\n3. Enter your MTN Transaction ID below for verification & auto-promotion:',
+lib\features\dashboard\boss_dashboard_screen.dart:2981: ? 'MTN MoMo / Airtel Transaction ID *'
+lib\features\dashboard\boss_dashboard_screen.dart:3006: transactionRef: refCtrl.text.trim(),
+lib\features\dashboard\import\data_fabric_import_hub.dart:156: 'Clean Rows: ${ds.qualityReport.cleanRowCount}/${ds.qualityReport.rawRowCount} \u2022 Duplicates Removed: ${ds.qualityReport.duplicateRowsDropped} \u2022 Values Normalize [TRUNCATED]
+lib\features\inventory\catalog_inventory_screen.dart:1334: final isDuplicate = widget.store.allCatalogItems.any(
+lib\features\inventory\catalog_inventory_screen.dart:1342: if (isDuplicate) {
+lib\models\business_model.dart:102: final String transactionRef;
+lib\models\business_model.dart:115: required this.transactionRef,
+lib\models\business_model.dart:517: 'transactionRef': p.transactionRef,
+lib\models\business_model.dart:583: transactionRef: (pm['transactionRef'] ?? '').toString(),
+lib\models\partners\partner_wallet.dart:1: class PartnerWalletTransaction {
+lib\models\partners\partner_wallet.dart:12: const PartnerWalletTransaction({
+lib\models\partners\partner_wallet.dart:36: factory PartnerWalletTransaction.fromJson(Map<String, dynamic> json) => PartnerWalletTransaction(
+ADDITIONAL MATCHES OMITTED: 130
+
+========================================
+37 FINANCIAL AUDIT TRAIL
+========================================
+TOTAL MATCHES: 201
+lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:70: await AuditLogService.record(
+lib\features\operations\supplier_audit_export_sheet.dart:61: entries: widget.store.supplierAuditLogs,
+lib\features\operations\supplier_audit_export_sheet.dart:139: entries: widget.store.supplierAuditLogs,
+lib\features\operations\supplier_orders_view.dart:874: label: Text('Audit Log (${widget.store.supplierAuditLogs.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+lib\models\business_audit_log.dart:20: class BusinessAuditLog {
+lib\models\business_audit_log.dart:30: BusinessAuditLog({
+lib\models\business_audit_log.dart:52: factory BusinessAuditLog.fromMap(Map<String, dynamic> m) {
+lib\models\business_audit_log.dart:54: return BusinessAuditLog(
+lib\models\domain_event_model.dart:3: enum TmgDomainEventType {
+lib\models\domain_event_model.dart:14: const TmgDomainEventType(this.code);
+lib\models\domain_event_model.dart:17: class LedgerJournalLine {
+lib\models\domain_event_model.dart:23: const LedgerJournalLine({
+lib\models\domain_event_model.dart:37: factory LedgerJournalLine.fromJson(Map<String, dynamic> json) => LedgerJournalLine(
+lib\models\domain_event_model.dart:45: class DomainEvent {
+lib\models\domain_event_model.dart:55: final List<LedgerJournalLine> journalLines;
+ADDITIONAL MATCHES OMITTED: 186
+
+========================================
+38 SECURITY AND AUTHORIZATION
+========================================
+TOTAL MATCHES: 144
+lib\features\dashboard\boss_dashboard_screen.dart:3174: labelText: 'Staff Role & Permissions',
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:2: import '../../ai_center/domain/document_permissions.dart';
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:30: permissions: Set<DocumentPermission>.from(DocumentPermission.values),
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:25: final grantedCount = EnterpriseRbacEngine.grantedPermissionsCount(
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:48: 'Enterprise RBAC & Granular Permission Matrix (12 Roles)',
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:106: children: PermissionAction.values.map((act) {
+lib\features\operations\supplier_audit_export_sheet.dart:116: DropdownMenuItem(value: 'UNAUTHORIZED', child: Text('Unauthorized Block')),
+lib\features\operations\supplier_orders_view.dart:238: var perm = await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:239: if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:240: if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
+lib\features\operations\supplier_orders_view.dart:569: var perm = await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:570: if (perm == LocationPermission.denied) {
+lib\features\operations\supplier_orders_view.dart:571: perm = await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:573: if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+lib\features\operations\supplier_orders_view.dart:579: content: Text('GPS permission denied \u2014 enter coordinates manually below.'),
+ADDITIONAL MATCHES OMITTED: 129
+
+========================================
+39 ERROR RECOVERY
+========================================
+TOTAL MATCHES: 405
+lib\features\dashboard\boss_dashboard_screen.dart:616: 'Full POS sales & branch operations have been restored. Thank you for partnering with TMG!',
+lib\features\dashboard\boss_dashboard_screen.dart:2366: try {
+lib\features\dashboard\boss_dashboard_screen.dart:2382: } catch (_) {}
+lib\features\dashboard\boss_dashboard_screen.dart:2614: 'Ref: ${p.transactionRef} \u2022 ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
+lib\features\dashboard\boss_dashboard_screen.dart:2622: ? 'Status: $statusLabel \u2014 Invalid Transaction ID. Tap Pay / Upgrade to resubmit.'
+lib\features\dashboard\boss_dashboard_screen.dart:2876: '1. Choose your plan (keep current or upgrade).\n2. Send Mobile Money to TMG Merchant Code.\n3. Enter your MTN Transaction ID below for verification & auto-promotion:',
+lib\features\dashboard\boss_dashboard_screen.dart:2981: ? 'MTN MoMo / Airtel Transaction ID *'
+lib\features\dashboard\boss_dashboard_screen.dart:3006: transactionRef: refCtrl.text.trim(),
+lib\features\dashboard\import\data_fabric_import_hub.dart:35: try {
+lib\features\dashboard\import\data_fabric_import_hub.dart:51: } catch (e) {
+lib\features\dashboard\import\data_fabric_import_hub.dart:58: try {
+lib\features\dashboard\import\data_fabric_import_hub.dart:69: } catch (e) {
+lib\features\dashboard\widgets\ask_business_copilot_card.dart:46: try {
+lib\features\dashboard\widgets\ask_business_copilot_card.dart:52: } catch (e) {
+lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:258: 'Self-Heal (${snap.selfHealingRecoveryCount})',
+ADDITIONAL MATCHES OMITTED: 390
+
+========================================
+40 POS TEST COVERAGE
+========================================
+TOTAL MATCHES: 298
+test\ai_copilot_all_dashboards_test.dart:16: test('AI Co-Pilot answers sector-specific questions accurately across all BusinessTypes and isolates Supplier from Owner financials', () async {
+test\ai_copilot_all_dashboards_test.dart:39: expect(bossReply.text.trim().length, greaterThan(40), reason: 'Empty BOSS reply for $sector');
+test\ai_copilot_all_dashboards_test.dart:40: expect(bossReply.text.contains('\u2022'), isFalse);
+test\ai_copilot_all_dashboards_test.dart:47: expect(workerReply.text.trim().length, greaterThan(40), reason: 'Empty WORKER reply for $sector');
+test\ai_copilot_all_dashboards_test.dart:56: expect(supReply.text.contains('SUPPLIER PORTAL'), isTrue);
+test\ai_copilot_all_dashboards_test.dart:57: expect(supReply.text.contains('True Net Profit'), isFalse);
+test\ai_copilot_all_dashboards_test.dart:65: expect(adminReply.text.contains('TMG PLATFORM FLEET SUMMARY'), isTrue);
+test\ai_copilot_all_dashboards_test.dart:68: test('Supervisor AI Co-Pilot reports goods movement rates & stock alerts while hiding Owner net profit and wholesale costs', () async {
+test\ai_copilot_all_dashboards_test.dart:77: expect(rateReply.text.contains('GOODS MOVEMENT & TURNOVER RATE'), isTrue);
+test\ai_copilot_all_dashboards_test.dart:78: expect(rateReply.text.contains('True Net Profit'), isFalse);
+test\ai_copilot_all_dashboards_test.dart:79: expect(rateReply.text.contains('COGS'), isFalse);
+test\ai_document_quality\proposal_quality_test.dart:7: test('Consulting Proposal meets >= 90/100 enterprise standard with scope governance', () async {
+test\ai_document_quality\proposal_quality_test.dart:15: expect(doc.contains('Executive Summary'), isTrue);
+test\ai_document_quality\proposal_quality_test.dart:16: expect(doc.contains('Success Metrics'), isTrue);
+test\ai_document_quality\proposal_quality_test.dart:17: expect(doc.contains('Acceptance Testing'), isTrue);
+ADDITIONAL MATCHES OMITTED: 283
+
+========================================
+41 PLATFORM SUPPORT
+========================================
+TOTAL MATCHES: 23
+lib\services\offline\tmg_store.dart:5478: if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) return null;
+lib\services\offline\tmg_store.dart:5495: final online = kIsWeb
+lib\services\offline\tmg_store.dart:5548: final next = kIsWeb ? (online && Firebase.apps.isNotEmpty) : online;
+lib\services\security\biometric_auth_service.dart:109: if (kIsWeb) return false;
+lib\services\security\biometric_auth_service.dart:122: if (kIsWeb) return false;
+lib\services\security\device_session_service.dart:61: if (kIsWeb) return 'Web Browser';
+lib\services\security\device_session_service.dart:62: switch (defaultTargetPlatform) {
+lib\services\security\enterprise_sso_service.dart:58: cred = kIsWeb
+lib\services\security\enterprise_sso_service.dart:65: cred = kIsWeb
+lib\services\security\enterprise_sso_service.dart:188: if (kIsWeb &&
+lib\services\security\enterprise_sso_service.dart:225: if (kIsWeb) {
+lib\widgets\barcode_scanner_sheet.dart:22: kIsWeb ||
+lib\widgets\barcode_scanner_sheet.dart:23: defaultTargetPlatform == TargetPlatform.android ||
+lib\widgets\barcode_scanner_sheet.dart:24: defaultTargetPlatform == TargetPlatform.iOS;
+lib\widgets\receipt_preview_sheet.dart:391: mode: kIsWeb
+ADDITIONAL MATCHES OMITTED: 8
+
+=== IMPORTANT POS IMPLEMENTATION FILES ===
+lib\features\dashboard\boss_dashboard_screen.dart
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart
+lib\features\inventory\catalog_inventory_screen.dart
+lib\models\inventory_v2_model.dart
+lib\models\personal_finance_models.dart
+lib\models\pos_receipt_model.dart
+lib\services\analytics\dashboard_intelligence_engine.dart
+lib\services\payments\payment_provider.dart
+lib\services\payments\payment_verification_service.dart
+lib\widgets\dashboard_intelligence_approval_sheet.dart
+lib\widgets\receipt_preview_sheet.dart
+
+=== RELEVANT POS TEST FILES ===
+test\ai_copilot_all_dashboards_test.dart
+test\ai_document_quality\proposal_quality_test.dart
+test\boss_dashboard_modernization_test.dart
+test\credit_and_inventory_audit_test.dart
+test\p0_personal_finance_and_quota_test.dart
+test\p1_personal_dashboard_and_automation_test.dart
+test\payment_return_flow_test.dart
+test\phase113_executive_360_ceo_dashboard_test.dart
+test\phase22_pos_and_inventory_governance_test.dart
+test\phase3d_payment_gateway_payouts_test.dart
+test\phase4_production_fcm_payouts_deposits_test.dart
+test\phase94_dashboard_intelligence_test.dart
+test\pos_addtocart_catalog_sync_test.dart
+test\pos_branch_stock_and_photo_realtime_test.dart
+test\pos_cashier_modernization_test.dart
+test\pos_enterprise_audit_test.dart
+test\pos_mobile_keyboard_pin_regression_test.dart
+test\sprint2_inventory_audit_requests_transfers_test.dart
+test\sprint3_credit_threshold_and_shift_reconciliation_test.dart
+test\stage4_payment_verification_lifecycle_test.dart
+
+=== AUDIT LIMITATIONS ===
+Static matches identify references, not confirmed functionality.
+Zero matches do not prove a feature is missing.
+Financial reconciliation requires controlled transactions.
+Cashier authorization requires negative security tests.
+Offline sales require synchronization and conflict testing.
+Dashboard and Power BI require end-to-end reconciliation.
+Windows and Android require runtime verification.
+Source excerpts may contain sensitive information; review before sharing.
+No application source code was changed.
