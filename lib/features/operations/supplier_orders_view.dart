@@ -1,22 +1,36 @@
-﻿import 'supplier_audit_export_sheet.dart';
+import 'supplier_audit_export_sheet.dart';
+
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../services/exports/voucher_print_service.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
 import '../../services/offline/tmg_store.dart';
 
 class SupplierOrdersViewStateHelper {
-  static double haversineKm(double lat1, double lng1, double lat2, double lng2) {
+  static double haversineKm(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
     const earthRadiusKm = 6371.0;
     final dLat = (lat2 - lat1) * math.pi / 180.0;
     final dLng = (lng2 - lng1) * math.pi / 180.0;
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(lat1 * math.pi / 180.0) *
             math.cos(lat2 * math.pi / 180.0) *
             math.sin(dLng / 2) *
@@ -69,6 +83,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     final uri = Uri.parse('https://google.com$lat,$lng');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
+
   bool _supplierPortalMode = false;
   bool _isSubmittingOrder = false;
   String _searchQuery = '';
@@ -77,9 +92,12 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialItemName != null && widget.initialItemName!.trim().isNotEmpty) {
+    if (widget.initialItemName != null &&
+        widget.initialItemName!.trim().isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _openCreateOrderDialog(prefillItem: widget.initialItemName);
+        if (mounted) {
+          _openCreateOrderDialog(prefillItem: widget.initialItemName);
+        }
       });
     }
   }
@@ -87,9 +105,18 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
   List<SupplierOrder> get _filteredOrders {
     final all = widget.store.supplierOrders;
     return all.where((o) {
-      if (_statusFilter == 'PENDING' && o.status != SupplierOrderStatus.pending) return false;
-      if (_statusFilter == 'ON_THE_WAY' && o.status != SupplierOrderStatus.onTheWay) return false;
-      if (_statusFilter == 'DELIVERED' && o.status != SupplierOrderStatus.delivered) return false;
+      if (_statusFilter == 'PENDING' &&
+          o.status != SupplierOrderStatus.pending) {
+        return false;
+      }
+      if (_statusFilter == 'ON_THE_WAY' &&
+          o.status != SupplierOrderStatus.onTheWay) {
+        return false;
+      }
+      if (_statusFilter == 'DELIVERED' &&
+          o.status != SupplierOrderStatus.delivered) {
+        return false;
+      }
       if (_searchQuery.trim().isNotEmpty) {
         final q = _searchQuery.trim().toLowerCase();
         if (!o.id.toLowerCase().contains(q) &&
@@ -102,12 +129,24 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     }).toList();
   }
 
-  Future<void> _pickPhotoOnly(List<String> targetPhotos, StateSetter setModalState) async {
+  Future<void> _pickPhotoOnly(
+    List<String> targetPhotos,
+    StateSetter setModalState,
+  ) async {
     final files = await FilePicker.pickFiles(type: FileType.image);
-    if (files.isEmpty) return;
+    if (files.isEmpty) {
+      return;
+    }
     final file = files.first;
+    Uint8List? rawBytes;
+    if (!kIsWeb && file.path != null && file.path!.isNotEmpty) {
+      try {
+        rawBytes = await File(file.path!).readAsBytes();
+      } catch (_) {}
+    }
     final err = SupplierOrderPhotoValidator.validateFileNameAndSize(
       fileName: file.name,
+      sizeBytes: rawBytes?.length,
       existingCount: targetPhotos.length,
     );
     if (err != null) {
@@ -117,8 +156,13 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
       );
       return;
     }
+    final lowerName = file.name.trim().toLowerCase();
+    final mime = lowerName.endsWith('.png') ? 'image/png' : 'image/jpeg';
+    final resolvedPhotoRef = (rawBytes != null && rawBytes.isNotEmpty)
+        ? 'data:$mime;base64,${base64Encode(rawBytes)}'
+        : (file.path != null && file.path!.isNotEmpty ? file.path! : file.name);
     setModalState(() {
-      targetPhotos.add(file.name);
+      targetPhotos.add(resolvedPhotoRef);
     });
   }
 
@@ -126,23 +170,33 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     final suppliers = widget.store.suppliers;
     if (suppliers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please add a Supplier first in the Suppliers tab.')),
+        const SnackBar(
+          content: Text('Please add a Supplier first in the Suppliers tab.'),
+        ),
       );
       return;
     }
     String selectedSupplierId = suppliers.first.id;
     final branches = widget.store.activeBusiness.branches;
-    String selectedBranchId = branches.any((b) => b.id == widget.defaultBranchId)
+    String selectedBranchId =
+        branches.any((b) => b.id == widget.defaultBranchId)
         ? widget.defaultBranchId
         : branches.first.id;
     String paymentMethod = 'COD';
-    final initBr = branches.firstWhere((b) => b.id == selectedBranchId, orElse: () => branches.first);
+    final initBr = branches.firstWhere(
+      (b) => b.id == selectedBranchId,
+      orElse: () => branches.first,
+    );
     double? dropOffLat = initBr.latitude;
     double? dropOffLng = initBr.longitude;
     bool capturingDropPin = false;
     final dropLabelCtrl = TextEditingController(text: initBr.name);
-    final dropLatCtrl = TextEditingController(text: initBr.latitude?.toStringAsFixed(5) ?? '');
-    final dropLngCtrl = TextEditingController(text: initBr.longitude?.toStringAsFixed(5) ?? '');
+    final dropLatCtrl = TextEditingController(
+      text: initBr.latitude?.toStringAsFixed(5) ?? '',
+    );
+    final dropLngCtrl = TextEditingController(
+      text: initBr.longitude?.toStringAsFixed(5) ?? '',
+    );
     DateTime neededBy = DateTime.now().add(const Duration(days: 1));
     final noteCtrl = TextEditingController();
     final itemNameCtrl = TextEditingController(text: prefillItem ?? '');
@@ -162,13 +216,35 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
             final qty = int.tryParse(qtyCtrl.text.trim()) ?? 0;
             final price = double.tryParse(priceCtrl.text.trim()) ?? 0;
             if (name.isEmpty || qty <= 0) return;
+            final matchedCatalog = widget.store
+                .itemsForBranch(selectedBranchId)
+                .where((c) => c.name.trim().toLowerCase() == name.toLowerCase())
+                .toList();
+            final snap = matchedCatalog.isNotEmpty
+                ? matchedCatalog.first
+                : null;
+            final snapSku = snap != null
+                ? ((snap.barcode != null && snap.barcode!.trim().isNotEmpty)
+                      ? snap.barcode!.trim()
+                      : snap.id)
+                : null;
+            final snapBrand = snap?.industryAttributes['brand']?.toString();
+            final snapSize = snap?.industryAttributes['size']?.toString();
             setModalState(() {
-              draftItems.add(OrderItem(
-                name: name,
-                qty: qty,
-                unit: unitCtrl.text.trim().isEmpty ? 'pcs' : unitCtrl.text.trim(),
-                expectedPrice: price,
-              ));
+              draftItems.add(
+                OrderItem(
+                  name: name,
+                  sku: snapSku,
+                  brand: snapBrand,
+                  size: snapSize,
+                  imageUrl: snap?.imageUrl,
+                  qty: qty,
+                  unit: unitCtrl.text.trim().isEmpty
+                      ? 'pcs'
+                      : unitCtrl.text.trim(),
+                  expectedPrice: price > 0 ? price : (snap?.costPriceUGX ?? 0),
+                ),
+              );
               itemNameCtrl.clear();
               qtyCtrl.text = '10';
               priceCtrl.text = '0';
@@ -192,27 +268,57 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     children: [
                       Text(
                         'New Supplier Order (${widget.store.currencyCode})',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 17,
+                        ),
                       ),
-                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
-                          isExpanded: true,
+                    isExpanded: true,
                     initialValue: selectedSupplierId,
-                    decoration: const InputDecoration(labelText: 'Select Supplier', border: OutlineInputBorder(), isDense: true),
-                    items: suppliers.map((s) => DropdownMenuItem(value: s.id, child: Text('${s.name} (${s.category})'))).toList(),
+                    decoration: const InputDecoration(
+                      labelText: 'Select Supplier',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: suppliers
+                        .map(
+                          (s) => DropdownMenuItem(
+                            value: s.id,
+                            child: Text('${s.name} (${s.category})'),
+                          ),
+                        )
+                        .toList(),
                     onChanged: (v) {
-                      if (v != null) setModalState(() => selectedSupplierId = v);
+                      if (v != null) {
+                        setModalState(() => selectedSupplierId = v);
+                      }
                     },
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
-                          isExpanded: true,
+                    isExpanded: true,
                     initialValue: selectedBranchId,
-                    decoration: const InputDecoration(labelText: 'Deliver To (Shop / Branch)', border: OutlineInputBorder(), isDense: true),
-                    items: branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
+                    decoration: const InputDecoration(
+                      labelText: 'Deliver To (Shop / Branch)',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: branches
+                        .map(
+                          (b) => DropdownMenuItem(
+                            value: b.id,
+                            child: Text(b.name),
+                          ),
+                        )
+                        .toList(),
                     onChanged: (v) {
                       if (v != null) setModalState(() => selectedBranchId = v);
                     },
@@ -220,41 +326,82 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.blue.shade200)),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.blue.shade200),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.location_on, color: TmgColors.primaryNavy, size: 18),
+                            const Icon(
+                              Icons.location_on,
+                              color: TmgColors.primaryNavy,
+                              size: 18,
+                            ),
                             const SizedBox(width: 6),
                             const Expanded(
-                              child: Text('Delivery Drop-Off Location (Shared with Supplier)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                              child: Text(
+                                'Delivery Drop-Off Location (Shared with Supplier)',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: TmgColors.primaryNavy,
+                                ),
+                              ),
                             ),
                             TextButton.icon(
-                              onPressed: capturingDropPin ? null : () async {
-                                setModalState(() => capturingDropPin = true);
-                                try {
-                                  var perm = await Geolocator.checkPermission();
-                                  if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-                                  if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
-                                    final pos = await Geolocator.getCurrentPosition();
-                                    dropLatCtrl.text = pos.latitude.toStringAsFixed(5);
-                                    dropLngCtrl.text = pos.longitude.toStringAsFixed(5);
-                                    setModalState(() { dropOffLat = pos.latitude; dropOffLng = pos.longitude; });
-                                  }
-                                } catch (_) {}
-                                setModalState(() => capturingDropPin = false);
-                              },
+                              onPressed: capturingDropPin
+                                  ? null
+                                  : () async {
+                                      setModalState(
+                                        () => capturingDropPin = true,
+                                      );
+                                      try {
+                                        var perm =
+                                            await Geolocator.checkPermission();
+                                        if (perm == LocationPermission.denied) {
+                                          perm =
+                                              await Geolocator.requestPermission();
+                                        }
+                                        if (perm != LocationPermission.denied &&
+                                            perm !=
+                                                LocationPermission
+                                                    .deniedForever) {
+                                          final pos =
+                                              await Geolocator.getCurrentPosition();
+                                          dropLatCtrl.text = pos.latitude
+                                              .toStringAsFixed(5);
+                                          dropLngCtrl.text = pos.longitude
+                                              .toStringAsFixed(5);
+                                          setModalState(() {
+                                            dropOffLat = pos.latitude;
+                                            dropOffLng = pos.longitude;
+                                          });
+                                        }
+                                      } catch (_) {}
+                                      setModalState(
+                                        () => capturingDropPin = false,
+                                      );
+                                    },
                               icon: const Icon(Icons.my_location, size: 15),
-                              label: Text(capturingDropPin ? 'Pinning...' : 'Auto GPS', style: const TextStyle(fontSize: 11.5)),
+                              label: Text(
+                                capturingDropPin ? 'Pinning...' : 'Auto GPS',
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 6),
                         TextField(
                           controller: dropLabelCtrl,
-                          decoration: const InputDecoration(labelText: 'Shop / Warehouse Street or Landmark (e.g. West Bay Gate 3)', border: OutlineInputBorder(), isDense: true),
+                          decoration: const InputDecoration(
+                            labelText: 'Shop / Warehouse Street or Landmark (e.g. West Bay Gate 3)',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Row(
@@ -262,18 +409,37 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             Expanded(
                               child: TextField(
                                 controller: dropLatCtrl,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                                onChanged: (v) => dropOffLat = double.tryParse(v.trim()),
-                                decoration: const InputDecoration(labelText: 'Drop-Off Latitude (e.g. 25.2854)', border: OutlineInputBorder(), isDense: true),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
+                                    ),
+                                onChanged: (v) =>
+                                    dropOffLat = double.tryParse(v.trim()),
+                                decoration: const InputDecoration(
+                                  labelText: 'Drop-Off Latitude (e.g. 25.2854)',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: TextField(
                                 controller: dropLngCtrl,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                                onChanged: (v) => dropOffLng = double.tryParse(v.trim()),
-                                decoration: const InputDecoration(labelText: 'Drop-Off Longitude (e.g. 51.5310)', border: OutlineInputBorder(), isDense: true),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
+                                    ),
+                                onChanged: (v) =>
+                                    dropOffLng = double.tryParse(v.trim()),
+                                decoration: const InputDecoration(
+                                  labelText:
+                                      'Drop-Off Longitude (e.g. 51.5310)',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
                               ),
                             ),
                           ],
@@ -282,7 +448,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text('Order Items', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const Text(
+                    'Order Items',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -290,7 +459,11 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         flex: 3,
                         child: TextField(
                           controller: itemNameCtrl,
-                          decoration: const InputDecoration(labelText: 'Item Name', border: OutlineInputBorder(), isDense: true),
+                          decoration: const InputDecoration(
+                            labelText: 'Item Name',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -298,7 +471,11 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         child: TextField(
                           controller: qtyCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Qty', border: OutlineInputBorder(), isDense: true),
+                          decoration: const InputDecoration(
+                            labelText: 'Qty',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -333,14 +510,28 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text('${it.name} \u2022 ${it.qty} ${it.unit}'),
-                        subtitle: Text('Unit: ${CurrencyService.format(it.expectedPrice, widget.store.currencyCode)}'),
+                        subtitle: Text(
+                          'Unit: ${CurrencyService.format(it.expectedPrice, widget.store.currencyCode)}',
+                        ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(CurrencyService.format(it.lineTotal, widget.store.currencyCode), style: const TextStyle(fontWeight: FontWeight.bold)),
+                            Text(
+                              CurrencyService.format(
+                                it.lineTotal,
+                                widget.store.currencyCode,
+                              ),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             IconButton(
                               tooltip: 'Edit Item',
-                              icon: const Icon(Icons.edit, size: 17, color: TmgColors.primaryNavy),
+                              icon: const Icon(
+                                Icons.edit,
+                                size: 17,
+                                color: TmgColors.primaryNavy,
+                              ),
                               onPressed: () => setModalState(() {
                                 itemNameCtrl.text = it.name;
                                 qtyCtrl.text = it.qty.toString();
@@ -350,8 +541,13 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             ),
                             IconButton(
                               tooltip: 'Delete Item',
-                              icon: const Icon(Icons.delete_outline, size: 17, color: TmgColors.statusRed),
-                              onPressed: () => setModalState(() => draftItems.removeAt(i)),
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                size: 17,
+                                color: TmgColors.statusRed,
+                              ),
+                              onPressed: () =>
+                                  setModalState(() => draftItems.removeAt(i)),
                             ),
                           ],
                         ),
@@ -362,7 +558,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       child: Text(
                         'Total Order Value: ${CurrencyService.format(draftItems.fold<double>(0, (s, x) => s + x.lineTotal), widget.store.currencyCode)}',
                         textAlign: TextAlign.right,
-                        style: const TextStyle(fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: TmgColors.primaryNavy,
+                        ),
                       ),
                     ),
                   ],
@@ -371,9 +570,12 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => _pickPhotoOnly(bossPhotos, setModalState),
+                          onPressed: () =>
+                              _pickPhotoOnly(bossPhotos, setModalState),
                           icon: const Icon(Icons.photo_camera, size: 17),
-                          label: Text('Attach Photo (${bossPhotos.length}/5 \u2022 JPG/PNG)'),
+                          label: Text(
+                            'Attach Photo (${bossPhotos.length}/5 \u2022 JPG/PNG)',
+                          ),
                         ),
                       ),
                     ],
@@ -382,17 +584,27 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     Wrap(
                       spacing: 6,
                       children: bossPhotos
-                          .map((p) => Chip(
-                                label: Text(p, style: const TextStyle(fontSize: 11)),
-                                onDeleted: () => setModalState(() => bossPhotos.remove(p)),
-                              ))
+                          .map(
+                            (p) => Chip(
+                              label: Text(
+                                p,
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              onDeleted: () =>
+                                  setModalState(() => bossPhotos.remove(p)),
+                            ),
+                          )
                           .toList(),
                     ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField(
-      isExpanded: true,
+                    isExpanded: true,
                     initialValue: paymentMethod,
-                    decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Payment Method',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                     items: const ['COD', 'Credit', 'Paid', 'Mobile Money']
                         .map((m) => DropdownMenuItem(value: m, child: Text(m)))
                         .toList(),
@@ -403,7 +615,11 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: noteCtrl,
-                    decoration: const InputDecoration(labelText: 'Delivery Note / Instructions', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Delivery Note / Instructions',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   ElevatedButton.icon(
@@ -427,14 +643,21 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                               note: noteCtrl.text,
                               neededBy: neededBy,
                               paymentMethod: paymentMethod,
-                        dropOffLat: double.tryParse(dropLatCtrl.text.trim()) ?? dropOffLat,
-                        dropOffLng: double.tryParse(dropLngCtrl.text.trim()) ?? dropOffLng,
-                        dropOffLabel: dropLabelCtrl.text.trim(),
+                              dropOffLat:
+                                  double.tryParse(dropLatCtrl.text.trim()) ??
+                                  dropOffLat,
+                              dropOffLng:
+                                  double.tryParse(dropLngCtrl.text.trim()) ??
+                                  dropOffLng,
+                              dropOffLabel: dropLabelCtrl.text.trim(),
                             );
                             if (err != null) {
                               setModalState(() => _isSubmittingOrder = false);
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)),
+                                SnackBar(
+                                  backgroundColor: TmgColors.statusRed,
+                                  content: Text(err),
+                                ),
                               );
                               return;
                             }
@@ -443,7 +666,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             setState(() {});
                           },
                     icon: const Icon(Icons.send, size: 17),
-                    label: const Text('SEND ORDER TO SUPPLIER', style: TextStyle(fontWeight: FontWeight.w900)),
+                    label: const Text(
+                      'SEND ORDER TO SUPPLIER',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
                   ),
                 ],
               ),
@@ -456,8 +682,12 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
 
   void _openOrderDetail(SupplierOrder order) {
     final noteCtrl = TextEditingController();
-    final latCtrl = TextEditingController(text: (order.lastLat ?? 0.3476).toStringAsFixed(4));
-    final lngCtrl = TextEditingController(text: (order.lastLng ?? 32.5825).toStringAsFixed(4));
+    final latCtrl = TextEditingController(
+      text: (order.lastLat ?? 0.3476).toStringAsFixed(4),
+    );
+    final lngCtrl = TextEditingController(
+      text: (order.lastLng ?? 32.5825).toStringAsFixed(4),
+    );
     final List<String> extraPhotos = [];
     showModalBottomSheet(
       context: context,
@@ -484,19 +714,34 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '${current.id} \u2022 ${current.supplierName}',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                      Expanded(
+                        child: Text(
+                          '${current.id} \u2022 ${current.supplierName}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 17,
+                          ),
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Text(
                           SupplierOrderStatus.label(current.status),
-                          style: TextStyle(color: statusColor, fontWeight: FontWeight.w800, fontSize: 12),
+                          style: TextStyle(
+                            color: statusColor,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -504,29 +749,125 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   const SizedBox(height: 6),
                   Text(
                     'Deliver To: ${current.branchName} \u2022 Total: ${CurrencyService.format(current.totalAmount, current.currencyCode)} (${current.paymentMethod})',
-                    style: const TextStyle(fontSize: 12.5, color: Colors.black87, fontWeight: FontWeight.w600),
-                  ),
-                  const Divider(height: 18),
-                  const Text('Items Ordered', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  ...current.items.map(
-                    (it) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('\u2022 ${it.name} (${it.qty} ${it.unit})'),
-                          Text(CurrencyService.format(it.lineTotal, current.currencyCode)),
-                        ],
-                      ),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Colors.black87,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const Divider(height: 18),
+                  const Text(
+                    'Items Ordered',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  ...current.items.map((it) {
+                    final metaParts = <String>[
+                      if (it.sku != null && it.sku!.trim().isNotEmpty)
+                        'SKU: ${it.sku!.trim()}',
+                      if (it.brand != null && it.brand!.trim().isNotEmpty)
+                        it.brand!.trim(),
+                      if (it.size != null && it.size!.trim().isNotEmpty)
+                        it.size!.trim(),
+                    ];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        children: [
+                          if (it.imageUrl != null &&
+                              it.imageUrl!.trim().isNotEmpty) ...[
+                            _buildOrderPhotoThumb(
+                              context,
+                              photoRef: it.imageUrl!.trim(),
+                              title: it.name,
+                              size: 38,
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${it.name} (${it.qty} ${it.unit})',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                if (metaParts.isNotEmpty)
+                                  Text(
+                                    metaParts.join(' \u2022 '),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            CurrencyService.format(
+                              it.lineTotal,
+                              current.currencyCode,
+                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
                   const SizedBox(height: 10),
-                  if (current.bossPhotoUrls.isNotEmpty)
-                    Text('Owner Photos (${current.bossPhotoUrls.length}): ${current.bossPhotoUrls.join(', ')}',
-                        style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
-                  if (current.supplierPhotoUrls.isNotEmpty)
-                    Text('Supplier Delivery Photos (${current.supplierPhotoUrls.length}): ${current.supplierPhotoUrls.join(', ')}',
-                        style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                  if (current.bossPhotoUrls.isNotEmpty) ...[
+                    Text(
+                      'Owner Reference Photos (${current.bossPhotoUrls.length})',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (int i = 0; i < current.bossPhotoUrls.length; i++)
+                          _buildOrderPhotoThumb(
+                            context,
+                            photoRef: current.bossPhotoUrls[i],
+                            title: 'Owner Photo #${i + 1}',
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (current.supplierPhotoUrls.isNotEmpty) ...[
+                    Text(
+                      'Supplier Delivery Photos (${current.supplierPhotoUrls.length})',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (
+                          int i = 0;
+                          i < current.supplierPhotoUrls.length;
+                          i++
+                        )
+                          _buildOrderPhotoThumb(
+                            context,
+                            photoRef: current.supplierPhotoUrls[i],
+                            title: 'Supplier Delivery Photo #${i + 1}',
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   // Phase 2 Manual Location Tracking Box (Active ONLY when ON_THE_WAY)
                   if (current.isTrackingAllowed) ...[
@@ -542,74 +883,120 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         children: [
                           const Text(
                             'DELIVERY LOCATION TRACKING (ACTIVE ON_THE_WAY ONLY)',
-                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.executiveGreen),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11.5,
+                              color: TmgColors.executiveGreen,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             current.lastLat != null && current.lastLng != null
                                 ? 'Last Pin: ${current.lastLat!.toStringAsFixed(4)}, ${current.lastLng!.toStringAsFixed(4)} \u2022 Updated ${DateFormat('HH:mm').format(current.lastLocationAt!)} \u2022 ${_formatDistanceLabel(current)}'
                                 : 'Awaiting Supplier location pin share...',
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                          if (current.lastLat != null && current.lastLng != null)
+                          if (current.lastLat != null &&
+                              current.lastLng != null)
                             TextButton.icon(
-                              onPressed: () => _openGoogleMapPin(current.lastLat!, current.lastLng!),
+                              onPressed: () => _openGoogleMapPin(
+                                current.lastLat!,
+                                current.lastLng!,
+                              ),
                               icon: const Icon(Icons.map, size: 17),
-                              label: Text('Open Map Pin \u2022 ${_formatDistanceLabel(current)}'),
+                              label: Text(
+                                'Open Map Pin \u2022 ${_formatDistanceLabel(current)}',
+                              ),
                             ),
                           if (_supplierPortalMode) ...[
                             const SizedBox(height: 8),
                             ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: TmgColors.executiveGreen,
+                                foregroundColor: Colors.white,
+                              ),
                               onPressed: _fetchingGps
                                   ? null
                                   : () async {
                                       setModalState(() => _fetchingGps = true);
                                       try {
-                                        var perm = await Geolocator.checkPermission();
+                                        var perm =
+                                            await Geolocator.checkPermission();
                                         if (perm == LocationPermission.denied) {
-                                          perm = await Geolocator.requestPermission();
+                                          perm =
+                                              await Geolocator.requestPermission();
                                         }
-                                        if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+                                        if (perm == LocationPermission.denied ||
+                                            perm ==
+                                                LocationPermission
+                                                    .deniedForever) {
                                           if (!mounted) return;
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(
-                                                backgroundColor: TmgColors.statusRed,
-                                                content: Text('GPS permission denied \u2014 enter coordinates manually below.'),
-                                              ),
-                                            );
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                                  const SnackBar(
+                                                    backgroundColor:
+                                                        TmgColors.statusRed,
+                                                    content: Text(
+                                                      'GPS permission denied \u2014 enter coordinates manually below.',
+                                                    ),
+                                                  ),
+                                                );
                                           }
                                         } else {
-                                          final pos = await Geolocator.getCurrentPosition();
-                                          latCtrl.text = pos.latitude.toStringAsFixed(5);
-                                          lngCtrl.text = pos.longitude.toStringAsFixed(5);
-                                          widget.store.shareSupplierOrderLocation(
-                                            orderId: current.id,
-                                            lat: pos.latitude,
-                                            lng: pos.longitude,
-                                          );
+                                          final pos =
+                                              await Geolocator.getCurrentPosition();
+                                          latCtrl.text = pos.latitude
+                                              .toStringAsFixed(5);
+                                          lngCtrl.text = pos.longitude
+                                              .toStringAsFixed(5);
+                                          widget.store
+                                              .shareSupplierOrderLocation(
+                                                orderId: current.id,
+                                                lat: pos.latitude,
+                                                lng: pos.longitude,
+                                              );
                                           if (!mounted) return;
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(content: Text('Location shared via GPS!')),
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Location shared via GPS!',
+                                                ),
+                                              ),
                                             );
                                           }
                                         }
                                       } catch (_) {
                                         if (!mounted) return;
-                                          if (mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            const SnackBar(content: Text('GPS unavailable \u2014 use manual coordinates below.')),
-                                          );
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'GPS unavailable \u2014 use manual coordinates below.',
+                                                  ),
+                                                ),
+                                              );
                                         }
                                       } finally {
-                                        setModalState(() => _fetchingGps = false);
+                                        setModalState(
+                                          () => _fetchingGps = false,
+                                        );
                                         setState(() {});
                                       }
                                     },
                               icon: const Icon(Icons.my_location, size: 17),
-                              label: Text(current.lastLat == null ? 'Share Current Location (GPS)' : 'Update Location (GPS)'),
+                              label: Text(
+                                current.lastLat == null
+                                    ? 'Share Current Location (GPS)'
+                                    : 'Update Location (GPS)',
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -618,7 +1005,11 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                   child: TextField(
                                     controller: latCtrl,
                                     keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Manual Latitude', border: OutlineInputBorder(), isDense: true),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Manual Latitude',
+                                      border: OutlineInputBorder(),
+                                      isDense: true,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -626,7 +1017,11 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                   child: TextField(
                                     controller: lngCtrl,
                                     keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Manual Longitude', border: OutlineInputBorder(), isDense: true),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Manual Longitude',
+                                      border: OutlineInputBorder(),
+                                      isDense: true,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -634,9 +1029,17 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             const SizedBox(height: 6),
                             OutlinedButton.icon(
                               onPressed: () {
-                                final lat = double.tryParse(latCtrl.text.trim()) ?? 0.3476;
-                                final lng = double.tryParse(lngCtrl.text.trim()) ?? 32.5825;
-                                widget.store.shareSupplierOrderLocation(orderId: current.id, lat: lat, lng: lng);
+                                final lat =
+                                    double.tryParse(latCtrl.text.trim()) ??
+                                    0.3476;
+                                final lng =
+                                    double.tryParse(lngCtrl.text.trim()) ??
+                                    32.5825;
+                                widget.store.shareSupplierOrderLocation(
+                                  orderId: current.id,
+                                  lat: lat,
+                                  lng: lng,
+                                );
                                 setModalState(() {});
                                 setState(() {});
                               },
@@ -650,11 +1053,20 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     const SizedBox(height: 10),
                   ],
                   // Timeline
-                  const Text('Order Timeline', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const Text(
+                    'Order Timeline',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
                   ...current.timeline.map(
                     (step) => Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text(' $step', style: const TextStyle(fontSize: 12, color: Colors.black87)),
+                      child: Text(
+                        ' $step',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black87,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -670,7 +1082,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   OutlinedButton.icon(
                     onPressed: () => _pickPhotoOnly(extraPhotos, setModalState),
                     icon: const Icon(Icons.photo_camera, size: 17),
-                    label: Text('Add Photo Proof (${extraPhotos.length} \u2022 JPG/PNG only)'),
+                    label: Text(
+                      'Add Photo Proof (${extraPhotos.length} \u2022 JPG/PNG only)',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   // Role-specific Actions
@@ -681,7 +1095,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       children: [
                         if (current.status == SupplierOrderStatus.pending) ...[
                           ElevatedButton(
-                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: TmgColors.executiveGreen,
+                              foregroundColor: Colors.white,
+                            ),
                             onPressed: () {
                               widget.store.updateSupplierOrderStatus(
                                 orderId: current.id,
@@ -697,12 +1114,17 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                               widget.store.updateSupplierOrderStatus(
                                 orderId: current.id,
                                 newStatus: SupplierOrderStatus.declined,
-                                declineReason: noteCtrl.text.trim().isEmpty ? 'Out of stock' : noteCtrl.text.trim(),
+                                declineReason: noteCtrl.text.trim().isEmpty
+                                    ? 'Out of stock'
+                                    : noteCtrl.text.trim(),
                               );
                               setModalState(() {});
                               setState(() {});
                             },
-                            child: const Text('DECLINE', style: TextStyle(color: TmgColors.statusRed)),
+                            child: const Text(
+                              'DECLINE',
+                              style: TextStyle(color: TmgColors.statusRed),
+                            ),
                           ),
                         ],
                         if (current.status == SupplierOrderStatus.accepted)
@@ -720,7 +1142,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         if (current.status == SupplierOrderStatus.accepted ||
                             current.status == SupplierOrderStatus.preparing)
                           ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: TmgColors.executiveGreen,
+                              foregroundColor: Colors.white,
+                            ),
                             onPressed: () {
                               widget.store.updateSupplierOrderStatus(
                                 orderId: current.id,
@@ -728,8 +1153,12 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                               );
                               widget.store.shareSupplierOrderLocation(
                                 orderId: current.id,
-                                lat: double.tryParse(latCtrl.text.trim()) ?? 0.3476,
-                                lng: double.tryParse(lngCtrl.text.trim()) ?? 32.5825,
+                                lat:
+                                    double.tryParse(latCtrl.text.trim()) ??
+                                    0.3476,
+                                lng:
+                                    double.tryParse(lngCtrl.text.trim()) ??
+                                    32.5825,
                               );
                               setModalState(() {});
                               setState(() {});
@@ -739,7 +1168,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           ),
                         if (current.status == SupplierOrderStatus.onTheWay)
                           ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: TmgColors.primaryNavy,
+                              foregroundColor: Colors.white,
+                            ),
                             onPressed: () {
                               widget.store.updateSupplierOrderStatus(
                                 orderId: current.id,
@@ -765,15 +1197,20 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             current.status != SupplierOrderStatus.cancelled &&
                             current.status != SupplierOrderStatus.declined)
                           ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: TmgColors.executiveGreen,
+                              foregroundColor: Colors.white,
+                            ),
                             onPressed: () {
-                              final err = widget.store.confirmSupplierOrderReceived(
-                                orderId: current.id,
-                                receiptNote: noteCtrl.text,
-                                confirmationPhotos: extraPhotos,
-                              );
+                              final err = widget.store
+                                  .confirmSupplierOrderReceived(
+                                    orderId: current.id,
+                                    receiptNote: noteCtrl.text,
+                                    confirmationPhotos: extraPhotos,
+                                  );
                               if (err != null) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(SnackBar(content: Text(err)));
                                 return;
                               }
                               Navigator.pop(ctx);
@@ -781,12 +1218,17 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   backgroundColor: TmgColors.executiveGreen,
-                                  content: Text('Order ${current.id} confirmed! Inventory increased, Expense & Supplier Balance updated.'),
+                                  content: Text(
+                                    'Order ${current.id} confirmed! Inventory increased, Expense & Supplier Balance updated.',
+                                  ),
                                 ),
                               );
                             },
                             icon: const Icon(Icons.verified, size: 17),
-                            label: const Text('Confirm Received (Sync Stock & Expense)', style: TextStyle(fontWeight: FontWeight.bold)),
+                            label: const Text(
+                              'Confirm Received (Sync Stock & Expense)',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                           ),
                         if (current.status == SupplierOrderStatus.pending)
                           OutlinedButton(
@@ -798,20 +1240,29 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                               setModalState(() {});
                               setState(() {});
                             },
-                            child: const Text('Cancel Order', style: TextStyle(color: TmgColors.statusRed)),
+                            child: const Text(
+                              'Cancel Order',
+                              style: TextStyle(color: TmgColors.statusRed),
+                            ),
                           ),
-                        if (current.status == SupplierOrderStatus.delivered && !current.inventorySynced)
+                        if (current.status == SupplierOrderStatus.delivered &&
+                            !current.inventorySynced)
                           OutlinedButton(
                             onPressed: () {
                               widget.store.updateSupplierOrderStatus(
                                 orderId: current.id,
                                 newStatus: SupplierOrderStatus.disputed,
-                                deliveryNote: noteCtrl.text.trim().isEmpty ? 'Damaged / Short delivery' : noteCtrl.text.trim(),
+                                deliveryNote: noteCtrl.text.trim().isEmpty
+                                    ? 'Damaged / Short delivery'
+                                    : noteCtrl.text.trim(),
                               );
                               setModalState(() {});
                               setState(() {});
                             },
-                            child: const Text('Dispute', style: TextStyle(color: TmgColors.statusRed)),
+                            child: const Text(
+                              'Dispute',
+                              style: TextStyle(color: TmgColors.statusRed),
+                            ),
                           ),
                       ],
                     ),
@@ -847,15 +1298,25 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         _supplierPortalMode
                             ? 'SUPPLIER PORTAL VIEW (SAME APP)'
                             : 'OWNER SUPPLIER ORDERS (${widget.store.currencyCode})',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                     if (!_supplierPortalMode)
                       ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.executiveGreen,
+                          foregroundColor: Colors.white,
+                        ),
                         onPressed: () => _openCreateOrderDialog(),
                         icon: const Icon(Icons.add_shopping_cart, size: 17),
-                        label: const Text('+ New Order', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: const Text(
+                          '+ New Order',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                   ],
                 ),
@@ -866,16 +1327,30 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     ChoiceChip(
                       selected: !_supplierPortalMode,
                       selectedColor: TmgColors.executiveGold,
-                      label: const Text('Owner View', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                      onSelected: (_) => setState(() => _supplierPortalMode = false),
+                      label: const Text(
+                        'Owner View',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      onSelected: (_) =>
+                          setState(() => _supplierPortalMode = false),
                     ),
                     ActionChip(
                       avatar: const Icon(Icons.history, size: 15),
-                      label: Text('Audit Log (${widget.store.supplierAuditLogs.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      label: Text(
+                        'Audit Log (${widget.store.supplierAuditLogs.length})',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
                       onPressed: () => showModalBottomSheet(
                         context: context,
                         isScrollControlled: true,
-                        builder: (_) => SupplierAuditExportSheet(store: widget.store),
+                        builder: (_) =>
+                            SupplierAuditExportSheet(store: widget.store),
                       ),
                     ),
                   ],
@@ -911,7 +1386,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                 label: Text(
                   f[1],
                   style: TextStyle(
-                    color: _statusFilter == f[0] ? Colors.white : Colors.black87,
+                    color: _statusFilter == f[0]
+                        ? Colors.white
+                        : Colors.black87,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                   ),
@@ -934,7 +1411,11 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
               ),
               child: Text(
                 'DELIVERY KPIs: On-Time ${kpi.onTimePercent.toStringAsFixed(0)}% \u2022 Delivered ${kpi.deliveredOrders}/${kpi.totalOrders} \u2022 In Transit: ${kpi.inTransit} \u2022 SLA Delayed: ${kpi.slaDelayed}',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: TmgColors.primaryNavy),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                  color: TmgColors.primaryNavy,
+                ),
               ),
             );
           },
@@ -945,9 +1426,16 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  const Icon(Icons.inventory_2_outlined, size: 42, color: Colors.black45),
+                  const Icon(
+                    Icons.inventory_2_outlined,
+                    size: 42,
+                    color: Colors.black45,
+                  ),
                   const SizedBox(height: 8),
-                  const Text('No supplier orders yet.', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  const Text(
+                    'No supplier orders yet.',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
                   const SizedBox(height: 4),
                   const Text(
                     'Tap + New Order to send a stock order with photos to any supplier.',
@@ -956,7 +1444,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: TmgColors.executiveGreen,
+                      foregroundColor: Colors.white,
+                    ),
                     onPressed: () => _openCreateOrderDialog(),
                     icon: const Icon(Icons.add, size: 17),
                     label: const Text('Create First Supplier Order'),
@@ -977,18 +1468,28 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     Expanded(
                       child: Text(
                         '${order.id} \u2022 ${order.supplierName}',
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                        ),
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         SupplierOrderStatus.label(order.status),
-                        style: TextStyle(color: statusColor, fontWeight: FontWeight.w800, fontSize: 11),
+                        style: TextStyle(
+                          color: statusColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ],
@@ -997,27 +1498,38 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 4),
-                    Text('Deliver To: ${order.branchName} \u2022 ${order.items.length} item(s) \u2022 ${CurrencyService.format(order.totalAmount, order.currencyCode)}'),
+                    Text(
+                      'Deliver To: ${order.branchName} \u2022 ${order.items.length} item(s) \u2022 ${CurrencyService.format(order.totalAmount, order.currencyCode)}',
+                    ),
                     if (order.isTrackingAllowed && order.lastLat != null)
                       Text(
                         'Pin: ${order.lastLat!.toStringAsFixed(4)}, ${order.lastLng!.toStringAsFixed(4)} (${DateFormat('HH:mm').format(order.lastLocationAt!)})',
-                        style: const TextStyle(color: TmgColors.executiveGreen, fontWeight: FontWeight.bold, fontSize: 11.5),
+                        style: const TextStyle(
+                          color: TmgColors.executiveGreen,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11.5,
+                        ),
                       ),
                     const SizedBox(height: 6),
                     OutlinedButton.icon(
                       onPressed: () async {
-                        final sup = widget.store.suppliers.where((s) => s.id == order.supplierId).toList();
+                        final sup = widget.store.suppliers
+                            .where((s) => s.id == order.supplierId)
+                            .toList();
                         final phone = sup.isNotEmpty ? sup.first.phone : '';
-                        final launched = await VoucherPrintService.sendPurchaseOrderViaWhatsapp(
-                          order: order,
-                          supplierPhone: phone,
-                        );
+                        final launched =
+                            await VoucherPrintService.sendPurchaseOrderViaWhatsapp(
+                              order: order,
+                              supplierPhone: phone,
+                            );
                         if (!launched && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(phone.trim().isEmpty
-                                  ? 'No phone for this supplier \u2014 sharing PO PDF instead.'
-                                  : 'WhatsApp unavailable \u2014 sharing PO PDF instead.'),
+                              content: Text(
+                                phone.trim().isEmpty
+                                    ? 'No phone for this supplier \u2014 sharing PO PDF instead.'
+                                    : 'WhatsApp unavailable \u2014 sharing PO PDF instead.',
+                              ),
                             ),
                           );
                           await VoucherPrintService.sharePurchaseOrderPdf(
@@ -1028,7 +1540,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         }
                       },
                       icon: const Icon(Icons.share, size: 15),
-                      label: const Text('Send PO (WhatsApp / PDF)', style: TextStyle(fontSize: 11.5)),
+                      label: const Text(
+                        'Send PO (WhatsApp / PDF)',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
                     ),
                   ],
                 ),
@@ -1039,18 +1554,112 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
       ],
     );
   }
+
+  Widget _buildOrderPhotoThumb(
+    BuildContext context, {
+    required String photoRef,
+    required String title,
+    double size = 64,
+  }) {
+    final clean = photoRef.trim();
+    Widget imageWidget;
+    if (clean.startsWith('data:image/')) {
+      final commaIdx = clean.indexOf(',');
+      Uint8List? decoded;
+      if (commaIdx != -1) {
+        try {
+          decoded = base64Decode(clean.substring(commaIdx + 1));
+        } catch (_) {}
+      }
+      imageWidget = (decoded != null && decoded.isNotEmpty)
+          ? Image.memory(
+              decoded,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _photoFallbackTile(title, size),
+            )
+          : _photoFallbackTile(title, size);
+    } else if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      imageWidget = Image.network(
+        clean,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _photoFallbackTile(title, size),
+      );
+    } else if (!kIsWeb &&
+        (clean.contains('/') || clean.contains(r'\')) &&
+        File(clean).existsSync()) {
+      imageWidget = Image.file(
+        File(clean),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _photoFallbackTile(title, size),
+      );
+    } else {
+      imageWidget = _photoFallbackTile(clean, size);
+    }
+
+    return InkWell(
+      onTap: () {
+        showDialog<void>(
+          context: context,
+          builder: (dCtx) => AlertDialog(
+            title: Text(title, style: const TextStyle(fontSize: 15)),
+            content: SizedBox(
+              width: 300,
+              height: 300,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: FittedBox(fit: BoxFit.contain, child: imageWidget),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dCtx),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        );
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            border: Border.all(color: const Color(0xFFCBD5E1)),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: imageWidget,
+        ),
+      ),
+    );
+  }
+
+  Widget _photoFallbackTile(String label, double size) {
+    return Container(
+      width: size,
+      height: size,
+      color: const Color(0xFFF1F5F9),
+      padding: const EdgeInsets.all(4),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.image_outlined, size: 20, color: Color(0xFF475569)),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 8.5, color: Color(0xFF334155)),
+          ),
+        ],
+      ),
+    );
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-

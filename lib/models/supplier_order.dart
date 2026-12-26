@@ -77,7 +77,8 @@ class SupplierOrderPhotoValidator {
       return 'Maximum $maxPhotosPerOrder photos allowed per order.';
     }
     final lower = fileName.trim().toLowerCase();
-    final isAllowedPhoto = lower.endsWith('.jpg') ||
+    final isAllowedPhoto =
+        lower.endsWith('.jpg') ||
         lower.endsWith('.jpeg') ||
         lower.endsWith('.png') ||
         lower.startsWith('data:image/jpeg') ||
@@ -94,12 +95,20 @@ class SupplierOrderPhotoValidator {
 
 class OrderItem {
   final String name;
+  final String? sku;
+  final String? brand;
+  final String? size;
+  final String? imageUrl;
   final int qty;
   final String unit;
   final double expectedPrice;
 
   const OrderItem({
     required this.name,
+    this.sku,
+    this.brand,
+    this.size,
+    this.imageUrl,
     required this.qty,
     this.unit = 'pcs',
     required this.expectedPrice,
@@ -108,18 +117,26 @@ class OrderItem {
   double get lineTotal => qty * expectedPrice;
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'qty': qty,
-        'unit': unit,
-        'expectedPrice': expectedPrice,
-      };
+    'name': name,
+    if (sku != null && sku!.isNotEmpty) 'sku': sku,
+    if (brand != null && brand!.isNotEmpty) 'brand': brand,
+    if (size != null && size!.isNotEmpty) 'size': size,
+    if (imageUrl != null && imageUrl!.isNotEmpty) 'imageUrl': imageUrl,
+    'qty': qty,
+    'unit': unit,
+    'expectedPrice': expectedPrice,
+  };
 
   factory OrderItem.fromMap(Map<String, dynamic> m) => OrderItem(
-        name: (m['name'] as String?) ?? 'Item',
-        qty: (m['qty'] as num?)?.toInt() ?? 1,
-        unit: (m['unit'] as String?) ?? 'pcs',
-        expectedPrice: (m['expectedPrice'] as num?)?.toDouble() ?? 0,
-      );
+    name: (m['name'] as String?) ?? 'Item',
+    sku: m['sku'] as String?,
+    brand: m['brand'] as String?,
+    size: m['size'] as String?,
+    imageUrl: m['imageUrl'] as String?,
+    qty: (m['qty'] as num?)?.toInt() ?? 1,
+    unit: (m['unit'] as String?) ?? 'pcs',
+    expectedPrice: (m['expectedPrice'] as num?)?.toDouble() ?? 0,
+  );
 }
 
 class SupplierOrder {
@@ -246,7 +263,9 @@ class SupplierOrder {
       dropOffLabel: dropOffLabel,
       lastLat: clearLocation ? null : (lastLat ?? this.lastLat),
       lastLng: clearLocation ? null : (lastLng ?? this.lastLng),
-      lastLocationAt: clearLocation ? null : (lastLocationAt ?? this.lastLocationAt),
+      lastLocationAt: clearLocation
+          ? null
+          : (lastLocationAt ?? this.lastLocationAt),
       declineReason: declineReason ?? this.declineReason,
       deliveryNote: deliveryNote ?? this.deliveryNote,
       handoverOtp: handoverOtp ?? this.handoverOtp,
@@ -260,76 +279,84 @@ class SupplierOrder {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'companyId': companyId,
-        'supplierId': supplierId,
-        'supplierName': supplierName,
-        'branchId': branchId,
-        'branchName': branchName,
-        'currencyCode': currencyCode,
-        'currencySymbol': currencySymbol,
-        'items': items.map((e) => e.toMap()).toList(),
-        'bossPhotoUrls': bossPhotoUrls,
-        'supplierPhotoUrls': supplierPhotoUrls,
-        'note': note,
-        'neededBy': neededBy.toIso8601String(),
-        'paymentMethod': paymentMethod,
-        'status': status,
-        'totalAmount': totalAmount,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-        'dropOffLat': dropOffLat,
-        'dropOffLng': dropOffLng,
-        'dropOffLabel': dropOffLabel,
-        'lastLat': lastLat,
-        'lastLng': lastLng,
-        'lastLocationAt': lastLocationAt?.toIso8601String(),
-        'declineReason': declineReason,
-        'deliveryNote': deliveryNote,
-        'handoverOtp': handoverOtp,
-        'driverName': driverName,
-        'driverPhone': driverPhone,
-        'vehiclePlate': vehiclePlate,
-        'acceptedAmount': acceptedAmount,
-        'inventorySynced': inventorySynced,
-        'timeline': timeline,
-      };
+    'id': id,
+    'companyId': companyId,
+    'supplierId': supplierId,
+    'supplierName': supplierName,
+    'branchId': branchId,
+    'branchName': branchName,
+    'currencyCode': currencyCode,
+    'currencySymbol': currencySymbol,
+    'items': items.map((e) => e.toMap()).toList(),
+    'bossPhotoUrls': bossPhotoUrls,
+    'supplierPhotoUrls': supplierPhotoUrls,
+    'note': note,
+    'neededBy': neededBy.toIso8601String(),
+    'paymentMethod': paymentMethod,
+    'status': status,
+    'totalAmount': totalAmount,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'dropOffLat': dropOffLat,
+    'dropOffLng': dropOffLng,
+    'dropOffLabel': dropOffLabel,
+    'lastLat': lastLat,
+    'lastLng': lastLng,
+    'lastLocationAt': lastLocationAt?.toIso8601String(),
+    'declineReason': declineReason,
+    'deliveryNote': deliveryNote,
+    'handoverOtp': handoverOtp,
+    'driverName': driverName,
+    'driverPhone': driverPhone,
+    'vehiclePlate': vehiclePlate,
+    'acceptedAmount': acceptedAmount,
+    'inventorySynced': inventorySynced,
+    'timeline': timeline,
+  };
 
   factory SupplierOrder.fromMap(Map<String, dynamic> m) => SupplierOrder(
-        id: (m['id'] as String?) ?? 'TMG-1001',
-        companyId: (m['companyId'] as String?) ?? 'biz_001',
-        supplierId: (m['supplierId'] as String?) ?? '',
-        supplierName: (m['supplierName'] as String?) ?? 'Supplier',
-        branchId: (m['branchId'] as String?) ?? 'br_1',
-        branchName: (m['branchName'] as String?) ?? 'Main Branch',
-        currencyCode: (m['currencyCode'] as String?) ?? 'USD',
-        currencySymbol: (m['currencySymbol'] as String?) ?? 'USD',
-        items: ((m['items'] as List?) ?? const [])
-            .map((e) => OrderItem.fromMap(Map<String, dynamic>.from(e as Map)))
-            .toList(),
-        bossPhotoUrls: List<String>.from((m['bossPhotoUrls'] as List?) ?? const []),
-        supplierPhotoUrls: List<String>.from((m['supplierPhotoUrls'] as List?) ?? const []),
-        note: (m['note'] as String?) ?? '',
-        neededBy: DateTime.tryParse(m['neededBy'] as String? ?? '') ?? DateTime.now().add(const Duration(days: 1)),
-        paymentMethod: (m['paymentMethod'] as String?) ?? 'COD',
-        status: (m['status'] as String?) ?? SupplierOrderStatus.pending,
-        totalAmount: (m['totalAmount'] as num?)?.toDouble() ?? 0,
-        createdAt: DateTime.tryParse(m['createdAt'] as String? ?? '') ?? DateTime.now(),
-        updatedAt: DateTime.tryParse(m['updatedAt'] as String? ?? '') ?? DateTime.now(),
-        dropOffLat: (m['dropOffLat'] as num?)?.toDouble(),
-        dropOffLng: (m['dropOffLng'] as num?)?.toDouble(),
-        dropOffLabel: (m['dropOffLabel'] as String?) ?? '',
-        lastLat: (m['lastLat'] as num?)?.toDouble(),
-        lastLng: (m['lastLng'] as num?)?.toDouble(),
-        lastLocationAt: m['lastLocationAt'] != null ? DateTime.tryParse(m['lastLocationAt'] as String) : null,
-        declineReason: m['declineReason'] as String?,
-        deliveryNote: m['deliveryNote'] as String?,
-        handoverOtp: (m['handoverOtp'] as String?) ?? '',
-        driverName: (m['driverName'] as String?) ?? '',
-        driverPhone: (m['driverPhone'] as String?) ?? '',
-        vehiclePlate: (m['vehiclePlate'] as String?) ?? '',
-        acceptedAmount: (m['acceptedAmount'] as num?)?.toDouble(),
-        inventorySynced: (m['inventorySynced'] as bool?) ?? false,
-        timeline: List<String>.from((m['timeline'] as List?) ?? const []),
-      );
+    id: (m['id'] as String?) ?? 'TMG-1001',
+    companyId: (m['companyId'] as String?) ?? 'biz_001',
+    supplierId: (m['supplierId'] as String?) ?? '',
+    supplierName: (m['supplierName'] as String?) ?? 'Supplier',
+    branchId: (m['branchId'] as String?) ?? 'br_1',
+    branchName: (m['branchName'] as String?) ?? 'Main Branch',
+    currencyCode: (m['currencyCode'] as String?) ?? 'USD',
+    currencySymbol: (m['currencySymbol'] as String?) ?? 'USD',
+    items: ((m['items'] as List?) ?? const [])
+        .map((e) => OrderItem.fromMap(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+    bossPhotoUrls: List<String>.from((m['bossPhotoUrls'] as List?) ?? const []),
+    supplierPhotoUrls: List<String>.from(
+      (m['supplierPhotoUrls'] as List?) ?? const [],
+    ),
+    note: (m['note'] as String?) ?? '',
+    neededBy:
+        DateTime.tryParse(m['neededBy'] as String? ?? '') ??
+        DateTime.now().add(const Duration(days: 1)),
+    paymentMethod: (m['paymentMethod'] as String?) ?? 'COD',
+    status: (m['status'] as String?) ?? SupplierOrderStatus.pending,
+    totalAmount: (m['totalAmount'] as num?)?.toDouble() ?? 0,
+    createdAt:
+        DateTime.tryParse(m['createdAt'] as String? ?? '') ?? DateTime.now(),
+    updatedAt:
+        DateTime.tryParse(m['updatedAt'] as String? ?? '') ?? DateTime.now(),
+    dropOffLat: (m['dropOffLat'] as num?)?.toDouble(),
+    dropOffLng: (m['dropOffLng'] as num?)?.toDouble(),
+    dropOffLabel: (m['dropOffLabel'] as String?) ?? '',
+    lastLat: (m['lastLat'] as num?)?.toDouble(),
+    lastLng: (m['lastLng'] as num?)?.toDouble(),
+    lastLocationAt: m['lastLocationAt'] != null
+        ? DateTime.tryParse(m['lastLocationAt'] as String)
+        : null,
+    declineReason: m['declineReason'] as String?,
+    deliveryNote: m['deliveryNote'] as String?,
+    handoverOtp: (m['handoverOtp'] as String?) ?? '',
+    driverName: (m['driverName'] as String?) ?? '',
+    driverPhone: (m['driverPhone'] as String?) ?? '',
+    vehiclePlate: (m['vehiclePlate'] as String?) ?? '',
+    acceptedAmount: (m['acceptedAmount'] as num?)?.toDouble(),
+    inventorySynced: (m['inventorySynced'] as bool?) ?? false,
+    timeline: List<String>.from((m['timeline'] as List?) ?? const []),
+  );
 }
