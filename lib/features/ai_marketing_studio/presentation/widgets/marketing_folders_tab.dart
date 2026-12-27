@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/services/marketing_folders_service.dart';
@@ -73,6 +74,33 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
     if (name == null || name.isEmpty || _current == null) return;
     await Directory('${_current!.path}${Platform.pathSeparator}$name')
         .create(recursive: true);
+    await _open(_current!);
+  }
+
+  Future<void> _addFiles() async {
+    if (_current == null) return;
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const [
+        'jpg',
+        'jpeg',
+        'png',
+        'webp',
+        'gif',
+        'bmp',
+        'mp4',
+        'mov',
+        'mkv',
+        'webm',
+        'mp3',
+        'wav',
+        'aac',
+        'm4a',
+      ],
+    );
+    final paths = picked.map((f) => f.path).whereType<String>().toList();
+    if (paths.isEmpty) return;
+    await MarketingFoldersService.copyFilesInto(paths, _current!);
     await _open(_current!);
   }
 
@@ -275,6 +303,12 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
               tooltip: 'Add folder',
               icon: const Icon(Icons.create_new_folder),
               onPressed: _newFolder,
+            ),
+            IconButton(
+              key: const Key('folders_add_files'),
+              tooltip: 'Add files to this folder',
+              icon: const Icon(Icons.note_add),
+              onPressed: _addFiles,
             ),
             IconButton(
               tooltip: 'Refresh',

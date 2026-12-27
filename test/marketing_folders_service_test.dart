@@ -42,4 +42,19 @@ void main() {
     );
     expect(result.map((e) => e.name), ['a.mp4', 'b.mp4']);
   });
+  test('copyFilesInto copies and avoids overwrite', () async {
+    final dir = await Directory.systemTemp.createTemp('tmg_copy_');
+    addTearDown(() => dir.delete(recursive: true));
+    final source = File('${dir.path}${Platform.pathSeparator}promo.jpg');
+    await source.writeAsBytes([9]);
+    final targetDir = Directory('${dir.path}${Platform.pathSeparator}out');
+    final first = await MarketingFoldersService.copyFilesInto([
+      source.path,
+    ], targetDir);
+    final second = await MarketingFoldersService.copyFilesInto([
+      source.path,
+    ], targetDir);
+    expect(first.single, endsWith('promo.jpg'));
+    expect(second.single, endsWith('promo_1.jpg'));
+  });
 }

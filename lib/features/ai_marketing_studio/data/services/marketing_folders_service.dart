@@ -57,6 +57,36 @@ class MarketingFoldersService {
     return entries;
   }
 
+  static Future<List<String>> copyFilesInto(
+    List<String> paths,
+    Directory folder,
+  ) async {
+    await folder.create(recursive: true);
+    final copied = <String>[];
+    for (final path in paths) {
+      final source = File(path);
+      if (!await source.exists()) continue;
+      final name = baseName(path);
+      final dot = name.lastIndexOf('.');
+      final stem = dot > 0 ? name.substring(0, dot) : name;
+      final ext = dot > 0 ? name.substring(dot) : '';
+      var target = File('${folder.path}${Platform.pathSeparator}$name');
+      var suffix = 1;
+      while (await target.exists()) {
+        if (target.path == source.path) break;
+        target = File(
+          '${folder.path}${Platform.pathSeparator}${stem}_$suffix$ext',
+        );
+        suffix++;
+      }
+      if (target.path != source.path) {
+        await source.copy(target.path);
+      }
+      copied.add(target.path);
+    }
+    return copied;
+  }
+
   static List<MarketingFolderEntry> filterSort(
     List<MarketingFolderEntry> entries,
     String query,
