@@ -244,4 +244,63 @@ class MarketingImageToolService {
     }
     return _jpg(image, 92);
   }
+
+  static MarketingImageToolResult blurBoxes(
+    Uint8List bytes,
+    List<List<double>> boxes, {
+    int radius = 18,
+  }) {
+    var image = img.bakeOrientation(_decode(bytes));
+    for (final b in boxes) {
+      final x = (b[0] * image.width).round().clamp(0, image.width - 1);
+      final y = (b[1] * image.height).round().clamp(0, image.height - 1);
+      final w = (b[2] * image.width).round().clamp(1, image.width - x);
+      final h = (b[3] * image.height).round().clamp(1, image.height - y);
+      final region = img.gaussianBlur(
+        img.copyCrop(image, x: x, y: y, width: w, height: h),
+        radius: radius,
+      );
+      img.compositeImage(image, region, dstX: x, dstY: y);
+    }
+    return _jpg(image, 92);
+  }
+
+  static MarketingImageToolResult collage(
+    List<Uint8List> photos, {
+    int size = 1080,
+  }) {
+    if (photos.length < 2)
+      throw ArgumentError('Collage needs at least 2 photos. Use Batch select.');
+    final canvas = img.Image(width: size, height: size);
+    img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
+    final n = photos.length.clamp(2, 4);
+    final cols = n == 2 ? 1 : 2;
+    final rows = n == 2 ? 2 : 2;
+    final cw = size ~/ cols, ch = size ~/ rows;
+    for (var i = 0; i < n; i++) {
+      var photo = img.bakeOrientation(_decode(photos[i]));
+      final scale = (cw / photo.width) > (ch / photo.height)
+          ? cw / photo.width
+          : ch / photo.height;
+      photo = img.copyResize(
+        photo,
+        width: (photo.width * scale).ceil(),
+        height: (photo.height * scale).ceil(),
+      );
+      photo = img.copyCrop(
+        photo,
+        x: (photo.width - cw) ~/ 2,
+        y: (photo.height - ch) ~/ 2,
+        width: cw,
+        height: ch,
+      );
+      img.compositeImage(
+        canvas,
+        photo,
+        dstX: (i % cols) * cw,
+        dstY: (i ~/ cols) * ch,
+      );
+    }
+    return _jpg(canvas, 92);
+  }
 }

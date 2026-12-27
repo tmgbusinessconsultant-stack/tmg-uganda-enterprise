@@ -144,6 +144,12 @@ const studioTools = <StudioTool>[
     Icons.auto_fix_high,
   ),
   StudioTool(
+    'PHOTO',
+    'Photo collage',
+    '2-4 product photos in one square post. Tick Batch, pick photos',
+    Icons.grid_view,
+  ),
+  StudioTool(
     'SUBTITLES',
     'Subtitles',
     'Edit, add or translate subtitle tracks',
@@ -650,7 +656,10 @@ class _MarketingMediaStudioScreenState
       _lastResult = 'Added to queue: ${_selected.name}...';
     });
     try {
-      if (!_batchMode || _selected.name == 'Merge' || _batchPaths.isEmpty) {
+      if (!_batchMode ||
+          _selected.name == 'Merge' ||
+          _selected.name == 'Photo collage' ||
+          _batchPaths.isEmpty) {
         await _processImageTool();
         return;
       }
@@ -708,6 +717,7 @@ class _MarketingMediaStudioScreenState
         'Crop & rotate',
         'Blur region',
         'Photo enhance',
+        'Photo collage',
         'Overlay',
       };
       if (!isImageSource || !imageTools.contains(_selected.name)) {
@@ -733,14 +743,13 @@ class _MarketingMediaStudioScreenState
           bytes,
           rotateDegrees: _rotateDegrees,
         ),
-        'Blur region' => MarketingImageToolService.blurRegion(
-          bytes,
-          x: 0,
-          y: 0,
-          width: 200,
-          height: 200,
-          preset: _blurPreset,
-        ),
+        'Blur region' => MarketingImageToolService.blurBoxes(bytes, _blurBoxes),
+        'Photo collage' => MarketingImageToolService.collage([
+          for (final c in (_batchPaths.isNotEmpty ? _batchPaths : [path]).take(
+            4,
+          ))
+            await File(c).readAsBytes(),
+        ]),
         'Photo enhance' || 'Overlay' => MarketingImageToolService.enhance(
           bytes,
           filter: _selected.name == 'Overlay' ? 'none' : _photoFilter,
