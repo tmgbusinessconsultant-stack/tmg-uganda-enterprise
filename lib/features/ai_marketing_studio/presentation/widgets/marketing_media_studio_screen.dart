@@ -5,6 +5,7 @@ import '../../data/services/marketing_image_tool_service.dart';
 import '../../data/services/marketing_home_media_service.dart';
 import '../../data/services/marketing_studio_library_store.dart';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -158,6 +159,7 @@ class _MarketingMediaStudioScreenState
   double _speed = 1.0;
   String _resizePreset = '1080x1920';
   bool _batchMode = false;
+  bool _dragging = false;
   final List<String> _batchPaths = [];
   String _libraryGroup = 'Date';
   final _outputNameCtrl = TextEditingController();
@@ -179,6 +181,37 @@ class _MarketingMediaStudioScreenState
   }
 
   String? _lastResult;
+
+  void _addDroppedPaths(List<String> paths) {
+    final media = paths.where((path) {
+      final lower = path.toLowerCase();
+      return const [
+        '.mp4',
+        '.mkv',
+        '.mov',
+        '.mp3',
+        '.wav',
+        '.gif',
+        '.jpg',
+        '.jpeg',
+        '.png',
+      ].any(lower.endsWith);
+    }).toList();
+    if (media.isEmpty) return;
+    setState(() {
+      if (_batchMode || _selected.name == 'Merge') {
+        for (final path in media) {
+          if (!_batchPaths.contains(path)) _batchPaths.add(path);
+        }
+        _sourcePath = _batchPaths.first;
+        _sourceName = '${_batchPaths.length} files selected';
+      } else {
+        _batchPaths.clear();
+        _sourcePath = media.first;
+        _sourceName = media.first.split(Platform.pathSeparator).last;
+      }
+    });
+  }
 
   Future<void> _chooseFile() async {
     final picked = await FilePicker.pickFiles(
@@ -593,53 +626,65 @@ class _MarketingMediaStudioScreenState
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            children: [
-              const Icon(Icons.upload_file, size: 32),
-              const SizedBox(height: 8),
-              Text(
-                _sourceName ??
-                    (_selected.name == 'Merge'
-                        ? 'Add clips to merge'
-                        : _batchMode
-                        ? 'Add files. The settings below apply to every one.'
-                        : 'Drag a media file here'),
+        DropTarget(
+          key: const Key('studio_drop_target'),
+          onDragEntered: (_) => setState(() => _dragging = true),
+          onDragExited: (_) => setState(() => _dragging = false),
+          onDragDone: (details) {
+            setState(() => _dragging = false);
+            _addDroppedPaths([for (final file in details.files) file.path]);
+          },
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: _dragging ? Colors.blue : Colors.grey.shade300,
+                width: _dragging ? 2 : 1,
               ),
-              Text(
-                _selected.name == 'Merge'
-                    ? 'Drop files here, or add them. They join top to bottom.'
-                    : 'Video, audio or GIF: MP4, MKV, MOV, MP3, WAV...',
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    key: const Key('studio_choose_file'),
-                    onPressed: _chooseFile,
-                    icon: const Icon(Icons.folder_open),
-                    label: Text(
-                      _batchMode || _selected.name == 'Merge'
-                          ? 'Choose files'
-                          : 'Choose file',
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                const Icon(Icons.upload_file, size: 32),
+                const SizedBox(height: 8),
+                Text(
+                  _sourceName ??
+                      (_selected.name == 'Merge'
+                          ? 'Add clips to merge'
+                          : _batchMode
+                          ? 'Add files. The settings below apply to every one.'
+                          : 'Drag a media file here'),
+                ),
+                Text(
+                  _selected.name == 'Merge'
+                      ? 'Drop files here, or add them. They join top to bottom.'
+                      : 'Video, audio or GIF: MP4, MKV, MOV, MP3, WAV...',
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      key: const Key('studio_choose_file'),
+                      onPressed: _chooseFile,
+                      icon: const Icon(Icons.folder_open),
+                      label: Text(
+                        _batchMode || _selected.name == 'Merge'
+                            ? 'Choose files'
+                            : 'Choose file',
+                      ),
                     ),
-                  ),
-                  OutlinedButton(
-                    key: const Key('studio_from_home'),
-                    onPressed: _chooseFromHome,
-                    child: const Text('From Home'),
-                  ),
-                ],
-              ),
-            ],
+                    OutlinedButton(
+                      key: const Key('studio_from_home'),
+                      onPressed: _chooseFromHome,
+                      child: const Text('From Home'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
