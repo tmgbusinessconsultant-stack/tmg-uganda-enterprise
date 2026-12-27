@@ -5573,6 +5573,7 @@ class TmgStore extends ChangeNotifier {
       await Hive.initFlutter();
     }
     _box = await Hive.openBox(_boxName);
+    await Hive.openBox('tmg_pos_held_orders');
     _loadFromDisk();
     DeviceIntelligencePersistence.initializeAndHydrate();
     await EnterprisePersistenceService.initializeAndHydrate();

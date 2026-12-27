@@ -22,10 +22,14 @@ class PosHeldOrderStore {
     String businessId,
     String branchId,
   ) async {
-    final box = Hive.isBoxOpen(boxName)
-        ? Hive.box(boxName)
-        : await Hive.openBox(boxName);
-    return decode(box.get(keyFor(businessId, branchId)) as String?);
+    if (!Hive.isBoxOpen(boxName)) return [];
+    try {
+      return decode(
+        Hive.box(boxName).get(keyFor(businessId, branchId)) as String?,
+      );
+    } catch (_) {
+      return [];
+    }
   }
 
   static Future<void> save(
@@ -33,9 +37,9 @@ class PosHeldOrderStore {
     String branchId,
     List<Map<String, dynamic>> orders,
   ) async {
-    final box = Hive.isBoxOpen(boxName)
-        ? Hive.box(boxName)
-        : await Hive.openBox(boxName);
-    await box.put(keyFor(businessId, branchId), encode(orders));
+    if (!Hive.isBoxOpen(boxName)) return;
+    try {
+      await Hive.box(boxName).put(keyFor(businessId, branchId), encode(orders));
+    } catch (_) {}
   }
 }

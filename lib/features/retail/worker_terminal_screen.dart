@@ -62,9 +62,13 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   @override
   void initState() {
     super.initState();
-    PosHeldOrderStore.load(widget.store.activeBusiness.id, _branchId).then((v) {
-      if (mounted && v.isNotEmpty) setState(() => _heldOrders.addAll(v));
-    });
+    try {
+      PosHeldOrderStore.load(widget.store.activeBusiness.id, _branchId)
+          .then((v) {
+            if (mounted && v.isNotEmpty) setState(() => _heldOrders.addAll(v));
+          })
+          .catchError((_) {});
+    } catch (_) {}
   }
 
   void _persistHeld() => PosHeldOrderStore.save(
