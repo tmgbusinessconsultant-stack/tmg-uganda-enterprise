@@ -491,6 +491,18 @@ class _MarketingMediaStudioScreenState
           ),
         ),
         const SizedBox(height: 16),
+        FutureBuilder<String?>(
+          future: MarketingFfmpegService.version(),
+          builder: (context, snapshot) {
+            final text = snapshot.connectionState != ConnectionState.done
+                ? 'Checking FFmpeg...'
+                : snapshot.data == null
+                ? 'FFmpeg: not found. Video and audio tools need FFmpeg installed or bundled.'
+                : 'FFmpeg: ${snapshot.data}';
+            return Text(text, key: const Key('studio_ffmpeg_status'));
+          },
+        ),
+        const SizedBox(height: 8),
         const Text(
           '2  Configure',
           style: TextStyle(fontWeight: FontWeight.bold),

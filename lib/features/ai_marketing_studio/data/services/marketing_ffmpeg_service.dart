@@ -1,9 +1,34 @@
 import 'dart:io';
 
 class MarketingFfmpegService {
+  static String resolveExecutable({
+    Map<String, String>? environment,
+    String? executableDir,
+    bool Function(String path)? exists,
+  }) {
+    final env = environment ?? Platform.environment;
+    final fileExists = exists ?? (path) => File(path).existsSync();
+    final fromEnv = env['TMG_FFMPEG']?.trim() ?? '';
+    if (fromEnv.isNotEmpty && fileExists(fromEnv)) return fromEnv;
+
+    final dir = executableDir ?? File(Platform.resolvedExecutable).parent.path;
+    final sep = Platform.pathSeparator;
+    final candidates = [
+      '$dir${sep}ffmpeg.exe',
+      '$dir${sep}tools${sep}ffmpeg.exe',
+      '$dir${sep}ffmpeg',
+      '$dir${sep}tools${sep}ffmpeg',
+    ];
+    for (final candidate in candidates) {
+      if (fileExists(candidate)) return candidate;
+    }
+    return 'ffmpeg';
+  }
+
+  static String get executable => resolveExecutable();
   static Future<bool> isAvailable() async {
     try {
-      final result = await Process.run('ffmpeg', ['-version']);
+      final result = await Process.run(executable, ['-version']);
       return result.exitCode == 0;
     } catch (_) {
       return false;
@@ -12,7 +37,7 @@ class MarketingFfmpegService {
 
   static Future<String?> version() async {
     try {
-      final result = await Process.run('ffmpeg', ['-version']);
+      final result = await Process.run(executable, ['-version']);
       if (result.exitCode != 0) return null;
       return result.stdout.toString().split('\n').first.trim();
     } catch (_) {
@@ -168,7 +193,7 @@ class MarketingFfmpegService {
       );
     }
     return Process.run(
-      'ffmpeg',
+      executable,
       buildArgs(
         tool: tool,
         inputPath: inputPath,

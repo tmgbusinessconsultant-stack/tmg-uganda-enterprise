@@ -86,4 +86,31 @@ void main() {
     );
     expect(overlay.join(' '), contains('drawtext'));
   });
+
+  test('STUDIO-011 resolves bundled FFmpeg before PATH', () {
+    expect(
+      MarketingFfmpegService.resolveExecutable(
+        environment: const {'TMG_FFMPEG': r'C:\tools\ffmpeg.exe'},
+        executableDir: r'C:\TMG',
+        exists: (path) => path == r'C:\tools\ffmpeg.exe',
+      ),
+      r'C:\tools\ffmpeg.exe',
+    );
+    expect(
+      MarketingFfmpegService.resolveExecutable(
+        environment: const {},
+        executableDir: r'C:\TMG',
+        exists: (path) => path.endsWith(r'tools\ffmpeg.exe'),
+      ),
+      endsWith(r'tools\ffmpeg.exe'),
+    );
+    expect(
+      MarketingFfmpegService.resolveExecutable(
+        environment: const {},
+        executableDir: r'C:\TMG',
+        exists: (_) => false,
+      ),
+      'ffmpeg',
+    );
+  });
 }
