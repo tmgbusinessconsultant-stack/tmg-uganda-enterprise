@@ -611,6 +611,19 @@ class _MarketingMediaStudioScreenState
                             _batchMode = true;
                             _tab = 0;
                           }),
+                          onSendToMerge: (paths) => setState(() {
+                            _batchPaths
+                              ..clear()
+                              ..addAll(paths);
+                            _batchMode = false;
+                            _selected = studioTools.firstWhere(
+                              (tool) => tool.name == 'Merge',
+                            );
+                            _sourcePath = _batchPaths.first;
+                            _sourceName =
+                                '${_batchPaths.length} files selected';
+                            _tab = 0;
+                          }),
                         ),
                 ),
               ],

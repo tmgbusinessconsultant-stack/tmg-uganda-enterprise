@@ -7,7 +7,12 @@ import '../../data/services/marketing_home_media_service.dart';
 
 class MarketingFoldersTab extends StatefulWidget {
   final ValueChanged<List<String>> onSendToStudio;
-  const MarketingFoldersTab({super.key, required this.onSendToStudio});
+  final ValueChanged<List<String>> onSendToMerge;
+  const MarketingFoldersTab({
+    super.key,
+    required this.onSendToStudio,
+    required this.onSendToMerge,
+  });
   @override
   State<MarketingFoldersTab> createState() => _MarketingFoldersTabState();
 }
@@ -91,6 +96,15 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
         const SizedBox(height: 8),
         Row(
           children: [
+            IconButton(
+              key: const Key('folders_up'),
+              tooltip: 'Up one folder',
+              icon: const Icon(Icons.arrow_upward),
+              onPressed:
+                  _current == null || _current!.parent.path == _current!.path
+                  ? null
+                  : () => _open(_current!.parent),
+            ),
             Expanded(
               child: TextField(
                 key: const Key('folders_search'),
@@ -135,7 +149,29 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
         ),
         if (_current != null)
           Text(_current!.path, maxLines: 1, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 8),
+        Row(
+          children: [
+            Checkbox(
+              key: const Key('folders_select_all'),
+              value:
+                  visible.where((e) => !e.isFolder).isNotEmpty &&
+                  visible
+                      .where((e) => !e.isFolder)
+                      .every((e) => _selected.contains(e.path)),
+              onChanged: (v) => setState(() {
+                final media = visible
+                    .where((e) => !e.isFolder)
+                    .map((e) => e.path);
+                v == true
+                    ? _selected.addAll(media)
+                    : _selected.removeAll(media);
+              }),
+            ),
+            const Text('Select all visible media'),
+            const Spacer(),
+            Text('${_selected.length} selected'),
+          ],
+        ),
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -176,13 +212,30 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
                   },
                 ),
         ),
-        FilledButton.icon(
-          key: const Key('folders_send_studio'),
-          icon: const Icon(Icons.auto_fix_high),
-          label: Text('Send ${_selected.length} to Studio Batch'),
-          onPressed: _selected.isEmpty
-              ? null
-              : () => widget.onSendToStudio(_selected.toList()),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                key: const Key('folders_send_studio'),
+                icon: const Icon(Icons.auto_fix_high),
+                label: Text('Send ${_selected.length} to Batch'),
+                onPressed: _selected.isEmpty
+                    ? null
+                    : () => widget.onSendToStudio(_selected.toList()),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                key: const Key('folders_send_merge'),
+                icon: const Icon(Icons.call_merge),
+                label: Text('Send ${_selected.length} to Merge'),
+                onPressed: _selected.length < 2
+                    ? null
+                    : () => widget.onSendToMerge(_selected.toList()),
+              ),
+            ),
+          ],
         ),
       ],
     );
