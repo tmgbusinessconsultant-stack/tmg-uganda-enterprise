@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const crypto = require("crypto");
 const dns = require("dns").promises;
 const admin = require("firebase-admin");
@@ -23,7 +23,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ verify: (req, _res, buf) => { req.rawBody = buf; } }));
+app.use(express.json({ limit: '70mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
 
 function safeCompare(a, b) {
   if (!a || !b) return false;
@@ -214,7 +214,7 @@ app.get("/api/paypal/capture-return", async (req, res) => {
     const btnHtml = safeRedirect
       ? `<a href="${safeRedirect}" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Return to TMG Platform</a>`
       : `<button onclick="window.close()" style="margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Return to TMG App</button>`;
-    return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Payment Confirmed</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Payment Confirmed!</h2><p>Your TMG subscription is activating automatically. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
+    return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Payment Confirmed</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Payment Confirmed!</h2><p>Your TMG subscription is activating automatically. Returning you to the TMG Platform...</p>${btnHtml}${redirectScript}</body></html>`);
   } catch (err) {
     return res.status(500).send(`Error: ${String(err)}`);
   }
@@ -356,10 +356,10 @@ app.post("/webhooks/paypal", async (req, res) => {
      });
      const verifyData = await verifyRes.json();
      if (verifyData.verification_status !== "SUCCESS") {
-       console.log("ÃƒÂ¢Ã‚ÂÃ…â€™ PayPal webhook FAILED verification", verifyData);
+       console.log("ÃƒÆ’Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒâ€¦Ã¢â‚¬â„¢ PayPal webhook FAILED verification", verifyData);
        return res.status(401).json({ error: "Invalid PayPal signature" });
      }
-     console.log("ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ PayPal VERIFIED:", event.event_type, event.id);
+     console.log("ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ PayPal VERIFIED:", event.event_type, event.id);
      const eventType = String(event.event_type || "");
      if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.COMPLETED" || eventType === "PAYMENT.SALE.COMPLETED") {
        const resource = event.resource || {};
@@ -2491,3 +2491,4 @@ if (require.main === module) {
   app.listen(PORT, "0.0.0.0", () => { console.log(`TMG Render Backend listening on 0.0.0.0:${PORT}`); });
 }
 module.exports = { app, createAiProxyHandler, createAdminAuditHandler, createAdminPaymentVerifyHandler, createLicenseIssueHandler, createEstablishActorSessionHandler, ALLOWED_AI_MODELS };
+

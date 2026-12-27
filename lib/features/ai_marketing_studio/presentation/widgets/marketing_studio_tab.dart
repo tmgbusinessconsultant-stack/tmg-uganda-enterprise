@@ -369,7 +369,9 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
           onPressed: () {
             Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => const MarketingMediaStudioScreen(),
+                builder: (_) => MarketingMediaStudioScreen(
+                  businessId: widget.workspace.businessId,
+                ),
               ),
             );
           },
@@ -402,7 +404,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'TMG AI MARKETING STUDIO • ${brand?.businessName ?? ''}',
+                            'TMG AI MARKETING STUDIO â€¢ ${brand?.businessName ?? ''}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 12.5,
@@ -1088,7 +1090,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         ),
                       ),
                       subtitle: Text(
-                        '${item.platform} • ${item.language.toUpperCase()} • ${item.durationSeconds}s • ${item.status.name}',
+                        '${item.platform} â€¢ ${item.language.toUpperCase()} â€¢ ${item.durationSeconds}s â€¢ ${item.status.name}',
                         style: const TextStyle(fontSize: 10.5),
                       ),
                       onTap: () => _selectCampaign(item),

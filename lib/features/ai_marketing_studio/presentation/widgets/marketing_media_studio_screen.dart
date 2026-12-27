@@ -1,6 +1,11 @@
 import 'dart:io';
 
+import '../../data/services/marketing_cloud_studio_service.dart';
 import '../../data/services/marketing_ffmpeg_service.dart';
+import '../../data/services/marketing_studio_engine_router.dart';
+
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../data/services/marketing_image_tool_service.dart';
 import '../../data/services/marketing_home_media_service.dart';
 import '../../data/services/marketing_studio_library_store.dart';
@@ -139,7 +144,8 @@ const studioTools = <StudioTool>[
 ];
 
 class MarketingMediaStudioScreen extends StatefulWidget {
-  const MarketingMediaStudioScreen({super.key});
+  final String businessId;
+  const MarketingMediaStudioScreen({super.key, this.businessId = ''});
 
   @override
   State<MarketingMediaStudioScreen> createState() =>
@@ -481,6 +487,45 @@ class _MarketingMediaStudioScreenState
                 ? 'mp3'
                 : 'mp4',
           );
+    if (!MarketingStudioEngineRouter.isDesktop) {
+      final user = FirebaseAuth.instance.currentUser;
+      final token = await user?.getIdToken() ?? '';
+      if (widget.businessId.isEmpty || token.isEmpty) {
+        throw StateError(
+          'Sign in with your business bundle to process video on phone.',
+        );
+      }
+      await MarketingCloudStudioService.runTool(
+        businessId: widget.businessId,
+        idToken: token,
+        tool: _selected.name,
+        inputPath: path,
+        outputPath: outputPath,
+        options: {
+          'startSeconds': int.tryParse(_trimStartCtrl.text) ?? 0,
+          'durationSeconds': int.tryParse(_trimDurationCtrl.text) ?? 0,
+          'speed': _speed,
+          'width': int.parse(_resizePreset.split('x').first),
+          'height': int.parse(_resizePreset.split('x').last),
+          'compressCrf': (51 - _compressQuality / 100 * 33).round(),
+          'compressHeight': _compressHeight,
+          'compressH265': _h265,
+          'convertFormat': _convertFormat,
+          'volumeMode': _volumeMode,
+          'volumeDb': _volumeDb,
+          'loopMode': _loopMode,
+          'loopCount': _loopCount,
+          'rotateDegrees': _rotateDegrees,
+        },
+      );
+      final label = '$toolName: saved to $outputPath';
+      setState(() {
+        _lastResult = label;
+        _recentOutputs.insert(0, label);
+        _libraryStore.save(List.of(_recentOutputs));
+      });
+      return;
+    }
     final result = await MarketingFfmpegService.run(
       tool: _selected.name,
       inputPath: path,
@@ -515,6 +560,8 @@ class _MarketingMediaStudioScreenState
       volumeDb: _volumeDb,
       musicVolume: _musicVolume,
       musicFade: _musicFade,
+      loopMode: _loopMode,
+      loopCount: _loopCount,
       logoPath: _logoPath,
       logoPosition: _logoPosition,
     );
@@ -677,12 +724,16 @@ class _MarketingMediaStudioScreenState
       if (!groups.contains(tool.group)) groups.add(tool.group);
     }
 
+    final narrow = MediaQuery.sizeOf(context).width < 720;
     return Scaffold(
-      body: Row(
+      appBar: narrow ? AppBar(title: Text('Studio: ${_selected.name}')) : null,
+      body: Flex(
+        direction: narrow ? Axis.vertical : Axis.horizontal,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: MediaQuery.sizeOf(context).width < 720 ? 150 : 240,
+            width: narrow ? double.infinity : 240,
+            height: narrow ? 190 : null,
             child: ListView(
               padding: const EdgeInsets.all(12),
               children: [
@@ -722,7 +773,7 @@ class _MarketingMediaStudioScreenState
               ],
             ),
           ),
-          const VerticalDivider(width: 1),
+          narrow ? const Divider(height: 1) : const VerticalDivider(width: 1),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

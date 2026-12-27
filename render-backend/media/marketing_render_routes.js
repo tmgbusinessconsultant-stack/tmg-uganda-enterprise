@@ -1,8 +1,9 @@
-const fs = require("fs");
+﻿const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { validateRenderRequest } = require("./marketing_media_validator");
 const { renderTimelineToVerifiedMp4 } = require("./marketing_ffmpeg_worker");
+const { runStudioTool } = require("./marketing_studio_tool");
 
 function registerMarketingRenderRoutes({
   app,
@@ -158,6 +159,20 @@ function registerMarketingRenderRoutes({
     }
   });
 
+  app.post("/api/marketing/studio-tool", async (req, res) => {
+    try {
+      const businessId = String(req.body?.businessId || "").trim();
+      if (!/^[a-zA-Z0-9_-]{3,128}$/.test(businessId)) {
+        return res.status(400).json({ error: "Valid businessId is required" });
+      }
+      const authCtx = await authorizeTenantMember(req, res, businessId);
+      if (!authCtx) return;
+      const result = await runStudioTool(req.body || {});
+      return res.status(200).json({ ok: true, ...result });
+    } catch (err) {
+      return res.status(Number(err?.statusCode) || 500).json({ error: err?.message || "Studio tool failed" });
+    }
+  });
   app.get("/api/marketing/render-mp4/:jobId/download", async (req, res) => {
     try {
       const businessId = String(req.query.businessId || "").trim();
@@ -189,3 +204,4 @@ function registerMarketingRenderRoutes({
 }
 
 module.exports = { registerMarketingRenderRoutes };
+
