@@ -353,6 +353,7 @@ class _MarketingMediaStudioScreenState
         'jpg',
         'jpeg',
         'png',
+        'srt',
       ],
     );
     if (picked.isEmpty || !mounted) return;
@@ -905,14 +906,17 @@ class _MarketingMediaStudioScreenState
           ),
           const SizedBox(height: 8),
         ],
-        if (_selected.name == 'Background music') ...[
+        if (_selected.name == 'Background music' ||
+            _selected.name == 'Subtitles') ...[
           OutlinedButton.icon(
             key: const Key('studio_choose_second_file'),
             onPressed: _chooseSecondFile,
             icon: const Icon(Icons.library_add_outlined),
             label: Text(
               _secondSourceName == null
-                  ? 'Choose second file'
+                  ? (_selected.name == 'Subtitles'
+                        ? 'Choose .srt subtitle file'
+                        : 'Choose second file')
                   : 'Second file: $_secondSourceName',
             ),
           ),

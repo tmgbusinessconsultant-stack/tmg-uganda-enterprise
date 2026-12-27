@@ -250,7 +250,25 @@ class MarketingFfmpegService {
           outputPath,
         ];
       case 'Subtitles':
-        return [...base, '-c:s', 'mov_text', outputPath];
+        if (secondInputPath == null || secondInputPath.isEmpty) {
+          throw ArgumentError('Subtitles needs an .srt file. Choose it first.');
+        }
+        return [
+          '-y',
+          '-i',
+          inputPath,
+          '-i',
+          secondInputPath,
+          '-map',
+          '0',
+          '-map',
+          '1',
+          '-c',
+          'copy',
+          '-c:s',
+          'mov_text',
+          outputPath,
+        ];
       default:
         throw ArgumentError('No FFmpeg command for tool: $tool');
     }

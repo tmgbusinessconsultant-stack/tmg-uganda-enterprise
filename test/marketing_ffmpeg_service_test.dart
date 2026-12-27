@@ -44,7 +44,6 @@ void main() {
       'Blur region',
       'Extract frames',
       'Make video from audio',
-      'Subtitles',
     ]) {
       final args = MarketingFfmpegService.buildArgs(
         tool: tool,
@@ -85,6 +84,22 @@ void main() {
       outputPath: 'out.mp4',
     );
     expect(overlay.join(' '), contains('drawtext'));
+
+    expect(
+      () => MarketingFfmpegService.buildArgs(
+        tool: 'Subtitles',
+        inputPath: 'in.mp4',
+        outputPath: 'out.mp4',
+      ),
+      throwsArgumentError,
+    );
+    final subs = MarketingFfmpegService.buildArgs(
+      tool: 'Subtitles',
+      inputPath: 'in.mp4',
+      secondInputPath: 'subs.srt',
+      outputPath: 'out.mp4',
+    );
+    expect(subs, containsAll(['subs.srt', 'mov_text']));
   });
 
   test('STUDIO-011 resolves bundled FFmpeg before PATH', () {
