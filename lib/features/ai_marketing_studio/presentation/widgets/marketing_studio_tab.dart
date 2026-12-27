@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'marketing_media_studio_screen.dart';
+
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 
@@ -361,6 +364,19 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        FilledButton.icon(
+          key: const Key('open_media_studio_button'),
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const MarketingMediaStudioScreen(),
+              ),
+            );
+          },
+          icon: const Icon(Icons.movie_creation_outlined),
+          label: const Text('Open Media Studio'),
+        ),
+        const SizedBox(height: 10),
         // 1. Brand Identity Header & Expandable Editor
         Card(
           elevation: 0,

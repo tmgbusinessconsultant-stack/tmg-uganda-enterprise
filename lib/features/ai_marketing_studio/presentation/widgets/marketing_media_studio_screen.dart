@@ -174,7 +174,7 @@ class _MarketingMediaStudioScreenState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 240,
+            width: MediaQuery.sizeOf(context).width < 720 ? 150 : 240,
             child: ListView(
               padding: const EdgeInsets.all(12),
               children: [
@@ -202,7 +202,7 @@ class _MarketingMediaStudioScreenState
                         key: Key('studio_tool_${tool.name}'),
                         dense: true,
                         leading: Icon(tool.icon, size: 20),
-                        title: Text(tool.name),
+                        title: Text(tool.name, overflow: TextOverflow.ellipsis),
                         selected: tool.name == _selected.name,
                         onTap: () => setState(() {
                           _selected = tool;
@@ -219,7 +219,7 @@ class _MarketingMediaStudioScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                Wrap(
                   children: [
                     TextButton(
                       key: const Key('studio_process_tab'),
@@ -296,8 +296,10 @@ class _MarketingMediaStudioScreenState
               Text(_sourceName ?? 'Drag a media file here'),
               const Text('Video, audio or GIF: MP4, MKV, MOV, MP3, WAV...'),
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   FilledButton.icon(
                     key: const Key('studio_choose_file'),
@@ -305,7 +307,6 @@ class _MarketingMediaStudioScreenState
                     icon: const Icon(Icons.folder_open),
                     label: const Text('Choose file'),
                   ),
-                  const SizedBox(width: 8),
                   OutlinedButton(
                     key: const Key('studio_from_home'),
                     onPressed: () {

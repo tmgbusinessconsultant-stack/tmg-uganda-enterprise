@@ -32,4 +32,19 @@ void main() {
     expect(find.text('Failed 0'), findsOneWidget);
     expect(find.text('No files yet'), findsOneWidget);
   });
+
+  testWidgets('Studio shell fits mobile width', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: MarketingMediaStudioScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Studio'), findsOneWidget);
+    expect(find.text('1  Source file'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
