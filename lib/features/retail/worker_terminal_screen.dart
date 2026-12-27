@@ -1234,10 +1234,70 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   onPressed: () =>
                                       widget.store.removeFromCart(c.item.id),
                                 ),
-                                Text(
-                                  '${c.quantity}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
+                                InkWell(
+                                  key: Key('pos_cart_qty_${c.item.id}'),
+                                  onTap: () async {
+                                    final ctrl = TextEditingController(
+                                      text: '${c.quantity}',
+                                    );
+                                    final qty = await showDialog<int>(
+                                      context: context,
+                                      builder: (ctx) => AlertDialog(
+                                        title: Text(c.item.name),
+                                        content: TextField(
+                                          key: const Key('pos_cart_qty_field'),
+                                          controller: ctrl,
+                                          autofocus: true,
+                                          keyboardType: TextInputType.number,
+                                          inputFormatters: [
+                                            FilteringTextInputFormatter
+                                                .digitsOnly,
+                                          ],
+                                          decoration: InputDecoration(
+                                            labelText: c.item.trackStock
+                                                ? 'Quantity (max ${c.item.stockQty}, 0 removes)'
+                                                : 'Quantity (0 removes)',
+                                            border: const OutlineInputBorder(),
+                                          ),
+                                          onSubmitted: (v) => Navigator.pop(
+                                            ctx,
+                                            int.tryParse(v.trim()),
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(ctx),
+                                            child: const Text('Cancel'),
+                                          ),
+                                          ElevatedButton(
+                                            onPressed: () => Navigator.pop(
+                                              ctx,
+                                              int.tryParse(ctrl.text.trim()),
+                                            ),
+                                            child: const Text('Set'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (qty != null) {
+                                      widget.store.setCartQuantity(
+                                        c.item.id,
+                                        qty,
+                                      );
+                                    }
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 4,
+                                    ),
+                                    child: Text(
+                                      '${c.quantity}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 IconButton(

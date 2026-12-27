@@ -7584,6 +7584,22 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Set exact cart quantity. qty<=0 removes line; clamps to stock.
+  void setCartQuantity(String itemId, int quantity) {
+    final idx = cart.indexWhere((c) => c.item.id == itemId);
+    if (idx == -1) return;
+    if (quantity <= 0) {
+      cart.removeAt(idx);
+    } else {
+      final item = cart[idx].item;
+      cart[idx].quantity = item.trackStock && quantity > item.stockQty
+          ? item.stockQty
+          : quantity;
+      if (cart[idx].quantity <= 0) cart.removeAt(idx);
+    }
+    notifyListeners();
+  }
+
   void clearCart() {
     cart.clear();
     notifyListeners();
