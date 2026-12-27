@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -26,6 +27,7 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
   MarketingFolderSort _sort = MarketingFolderSort.recent;
   bool _loading = false;
   bool _grid = false;
+  bool _dragging = false;
 
   @override
   void initState() {
@@ -74,6 +76,14 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
     if (name == null || name.isEmpty || _current == null) return;
     await Directory('${_current!.path}${Platform.pathSeparator}$name')
         .create(recursive: true);
+    await _open(_current!);
+  }
+
+  Future<void> _addDropped(List<String> paths) async {
+    if (_current == null) return;
+    final media = paths.where(MarketingHomeMediaService.isMediaFile).toList();
+    if (media.isEmpty) return;
+    await MarketingFoldersService.copyFilesInto(media, _current!);
     await _open(_current!);
   }
 
@@ -243,228 +253,253 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
   Widget build(BuildContext context) {
     final roots = MarketingHomeMediaService.homeFolders();
     final visible = MarketingFoldersService.filterSort(_entries, _query, _sort);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final root in roots)
-              ChoiceChip(
-                label: Text(MarketingFoldersService.baseName(root.path)),
-                selected: _current?.path == root.path,
-                onSelected: (_) => _open(root),
-              ),
-          ],
+    return DropTarget(
+      key: const Key('folders_drop_target'),
+      onDragEntered: (_) => setState(() => _dragging = true),
+      onDragExited: (_) => setState(() => _dragging = false),
+      onDragDone: (details) {
+        setState(() => _dragging = false);
+        _addDropped([for (final file in details.files) file.path]);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: _dragging ? Colors.blue : Colors.transparent,
+            width: 2,
+          ),
+          borderRadius: BorderRadius.circular(8),
         ),
-        const SizedBox(height: 8),
-        Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            IconButton(
-              key: const Key('folders_up'),
-              tooltip: 'Up one folder',
-              icon: const Icon(Icons.arrow_upward),
-              onPressed:
-                  _current == null || _current!.parent.path == _current!.path
-                  ? null
-                  : () => _open(_current!.parent),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final root in roots)
+                  ChoiceChip(
+                    label: Text(MarketingFoldersService.baseName(root.path)),
+                    selected: _current?.path == root.path,
+                    onSelected: (_) => _open(root),
+                  ),
+              ],
             ),
-            Expanded(
-              child: TextField(
-                key: const Key('folders_search'),
-                decoration: const InputDecoration(
-                  labelText: 'Search folders and media',
-                  prefixIcon: Icon(Icons.search),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                IconButton(
+                  key: const Key('folders_up'),
+                  tooltip: 'Up one folder',
+                  icon: const Icon(Icons.arrow_upward),
+                  onPressed:
+                      _current == null ||
+                          _current!.parent.path == _current!.path
+                      ? null
+                      : () => _open(_current!.parent),
                 ),
-                onChanged: (v) => setState(() => _query = v),
-              ),
-            ),
-            const SizedBox(width: 8),
-            DropdownButton<MarketingFolderSort>(
-              value: _sort,
-              items: const [
-                DropdownMenuItem(
-                  value: MarketingFolderSort.recent,
-                  child: Text('Recently modified'),
+                Expanded(
+                  child: TextField(
+                    key: const Key('folders_search'),
+                    decoration: const InputDecoration(
+                      labelText: 'Search folders and media',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
                 ),
-                DropdownMenuItem(
-                  value: MarketingFolderSort.name,
-                  child: Text('Name A-Z'),
+                const SizedBox(width: 8),
+                DropdownButton<MarketingFolderSort>(
+                  value: _sort,
+                  items: const [
+                    DropdownMenuItem(
+                      value: MarketingFolderSort.recent,
+                      child: Text('Recently modified'),
+                    ),
+                    DropdownMenuItem(
+                      value: MarketingFolderSort.name,
+                      child: Text('Name A-Z'),
+                    ),
+                    DropdownMenuItem(
+                      value: MarketingFolderSort.largest,
+                      child: Text('Largest first'),
+                    ),
+                  ],
+                  onChanged: (v) => setState(() => _sort = v ?? _sort),
                 ),
-                DropdownMenuItem(
-                  value: MarketingFolderSort.largest,
-                  child: Text('Largest first'),
+                IconButton(
+                  key: const Key('folders_new'),
+                  tooltip: 'Add folder',
+                  icon: const Icon(Icons.create_new_folder),
+                  onPressed: _newFolder,
+                ),
+                IconButton(
+                  key: const Key('folders_add_files'),
+                  tooltip: 'Add files to this folder',
+                  icon: const Icon(Icons.note_add),
+                  onPressed: _addFiles,
+                ),
+                IconButton(
+                  tooltip: 'Refresh',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _current == null ? null : () => _open(_current!),
                 ),
               ],
-              onChanged: (v) => setState(() => _sort = v ?? _sort),
             ),
-            IconButton(
-              key: const Key('folders_new'),
-              tooltip: 'Add folder',
-              icon: const Icon(Icons.create_new_folder),
-              onPressed: _newFolder,
+            if (_current != null)
+              Text(
+                _current!.path,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            Row(
+              children: [
+                Checkbox(
+                  key: const Key('folders_select_all'),
+                  value:
+                      visible.where((e) => !e.isFolder).isNotEmpty &&
+                      visible
+                          .where((e) => !e.isFolder)
+                          .every((e) => _selected.contains(e.path)),
+                  onChanged: (v) => setState(() {
+                    final media = visible
+                        .where((e) => !e.isFolder)
+                        .map((e) => e.path);
+                    v == true
+                        ? _selected.addAll(media)
+                        : _selected.removeAll(media);
+                  }),
+                ),
+                const Text('Select all visible media'),
+                const Spacer(),
+                Text('${_selected.length} selected'),
+                IconButton(
+                  key: const Key('folders_view_toggle'),
+                  tooltip: _grid ? 'List view' : 'Grid view',
+                  icon: Icon(_grid ? Icons.view_list : Icons.grid_view),
+                  onPressed: () => setState(() => _grid = !_grid),
+                ),
+              ],
             ),
-            IconButton(
-              key: const Key('folders_add_files'),
-              tooltip: 'Add files to this folder',
-              icon: const Icon(Icons.note_add),
-              onPressed: _addFiles,
-            ),
-            IconButton(
-              tooltip: 'Refresh',
-              icon: const Icon(Icons.refresh),
-              onPressed: _current == null ? null : () => _open(_current!),
-            ),
-          ],
-        ),
-        if (_current != null)
-          Text(_current!.path, maxLines: 1, overflow: TextOverflow.ellipsis),
-        Row(
-          children: [
-            Checkbox(
-              key: const Key('folders_select_all'),
-              value:
-                  visible.where((e) => !e.isFolder).isNotEmpty &&
-                  visible
-                      .where((e) => !e.isFolder)
-                      .every((e) => _selected.contains(e.path)),
-              onChanged: (v) => setState(() {
-                final media = visible
-                    .where((e) => !e.isFolder)
-                    .map((e) => e.path);
-                v == true
-                    ? _selected.addAll(media)
-                    : _selected.removeAll(media);
-              }),
-            ),
-            const Text('Select all visible media'),
-            const Spacer(),
-            Text('${_selected.length} selected'),
-            IconButton(
-              key: const Key('folders_view_toggle'),
-              tooltip: _grid ? 'List view' : 'Grid view',
-              icon: Icon(_grid ? Icons.view_list : Icons.grid_view),
-              onPressed: () => setState(() => _grid = !_grid),
-            ),
-          ],
-        ),
-        Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : visible.isEmpty
-              ? const Center(child: Text('No media in this location'))
-              : _grid
-              ? GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 170,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 0.82,
-                  ),
-                  itemCount: visible.length,
-                  itemBuilder: (_, i) {
-                    final e = visible[i];
-                    final selected = _selected.contains(e.path);
-                    return Card(
-                      color: selected
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : null,
-                      child: InkWell(
-                        onLongPress: () => _showActions(e),
-                        onTap: e.isFolder
-                            ? () => _open(Directory(e.path))
-                            : () => setState(
-                                () => selected
-                                    ? _selected.remove(e.path)
-                                    : _selected.add(e.path),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : visible.isEmpty
+                  ? const Center(child: Text('No media in this location'))
+                  : _grid
+                  ? GridView.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 170,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 0.82,
+                          ),
+                      itemCount: visible.length,
+                      itemBuilder: (_, i) {
+                        final e = visible[i];
+                        final selected = _selected.contains(e.path);
+                        return Card(
+                          color: selected
+                              ? Theme.of(context).colorScheme.primaryContainer
+                              : null,
+                          child: InkWell(
+                            onLongPress: () => _showActions(e),
+                            onTap: e.isFolder
+                                ? () => _open(Directory(e.path))
+                                : () => setState(
+                                    () => selected
+                                        ? _selected.remove(e.path)
+                                        : _selected.add(e.path),
+                                  ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Column(
+                                children: [
+                                  Expanded(child: Center(child: _thumb(e, 96))),
+                                  Text(
+                                    e.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  if (!e.isFolder)
+                                    Checkbox(
+                                      value: selected,
+                                      onChanged: (v) => setState(
+                                        () => v == true
+                                            ? _selected.add(e.path)
+                                            : _selected.remove(e.path),
+                                      ),
+                                    ),
+                                ],
                               ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Column(
-                            children: [
-                              Expanded(child: Center(child: _thumb(e, 96))),
-                              Text(
-                                e.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                              ),
-                              if (!e.isFolder)
-                                Checkbox(
-                                  value: selected,
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  : ListView.builder(
+                      itemCount: visible.length,
+                      itemBuilder: (_, i) {
+                        final e = visible[i];
+                        return ListTile(
+                          onLongPress: () => _showActions(e),
+                          leading: _thumb(e, 48),
+                          title: Text(e.name),
+                          subtitle: Text(
+                            e.isFolder
+                                ? 'Folder'
+                                : '${(e.sizeBytes / 1024).toStringAsFixed(1)} KB',
+                          ),
+                          trailing: e.isFolder
+                              ? const Icon(Icons.chevron_right)
+                              : Checkbox(
+                                  value: _selected.contains(e.path),
                                   onChanged: (v) => setState(
                                     () => v == true
                                         ? _selected.add(e.path)
                                         : _selected.remove(e.path),
                                   ),
                                 ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                )
-              : ListView.builder(
-                  itemCount: visible.length,
-                  itemBuilder: (_, i) {
-                    final e = visible[i];
-                    return ListTile(
-                      onLongPress: () => _showActions(e),
-                      leading: _thumb(e, 48),
-                      title: Text(e.name),
-                      subtitle: Text(
-                        e.isFolder
-                            ? 'Folder'
-                            : '${(e.sizeBytes / 1024).toStringAsFixed(1)} KB',
-                      ),
-                      trailing: e.isFolder
-                          ? const Icon(Icons.chevron_right)
-                          : Checkbox(
-                              value: _selected.contains(e.path),
-                              onChanged: (v) => setState(
-                                () => v == true
-                                    ? _selected.add(e.path)
-                                    : _selected.remove(e.path),
-                              ),
-                            ),
-                      onTap: e.isFolder
-                          ? () => _open(Directory(e.path))
-                          : () => setState(
-                              () => _selected.contains(e.path)
-                                  ? _selected.remove(e.path)
-                                  : _selected.add(e.path),
-                            ),
-                    );
-                  },
-                ),
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                key: const Key('folders_send_studio'),
-                icon: const Icon(Icons.auto_fix_high),
-                label: Text('Send ${_selected.length} to Batch'),
-                onPressed: _selected.isEmpty
-                    ? null
-                    : () => widget.onSendToStudio(_selected.toList()),
-              ),
+                          onTap: e.isFolder
+                              ? () => _open(Directory(e.path))
+                              : () => setState(
+                                  () => _selected.contains(e.path)
+                                      ? _selected.remove(e.path)
+                                      : _selected.add(e.path),
+                                ),
+                        );
+                      },
+                    ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton.icon(
-                key: const Key('folders_send_merge'),
-                icon: const Icon(Icons.call_merge),
-                label: Text('Send ${_selected.length} to Merge'),
-                onPressed: _selected.length < 2
-                    ? null
-                    : () => widget.onSendToMerge(_selected.toList()),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const Key('folders_send_studio'),
+                    icon: const Icon(Icons.auto_fix_high),
+                    label: Text('Send ${_selected.length} to Batch'),
+                    onPressed: _selected.isEmpty
+                        ? null
+                        : () => widget.onSendToStudio(_selected.toList()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const Key('folders_send_merge'),
+                    icon: const Icon(Icons.call_merge),
+                    label: Text('Send ${_selected.length} to Merge'),
+                    onPressed: _selected.length < 2
+                        ? null
+                        : () => widget.onSendToMerge(_selected.toList()),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 }
