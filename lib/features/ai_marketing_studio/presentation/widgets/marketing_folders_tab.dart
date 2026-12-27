@@ -159,11 +159,37 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
                     ListTile(
                       title: Text(current.name),
                       subtitle: Text(
-                        '${index + 1} / ${images.length}  â€¢  ${(current.sizeBytes / 1024).toStringAsFixed(1)} KB',
+                        '${index + 1} / ${images.length}  Ã¢â‚¬Â¢  ${(current.sizeBytes / 1024).toStringAsFixed(1)} KB',
                       ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(context),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: _selected.contains(current.path)
+                                ? 'Deselect'
+                                : 'Select for Batch / Merge',
+                            icon: Icon(
+                              _selected.contains(current.path)
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
+                              color: _selected.contains(current.path)
+                                  ? Colors.green
+                                  : null,
+                            ),
+                            onPressed: () {
+                              setState(
+                                () => _selected.contains(current.path)
+                                    ? _selected.remove(current.path)
+                                    : _selected.add(current.path),
+                              );
+                              setDialogState(() {});
+                            },
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ],
                       ),
                     ),
                     Flexible(
