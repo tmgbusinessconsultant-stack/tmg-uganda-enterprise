@@ -1016,8 +1016,82 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              onPressed: () {
-                                final last = _heldOrders.removeLast();
+                              onPressed: () async {
+                                final picked = await showDialog<int>(
+                                  context: context,
+                                  builder: (dCtx) => StatefulBuilder(
+                                    builder: (dCtx, setD) => AlertDialog(
+                                      title: const Text('Held Orders'),
+                                      content: SizedBox(
+                                        width: 360,
+                                        child: _heldOrders.isEmpty
+                                            ? const Text('No held orders.')
+                                            : ListView.builder(
+                                                shrinkWrap: true,
+                                                itemCount: _heldOrders.length,
+                                                itemBuilder: (_, i) {
+                                                  final h = _heldOrders[i];
+                                                  final items =
+                                                      (h['items'] as List? ??
+                                                      []);
+                                                  final qty = items.fold<int>(
+                                                    0,
+                                                    (s, e) =>
+                                                        s +
+                                                        (((e as Map)['quantity']
+                                                                    as num?)
+                                                                ?.toInt() ??
+                                                            0),
+                                                  );
+                                                  final name =
+                                                      (h['customerName']
+                                                          as String?) ??
+                                                      '';
+                                                  return ListTile(
+                                                    key: Key(
+                                                      'pos_held_order_$i',
+                                                    ),
+                                                    title: Text(
+                                                      name.isEmpty
+                                                          ? 'Walk-In Customer'
+                                                          : name,
+                                                    ),
+                                                    subtitle: Text(
+                                                      '$qty item(s) - ${(h['createdAt'] as String?) ?? ''}',
+                                                    ),
+                                                    trailing: IconButton(
+                                                      icon: const Icon(
+                                                        Icons.delete_outline,
+                                                        color: Colors.red,
+                                                      ),
+                                                      onPressed: () {
+                                                        setState(
+                                                          () => _heldOrders
+                                                              .removeAt(i),
+                                                        );
+                                                        _persistHeld();
+                                                        setD(() {});
+                                                      },
+                                                    ),
+                                                    onTap: () =>
+                                                        Navigator.pop(dCtx, i),
+                                                  );
+                                                },
+                                              ),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(dCtx),
+                                          child: const Text('Close'),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                                if (picked == null ||
+                                    picked >= _heldOrders.length)
+                                  return;
+                                final last = _heldOrders.removeAt(picked);
                                 _persistHeld();
                                 widget.store.clearCart();
                                 for (final e
