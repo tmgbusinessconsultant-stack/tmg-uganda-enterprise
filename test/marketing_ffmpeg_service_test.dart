@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/ai_marketing_studio/data/services/marketing_ffmpeg_service.dart';
 
@@ -111,13 +113,17 @@ void main() {
       ),
       r'C:\tools\ffmpeg.exe',
     );
+    final bundled = [
+      'tools',
+      Platform.isWindows ? 'ffmpeg.exe' : 'ffmpeg',
+    ].join(Platform.pathSeparator);
     expect(
       MarketingFfmpegService.resolveExecutable(
         environment: const {},
         executableDir: r'C:\TMG',
-        exists: (path) => path.endsWith(r'tools\ffmpeg.exe'),
+        exists: (path) => path.endsWith(bundled),
       ),
-      endsWith(r'tools\ffmpeg.exe'),
+      endsWith(bundled),
     );
     expect(
       MarketingFfmpegService.resolveExecutable(
