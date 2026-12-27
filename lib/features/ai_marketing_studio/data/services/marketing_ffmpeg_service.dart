@@ -57,11 +57,36 @@ class MarketingFfmpegService {
     int width = 1080,
     int height = 1920,
     String overlayText = 'TMG',
+    bool hasAudio = true,
+    bool hasVideo = true,
+    List<bool> mergeHasAudio = const [],
+    List<double> mergeDurations = const [],
   }) {
     final base = ['-y', '-i', inputPath];
     switch (tool) {
       case 'Compress':
-        return [...base, '-vcodec', 'libx264', '-crf', '28', outputPath];
+        return hasVideo
+            ? [
+                ...base,
+                '-vcodec',
+                'libx264',
+                '-crf',
+                '28',
+                '-c:a',
+                'aac',
+                '-b:a',
+                '128k',
+                outputPath,
+              ]
+            : [
+                ...base,
+                '-vn',
+                '-c:a',
+                'libmp3lame',
+                '-b:a',
+                '128k',
+                outputPath,
+              ];
       case 'Convert':
         return [...base, outputPath];
       case 'Remove noise':
@@ -97,7 +122,12 @@ class MarketingFfmpegService {
           '-i',
           secondInputPath,
           '-filter_complex',
-          'amix=inputs=2:duration=first',
+          '[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0[aout]',
+          if (hasVideo) ...['-map', '0:v'],
+          '-map',
+          '[aout]',
+          '-c:v',
+          'copy',
           '-shortest',
           outputPath,
         ];
@@ -117,10 +147,11 @@ class MarketingFfmpegService {
         final safeSpeed = speed.clamp(0.25, 4.0);
         return [
           ...base,
-          '-filter:v',
-          'setpts=${(1 / safeSpeed).toStringAsFixed(4)}*PTS',
-          '-filter:a',
-          'atempo=$safeSpeed',
+          if (hasVideo) ...[
+            '-filter:v',
+            'setpts=${(1 / safeSpeed).toStringAsFixed(4)}*PTS',
+          ],
+          if (hasAudio) ...['-filter:a', 'atempo=$safeSpeed'],
           outputPath,
         ];
       case 'Crop & rotate':
@@ -133,7 +164,12 @@ class MarketingFfmpegService {
           outputPath,
         ];
       case 'Loop & reverse':
-        return [...base, '-vf', 'reverse', '-af', 'areverse', outputPath];
+        return [
+          ...base,
+          if (hasVideo) ...['-vf', 'reverse'],
+          if (hasAudio) ...['-af', 'areverse'],
+          outputPath,
+        ];
       case 'Merge':
         final clips = inputPaths.isNotEmpty
             ? inputPaths
@@ -145,24 +181,58 @@ class MarketingFfmpegService {
         if (clips.length < 2) {
           throw ArgumentError('Merge needs at least 2 clips.');
         }
-        final streams = [for (var i = 0; i < clips.length; i++) '[$i:v][$i:a]']
+        final graph = StringBuffer();
+        for (var i = 0; i < clips.length; i++) {
+          graph.write(
+            '[$i:v]scale=$width:$height:force_original_aspect_ratio=decrease,'
+            'pad=$width:$height:(ow-iw)/2:(oh-ih)/2,fps=30,setsar=1[v$i];',
+          );
+          final clipHasAudio = i < mergeHasAudio.length
+              ? mergeHasAudio[i]
+              : true;
+          if (clipHasAudio) {
+            graph.write('[$i:a]aresample=48000,asetpts=PTS-STARTPTS[a$i];');
+          } else {
+            final d = i < mergeDurations.length && mergeDurations[i] > 0
+                ? mergeDurations[i]
+                : 1.0;
+            graph.write(
+              'anullsrc=channel_layout=stereo:sample_rate=48000,'
+              'atrim=0:${d.toStringAsFixed(3)},asetpts=PTS-STARTPTS[a$i];',
+            );
+          }
+        }
+        final streams = [for (var i = 0; i < clips.length; i++) '[v$i][a$i]']
             .join();
+        graph.write('${streams}concat=n=${clips.length}:v=1:a=1[outv][outa]');
         return [
           '-y',
           for (final clip in clips) ...['-i', clip],
           '-filter_complex',
-          '${streams}concat=n=${clips.length}:v=1:a=1[outv][outa]',
+          graph.toString(),
           '-map',
           '[outv]',
           '-map',
           '[outa]',
+          '-c:v',
+          'libx264',
+          '-pix_fmt',
+          'yuv420p',
+          '-c:a',
+          'aac',
           outputPath,
         ];
       case 'Blur region':
         return [
           ...base,
           '-filter_complex',
-          '[0:v]crop=200:200:0:0,boxblur=20[blur];[0:v][blur]overlay=0:0',
+          '[0:v]split[main][tmp];[tmp]crop=200:200:0:0,boxblur=20[blur];[main][blur]overlay=0:0[outv]',
+          '-map',
+          '[outv]',
+          '-map',
+          '0:a?',
+          '-c:a',
+          'copy',
           outputPath,
         ];
       case 'Extract frames':
@@ -204,9 +274,33 @@ class MarketingFfmpegService {
         'FFmpeg is not installed or not in PATH. Install FFmpeg to process video and audio.',
       );
     }
+    final probe = await Process.run(executable, ['-i', inputPath]);
+    final probeText = probe.stdout.toString() + probe.stderr.toString();
+    final mergeClips = tool == 'Merge'
+        ? (inputPaths.isNotEmpty ? inputPaths : [inputPath])
+        : const <String>[];
+    final mergeHasAudio = <bool>[];
+    final mergeDurations = <double>[];
+    for (final clip in mergeClips) {
+      final cp = await Process.run(executable, ['-i', clip]);
+      final ct = cp.stdout.toString() + cp.stderr.toString();
+      mergeHasAudio.add(ct.contains('Audio:'));
+      final m = RegExp(r'Duration: (\d+):(\d+):([\d.]+)').firstMatch(ct);
+      mergeDurations.add(
+        m == null
+            ? 1.0
+            : int.parse(m.group(1)!) * 3600 +
+                  int.parse(m.group(2)!) * 60 +
+                  double.parse(m.group(3)!),
+      );
+    }
     return Process.run(
       executable,
       buildArgs(
+        hasAudio: probeText.contains('Audio:'),
+        hasVideo: probeText.contains('Video:'),
+        mergeHasAudio: mergeHasAudio,
+        mergeDurations: mergeDurations,
         tool: tool,
         inputPath: inputPath,
         outputPath: outputPath,
