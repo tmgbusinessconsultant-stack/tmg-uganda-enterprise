@@ -9,6 +9,8 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import 'marketing_folders_tab.dart';
+
 class StudioTool {
   final String group;
   final String name;
@@ -579,9 +581,38 @@ class _MarketingMediaStudioScreenState
                         ),
                       ),
                     ),
+                    TextButton(
+                      key: const Key('studio_folders_tab'),
+                      onPressed: () => setState(() => _tab = 2),
+                      child: Text(
+                        'Folders',
+                        style: TextStyle(
+                          fontWeight: _tab == 2
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          decoration: _tab == 2
+                              ? TextDecoration.underline
+                              : TextDecoration.none,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-                Expanded(child: _tab == 0 ? _processTab() : _libraryTab()),
+                Expanded(
+                  child: _tab == 0
+                      ? _processTab()
+                      : _tab == 1
+                      ? _libraryTab()
+                      : MarketingFoldersTab(
+                          onSendToStudio: (paths) => setState(() {
+                            _batchPaths
+                              ..clear()
+                              ..addAll(paths);
+                            _batchMode = true;
+                            _tab = 0;
+                          }),
+                        ),
+                ),
               ],
             ),
           ),
