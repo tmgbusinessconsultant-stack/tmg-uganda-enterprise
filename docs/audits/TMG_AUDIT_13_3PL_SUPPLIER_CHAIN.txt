@@ -1,0 +1,1340 @@
+﻿TMG ENTERPRISE - AUDIT 13
+3PL DELIVERY COMPANY + SUPPLIER CHAIN
+========================================
+Date: 2026-12-26T19:10:40.9427109+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: d8bfa99
+Mode: READ ONLY
+
+========================================
+01 GIT AND IMPLEMENTATION STATE
+========================================
+
+Working Tree
+ M lib/l10n/app_localizations.dart
+ M lib/l10n/app_localizations_ar.dart
+ M lib/l10n/app_localizations_en.dart
+ M lib/l10n/app_localizations_lg.dart
+ M lib/l10n/app_localizations_sw.dart
+Exit code: 0
+
+Latest Commits
+d8bfa99 feat(DLV-002): add 3PL Delivery Company Fleet & Dispatch Portal screen (Talabat/Snoonu fleet model)
+4b7455d feat(MKT-004): enforce salted 6-digit email verification before customer marketplace checkout
+c10d45a docs(audits): archive final independent certification report
+9f75b3b fix(DR-003): eliminate hardcoded backup key fallback with V2 Random.secure/PBKDF2 keys and Encrypt-then-MAC
+dfaa7c4 fix(BI-002,DR-002): guard Power BI knowledge graph by plan flag and enforce HMAC-SHA256 authenticated backup envelopes
+68f13af fix(BI-001,UI-001,CERT-001): add Power BI empty-state banner and certify Phases 1-11 acceptance gates
+1e05393 feat(DLV-001,RDR-001): add delivery company fleet dispatch/settlement and harden exclusive rider claims
+759a1d7 feat(MKT-001,MKT-002,MKT-003): add independent customer accounts, isolated cart, authoritative checkout & refund lifecycle
+Exit code: 0
+
+Current Branch
+main
+Exit code: 0
+
+========================================
+02 REQUIRED IMPLEMENTATION FILES
+========================================
+lib\features\partners\delivery_company_fleet_screen.dart : True
+lib\features\authentication\app_lock_entry_screen.dart : True
+lib\services\logistics\delivery_company_fleet_service.dart : True
+lib\models\delivery_company_models.dart : True
+lib\models\partners\partner_job.dart : True
+lib\services\offline\tmg_store.dart : True
+lib\models\supplier_order.dart : True
+lib\features\operations\supplier_orders_view.dart : True
+lib\features\supplier\supplier_order_detail_screen.dart : True
+lib\services\partners\partner_location_tracker.dart : True
+lib\services\partners\partner_payment_gateway_service.dart : True
+
+========================================
+03 COMPANY REGISTRATION AND VERIFICATION
+========================================
+TOTAL MATCHES: 229
+lib\features\partners\delivery_company_fleet_screen.dart:20: String? _activeCompanyId;
+lib\features\partners\delivery_company_fleet_screen.dart:26: if (_activeCompanyId != null) {
+lib\features\partners\delivery_company_fleet_screen.dart:28: if (c.companyId == _activeCompanyId) return c;
+lib\features\partners\delivery_company_fleet_screen.dart:44: void _openRegisterCompanyDialog() {
+lib\features\partners\delivery_company_fleet_screen.dart:149: final res = widget.store.deliveryCompanies.registerCompany(
+lib\features\partners\delivery_company_fleet_screen.dart:151: registrationNumber: regCtrl.text,
+lib\features\partners\delivery_company_fleet_screen.dart:160: autoVerify: true,
+lib\features\partners\delivery_company_fleet_screen.dart:166: setState(() => _activeCompanyId = res.company!.companyId);
+lib\features\partners\delivery_company_fleet_screen.dart:234: companyId: company.companyId,
+lib\features\partners\delivery_company_fleet_screen.dart:261: company.companyId,
+lib\features\partners\delivery_company_fleet_screen.dart:332: companyId: company.companyId,
+lib\features\partners\delivery_company_fleet_screen.dart:356: company.companyId,
+lib\features\partners\delivery_company_fleet_screen.dart:400: companyId: company.companyId,
+lib\features\partners\delivery_company_fleet_screen.dart:438: onPressed: _openRegisterCompanyDialog,
+lib\features\partners\delivery_company_fleet_screen.dart:474: onPressed: _openRegisterCompanyDialog,
+ADDITIONAL MATCHES OMITTED: 214
+
+========================================
+04 COMPANY AUTHENTICATION AND OWNERSHIP
+========================================
+TOTAL MATCHES: 72
+lib\features\authentication\auth_gate_screen.dart:59: String _displayCurrency = CurrencyService.activeCompanyCurrencyCode;
+lib\features\authentication\auth_gate_screen.dart:3616: CurrencyService.setActiveCompanyCurrency(code);
+lib\features\operations\supplier_orders_view.dart:1403: final kpi = widget.store.deliveryKpisForActiveCompany();
+lib\features\partners\delivery_company_fleet_screen.dart:20: String? _activeCompanyId;
+lib\features\partners\delivery_company_fleet_screen.dart:23: DeliveryCompanyProfile? get _activeCompany {
+lib\features\partners\delivery_company_fleet_screen.dart:26: if (_activeCompanyId != null) {
+lib\features\partners\delivery_company_fleet_screen.dart:28: if (c.companyId == _activeCompanyId) return c;
+lib\features\partners\delivery_company_fleet_screen.dart:154: [POTENTIALLY SENSITIVE LINE REDACTED]
+lib\features\partners\delivery_company_fleet_screen.dart:166: setState(() => _activeCompanyId = res.company!.companyId);
+lib\features\partners\delivery_company_fleet_screen.dart:422: final company = _activeCompany;
+lib\models\auth_session_context.dart:8: final String tenantId;
+lib\models\auth_session_context.dart:19: required this.tenantId,
+lib\models\auth_session_context.dart:28: assert(tenantId.trim().isNotEmpty, 'AuthSessionContext.tenantId cannot be empty'),
+lib\models\auth_session_context.dart:53: final tenantId = (claims['tenantId'] as String?)?.trim() ??
+lib\models\auth_session_context.dart:82: tenantId: tenantId,
+
+========================================
+05 COMPANY AND DRIVER ISOLATION
+========================================
+TOTAL MATCHES: 196
+lib\features\operations\supplier_audit_export_sheet.dart:116: DropdownMenuItem(value: 'UNAUTHORIZED', child: Text('Unauthorized Block')),
+lib\features\partners\delivery_company_fleet_screen.dart:20: String? _activeCompanyId;
+lib\features\partners\delivery_company_fleet_screen.dart:26: if (_activeCompanyId != null) {
+lib\features\partners\delivery_company_fleet_screen.dart:28: if (c.companyId == _activeCompanyId) return c;
+lib\features\partners\delivery_company_fleet_screen.dart:166: setState(() => _activeCompanyId = res.company!.companyId);
+lib\features\partners\delivery_company_fleet_screen.dart:234: companyId: company.companyId,
+lib\features\partners\delivery_company_fleet_screen.dart:261: company.companyId,
+lib\features\partners\delivery_company_fleet_screen.dart:332: companyId: company.companyId,
+lib\features\partners\delivery_company_fleet_screen.dart:355: final drivers = widget.store.deliveryCompanies.driversForCompany(
+lib\features\partners\delivery_company_fleet_screen.dart:356: company.companyId,
+lib\features\partners\delivery_company_fleet_screen.dart:365: String selectedDriverId = drivers.first.driverId;
+lib\features\partners\delivery_company_fleet_screen.dart:373: initialValue: selectedDriverId,
+lib\features\partners\delivery_company_fleet_screen.dart:382: value: d.driverId,
+lib\features\partners\delivery_company_fleet_screen.dart:388: if (v != null) setDlg(() => selectedDriverId = v);
+lib\features\partners\delivery_company_fleet_screen.dart:400: companyId: company.companyId,
+ADDITIONAL MATCHES OMITTED: 181
+
+========================================
+06 FLEET VEHICLES
+========================================
+TOTAL MATCHES: 61
+lib\features\partners\delivery_company_fleet_screen.dart:180: String vehicleType = 'Motorbike';
+lib\features\partners\delivery_company_fleet_screen.dart:200: initialValue: vehicleType,
+lib\features\partners\delivery_company_fleet_screen.dart:221: if (v != null) setDlg(() => vehicleType = v);
+lib\features\partners\delivery_company_fleet_screen.dart:233: final res = widget.store.deliveryCompanies.registerVehicle(
+lib\features\partners\delivery_company_fleet_screen.dart:235: plateNumber: plateCtrl.text,
+lib\features\partners\delivery_company_fleet_screen.dart:236: vehicleType: vehicleType,
+lib\features\partners\delivery_company_fleet_screen.dart:245: 'Added ${res.vehicle!.plateNumber} (${res.vehicle!.vehicleType})',
+lib\features\partners\delivery_company_fleet_screen.dart:263: String? selectedVehicleId = vehicles.isNotEmpty
+lib\features\partners\delivery_company_fleet_screen.dart:264: ? vehicles.first.vehicleId
+lib\features\partners\delivery_company_fleet_screen.dart:305: initialValue: selectedVehicleId,
+lib\features\partners\delivery_company_fleet_screen.dart:314: value: v.vehicleId,
+lib\features\partners\delivery_company_fleet_screen.dart:315: child: Text('${v.plateNumber} (${v.vehicleType})'),
+lib\features\partners\delivery_company_fleet_screen.dart:319: onChanged: (v) => setDlg(() => selectedVehicleId = v),
+lib\features\partners\delivery_company_fleet_screen.dart:336: vehicleId: selectedVehicleId,
+lib\features\partners\delivery_company_fleet_screen.dart:785: v.plateNumber,
+ADDITIONAL MATCHES OMITTED: 46
+
+========================================
+07 DRIVER REGISTRATION
+========================================
+TOTAL MATCHES: 19
+lib\features\partners\delivery_company_fleet_screen.dart:331: final res = widget.store.deliveryCompanies.registerDriver(
+lib\features\partners\delivery_company_fleet_screen.dart:335: licenseNumber: licenseCtrl.text,
+lib\features\partners\delivery_company_fleet_screen.dart:383: child: Text('${d.fullName} (${d.licenseNumber})'),
+lib\features\partners\delivery_company_fleet_screen.dart:820: 'License: ${d.licenseNumber} \u2022 Active Jobs: ${d.activeDispatches}',
+lib\models\delivery_company_models.dart:94: final String licenseNumber;
+lib\models\delivery_company_models.dart:105: required this.licenseNumber,
+lib\models\delivery_company_models.dart:122: licenseNumber: licenseNumber,
+lib\models\supplier_order.dart:179: final String driverPhone;
+lib\models\supplier_order.dart:214: this.driverPhone = '',
+lib\models\supplier_order.dart:235: String? driverPhone,
+lib\models\supplier_order.dart:273: driverPhone: driverPhone ?? this.driverPhone,
+lib\models\supplier_order.dart:310: 'driverPhone': driverPhone,
+lib\models\supplier_order.dart:356: driverPhone: (m['driverPhone'] as String?) ?? '',
+lib\services\logistics\delivery_company_fleet_service.dart:101: ({String? error, CompanyDriverAccount? driver}) registerDriver({
+lib\services\logistics\delivery_company_fleet_service.dart:105: required String licenseNumber,
+ADDITIONAL MATCHES OMITTED: 4
+
+========================================
+08 DELIVERY JOB CREATION
+========================================
+TOTAL MATCHES: 36
+lib\features\partners\delivery_company_fleet_screen.dart:607: 'Pickup: ${job.pickupLocation} \u2192 Drop-off: ${job.dropoffLocation}',
+lib\features\partners\delivery_company_fleet_screen.dart:709: '${job.pickupLocation} \u2192 ${job.dropoffLocation}',
+lib\features\partners\partner_hub_screen.dart:466: Text('Pickup: ${job.pickupLocation}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+lib\features\partners\partner_hub_screen.dart:467: Text('Dropoff: ${job.dropoffLocation}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+lib\features\partners\partner_hub_screen.dart:484: final err = widget.store.acceptPartnerJob(
+lib\features\partners\partner_hub_screen.dart:541: widget.store.completeAndVerifyPartnerJob(
+lib\features\partners\partner_hub_screen.dart:555: subtitle: Text('Status: ${job.status.name.toUpperCase()} | ${job.dropoffLocation}'),
+lib\features\partners\partner_realtime_alert_overlay.dart:187: final messages = store.messagesForPartnerJob(job.jobId);
+lib\features\partners\post_partner_job_sheet.dart:7: class PostPartnerJobSheet extends StatefulWidget {
+lib\features\partners\post_partner_job_sheet.dart:12: const PostPartnerJobSheet({
+lib\features\partners\post_partner_job_sheet.dart:20: State<PostPartnerJobSheet> createState() => _PostPartnerJobSheetState();
+lib\features\partners\post_partner_job_sheet.dart:23: class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
+lib\features\partners\post_partner_job_sheet.dart:69: final job = PartnerJob(
+lib\features\partners\post_partner_job_sheet.dart:77: pickupLocation: pickup,
+lib\features\partners\post_partner_job_sheet.dart:78: dropoffLocation: dropoff,
+ADDITIONAL MATCHES OMITTED: 21
+
+========================================
+09 COMPANY JOB ACCEPTANCE
+========================================
+TOTAL MATCHES: 29
+lib\features\partners\delivery_company_fleet_screen.dart:424: .where((j) => j.status == PartnerJobStatus.open)
+lib\features\partners\delivery_company_fleet_screen.dart:567: .where((j) => j.assignedPartnerId == company.companyId)
+lib\features\partners\delivery_company_fleet_screen.dart:717: .acceptJobForCompany(
+lib\features\partners\delivery_company_fleet_screen.dart:733: status: PartnerJobStatus.assigned,
+lib\features\partners\delivery_company_fleet_screen.dart:734: assignedPartnerId: company.companyId,
+lib\features\partners\partner_hub_screen.dart:137: .where((j) => j.status == PartnerJobStatus.open)
+lib\features\partners\partner_hub_screen.dart:140: .where((j) => j.assignedPartnerId == p.partnerId)
+lib\models\partners\partner_job.dart:45: final String? assignedPartnerId;
+lib\models\partners\partner_job.dart:74: this.status = PartnerJobStatus.open,
+lib\models\partners\partner_job.dart:75: this.assignedPartnerId,
+lib\models\partners\partner_job.dart:107: String? assignedPartnerId,
+lib\models\partners\partner_job.dart:136: assignedPartnerId: assignedPartnerId ?? this.assignedPartnerId,
+lib\models\partners\partner_job.dart:170: 'assignedPartnerId': assignedPartnerId,
+lib\models\partners\partner_job.dart:209: orElse: () => PartnerJobStatus.open,
+lib\models\partners\partner_job.dart:211: assignedPartnerId: json['assignedPartnerId']?.toString(),
+ADDITIONAL MATCHES OMITTED: 14
+
+========================================
+10 DISPATCH AND REASSIGNMENT
+========================================
+TOTAL MATCHES: 20
+lib\features\partners\delivery_company_fleet_screen.dart:399: .assignOrReassignDriver(
+lib\features\partners\delivery_company_fleet_screen.dart:590: final dispatch = widget.store.deliveryCompanies.dispatchForJob(
+lib\features\partners\delivery_company_fleet_screen.dart:612: dispatch?.assignedDriverId == null
+lib\features\partners\delivery_company_fleet_screen.dart:616: : 'Status: Dispatched to Driver ${dispatch!.assignedDriverId}',
+lib\features\partners\delivery_company_fleet_screen.dart:634: dispatch?.assignedDriverId == null
+lib\features\partners\delivery_company_fleet_screen.dart:639: if (dispatch?.assignedDriverId != null)
+lib\models\delivery_company_models.dart:134: final String? assignedDriverId;
+lib\models\delivery_company_models.dart:149: this.assignedDriverId,
+lib\models\delivery_company_models.dart:162: String? assignedDriverId,
+lib\models\delivery_company_models.dart:174: assignedDriverId: assignedDriverId ?? this.assignedDriverId,
+lib\services\logistics\delivery_company_fleet_service.dart:24: CompanyDispatchAssignment? dispatchForJob(String jobId) =>
+lib\services\logistics\delivery_company_fleet_service.dart:171: String? assignOrReassignDriver({
+lib\services\logistics\delivery_company_fleet_service.dart:198: if (dispatch.assignedDriverId != null &&
+lib\services\logistics\delivery_company_fleet_service.dart:199: dispatch.assignedDriverId != driverId) {
+lib\services\logistics\delivery_company_fleet_service.dart:200: final prevDriver = _drivers[dispatch.assignedDriverId!];
+ADDITIONAL MATCHES OMITTED: 5
+
+========================================
+11 DELIVERY STATUS TRANSITIONS
+========================================
+TOTAL MATCHES: 151
+lib\features\operations\supplier_orders_view.dart:113: o.status != SupplierOrderStatus.onTheWay) {
+lib\features\operations\supplier_orders_view.dart:1152: newStatus: SupplierOrderStatus.onTheWay,
+lib\features\operations\supplier_orders_view.dart:1169: if (current.status == SupplierOrderStatus.onTheWay)
+lib\features\operations\supplier_orders_view.dart:1197: current.status != SupplierOrderStatus.cancelled &&
+lib\features\operations\supplier_orders_view.dart:1238: newStatus: SupplierOrderStatus.cancelled,
+lib\features\partners\delivery_company_fleet_screen.dart:424: .where((j) => j.status == PartnerJobStatus.open)
+lib\features\partners\delivery_company_fleet_screen.dart:527: 'Company Net: ${company.currencyCode} ${company.totalCompanyRevenue.toStringAsFixed(2)} \u2022 Driver Payouts: ${company.currencyCode} ${company.totalDriverPayouts.toStri [TRUNCATED]
+lib\features\partners\delivery_company_fleet_screen.dart:646: .completeDeliveryAndSettle(
+lib\features\partners\delivery_company_fleet_screen.dart:663: status: PartnerJobStatus.delivered,
+lib\features\partners\delivery_company_fleet_screen.dart:664: completedAt: DateTime.now(),
+lib\features\partners\delivery_company_fleet_screen.dart:669: 'Delivery completed & commission split settled!',
+lib\features\partners\delivery_company_fleet_screen.dart:733: status: PartnerJobStatus.assigned,
+lib\features\partners\partner_admin_oversight_card.dart:60: .where((j) => j.status == PartnerJobStatus.pendingApproval)
+lib\features\partners\partner_admin_oversight_card.dart:63: .where((j) => j.status == PartnerJobStatus.disputed)
+lib\features\partners\partner_analytics_command_card.dart:22: j.status == PartnerJobStatus.pendingApproval ||
+ADDITIONAL MATCHES OMITTED: 136
+
+========================================
+12 PROOF OF DELIVERY
+========================================
+TOTAL MATCHES: 32
+lib\features\partners\delivery_company_fleet_screen.dart:646: .completeDeliveryAndSettle(
+lib\features\partners\delivery_company_fleet_screen.dart:649: proofPhotoUrl:
+lib\features\partners\delivery_company_fleet_screen.dart:650: 'pod_${job.jobId}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+lib\features\partners\partner_hub_screen.dart:534: final proof = 'verified_pod_${DateTime.now().millisecondsSinceEpoch}';
+lib\features\partners\partner_hub_screen.dart:538: proofPhotoUrl: proof,
+lib\features\partners\partner_hub_screen.dart:543: proofPhotoUrl: proof,
+lib\models\delivery_company_models.dart:140: final String? proofPhotoUrl;
+lib\models\delivery_company_models.dart:155: this.proofPhotoUrl,
+lib\models\delivery_company_models.dart:167: String? proofPhotoUrl,
+lib\models\delivery_company_models.dart:180: proofPhotoUrl: proofPhotoUrl ?? this.proofPhotoUrl,
+lib\models\partners\partner_job.dart:46: final String? deliveryOtp;
+lib\models\partners\partner_job.dart:47: final String? proofPhotoUrl;
+lib\models\partners\partner_job.dart:76: this.deliveryOtp,
+lib\models\partners\partner_job.dart:77: this.proofPhotoUrl,
+lib\models\partners\partner_job.dart:95: (proofPhotoUrl != null && proofPhotoUrl!.isNotEmpty) ||
+ADDITIONAL MATCHES OMITTED: 17
+
+========================================
+13 SUPPLIER ORDER INTEGRATION
+========================================
+TOTAL MATCHES: 178
+lib\features\operations\business_operations_screen.dart:42: final orders = widget.store.supplierOrders;
+lib\features\operations\business_operations_screen.dart:348: SupplierOrdersView(
+lib\features\operations\supplier_orders_view.dart:22: class SupplierOrdersViewStateHelper {
+lib\features\operations\supplier_orders_view.dart:42: class SupplierOrdersView extends StatefulWidget {
+lib\features\operations\supplier_orders_view.dart:47: const SupplierOrdersView({
+lib\features\operations\supplier_orders_view.dart:55: State<SupplierOrdersView> createState() => _SupplierOrdersViewState();
+lib\features\operations\supplier_orders_view.dart:58: class _SupplierOrdersViewState extends State<SupplierOrdersView> {
+lib\features\operations\supplier_orders_view.dart:61: String _formatDistanceLabel(SupplierOrder order) {
+lib\features\operations\supplier_orders_view.dart:73: final km = SupplierOrdersViewStateHelper.haversineKm(
+lib\features\operations\supplier_orders_view.dart:105: List<SupplierOrder> get _filteredOrders {
+lib\features\operations\supplier_orders_view.dart:106: final all = widget.store.supplierOrders;
+lib\features\operations\supplier_orders_view.dart:109: o.status != SupplierOrderStatus.pending) {
+lib\features\operations\supplier_orders_view.dart:113: o.status != SupplierOrderStatus.onTheWay) {
+lib\features\operations\supplier_orders_view.dart:117: o.status != SupplierOrderStatus.delivered) {
+lib\features\operations\supplier_orders_view.dart:147: final err = SupplierOrderPhotoValidator.validateFileNameAndSize(
+ADDITIONAL MATCHES OMITTED: 163
+
+========================================
+14 SUPPLIER DELIVERY CONFIRMATION
+========================================
+TOTAL MATCHES: 76
+lib\features\operations\supplier_orders_view.dart:90: String _statusFilter = 'ALL'; // ALL | PENDING | ON_THE_WAY | DELIVERED
+lib\features\operations\supplier_orders_view.dart:116: if (_statusFilter == 'DELIVERED' &&
+lib\features\operations\supplier_orders_view.dart:117: o.status != SupplierOrderStatus.delivered) {
+lib\features\operations\supplier_orders_view.dart:1178: newStatus: SupplierOrderStatus.delivered,
+lib\features\operations\supplier_orders_view.dart:1186: label: const Text('MARK DELIVERED'),
+lib\features\operations\supplier_orders_view.dart:1196: if (!current.inventorySynced &&
+lib\features\operations\supplier_orders_view.dart:1206: .confirmSupplierOrderReceived(
+lib\features\operations\supplier_orders_view.dart:1248: if (current.status == SupplierOrderStatus.delivered &&
+lib\features\operations\supplier_orders_view.dart:1249: !current.inventorySynced)
+lib\features\operations\supplier_orders_view.dart:1381: ['DELIVERED', 'Delivered'],
+lib\features\operations\supplier_orders_view.dart:1413: 'DELIVERY KPIs: On-Time ${kpi.onTimePercent.toStringAsFixed(0)}% \u2022 Delivered ${kpi.deliveredOrders}/${kpi.totalOrders} \u2022 In Transit: ${kpi.inTransit} \u2022 SLA [TRUNCATED]
+lib\features\partners\delivery_company_fleet_screen.dart:527: 'Company Net: ${company.currencyCode} ${company.totalCompanyRevenue.toStringAsFixed(2)} \u2022 Driver Payouts: ${company.currencyCode} ${company.totalDriverPayouts.toStri [TRUNCATED]
+lib\features\partners\delivery_company_fleet_screen.dart:615: ? 'Status: Delivered & Settled (Driver: ${dispatch!.driverCompensation.toStringAsFixed(2)} | Company: ${dispatch.companyNetShare.toStringAsFixed(2)})'
+lib\features\partners\delivery_company_fleet_screen.dart:663: status: PartnerJobStatus.delivered,
+lib\features\supplier\supplier_home_screen.dart:280: SupplierOrderStatus.delivered,
+ADDITIONAL MATCHES OMITTED: 61
+
+========================================
+15 INVENTORY UPDATES
+========================================
+TOTAL MATCHES: 69
+lib\models\catalog_item_model.dart:20: int stockQty;
+lib\models\catalog_item_model.dart:42: this.stockQty = 0,
+lib\models\catalog_item_model.dart:58: double get inventoryValueUGX => trackStock ? stockQty * costPriceUGX : 0;
+lib\models\catalog_item_model.dart:59: double get potentialRevenueUGX => trackStock ? stockQty * sellingPriceUGX : 0;
+lib\models\catalog_item_model.dart:60: double get potentialProfitUGX => trackStock ? stockQty * unitProfitUGX : 0;
+lib\models\catalog_item_model.dart:61: bool get isLowStock => trackStock && stockQty <= reorderLevel;
+lib\models\catalog_item_model.dart:62: bool get isOutOfStock => trackStock && stockQty <= 0;
+lib\models\catalog_item_model.dart:95: bool canFulfill(int qty) => qty > 0 && (!trackStock || stockQty >= qty);
+lib\models\catalog_item_model.dart:97: bool tryReduceStock(int qty) {
+lib\models\catalog_item_model.dart:100: stockQty -= qty;
+lib\models\catalog_item_model.dart:109: stockQty -= qty;
+lib\models\catalog_item_model.dart:110: if (stockQty < 0) stockQty = 0;
+lib\models\catalog_item_model.dart:117: if (trackStock) stockQty += qty;
+lib\models\catalog_item_model.dart:130: 'stockQty': stockQty,
+lib\models\catalog_item_model.dart:154: stockQty: (m['stockQty'] as num?)?.toInt() ?? 0,
+ADDITIONAL MATCHES OMITTED: 54
+
+========================================
+16 COMPANY EARNINGS
+========================================
+TOTAL MATCHES: 28
+lib\features\partners\delivery_company_fleet_screen.dart:159: driverCommissionPercent: driverSplit,
+lib\features\partners\delivery_company_fleet_screen.dart:515: 'Split ${company.driverCommissionPercent.toInt()}/${(100 - company.driverCommissionPercent).toInt()}',
+lib\features\partners\delivery_company_fleet_screen.dart:527: 'Company Net: ${company.currencyCode} ${company.totalCompanyRevenue.toStringAsFixed(2)} \u2022 Driver Payouts: ${company.currencyCode} ${company.totalDriverPayouts.toStri [TRUNCATED]
+lib\features\partners\delivery_company_fleet_screen.dart:615: ? 'Status: Delivered & Settled (Driver: ${dispatch!.driverCompensation.toStringAsFixed(2)} | Company: ${dispatch.companyNetShare.toStringAsFixed(2)})'
+lib\models\delivery_company_models.dart:21: final double driverCommissionPercent; // e.g. 70% to driver, 30% to company
+lib\models\delivery_company_models.dart:22: final double totalCompanyRevenue;
+lib\models\delivery_company_models.dart:24: final int completedDeliveries;
+lib\models\delivery_company_models.dart:39: this.driverCommissionPercent = 70.0,
+lib\models\delivery_company_models.dart:40: this.totalCompanyRevenue = 0.0,
+lib\models\delivery_company_models.dart:42: this.completedDeliveries = 0,
+lib\models\delivery_company_models.dart:48: double? driverCommissionPercent,
+lib\models\delivery_company_models.dart:49: double? totalCompanyRevenue,
+lib\models\delivery_company_models.dart:51: int? completedDeliveries,
+lib\models\delivery_company_models.dart:64: driverCommissionPercent:
+lib\models\delivery_company_models.dart:65: driverCommissionPercent ?? this.driverCommissionPercent,
+ADDITIONAL MATCHES OMITTED: 13
+
+========================================
+17 DRIVER PAYOUTS
+========================================
+TOTAL MATCHES: 36
+lib\features\partners\delivery_company_fleet_screen.dart:527: 'Company Net: ${company.currencyCode} ${company.totalCompanyRevenue.toStringAsFixed(2)} \u2022 Driver Payouts: ${company.currencyCode} ${company.totalDriverPayouts.toStri [TRUNCATED]
+lib\features\partners\delivery_company_fleet_screen.dart:602: '${job.title} (${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)})',
+lib\features\partners\delivery_company_fleet_screen.dart:615: ? 'Status: Delivered & Settled (Driver: ${dispatch!.driverCompensation.toStringAsFixed(2)} | Company: ${dispatch.companyNetShare.toStringAsFixed(2)})'
+lib\features\partners\delivery_company_fleet_screen.dart:705: '${job.title} \u2022 ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)}',
+lib\features\partners\delivery_company_fleet_screen.dart:823: '${company.currencyCode} ${d.earnedBalance.toStringAsFixed(2)}',
+lib\features\partners\partner_admin_oversight_card.dart:165: 'Net Payout: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)} | Platform Fee: ${job.currencyCode} ${job.platformFeeAmount.toStringAsFixed(2)}',
+lib\features\partners\partner_admin_oversight_card.dart:225: 'Reason: ${job.disputeReason ?? 'Under investigation'} | Held: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)}',
+lib\features\partners\partner_analytics_command_card.dart:24: .fold(0.0, (acc, j) => acc + j.partnerPayoutAmount);
+lib\features\partners\partner_hub_screen.dart:456: '${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(0)}',
+lib\models\delivery_company_models.dart:23: final double totalDriverPayouts;
+lib\models\delivery_company_models.dart:41: this.totalDriverPayouts = 0.0,
+lib\models\delivery_company_models.dart:50: double? totalDriverPayouts,
+lib\models\delivery_company_models.dart:67: totalDriverPayouts: totalDriverPayouts ?? this.totalDriverPayouts,
+lib\models\delivery_company_models.dart:98: final double earnedBalance;
+lib\models\delivery_company_models.dart:109: this.earnedBalance = 0.0,
+ADDITIONAL MATCHES OMITTED: 21
+
+========================================
+18 PAYMENT AND LEDGER INTEGRATION
+========================================
+TOTAL MATCHES: 253
+lib\features\authentication\auth_gate_screen.dart:489: "1. Data Ownership: Every product, receipt, customer record, financial ledger, and document you create in TMG Enterprise belongs exclusively to your business or personal  [TRUNCATED]
+lib\features\authentication\auth_gate_screen.dart:804: '\u2022 Double-Entry General Ledger, P&L, Balance Sheet & Financial Ratios',
+lib\features\authentication\landing\unified_landing_sections.dart:1183: 'Double-entry ledger, Expenses, Profit reports, Audit-ready records',
+lib\features\operations\business_operations_screen.dart:325: 'Official Supplier Ledger Voucher \u2022 ${biz.bossName}',
+lib\features\operations\business_operations_screen.dart:335: _showSupplierLedgerDialog(context, sup),
+lib\features\operations\business_operations_screen.dart:760: void _showSupplierLedgerDialog(BuildContext context, SupplierModel sup) {
+lib\features\operations\business_operations_screen.dart:768: title: Text('Update Ledger: ${sup.name}'),
+lib\features\partners\delivery_company_fleet_screen.dart:527: 'Company Net: ${company.currencyCode} ${company.totalCompanyRevenue.toStringAsFixed(2)} \u2022 Driver Payouts: ${company.currencyCode} ${company.totalDriverPayouts.toStri [TRUNCATED]
+lib\features\partners\delivery_company_fleet_screen.dart:602: '${job.title} (${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)})',
+lib\features\partners\delivery_company_fleet_screen.dart:705: '${job.title} \u2022 ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)}',
+lib\features\partners\partner_admin_oversight_card.dart:165: 'Net Payout: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)} | Platform Fee: ${job.currencyCode} ${job.platformFeeAmount.toStringAsFixed(2)}',
+lib\features\partners\partner_admin_oversight_card.dart:225: 'Reason: ${job.disputeReason ?? 'Under investigation'} | Held: ${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(2)}',
+lib\features\partners\partner_admin_oversight_card.dart:282: '${w.payoutMethod} (${w.payoutAccount}) | Status: ${w.status.name.toUpperCase()}',
+lib\features\partners\partner_admin_oversight_card.dart:305: payoutMethod: w.payoutMethod,
+lib\features\partners\partner_admin_oversight_card.dart:308: final err = await store.executeAutomatedPartnerPayout(
+ADDITIONAL MATCHES OMITTED: 238
+
+========================================
+19 GPS AND LIVE TRACKING
+========================================
+TOTAL MATCHES: 86
+lib\features\operations\supplier_orders_view.dart:8: import 'package:geolocator/geolocator.dart';
+lib\features\operations\supplier_orders_view.dart:62: if (order.lastLat == null || order.lastLng == null) {
+lib\features\operations\supplier_orders_view.dart:74: order.lastLat!,
+lib\features\operations\supplier_orders_view.dart:75: order.lastLng!,
+lib\features\operations\supplier_orders_view.dart:364: await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:367: await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:374: await Geolocator.getCurrentPosition();
+lib\features\operations\supplier_orders_view.dart:686: text: (order.lastLat ?? 0.3476).toStringAsFixed(4),
+lib\features\operations\supplier_orders_view.dart:689: text: (order.lastLng ?? 32.5825).toStringAsFixed(4),
+lib\features\operations\supplier_orders_view.dart:894: current.lastLat != null && current.lastLng != null
+lib\features\operations\supplier_orders_view.dart:895: ? 'Last Pin: ${current.lastLat!.toStringAsFixed(4)}, ${current.lastLng!.toStringAsFixed(4)} \u2022 Updated ${DateFormat('HH:mm').format(current.lastLocationAt!)} \u2022 $ [TRUNCATED]
+lib\features\operations\supplier_orders_view.dart:902: if (current.lastLat != null &&
+lib\features\operations\supplier_orders_view.dart:903: current.lastLng != null)
+lib\features\operations\supplier_orders_view.dart:906: current.lastLat!,
+lib\features\operations\supplier_orders_view.dart:907: current.lastLng!,
+ADDITIONAL MATCHES OMITTED: 71
+
+========================================
+20 NOTIFICATIONS
+========================================
+TOTAL MATCHES: 348
+lib\features\operations\supplier_orders_view.dart:90: String _statusFilter = 'ALL'; // ALL | PENDING | ON_THE_WAY | DELIVERED
+lib\features\operations\supplier_orders_view.dart:116: if (_statusFilter == 'DELIVERED' &&
+lib\features\operations\supplier_orders_view.dart:117: o.status != SupplierOrderStatus.delivered) {
+lib\features\operations\supplier_orders_view.dart:1178: newStatus: SupplierOrderStatus.delivered,
+lib\features\operations\supplier_orders_view.dart:1186: label: const Text('MARK DELIVERED'),
+lib\features\operations\supplier_orders_view.dart:1248: if (current.status == SupplierOrderStatus.delivered &&
+lib\features\operations\supplier_orders_view.dart:1381: ['DELIVERED', 'Delivered'],
+lib\features\operations\supplier_orders_view.dart:1413: 'DELIVERY KPIs: On-Time ${kpi.onTimePercent.toStringAsFixed(0)}% \u2022 Delivered ${kpi.deliveredOrders}/${kpi.totalOrders} \u2022 In Transit: ${kpi.inTransit} \u2022 SLA [TRUNCATED]
+lib\features\partners\delivery_company_fleet_screen.dart:527: 'Company Net: ${company.currencyCode} ${company.totalCompanyRevenue.toStringAsFixed(2)} \u2022 Driver Payouts: ${company.currencyCode} ${company.totalDriverPayouts.toStri [TRUNCATED]
+lib\features\partners\delivery_company_fleet_screen.dart:615: ? 'Status: Delivered & Settled (Driver: ${dispatch!.driverCompensation.toStringAsFixed(2)} | Company: ${dispatch.companyNetShare.toStringAsFixed(2)})'
+lib\features\partners\delivery_company_fleet_screen.dart:663: status: PartnerJobStatus.delivered,
+lib\features\partners\partner_realtime_alert_overlay.dart:5: import '../../models/partners/partner_notification.dart';
+lib\features\partners\partner_realtime_alert_overlay.dart:8: /// Global wrapper that listens to [TmgStore.allPartnerNotifications] and displays
+lib\features\partners\partner_realtime_alert_overlay.dart:9: /// an immediate top banner + haptic/sound alert whenever a new notification arrives
+lib\features\partners\partner_realtime_alert_overlay.dart:27: PartnerNotification? _activeBanner;
+ADDITIONAL MATCHES OMITTED: 333
+
+========================================
+21 OFFLINE PERSISTENCE
+========================================
+TOTAL MATCHES: 259
+lib\features\authentication\app_lock_entry_screen.dart:3: import 'package:hive_flutter/hive_flutter.dart';
+lib\features\authentication\app_lock_entry_screen.dart:138: final box = Hive.isBoxOpen(_hiddenAccountsBoxName)
+lib\features\authentication\app_lock_entry_screen.dart:139: ? Hive.box(_hiddenAccountsBoxName)
+lib\features\authentication\app_lock_entry_screen.dart:140: : await Hive.openBox(_hiddenAccountsBoxName);
+lib\features\authentication\app_lock_entry_screen.dart:162: final box = Hive.isBoxOpen(_hiddenAccountsBoxName)
+lib\features\authentication\app_lock_entry_screen.dart:163: ? Hive.box(_hiddenAccountsBoxName)
+lib\features\authentication\app_lock_entry_screen.dart:164: : await Hive.openBox(_hiddenAccountsBoxName);
+lib\features\authentication\app_lock_entry_screen.dart:302: Future<void> _persistDraft() async {
+lib\features\authentication\app_lock_entry_screen.dart:380: persistAcrossBackgrounding: true,
+lib\features\authentication\app_lock_entry_screen.dart:589: _persistDraft();
+lib\features\authentication\app_lock_entry_screen.dart:944: _persistDraft();
+lib\features\authentication\app_lock_entry_screen.dart:2495: _persistDraft();
+lib\features\authentication\app_lock_entry_screen.dart:2521: _persistDraft();
+lib\features\authentication\app_lock_entry_screen.dart:2639: _persistDraft();
+lib\features\authentication\auth_gate_screen.dart:949: 'Tap "Download Windows Installer (.exe)" below and run TMG-Enterprise-Windows-Setup.exe (or use the Portable ZIP archive for manual extraction) \u2014 or click the Instal [TRUNCATED]
+ADDITIONAL MATCHES OMITTED: 244
+
+========================================
+22 CLOUD SYNCHRONIZATION
+========================================
+TOTAL MATCHES: 59
+lib\features\authentication\app_lock_entry_screen.dart:406: widget.store.startRealtimeCloudSync(target.id);
+lib\features\authentication\auth_gate_screen.dart:1832: widget.store.startRealtimeCloudSync(biz.id);
+lib\features\authentication\auth_gate_screen.dart:1834: widget.store.stopRealtimeCloudSync();
+lib\features\authentication\auth_gate_screen.dart:1980: widget.store.startRealtimeCloudSync(
+lib\features\authentication\auth_gate_screen.dart:1984: widget.store.stopRealtimeCloudSync();
+lib\features\partners\partner_admin_oversight_card.dart:10: import 'partner_realtime_alert_overlay.dart';
+lib\features\partners\partner_realtime_alert_overlay.dart:10: /// anywhere in the app (including live Firestore snapshots from other devices).
+lib\features\partners\partner_realtime_alert_overlay.dart:11: class PartnerRealtimeAlertOverlay extends StatefulWidget {
+lib\features\partners\partner_realtime_alert_overlay.dart:15: const PartnerRealtimeAlertOverlay({
+lib\features\partners\partner_realtime_alert_overlay.dart:22: State<PartnerRealtimeAlertOverlay> createState() => _PartnerRealtimeAlertOverlayState();
+lib\features\partners\partner_realtime_alert_overlay.dart:25: class _PartnerRealtimeAlertOverlayState extends State<PartnerRealtimeAlertOverlay> {
+lib\services\offline\tmg_store.dart:296: bool isRealtimeCloudConnected = false;
+lib\services\offline\tmg_store.dart:297: String? realtimeCloudError;
+lib\services\offline\tmg_store.dart:299: int _cloudSyncGeneration = 0;
+lib\services\offline\tmg_store.dart:348: final snap = await FirebaseFirestore.instance
+ADDITIONAL MATCHES OMITTED: 44
+
+========================================
+23 SECURITY AND AUTHORIZATION
+========================================
+TOTAL MATCHES: 67
+lib\features\authentication\auth_gate_screen.dart:1: import '../ai_center/domain/document_permissions.dart';
+lib\features\authentication\auth_gate_screen.dart:493: "1. Authorized Workspaces: Business Owners, Personal Users, Suppliers, and Service Partners agree to register accurate account details and safeguard staff PINs and device [TRUNCATED]
+lib\features\operations\supplier_audit_export_sheet.dart:116: DropdownMenuItem(value: 'UNAUTHORIZED', child: Text('Unauthorized Block')),
+lib\features\operations\supplier_orders_view.dart:364: await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:365: if (perm == LocationPermission.denied) {
+lib\features\operations\supplier_orders_view.dart:367: await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:369: if (perm != LocationPermission.denied &&
+lib\features\operations\supplier_orders_view.dart:371: LocationPermission
+lib\features\operations\supplier_orders_view.dart:927: await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:928: if (perm == LocationPermission.denied) {
+lib\features\operations\supplier_orders_view.dart:930: await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:932: if (perm == LocationPermission.denied ||
+lib\features\operations\supplier_orders_view.dart:934: LocationPermission
+lib\features\operations\supplier_orders_view.dart:944: 'GPS permission denied \u2014 enter coordinates manually below.',
+lib\features\partners\partner_hub_screen.dart:298: content: Text('Enable device location permissions to broadcast live GPS.'),
+ADDITIONAL MATCHES OMITTED: 52
+
+========================================
+24 ERROR RECOVERY AND IDEMPOTENCY
+========================================
+TOTAL MATCHES: 102
+lib\features\authentication\app_lock_entry_screen.dart:618: 'Enter your payment transaction reference to activate paid plan.',
+lib\features\authentication\app_lock_entry_screen.dart:651: momoTransactionRef: (isPaidPlan && _regPayNow)
+lib\features\authentication\app_lock_entry_screen.dart:3149: 'Payment Transaction Reference *',
+lib\features\authentication\auth_gate_screen.dart:3016: ? 'MTN MoMo / Airtel Money Transaction ID *'
+lib\features\authentication\auth_gate_screen.dart:3017: : 'Stripe / PayPal / Wire Transaction Reference *',
+lib\features\authentication\auth_gate_screen.dart:3129: momoTransactionRef: momoRefClean,
+lib\features\partners\delivery_company_fleet_screen.dart:593: final isSettled = dispatch?.isSettled ?? false;
+lib\features\partners\delivery_company_fleet_screen.dart:614: : isSettled
+lib\features\partners\delivery_company_fleet_screen.dart:623: if (!isSettled) ...[
+lib\features\partners\partner_hub_screen.dart:633: if (w.transactions.isEmpty)
+lib\features\partners\partner_hub_screen.dart:637: child: Center(child: Text('No earnings transactions yet. Complete your first job to earn!')),
+lib\features\partners\partner_hub_screen.dart:641: ...w.transactions.map((tx) {
+lib\models\business_model.dart:102: final String transactionRef;
+lib\models\business_model.dart:115: required this.transactionRef,
+lib\models\business_model.dart:517: 'transactionRef': p.transactionRef,
+ADDITIONAL MATCHES OMITTED: 87
+
+========================================
+25 DELIVERY COMPANY UI TESTS
+========================================
+TOTAL MATCHES: 201
+test\delivery_step_d1_test.dart:14: testWidgets('Step D1: Drop-off GPS pin persists & renders Navigate to Shop Drop-Off for Supplier', (tester) async {
+test\delivery_step_d1_test.dart:27: expect(err, isNull);
+test\delivery_step_d1_test.dart:29: expect(order.dropOffLat, 25.2854);
+test\delivery_step_d1_test.dart:30: expect(order.dropOffLng, 51.5310);
+test\delivery_step_d1_test.dart:32: expect(roundTrip.dropOffLat, 25.2854);
+test\delivery_step_d1_test.dart:33: expect(roundTrip.dropOffLng, 51.5310);
+test\delivery_step_d1_test.dart:44: expect(find.text('DESTINATION SHOP DROP-OFF PIN'), findsOneWidget);
+test\delivery_step_d1_test.dart:45: expect(find.text('Navigate to Shop Drop-Off'), findsOneWidget);
+test\delivery_step_d2_test.dart:20: expect(
+test\delivery_step_d2_test.dart:30: expect(order.handoverOtp.length, 4);
+test\delivery_step_d2_test.dart:33: expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.accepted), isNull);
+test\delivery_step_d2_test.dart:34: expect(
+test\delivery_step_d2_test.dart:43: expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.preparing), isNull);
+test\delivery_step_d2_test.dart:44: expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.onTheWay), isNull);
+test\delivery_step_d2_test.dart:47: expect(
+ADDITIONAL MATCHES OMITTED: 186
+
+========================================
+26 TARGETED SOURCE INSPECTION
+========================================
+
+FILE: lib\features\partners\delivery_company_fleet_screen.dart
+LINES: 1-110
+1: import 'package:flutter/material.dart';
+2: 
+3: import '../../core/theme/app_theme.dart';
+4: import '../../models/delivery_company_models.dart';
+5: import '../../models/partners/partner_job.dart';
+6: import '../../services/offline/tmg_store.dart';
+7: 
+8: class DeliveryCompanyFleetScreen extends StatefulWidget {
+9:   final TmgStore store;
+10: 
+11:   const DeliveryCompanyFleetScreen({super.key, required this.store});
+12: 
+13:   @override
+14:   State<DeliveryCompanyFleetScreen> createState() =>
+15:       _DeliveryCompanyFleetScreenState();
+16: }
+17: 
+18: class _DeliveryCompanyFleetScreenState
+19:     extends State<DeliveryCompanyFleetScreen> {
+20:   String? _activeCompanyId;
+21:   int _tabIndex = 0;
+22: 
+23:   DeliveryCompanyProfile? get _activeCompany {
+24:     final companies = widget.store.deliveryCompanies.companies;
+25:     if (companies.isEmpty) return null;
+26:     if (_activeCompanyId != null) {
+27:       for (final c in companies) {
+28:         if (c.companyId == _activeCompanyId) return c;
+29:       }
+30:     }
+31:     return companies.first;
+32:   }
+33: 
+34:   void _showSnack(String msg, {bool isError = false}) {
+35:     if (!mounted) return;
+36:     ScaffoldMessenger.of(context).showSnackBar(
+37:       SnackBar(
+38:         backgroundColor: isError ? TmgColors.statusRed : TmgColors.primaryNavy,
+39:         content: Text(msg),
+40:       ),
+41:     );
+42:   }
+43: 
+44:   void _openRegisterCompanyDialog() {
+45:     final nameCtrl = TextEditingController();
+46:     final regCtrl = TextEditingController();
+47:     final adminCtrl = TextEditingController();
+48:     final phoneCtrl = TextEditingController(text: '+974');
+49:     final pinCtrl = TextEditingController();
+50:     final cityCtrl = TextEditingController(text: 'Doha');
+51:     double driverSplit = 70.0;
+52:     final defaultCurrency = widget.store.activeBusiness.currencyCode;
+53: 
+54:     showDialog<void>(
+55:       context: context,
+56:       builder: (ctx) => StatefulBuilder(
+57:         builder: (ctx, setDlg) => AlertDialog(
+58:           scrollable: true,
+59:           title: const Text('Register 3PL Delivery Company'),
+60:           content: Column(
+61:             mainAxisSize: MainAxisSize.min,
+62:             children: [
+63:               TextField(
+64:                 controller: nameCtrl,
+65:                 decoration: const InputDecoration(
+66:                   labelText: 'Logistics Company Name',
+67:                   border: OutlineInputBorder(),
+68:                   isDense: true,
+69:                 ),
+70:               ),
+71:               const SizedBox(height: 10),
+72:               TextField(
+73:                 controller: regCtrl,
+74:                 decoration: const InputDecoration(
+75:                   labelText: 'Commercial Reg / CR Number',
+76:                   border: OutlineInputBorder(),
+77:                   isDense: true,
+78:                 ),
+79:               ),
+80:               const SizedBox(height: 10),
+81:               TextField(
+82:                 controller: adminCtrl,
+83:                 decoration: const InputDecoration(
+84:                   labelText: 'Fleet Manager / Admin Name',
+85:                   border: OutlineInputBorder(),
+86:                   isDense: true,
+87:                 ),
+88:               ),
+89:               const SizedBox(height: 10),
+90:               TextField(
+91:                 controller: phoneCtrl,
+92:                 decoration: const InputDecoration(
+93:                   labelText: 'Admin Phone',
+94:                   border: OutlineInputBorder(),
+95:                   isDense: true,
+96:                 ),
+97:               ),
+98:               const SizedBox(height: 10),
+99:               TextField(
+100:                 controller: cityCtrl,
+101:                 decoration: const InputDecoration(
+102:                   labelText: 'Operating Hub / City',
+103:                   border: OutlineInputBorder(),
+104:                   isDense: true,
+105:                 ),
+106:               ),
+107:               const SizedBox(height: 10),
+108:               TextField(
+109:                 controller: pinCtrl,
+110:                 obscureText: true,
+
+FILE: lib\services\logistics\delivery_company_fleet_service.dart
+LINES: 1-320
+1: import '../../models/delivery_company_models.dart';
+2: import '../../models/partners/partner_job.dart';
+3: import '../auth/supplier_auth_service.dart';
+4: 
+5: class DeliveryCompanyFleetService {
+6:   final Map<String, DeliveryCompanyProfile> _companies = {};
+7:   final Map<String, FleetVehicleRecord> _vehicles = {};
+8:   final Map<String, CompanyDriverAccount> _drivers = {};
+9:   final Map<String, CompanyDispatchAssignment> _dispatchesByJobId = {};
+10: 
+11:   List<DeliveryCompanyProfile> get companies =>
+12:       List.unmodifiable(_companies.values);
+13: 
+14:   List<FleetVehicleRecord> vehiclesForCompany(String companyId) => _vehicles
+15:       .values
+16:       .where((v) => v.companyId == companyId)
+17:       .toList(growable: false);
+18: 
+19:   List<CompanyDriverAccount> driversForCompany(String companyId) => _drivers
+20:       .values
+21:       .where((d) => d.companyId == companyId)
+22:       .toList(growable: false);
+23: 
+24:   CompanyDispatchAssignment? dispatchForJob(String jobId) =>
+25:       _dispatchesByJobId[jobId];
+26: 
+27:   ({String? error, DeliveryCompanyProfile? company}) registerCompany({
+28:     required String companyName,
+29:     String registrationNumber = '',
+30:     required String adminName,
+31:     required String adminPhone,
+32:     required String adminPlainPin,
+33:     String countryCode = 'UG',
+34:     String city = 'Kampala',
+35:     String currencyCode = 'UGX',
+36:     double driverCommissionPercent = 70.0,
+37:     bool autoVerify = false,
+38:   }) {
+39:     if (companyName.trim().length < 2) {
+40:       return (error: 'Delivery company name is required.', company: null);
+41:     }
+42:     if (adminName.trim().length < 2) {
+43:       return (error: 'Administrator name is required.', company: null);
+44:     }
+45:     final pinErr = SupplierAuthService.validateNewPin(
+46:       adminPlainPin,
+47:       supplierPhone: adminPhone,
+48:     );
+49:     if (pinErr != null) {
+50:       return (error: pinErr, company: null);
+51:     }
+52:     final salt = SupplierAuthService.generateSalt();
+53:     final hash = SupplierAuthService.hashPin(adminPlainPin, salt);
+54:     final id =
+55:         'dlv_${DateTime.now().microsecondsSinceEpoch}_${_companies.length}';
+56:     final profile = DeliveryCompanyProfile(
+57:       companyId: id,
+58:       companyName: companyName.trim(),
+59:       registrationNumber: registrationNumber.trim(),
+60:       adminName: adminName.trim(),
+61:       adminPhone: adminPhone.trim(),
+62:       adminPinHash: hash,
+63:       adminPinSalt: salt,
+64:       countryCode: countryCode,
+65:       city: city,
+66:       currencyCode: currencyCode,
+67:       isVerified: autoVerify,
+68:       driverCommissionPercent: driverCommissionPercent.clamp(10.0, 95.0),
+69:       createdAt: DateTime.now(),
+70:     );
+71:     _companies[id] = profile;
+72:     return (error: null, company: profile);
+73:   }
+74: 
+75:   ({String? error, FleetVehicleRecord? vehicle}) registerVehicle({
+76:     required String companyId,
+77:     required String plateNumber,
+78:     required String vehicleType,
+79:   }) {
+80:     if (!_companies.containsKey(companyId)) {
+81:       return (error: 'Delivery company not found.', vehicle: null);
+82:     }
+83:     final cleanPlate = plateNumber.trim().toUpperCase();
+84:     if (cleanPlate.length < 4) {
+85:       return (error: 'Valid vehicle plate number is required.', vehicle: null);
+86:     }
+87:     final id =
+88:         'veh_${DateTime.now().microsecondsSinceEpoch}_${_vehicles.length}';
+89:     final vehicle = FleetVehicleRecord(
+90:       vehicleId: id,
+91:       companyId: companyId,
+92:       plateNumber: cleanPlate,
+93:       vehicleType: vehicleType.trim().isEmpty
+94:           ? 'Motorbike'
+95:           : vehicleType.trim(),
+96:     );
+97:     _vehicles[id] = vehicle;
+98:     return (error: null, vehicle: vehicle);
+99:   }
+100: 
+101:   ({String? error, CompanyDriverAccount? driver}) registerDriver({
+102:     required String companyId,
+103:     required String fullName,
+104:     required String phone,
+105:     required String licenseNumber,
+106:     String? vehicleId,
+107:   }) {
+108:     if (!_companies.containsKey(companyId)) {
+109:       return (error: 'Delivery company not found.', driver: null);
+110:     }
+111:     if (fullName.trim().length < 2) {
+112:       return (error: 'Driver full name is required.', driver: null);
+113:     }
+114:     if (licenseNumber.trim().length < 3) {
+115:       return (error: 'Driver license number is required.', driver: null);
+116:     }
+117:     if (vehicleId != null && vehicleId.isNotEmpty) {
+118:       final veh = _vehicles[vehicleId];
+119:       if (veh == null || veh.companyId != companyId) {
+120:         return (
+121:           error: 'Vehicle does not belong to this delivery company.',
+122:           driver: null,
+123:         );
+124:       }
+125:     }
+126:     final id =
+127:         'drv_${DateTime.now().microsecondsSinceEpoch}_${_drivers.length}';
+128:     final driver = CompanyDriverAccount(
+129:       driverId: id,
+130:       companyId: companyId,
+131:       fullName: fullName.trim(),
+132:       phone: phone.trim(),
+133:       licenseNumber: licenseNumber.trim(),
+134:       assignedVehicleId: vehicleId,
+135:     );
+136:     _drivers[id] = driver;
+137:     return (error: null, driver: driver);
+138:   }
+139: 
+140:   ({String? error, CompanyDispatchAssignment? dispatch}) acceptJobForCompany({
+141:     required String companyId,
+142:     required PartnerJob job,
+143:   }) {
+144:     final company = _companies[companyId];
+145:     if (company == null || !company.isVerified) {
+146:       return (
+147:         error: 'Only verified delivery companies can claim jobs.',
+148:         dispatch: null,
+149:       );
+150:     }
+151:     if (_dispatchesByJobId.containsKey(job.jobId) ||
+152:         job.status != PartnerJobStatus.open ||
+153:         (job.assignedPartnerId ?? '').isNotEmpty) {
+154:       return (
+155:         error: 'Job ${job.jobId} is already claimed or unavailable.',
+156:         dispatch: null,
+157:       );
+158:     }
+159:     final dispatch = CompanyDispatchAssignment(
+160:       dispatchId:
+161:           'dsp_${DateTime.now().microsecondsSinceEpoch}_${_dispatchesByJobId.length}',
+162:       jobId: job.jobId,
+163:       companyId: companyId,
+164:       grossPayoutAmount: job.partnerPayoutAmount,
+165:       createdAt: DateTime.now(),
+166:     );
+167:     _dispatchesByJobId[job.jobId] = dispatch;
+168:     return (error: null, dispatch: dispatch);
+169:   }
+170: 
+171:   String? assignOrReassignDriver({
+172:     required String companyId,
+173:     required String jobId,
+174:     required String driverId,
+175:     String? vehicleId,
+176:   }) {
+177:     final dispatch = _dispatchesByJobId[jobId];
+178:     if (dispatch == null || dispatch.companyId != companyId) {
+179:       return 'Unauthorized: dispatch does not belong to this delivery company.';
+180:     }
+181:     if (dispatch.isSettled ||
+182:         dispatch.status == CompanyDeliveryDispatchStatus.delivered) {
+183:       return 'Completed delivery cannot be reassigned.';
+184:     }
+185:     final driver = _drivers[driverId];
+186:     if (driver == null || driver.companyId != companyId || !driver.isActive) {
+187:       return 'Driver is inactive or does not belong to this delivery company.';
+188:     }
+189:     final resolvedVehicleId = vehicleId ?? driver.assignedVehicleId;
+190:     if (resolvedVehicleId != null && resolvedVehicleId.isNotEmpty) {
+191:       final veh = _vehicles[resolvedVehicleId];
+192:       if (veh == null || veh.companyId != companyId || !veh.isActive) {
+193:         return 'Selected vehicle is inactive or owned by another company.';
+194:       }
+195:     }
+196: 
+197:     // Decrement previous driver's active dispatch count if reassigning
+198:     if (dispatch.assignedDriverId != null &&
+199:         dispatch.assignedDriverId != driverId) {
+200:       final prevDriver = _drivers[dispatch.assignedDriverId!];
+201:       if (prevDriver != null) {
+202:         _drivers[prevDriver.driverId] = prevDriver.copyWith(
+203:           activeDispatches: (prevDriver.activeDispatches - 1).clamp(0, 999),
+204:         );
+205:       }
+206:     }
+207:     if (dispatch.assignedDriverId != driverId) {
+208:       _drivers[driverId] = driver.copyWith(
+209:         activeDispatches: driver.activeDispatches + 1,
+210:       );
+211:     }
+212: 
+213:     _dispatchesByJobId[jobId] = dispatch.copyWith(
+214:       assignedDriverId: driverId,
+215:       vehicleId: resolvedVehicleId,
+216:       status: CompanyDeliveryDispatchStatus.driverAssigned,
+217:     );
+218:     return null;
+219:   }
+220: 
+221:   String? completeDeliveryAndSettle({
+222:     required String companyId,
+223:     required String jobId,
+224:     required String proofPhotoUrl,
+225:   }) {
+226:     final company = _companies[companyId];
+227:     final dispatch = _dispatchesByJobId[jobId];
+228:     if (company == null ||
+229:         dispatch == null ||
+230:         dispatch.companyId != companyId) {
+231:       return 'Unauthorized or unknown company dispatch.';
+232:     }
+233:     if (dispatch.isSettled) {
+234:       return 'Delivery $jobId has already been settled.';
+235:     }
+236:     if (dispatch.assignedDriverId == null ||
+237:         dispatch.assignedDriverId!.isEmpty) {
+238:       return 'Assign an authorized company driver before completing delivery.';
+239:     }
+240:     if (proofPhotoUrl.trim().isEmpty) {
+241:       return 'Proof of delivery photo is required before settlement.';
+242:     }
+243: 
+244:     final driver = _drivers[dispatch.assignedDriverId!];
+245:     if (driver == null) {
+246:       return 'Assigned driver record missing.';
+247:     }
+248: 
+249:     final driverShare = double.parse(
+250:       (dispatch.grossPayoutAmount * (company.driverCommissionPercent / 100.0))
+251:           .toStringAsFixed(2),
+252:     );
+253:     final companyNet = double.parse(
+254:       (dispatch.grossPayoutAmount - driverShare).toStringAsFixed(2),
+255:     );
+256: 
+257:     _drivers[driver.driverId] = driver.copyWith(
+258:       activeDispatches: (driver.activeDispatches - 1).clamp(0, 999),
+259:       earnedBalance: double.parse(
+260:         (driver.earnedBalance + driverShare).toStringAsFixed(2),
+261:       ),
+262:     );
+263:     _companies[companyId] = company.copyWith(
+264:       totalCompanyRevenue: double.parse(
+265:         (company.totalCompanyRevenue + companyNet).toStringAsFixed(2),
+266:       ),
+267:       totalDriverPayouts: double.parse(
+268:         (company.totalDriverPayouts + driverShare).toStringAsFixed(2),
+269:       ),
+270:       completedDeliveries: company.completedDeliveries + 1,
+271:     );
+272:     _dispatchesByJobId[jobId] = dispatch.copyWith(
+273:       status: CompanyDeliveryDispatchStatus.delivered,
+274:       proofPhotoUrl: proofPhotoUrl.trim(),
+275:       companyNetShare: companyNet,
+276:       driverCompensation: driverShare,
+277:       isSettled: true,
+278:       settledAt: DateTime.now(),
+279:     );
+280:     return null;
+281:   }
+282: }
+
+FILE: lib\models\delivery_company_models.dart
+LINES: 1-220
+1: enum CompanyDeliveryDispatchStatus {
+2:   acceptedByCompany,
+3:   driverAssigned,
+4:   pickedUp,
+5:   delivered,
+6:   cancelled,
+7: }
+8: 
+9: class DeliveryCompanyProfile {
+10:   final String companyId;
+11:   final String companyName;
+12:   final String registrationNumber;
+13:   final String adminName;
+14:   final String adminPhone;
+15:   final String adminPinHash;
+16:   final String adminPinSalt;
+17:   final String countryCode;
+18:   final String city;
+19:   final String currencyCode;
+20:   final bool isVerified;
+21:   final double driverCommissionPercent; // e.g. 70% to driver, 30% to company
+22:   final double totalCompanyRevenue;
+23:   final double totalDriverPayouts;
+24:   final int completedDeliveries;
+25:   final DateTime createdAt;
+26: 
+27:   const DeliveryCompanyProfile({
+28:     required this.companyId,
+29:     required this.companyName,
+30:     this.registrationNumber = '',
+31:     required this.adminName,
+32:     required this.adminPhone,
+33:     required this.adminPinHash,
+34:     required this.adminPinSalt,
+35:     this.countryCode = 'UG',
+36:     this.city = 'Kampala',
+37:     this.currencyCode = 'UGX',
+38:     this.isVerified = false,
+39:     this.driverCommissionPercent = 70.0,
+40:     this.totalCompanyRevenue = 0.0,
+41:     this.totalDriverPayouts = 0.0,
+42:     this.completedDeliveries = 0,
+43:     required this.createdAt,
+44:   });
+45: 
+46:   DeliveryCompanyProfile copyWith({
+47:     bool? isVerified,
+48:     double? driverCommissionPercent,
+49:     double? totalCompanyRevenue,
+50:     double? totalDriverPayouts,
+51:     int? completedDeliveries,
+52:   }) => DeliveryCompanyProfile(
+53:     companyId: companyId,
+54:     companyName: companyName,
+55:     registrationNumber: registrationNumber,
+56:     adminName: adminName,
+57:     adminPhone: adminPhone,
+58:     adminPinHash: adminPinHash,
+59:     adminPinSalt: adminPinSalt,
+60:     countryCode: countryCode,
+61:     city: city,
+62:     currencyCode: currencyCode,
+63:     isVerified: isVerified ?? this.isVerified,
+64:     driverCommissionPercent:
+65:         driverCommissionPercent ?? this.driverCommissionPercent,
+66:     totalCompanyRevenue: totalCompanyRevenue ?? this.totalCompanyRevenue,
+67:     totalDriverPayouts: totalDriverPayouts ?? this.totalDriverPayouts,
+68:     completedDeliveries: completedDeliveries ?? this.completedDeliveries,
+69:     createdAt: createdAt,
+70:   );
+71: }
+72: 
+73: class FleetVehicleRecord {
+74:   final String vehicleId;
+75:   final String companyId;
+76:   final String plateNumber;
+77:   final String vehicleType; // Motorbike, Van, Box Truck
+78:   final bool isActive;
+79: 
+80:   const FleetVehicleRecord({
+81:     required this.vehicleId,
+82:     required this.companyId,
+83:     required this.plateNumber,
+84:     required this.vehicleType,
+85:     this.isActive = true,
+86:   });
+87: }
+88: 
+89: class CompanyDriverAccount {
+90:   final String driverId;
+91:   final String companyId;
+92:   final String fullName;
+93:   final String phone;
+94:   final String licenseNumber;
+95:   final String? assignedVehicleId;
+96:   final bool isActive;
+97:   final int activeDispatches;
+98:   final double earnedBalance;
+99: 
+100:   const CompanyDriverAccount({
+101:     required this.driverId,
+102:     required this.companyId,
+103:     required this.fullName,
+104:     required this.phone,
+105:     required this.licenseNumber,
+106:     this.assignedVehicleId,
+107:     this.isActive = true,
+108:     this.activeDispatches = 0,
+109:     this.earnedBalance = 0.0,
+110:   });
+111: 
+112:   CompanyDriverAccount copyWith({
+113:     String? assignedVehicleId,
+114:     bool? isActive,
+115:     int? activeDispatches,
+116:     double? earnedBalance,
+117:   }) => CompanyDriverAccount(
+118:     driverId: driverId,
+119:     companyId: companyId,
+120:     fullName: fullName,
+121:     phone: phone,
+122:     licenseNumber: licenseNumber,
+123:     assignedVehicleId: assignedVehicleId ?? this.assignedVehicleId,
+124:     isActive: isActive ?? this.isActive,
+125:     activeDispatches: activeDispatches ?? this.activeDispatches,
+126:     earnedBalance: earnedBalance ?? this.earnedBalance,
+127:   );
+128: }
+129: 
+130: class CompanyDispatchAssignment {
+131:   final String dispatchId;
+132:   final String jobId;
+133:   final String companyId;
+134:   final String? assignedDriverId;
+135:   final String? vehicleId;
+136:   final CompanyDeliveryDispatchStatus status;
+137:   final double grossPayoutAmount;
+138:   final double companyNetShare;
+139:   final double driverCompensation;
+140:   final String? proofPhotoUrl;
+141:   final bool isSettled;
+142:   final DateTime createdAt;
+143:   final DateTime? settledAt;
+144: 
+145:   const CompanyDispatchAssignment({
+146:     required this.dispatchId,
+147:     required this.jobId,
+148:     required this.companyId,
+149:     this.assignedDriverId,
+150:     this.vehicleId,
+151:     this.status = CompanyDeliveryDispatchStatus.acceptedByCompany,
+152:     required this.grossPayoutAmount,
+153:     this.companyNetShare = 0.0,
+154:     this.driverCompensation = 0.0,
+155:     this.proofPhotoUrl,
+156:     this.isSettled = false,
+157:     required this.createdAt,
+158:     this.settledAt,
+159:   });
+160: 
+161:   CompanyDispatchAssignment copyWith({
+162:     String? assignedDriverId,
+163:     String? vehicleId,
+164:     CompanyDeliveryDispatchStatus? status,
+165:     double? companyNetShare,
+166:     double? driverCompensation,
+167:     String? proofPhotoUrl,
+168:     bool? isSettled,
+169:     DateTime? settledAt,
+170:   }) => CompanyDispatchAssignment(
+171:     dispatchId: dispatchId,
+172:     jobId: jobId,
+173:     companyId: companyId,
+174:     assignedDriverId: assignedDriverId ?? this.assignedDriverId,
+175:     vehicleId: vehicleId ?? this.vehicleId,
+176:     status: status ?? this.status,
+177:     grossPayoutAmount: grossPayoutAmount,
+178:     companyNetShare: companyNetShare ?? this.companyNetShare,
+179:     driverCompensation: driverCompensation ?? this.driverCompensation,
+180:     proofPhotoUrl: proofPhotoUrl ?? this.proofPhotoUrl,
+181:     isSettled: isSettled ?? this.isSettled,
+182:     createdAt: createdAt,
+183:     settledAt: settledAt ?? this.settledAt,
+184:   );
+185: }
+
+FILE: lib\services\offline\tmg_store.dart
+LINES: 10540-10640
+10540:       businessId: activeBusinessId,
+10541:       action: 'PARTNER_SIGNED_OUT',
+10542:       details: 'Partner ${current.fullName} (${current.partnerId}) signed out',
+10543:     );
+10544:     notifyListeners();
+10545:   }
+10546: 
+10547:   PartnerJob createPartnerJob(
+10548:     PartnerJob job, {
+10549:     bool applyDefaultPlatformFee = false,
+10550:   }) {
+10551:     final effectiveJob =
+10552:         (applyDefaultPlatformFee && job.platformFeePercent == 0.0)
+10553:         ? job.copyWith(platformFeePercent: defaultMarketplaceFeePercent)
+10554:         : job;
+10555:     allPartnerJobs.insert(0, effectiveJob);
+10556:     _emitPartnerNotification(
+10557:       recipientId: 'ALL_VERIFIED',
+10558:       recipientRole: 'PARTNER',
+10559:       jobId: effectiveJob.jobId,
+10560:       type: 'JOB_POSTED',
+10561:       title: 'New Marketplace Job: ${effectiveJob.title}',
+10562:       body:
+10563:           '${effectiveJob.pickupLocation} -> ${effectiveJob.dropoffLocation} (${effectiveJob.currencyCode} ${effectiveJob.rewardAmount.toStringAsFixed(0)})',
+10564:     );
+10565:     _saveToDisk();
+10566:     notifyListeners();
+10567:     return effectiveJob;
+10568:   }
+10569: 
+10570:   String? acceptPartnerJob({
+10571:     required String jobId,
+10572:     required String partnerId,
+10573:     DateTime? asOf,
+10574:   }) {
+10575:     final now = asOf ?? DateTime.now();
+10576:     final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+10577:     if (pIdx == -1 || !allPartners[pIdx].isVerified) {
+10578:       return 'Only verified TMG Partners can accept open jobs.';
+10579:     }
+10580:     final partner = allPartners[pIdx];
+10581:     if (partner.isBlacklisted) {
+10582:       return 'Blacklisted partners cannot accept jobs.';
+10583:     }
+10584:     if (partner.complianceStatusAt(now) == PartnerComplianceStatus.expired) {
+10585:       return 'Partner compliance documents have expired. Renew KYC/license to accept jobs.';
+10586:     }
+10587:     if (partner.isContractBlockedAt(now)) {
+10588:       return 'Active partner contract is expired or terminated.';
+10589:     }
+10590:     if (!partner.availability.isAvailableAt(now)) {
+10591:       return 'Partner is offline, outside shift hours, or at max daily job capacity.';
+10592:     }
+10593:     final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+10594:     if (jIdx == -1 ||
+10595:         allPartnerJobs[jIdx].status != PartnerJobStatus.open ||
+10596:         (allPartnerJobs[jIdx].assignedPartnerId ?? '').isNotEmpty) {
+10597:       return 'This job is no longer available.';
+10598:     }
+10599:     if (allPartnerJobs[jIdx].requiredPartnerType != partner.type) {
+10600:       return 'This job requires a ${allPartnerJobs[jIdx].requiredPartnerType.label}.';
+10601:     }
+10602:     final acceptedJob = allPartnerJobs[jIdx].copyWith(
+10603:       status: PartnerJobStatus.assigned,
+10604:       assignedPartnerId: partnerId,
+10605:     );
+10606:     allPartnerJobs[jIdx] = acceptedJob;
+10607:     allPartners[pIdx] = partner.copyWith(
+10608:       activeJobs: partner.activeJobs + 1,
+10609:       totalAssignedJobs: partner.totalAssignedJobs + 1,
+10610:       availability: partner.availability.copyWith(
+10611:         currentActiveJobs: partner.availability.currentActiveJobs + 1,
+10612:       ),
+10613:     );
+10614:     _emitPartnerNotification(
+10615:       recipientId: acceptedJob.businessId,
+10616:       recipientRole: 'BUSINESS',
+10617:       jobId: acceptedJob.jobId,
+10618:       type: 'JOB_ACCEPTED',
+10619:       title: 'Partner Accepted: ${acceptedJob.title}',
+10620:       body: '${partner.fullName} is assigned and en route.',
+10621:     );
+10622:     final nextActive = partner.activeJobs + 1;
+10623:     allPartners[pIdx] = partner.copyWith(
+10624:       totalAssignedJobs: partner.totalAssignedJobs + 1,
+10625:       activeJobs: nextActive,
+10626:       weeklyJobs: partner.weeklyJobs + 1,
+10627:       monthlyJobs: partner.monthlyJobs + 1,
+10628:       availability: partner.availability.copyWith(
+10629:         currentActiveJobs: nextActive,
+10630:       ),
+10631:     );
+10632:     _saveToDisk();
+10633:     notifyListeners();
+10634:     return null;
+10635:   }
+10636: 
+10637:   String? submitPartnerJobForApproval({
+10638:     required String jobId,
+10639:     String? proofPhotoUrl,
+10640:     String? signatureData,
+
+FILE: lib\features\authentication\app_lock_entry_screen.dart
+LINES: 1-100
+1: import '../partners/delivery_company_fleet_screen.dart';
+2: 
+3: import 'package:hive_flutter/hive_flutter.dart';
+4: import 'package:flutter/services.dart';
+5: 
+6: import '../../models/partners/partner_profile.dart';
+7: import '../partners/partner_onboarding_sheet.dart';
+8: import '../partners/partner_hub_screen.dart';
+9: import '../../services/security/enterprise_sso_service.dart';
+10: 
+11: import 'package:flutter/foundation.dart' show kIsWeb;
+12: import 'package:local_auth/local_auth.dart';
+13: import 'package:flutter/material.dart';
+14: 
+15: import '../../core/config/market_config.dart';
+16: import '../../core/constants/business_types.dart';
+17: import '../../core/theme/app_theme.dart';
+18: import '../../core/utils/country_dial_service.dart';
+19: import '../../core/utils/currency_service.dart';
+20: import '../../models/business_model.dart';
+21: import '../../services/offline/tmg_store.dart';
+22: import '../../services/payments/payment_provider.dart';
+23: import '../../services/firebase/firebase_auth_guard.dart';
+24: import '../../services/firebase/firebase_tenant_provisioning_service.dart';
+25: import '../../widgets/country_phone_field.dart';
+26: import '../../widgets/tmg_brand_logo.dart';
+27: import '../platform_v2/domain/platform_v2_models.dart';
+28: import '../platform_v2/services/tmg_platform_v2_service.dart';
+29: import 'verified_email_identity_dialog.dart';
+30: 
+31: class TmgAppLockEntryScreen extends StatefulWidget {
+32:   final TmgStore store;
+33:   final MarketConfig initialMarketConfig;
+34:   final int initialTab;
+35:   final TmgAccountType? initialAccountType;
+36:   final String? initialPlanId;
+37:   final String? initialCurrencyCode;
+38: 
+39:   const TmgAppLockEntryScreen({
+40:     super.key,
+41:     required this.store,
+42:     required this.initialMarketConfig,
+43:     this.initialTab = 0,
+44:     this.initialAccountType,
+45:     this.initialPlanId,
+46:     this.initialCurrencyCode,
+47:   });
+48: 
+49:   @override
+50:   State<TmgAppLockEntryScreen> createState() => _TmgAppLockEntryScreenState();
+51: }
+52: 
+53: class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
+54:   int _tab = 0;
+55:   int _regStep = 0;
+56:   String _role = 'BOSS';
+57:   late final MarketConfig _marketCfg = widget.initialMarketConfig;
+58:   String? _errorMsg;
+59:   bool _showSuperAdminChip = false;
+60:   bool _showOtherLoginOptions = false;
+61:   bool _biometricAvailable = false;
+62:   String _biometricLabel = 'Unlock with Fingerprint / Face ID';
+63:   final LocalAuthentication _localAuth = LocalAuthentication();
+64: 
+65:   TmgAccountType _regAccountType = TmgAccountType.business;
+66:   String _selectedPlanId = 'business';
+67:   String? _hoveredPlanId;
+68:   TmgAccountType? _hoveredAccountType;
+69:   BusinessType _regSector = BusinessType.retail;
+70:   bool _regPayNow = false;
+71:   bool _regAcceptedTerms = true;
+72:   bool _showSuccessCard = false;
+73:   bool _cloudProvisioningBusy = false;
+74:   bool _cloudOwnerProvisioned = false;
+75:   String? _cloudProvisioningMessage;
+76:   bool _hasResumableDraft = false;
+77: 
+78:   String? _createdBusinessId;
+79:   String _createdPhone = '';
+80:   String _createdPin = '';
+81:   String _createdWorkspaceName = '';
+82:   String _createdPlanName = '';
+83:   String _createdCurrency = 'USD';
+84:   String _createdScopeSummary = '';
+85:   TmgAccountType _createdType = TmgAccountType.business;
+86:   String _createdPlanId = 'business';
+87: 
+88:   final _phoneCtrl = TextEditingController();
+89:   String _fullSignInPhone = '';
+90:   final _pinCtrl = TextEditingController();
+91:   String? _selectedBranchId;
+92: 
+93:   final _regBizCtrl = TextEditingController();
+94:   final _regOwnerCtrl = TextEditingController();
+95:   final _regPhoneCtrl = TextEditingController();
+96:   String _fullRegPhone = '';
+97:   final _regBranchCtrl = TextEditingController(text: 'Main Branch');
+98:   final _regOpenTimeCtrl = TextEditingController(text: '08:00');
+99:   final _regCloseTimeCtrl = TextEditingController(text: '21:00');
+100:   final _regOwnerPinCtrl = TextEditingController();
+
+========================================
+27 AUDIT LIMITATIONS
+========================================
+Static inspection does not prove end-to-end functionality.
+Company ownership requires negative authorization tests.
+Supplier integration requires actual order-chain verification.
+Delivery proof requires real image/OTP verification.
+Settlement requires financial reconciliation.
+Cross-device persistence requires runtime verification.
+No application source code was changed.

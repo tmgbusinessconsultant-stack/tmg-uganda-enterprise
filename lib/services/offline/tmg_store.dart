@@ -1,3 +1,4 @@
+import '../../models/delivery_company_models.dart';
 import '../logistics/delivery_company_fleet_service.dart';
 import '../marketplace/customer_marketplace_service.dart';
 import '../finance/financial_reconciliation_service.dart';
@@ -6782,6 +6783,13 @@ class TmgStore extends ChangeNotifier {
           ),
         );
     }
+    final rawDeliveryCompanies = _box!.get('delivery_companies_v1');
+    if (rawDeliveryCompanies is String && rawDeliveryCompanies.isNotEmpty) {
+      final decoded = jsonDecode(rawDeliveryCompanies);
+      if (decoded is Map) {
+        deliveryCompanies.hydrateFromJson(Map<String, dynamic>.from(decoded));
+      }
+    }
     notifyListeners();
   }
 
@@ -7002,6 +7010,10 @@ class TmgStore extends ChangeNotifier {
         await _box!.put(
           'partner_disputes_v2',
           allPartnerDisputes.map((e) => e.toJson()).toList(),
+        );
+        await _box!.put(
+          'delivery_companies_v1',
+          jsonEncode(deliveryCompanies.toJson()),
         );
         if (!_applyingCloudSnapshot &&
             FirebaseSyncService.isFirebaseReady &&
@@ -11302,5 +11314,361 @@ class TmgStore extends ChangeNotifier {
       customerEmail: customerEmail,
       launchExternalCheckout: launchExternalCheckout,
     );
+  }
+
+  // =========================================================================
+  // AUDIT 13: AUTHORITATIVE 3PL DELIVERY COMPANY & SUPPLIER CHAIN OPERATIONS
+  // =========================================================================
+
+  ({String? error, PartnerJob? job}) dispatchSupplierOrderVia3pl({
+    required String supplierOrderId,
+    required double deliveryFee,
+    String? pickupLocation,
+    String? deliveryOtp,
+  }) {
+    final oIdx = allSupplierOrders.indexWhere((o) => o.id == supplierOrderId);
+    if (oIdx == -1) {
+      return (error: 'Supplier order $supplierOrderId not found.', job: null);
+    }
+    final order = allSupplierOrders[oIdx];
+    if (order.status != SupplierOrderStatus.accepted &&
+        order.status != SupplierOrderStatus.preparing) {
+      return (
+        error: 'Supplier order must be accepted before dispatching to 3PL logistics.',
+        job: null,
+      );
+    }
+    if ((order.linkedPartnerJobId ?? '').isNotEmpty) {
+      return (
+        error:
+            'Supplier order ${order.id} is already linked to job ${order.linkedPartnerJobId}.',
+        job: null,
+      );
+    }
+    if (deliveryFee <= 0) {
+      return (error: 'Delivery fee must be greater than zero.', job: null);
+    }
+
+    final resolvedOtp = (deliveryOtp != null && deliveryOtp.trim().isNotEmpty)
+        ? deliveryOtp.trim()
+        : (order.handoverOtp.trim().isNotEmpty
+              ? order.handoverOtp.trim()
+              : '4829');
+    final jobId = 'job_so_${order.id}_${DateTime.now().microsecondsSinceEpoch}';
+    final job = PartnerJob(
+      jobId: jobId,
+      businessId: order.companyId,
+      branchId: order.branchId,
+      category: PartnerJobCategory.stockDelivery,
+      requiredPartnerType: PartnerType.deliveryRider,
+      title: 'Supplier Order ${order.id} (${order.supplierName})',
+      description:
+          'Deliver ${order.items.length} line item(s) to ${order.branchName}',
+      pickupLocation:
+          (pickupLocation != null && pickupLocation.trim().isNotEmpty)
+          ? pickupLocation.trim()
+          : order.supplierName,
+      dropoffLocation: order.dropOffLabel.trim().isNotEmpty
+          ? order.dropOffLabel.trim()
+          : order.branchName,
+      rewardAmount: deliveryFee,
+      platformFeePercent: 10.0,
+      currencyCode: order.currencyCode,
+      deliveryOtp: resolvedOtp,
+      createdAt: DateTime.now(),
+    );
+
+    allPartnerJobs.insert(0, job);
+    allSupplierOrders[oIdx] = order.copyWith(
+      status: SupplierOrderStatus.onTheWay,
+      handoverOtp: resolvedOtp,
+      linkedPartnerJobId: jobId,
+      timeline: [
+        ...order.timeline,
+        'Dispatched to 3PL Logistics Board (Job $jobId)',
+      ],
+    );
+
+    _emitPartnerNotification(
+      recipientId: order.companyId,
+      recipientRole: 'BOSS',
+      type: 'LOGISTICS_DISPATCH',
+      title: 'Supplier Order Dispatched to 3PL',
+      body: 'Order ${order.id} posted to verified 3PL delivery companies.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return (error: null, job: job);
+  }
+
+  List<PartnerJob> claimableDeliveryJobsForCompany(String companyId) {
+    final company = deliveryCompanies.companyById(companyId);
+    if (company == null || !company.isVerified || company.isSuspended) {
+      return const [];
+    }
+    return allPartnerJobs
+        .where(
+          (j) =>
+              j.status == PartnerJobStatus.open &&
+              (j.assignedPartnerId ?? '').isEmpty &&
+              j.requiredPartnerType == PartnerType.deliveryRider &&
+              j.currencyCode.trim().toUpperCase() ==
+                  company.currencyCode.trim().toUpperCase(),
+        )
+        .toList(growable: false);
+  }
+
+  String? claimPartnerJobForDeliveryCompany({
+    required String companyId,
+    required String jobId,
+  }) {
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return 'Delivery job not found.';
+    final job = allPartnerJobs[jIdx];
+
+    final linkedOrderIdx = allSupplierOrders.indexWhere(
+      (o) => o.linkedPartnerJobId == jobId,
+    );
+    final linkedOrderId = linkedOrderIdx != -1
+        ? allSupplierOrders[linkedOrderIdx].id
+        : null;
+
+    final claim = deliveryCompanies.acceptJobForCompany(
+      companyId: companyId,
+      job: job,
+      linkedSupplierOrderId: linkedOrderId,
+    );
+    if (claim.error != null) return claim.error;
+
+    allPartnerJobs[jIdx] = job.copyWith(
+      status: PartnerJobStatus.assigned,
+      assignedPartnerId: companyId,
+    );
+    if (linkedOrderIdx != -1) {
+      allSupplierOrders[linkedOrderIdx] = allSupplierOrders[linkedOrderIdx]
+          .copyWith(
+            linkedDeliveryCompanyId: companyId,
+            timeline: [
+              ...allSupplierOrders[linkedOrderIdx].timeline,
+              'Claimed by 3PL Company $companyId',
+            ],
+          );
+    }
+
+    _emitPartnerNotification(
+      recipientId: job.businessId,
+      recipientRole: 'BOSS',
+      type: '3PL_JOB_CLAIMED',
+      title: 'Delivery Job Claimed by 3PL Fleet',
+      body: 'Job ${job.jobId} was accepted by 3PL company $companyId.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? assignDriverToCompanyDispatch({
+    required String companyId,
+    required String jobId,
+    required String driverId,
+    String? vehicleId,
+  }) {
+    final err = deliveryCompanies.assignOrReassignDriver(
+      companyId: companyId,
+      jobId: jobId,
+      driverId: driverId,
+      vehicleId: vehicleId,
+    );
+    if (err != null) return err;
+
+    final drivers = deliveryCompanies.driversForCompany(companyId);
+    CompanyDriverAccount? driver;
+    for (final d in drivers) {
+      if (d.driverId == driverId) {
+        driver = d;
+        break;
+      }
+    }
+    final dispatch = deliveryCompanies.dispatchForJob(jobId);
+    String plate = '';
+    if (dispatch?.vehicleId != null) {
+      for (final v in deliveryCompanies.vehiclesForCompany(companyId)) {
+        if (v.vehicleId == dispatch!.vehicleId) {
+          plate = v.plateNumber;
+          break;
+        }
+      }
+    }
+
+    final linkedOrderIdx = allSupplierOrders.indexWhere(
+      (o) => o.linkedPartnerJobId == jobId,
+    );
+    if (linkedOrderIdx != -1 && driver != null) {
+      allSupplierOrders[linkedOrderIdx] = allSupplierOrders[linkedOrderIdx]
+          .copyWith(
+            driverName: driver.fullName,
+            driverPhone: driver.phone,
+            vehiclePlate: plate,
+            timeline: [
+              ...allSupplierOrders[linkedOrderIdx].timeline,
+              'Driver ${driver.fullName} ($plate) assigned by 3PL',
+            ],
+          );
+    }
+
+    _emitPartnerNotification(
+      recipientId: driverId,
+      recipientRole: '3PL_DRIVER',
+      type: 'DRIVER_DISPATCHED',
+      title: 'New Fleet Dispatch Assigned',
+      body: 'You have been assigned delivery job $jobId.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? confirmDriverPickupForCompany({
+    required String companyId,
+    required String jobId,
+    required String driverId,
+    double? pickupLat,
+    double? pickupLng,
+  }) {
+    final err = deliveryCompanies.confirmDriverPickup(
+      companyId: companyId,
+      jobId: jobId,
+      driverId: driverId,
+      pickupLat: pickupLat,
+      pickupLng: pickupLng,
+    );
+    if (err != null) return err;
+
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx != -1) {
+      allPartnerJobs[jIdx] = allPartnerJobs[jIdx].copyWith(
+        status: PartnerJobStatus.pickedUp,
+      );
+    }
+    final linkedOrderIdx = allSupplierOrders.indexWhere(
+      (o) => o.linkedPartnerJobId == jobId,
+    );
+    if (linkedOrderIdx != -1) {
+      allSupplierOrders[linkedOrderIdx] = allSupplierOrders[linkedOrderIdx]
+          .copyWith(
+            lastLat: pickupLat,
+            lastLng: pickupLng,
+            lastLocationAt: DateTime.now(),
+            timeline: [
+              ...allSupplierOrders[linkedOrderIdx].timeline,
+              'Picked up by 3PL driver $driverId',
+            ],
+          );
+    }
+
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? completeCompanyDeliveryAndSettle({
+    required String companyId,
+    required String jobId,
+    required String proofPhotoDataUri,
+    String? driverId,
+    String? providedOtp,
+    double? dropoffLat,
+    double? dropoffLng,
+  }) {
+    final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+    if (jIdx == -1) return 'Delivery job not found.';
+    final job = allPartnerJobs[jIdx];
+
+    final settleErr = deliveryCompanies.completeDeliveryAndSettle(
+      companyId: companyId,
+      jobId: jobId,
+      proofPhotoDataUri: proofPhotoDataUri,
+      driverId: driverId,
+      providedOtp: providedOtp,
+      dropoffLat: dropoffLat,
+      dropoffLng: dropoffLng,
+    );
+    if (settleErr != null) return settleErr;
+
+    final dispatch = deliveryCompanies.dispatchForJob(jobId)!;
+    allPartnerJobs[jIdx] = job.copyWith(
+      status: PartnerJobStatus.delivered,
+      proofPhotoUrl: proofPhotoDataUri.trim(),
+      completedAt: DateTime.now(),
+    );
+
+    // Post authoritative PartnerWallet ledger entries for Company & Driver
+    final currentCompanyWallet =
+        allPartnerWallets[companyId] ??
+        PartnerWallet(
+          partnerId: companyId,
+          currencyCode: dispatch.currencyCode,
+        );
+    allPartnerWallets[companyId] = currentCompanyWallet.creditJobPayout(
+      jobId: jobId,
+      sourceCategory: '3PL Company Net Share',
+      amount: dispatch.companyNetShare,
+    );
+
+    final resolvedDriverId = dispatch.assignedDriverId!;
+    final currentDriverWallet =
+        allPartnerWallets[resolvedDriverId] ??
+        PartnerWallet(
+          partnerId: resolvedDriverId,
+          currencyCode: dispatch.currencyCode,
+        );
+    allPartnerWallets[resolvedDriverId] = currentDriverWallet.creditJobPayout(
+      jobId: jobId,
+      sourceCategory: '3PL Driver Delivery Payout',
+      amount: dispatch.driverCompensation,
+    );
+
+    // Record platform commission in partner revenue ledger
+    if (job.platformFeeAmount > 0) {
+      allPartnerRevenueLedger.insert(0, {
+        'jobId': jobId,
+        'businessId': job.businessId,
+        'partnerId': companyId,
+        'source': '3PL_DELIVERY',
+        'currencyCode': dispatch.currencyCode,
+        'grossAmount': job.rewardAmount,
+        'platformCommission': job.platformFeeAmount,
+        'partnerNet': dispatch.grossPayoutAmount,
+        'recordedAt': DateTime.now().toIso8601String(),
+      });
+    }
+
+    final linkedOrderIdx = allSupplierOrders.indexWhere(
+      (o) => o.linkedPartnerJobId == jobId,
+    );
+    if (linkedOrderIdx != -1) {
+      allSupplierOrders[linkedOrderIdx] = allSupplierOrders[linkedOrderIdx]
+          .copyWith(
+            lastLat: dropoffLat,
+            lastLng: dropoffLng,
+            lastLocationAt: DateTime.now(),
+            deliveryNote: 'Delivered & verified by 3PL company $companyId',
+            timeline: [
+              ...allSupplierOrders[linkedOrderIdx].timeline,
+              'Delivered with verified photo proof & OTP by 3PL company $companyId',
+            ],
+          );
+    }
+
+    _emitPartnerNotification(
+      recipientId: job.businessId,
+      recipientRole: 'BOSS',
+      type: '3PL_DELIVERED',
+      title: '3PL Delivery Completed & Verified',
+      body: 'Job $jobId delivered with verified photo proof and settled.',
+    );
+    _saveToDisk();
+    notifyListeners();
+    return null;
   }
 }

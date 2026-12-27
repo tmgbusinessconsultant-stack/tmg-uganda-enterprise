@@ -180,6 +180,8 @@ class SupplierOrder {
   final String vehiclePlate;
   final double? acceptedAmount;
   final bool inventorySynced;
+  final String? linkedPartnerJobId;
+  final String? linkedDeliveryCompanyId;
   final List<String> timeline;
 
   const SupplierOrder({
@@ -215,6 +217,8 @@ class SupplierOrder {
     this.vehiclePlate = '',
     this.acceptedAmount,
     this.inventorySynced = false,
+    this.linkedPartnerJobId,
+    this.linkedDeliveryCompanyId,
     this.timeline = const [],
   });
 
@@ -236,6 +240,8 @@ class SupplierOrder {
     String? vehiclePlate,
     double? acceptedAmount,
     bool? inventorySynced,
+    String? linkedPartnerJobId,
+    String? linkedDeliveryCompanyId,
     List<String>? timeline,
     DateTime? updatedAt,
   }) {
@@ -274,6 +280,9 @@ class SupplierOrder {
       vehiclePlate: vehiclePlate ?? this.vehiclePlate,
       acceptedAmount: acceptedAmount ?? this.acceptedAmount,
       inventorySynced: inventorySynced ?? this.inventorySynced,
+      linkedPartnerJobId: linkedPartnerJobId ?? this.linkedPartnerJobId,
+      linkedDeliveryCompanyId:
+          linkedDeliveryCompanyId ?? this.linkedDeliveryCompanyId,
       timeline: timeline ?? this.timeline,
     );
   }
@@ -311,6 +320,8 @@ class SupplierOrder {
     'vehiclePlate': vehiclePlate,
     'acceptedAmount': acceptedAmount,
     'inventorySynced': inventorySynced,
+    'linkedPartnerJobId': linkedPartnerJobId,
+    'linkedDeliveryCompanyId': linkedDeliveryCompanyId,
     'timeline': timeline,
   };
 
@@ -357,6 +368,8 @@ class SupplierOrder {
     vehiclePlate: (m['vehiclePlate'] as String?) ?? '',
     acceptedAmount: (m['acceptedAmount'] as num?)?.toDouble(),
     inventorySynced: (m['inventorySynced'] as bool?) ?? false,
+    linkedPartnerJobId: m['linkedPartnerJobId'] as String?,
+    linkedDeliveryCompanyId: m['linkedDeliveryCompanyId'] as String?,
     timeline: List<String>.from((m['timeline'] as List?) ?? const []),
   );
 }

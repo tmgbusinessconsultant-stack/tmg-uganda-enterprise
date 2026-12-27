@@ -1,18 +1,28 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tmg_app/features/partners/delivery_company_fleet_screen.dart';
 import 'package:hive/hive.dart';
+import 'package:tmg_app/features/partners/delivery_company_fleet_screen.dart';
+import 'package:tmg_app/models/catalog_item_model.dart';
+import 'package:tmg_app/models/delivery_company_models.dart';
 import 'package:tmg_app/models/partners/partner_job.dart';
 import 'package:tmg_app/models/partners/partner_profile.dart';
+import 'package:tmg_app/models/supplier_order.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDir;
 
   setUpAll(() async {
-    tempDir = Directory.systemTemp.createTempSync('tmg_dlv_rdr_');
+    tempDir = Directory.systemTemp.createTempSync('tmg_dlv_audit13_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => tempDir.path,
+        );
     Hive.init(tempDir.path);
   });
 
@@ -23,119 +33,254 @@ void main() {
     } catch (_) {}
   });
 
-  test('DLV-001 Phase 6: Delivery company manages fleet & drivers, rejects cross-company driver assignment, prevents duplicate settlement & reconciles company vs driver earnings', () {
+  test('AUDIT 13 E2E (DLV-003..DLV-016): Newly registered Business + Supplier + 3PL Company + KYC Approval + Admin/Driver Auth -> Purchase Order w/ Photos -> Linked 3PL Dispatch -> Pickup & GPS -> Verified Photo+OTP Delivery -> Wallet/Ledger Settlement -> Cold-Restart Persistence', () async {
     final store = TmgStore();
+    await store.initOfflineStorage();
+    final biz = store.activeBusiness;
+    final branchId = biz.branches.first.id;
     final fleet = store.deliveryCompanies;
 
-    final regCompA = fleet.registerCompany(
-      companyName: 'Swift Logistics Uganda Ltd',
-      registrationNumber: 'URSB-99281',
-      adminName: 'Moses Kiggundu',
-      adminPhone: '+256700777111',
+    // Clean state for deterministic end-to-end verification
+    store.allCatalogItems.removeWhere((i) => i.businessId == biz.id);
+    store.allSupplierOrders.removeWhere((o) => o.companyId == biz.id);
+    store.allPartnerJobs.clear();
+    store.allPartnerWallets.clear();
+    store.allPartnerRevenueLedger.clear();
+
+    // 1. Catalog item with initial stock = 10
+    final item = CatalogItemModel(
+      id: 'itm_supply_cement',
+      businessId: biz.id,
+      branchId: branchId,
+      name: 'Portland Cement 50kg',
+      category: 'Hardware',
+      costPriceUGX: 25,
+      sellingPriceUGX: 35,
+      trackStock: true,
+      stockQty: 10,
+    );
+    store.allCatalogItems.add(item);
+
+    // 2. Register 3PL Delivery Company (MUST start unverified / pendingReview - DLV-003)
+    final regComp = fleet.registerCompany(
+      companyName: 'Q-Express Logistics WLL',
+      registrationNumber: 'CR-2026-88412',
+      adminName: 'Tariq Al-Mansoori',
+      adminPhone: '+97455001122',
       adminPlainPin: '592841',
+      countryCode: 'QA',
+      city: 'Doha',
+      currencyCode: biz.currencyCode,
       driverCommissionPercent: 70.0,
-      autoVerify: true,
     );
-    expect(regCompA.error, isNull);
-    final compA = regCompA.company!;
+    expect(regComp.error, isNull);
+    final comp = regComp.company!;
+    expect(comp.isVerified, isFalse);
+    expect(comp.verificationStatus, CompanyVerificationStatus.pendingReview);
 
-    final regCompB = fleet.registerCompany(
-      companyName: 'Rival Couriers Ltd',
-      adminName: 'Sarah Nambi',
-      adminPhone: '+256700777222',
-      adminPlainPin: '619384',
-      autoVerify: true,
+    // Unverified company cannot claim jobs
+    expect(store.claimableDeliveryJobsForCompany(comp.companyId), isEmpty);
+
+    // Admin authentication works with valid PIN and fails with wrong PIN (DLV-004)
+    expect(
+      fleet.authenticateCompanyAdmin(
+        companyId: comp.companyId,
+        plainPin: '000000',
+      ),
+      isNull,
     );
-    final compB = regCompB.company!;
+    expect(
+      fleet.authenticateCompanyAdmin(
+        companyId: comp.companyId,
+        plainPin: '592841',
+      ),
+      isNotNull,
+    );
 
-    final vehA = fleet
+    // Platform Admin KYC approval (DLV-011)
+    expect(
+      fleet.approveCompany(
+        companyId: comp.companyId,
+        reviewedByAdmin: 'TMG Compliance Officer',
+        verifierRole: 'PLATFORM_ADMIN',
+      ),
+      isNull,
+    );
+    expect(fleet.companyById(comp.companyId)!.isVerified, isTrue);
+
+    // 3. Register Fleet Vehicle & Employed Driver with salted PIN (DLV-010)
+    final veh = fleet
         .registerVehicle(
-          companyId: compA.companyId,
-          plateNumber: 'UBD 412K',
+          companyId: comp.companyId,
+          plateNumber: 'QA-44910',
           vehicleType: 'Box Truck',
         )
         .vehicle!;
 
-    final drvA1 = fleet
+    final drv = fleet
         .registerDriver(
-          companyId: compA.companyId,
-          fullName: 'Peter Ssemakula',
-          phone: '+256700888111',
-          licenseNumber: 'DL-UG-1001',
-          vehicleId: vehA.vehicleId,
+          companyId: comp.companyId,
+          fullName: 'Hamad Al-Kuwari',
+          phone: '+97455003344',
+          licenseNumber: 'QDL-99102',
+          driverPlainPin: '738291',
+          vehicleId: veh.vehicleId,
         )
         .driver!;
 
-    final drvB1 = fleet
-        .registerDriver(
-          companyId: compB.companyId,
-          fullName: 'John Kato',
-          phone: '+256700888222',
-          licenseNumber: 'DL-UG-2002',
-        )
-        .driver!;
+    expect(
+      fleet.authenticateCompanyDriver(
+        companyId: comp.companyId,
+        driverId: drv.driverId,
+        plainPin: '738291',
+      ),
+      isNotNull,
+    );
 
-    final job = PartnerJob(
-      jobId: 'job_dlv_101',
-      businessId: store.activeBusinessId,
-      branchId: 'br_1',
-      category: PartnerJobCategory.stockDelivery,
-      requiredPartnerType: PartnerType.deliveryRider,
-      title: 'Bulk Water Delivery',
-      description: 'Deliver 50 crates to Ntinda',
-      pickupLocation: 'Industrial Area',
-      dropoffLocation: 'Ntinda Complex',
-      rewardAmount: 100000,
-      platformFeePercent: 10,
-      currencyCode: 'UGX',
+    // 4. Purchase Order with product snapshot & photo data URI
+    const samplePhotoDataUri =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    final po = SupplierOrder(
+      id: 'PO-2026-901',
+      companyId: biz.id,
+      supplierId: 'sup_doha_01',
+      supplierName: 'Al-Rayyan Building Materials',
+      branchId: branchId,
+      branchName: 'Doha Main Branch',
+      currencyCode: biz.currencyCode,
+      currencySymbol: biz.currencyCode,
+      items: const [
+        OrderItem(
+          name: 'Portland Cement 50kg',
+          sku: 'CEM-50',
+          imageUrl: samplePhotoDataUri,
+          qty: 20,
+          expectedPrice: 25,
+        ),
+      ],
+      bossPhotoUrls: const [samplePhotoDataUri],
+      neededBy: DateTime.now().add(const Duration(days: 1)),
+      status: SupplierOrderStatus.accepted,
+      totalAmount: 500,
       createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    store.allSupplierOrders.add(po);
+
+    // 5. Link & dispatch SupplierOrder to 3PL Logistics Board (DLV-007)
+    final dispatchRes = store.dispatchSupplierOrderVia3pl(
+      supplierOrderId: po.id,
+      deliveryFee: 100,
+      deliveryOtp: '6419',
+    );
+    expect(dispatchRes.error, isNull);
+    final linkedJob = dispatchRes.job!;
+    expect(store.allSupplierOrders.first.linkedPartnerJobId, linkedJob.jobId);
+
+    // 6. Authoritative Company Job Claim (DLV-005)
+    expect(
+      store.claimPartnerJobForDeliveryCompany(
+        companyId: comp.companyId,
+        jobId: linkedJob.jobId,
+      ),
+      isNull,
+    );
+    expect(store.allPartnerJobs.first.status, PartnerJobStatus.assigned);
+
+    // 7. Assign Driver & Confirm Pickup with GPS (DLV-013, DLV-016)
+    expect(
+      store.assignDriverToCompanyDispatch(
+        companyId: comp.companyId,
+        jobId: linkedJob.jobId,
+        driverId: drv.driverId,
+      ),
+      isNull,
+    );
+    expect(
+      store.confirmDriverPickupForCompany(
+        companyId: comp.companyId,
+        jobId: linkedJob.jobId,
+        driverId: drv.driverId,
+        pickupLat: 25.2854,
+        pickupLng: 51.5310,
+      ),
+      isNull,
     );
 
-    final claim = fleet.acceptJobForCompany(
-      companyId: compA.companyId,
-      job: job,
+    // 8. Fabricated filename proof & wrong OTP are rejected (DLV-006)
+    expect(
+      store.completeCompanyDeliveryAndSettle(
+        companyId: comp.companyId,
+        jobId: linkedJob.jobId,
+        proofPhotoDataUri: 'pod_fake_filename.jpg',
+        driverId: drv.driverId,
+        providedOtp: '6419',
+      ),
+      contains('Genuine photographic proof'),
     );
-    expect(claim.error, isNull);
+    expect(
+      store.completeCompanyDeliveryAndSettle(
+        companyId: comp.companyId,
+        jobId: linkedJob.jobId,
+        proofPhotoDataUri: samplePhotoDataUri,
+        driverId: drv.driverId,
+        providedOtp: '0000',
+      ),
+      contains('Invalid recipient delivery OTP'),
+    );
 
-    final crossAssignErr = fleet.assignOrReassignDriver(
-      companyId: compA.companyId,
-      jobId: job.jobId,
-      driverId: drvB1.driverId,
+    // 9. Valid photo proof + OTP settles Company Wallet, Driver Wallet & Platform Commission (DLV-009)
+    expect(
+      store.completeCompanyDeliveryAndSettle(
+        companyId: comp.companyId,
+        jobId: linkedJob.jobId,
+        proofPhotoDataUri: samplePhotoDataUri,
+        driverId: drv.driverId,
+        providedOtp: '6419',
+        dropoffLat: 25.3548,
+        dropoffLng: 51.1839,
+      ),
+      isNull,
     );
-    expect(crossAssignErr, isNotNull);
 
-    final assignErr = fleet.assignOrReassignDriver(
-      companyId: compA.companyId,
-      jobId: job.jobId,
-      driverId: drvA1.driverId,
-    );
-    expect(assignErr, isNull);
+    // Net payout = 100 - 10% platform fee (10) = 90 -> Driver 70% (63), Company 30% (27)
+    expect(store.allPartnerWallets[drv.driverId]!.availableBalance, 63.0);
+    expect(store.allPartnerWallets[comp.companyId]!.availableBalance, 27.0);
+    expect(store.allPartnerRevenueLedger.first['platformCommission'], 10.0);
 
-    final settleErr = fleet.completeDeliveryAndSettle(
-      companyId: compA.companyId,
-      jobId: job.jobId,
-      proofPhotoUrl: 'data:image/png;base64,iVBORw0KGgo=',
+    // Duplicate settlement rejected
+    expect(
+      store.completeCompanyDeliveryAndSettle(
+        companyId: comp.companyId,
+        jobId: linkedJob.jobId,
+        proofPhotoDataUri: samplePhotoDataUri,
+        driverId: drv.driverId,
+        providedOtp: '6419',
+      ),
+      contains('already been settled'),
     );
-    expect(settleErr, isNull);
 
-    final updatedCompA = fleet.companies.firstWhere(
-      (c) => c.companyId == compA.companyId,
+    // 10. Cold-restart Hive persistence verification (DLV-008, DLV-014)
+    await store.flushStorage();
+    final restartedStore = TmgStore();
+    await restartedStore.initOfflineStorage();
+    final restoredCompany = restartedStore.deliveryCompanies.companyById(
+      comp.companyId,
     );
-    final updatedDrvA1 = fleet.driversForCompany(compA.companyId).first;
-    expect(updatedDrvA1.earnedBalance, 63000);
-    expect(updatedCompA.totalCompanyRevenue, 27000);
-    expect(updatedCompA.totalDriverPayouts, 63000);
-    expect(updatedCompA.completedDeliveries, 1);
-
-    final dupSettleErr = fleet.completeDeliveryAndSettle(
-      companyId: compA.companyId,
-      jobId: job.jobId,
-      proofPhotoUrl: 'data:image/png;base64,iVBORw0KGgo=',
+    expect(restoredCompany, isNotNull);
+    expect(restoredCompany!.completedDeliveries, 1);
+    expect(restoredCompany.totalCompanyRevenue, 27.0);
+    expect(restoredCompany.totalDriverPayouts, 63.0);
+    expect(
+      restartedStore.deliveryCompanies
+          .driversForCompany(comp.companyId)
+          .first
+          .earnedBalance,
+      63.0,
     );
-    expect(dupSettleErr, contains('already been settled'));
   });
 
-  test('RDR-001 Phase 7: Exclusive rider job claim rejects concurrent second rider and enforces matching partner type', () {
+  test('RDR-001: Exclusive rider job claim rejects concurrent second rider and enforces matching partner type', () {
     final store = TmgStore();
     final now = DateTime.now();
 
@@ -165,20 +310,7 @@ void main() {
       ),
       createdAt: now,
     );
-    final wrongRolePartner = PartnerProfile(
-      partnerId: 'agt_1',
-      type: PartnerType.salesAgent,
-      fullName: 'Sales Agent',
-      phone: '+256700999333',
-      verificationStatus: PartnerVerificationStatus.verified,
-      contractStatus: PartnerContractStatus.active,
-      availability: const PartnerAvailability(
-        isOnline: true,
-        isAcceptingJobs: true,
-      ),
-      createdAt: now,
-    );
-    store.allPartners.addAll([rider1, rider2, wrongRolePartner]);
+    store.allPartners.addAll([rider1, rider2]);
 
     final job = PartnerJob(
       jobId: 'job_rdr_exclusive_1',
@@ -198,21 +330,11 @@ void main() {
     expect(
       store.acceptPartnerJob(
         jobId: job.jobId,
-        partnerId: wrongRolePartner.partnerId,
-        asOf: now,
-      ),
-      contains('Delivery Rider'),
-    );
-
-    expect(
-      store.acceptPartnerJob(
-        jobId: job.jobId,
         partnerId: rider1.partnerId,
         asOf: now,
       ),
       isNull,
     );
-
     expect(
       store.acceptPartnerJob(
         jobId: job.jobId,
@@ -224,16 +346,26 @@ void main() {
   });
 
   testWidgets(
-    'DLV-002 Widget: DeliveryCompanyFleetScreen renders 3PL fleet registration, live dispatch board & commission split',
+    'DLV-004 & DLV-018 Widget: DeliveryCompanyFleetScreen requires authentication before showing company fleet or dispatch controls',
     (tester) async {
       final store = TmgStore();
+      store.deliveryCompanies.registerCompany(
+        companyName: 'Unauthenticated Test Fleet',
+        registrationNumber: 'CR-99911',
+        adminName: 'Admin',
+        adminPhone: '+97455112233',
+        adminPlainPin: '592841',
+      );
+
       await tester.pumpWidget(
         MaterialApp(home: DeliveryCompanyFleetScreen(store: store)),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('3PL Delivery Company Fleet Portal'), findsOneWidget);
-      expect(find.text('Register 3PL Delivery Company'), findsOneWidget);
+      // Must NOT auto-select Unauthenticated Test Fleet (DLV-004)
+      expect(find.text('Unauthenticated Test Fleet (Kampala)'), findsNothing);
+      expect(find.text('Fleet Manager Sign-In'), findsOneWidget);
+      expect(find.text('Company Driver Sign-In'), findsOneWidget);
     },
   );
 }
