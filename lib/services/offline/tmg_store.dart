@@ -8167,28 +8167,60 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
-  /// Expected net cash for today in a branch
-  double expectedShiftCashForBranch(String branchId) {
+  /// Today's tender totals by payment method for a branch (split-aware).
+  Map<PaymentMethod, double> shiftTenderSummaryForBranch(String branchId) {
     final now = DateTime.now();
-    final todayCashSales = allReceipts
+    final totals = <PaymentMethod, double>{};
+    for (final r in allReceipts.where(
+      (r) =>
+          r.businessId == activeBusinessId &&
+          r.branchId == branchId &&
+          r.status != ReceiptStatus.voided &&
+          r.status != ReceiptStatus.cancelled &&
+          r.createdAt.year == now.year &&
+          r.createdAt.month == now.month &&
+          r.createdAt.day == now.day,
+    )) {
+      if (r.paymentTenders.isEmpty) {
+        totals[r.paymentMethod] =
+            (totals[r.paymentMethod] ?? 0) + r.finalTotalUGX;
+      } else {
+        for (final t in r.paymentTenders) {
+          totals[t.method] = (totals[t.method] ?? 0) + t.amount;
+        }
+      }
+    }
+    return totals;
+  }
+
+  int shiftReceiptCountForBranch(String branchId) {
+    final now = DateTime.now();
+    return allReceipts
         .where(
           (r) =>
               r.businessId == activeBusinessId &&
               r.branchId == branchId &&
-              r.paymentMethod == PaymentMethod.cash &&
               r.status != ReceiptStatus.voided &&
               r.status != ReceiptStatus.cancelled &&
               r.createdAt.year == now.year &&
               r.createdAt.month == now.month &&
               r.createdAt.day == now.day,
         )
-        .fold(0.0, (acc, r) => acc + r.finalTotalUGX);
+        .length;
+  }
+
+  /// Expected net cash for today in a branch
+  double expectedShiftCashForBranch(String branchId) {
+    final now = DateTime.now();
+    final todayCashSales =
+        shiftTenderSummaryForBranch(branchId)[PaymentMethod.cash] ?? 0.0;
     final cashReceiptIds = allReceipts
         .where(
           (r) =>
               r.businessId == activeBusinessId &&
               r.branchId == branchId &&
-              r.paymentMethod == PaymentMethod.cash,
+              (r.paymentMethod == PaymentMethod.cash ||
+                  r.paymentTenders.any((t) => t.method == PaymentMethod.cash)),
         )
         .map((r) => r.id)
         .toSet();

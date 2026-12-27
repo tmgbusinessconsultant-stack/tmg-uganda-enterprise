@@ -2114,6 +2114,41 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           : TmgColors.statusRed,
                     ),
                   ),
+                  if (countedParsed != null) ...[
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Z-Summary (today)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                    Text(
+                      'Receipts: ${widget.store.shiftReceiptCountForBranch(branch.id)}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    ...widget.store
+                        .shiftTenderSummaryForBranch(branch.id)
+                        .entries
+                        .map(
+                          (e) => Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                e.key.displayName,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              Text(
+                                widget.store.formatMoney(e.value),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                  ],
                   if (needsSup) ...[
                     const SizedBox(height: 10),
                     TextField(
