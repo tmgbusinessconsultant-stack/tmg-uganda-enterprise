@@ -158,6 +158,7 @@ class _MarketingMediaStudioScreenState
   double _speed = 1.0;
   String _resizePreset = '1080x1920';
   bool _batchMode = false;
+  final List<String> _batchPaths = [];
   String _libraryGroup = 'Date';
   final _outputNameCtrl = TextEditingController();
   final _librarySearchCtrl = TextEditingController();
@@ -197,6 +198,18 @@ class _MarketingMediaStudioScreenState
     setState(() {
       _sourceName = picked.first.name;
       _sourcePath = picked.first.path;
+      if (_batchMode || _selected.name == 'Merge') {
+        for (final file in picked) {
+          final path = file.path;
+          if (path != null && path.isNotEmpty && !_batchPaths.contains(path)) {
+            _batchPaths.add(path);
+          }
+        }
+        _sourceName = '${_batchPaths.length} files selected';
+        _sourcePath = _batchPaths.isEmpty ? null : _batchPaths.first;
+      } else {
+        _batchPaths.clear();
+      }
     });
   }
 
@@ -311,8 +324,26 @@ class _MarketingMediaStudioScreenState
     });
   }
 
-  Future<void> _processImageTool() async {
-    final path = _sourcePath;
+  Future<void> _processBatch() async {
+    if (!_batchMode || _selected.name == 'Merge' || _batchPaths.isEmpty) {
+      await _processImageTool();
+      return;
+    }
+    var done = 0;
+    for (final path in List.of(_batchPaths)) {
+      await _processImageTool(path);
+      done++;
+      if (mounted) {
+        setState(
+          () => _lastResult =
+              'Batch: $done of ${_batchPaths.length} done. ${_lastResult ?? ''}',
+        );
+      }
+    }
+  }
+
+  Future<void> _processImageTool([String? pathOverride]) async {
+    final path = pathOverride ?? _sourcePath;
     if (path == null || path.isEmpty) {
       setState(() => _lastResult = 'Choose a file with a local path first.');
       return;
@@ -566,6 +597,33 @@ class _MarketingMediaStudioScreenState
           ),
         ),
         const SizedBox(height: 16),
+        if (_batchPaths.isNotEmpty) ...[
+          Wrap(
+            key: const Key('studio_batch_list'),
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final path in _batchPaths)
+                Chip(
+                  label: Text(path.split(Platform.pathSeparator).last),
+                  onDeleted: () => setState(() {
+                    _batchPaths.remove(path);
+                    _sourceName = _batchPaths.isEmpty
+                        ? null
+                        : '${_batchPaths.length} files selected';
+                    _sourcePath = _batchPaths.isEmpty
+                        ? null
+                        : _batchPaths.first;
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${_batchPaths.length} files. The settings below apply to every one.',
+          ),
+          const SizedBox(height: 8),
+        ],
         FutureBuilder<String?>(
           future: MarketingFfmpegService.version(),
           builder: (context, snapshot) {
@@ -694,7 +752,7 @@ class _MarketingMediaStudioScreenState
         ],
         FilledButton.icon(
           key: const Key('studio_process_button'),
-          onPressed: _sourceName == null ? null : _processImageTool,
+          onPressed: _sourceName == null ? null : _processBatch,
           icon: const Icon(Icons.play_arrow),
           label: Text('Process ${_selected.name}'),
         ),
