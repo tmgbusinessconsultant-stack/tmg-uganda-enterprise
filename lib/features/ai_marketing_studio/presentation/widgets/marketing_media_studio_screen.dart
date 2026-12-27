@@ -367,8 +367,16 @@ class _MarketingMediaStudioScreenState
     });
   }
 
-  Future<void> _processWithFfmpeg(String path) async {
+  String _cleanOutputPath(String path, String toolSlug, String ext) {
+    final dir = _saveDir ?? File(path).parent.path;
+    final fileName = path.split(Platform.pathSeparator).last;
+    final dot = fileName.lastIndexOf('.');
+    final base = dot > 0 ? fileName.substring(0, dot) : fileName;
     final stamp = DateTime.now().millisecondsSinceEpoch;
+    return '$dir${Platform.pathSeparator}${base}_tmg_${toolSlug}_$stamp.$ext';
+  }
+
+  Future<void> _processWithFfmpeg(String path) async {
     final toolSlug = _selected.name.toLowerCase().replaceAll(
       RegExp(r'[^a-z0-9]+'),
       '_',
@@ -379,17 +387,21 @@ class _MarketingMediaStudioScreenState
       'Remove silence',
       'Vocal remover',
     }.contains(_selected.name);
+    final toolName = _selected.name;
     final customName = _outputNameCtrl.text.trim();
-    final mergeDir = _saveDir ?? File(path).parent.path;
-    final outputPath = _selected.name == 'Merge'
-        ? '$mergeDir${Platform.pathSeparator}${customName.isEmpty ? 'tmg_merged_$stamp' : customName}.mp4'
+    final outputPath = _selected.name == 'Merge' && customName.isNotEmpty
+        ? '${_saveDir ?? File(path).parent.path}${Platform.pathSeparator}$customName.mp4'
         : _selected.name == 'Extract frames'
-        ? '${path}_tmg_${toolSlug}_$stamp%04d.png'
-        : '${path}_tmg_${toolSlug}_$stamp.${_selected.name == 'Convert'
-              ? _convertFormat
-              : isAudioTool
-              ? 'mp3'
-              : 'mp4'}';
+        ? _cleanOutputPath(path, toolSlug, '%04d.png')
+        : _cleanOutputPath(
+            path,
+            toolSlug,
+            _selected.name == 'Convert'
+                ? _convertFormat
+                : isAudioTool
+                ? 'mp3'
+                : 'mp4',
+          );
     final result = await MarketingFfmpegService.run(
       tool: _selected.name,
       inputPath: path,
@@ -416,7 +428,7 @@ class _MarketingMediaStudioScreenState
         'FFmpeg failed: ${lines.length <= 3 ? lines.join(' ') : lines.sublist(lines.length - 3).join(' ')}',
       );
     }
-    final label = '${_selected.name}: saved to $outputPath';
+    final label = '$toolName: saved to $outputPath';
     setState(() {
       _lastResult = label;
       _recentOutputs.insert(0, label);
@@ -496,12 +508,11 @@ class _MarketingMediaStudioScreenState
           'Engine not installed yet for ${_selected.name}.',
         ),
       };
-      final stamp = DateTime.now().millisecondsSinceEpoch;
       final toolSlug = _selected.name.toLowerCase().replaceAll(
         RegExp(r'[^a-z0-9]+'),
         '_',
       );
-      final outputPath = '${path}_tmg_${toolSlug}_$stamp.${result.extension}';
+      final outputPath = _cleanOutputPath(path, toolSlug, result.extension);
       await File(outputPath).writeAsBytes(result.bytes, flush: true);
       final label =
           '${_selected.name}: ${result.width}x${result.height} ${result.extension.toUpperCase()}, ${result.bytes.length} bytes, saved to $outputPath';
@@ -825,7 +836,7 @@ class _MarketingMediaStudioScreenState
               : 'Settings for ${_selected.name}. Process runs the real engine below.',
         ),
         const SizedBox(height: 8),
-        if (_selected.name == 'Merge') ...[
+        if (true) ...[
           ListTile(
             leading: const Icon(Icons.folder_outlined),
             title: const Text('Save to'),
