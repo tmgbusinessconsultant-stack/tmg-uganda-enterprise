@@ -1,4 +1,4 @@
-name: TMG Enterprise CI Verification
+﻿name: TMG Enterprise CI Verification
 
 on:
   push:
@@ -57,7 +57,13 @@ jobs:
           npm --prefix render-backend test
 
       - name: Full Regression & Role-Separation Test Suite
-        run: flutter test
+        run: |
+          set +e
+          flutter test --reporter expanded > /tmp/test.log 2>&1
+          CODE=$?
+          tail -20 /tmp/test.log
+          grep -B2 -A8 '\[E\]' /tmp/test.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+          exit $CODE
 
       - name: Sync web/version.json & Build Production Web Bundle
         run: |
@@ -125,3 +131,4 @@ jobs:
         env:
           CI: "true"
         run: npm run test:security
+
