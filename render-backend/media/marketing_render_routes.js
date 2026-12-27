@@ -4,6 +4,7 @@ const path = require("path");
 const { validateRenderRequest } = require("./marketing_media_validator");
 const { renderTimelineToVerifiedMp4 } = require("./marketing_ffmpeg_worker");
 const { runStudioTool } = require("./marketing_studio_tool");
+const admin = require("firebase-admin");
 
 function registerMarketingRenderRoutes({
   app,
@@ -167,8 +168,24 @@ function registerMarketingRenderRoutes({
       }
       const authCtx = await authorizeTenantMember(req, res, businessId);
       if (!authCtx) return;
+      const month = new Date().toISOString().slice(0, 7);
+      const usageRef = authCtx.tenantRef.collection("studio_usage").doc(month);
+      const limit = Number(process.env.TMG_STUDIO_MONTHLY_LIMIT || 1000);
+      const usageSnap = await usageRef.get().catch(() => null);
+      const used = Number(usageSnap?.data()?.totalJobs || 0);
+      if (used >= limit) {
+        return res.status(429).json({ error: `Monthly cloud studio limit reached (${limit}). Use Windows Studio or upgrade.` });
+      }
       const result = await runStudioTool(req.body || {});
-      return res.status(200).json({ ok: true, ...result });
+      const toolKey = String(req.body?.tool || "unknown").replace(/[^a-zA-Z0-9]/g, "_");
+      await usageRef.set({
+        totalJobs: admin.firestore.FieldValue.increment(1),
+        [`tool_${toolKey}`]: admin.firestore.FieldValue.increment(1),
+        lastTool: String(req.body?.tool || ""),
+        lastUid: authCtx.uid,
+        updatedAtUtc: new Date().toISOString(),
+      }, { merge: true }).catch(() => {});
+      return res.status(200).json({ ok: true, usage: { used: used + 1, limit }, ...result });
     } catch (err) {
       return res.status(Number(err?.statusCode) || 500).json({ error: err?.message || "Studio tool failed" });
     }
