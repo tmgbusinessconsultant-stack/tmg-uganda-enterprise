@@ -53,6 +53,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   bool _splitPayment = false;
   PaymentMethod _splitMethod = PaymentMethod.mtnMomo;
   final _splitAmountCtrl = TextEditingController();
+  final _tenderedCtrl = TextEditingController();
   bool _unlocked = false;
   bool _revealPosUnlockPin = false;
   String _workerName = '';
@@ -203,6 +204,30 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         }
       }
 
+      final tenderedCash = double.tryParse(_tenderedCtrl.text) ?? 0;
+      final splitSecond = double.tryParse(_splitAmountCtrl.text) ?? 0;
+      final cashDue = _splitPayment
+          ? (_paymentMethod == PaymentMethod.cash
+                ? finalPayable - splitSecond
+                : (_splitMethod == PaymentMethod.cash ? splitSecond : 0.0))
+          : (_paymentMethod == PaymentMethod.cash ? finalPayable : 0.0);
+      if (cashDue > 0 &&
+          _tenderedCtrl.text.trim().isNotEmpty &&
+          tenderedCash < cashDue) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: TmgColors.statusRed,
+              content: Text(
+                'Cash tendered is less than cash due (' +
+                    widget.store.formatMoney(cashDue) +
+                    ').',
+              ),
+            ),
+          );
+        }
+        return;
+      }
       List<PaymentTender> tenders = const [];
       if (_splitPayment) {
         final second = double.tryParse(_splitAmountCtrl.text) ?? 0;
@@ -279,6 +304,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
       _customerNameCtrl.clear();
       _customerPhoneCtrl.clear();
       _splitAmountCtrl.clear();
+      _tenderedCtrl.clear();
       setState(() {
         _paymentMethod = PaymentMethod.cash;
         _splitPayment = false;
@@ -1492,6 +1518,57 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           color: TmgColors.deepNavy,
                         ),
                       ),
+                      const SizedBox(height: 8),
+                      if (_paymentMethod == PaymentMethod.cash ||
+                          (_splitPayment &&
+                              _splitMethod == PaymentMethod.cash)) ...[
+                        const SizedBox(height: 8),
+                        TextField(
+                          key: const Key('pos_cash_tendered_input'),
+                          controller: _tenderedCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Cash tendered',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        Builder(
+                          builder: (_) {
+                            final second =
+                                double.tryParse(_splitAmountCtrl.text) ?? 0;
+                            final due = _splitPayment
+                                ? (_paymentMethod == PaymentMethod.cash
+                                      ? finalPayable - second
+                                      : second)
+                                : finalPayable;
+                            final tendered =
+                                double.tryParse(_tenderedCtrl.text) ?? 0;
+                            if (_tenderedCtrl.text.trim().isEmpty)
+                              return const SizedBox.shrink();
+                            final diff = tendered - due;
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                diff >= 0
+                                    ? 'CHANGE DUE: ' +
+                                          widget.store.formatMoney(diff)
+                                    : 'STILL OWED: ' +
+                                          widget.store.formatMoney(-diff),
+                                key: const Key('pos_change_due_text'),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: diff >= 0
+                                      ? TmgColors.statusGreen
+                                      : TmgColors.statusRed,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       TextField(
                         controller: _expCtrl,
