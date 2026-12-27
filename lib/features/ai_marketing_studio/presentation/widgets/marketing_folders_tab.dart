@@ -127,27 +127,64 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
   }
 
   Future<void> _preview(MarketingFolderEntry e) async {
+    final images = _entries
+        .where((x) => !x.isFolder && _isImage(x.name))
+        .toList();
+    var index = images.indexWhere((x) => x.path == e.path);
+    if (index < 0) {
+      images.add(e);
+      index = images.length - 1;
+    }
     await showDialog<void>(
       context: context,
-      builder: (_) => Dialog(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(e.name),
-              subtitle: Text('${(e.sizeBytes / 1024).toStringAsFixed(1)} KB'),
-              trailing: IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
-              ),
+      builder: (_) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final current = images[index];
+          return Dialog(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: Text(current.name),
+                  subtitle: Text(
+                    '${index + 1} / ${images.length}  •  ${(current.sizeBytes / 1024).toStringAsFixed(1)} KB',
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+                Flexible(
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left),
+                        onPressed: index > 0
+                            ? () => setDialogState(() => index--)
+                            : null,
+                      ),
+                      Expanded(
+                        child: InteractiveViewer(
+                          child: Image.file(
+                            File(current.path),
+                            key: ValueKey(current.path),
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right),
+                        onPressed: index < images.length - 1
+                            ? () => setDialogState(() => index++)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            Flexible(
-              child: InteractiveViewer(
-                child: Image.file(File(e.path), fit: BoxFit.contain),
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
