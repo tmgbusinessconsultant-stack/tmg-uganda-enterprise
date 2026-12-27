@@ -48,6 +48,17 @@ class MarketingFfmpegService {
           'silenceremove=start_periods=1:start_threshold=-50dB',
           outputPath,
         ];
+      case 'Vocal remover':
+        return [...base, '-af', 'pan=stereo|c0=c0-c1|c1=c1-c0', outputPath];
+      case 'Overlay':
+        return [
+          ...base,
+          '-vf',
+          "drawtext=text='TMG':x=20:y=20:fontsize=48:fontcolor=white:box=1:boxcolor=black@0.5",
+          '-c:a',
+          'copy',
+          outputPath,
+        ];
       case 'Background music':
         if (secondInputPath == null || secondInputPath.isEmpty) {
           throw ArgumentError('Background music needs a music file.');

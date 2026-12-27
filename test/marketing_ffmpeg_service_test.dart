@@ -72,13 +72,18 @@ void main() {
     );
     expect(merge, contains('b.mp4'));
 
-    expect(
-      () => MarketingFfmpegService.buildArgs(
-        tool: 'Vocal remover',
-        inputPath: 'in.mp3',
-        outputPath: 'out.mp3',
-      ),
-      throwsArgumentError,
+    final vocal = MarketingFfmpegService.buildArgs(
+      tool: 'Vocal remover',
+      inputPath: 'in.mp3',
+      outputPath: 'out.mp3',
     );
+    expect(vocal.join(' '), contains('pan=stereo'));
+
+    final overlay = MarketingFfmpegService.buildArgs(
+      tool: 'Overlay',
+      inputPath: 'in.mp4',
+      outputPath: 'out.mp4',
+    );
+    expect(overlay.join(' '), contains('drawtext'));
   });
 }

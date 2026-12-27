@@ -146,6 +146,8 @@ class _MarketingMediaStudioScreenState
   int _tab = 0;
   String? _sourceName;
   String? _sourcePath;
+  String? _secondSourceName;
+  String? _secondSourcePath;
   final List<String> _recentOutputs = [];
   int _failedCount = 0;
   String? _lastResult;
@@ -172,6 +174,28 @@ class _MarketingMediaStudioScreenState
     });
   }
 
+  Future<void> _chooseSecondFile() async {
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const [
+        'mp4',
+        'mkv',
+        'mov',
+        'mp3',
+        'wav',
+        'gif',
+        'jpg',
+        'jpeg',
+        'png',
+      ],
+    );
+    if (picked.isEmpty || !mounted) return;
+    setState(() {
+      _secondSourceName = picked.first.name;
+      _secondSourcePath = picked.first.path;
+    });
+  }
+
   Future<void> _processWithFfmpeg(String path) async {
     final stamp = DateTime.now().millisecondsSinceEpoch;
     final toolSlug = _selected.name.toLowerCase().replaceAll(
@@ -191,6 +215,7 @@ class _MarketingMediaStudioScreenState
       tool: _selected.name,
       inputPath: path,
       outputPath: outputPath,
+      secondInputPath: _secondSourcePath,
     );
     if (result.exitCode != 0) {
       throw StateError('FFmpeg failed: ${result.stderr}');
@@ -447,6 +472,20 @@ class _MarketingMediaStudioScreenState
               : 'Engine not installed yet for ${_selected.name}. No fake processing.',
         ),
         const SizedBox(height: 8),
+        if (_selected.name == 'Merge' ||
+            _selected.name == 'Background music') ...[
+          OutlinedButton.icon(
+            key: const Key('studio_choose_second_file'),
+            onPressed: _chooseSecondFile,
+            icon: const Icon(Icons.library_add_outlined),
+            label: Text(
+              _secondSourceName == null
+                  ? 'Choose second file'
+                  : 'Second file: $_secondSourceName',
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         FilledButton.icon(
           key: const Key('studio_process_button'),
           onPressed: _sourceName == null ? null : _processImageTool,
