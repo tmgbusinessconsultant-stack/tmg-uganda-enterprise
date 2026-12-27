@@ -727,6 +727,7 @@ class _MarketingMediaStudioScreenState
           },
         ),
         const SizedBox(height: 8),
+        const Icon(Icons.tune, key: Key('studio_configure_icon')),
         const Text(
           '2  Configure',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -734,7 +735,7 @@ class _MarketingMediaStudioScreenState
         const SizedBox(height: 8),
         Text(
           _sourceName == null
-              ? 'Upload a file to see its options'
+              ? 'Upload a file to see its options. Options adapt to whether it is a video, audio or image file.'
               : _selected.engineReady
               ? 'Ready to configure in the existing TMG timeline.'
               : 'Engine not installed yet for ${_selected.name}. No fake processing.',
@@ -860,7 +861,10 @@ class _MarketingMediaStudioScreenState
           Text(_lastResult!, key: const Key('studio_last_result')),
         ],
         const SizedBox(height: 16),
-        const Text('3  Recent', style: TextStyle(fontWeight: FontWeight.bold)),
+        Text(
+          _selected.name == 'Merge' ? '2  Recent' : '3  Recent',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         if (_recentOutputs.isEmpty)
           const Text(
             'Processed files appear here, separate from Home downloads.',
@@ -881,6 +885,22 @@ class _MarketingMediaStudioScreenState
     return _recentOutputs
         .where((item) => item.toLowerCase().contains(query))
         .toList();
+  }
+
+  Map<String, List<String>> get _groupedOutputs {
+    final groups = <String, List<String>>{};
+    for (final item in _filteredOutputs) {
+      final key = switch (_libraryGroup) {
+        'Tool' => item.split(':').first.trim(),
+        'Type' =>
+          item.contains('.')
+              ? item.split('.').last.split(' ').first.toUpperCase()
+              : 'FILE',
+        _ => 'Recent',
+      };
+      groups.putIfAbsent(key, () => []).add(item);
+    }
+    return groups;
   }
 
   Widget _libraryTab() {
@@ -941,11 +961,20 @@ class _MarketingMediaStudioScreenState
                 : ListView(
                     key: const Key('studio_library_list'),
                     children: [
-                      for (final item in _filteredOutputs)
-                        ListTile(
-                          leading: const Icon(Icons.check_circle_outline),
-                          title: Text(item),
+                      for (final group in _groupedOutputs.entries) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                          child: Text(
+                            group.key,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
+                        for (final item in group.value)
+                          ListTile(
+                            leading: const Icon(Icons.check_circle_outline),
+                            title: Text(item),
+                          ),
+                      ],
                     ],
                   ),
           ),
