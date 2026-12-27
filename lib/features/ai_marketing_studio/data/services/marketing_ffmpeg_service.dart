@@ -30,6 +30,7 @@ class MarketingFfmpegService {
     double speed = 1.0,
     int width = 1080,
     int height = 1920,
+    String overlayText = 'TMG',
   }) {
     final base = ['-y', '-i', inputPath];
     switch (tool) {
@@ -54,7 +55,7 @@ class MarketingFfmpegService {
         return [
           ...base,
           '-vf',
-          "drawtext=text='TMG':x=20:y=20:fontsize=48:fontcolor=white:box=1:boxcolor=black@0.5",
+          "drawtext=text='${overlayText.replaceAll("'", '').replaceAll(':', ' ')}':x=20:y=20:fontsize=48:fontcolor=white:box=1:boxcolor=black@0.5",
           '-c:a',
           'copy',
           outputPath,
@@ -154,6 +155,12 @@ class MarketingFfmpegService {
     required String inputPath,
     required String outputPath,
     String? secondInputPath,
+    int startSeconds = 0,
+    int durationSeconds = 0,
+    double speed = 1.0,
+    int width = 1080,
+    int height = 1920,
+    String overlayText = 'TMG',
   }) async {
     if (!await isAvailable()) {
       throw StateError(
@@ -167,6 +174,12 @@ class MarketingFfmpegService {
         inputPath: inputPath,
         outputPath: outputPath,
         secondInputPath: secondInputPath,
+        startSeconds: startSeconds,
+        durationSeconds: durationSeconds,
+        speed: speed,
+        width: width,
+        height: height,
+        overlayText: overlayText,
       ),
     );
   }

@@ -150,6 +150,11 @@ class _MarketingMediaStudioScreenState
   String? _secondSourcePath;
   final List<String> _recentOutputs = [];
   int _failedCount = 0;
+  final _trimStartCtrl = TextEditingController(text: '0');
+  final _trimDurationCtrl = TextEditingController(text: '10');
+  final _overlayTextCtrl = TextEditingController(text: 'TMG');
+  double _speed = 1.0;
+  String _resizePreset = '1080x1920';
   String? _lastResult;
 
   Future<void> _chooseFile() async {
@@ -216,6 +221,14 @@ class _MarketingMediaStudioScreenState
       inputPath: path,
       outputPath: outputPath,
       secondInputPath: _secondSourcePath,
+      startSeconds: int.tryParse(_trimStartCtrl.text) ?? 0,
+      durationSeconds: int.tryParse(_trimDurationCtrl.text) ?? 0,
+      speed: _speed,
+      width: int.parse(_resizePreset.split('x').first),
+      height: int.parse(_resizePreset.split('x').last),
+      overlayText: _overlayTextCtrl.text.trim().isEmpty
+          ? 'TMG'
+          : _overlayTextCtrl.text.trim(),
     );
     if (result.exitCode != 0) {
       throw StateError('FFmpeg failed: ${result.stderr}');
@@ -472,6 +485,75 @@ class _MarketingMediaStudioScreenState
               : 'Engine not installed yet for ${_selected.name}. No fake processing.',
         ),
         const SizedBox(height: 8),
+        if (_selected.name == 'Trim') ...[
+          TextField(
+            key: const Key('studio_trim_start'),
+            controller: _trimStartCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Start (seconds)',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('studio_trim_duration'),
+            controller: _trimDurationCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Duration (seconds)',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_selected.name == 'Speed') ...[
+          DropdownButton<double>(
+            key: const Key('studio_speed'),
+            value: _speed,
+            items: const [
+              DropdownMenuItem(value: 0.25, child: Text('0.25x')),
+              DropdownMenuItem(value: 0.5, child: Text('0.5x')),
+              DropdownMenuItem(value: 1.0, child: Text('1x')),
+              DropdownMenuItem(value: 1.5, child: Text('1.5x')),
+              DropdownMenuItem(value: 2.0, child: Text('2x')),
+              DropdownMenuItem(value: 4.0, child: Text('4x')),
+            ],
+            onChanged: (value) => setState(() => _speed = value ?? 1.0),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_selected.name == 'Resize for social') ...[
+          DropdownButton<String>(
+            key: const Key('studio_resize_preset'),
+            value: _resizePreset,
+            items: const [
+              DropdownMenuItem(
+                value: '1080x1920',
+                child: Text('9:16 TikTok / Reels / Shorts'),
+              ),
+              DropdownMenuItem(value: '1080x1080', child: Text('1:1 Feed')),
+              DropdownMenuItem(value: '1920x1080', child: Text('16:9 YouTube')),
+            ],
+            onChanged: (value) =>
+                setState(() => _resizePreset = value ?? '1080x1920'),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_selected.name == 'Overlay') ...[
+          TextField(
+            key: const Key('studio_overlay_text'),
+            controller: _overlayTextCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Overlay text',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (_selected.name == 'Merge' ||
             _selected.name == 'Background music') ...[
           OutlinedButton.icon(
