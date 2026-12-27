@@ -76,6 +76,108 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
     await _open(_current!);
   }
 
+  Future<void> _showActions(MarketingFolderEntry e) async {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (_) => SimpleDialog(
+        title: Text(e.name),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'open'),
+            child: const ListTile(
+              leading: Icon(Icons.folder_open),
+              title: Text('Open location'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'rename'),
+            child: const ListTile(
+              leading: Icon(Icons.edit),
+              title: Text('Rename'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'delete'),
+            child: const ListTile(
+              leading: Icon(Icons.delete, color: Colors.red),
+              title: Text('Delete'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'open') {
+      await Process.run('explorer.exe', ['/select,${e.path}']);
+    } else if (action == 'rename') {
+      await _rename(e);
+    } else if (action == 'delete') {
+      await _delete(e);
+    }
+  }
+
+  Future<void> _rename(MarketingFolderEntry e) async {
+    final controller = TextEditingController(text: e.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Rename'),
+        content: TextField(
+          key: const Key('folders_rename_name'),
+          controller: controller,
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty || name == e.name || _current == null) {
+      return;
+    }
+    final target = '${_current!.path}${Platform.pathSeparator}$name';
+    if (e.isFolder) {
+      await Directory(e.path).rename(target);
+    } else {
+      await File(e.path).rename(target);
+    }
+    await _open(_current!);
+  }
+
+  Future<void> _delete(MarketingFolderEntry e) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete permanently?'),
+        content: Text(e.path),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || _current == null) return;
+    if (e.isFolder) {
+      await Directory(e.path).delete(recursive: true);
+    } else {
+      await File(e.path).delete();
+    }
+    await _open(_current!);
+  }
+
   Widget _thumb(MarketingFolderEntry e, double size) {
     final lower = e.name.toLowerCase();
     final isImage = [
@@ -234,6 +336,7 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
                           ? Theme.of(context).colorScheme.primaryContainer
                           : null,
                       child: InkWell(
+                        onLongPress: () => _showActions(e),
                         onTap: e.isFolder
                             ? () => _open(Directory(e.path))
                             : () => setState(
@@ -273,6 +376,7 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
                   itemBuilder: (_, i) {
                     final e = visible[i];
                     return ListTile(
+                      onLongPress: () => _showActions(e),
                       leading: _thumb(e, 48),
                       title: Text(e.name),
                       subtitle: Text(
