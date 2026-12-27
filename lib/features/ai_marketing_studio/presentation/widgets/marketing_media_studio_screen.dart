@@ -1,0 +1,392 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+class StudioTool {
+  final String group;
+  final String name;
+  final String purpose;
+  final IconData icon;
+  final bool engineReady;
+
+  const StudioTool(
+    this.group,
+    this.name,
+    this.purpose,
+    this.icon, {
+    this.engineReady = false,
+  });
+}
+
+const studioTools = <StudioTool>[
+  StudioTool(
+    'CONVERT & COMPRESS',
+    'Compress',
+    'Make a file smaller for email, chat or upload',
+    Icons.compress,
+  ),
+  StudioTool(
+    'CONVERT & COMPRESS',
+    'Convert',
+    'Change format, extract audio, make a GIF',
+    Icons.swap_horiz,
+  ),
+  StudioTool(
+    'AUDIO',
+    'Remove noise',
+    'Clean up hiss, hum and background noise',
+    Icons.graphic_eq,
+  ),
+  StudioTool(
+    'AUDIO',
+    'Volume & loudness',
+    "Fix audio that's too quiet, too loud or uneven",
+    Icons.volume_up,
+  ),
+  StudioTool(
+    'AUDIO',
+    'Remove silence',
+    'Cut out the dead air automatically',
+    Icons.content_cut,
+  ),
+  StudioTool(
+    'AUDIO',
+    'Vocal remover',
+    'Make a karaoke or instrumental track',
+    Icons.mic_off,
+  ),
+  StudioTool(
+    'AUDIO',
+    'Background music',
+    'Add a music track, or fade in and out',
+    Icons.music_note,
+  ),
+  StudioTool(
+    'EDIT',
+    'Trim',
+    'Keep only the part you want',
+    Icons.cut,
+    engineReady: true,
+  ),
+  StudioTool('EDIT', 'Speed', 'Play faster or slower (0.25x-4x)', Icons.speed),
+  StudioTool(
+    'EDIT',
+    'Crop & rotate',
+    'Reframe, straighten or flip the picture',
+    Icons.crop_rotate,
+  ),
+  StudioTool(
+    'EDIT',
+    'Resize for social',
+    'Fit a video to TikTok, Reels, Feed or YouTube',
+    Icons.aspect_ratio,
+    engineReady: true,
+  ),
+  StudioTool(
+    'EDIT',
+    'Loop & reverse',
+    'Repeat a clip, or play it backwards',
+    Icons.loop,
+  ),
+  StudioTool(
+    'EDIT',
+    'Merge',
+    'Join several clips into one video',
+    Icons.call_merge,
+  ),
+  StudioTool(
+    'OVERLAY & EXTRACT',
+    'Overlay',
+    'Put captions or a logo on the picture',
+    Icons.text_fields,
+    engineReady: true,
+  ),
+  StudioTool(
+    'OVERLAY & EXTRACT',
+    'Blur region',
+    'Hide faces, plates or private details',
+    Icons.blur_on,
+  ),
+  StudioTool(
+    'OVERLAY & EXTRACT',
+    'Extract frames',
+    'Save video frames as images',
+    Icons.photo_library,
+  ),
+  StudioTool(
+    'OVERLAY & EXTRACT',
+    'Make video from audio',
+    'Turn audio into an uploadable video',
+    Icons.movie,
+  ),
+  StudioTool(
+    'SUBTITLES',
+    'Subtitles',
+    'Edit, add or translate subtitle tracks',
+    Icons.subtitles,
+    engineReady: true,
+  ),
+];
+
+class MarketingMediaStudioScreen extends StatefulWidget {
+  const MarketingMediaStudioScreen({super.key});
+
+  @override
+  State<MarketingMediaStudioScreen> createState() =>
+      _MarketingMediaStudioScreenState();
+}
+
+class _MarketingMediaStudioScreenState
+    extends State<MarketingMediaStudioScreen> {
+  StudioTool _selected = studioTools.first;
+  int _tab = 0;
+  String? _sourceName;
+
+  Future<void> _chooseFile() async {
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const [
+        'mp4',
+        'mkv',
+        'mov',
+        'mp3',
+        'wav',
+        'gif',
+        'jpg',
+        'jpeg',
+        'png',
+      ],
+    );
+    if (picked.isEmpty || !mounted) return;
+    setState(() {
+      _sourceName = picked.first.name;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <String>[];
+    for (final tool in studioTools) {
+      if (!groups.contains(tool.group)) groups.add(tool.group);
+    }
+
+    return Scaffold(
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 240,
+            child: ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                const Text(
+                  'Studio',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                for (final group in groups) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      group,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                  for (final tool in studioTools.where((t) => t.group == group))
+                    Tooltip(
+                      message: tool.purpose,
+                      child: ListTile(
+                        key: Key('studio_tool_${tool.name}'),
+                        dense: true,
+                        leading: Icon(tool.icon, size: 20),
+                        title: Text(tool.name),
+                        selected: tool.name == _selected.name,
+                        onTap: () => setState(() {
+                          _selected = tool;
+                          _tab = 0;
+                        }),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          const VerticalDivider(width: 1),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    TextButton(
+                      key: const Key('studio_process_tab'),
+                      onPressed: () => setState(() => _tab = 0),
+                      child: Text(
+                        'Process',
+                        style: TextStyle(
+                          fontWeight: _tab == 0
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          decoration: _tab == 0
+                              ? TextDecoration.underline
+                              : TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('studio_library_tab'),
+                      onPressed: () => setState(() => _tab = 1),
+                      child: Text(
+                        'Library',
+                        style: TextStyle(
+                          fontWeight: _tab == 1
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          decoration: _tab == 1
+                              ? TextDecoration.underline
+                              : TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Expanded(child: _tab == 0 ? _processTab() : _libraryTab()),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _processTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Icon(_selected.icon),
+            const SizedBox(width: 8),
+            Text(
+              _selected.name,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        Text(_selected.purpose),
+        const SizedBox(height: 16),
+        const Text(
+          '1  Source file',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: [
+              const Icon(Icons.upload_file, size: 32),
+              const SizedBox(height: 8),
+              Text(_sourceName ?? 'Drag a media file here'),
+              const Text('Video, audio or GIF: MP4, MKV, MOV, MP3, WAV...'),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    key: const Key('studio_choose_file'),
+                    onPressed: _chooseFile,
+                    icon: const Icon(Icons.folder_open),
+                    label: const Text('Choose file'),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    key: const Key('studio_from_home'),
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'From Home is not wired yet. Use Choose file.',
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('From Home'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          '2  Configure',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _sourceName == null
+              ? 'Upload a file to see its options'
+              : _selected.engineReady
+              ? 'Ready to configure in the existing TMG timeline.'
+              : 'Engine not installed yet for ${_selected.name}. No fake processing.',
+        ),
+        const SizedBox(height: 16),
+        const Text('3  Recent', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text(
+          'Processed files appear here, separate from Home downloads.',
+        ),
+      ],
+    );
+  }
+
+  Widget _libraryTab() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Wrap(
+            spacing: 8,
+            children: [
+              Chip(label: Text('All 0')),
+              Chip(label: Text('Completed 0')),
+              Chip(label: Text('Failed 0')),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const TextField(
+            key: Key('studio_library_search'),
+            decoration: InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Search 0 files...',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.video_library_outlined, size: 40),
+                  SizedBox(height: 8),
+                  Text('No files yet'),
+                  Text(
+                    'Processed files appear here, separate from Home downloads.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
