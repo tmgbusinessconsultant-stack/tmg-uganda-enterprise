@@ -13,6 +13,8 @@ import '../../data/services/marketing_studio_library_store.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'marketing_folders_tab.dart';
 import 'marketing_video_preview.dart';
@@ -225,6 +227,7 @@ class _MarketingMediaStudioScreenState
   }
 
   String? _lastResult;
+  String? _lastOutputPath;
 
   void _addDroppedPaths(List<String> paths) {
     final media = paths.where((path) {
@@ -518,6 +521,8 @@ class _MarketingMediaStudioScreenState
           'rotateDegrees': _rotateDegrees,
         },
       );
+      _lastOutputPath = outputPath;
+      _lastOutputPath = outputPath;
       final label = '$toolName: saved to $outputPath';
       setState(() {
         _lastResult = label;
@@ -576,6 +581,8 @@ class _MarketingMediaStudioScreenState
         'FFmpeg failed: ${lines.length <= 3 ? lines.join(' ') : lines.sublist(lines.length - 3).join(' ')}',
       );
     }
+    _lastOutputPath = outputPath;
+    _lastOutputPath = outputPath;
     final label = '$toolName: saved to $outputPath';
     setState(() {
       _lastResult = label;
@@ -1626,6 +1633,22 @@ class _MarketingMediaStudioScreenState
         if (_lastResult != null) ...[
           const SizedBox(height: 8),
           Text(_lastResult!, key: const Key('studio_last_result')),
+          if (_lastOutputPath != null)
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _saveLastToGallery,
+                  icon: const Icon(Icons.photo_library),
+                  label: const Text('Save to Gallery'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _shareLastOutput,
+                  icon: const Icon(Icons.share),
+                  label: const Text('Share'),
+                ),
+              ],
+            ),
         ],
         const SizedBox(height: 16),
         Text(
@@ -1664,6 +1687,39 @@ class _MarketingMediaStudioScreenState
           ),
       ],
     );
+  }
+
+  Future<void> _shareLastOutput() async {
+    final path = _lastOutputPath;
+    if (path == null || !File(path).existsSync()) return;
+    await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+  }
+
+  Future<void> _saveLastToGallery() async {
+    final path = _lastOutputPath;
+    if (path == null || !File(path).existsSync()) return;
+    try {
+      final lower = path.toLowerCase();
+      if (lower.endsWith('.mp4') ||
+          lower.endsWith('.mov') ||
+          lower.endsWith('.webm')) {
+        await Gal.putVideo(path, album: 'TMG Studio');
+      } else if (lower.endsWith('.png') ||
+          lower.endsWith('.jpg') ||
+          lower.endsWith('.jpeg') ||
+          lower.endsWith('.webp')) {
+        await Gal.putImage(path, album: 'TMG Studio');
+      } else {
+        await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+        return;
+      }
+      if (mounted)
+        setState(() => _lastResult = 'Saved to Gallery (TMG Studio album)');
+    } catch (e) {
+      if (mounted) {
+        setState(() => _lastResult = 'Gallery save failed: $e');
+      }
+    }
   }
 
   List<String> get _filteredOutputs {
