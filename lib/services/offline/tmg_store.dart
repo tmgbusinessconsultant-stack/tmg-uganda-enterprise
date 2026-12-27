@@ -8095,6 +8095,7 @@ class TmgStore extends ChangeNotifier {
         'receiptId': receipt.id,
         'receiptNumber': receipt.receiptNumber,
         'paymentMethod': receipt.paymentMethod.name,
+        'paymentTenders': receipt.paymentTenders.map((e) => e.toMap()).toList(),
         'customerName': receipt.customerName,
       },
     );
@@ -8333,6 +8334,7 @@ class TmgStore extends ChangeNotifier {
     String? cashierUserId,
     String? cashierEmployeeId,
     PaymentMethod paymentMethod = PaymentMethod.cash,
+    List<PaymentTender> paymentTenders = const [],
     String customerName = 'Walk-In Customer',
     String customerPhone = '',
     double discountUGX = 0,
@@ -8411,6 +8413,14 @@ class TmgStore extends ChangeNotifier {
       taxInclusive: taxInclusive,
     );
     final finalTotal = taxBreakdown.grossTotal;
+    if (paymentTenders.isNotEmpty) {
+      final tendered = paymentTenders.fold(0.0, (a, t) => a + t.amount);
+      if (paymentTenders.any((t) => t.amount <= 0) ||
+          (tendered - finalTotal).abs() > 0.01) {
+        lastCheckoutError = 'Split payment must total  (entered ).';
+        return null;
+      }
+    }
     CustomerModel? customer;
     String? customerId;
     if (customerName.trim().isNotEmpty || customerPhone.trim().isNotEmpty) {
@@ -8418,11 +8428,13 @@ class TmgStore extends ChangeNotifier {
       customerId = customer.id;
       customer.visitCount++;
       customer.lastVisitAt = DateTime.now();
-      if (paymentMethod == PaymentMethod.creditPayLater) {
-        customer.creditBalanceUGX += finalTotal;
-      } else {
-        customer.totalSpentUGX += finalTotal;
-      }
+      final creditPart = paymentTenders.isEmpty
+          ? (paymentMethod == PaymentMethod.creditPayLater ? finalTotal : 0.0)
+          : paymentTenders
+                .where((t) => t.method == PaymentMethod.creditPayLater)
+                .fold(0.0, (a, t) => a + t.amount);
+      customer.creditBalanceUGX += creditPart;
+      customer.totalSpentUGX += finalTotal - creditPart;
     }
     final now = DateTime.now();
     final receipt = PosReceiptModel(
@@ -8447,6 +8459,7 @@ class TmgStore extends ChangeNotifier {
       taxInclusive: taxBreakdown.taxInclusive,
       finalTotalUGX: finalTotal.toDouble(),
       paymentMethod: paymentMethod,
+      paymentTenders: paymentTenders,
       currencyCode: activeBusiness.currencyCode,
       receiptSignature: PosReceiptSecurityService.computeReceiptSignature(
         receiptNumber: receiptNo,
@@ -8492,6 +8505,7 @@ class TmgStore extends ChangeNotifier {
         'receiptId': receipt.id,
         'receiptNumber': receipt.receiptNumber,
         'paymentMethod': receipt.paymentMethod.name,
+        'paymentTenders': receipt.paymentTenders.map((e) => e.toMap()).toList(),
         'customerName': receipt.customerName,
       },
     );

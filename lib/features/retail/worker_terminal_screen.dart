@@ -50,6 +50,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   String _selectedCategory = 'ALL';
   String _discountType = 'UGX';
   PaymentMethod _paymentMethod = PaymentMethod.cash;
+  bool _splitPayment = false;
+  PaymentMethod _splitMethod = PaymentMethod.mtnMomo;
+  final _splitAmountCtrl = TextEditingController();
   bool _unlocked = false;
   bool _revealPosUnlockPin = false;
   String _workerName = '';
@@ -200,6 +203,31 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         }
       }
 
+      List<PaymentTender> tenders = const [];
+      if (_splitPayment) {
+        final second = double.tryParse(_splitAmountCtrl.text) ?? 0;
+        if (_paymentMethod.isCredit ||
+            _splitMethod.isCredit ||
+            _splitMethod == _paymentMethod ||
+            second <= 0 ||
+            second >= finalPayable) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                backgroundColor: TmgColors.statusRed,
+                content: Text(
+                  'Split: pick two different non-credit methods and enter the second amount (less than total).',
+                ),
+              ),
+            );
+          }
+          return;
+        }
+        tenders = [
+          PaymentTender(method: _paymentMethod, amount: finalPayable - second),
+          PaymentTender(method: _splitMethod, amount: second),
+        ];
+      }
       final exp = double.tryParse(_expCtrl.text) ?? 0;
       final receipt = widget.store.checkoutCartWithReceipt(
         branchId: branch.id,
@@ -207,6 +235,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         cashierUserId: _workerId.isEmpty ? null : _workerId,
         cashierEmployeeId: _workerId.isEmpty ? null : _workerId,
         paymentMethod: _paymentMethod,
+        paymentTenders: tenders,
         customerName: _customerNameCtrl.text.trim().isEmpty
             ? 'Walk-In Customer'
             : _customerNameCtrl.text.trim(),
@@ -249,7 +278,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
       _discountLabelCtrl.clear();
       _customerNameCtrl.clear();
       _customerPhoneCtrl.clear();
-      setState(() => _paymentMethod = PaymentMethod.cash);
+      _splitAmountCtrl.clear();
+      setState(() {
+        _paymentMethod = PaymentMethod.cash;
+        _splitPayment = false;
+      });
       if (refocusSearchAfter) {
         _searchFocusNode.requestFocus();
       }
@@ -1314,6 +1347,59 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           ),
                         ),
                       ),
+                      SwitchListTile(
+                        key: const Key('pos_split_payment_toggle'),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Split payment',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        value: _splitPayment,
+                        onChanged: (v) => setState(() => _splitPayment = v),
+                      ),
+                      if (_splitPayment) ...[
+                        Wrap(
+                          spacing: 6,
+                          children: PaymentMethod.values
+                              .where(
+                                (pm) => !pm.isCredit && pm != _paymentMethod,
+                              )
+                              .map(
+                                (pm) => ChoiceChip(
+                                  label: Text(
+                                    pm.displayName,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                  selected: _splitMethod == pm,
+                                  onSelected: (_) =>
+                                      setState(() => _splitMethod = pm),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          key: const Key('pos_split_amount_input'),
+                          controller: _splitAmountCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText:
+                                'Amount via ' +
+                                _splitMethod.displayName +
+                                ' (rest via ' +
+                                _paymentMethod.displayName +
+                                ')',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        const SizedBox(height: 4),
+                      ],
                       const Divider(),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -41,6 +41,20 @@ extension PaymentMethodLabel on PaymentMethod {
   bool get isCredit => this == PaymentMethod.creditPayLater;
 }
 
+class PaymentTender {
+  final PaymentMethod method;
+  final double amount;
+  const PaymentTender({required this.method, required this.amount});
+  Map<String, dynamic> toMap() => {'method': method.name, 'amount': amount};
+  factory PaymentTender.fromMap(Map<String, dynamic> m) => PaymentTender(
+    method: PaymentMethod.values.firstWhere(
+      (e) => e.name == m['method'],
+      orElse: () => PaymentMethod.cash,
+    ),
+    amount: (m['amount'] as num?)?.toDouble() ?? 0,
+  );
+}
+
 class ReceiptLineItem {
   final String itemId;
   final String name;
@@ -128,6 +142,7 @@ class PosReceiptModel {
   final bool taxInclusive;
   final double finalTotal;
   final PaymentMethod paymentMethod;
+  final List<PaymentTender> paymentTenders;
   final ReceiptStatus status;
   final String? auditId;
   final String? receiptSignature;
@@ -162,6 +177,7 @@ class PosReceiptModel {
     double? finalTotal,
     double? finalTotalUGX,
     this.paymentMethod = PaymentMethod.cash,
+    this.paymentTenders = const [],
     this.status = ReceiptStatus.completed,
     this.auditId,
     this.receiptSignature,
@@ -186,6 +202,8 @@ class PosReceiptModel {
       MoneyAmount(amount: finalTotal, currencyCode: currencyCode);
 
   bool get isCreditSale => paymentMethod == PaymentMethod.creditPayLater;
+  bool get isSplitPayment => paymentTenders.length > 1;
+  double get tenderedTotal => paymentTenders.fold(0.0, (s, t) => s + t.amount);
   bool get hasValidSignature =>
       PosReceiptSecurityService.verifyReceiptSignature(this);
   String get maskedCustomerPhone =>
@@ -225,6 +243,7 @@ class PosReceiptModel {
     taxInclusive: taxInclusive,
     finalTotal: finalTotal,
     paymentMethod: paymentMethod,
+    paymentTenders: paymentTenders,
     status: status ?? this.status,
     auditId: auditId ?? this.auditId,
     receiptSignature: receiptSignature ?? this.receiptSignature,
@@ -261,6 +280,7 @@ class PosReceiptModel {
     'finalTotalUGX': finalTotal,
     'paymentMethod': paymentMethod.index,
     'paymentMethodName': paymentMethod.name,
+    'paymentTenders': paymentTenders.map((e) => e.toMap()).toList(),
     'status': status.index,
     'statusName': status.name,
     'auditId': auditId,
@@ -336,6 +356,11 @@ class PosReceiptModel {
         legacyKeys: const ['finalTotalUGX'],
       ),
       paymentMethod: resolvedPm,
+      paymentTenders: (m['paymentTenders'] as List? ?? [])
+          .map(
+            (e) => PaymentTender.fromMap(Map<String, dynamic>.from(e as Map)),
+          )
+          .toList(),
       status: resolvedStatus,
       auditId: m['auditId'] as String?,
       receiptSignature: m['receiptSignature'] as String?,
