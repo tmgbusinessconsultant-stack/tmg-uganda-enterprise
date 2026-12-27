@@ -1,7 +1,8 @@
-﻿import '../../services/security/tmg_workspace_authorization_service.dart';
+import '../../services/security/tmg_workspace_authorization_service.dart';
 import '../../core/utils/country_dial_service.dart';
 import '../../widgets/country_phone_field.dart';
 import '../../services/pos/pos_receipt_security_service.dart';
+import '../../services/pos/pos_held_order_store.dart';
 import '../../core/utils/product_photo_helper.dart';
 import '../../services/analytics/dashboard_intelligence_engine.dart';
 import '../../services/enterprise/enterprise_p2_engine.dart';
@@ -54,6 +55,19 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   String _workerName = '';
   String _workerId = '';
   final DateTime _terminalOpenedAt = DateTime.now();
+  @override
+  void initState() {
+    super.initState();
+    PosHeldOrderStore.load(widget.store.activeBusiness.id, _branchId).then((v) {
+      if (mounted && v.isNotEmpty) setState(() => _heldOrders.addAll(v));
+    });
+  }
+
+  void _persistHeld() => PosHeldOrderStore.save(
+    widget.store.activeBusiness.id,
+    _branchId,
+    _heldOrders,
+  );
   bool _loggedTerminalOpen = false;
   @override
   void dispose() {
@@ -945,19 +959,36 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               ),
                               onPressed: () {
                                 final last = _heldOrders.removeLast();
+                                _persistHeld();
                                 widget.store.clearCart();
-                                final items = last['items'] as List;
-                                for (final entry in items) {
-                                  widget.store.addToCart(
-                                    entry.item,
-                                    entry.quantity,
+                                for (final e
+                                    in (last['items'] as List? ?? [])) {
+                                  final m = Map<String, dynamic>.from(e as Map);
+                                  final match = widget.store.catalogItems.where(
+                                    (i) => i.id == m['itemId'],
                                   );
+                                  if (match.isNotEmpty) {
+                                    widget.store.addToCart(
+                                      match.first,
+                                      (m['quantity'] as num?)?.toInt() ?? 1,
+                                    );
+                                  }
                                 }
                                 setState(() {
                                   _customerNameCtrl.text =
                                       (last['customerName'] as String?) ?? '';
                                   _customerPhoneCtrl.text =
                                       (last['customerPhone'] as String?) ?? '';
+                                  _discountCtrl.text =
+                                      (last['discount'] as String?) ?? '';
+                                  _discountLabelCtrl.text =
+                                      (last['discountLabel'] as String?) ?? '';
+                                  _discountType =
+                                      (last['discountType'] as String?) ??
+                                      'UGX';
+                                  _taxRateCtrl.text =
+                                      (last['taxRate'] as String?) ?? '';
+                                  _taxInclusive = last['taxInclusive'] == true;
                                 });
                               },
                             ),
@@ -965,11 +996,30 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             TextButton.icon(
                               onPressed: () {
                                 _heldOrders.add({
-                                  'items': List.of(cartItems),
+                                  'id': DateTime.now().millisecondsSinceEpoch
+                                      .toString(),
+                                  'branchId': _branchId,
+                                  'workerId': _workerId,
+                                  'createdAt': DateTime.now().toIso8601String(),
+                                  'items': cartItems
+                                      .map(
+                                        (e) => {
+                                          'itemId': e.item.id,
+                                          'quantity': e.quantity,
+                                        },
+                                      )
+                                      .toList(),
                                   'customerName': _customerNameCtrl.text.trim(),
                                   'customerPhone': _customerPhoneCtrl.text
                                       .trim(),
+                                  'discount': _discountCtrl.text.trim(),
+                                  'discountLabel': _discountLabelCtrl.text
+                                      .trim(),
+                                  'discountType': _discountType,
+                                  'taxRate': _taxRateCtrl.text.trim(),
+                                  'taxInclusive': _taxInclusive,
                                 });
+                                _persistHeld();
                                 widget.store.clearCart();
                                 setState(() {
                                   _discountCtrl.clear();
@@ -1991,4 +2041,3 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     );
   }
 }
-
