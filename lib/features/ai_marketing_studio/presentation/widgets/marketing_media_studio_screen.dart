@@ -558,9 +558,13 @@ class _MarketingMediaStudioScreenState
         },
       );
       _lastOutputPath = outputPath;
-      final label = '$toolName: saved to $outputPath';
+      final label = StudioHistoryEntry(
+        tool: toolName,
+        outputPath: outputPath,
+        at: DateTime.now(),
+      ).encode();
       setState(() {
-        _lastResult = label;
+        _lastResult = _displayOf(label);
         _recentOutputs.insert(0, label);
         _libraryStore.save(List.of(_recentOutputs));
       });
@@ -617,9 +621,13 @@ class _MarketingMediaStudioScreenState
       );
     }
     _lastOutputPath = outputPath;
-    final label = '$toolName: saved to $outputPath';
+    final label = StudioHistoryEntry(
+      tool: toolName,
+      outputPath: outputPath,
+      at: DateTime.now(),
+    ).encode();
     setState(() {
-      _lastResult = label;
+      _lastResult = _displayOf(label);
       _recentOutputs.insert(0, label);
       _libraryStore.save(List.of(_recentOutputs));
     });
@@ -658,10 +666,9 @@ class _MarketingMediaStudioScreenState
     }
   }
 
-  String? _pathFromLabel(String item) {
-    final i = item.lastIndexOf('saved to ');
-    return i < 0 ? null : item.substring(i + 9).trim();
-  }
+  String? _pathFromLabel(String item) =>
+      StudioHistoryEntry.decode(item).outputPath;
+  String _displayOf(String item) => StudioHistoryEntry.decode(item).display;
 
   Future<void> _openOutput(String item, {bool folder = false}) async {
     final path = _pathFromLabel(item);
@@ -733,10 +740,13 @@ class _MarketingMediaStudioScreenState
       );
       final outputPath = _cleanOutputPath(path, toolSlug, result.extension);
       await File(outputPath).writeAsBytes(result.bytes, flush: true);
-      final label =
-          '${_selected.name}: ${result.width}x${result.height} ${result.extension.toUpperCase()}, ${result.bytes.length} bytes, saved to $outputPath';
+      final label = StudioHistoryEntry(
+        tool: _selected.name,
+        outputPath: outputPath,
+        at: DateTime.now(),
+      ).encode();
       setState(() {
-        _lastResult = label;
+        _lastResult = _displayOf(label);
         _recentOutputs.insert(0, label);
         _libraryStore.save(List.of(_recentOutputs));
       });
@@ -1701,7 +1711,7 @@ class _MarketingMediaStudioScreenState
               for (final item in _recentOutputs)
                 ListTile(
                   dense: true,
-                  title: Text(item),
+                  title: Text(_displayOf(item)),
                   trailing: Wrap(
                     children: [
                       IconButton(
@@ -1761,7 +1771,7 @@ class _MarketingMediaStudioScreenState
     final query = _librarySearchCtrl.text.trim().toLowerCase();
     if (query.isEmpty) return _recentOutputs;
     return _recentOutputs
-        .where((item) => item.toLowerCase().contains(query))
+        .where((item) => _displayOf(item).toLowerCase().contains(query))
         .toList();
   }
 
@@ -1769,7 +1779,7 @@ class _MarketingMediaStudioScreenState
     final groups = <String, List<String>>{};
     for (final item in _filteredOutputs) {
       final key = switch (_libraryGroup) {
-        'Tool' => item.split(':').first.trim(),
+        'Tool' => StudioHistoryEntry.decode(item).tool,
         'Type' =>
           item.contains('.')
               ? item.split('.').last.split(' ').first.toUpperCase()
@@ -1852,7 +1862,7 @@ class _MarketingMediaStudioScreenState
                         for (final item in group.value)
                           ListTile(
                             leading: const Icon(Icons.check_circle_outline),
-                            title: Text(item),
+                            title: Text(_displayOf(item)),
                             trailing: Wrap(
                               children: [
                                 IconButton(

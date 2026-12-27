@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 enum StudioToolId {
   compress('Compress'),
   convert('Convert'),
@@ -91,4 +93,37 @@ class StudioJobResult {
     required this.engine,
   }) : status = StudioJobStatus.completed,
        completedAt = DateTime.now();
+}
+
+class StudioHistoryEntry {
+  final String tool, outputPath;
+  final DateTime at;
+  const StudioHistoryEntry({
+    required this.tool,
+    required this.outputPath,
+    required this.at,
+  });
+  String get display => "$tool: saved to $outputPath";
+  String encode() => jsonEncode({
+    "tool": tool,
+    "path": outputPath,
+    "at": at.toIso8601String(),
+  });
+  static StudioHistoryEntry decode(String raw) {
+    try {
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      return StudioHistoryEntry(
+        tool: m["tool"].toString(),
+        outputPath: m["path"].toString(),
+        at: DateTime.tryParse(m["at"].toString()) ?? DateTime.now(),
+      );
+    } catch (_) {
+      final i = raw.lastIndexOf("saved to ");
+      return StudioHistoryEntry(
+        tool: raw.split(":").first.trim(),
+        outputPath: i < 0 ? raw : raw.substring(i + 9).trim(),
+        at: DateTime.now(),
+      );
+    }
+  }
 }
