@@ -1713,8 +1713,9 @@ class _MarketingMediaStudioScreenState
         await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
         return;
       }
-      if (mounted)
+      if (mounted) {
         setState(() => _lastResult = 'Saved to Gallery (TMG Studio album)');
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _lastResult = 'Gallery save failed: $e');
