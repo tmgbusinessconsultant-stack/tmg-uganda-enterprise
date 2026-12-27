@@ -88,6 +88,21 @@ class MarketingFfmpegService {
                 outputPath,
               ];
       case 'Convert':
+        final out = outputPath.toLowerCase();
+        if (out.endsWith('.mp3')) {
+          return [...base, '-vn', '-c:a', 'libmp3lame', outputPath];
+        }
+        if (out.endsWith('.gif')) {
+          return [
+            ...base,
+            '-vf',
+            'fps=10,scale=480:-1:flags=lanczos',
+            outputPath,
+          ];
+        }
+        if (out.endsWith('.jpg') || out.endsWith('.png')) {
+          return [...base, '-frames:v', '1', outputPath];
+        }
         return [...base, outputPath];
       case 'Remove noise':
         return [...base, '-af', 'afftdn', outputPath];

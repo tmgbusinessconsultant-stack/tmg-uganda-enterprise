@@ -108,10 +108,21 @@ class MarketingImageToolService {
     required int width,
     required int height,
     int radius = 12,
+    String preset = 'top-left',
   }) {
     final image = _decode(bytes);
-    final safeX = x.clamp(0, image.width - 1);
-    final safeY = y.clamp(0, image.height - 1);
+    final px = preset == 'top-right' || preset == 'bottom-right'
+        ? image.width - width
+        : preset == 'center'
+        ? (image.width - width) ~/ 2
+        : x;
+    final py = preset == 'bottom-left' || preset == 'bottom-right'
+        ? image.height - height
+        : preset == 'center'
+        ? (image.height - height) ~/ 2
+        : y;
+    final safeX = px.clamp(0, image.width - 1);
+    final safeY = py.clamp(0, image.height - 1);
     final safeW = width.clamp(1, image.width - safeX);
     final safeH = height.clamp(1, image.height - safeY);
     final region = img.copyCrop(

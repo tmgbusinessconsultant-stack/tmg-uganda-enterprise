@@ -160,6 +160,10 @@ class _MarketingMediaStudioScreenState
   final _overlayTextCtrl = TextEditingController(text: 'TMG');
   double _speed = 1.0;
   String _resizePreset = '1080x1920';
+  String _convertFormat = 'jpg';
+  int _rotateDegrees = 90;
+  String _blurPreset = 'top-left';
+  double _compressQuality = 70;
   bool _batchMode = false;
   bool _dragging = false;
   final List<String> _batchPaths = [];
@@ -381,7 +385,11 @@ class _MarketingMediaStudioScreenState
         ? '$mergeDir${Platform.pathSeparator}${customName.isEmpty ? 'tmg_merged_$stamp' : customName}.mp4'
         : _selected.name == 'Extract frames'
         ? '${path}_tmg_${toolSlug}_$stamp%04d.png'
-        : '${path}_tmg_${toolSlug}_$stamp.${isAudioTool ? 'mp3' : 'mp4'}';
+        : '${path}_tmg_${toolSlug}_$stamp.${_selected.name == 'Convert'
+              ? _convertFormat
+              : isAudioTool
+              ? 'mp3'
+              : 'mp4'}';
     final result = await MarketingFfmpegService.run(
       tool: _selected.name,
       inputPath: path,
@@ -459,23 +467,30 @@ class _MarketingMediaStudioScreenState
       }
       final bytes = await File(path).readAsBytes();
       final result = switch (_selected.name) {
-        'Compress' => MarketingImageToolService.compress(bytes),
+        'Compress' => MarketingImageToolService.compress(
+          bytes,
+          quality: _compressQuality.round(),
+        ),
         'Convert' => MarketingImageToolService.convert(
           bytes,
-          targetExtension: 'jpg',
+          targetExtension: _convertFormat == 'png' ? 'png' : 'jpg',
         ),
         'Resize for social' => MarketingImageToolService.resizeForSocial(
           bytes,
-          targetWidth: 1080,
-          targetHeight: 1920,
+          targetWidth: int.parse(_resizePreset.split('x').first),
+          targetHeight: int.parse(_resizePreset.split('x').last),
         ),
-        'Crop & rotate' => MarketingImageToolService.cropAndRotate(bytes),
+        'Crop & rotate' => MarketingImageToolService.cropAndRotate(
+          bytes,
+          rotateDegrees: _rotateDegrees,
+        ),
         'Blur region' => MarketingImageToolService.blurRegion(
           bytes,
           x: 0,
           y: 0,
           width: 200,
           height: 200,
+          preset: _blurPreset,
         ),
         _ => throw ArgumentError(
           'Engine not installed yet for ${_selected.name}.',
@@ -919,6 +934,69 @@ class _MarketingMediaStudioScreenState
                         : 'Choose second file')
                   : 'Second file: $_secondSourceName',
             ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_selected.name == 'Convert') ...[
+          DropdownButton<String>(
+            key: const Key('studio_convert_format'),
+            value: _convertFormat,
+            items: const [
+              DropdownMenuItem(value: 'jpg', child: Text('JPG image')),
+              DropdownMenuItem(value: 'png', child: Text('PNG image')),
+              DropdownMenuItem(value: 'mp4', child: Text('MP4 video')),
+              DropdownMenuItem(value: 'mp3', child: Text('MP3 audio only')),
+              DropdownMenuItem(value: 'gif', child: Text('GIF animation')),
+            ],
+            onChanged: (v) => setState(() => _convertFormat = v ?? 'jpg'),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_selected.name == 'Compress') ...[
+          Text('Quality: ${_compressQuality.round()} (lower = smaller)'),
+          Slider(
+            key: const Key('studio_compress_quality'),
+            value: _compressQuality,
+            min: 20,
+            max: 95,
+            divisions: 15,
+            onChanged: (v) => setState(() => _compressQuality = v),
+          ),
+        ],
+        if (_selected.name == 'Crop & rotate') ...[
+          DropdownButton<int>(
+            key: const Key('studio_rotate_degrees'),
+            value: _rotateDegrees,
+            items: const [
+              DropdownMenuItem(value: 90, child: Text('Rotate 90 right')),
+              DropdownMenuItem(value: -90, child: Text('Rotate 90 left')),
+              DropdownMenuItem(value: 180, child: Text('Rotate 180')),
+            ],
+            onChanged: (v) => setState(() => _rotateDegrees = v ?? 90),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_selected.name == 'Blur region') ...[
+          DropdownButton<String>(
+            key: const Key('studio_blur_preset'),
+            value: _blurPreset,
+            items: const [
+              DropdownMenuItem(value: 'top-left', child: Text('Blur top-left')),
+              DropdownMenuItem(
+                value: 'top-right',
+                child: Text('Blur top-right'),
+              ),
+              DropdownMenuItem(value: 'center', child: Text('Blur center')),
+              DropdownMenuItem(
+                value: 'bottom-left',
+                child: Text('Blur bottom-left'),
+              ),
+              DropdownMenuItem(
+                value: 'bottom-right',
+                child: Text('Blur bottom-right'),
+              ),
+            ],
+            onChanged: (v) => setState(() => _blurPreset = v ?? 'top-left'),
           ),
           const SizedBox(height: 8),
         ],
