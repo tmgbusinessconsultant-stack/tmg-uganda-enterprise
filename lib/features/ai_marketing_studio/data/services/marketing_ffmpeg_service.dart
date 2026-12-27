@@ -1,0 +1,162 @@
+import 'dart:io';
+
+class MarketingFfmpegService {
+  static Future<bool> isAvailable() async {
+    try {
+      final result = await Process.run('ffmpeg', ['-version']);
+      return result.exitCode == 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<String?> version() async {
+    try {
+      final result = await Process.run('ffmpeg', ['-version']);
+      if (result.exitCode != 0) return null;
+      return result.stdout.toString().split('\n').first.trim();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static List<String> buildArgs({
+    required String tool,
+    required String inputPath,
+    required String outputPath,
+    String? secondInputPath,
+    int startSeconds = 0,
+    int durationSeconds = 0,
+    double speed = 1.0,
+    int width = 1080,
+    int height = 1920,
+  }) {
+    final base = ['-y', '-i', inputPath];
+    switch (tool) {
+      case 'Compress':
+        return [...base, '-vcodec', 'libx264', '-crf', '28', outputPath];
+      case 'Convert':
+        return [...base, outputPath];
+      case 'Remove noise':
+        return [...base, '-af', 'afftdn', outputPath];
+      case 'Volume & loudness':
+        return [...base, '-af', 'loudnorm', outputPath];
+      case 'Remove silence':
+        return [
+          ...base,
+          '-af',
+          'silenceremove=start_periods=1:start_threshold=-50dB',
+          outputPath,
+        ];
+      case 'Background music':
+        if (secondInputPath == null || secondInputPath.isEmpty) {
+          throw ArgumentError('Background music needs a music file.');
+        }
+        return [
+          '-y',
+          '-i',
+          inputPath,
+          '-i',
+          secondInputPath,
+          '-filter_complex',
+          'amix=inputs=2:duration=first',
+          '-shortest',
+          outputPath,
+        ];
+      case 'Trim':
+        return [
+          '-y',
+          '-ss',
+          '$startSeconds',
+          '-i',
+          inputPath,
+          if (durationSeconds > 0) ...['-t', '$durationSeconds'],
+          '-c',
+          'copy',
+          outputPath,
+        ];
+      case 'Speed':
+        final safeSpeed = speed.clamp(0.25, 4.0);
+        return [
+          ...base,
+          '-filter:v',
+          'setpts=${(1 / safeSpeed).toStringAsFixed(4)}*PTS',
+          '-filter:a',
+          'atempo=$safeSpeed',
+          outputPath,
+        ];
+      case 'Crop & rotate':
+        return [...base, '-vf', 'transpose=1', outputPath];
+      case 'Resize for social':
+        return [
+          ...base,
+          '-vf',
+          'scale=$width:$height:force_original_aspect_ratio=increase,crop=$width:$height',
+          outputPath,
+        ];
+      case 'Loop & reverse':
+        return [...base, '-vf', 'reverse', '-af', 'areverse', outputPath];
+      case 'Merge':
+        if (secondInputPath == null || secondInputPath.isEmpty) {
+          throw ArgumentError('Merge needs a second clip.');
+        }
+        return [
+          '-y',
+          '-i',
+          inputPath,
+          '-i',
+          secondInputPath,
+          '-filter_complex',
+          'concat=n=2:v=1:a=1',
+          outputPath,
+        ];
+      case 'Blur region':
+        return [
+          ...base,
+          '-filter_complex',
+          '[0:v]crop=200:200:0:0,boxblur=20[blur];[0:v][blur]overlay=0:0',
+          outputPath,
+        ];
+      case 'Extract frames':
+        return [...base, '-vf', 'fps=1', outputPath];
+      case 'Make video from audio':
+        return [
+          '-y',
+          '-f',
+          'lavfi',
+          '-i',
+          'color=c=black:s=${width}x$height',
+          '-i',
+          inputPath,
+          '-shortest',
+          outputPath,
+        ];
+      case 'Subtitles':
+        return [...base, '-c:s', 'mov_text', outputPath];
+      default:
+        throw ArgumentError('No FFmpeg command for tool: $tool');
+    }
+  }
+
+  static Future<ProcessResult> run({
+    required String tool,
+    required String inputPath,
+    required String outputPath,
+    String? secondInputPath,
+  }) async {
+    if (!await isAvailable()) {
+      throw StateError(
+        'FFmpeg is not installed or not in PATH. Install FFmpeg to process video and audio.',
+      );
+    }
+    return Process.run(
+      'ffmpeg',
+      buildArgs(
+        tool: tool,
+        inputPath: inputPath,
+        outputPath: outputPath,
+        secondInputPath: secondInputPath,
+      ),
+    );
+  }
+}
