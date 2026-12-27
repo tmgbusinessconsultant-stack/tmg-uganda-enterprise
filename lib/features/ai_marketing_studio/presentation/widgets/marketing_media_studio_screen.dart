@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import '../../data/services/marketing_image_tool_service.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -140,6 +144,9 @@ class _MarketingMediaStudioScreenState
   StudioTool _selected = studioTools.first;
   int _tab = 0;
   String? _sourceName;
+  String? _sourcePath;
+  final List<String> _recentOutputs = [];
+  String? _lastResult;
 
   Future<void> _chooseFile() async {
     final picked = await FilePicker.pickFiles(
@@ -159,7 +166,50 @@ class _MarketingMediaStudioScreenState
     if (picked.isEmpty || !mounted) return;
     setState(() {
       _sourceName = picked.first.name;
+      _sourcePath = picked.first.path;
     });
+  }
+
+  Future<void> _processImageTool() async {
+    final path = _sourcePath;
+    if (path == null || path.isEmpty) {
+      setState(() => _lastResult = 'Choose a file with a local path first.');
+      return;
+    }
+    try {
+      final bytes = await File(path).readAsBytes();
+      final result = switch (_selected.name) {
+        'Compress' => MarketingImageToolService.compress(bytes),
+        'Convert' => MarketingImageToolService.convert(
+          bytes,
+          targetExtension: 'jpg',
+        ),
+        'Resize for social' => MarketingImageToolService.resizeForSocial(
+          bytes,
+          targetWidth: 1080,
+          targetHeight: 1920,
+        ),
+        'Crop & rotate' => MarketingImageToolService.cropAndRotate(bytes),
+        'Blur region' => MarketingImageToolService.blurRegion(
+          bytes,
+          x: 0,
+          y: 0,
+          width: 200,
+          height: 200,
+        ),
+        _ => throw ArgumentError(
+          'Engine not installed yet for ${_selected.name}.',
+        ),
+      };
+      final label =
+          '${_selected.name}: ${result.width}x${result.height} ${result.extension.toUpperCase()}, ${result.bytes.length} bytes';
+      setState(() {
+        _lastResult = label;
+        _recentOutputs.insert(0, label);
+      });
+    } catch (e) {
+      setState(() => _lastResult = 'Failed: $e');
+    }
   }
 
   @override
@@ -338,11 +388,29 @@ class _MarketingMediaStudioScreenState
               ? 'Ready to configure in the existing TMG timeline.'
               : 'Engine not installed yet for ${_selected.name}. No fake processing.',
         ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const Key('studio_process_button'),
+          onPressed: _sourceName == null ? null : _processImageTool,
+          icon: const Icon(Icons.play_arrow),
+          label: Text('Process ${_selected.name}'),
+        ),
+        if (_lastResult != null) ...[
+          const SizedBox(height: 8),
+          Text(_lastResult!, key: const Key('studio_last_result')),
+        ],
         const SizedBox(height: 16),
         const Text('3  Recent', style: TextStyle(fontWeight: FontWeight.bold)),
-        const Text(
-          'Processed files appear here, separate from Home downloads.',
-        ),
+        if (_recentOutputs.isEmpty)
+          const Text(
+            'Processed files appear here, separate from Home downloads.',
+          )
+        else
+          Column(
+            key: const Key('studio_recent_list'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [for (final item in _recentOutputs) Text(item)],
+          ),
       ],
     );
   }
@@ -353,20 +421,20 @@ class _MarketingMediaStudioScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Wrap(
+          Wrap(
             spacing: 8,
             children: [
-              Chip(label: Text('All 0')),
-              Chip(label: Text('Completed 0')),
+              Chip(label: Text('All ${_recentOutputs.length}')),
+              Chip(label: Text('Completed ${_recentOutputs.length}')),
               Chip(label: Text('Failed 0')),
             ],
           ),
           const SizedBox(height: 12),
-          const TextField(
+          TextField(
             key: Key('studio_library_search'),
             decoration: InputDecoration(
               prefixIcon: Icon(Icons.search),
-              hintText: 'Search 0 files...',
+              hintText: 'Search ${_recentOutputs.length} files...',
               border: OutlineInputBorder(),
               isDense: true,
             ),
