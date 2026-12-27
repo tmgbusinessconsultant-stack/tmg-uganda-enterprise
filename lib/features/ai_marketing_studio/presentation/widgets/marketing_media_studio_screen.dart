@@ -157,6 +157,9 @@ class _MarketingMediaStudioScreenState
   final _overlayTextCtrl = TextEditingController(text: 'TMG');
   double _speed = 1.0;
   String _resizePreset = '1080x1920';
+  bool _batchMode = false;
+  String _libraryGroup = 'Date';
+  final _outputNameCtrl = TextEditingController();
   final _librarySearchCtrl = TextEditingController();
   final _libraryStore = MarketingStudioLibraryStore.defaultStore();
 
@@ -492,9 +495,24 @@ class _MarketingMediaStudioScreenState
           ],
         ),
         Text(_selected.purpose),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            const Text('Batch'),
+            Switch(
+              key: const Key('studio_batch_toggle'),
+              value: _batchMode,
+              onChanged: (value) => setState(() => _batchMode = value),
+            ),
+          ],
+        ),
         const SizedBox(height: 16),
-        const Text(
-          '1  Source file',
+        Text(
+          _selected.name == 'Merge'
+              ? '1  Files to merge'
+              : _batchMode
+              ? '1  Files'
+              : '1  Source file',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
@@ -508,8 +526,19 @@ class _MarketingMediaStudioScreenState
             children: [
               const Icon(Icons.upload_file, size: 32),
               const SizedBox(height: 8),
-              Text(_sourceName ?? 'Drag a media file here'),
-              const Text('Video, audio or GIF: MP4, MKV, MOV, MP3, WAV...'),
+              Text(
+                _sourceName ??
+                    (_selected.name == 'Merge'
+                        ? 'Add clips to merge'
+                        : _batchMode
+                        ? 'Add files. The settings below apply to every one.'
+                        : 'Drag a media file here'),
+              ),
+              Text(
+                _selected.name == 'Merge'
+                    ? 'Drop files here, or add them. They join top to bottom.'
+                    : 'Video, audio or GIF: MP4, MKV, MOV, MP3, WAV...',
+              ),
               const SizedBox(height: 12),
               Wrap(
                 alignment: WrapAlignment.center,
@@ -520,7 +549,11 @@ class _MarketingMediaStudioScreenState
                     key: const Key('studio_choose_file'),
                     onPressed: _chooseFile,
                     icon: const Icon(Icons.folder_open),
-                    label: const Text('Choose file'),
+                    label: Text(
+                      _batchMode || _selected.name == 'Merge'
+                          ? 'Choose files'
+                          : 'Choose file',
+                    ),
                   ),
                   OutlinedButton(
                     key: const Key('studio_from_home'),
@@ -558,6 +591,24 @@ class _MarketingMediaStudioScreenState
               : 'Engine not installed yet for ${_selected.name}. No fake processing.',
         ),
         const SizedBox(height: 8),
+        if (_selected.name == 'Merge') ...[
+          const ListTile(
+            leading: Icon(Icons.folder_outlined),
+            title: Text('Save to'),
+            subtitle: Text('TMG Studio'),
+            trailing: Text('Change'),
+          ),
+          TextField(
+            key: const Key('studio_output_name'),
+            controller: _outputNameCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Output name: leave blank for automatic',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (_selected.name == 'Trim') ...[
           TextField(
             key: const Key('studio_trim_start'),
@@ -690,6 +741,22 @@ class _MarketingMediaStudioScreenState
             ],
           ),
           const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              DropdownButton<String>(
+                key: const Key('studio_library_group'),
+                value: _libraryGroup,
+                items: const [
+                  DropdownMenuItem(value: 'Tool', child: Text('Group: Tool')),
+                  DropdownMenuItem(value: 'Date', child: Text('Group: Date')),
+                  DropdownMenuItem(value: 'Type', child: Text('Group: Type')),
+                ],
+                onChanged: (value) =>
+                    setState(() => _libraryGroup = value ?? 'Date'),
+              ),
+            ],
+          ),
           TextField(
             key: Key('studio_library_search'),
             decoration: InputDecoration(

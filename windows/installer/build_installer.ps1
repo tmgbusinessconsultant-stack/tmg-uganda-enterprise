@@ -28,7 +28,7 @@ New-Item -ItemType Directory -Path $toolsDir -Force | Out-Null
 Copy-Item $ffmpeg.FullName (Join-Path $toolsDir "ffmpeg.exe") -Force
 
 # Copy license if present beside real binary
-$license = Get-ChildItem $ffmpeg.DirectoryName -Recurse -Include "LICENSE*","COPYING*" -ErrorAction SilentlyContinue |
+$license = Get-ChildItem (Split-Path $ffmpeg.DirectoryName -Parent) -Recurse -Include "LICENSE*","COPYING*" -ErrorAction SilentlyContinue |
     Select-Object -First 1
 if ($license) {
     Copy-Item $license.FullName (Join-Path $toolsDir "FFMPEG-LICENSE.txt") -Force
