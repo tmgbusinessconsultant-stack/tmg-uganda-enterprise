@@ -1,4 +1,4 @@
-import '../../services/security/tmg_workspace_authorization_service.dart';
+﻿import '../../services/security/tmg_workspace_authorization_service.dart';
 import '../../core/utils/country_dial_service.dart';
 import '../../widgets/country_phone_field.dart';
 import '../../services/pos/pos_receipt_security_service.dart';
@@ -96,7 +96,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             backgroundColor: TmgColors.statusRed,
-            content: Text('Sale unavailable: Workspace is suspended or view-only locked.'),
+            content: Text(
+              'Sale unavailable: Workspace is suspended or view-only locked.',
+            ),
           ),
         );
       }
@@ -114,7 +116,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             approvalPin = await showDialog<String>(
               context: context,
               builder: (dCtx) => AlertDialog(
-                insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 18,
+                ),
                 title: const Text('Supervisor / Owner Credit Approval'),
                 content: SingleChildScrollView(
                   child: Column(
@@ -195,8 +200,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         discountUGX: discountUGX,
         discountLabel: _discountLabelCtrl.text.trim().isEmpty
             ? (_discountType == 'PERCENT' && rawDiscountVal > 0
-                ? '${rawDiscountVal.toStringAsFixed(0)}% Off'
-                : 'Promo')
+                  ? '${rawDiscountVal.toStringAsFixed(0)}% Off'
+                  : 'Promo')
             : _discountLabelCtrl.text.trim(),
         expensesUGX: exp,
         taxRatePercent: taxRatePercent,
@@ -204,12 +209,16 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
       );
 
       if (receipt == null) {
-        final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(biz);
+        final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(
+          biz,
+        );
         final reason = !decision.canCreateTransactions
-            ? (decision.denialReason.isNotEmpty ? decision.denialReason : 'Workspace license requires renewal.')
+            ? (decision.denialReason.isNotEmpty
+                  ? decision.denialReason
+                  : 'Workspace license requires renewal.')
             : (widget.store.cart.isEmpty
-                ? 'Cart is empty.'
-                : 'Checkout could not be completed. Check stock and workspace status.');
+                  ? 'Cart is empty.'
+                  : 'Checkout could not be completed. Check stock and workspace status.');
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -241,6 +250,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
       }
     }
   }
+
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
@@ -309,9 +319,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             focusNode: _pinFocusNode,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.done,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-            ],
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             maxLength: 4,
             obscureText: !_revealPosUnlockPin,
             onSubmitted: (_) {
@@ -462,7 +470,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
                     icon: const Icon(
                       Icons.receipt_long,
                       color: TmgColors.primaryNavy,
@@ -479,7 +490,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
                     icon: const Icon(
                       Icons.build_circle_outlined,
                       color: TmgColors.primaryNavy,
@@ -517,7 +531,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
                     icon: const Icon(
                       Icons.draw_outlined,
                       color: TmgColors.primaryNavy,
@@ -819,7 +836,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       ),
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 3),
-child: Wrap(
+                        child: Wrap(
                           spacing: 6,
                           runSpacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -1360,17 +1377,21 @@ child: Wrap(
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
                           key: const Key('pos_complete_sale_button'),
-                          onPressed: biz.isBlocked || cartItems.isEmpty || _isCheckingOut
+                          onPressed:
+                              biz.isBlocked ||
+                                  cartItems.isEmpty ||
+                                  _isCheckingOut
                               ? null
                               : () => _executeVerifiedCheckout(
-                                    context: context,
-                                    biz: biz,
-                                    branch: branch,
-                                    finalPayable: finalPayable,
-                                    discountUGX: discountUGX,
-                                    rawDiscountVal: rawDiscountVal,
-                                    taxRatePercent: taxRatePercent,
-                                  ),                          icon: const Icon(Icons.receipt_long),
+                                  context: context,
+                                  biz: biz,
+                                  branch: branch,
+                                  finalPayable: finalPayable,
+                                  discountUGX: discountUGX,
+                                  rawDiscountVal: rawDiscountVal,
+                                  taxRatePercent: taxRatePercent,
+                                ),
+                          icon: const Icon(Icons.receipt_long),
                           label: Text(
                             biz.isBlocked
                                 ? 'SHOP BLOCKED BY TMG'
@@ -1518,18 +1539,23 @@ child: Wrap(
                     ),
                   ),
                   key: const Key('pos_fast_pay_button'),
-                  onPressed: biz.isBlocked || _paymentMethod.isCredit || cartItems.isEmpty || _isCheckingOut
+                  onPressed:
+                      biz.isBlocked ||
+                          _paymentMethod.isCredit ||
+                          cartItems.isEmpty ||
+                          _isCheckingOut
                       ? null
                       : () => _executeVerifiedCheckout(
-                            context: context,
-                            biz: biz,
-                            branch: branch,
-                            finalPayable: finalPayable,
-                            discountUGX: discountUGX,
-                            rawDiscountVal: rawDiscountVal,
-                            taxRatePercent: taxRatePercent,
-                            refocusSearchAfter: true,
-                          ),                  icon: const Icon(Icons.flash_on, size: 16),
+                          context: context,
+                          biz: biz,
+                          branch: branch,
+                          finalPayable: finalPayable,
+                          discountUGX: discountUGX,
+                          rawDiscountVal: rawDiscountVal,
+                          taxRatePercent: taxRatePercent,
+                          refocusSearchAfter: true,
+                        ),
+                  icon: const Icon(Icons.flash_on, size: 16),
                   label: const Text(
                     'FAST PAY',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
@@ -1731,9 +1757,7 @@ child: Wrap(
     String workerName,
   ) {
     final expected = widget.store.expectedShiftCashForBranch(branch.id);
-    final countedCtrl = TextEditingController(
-      text: expected.toStringAsFixed(0),
-    );
+    final countedCtrl = TextEditingController();
     final supPinCtrl = TextEditingController();
     String? errText;
 
@@ -1741,9 +1765,11 @@ child: Wrap(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) {
-          final counted = double.tryParse(countedCtrl.text.trim()) ?? 0;
+          final countedParsed = double.tryParse(countedCtrl.text.trim());
+          final counted = countedParsed ?? 0;
           final variance = counted - expected;
           final needsSup =
+              countedParsed != null &&
               variance.abs() > widget.store.shiftVarianceTolerance &&
               widget.store.currentUserRole == 'WORKER';
 
@@ -1759,7 +1785,9 @@ child: Wrap(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Expected Drawer Cash: ${widget.store.formatMoney(expected)}',
+                    countedParsed == null
+                        ? 'Count the drawer cash, then enter the actual amount.'
+                        : 'Expected Drawer Cash: ${widget.store.formatMoney(expected)}',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 10),
@@ -1776,6 +1804,7 @@ child: Wrap(
                       ),
                     ),
                   TextField(
+                    key: const Key('pos_counted_cash_field'),
                     controller: countedCtrl,
                     keyboardType: TextInputType.number,
                     onChanged: (_) => setD(() {}),
@@ -1788,7 +1817,9 @@ child: Wrap(
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Variance: ${widget.store.formatMoney(variance)} (${variance == 0 ? "BALANCED" : (variance < 0 ? "SHORTAGE" : "OVERAGE")})',
+                    countedParsed == null
+                        ? 'Variance: hidden until counted cash is entered'
+                        : 'Variance: ${widget.store.formatMoney(variance)} (${variance == 0 ? "BALANCED" : (variance < 0 ? "SHORTAGE" : "OVERAGE")})',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: variance == 0
@@ -1804,9 +1835,7 @@ child: Wrap(
                       maxLength: 4,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       obscureText: true,
                       decoration: const InputDecoration(
                         labelText:
@@ -1829,27 +1858,29 @@ child: Wrap(
                   backgroundColor: TmgColors.executiveGreen,
                   foregroundColor: Colors.white,
                 ),
-                onPressed: () {
-                  final res = widget.store.closeShiftWithReconciliation(
-                    branchId: branch.id,
-                    workerName: workerName,
-                    actualCashCounted: counted,
-                    supervisorPin: supPinCtrl.text.trim(),
-                  );
-                  if (res.error != null) {
-                    setD(() => errText = res.error);
-                    return;
-                  }
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: TmgColors.executiveGreen,
-                      content: Text(
-                        'Shift reconciled (${res.entry!.status}) \u2022 Variance: ${widget.store.formatMoney(res.entry!.variance)}',
-                      ),
-                    ),
-                  );
-                },
+                onPressed: countedParsed == null
+                    ? null
+                    : () {
+                        final res = widget.store.closeShiftWithReconciliation(
+                          branchId: branch.id,
+                          workerName: workerName,
+                          actualCashCounted: counted,
+                          supervisorPin: supPinCtrl.text.trim(),
+                        );
+                        if (res.error != null) {
+                          setD(() => errText = res.error);
+                          return;
+                        }
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: TmgColors.executiveGreen,
+                            content: Text(
+                              'Shift reconciled (${res.entry!.status}) \u2022 Variance: ${widget.store.formatMoney(res.entry!.variance)}',
+                            ),
+                          ),
+                        );
+                      },
                 child: const Text('Confirm Shift Close'),
               ),
             ],
@@ -1960,3 +1991,4 @@ child: Wrap(
     );
   }
 }
+
