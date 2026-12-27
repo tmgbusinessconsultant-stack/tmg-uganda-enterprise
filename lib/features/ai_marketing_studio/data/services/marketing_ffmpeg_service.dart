@@ -50,6 +50,7 @@ class MarketingFfmpegService {
     required String inputPath,
     required String outputPath,
     String? secondInputPath,
+    List<String> inputPaths = const [],
     int startSeconds = 0,
     int durationSeconds = 0,
     double speed = 1.0,
@@ -134,17 +135,27 @@ class MarketingFfmpegService {
       case 'Loop & reverse':
         return [...base, '-vf', 'reverse', '-af', 'areverse', outputPath];
       case 'Merge':
-        if (secondInputPath == null || secondInputPath.isEmpty) {
-          throw ArgumentError('Merge needs a second clip.');
+        final clips = inputPaths.isNotEmpty
+            ? inputPaths
+            : [
+                inputPath,
+                if (secondInputPath != null && secondInputPath.isNotEmpty)
+                  secondInputPath,
+              ];
+        if (clips.length < 2) {
+          throw ArgumentError('Merge needs at least 2 clips.');
         }
+        final streams = [for (var i = 0; i < clips.length; i++) '[$i:v][$i:a]']
+            .join();
         return [
           '-y',
-          '-i',
-          inputPath,
-          '-i',
-          secondInputPath,
+          for (final clip in clips) ...['-i', clip],
           '-filter_complex',
-          'concat=n=2:v=1:a=1',
+          '${streams}concat=n=${clips.length}:v=1:a=1[outv][outa]',
+          '-map',
+          '[outv]',
+          '-map',
+          '[outa]',
           outputPath,
         ];
       case 'Blur region':
@@ -180,6 +191,7 @@ class MarketingFfmpegService {
     required String inputPath,
     required String outputPath,
     String? secondInputPath,
+    List<String> inputPaths = const [],
     int startSeconds = 0,
     int durationSeconds = 0,
     double speed = 1.0,
@@ -199,6 +211,7 @@ class MarketingFfmpegService {
         inputPath: inputPath,
         outputPath: outputPath,
         secondInputPath: secondInputPath,
+        inputPaths: inputPaths,
         startSeconds: startSeconds,
         durationSeconds: durationSeconds,
         speed: speed,

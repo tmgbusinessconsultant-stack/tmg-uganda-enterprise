@@ -161,6 +161,7 @@ class _MarketingMediaStudioScreenState
   final List<String> _batchPaths = [];
   String _libraryGroup = 'Date';
   final _outputNameCtrl = TextEditingController();
+  String? _saveDir;
   final _librarySearchCtrl = TextEditingController();
   final _libraryStore = MarketingStudioLibraryStore.defaultStore();
 
@@ -296,7 +297,11 @@ class _MarketingMediaStudioScreenState
       'Remove silence',
       'Vocal remover',
     }.contains(_selected.name);
-    final outputPath = _selected.name == 'Extract frames'
+    final customName = _outputNameCtrl.text.trim();
+    final mergeDir = _saveDir ?? File(path).parent.path;
+    final outputPath = _selected.name == 'Merge'
+        ? '$mergeDir${Platform.pathSeparator}${customName.isEmpty ? 'tmg_merged_$stamp' : customName}.mp4'
+        : _selected.name == 'Extract frames'
         ? '${path}_tmg_${toolSlug}_$stamp%04d.png'
         : '${path}_tmg_${toolSlug}_$stamp.${isAudioTool ? 'mp3' : 'mp4'}';
     final result = await MarketingFfmpegService.run(
@@ -304,6 +309,7 @@ class _MarketingMediaStudioScreenState
       inputPath: path,
       outputPath: outputPath,
       secondInputPath: _secondSourcePath,
+      inputPaths: _selected.name == 'Merge' ? List.of(_batchPaths) : const [],
       startSeconds: int.tryParse(_trimStartCtrl.text) ?? 0,
       durationSeconds: int.tryParse(_trimDurationCtrl.text) ?? 0,
       speed: _speed,
@@ -650,11 +656,20 @@ class _MarketingMediaStudioScreenState
         ),
         const SizedBox(height: 8),
         if (_selected.name == 'Merge') ...[
-          const ListTile(
-            leading: Icon(Icons.folder_outlined),
-            title: Text('Save to'),
-            subtitle: Text('TMG Studio'),
-            trailing: Text('Change'),
+          ListTile(
+            leading: const Icon(Icons.folder_outlined),
+            title: const Text('Save to'),
+            subtitle: Text(_saveDir ?? 'TMG Studio'),
+            trailing: TextButton(
+              key: const Key('studio_save_to_change'),
+              onPressed: () async {
+                final dir = await FilePicker.getDirectoryPath();
+                if (dir != null && mounted) {
+                  setState(() => _saveDir = dir);
+                }
+              },
+              child: const Text('Change'),
+            ),
           ),
           TextField(
             key: const Key('studio_output_name'),
@@ -736,8 +751,7 @@ class _MarketingMediaStudioScreenState
           ),
           const SizedBox(height: 8),
         ],
-        if (_selected.name == 'Merge' ||
-            _selected.name == 'Background music') ...[
+        if (_selected.name == 'Background music') ...[
           OutlinedButton.icon(
             key: const Key('studio_choose_second_file'),
             onPressed: _chooseSecondFile,
