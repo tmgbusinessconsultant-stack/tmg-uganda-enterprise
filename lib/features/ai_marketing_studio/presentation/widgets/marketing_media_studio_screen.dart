@@ -10,6 +10,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'marketing_folders_tab.dart';
+import 'marketing_video_preview.dart';
 
 class StudioTool {
   final String group;
@@ -810,6 +811,14 @@ class _MarketingMediaStudioScreenState
           Text(
             '${_batchPaths.length} files. The settings below apply to every one.',
           ),
+          const SizedBox(height: 8),
+        ],
+        if (_sourcePath != null &&
+            RegExp(
+              r'\.(mp4|mkv|mov|webm|avi)$',
+              caseSensitive: false,
+            ).hasMatch(_sourcePath!)) ...[
+          MarketingVideoPreview(path: _sourcePath!),
           const SizedBox(height: 8),
         ],
         FutureBuilder<String?>(

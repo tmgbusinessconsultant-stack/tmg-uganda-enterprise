@@ -1,3 +1,5 @@
+import 'package:media_kit/media_kit.dart';
+
 import 'services/analytics/p3_ai_governance_rag_engine.dart';
 import 'services/analytics/tmg_ai_gateway_client.dart';
 import 'widgets/proactive_daily_briefing_banner.dart';
@@ -72,6 +74,7 @@ Future<void> _tmgFirebaseMessagingBackgroundHandler(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  MediaKit.ensureInitialized();
   AppTelemetryService.installGlobalHandlers();
   TmgAiGatewayClient.policyEvaluatorOverride =
       ({required String businessId, required String requestedModel}) async {
@@ -836,8 +839,8 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                               backgroundColor: Colors.orange.shade800,
                               content: Text(
                                 _store.pendingSyncCount > 0
-                                    ? 'Offline • ${_store.pendingSyncCount} items saved locally & queued for auto-sync.'
-                                    : 'Offline • Working locally. Changes will sync automatically when reconnected.',
+                                    ? 'Offline â€¢ ${_store.pendingSyncCount} items saved locally & queued for auto-sync.'
+                                    : 'Offline â€¢ Working locally. Changes will sync automatically when reconnected.',
                               ),
                             ),
                           );
@@ -872,11 +875,11 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                       ? 'SYNCING...'
                       : !_store.isCloudConnected
                       ? (_store.pendingSyncCount > 0
-                            ? 'OFFLINE • ${_store.pendingSyncCount} QUEUED'
-                            : 'OFFLINE • SAVED LOCAL')
+                            ? 'OFFLINE â€¢ ${_store.pendingSyncCount} QUEUED'
+                            : 'OFFLINE â€¢ SAVED LOCAL')
                       : _store.pendingSyncCount == 0
-                      ? 'ONLINE • SYNCED'
-                      : 'ONLINE • SYNC (${_store.pendingSyncCount})',
+                      ? 'ONLINE â€¢ SYNCED'
+                      : 'ONLINE â€¢ SYNC (${_store.pendingSyncCount})',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 10.5,
