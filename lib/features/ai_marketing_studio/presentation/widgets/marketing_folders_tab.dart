@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/services/marketing_folders_service.dart';
 import '../../data/services/marketing_home_media_service.dart';
@@ -140,48 +141,61 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
       builder: (_) => StatefulBuilder(
         builder: (context, setDialogState) {
           final current = images[index];
-          return Dialog(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  title: Text(current.name),
-                  subtitle: Text(
-                    '${index + 1} / ${images.length}  •  ${(current.sizeBytes / 1024).toStringAsFixed(1)} KB',
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ),
-                Flexible(
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.chevron_left),
-                        onPressed: index > 0
-                            ? () => setDialogState(() => index--)
-                            : null,
+          return CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+                if (index > 0) setDialogState(() => index--);
+              },
+              const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+                if (index < images.length - 1) setDialogState(() => index++);
+              },
+            },
+            child: Focus(
+              autofocus: true,
+              child: Dialog(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ListTile(
+                      title: Text(current.name),
+                      subtitle: Text(
+                        '${index + 1} / ${images.length}  â€¢  ${(current.sizeBytes / 1024).toStringAsFixed(1)} KB',
                       ),
-                      Expanded(
-                        child: InteractiveViewer(
-                          child: Image.file(
-                            File(current.path),
-                            key: ValueKey(current.path),
-                            fit: BoxFit.contain,
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                    Flexible(
+                      child: Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.chevron_left),
+                            onPressed: index > 0
+                                ? () => setDialogState(() => index--)
+                                : null,
                           ),
-                        ),
+                          Expanded(
+                            child: InteractiveViewer(
+                              child: Image.file(
+                                File(current.path),
+                                key: ValueKey(current.path),
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.chevron_right),
+                            onPressed: index < images.length - 1
+                                ? () => setDialogState(() => index++)
+                                : null,
+                          ),
+                        ],
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.chevron_right),
-                        onPressed: index < images.length - 1
-                            ? () => setDialogState(() => index++)
-                            : null,
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           );
         },
