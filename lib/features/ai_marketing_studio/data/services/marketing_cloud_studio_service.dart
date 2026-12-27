@@ -16,12 +16,27 @@ class MarketingCloudStudioService {
     required String inputPath,
     required String outputPath,
     Map<String, Object?> options = const {},
+    List<String> extraPaths = const [],
   }) async {
     final bytes = await File(inputPath).readAsBytes();
     if (bytes.length > 50 * 1024 * 1024) {
       throw StateError(
         'Cloud processing limit is 50 MB. Use Windows Studio for larger files.',
       );
+    }
+    final extraFiles = <Map<String, String>>[];
+    var total = bytes.length;
+    for (final extra in extraPaths.take(9)) {
+      final b = await File(extra).readAsBytes();
+      total += b.length;
+      if (total > 50 * 1024 * 1024)
+        throw StateError(
+          'Cloud limit is 50 MB total. Use Windows Studio for larger files.',
+        );
+      extraFiles.add({
+        'fileName': extra.split(Platform.pathSeparator).last,
+        'fileBase64': base64Encode(b),
+      });
     }
     final response = await http
         .post(
@@ -36,6 +51,7 @@ class MarketingCloudStudioService {
             'fileName': inputPath.split(Platform.pathSeparator).last,
             'fileBase64': base64Encode(bytes),
             'options': options,
+            'extraFiles': extraFiles,
           }),
         )
         .timeout(const Duration(minutes: 4));

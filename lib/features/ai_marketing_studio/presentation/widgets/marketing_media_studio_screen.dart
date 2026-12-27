@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../../data/services/marketing_cloud_studio_service.dart';
+import '../../domain/models/studio_job.dart';
 import '../../data/services/marketing_ffmpeg_service.dart';
 import '../../data/services/marketing_studio_engine_router.dart';
 
@@ -498,12 +499,34 @@ class _MarketingMediaStudioScreenState
           'Sign in with your business bundle to process video on phone.',
         );
       }
+      final job = StudioJobRequest(
+        businessId: widget.businessId,
+        tool: StudioToolId.fromLabel(_selected.name),
+        inputs: [
+          StudioInputAsset(StudioAssetRole.primary, path),
+          if (_selected.name == 'Merge')
+            for (final c in _batchPaths.where((c) => c != path))
+              StudioInputAsset(StudioAssetRole.mergeClip, c),
+          if ((_selected.name == 'Background music' ||
+                  _selected.name == 'Subtitles') &&
+              _secondSourcePath != null)
+            StudioInputAsset(
+              _selected.name == 'Subtitles'
+                  ? StudioAssetRole.subtitle
+                  : StudioAssetRole.music,
+              _secondSourcePath!,
+            ),
+          if (_selected.name == 'Overlay' && _logoPath != null)
+            StudioInputAsset(StudioAssetRole.logo, _logoPath!),
+        ],
+      )..validate();
       await MarketingCloudStudioService.runTool(
         businessId: widget.businessId,
         idToken: token,
         tool: _selected.name,
         inputPath: path,
         outputPath: outputPath,
+        extraPaths: job.extraPaths,
         options: {
           'startSeconds': int.tryParse(_trimStartCtrl.text) ?? 0,
           'durationSeconds': int.tryParse(_trimDurationCtrl.text) ?? 0,
@@ -519,9 +542,21 @@ class _MarketingMediaStudioScreenState
           'loopMode': _loopMode,
           'loopCount': _loopCount,
           'rotateDegrees': _rotateDegrees,
+          'overlayText': _overlayTextCtrl.text.trim().isEmpty
+              ? 'TMG'
+              : _overlayTextCtrl.text.trim(),
+          'logoPosition': _logoPosition,
+          'logoScale': 0.2,
+          'blurBoxes': _blurBoxes,
+          'blurStrength': _blurStrength,
+          'blurPixelate': _blurPixelate,
+          'cropRatio': _cropRatio,
+          'flipHorizontal': _flip,
+          'extractAtSeconds': _previewSeconds,
+          'musicVolume': _musicVolume,
+          'musicFade': _musicFade,
         },
       );
-      _lastOutputPath = outputPath;
       _lastOutputPath = outputPath;
       final label = '$toolName: saved to $outputPath';
       setState(() {
@@ -581,7 +616,6 @@ class _MarketingMediaStudioScreenState
         'FFmpeg failed: ${lines.length <= 3 ? lines.join(' ') : lines.sublist(lines.length - 3).join(' ')}',
       );
     }
-    _lastOutputPath = outputPath;
     _lastOutputPath = outputPath;
     final label = '$toolName: saved to $outputPath';
     setState(() {
