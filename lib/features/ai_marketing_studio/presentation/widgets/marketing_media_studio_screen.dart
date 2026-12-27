@@ -232,6 +232,11 @@ class _MarketingMediaStudioScreenState
   void initState() {
     super.initState();
     _ffmpegVersion = MarketingFfmpegService.version();
+    _libraryStore.loadPresets().then((presets) {
+      if (mounted && presets.isNotEmpty) {
+        setState(() => _presets.addAll(presets));
+      }
+    });
     _libraryStore.load().then((items) {
       if (!mounted || items.isEmpty) return;
       setState(() {
@@ -1763,6 +1768,7 @@ class _MarketingMediaStudioScreenState
                   'secondPath': _secondSourcePath ?? '',
                 };
                 _lastResult = 'Preset saved for ${_selected.name}';
+                _libraryStore.savePresets(_presets);
               }),
               icon: const Icon(Icons.bookmark_add_outlined),
               label: const Text('Save preset'),
