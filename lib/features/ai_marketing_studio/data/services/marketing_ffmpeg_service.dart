@@ -26,6 +26,35 @@ class MarketingFfmpegService {
   }
 
   static String get executable => resolveExecutable();
+
+  static Future<String> analyze(String inputPath, String tool) async {
+    final filter = tool == 'silence'
+        ? 'silencedetect=noise=-35dB:d=0.5'
+        : 'loudnorm=print_format=json';
+    final r = await Process.run(executable, [
+      '-i',
+      inputPath,
+      '-af',
+      filter,
+      '-f',
+      'null',
+      '-',
+    ]);
+    final err = r.stderr.toString();
+    if (tool == 'silence') {
+      final cuts = RegExp(r'silence_(start|end): ([\d.]+)')
+          .allMatches(err)
+          .map((m) => '${m.group(1)} ${m.group(2)}s')
+          .toList();
+      return cuts.isEmpty
+          ? 'No silence found at -35dB.'
+          : 'Silence cuts: ${cuts.join(', ')}';
+    }
+    final lufs = RegExp(r'"input_i"\s*:\s*"([^"]+)"').firstMatch(err);
+    final peak = RegExp(r'"input_tp"\s*:\s*"([^"]+)"').firstMatch(err);
+    return 'Loudness: ${lufs?.group(1) ?? '?'} LUFS, peak ${peak?.group(1) ?? '?'} dBTP. Streaming target -14 LUFS.';
+  }
+
   static Future<bool> isAvailable() async {
     try {
       final result = await Process.run(executable, ['-version']);
@@ -79,6 +108,8 @@ class MarketingFfmpegService {
     String volumeMode = 'normalize',
     double volumeDb = 0,
     double musicVolume = 0.3,
+    String loopMode = 'reverse',
+    int loopCount = 2,
     bool musicFade = true,
     String? logoPath,
     String logoPosition = 'bottom-right',
@@ -311,6 +342,30 @@ class MarketingFfmpegService {
           outputPath,
         ];
       case 'Loop & reverse':
+        if (loopMode == 'loop') {
+          return [
+            '-y',
+            '-stream_loop',
+            '${loopCount - 1}',
+            '-i',
+            inputPath,
+            '-c',
+            'copy',
+            outputPath,
+          ];
+        }
+        if (loopMode == 'pingpong' && hasVideo) {
+          return [
+            ...base,
+            '-filter_complex',
+            '[0:v]split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1:a=0[v]'
+                '${hasAudio ? ';[0:a]asplit[c][d];[d]areverse[ar];[c][ar]concat=n=2:v=0:a=1[a]' : ''}',
+            '-map',
+            '[v]',
+            if (hasAudio) ...['-map', '[a]'],
+            outputPath,
+          ];
+        }
         return [
           ...base,
           if (hasVideo) ...['-vf', 'reverse'],
@@ -504,6 +559,8 @@ class MarketingFfmpegService {
     String volumeMode = 'normalize',
     double volumeDb = 0,
     double musicVolume = 0.3,
+    String loopMode = 'reverse',
+    int loopCount = 2,
     bool musicFade = true,
     String? logoPath,
     String logoPosition = 'bottom-right',
@@ -571,6 +628,8 @@ class MarketingFfmpegService {
         volumeMode: volumeMode,
         volumeDb: volumeDb,
         musicVolume: musicVolume,
+        loopMode: loopMode,
+        loopCount: loopCount,
         musicFade: musicFade,
         logoPath: logoPath,
         logoPosition: logoPosition,

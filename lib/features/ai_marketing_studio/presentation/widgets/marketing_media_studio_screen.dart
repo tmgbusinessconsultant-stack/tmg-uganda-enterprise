@@ -185,6 +185,8 @@ class _MarketingMediaStudioScreenState
   String _volumeMode = 'normalize';
   double _volumeDb = 0;
   double _musicVolume = 0.3;
+  String _loopMode = 'reverse';
+  int _loopCount = 2;
   bool _musicFade = true;
   String? _logoPath;
   String _logoPosition = 'bottom-right';
@@ -920,11 +922,43 @@ class _MarketingMediaStudioScreenState
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final path in _batchPaths)
+              for (var i = 0; i < _batchPaths.length; i++)
                 Chip(
-                  label: Text(path.split(Platform.pathSeparator).last),
+                  avatar: Text('${i + 1}'),
+                  label: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_batchPaths[i].split(Platform.pathSeparator).last),
+                      if (_selected.name == 'Merge') ...[
+                        IconButton(
+                          icon: const Icon(Icons.arrow_upward, size: 16),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: i == 0
+                              ? null
+                              : () => setState(() {
+                                  final t = _batchPaths[i - 1];
+                                  _batchPaths[i - 1] = _batchPaths[i];
+                                  _batchPaths[i] = t;
+                                  _sourcePath = _batchPaths.first;
+                                }),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.arrow_downward, size: 16),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: i == _batchPaths.length - 1
+                              ? null
+                              : () => setState(() {
+                                  final t = _batchPaths[i + 1];
+                                  _batchPaths[i + 1] = _batchPaths[i];
+                                  _batchPaths[i] = t;
+                                  _sourcePath = _batchPaths.first;
+                                }),
+                        ),
+                      ],
+                    ],
+                  ),
                   onDeleted: () => setState(() {
-                    _batchPaths.remove(path);
+                    _batchPaths.removeAt(i);
                     _sourceName = _batchPaths.isEmpty
                         ? null
                         : '${_batchPaths.length} files selected';
@@ -1380,6 +1414,52 @@ class _MarketingMediaStudioScreenState
               onChanged: (v) => setState(() => _volumeDb = v),
             ),
           ],
+        ],
+        if (_selected.name == 'Loop & reverse') ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final m in ['loop', 'reverse', 'pingpong'])
+                ChoiceChip(
+                  label: Text(m),
+                  selected: _loopMode == m,
+                  onSelected: (_) => setState(() => _loopMode = m),
+                ),
+              if (_loopMode == 'loop')
+                for (final n in [2, 3, 5, 10])
+                  ChoiceChip(
+                    label: Text('x$n'),
+                    selected: _loopCount == n,
+                    onSelected: (_) => setState(() => _loopCount = n),
+                  ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_selected.name == 'Remove silence' ||
+            _selected.name == 'Volume & loudness') ...[
+          OutlinedButton.icon(
+            key: const Key('studio_analyze'),
+            onPressed: _sourcePath == null
+                ? null
+                : () async {
+                    setState(() => _lastResult = 'Analyzing...');
+                    final r = await MarketingFfmpegService.analyze(
+                      _sourcePath!,
+                      _selected.name == 'Remove silence'
+                          ? 'silence'
+                          : 'loudness',
+                    );
+                    if (mounted) setState(() => _lastResult = r);
+                  },
+            icon: const Icon(Icons.analytics_outlined),
+            label: Text(
+              _selected.name == 'Remove silence'
+                  ? 'Preview silence cuts'
+                  : 'Analyze loudness',
+            ),
+          ),
+          const SizedBox(height: 8),
         ],
         if (_selected.name == 'Background music') ...[
           Text('Music volume: ${(_musicVolume * 100).round()}%'),
