@@ -168,10 +168,12 @@ class _MarketingMediaStudioScreenState
   String? _saveDir;
   final _librarySearchCtrl = TextEditingController();
   final _libraryStore = MarketingStudioLibraryStore.defaultStore();
+  late final Future<String?> _ffmpegVersion;
 
   @override
   void initState() {
     super.initState();
+    _ffmpegVersion = MarketingFfmpegService.version();
     _libraryStore.load().then((items) {
       if (!mounted || items.isEmpty) return;
       setState(() {
@@ -395,7 +397,15 @@ class _MarketingMediaStudioScreenState
           : _overlayTextCtrl.text.trim(),
     );
     if (result.exitCode != 0) {
-      throw StateError('FFmpeg failed: ${result.stderr}');
+      final lines = result.stderr
+          .toString()
+          .split('\n')
+          .map((l) => l.trim())
+          .where((l) => l.isNotEmpty)
+          .toList();
+      throw StateError(
+        'FFmpeg failed: ${lines.length <= 3 ? lines.join(' ') : lines.sublist(lines.length - 3).join(' ')}',
+      );
     }
     final label = '${_selected.name}: saved to $outputPath';
     setState(() {
@@ -490,6 +500,16 @@ class _MarketingMediaStudioScreenState
         _lastResult = 'Failed: $e';
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _trimStartCtrl.dispose();
+    _trimDurationCtrl.dispose();
+    _overlayTextCtrl.dispose();
+    _outputNameCtrl.dispose();
+    _librarySearchCtrl.dispose();
+    super.dispose();
   }
 
   @override
@@ -609,6 +629,12 @@ class _MarketingMediaStudioScreenState
                               ..clear()
                               ..addAll(paths);
                             _batchMode = true;
+                            _sourcePath = _batchPaths.isEmpty
+                                ? null
+                                : _batchPaths.first;
+                            _sourceName = _batchPaths.isEmpty
+                                ? null
+                                : '${_batchPaths.length} files selected';
                             _tab = 0;
                           }),
                           onSendToMerge: (paths) => setState(() {
@@ -760,7 +786,7 @@ class _MarketingMediaStudioScreenState
           const SizedBox(height: 8),
         ],
         FutureBuilder<String?>(
-          future: MarketingFfmpegService.version(),
+          future: _ffmpegVersion,
           builder: (context, snapshot) {
             final text = snapshot.connectionState != ConnectionState.done
                 ? 'Checking FFmpeg...'
@@ -780,9 +806,7 @@ class _MarketingMediaStudioScreenState
         Text(
           _sourceName == null
               ? 'Upload a file to see its options. Options adapt to whether it is a video, audio or image file.'
-              : _selected.engineReady
-              ? 'Ready to configure in the existing TMG timeline.'
-              : 'Engine not installed yet for ${_selected.name}. No fake processing.',
+              : 'Settings for ${_selected.name}. Process runs the real engine below.',
         ),
         const SizedBox(height: 8),
         if (_selected.name == 'Merge') ...[
@@ -979,9 +1003,11 @@ class _MarketingMediaStudioScreenState
             ],
           ),
           TextField(
-            key: Key('studio_library_search'),
+            key: const Key('studio_library_search'),
+            controller: _librarySearchCtrl,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: const Icon(Icons.search),
               hintText: 'Search ${_recentOutputs.length} files...',
               border: OutlineInputBorder(),
               isDense: true,
