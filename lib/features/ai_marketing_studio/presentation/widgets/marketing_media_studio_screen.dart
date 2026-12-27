@@ -146,6 +146,7 @@ class _MarketingMediaStudioScreenState
   String? _sourceName;
   String? _sourcePath;
   final List<String> _recentOutputs = [];
+  int _failedCount = 0;
   String? _lastResult;
 
   Future<void> _chooseFile() async {
@@ -201,14 +202,24 @@ class _MarketingMediaStudioScreenState
           'Engine not installed yet for ${_selected.name}.',
         ),
       };
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      final toolSlug = _selected.name.toLowerCase().replaceAll(
+        RegExp(r'[^a-z0-9]+'),
+        '_',
+      );
+      final outputPath = '${path}_tmg_${toolSlug}_$stamp.${result.extension}';
+      await File(outputPath).writeAsBytes(result.bytes, flush: true);
       final label =
-          '${_selected.name}: ${result.width}x${result.height} ${result.extension.toUpperCase()}, ${result.bytes.length} bytes';
+          '${_selected.name}: ${result.width}x${result.height} ${result.extension.toUpperCase()}, ${result.bytes.length} bytes, saved to $outputPath';
       setState(() {
         _lastResult = label;
         _recentOutputs.insert(0, label);
       });
     } catch (e) {
-      setState(() => _lastResult = 'Failed: $e');
+      setState(() {
+        _failedCount++;
+        _lastResult = 'Failed: $e';
+      });
     }
   }
 
@@ -426,7 +437,7 @@ class _MarketingMediaStudioScreenState
             children: [
               Chip(label: Text('All ${_recentOutputs.length}')),
               Chip(label: Text('Completed ${_recentOutputs.length}')),
-              Chip(label: Text('Failed 0')),
+              Chip(label: Text('Failed $_failedCount')),
             ],
           ),
           const SizedBox(height: 12),
@@ -439,20 +450,31 @@ class _MarketingMediaStudioScreenState
               isDense: true,
             ),
           ),
-          const Expanded(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.video_library_outlined, size: 40),
-                  SizedBox(height: 8),
-                  Text('No files yet'),
-                  Text(
-                    'Processed files appear here, separate from Home downloads.',
+          Expanded(
+            child: _recentOutputs.isEmpty
+                ? const Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.video_library_outlined, size: 40),
+                        SizedBox(height: 8),
+                        Text('No files yet'),
+                        Text(
+                          'Processed files appear here, separate from Home downloads.',
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView(
+                    key: const Key('studio_library_list'),
+                    children: [
+                      for (final item in _recentOutputs)
+                        ListTile(
+                          leading: const Icon(Icons.check_circle_outline),
+                          title: Text(item),
+                        ),
+                    ],
                   ),
-                ],
-              ),
-            ),
           ),
         ],
       ),
