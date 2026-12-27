@@ -33,12 +33,7 @@ Future<void> _prepareArabicRtlReceiptIfNeeded({
   }
 }
 
-enum PosReceiptRegistrationState {
-  notAttempted,
-  pending,
-  confirmed,
-  failed,
-}
+enum PosReceiptRegistrationState { notAttempted, pending, confirmed, failed }
 
 final Map<String, PosReceiptRegistrationState> _receiptRegistrationStates =
     <String, PosReceiptRegistrationState>{};
@@ -242,6 +237,27 @@ void showReceiptPreviewSheet(
               ),
             ],
           ),
+          if (receipt.paymentTenders.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            ...receipt.paymentTenders.map(
+              (t) => Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Paid via ${t.method.displayNameFor(isGlobal: isGlobal)}:',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    store.formatMoney(t.amount),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 4),
           Wrap(
             spacing: 6,
