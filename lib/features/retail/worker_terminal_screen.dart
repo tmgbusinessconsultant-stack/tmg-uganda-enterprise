@@ -1365,6 +1365,106 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const Key('pos_pick_customer_button'),
+                          icon: const Icon(Icons.person_search, size: 16),
+                          label: const Text('Pick existing customer'),
+                          onPressed: () async {
+                            var q = '';
+                            final picked = await showDialog<CustomerModel>(
+                              context: context,
+                              builder: (ctx) => StatefulBuilder(
+                                builder: (ctx, setD) {
+                                  final list =
+                                      widget.store.customers
+                                          .where(
+                                            (cu) =>
+                                                q.isEmpty ||
+                                                cu.name.toLowerCase().contains(
+                                                  q,
+                                                ) ||
+                                                cu.phone.contains(q),
+                                          )
+                                          .toList()
+                                        ..sort(
+                                          (a, b) => b.lastVisitAt.compareTo(
+                                            a.lastVisitAt,
+                                          ),
+                                        );
+                                  return AlertDialog(
+                                    title: const Text('Customers'),
+                                    content: SizedBox(
+                                      width: 420,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          TextField(
+                                            key: const Key(
+                                              'pos_customer_search_field',
+                                            ),
+                                            autofocus: true,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Search name or phone',
+                                              prefixIcon: Icon(Icons.search),
+                                              border: OutlineInputBorder(),
+                                              isDense: true,
+                                            ),
+                                            onChanged: (v) => setD(
+                                              () => q = v.trim().toLowerCase(),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Flexible(
+                                            child: list.isEmpty
+                                                ? const Text(
+                                                    'No customers found.',
+                                                  )
+                                                : ListView.builder(
+                                                    shrinkWrap: true,
+                                                    itemCount: list.length > 30
+                                                        ? 30
+                                                        : list.length,
+                                                    itemBuilder: (_, i) {
+                                                      final cu = list[i];
+                                                      return ListTile(
+                                                        dense: true,
+                                                        title: Text(cu.name),
+                                                        subtitle: Text(
+                                                          '${cu.phone}${cu.creditBalanceUGX > 0 ? ' \u2022 Owes ${widget.store.formatMoney(cu.creditBalanceUGX)}' : ''}',
+                                                        ),
+                                                        onTap: () =>
+                                                            Navigator.pop(
+                                                              ctx,
+                                                              cu,
+                                                            ),
+                                                      );
+                                                    },
+                                                  ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx),
+                                        child: const Text('Cancel'),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            );
+                            if (picked != null && mounted) {
+                              setState(() {
+                                _customerNameCtrl.text = picked.name;
+                                _customerPhoneCtrl.text = picked.phone;
+                              });
+                            }
+                          },
+                        ),
+                      ),
                       Row(
                         children: [
                           Expanded(
