@@ -165,7 +165,34 @@ class _MarketingMediaStudioScreenState
   int _rotateDegrees = 90;
   String _blurPreset = 'top-left';
   double _compressQuality = 70;
+  double _previewSeconds = 0;
+  final List<List<double>> _blurBoxes = [
+    [0.1, 0.1, 0.3, 0.25],
+  ];
+  int _blurSelected = 0;
+  double _blurStrength = 20;
+  bool _blurPixelate = false;
+  double _cropRatio = 0;
+  bool _flip = false;
+  String _extractMode = 'every';
+  double _extractEvery = 2;
+  String _compressMode = 'quality';
+  final _targetMbCtrl = TextEditingController(text: '10');
+  int _compressHeight = 0;
+  bool _h265 = false;
+  String _level = 'balanced';
+  bool _preserveBass = false;
+  String _volumeMode = 'normalize';
+  double _volumeDb = 0;
+  double _musicVolume = 0.3;
+  bool _musicFade = true;
+  String? _logoPath;
+  String _logoPosition = 'bottom-right';
   bool _batchMode = false;
+  bool _processing = false;
+  bool _cancelBatch = false;
+  double _batchProgress = 0;
+  final Map<String, Map<String, Object>> _presets = {};
   bool _dragging = false;
   final List<String> _batchPaths = [];
   String _libraryGroup = 'Date';
@@ -377,6 +404,51 @@ class _MarketingMediaStudioScreenState
     return '$dir${Platform.pathSeparator}${base}_tmg_${toolSlug}_$stamp.$ext';
   }
 
+  Widget _blurOverlay() {
+    return LayoutBuilder(
+      builder: (context, c) => Stack(
+        children: [
+          for (var i = 0; i < _blurBoxes.length; i++)
+            Positioned(
+              left: _blurBoxes[i][0] * c.maxWidth,
+              top: _blurBoxes[i][1] * c.maxHeight,
+              width: _blurBoxes[i][2] * c.maxWidth,
+              height: _blurBoxes[i][3] * c.maxHeight,
+              child: GestureDetector(
+                onTap: () => setState(() => _blurSelected = i),
+                onPanUpdate: (d) => setState(() {
+                  _blurSelected = i;
+                  _blurBoxes[i][0] =
+                      (_blurBoxes[i][0] + d.delta.dx / c.maxWidth).clamp(
+                        0.0,
+                        1 - _blurBoxes[i][2],
+                      );
+                  _blurBoxes[i][1] =
+                      (_blurBoxes[i][1] + d.delta.dy / c.maxHeight).clamp(
+                        0.0,
+                        1 - _blurBoxes[i][3],
+                      );
+                }),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withValues(alpha: 0.35),
+                    border: Border.all(
+                      color: i == _blurSelected ? Colors.yellow : Colors.white,
+                      width: 2,
+                    ),
+                  ),
+                  child: Text(
+                    'Box ${i + 1}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _processWithFfmpeg(String path) async {
     final toolSlug = _selected.name.toLowerCase().replaceAll(
       RegExp(r'[^a-z0-9]+'),
@@ -393,7 +465,11 @@ class _MarketingMediaStudioScreenState
     final outputPath = _selected.name == 'Merge' && customName.isNotEmpty
         ? '${_saveDir ?? File(path).parent.path}${Platform.pathSeparator}$customName.mp4'
         : _selected.name == 'Extract frames'
-        ? _cleanOutputPath(path, toolSlug, '%04d.png')
+        ? _cleanOutputPath(
+            path,
+            toolSlug,
+            _extractMode == 'single' ? 'jpg' : '%04d.jpg',
+          )
         : _cleanOutputPath(
             path,
             toolSlug,
@@ -417,6 +493,28 @@ class _MarketingMediaStudioScreenState
       overlayText: _overlayTextCtrl.text.trim().isEmpty
           ? 'TMG'
           : _overlayTextCtrl.text.trim(),
+      blurBoxes: _blurBoxes,
+      blurStrength: _blurStrength,
+      blurPixelate: _blurPixelate,
+      cropRatio: _cropRatio,
+      rotateDegrees: _selected.name == 'Crop & rotate' ? _rotateDegrees : 0,
+      flipHorizontal: _flip,
+      extractEverySeconds: _extractEvery,
+      extractAtSeconds: _extractMode == 'single' ? _previewSeconds : -1,
+      compressCrf: (51 - _compressQuality / 100 * 33).round(),
+      compressHeight: _compressHeight,
+      compressH265: _h265,
+      targetSizeMb: _compressMode == 'target'
+          ? double.tryParse(_targetMbCtrl.text) ?? 0
+          : 0,
+      level: _level,
+      preserveBass: _preserveBass,
+      volumeMode: _volumeMode,
+      volumeDb: _volumeDb,
+      musicVolume: _musicVolume,
+      musicFade: _musicFade,
+      logoPath: _logoPath,
+      logoPosition: _logoPosition,
     );
     if (result.exitCode != 0) {
       final lines = result.stderr
@@ -438,20 +536,50 @@ class _MarketingMediaStudioScreenState
   }
 
   Future<void> _processBatch() async {
-    if (!_batchMode || _selected.name == 'Merge' || _batchPaths.isEmpty) {
-      await _processImageTool();
-      return;
-    }
-    var done = 0;
-    for (final path in List.of(_batchPaths)) {
-      await _processImageTool(path);
-      done++;
-      if (mounted) {
-        setState(
-          () => _lastResult =
-              'Batch: $done of ${_batchPaths.length} done. ${_lastResult ?? ''}',
-        );
+    setState(() {
+      _processing = true;
+      _cancelBatch = false;
+      _batchProgress = 0;
+      _lastResult = 'Added to queue: ${_selected.name}...';
+    });
+    try {
+      if (!_batchMode || _selected.name == 'Merge' || _batchPaths.isEmpty) {
+        await _processImageTool();
+        return;
       }
+      var done = 0;
+      for (final path in List.of(_batchPaths)) {
+        if (_cancelBatch) {
+          setState(() => _lastResult = 'Cancelled after $done files.');
+          break;
+        }
+        await _processImageTool(path);
+        done++;
+        if (mounted) {
+          setState(() {
+            _batchProgress = done / _batchPaths.length;
+            _lastResult =
+                'Batch: $done of ${_batchPaths.length} done. ${_lastResult ?? ''}';
+          });
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _processing = false);
+    }
+  }
+
+  String? _pathFromLabel(String item) {
+    final i = item.lastIndexOf('saved to ');
+    return i < 0 ? null : item.substring(i + 9).trim();
+  }
+
+  Future<void> _openOutput(String item, {bool folder = false}) async {
+    final path = _pathFromLabel(item);
+    if (path == null) return;
+    if (folder) {
+      await Process.run('explorer.exe', ['/select,', path]);
+    } else {
+      await Process.run('cmd', ['/c', 'start', '', path]);
     }
   }
 
@@ -818,7 +946,11 @@ class _MarketingMediaStudioScreenState
               r'\.(mp4|mkv|mov|webm|avi)$',
               caseSensitive: false,
             ).hasMatch(_sourcePath!)) ...[
-          MarketingVideoPreview(path: _sourcePath!),
+          MarketingVideoPreview(
+            path: _sourcePath!,
+            onPosition: (d) => _previewSeconds = d.inMilliseconds / 1000,
+            overlay: _selected.name == 'Blur region' ? _blurOverlay() : null,
+          ),
           const SizedBox(height: 8),
         ],
         FutureBuilder<String?>(
@@ -1020,11 +1152,345 @@ class _MarketingMediaStudioScreenState
           ),
           const SizedBox(height: 8),
         ],
+        if (_selected.name == 'Compress') ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('By quality'),
+                selected: _compressMode == 'quality',
+                onSelected: (_) => setState(() => _compressMode = 'quality'),
+              ),
+              ChoiceChip(
+                label: const Text('Target size'),
+                selected: _compressMode == 'target',
+                onSelected: (_) => setState(() => _compressMode = 'target'),
+              ),
+              ChoiceChip(
+                label: const Text('Light'),
+                selected: _compressQuality == 85,
+                onSelected: (_) => setState(() => _compressQuality = 85),
+              ),
+              ChoiceChip(
+                label: const Text('Balanced'),
+                selected: _compressQuality == 70,
+                onSelected: (_) => setState(() => _compressQuality = 70),
+              ),
+              ChoiceChip(
+                label: const Text('Strong'),
+                selected: _compressQuality == 45,
+                onSelected: (_) => setState(() => _compressQuality = 45),
+              ),
+            ],
+          ),
+          if (_compressMode == 'target')
+            TextField(
+              key: const Key('studio_target_mb'),
+              controller: _targetMbCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Target size MB',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final h in [0, 1080, 720, 480, 360])
+                ChoiceChip(
+                  label: Text(h == 0 ? 'Original' : '${h}p'),
+                  selected: _compressHeight == h,
+                  onSelected: (_) => setState(() => _compressHeight = h),
+                ),
+            ],
+          ),
+          SwitchListTile(
+            title: const Text('H.265 (smaller, slower)'),
+            value: _h265,
+            onChanged: (v) => setState(() => _h265 = v),
+          ),
+        ],
+        if (_selected.name == 'Crop & rotate') ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final r in [
+                (0.0, 'Full'),
+                (1.0, '1:1'),
+                (16 / 9, '16:9'),
+                (9 / 16, '9:16'),
+                (4 / 3, '4:3'),
+                (3 / 4, '3:4'),
+              ])
+                ChoiceChip(
+                  label: Text(r.$2),
+                  selected: _cropRatio == r.$1,
+                  onSelected: (_) => setState(() => _cropRatio = r.$1),
+                ),
+            ],
+          ),
+          SwitchListTile(
+            title: const Text('Flip horizontal'),
+            value: _flip,
+            onChanged: (v) => setState(() => _flip = v),
+          ),
+        ],
+        if (_selected.name == 'Blur region') ...[
+          const Text('Drag box on preview. Tap box to select.'),
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('studio_blur_add_box'),
+                onPressed: () => setState(() {
+                  _blurBoxes.add([0.4, 0.4, 0.3, 0.25]);
+                  _blurSelected = _blurBoxes.length - 1;
+                }),
+                icon: const Icon(Icons.add_box_outlined),
+                label: const Text('Add box'),
+              ),
+              if (_blurBoxes.length > 1)
+                OutlinedButton.icon(
+                  onPressed: () => setState(() {
+                    _blurBoxes.removeAt(_blurSelected);
+                    _blurSelected = 0;
+                  }),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Delete box'),
+                ),
+              ChoiceChip(
+                label: const Text('Blur'),
+                selected: !_blurPixelate,
+                onSelected: (_) => setState(() => _blurPixelate = false),
+              ),
+              ChoiceChip(
+                label: const Text('Pixelate'),
+                selected: _blurPixelate,
+                onSelected: (_) => setState(() => _blurPixelate = true),
+              ),
+            ],
+          ),
+          Text('Box width: ${(_blurBoxes[_blurSelected][2] * 100).round()}%'),
+          Slider(
+            value: _blurBoxes[_blurSelected][2],
+            min: 0.05,
+            max: 1,
+            onChanged: (v) => setState(
+              () => _blurBoxes[_blurSelected][2] = v.clamp(
+                0.05,
+                1 - _blurBoxes[_blurSelected][0],
+              ),
+            ),
+          ),
+          Text('Box height: ${(_blurBoxes[_blurSelected][3] * 100).round()}%'),
+          Slider(
+            value: _blurBoxes[_blurSelected][3],
+            min: 0.05,
+            max: 1,
+            onChanged: (v) => setState(
+              () => _blurBoxes[_blurSelected][3] = v.clamp(
+                0.05,
+                1 - _blurBoxes[_blurSelected][1],
+              ),
+            ),
+          ),
+          Text('Strength: ${_blurStrength.round()}'),
+          Slider(
+            value: _blurStrength,
+            min: 5,
+            max: 50,
+            onChanged: (v) => setState(() => _blurStrength = v),
+          ),
+        ],
+        if (_selected.name == 'Extract frames') ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Single frame at preview time'),
+                selected: _extractMode == 'single',
+                onSelected: (_) => setState(() => _extractMode = 'single'),
+              ),
+              ChoiceChip(
+                label: const Text('Every N seconds'),
+                selected: _extractMode == 'every',
+                onSelected: (_) => setState(() => _extractMode = 'every'),
+              ),
+              for (final n in [1.0, 2.0, 3.0, 5.0, 10.0, 30.0])
+                ChoiceChip(
+                  label: Text('${n.round()}s'),
+                  selected: _extractEvery == n,
+                  onSelected: (_) => setState(() => _extractEvery = n),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (const {
+          'Remove noise',
+          'Remove silence',
+        }.contains(_selected.name)) ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final l
+                  in _selected.name == 'Remove noise'
+                      ? ['light', 'balanced', 'voice', 'strong']
+                      : ['gentle', 'balanced', 'aggressive'])
+                ChoiceChip(
+                  label: Text(l),
+                  selected: _level == l,
+                  onSelected: (_) => setState(() => _level = l),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_selected.name == 'Vocal remover')
+          SwitchListTile(
+            title: const Text('Preserve bass'),
+            value: _preserveBass,
+            onChanged: (v) => setState(() => _preserveBass = v),
+          ),
+        if (_selected.name == 'Volume & loudness') ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final m in ['normalize', 'adjust', 'mute'])
+                ChoiceChip(
+                  label: Text(m),
+                  selected: _volumeMode == m,
+                  onSelected: (_) => setState(() => _volumeMode = m),
+                ),
+              for (final l in ['streaming', 'standard', 'broadcast'])
+                ChoiceChip(
+                  label: Text(l),
+                  selected: _level == l,
+                  onSelected: (_) => setState(() => _level = l),
+                ),
+            ],
+          ),
+          if (_volumeMode == 'adjust') ...[
+            Text('Volume: ${_volumeDb.round()} dB'),
+            Slider(
+              value: _volumeDb,
+              min: -20,
+              max: 20,
+              onChanged: (v) => setState(() => _volumeDb = v),
+            ),
+          ],
+        ],
+        if (_selected.name == 'Background music') ...[
+          Text('Music volume: ${(_musicVolume * 100).round()}%'),
+          Slider(
+            value: _musicVolume,
+            min: 0,
+            max: 1,
+            onChanged: (v) => setState(() => _musicVolume = v),
+          ),
+          SwitchListTile(
+            title: const Text('Fade in / out'),
+            value: _musicFade,
+            onChanged: (v) => setState(() => _musicFade = v),
+          ),
+        ],
+        if (_selected.name == 'Overlay') ...[
+          OutlinedButton.icon(
+            key: const Key('studio_choose_logo'),
+            onPressed: () async {
+              final picked = await FilePicker.pickFiles(
+                type: FileType.custom,
+                allowedExtensions: const ['png', 'jpg', 'jpeg'],
+              );
+              if (picked.isNotEmpty && mounted) {
+                setState(() => _logoPath = picked.first.path);
+              }
+            },
+            icon: const Icon(Icons.image_outlined),
+            label: Text(
+              _logoPath == null
+                  ? 'Choose logo (optional)'
+                  : 'Logo: ${_logoPath!.split(Platform.pathSeparator).last}',
+            ),
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final pos in [
+                'top-left',
+                'top-right',
+                'center',
+                'bottom-left',
+                'bottom-right',
+              ])
+                ChoiceChip(
+                  label: Text(pos),
+                  selected: _logoPosition == pos,
+                  onSelected: (_) => setState(() => _logoPosition = pos),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('studio_preset_save'),
+              onPressed: () => setState(() {
+                _presets[_selected.name] = {
+                  'quality': _compressQuality,
+                  'speed': _speed,
+                  'level': _level,
+                  'format': _convertFormat,
+                  'resize': _resizePreset,
+                  'blurStrength': _blurStrength,
+                };
+                _lastResult = 'Preset saved for ${_selected.name}';
+              }),
+              icon: const Icon(Icons.bookmark_add_outlined),
+              label: const Text('Save preset'),
+            ),
+            if (_presets.containsKey(_selected.name))
+              OutlinedButton.icon(
+                key: const Key('studio_preset_apply'),
+                onPressed: () => setState(() {
+                  final p = _presets[_selected.name]!;
+                  _compressQuality = p['quality'] as double;
+                  _speed = p['speed'] as double;
+                  _level = p['level'] as String;
+                  _convertFormat = p['format'] as String;
+                  _resizePreset = p['resize'] as String;
+                  _blurStrength = p['blurStrength'] as double;
+                }),
+                icon: const Icon(Icons.bookmark_outlined),
+                label: const Text('Apply preset'),
+              ),
+            if (_processing)
+              OutlinedButton.icon(
+                key: const Key('studio_cancel'),
+                onPressed: () => setState(() => _cancelBatch = true),
+                icon: const Icon(Icons.close),
+                label: const Text('Cancel'),
+              ),
+          ],
+        ),
+        if (_processing) ...[
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            key: const Key('studio_progress'),
+            value: _batchProgress > 0 ? _batchProgress : null,
+          ),
+        ],
+        const SizedBox(height: 8),
         FilledButton.icon(
           key: const Key('studio_process_button'),
-          onPressed: _sourceName == null ? null : _processBatch,
+          onPressed: _sourceName == null || _processing ? null : _processBatch,
           icon: const Icon(Icons.play_arrow),
-          label: Text('Process ${_selected.name}'),
+          label: Text(
+            _processing ? 'Processing...' : 'Process ${_selected.name}',
+          ),
         ),
         if (_lastResult != null) ...[
           const SizedBox(height: 8),
@@ -1043,7 +1509,27 @@ class _MarketingMediaStudioScreenState
           Column(
             key: const Key('studio_recent_list'),
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (final item in _recentOutputs) Text(item)],
+            children: [
+              for (final item in _recentOutputs)
+                ListTile(
+                  dense: true,
+                  title: Text(item),
+                  trailing: Wrap(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.open_in_new),
+                        tooltip: 'Open file',
+                        onPressed: () => _openOutput(item),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.folder_open),
+                        tooltip: 'Open folder',
+                        onPressed: () => _openOutput(item, folder: true),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
       ],
     );
@@ -1145,6 +1631,29 @@ class _MarketingMediaStudioScreenState
                           ListTile(
                             leading: const Icon(Icons.check_circle_outline),
                             title: Text(item),
+                            trailing: Wrap(
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.open_in_new),
+                                  tooltip: 'Open file',
+                                  onPressed: () => _openOutput(item),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.folder_open),
+                                  tooltip: 'Open folder',
+                                  onPressed: () =>
+                                      _openOutput(item, folder: true),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline),
+                                  tooltip: 'Remove from list',
+                                  onPressed: () => setState(() {
+                                    _recentOutputs.remove(item);
+                                    _libraryStore.save(List.of(_recentOutputs));
+                                  }),
+                                ),
+                              ],
+                            ),
                           ),
                       ],
                     ],

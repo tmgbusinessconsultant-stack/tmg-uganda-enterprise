@@ -61,32 +61,85 @@ class MarketingFfmpegService {
     bool hasVideo = true,
     List<bool> mergeHasAudio = const [],
     List<double> mergeDurations = const [],
+    List<List<double>> blurBoxes = const [],
+    double blurStrength = 20,
+    bool blurPixelate = false,
+    double cropRatio = 0,
+    int rotateDegrees = 0,
+    bool flipHorizontal = false,
+    double extractEverySeconds = 1,
+    double extractAtSeconds = -1,
+    int compressCrf = 28,
+    int compressHeight = 0,
+    bool compressH265 = false,
+    double targetSizeMb = 0,
+    double inputDurationSeconds = 0,
+    String level = 'balanced',
+    bool preserveBass = false,
+    String volumeMode = 'normalize',
+    double volumeDb = 0,
+    double musicVolume = 0.3,
+    bool musicFade = true,
+    String? logoPath,
+    String logoPosition = 'bottom-right',
+    double logoScale = 0.2,
+    int sourceWidth = 0,
+    int sourceHeight = 0,
   }) {
     final base = ['-y', '-i', inputPath];
     switch (tool) {
       case 'Compress':
-        return hasVideo
-            ? [
-                ...base,
-                '-vcodec',
-                'libx264',
-                '-crf',
-                '28',
-                '-c:a',
-                'aac',
-                '-b:a',
-                '128k',
-                outputPath,
-              ]
-            : [
-                ...base,
-                '-vn',
-                '-c:a',
-                'libmp3lame',
-                '-b:a',
-                '128k',
-                outputPath,
-              ];
+        if (!hasVideo) {
+          return [
+            ...base,
+            '-vn',
+            '-c:a',
+            'libmp3lame',
+            '-b:a',
+            '128k',
+            outputPath,
+          ];
+        }
+        final scale =
+            compressHeight > 0 &&
+                (sourceHeight == 0 || compressHeight < sourceHeight)
+            ? 'scale=-2:$compressHeight,'
+            : '';
+        if (targetSizeMb > 0 && inputDurationSeconds > 0) {
+          final kbps = ((targetSizeMb * 8192) / inputDurationSeconds - 128)
+              .clamp(100, 20000)
+              .round();
+          return [
+            ...base,
+            if (scale.isNotEmpty) ...['-vf', scale.replaceAll(',', '')],
+            '-vcodec',
+            compressH265 ? 'libx265' : 'libx264',
+            '-b:v',
+            '${kbps}k',
+            '-maxrate',
+            '${kbps}k',
+            '-bufsize',
+            '${kbps * 2}k',
+            '-c:a',
+            'aac',
+            '-b:a',
+            '128k',
+            outputPath,
+          ];
+        }
+        return [
+          ...base,
+          if (scale.isNotEmpty) ...['-vf', scale.replaceAll(',', '')],
+          '-vcodec',
+          compressH265 ? 'libx265' : 'libx264',
+          '-crf',
+          '$compressCrf',
+          '-c:a',
+          'aac',
+          '-b:a',
+          '128k',
+          outputPath,
+        ];
       case 'Convert':
         final out = outputPath.toLowerCase();
         if (out.endsWith('.mp3')) {
@@ -105,23 +158,85 @@ class MarketingFfmpegService {
         }
         return [...base, outputPath];
       case 'Remove noise':
-        return [...base, '-af', 'afftdn', outputPath];
-      case 'Volume & loudness':
-        return [...base, '-af', 'loudnorm', outputPath];
-      case 'Remove silence':
+        final nr = level == 'strong'
+            ? 25
+            : level == 'light'
+            ? 8
+            : 15;
+        final nf = level == 'voice' ? -35 : -25;
         return [
           ...base,
           '-af',
-          'silenceremove=start_periods=1:start_threshold=-50dB',
+          'afftdn=nr=$nr:nf=$nf,highpass=f=80',
+          outputPath,
+        ];
+      case 'Volume & loudness':
+        if (volumeMode == 'mute') {
+          return [...base, '-af', 'volume=0', outputPath];
+        }
+        if (volumeMode == 'adjust') {
+          return [...base, '-af', 'volume=${volumeDb}dB', outputPath];
+        }
+        final lufs = level == 'broadcast'
+            ? -23
+            : level == 'standard'
+            ? -16
+            : -14;
+        return [...base, '-af', 'loudnorm=I=$lufs:TP=-1.5:LRA=11', outputPath];
+      case 'Remove silence':
+        final th = level == 'aggressive'
+            ? -35
+            : level == 'gentle'
+            ? -55
+            : -45;
+        final dur = level == 'aggressive'
+            ? 0.3
+            : level == 'gentle'
+            ? 1.0
+            : 0.6;
+        return [
+          ...base,
+          '-af',
+          'silenceremove=start_periods=-1:start_duration=$dur:start_threshold=${th}dB:stop_periods=-1:stop_duration=$dur:stop_threshold=${th}dB',
           outputPath,
         ];
       case 'Vocal remover':
-        return [...base, '-af', 'pan=stereo|c0=c0-c1|c1=c1-c0', outputPath];
+        final filter = preserveBass
+            ? 'pan=stereo|c0=c0-c1|c1=c1-c0,lowpass=f=8000'
+            : 'pan=stereo|c0=c0-c1|c1=c1-c0';
+        return [...base, '-af', filter, outputPath];
       case 'Overlay':
+        final text = overlayText.replaceAll("'", '').replaceAll(':', ' ');
+        if (logoPath != null && logoPath.isNotEmpty) {
+          final pos = switch (logoPosition) {
+            'top-left' => '20:20',
+            'top-right' => 'main_w-overlay_w-20:20',
+            'bottom-left' => '20:main_h-overlay_h-20',
+            'center' => '(main_w-overlay_w)/2:(main_h-overlay_h)/2',
+            _ => 'main_w-overlay_w-20:main_h-overlay_h-20',
+          };
+          final w = sourceWidth > 0 ? (sourceWidth * logoScale).round() : 200;
+          return [
+            '-y',
+            '-i',
+            inputPath,
+            '-i',
+            logoPath,
+            '-filter_complex',
+            '[1:v]scale=$w:-1[logo];[0:v][logo]overlay=$pos,drawtext=text=\'$text\':x=20:y=20:fontsize=48:fontcolor=white:box=1:boxcolor=black@0.5[outv]',
+            '-map',
+            '[outv]',
+            '-map',
+            '0:a?',
+            '-c:a',
+            'copy',
+            outputPath,
+          ];
+        }
         return [
           ...base,
           '-vf',
-          "drawtext=text='${overlayText.replaceAll("'", '').replaceAll(':', ' ')}':x=20:y=20:fontsize=48:fontcolor=white:box=1:boxcolor=black@0.5",
+          "drawtext=text='$text':x=20:y=20:fontsize=48:fontcolor=white:box=1:boxcolor=black@0.5",
           '-c:a',
           'copy',
           outputPath,
@@ -130,6 +245,9 @@ class MarketingFfmpegService {
         if (secondInputPath == null || secondInputPath.isEmpty) {
           throw ArgumentError('Background music needs a music file.');
         }
+        final fade = musicFade && inputDurationSeconds > 4
+            ? ',afade=t=in:st=0:d=2,afade=t=out:st=${(inputDurationSeconds - 2).toStringAsFixed(1)}:d=2'
+            : '';
         return [
           '-y',
           '-i',
@@ -137,7 +255,7 @@ class MarketingFfmpegService {
           '-i',
           secondInputPath,
           '-filter_complex',
-          '[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0[aout]',
+          '[1:a]volume=$musicVolume$fade[music];[0:a][music]amix=inputs=2:duration=first:dropout_transition=0[aout]',
           if (hasVideo) ...['-map', '0:v'],
           '-map',
           '[aout]',
@@ -170,7 +288,21 @@ class MarketingFfmpegService {
           outputPath,
         ];
       case 'Crop & rotate':
-        return [...base, '-vf', 'transpose=1', outputPath];
+        final filters = <String>[
+          if (cropRatio > 0)
+            "crop='min(iw,ih*$cropRatio)':'min(ih,iw/$cropRatio)'",
+          if (rotateDegrees == 90) 'transpose=1',
+          if (rotateDegrees == -90) 'transpose=2',
+          if (rotateDegrees == 180) 'hflip,vflip',
+          if (flipHorizontal) 'hflip',
+        ];
+        return [
+          ...base,
+          if (filters.isNotEmpty) ...['-vf', filters.join(',')],
+          '-c:a',
+          'copy',
+          outputPath,
+        ];
       case 'Resize for social':
         return [
           ...base,
@@ -238,10 +370,37 @@ class MarketingFfmpegService {
           outputPath,
         ];
       case 'Blur region':
+        final boxes = blurBoxes.isEmpty
+            ? const [
+                [0.0, 0.0, 0.25, 0.25],
+              ]
+            : blurBoxes;
+        final graph = StringBuffer('[0:v]split=${boxes.length + 1}[main]');
+        for (var i = 0; i < boxes.length; i++) {
+          graph.write('[s$i]');
+        }
+        graph.write(';');
+        for (var i = 0; i < boxes.length; i++) {
+          final b = boxes[i];
+          final effect = blurPixelate
+              ? 'scale=iw/12:ih/12,scale=iw*12:ih*12:flags=neighbor'
+              : 'boxblur=${blurStrength.round()}';
+          graph.write(
+            '[s$i]crop=iw*${b[2]}:ih*${b[3]}:iw*${b[0]}:ih*${b[1]},$effect[b$i];',
+          );
+        }
+        var current = 'main';
+        for (var i = 0; i < boxes.length; i++) {
+          final out = i == boxes.length - 1 ? 'outv' : 'm$i';
+          graph.write(
+            '[$current][b$i]overlay=W*${boxes[i][0]}:H*${boxes[i][1]}[$out];',
+          );
+          current = out;
+        }
         return [
           ...base,
           '-filter_complex',
-          '[0:v]split[main][tmp];[tmp]crop=200:200:0:0,boxblur=20[blur];[main][blur]overlay=0:0[outv]',
+          graph.toString().replaceAll(RegExp(r';$'), ''),
           '-map',
           '[outv]',
           '-map',
@@ -251,7 +410,19 @@ class MarketingFfmpegService {
           outputPath,
         ];
       case 'Extract frames':
-        return [...base, '-vf', 'fps=1', outputPath];
+        if (extractAtSeconds >= 0) {
+          return [
+            '-y',
+            '-ss',
+            '$extractAtSeconds',
+            '-i',
+            inputPath,
+            '-frames:v',
+            '1',
+            outputPath,
+          ];
+        }
+        return [...base, '-vf', 'fps=1/$extractEverySeconds', outputPath];
       case 'Make video from audio':
         return [
           '-y',
@@ -289,6 +460,20 @@ class MarketingFfmpegService {
     }
   }
 
+  static int _dim(String text, int group) {
+    final m = RegExp(r'Video:.*?(\d{2,5})x(\d{2,5})').firstMatch(text);
+    return m == null ? 0 : int.parse(m.group(group)!);
+  }
+
+  static double _duration(String text) {
+    final m = RegExp(r'Duration: (\d+):(\d+):([\d.]+)').firstMatch(text);
+    return m == null
+        ? 0
+        : int.parse(m.group(1)!) * 3600 +
+              int.parse(m.group(2)!) * 60 +
+              double.parse(m.group(3)!);
+  }
+
   static Future<ProcessResult> run({
     required String tool,
     required String inputPath,
@@ -301,6 +486,30 @@ class MarketingFfmpegService {
     int width = 1080,
     int height = 1920,
     String overlayText = 'TMG',
+    List<List<double>> blurBoxes = const [],
+    double blurStrength = 20,
+    bool blurPixelate = false,
+    double cropRatio = 0,
+    int rotateDegrees = 0,
+    bool flipHorizontal = false,
+    double extractEverySeconds = 1,
+    double extractAtSeconds = -1,
+    int compressCrf = 28,
+    int compressHeight = 0,
+    bool compressH265 = false,
+    double targetSizeMb = 0,
+    double inputDurationSeconds = 0,
+    String level = 'balanced',
+    bool preserveBass = false,
+    String volumeMode = 'normalize',
+    double volumeDb = 0,
+    double musicVolume = 0.3,
+    bool musicFade = true,
+    String? logoPath,
+    String logoPosition = 'bottom-right',
+    double logoScale = 0.2,
+    int sourceWidth = 0,
+    int sourceHeight = 0,
   }) async {
     if (!await isAvailable()) {
       throw StateError(
@@ -345,6 +554,30 @@ class MarketingFfmpegService {
         width: width,
         height: height,
         overlayText: overlayText,
+        blurBoxes: blurBoxes,
+        blurStrength: blurStrength,
+        blurPixelate: blurPixelate,
+        cropRatio: cropRatio,
+        rotateDegrees: rotateDegrees,
+        flipHorizontal: flipHorizontal,
+        extractEverySeconds: extractEverySeconds,
+        extractAtSeconds: extractAtSeconds,
+        compressCrf: compressCrf,
+        compressHeight: compressHeight,
+        compressH265: compressH265,
+        targetSizeMb: targetSizeMb,
+        level: level,
+        preserveBass: preserveBass,
+        volumeMode: volumeMode,
+        volumeDb: volumeDb,
+        musicVolume: musicVolume,
+        musicFade: musicFade,
+        logoPath: logoPath,
+        logoPosition: logoPosition,
+        logoScale: logoScale,
+        sourceWidth: _dim(probeText, 1),
+        sourceHeight: _dim(probeText, 2),
+        inputDurationSeconds: _duration(probeText),
       ),
     );
   }
