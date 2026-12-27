@@ -24,6 +24,7 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
   String _query = '';
   MarketingFolderSort _sort = MarketingFolderSort.recent;
   bool _loading = false;
+  bool _grid = false;
 
   @override
   void initState() {
@@ -73,6 +74,39 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
     await Directory('${_current!.path}${Platform.pathSeparator}$name')
         .create(recursive: true);
     await _open(_current!);
+  }
+
+  Widget _thumb(MarketingFolderEntry e, double size) {
+    final lower = e.name.toLowerCase();
+    final isImage = [
+      '.jpg',
+      '.jpeg',
+      '.png',
+      '.webp',
+      '.gif',
+      '.bmp',
+    ].any(lower.endsWith);
+    if (!e.isFolder && isImage) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.file(
+          File(e.path),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          cacheWidth: 300,
+          errorBuilder: (_, _, _) => Icon(Icons.broken_image, size: size),
+        ),
+      );
+    }
+    return Icon(
+      e.isFolder
+          ? Icons.folder
+          : lower.endsWith('.mp3') || lower.endsWith('.wav')
+          ? Icons.audiotrack
+          : Icons.movie,
+      size: size,
+    );
   }
 
   @override
@@ -170,6 +204,12 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
             const Text('Select all visible media'),
             const Spacer(),
             Text('${_selected.length} selected'),
+            IconButton(
+              key: const Key('folders_view_toggle'),
+              tooltip: _grid ? 'List view' : 'Grid view',
+              icon: Icon(_grid ? Icons.view_list : Icons.grid_view),
+              onPressed: () => setState(() => _grid = !_grid),
+            ),
           ],
         ),
         Expanded(
@@ -177,14 +217,63 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
               ? const Center(child: CircularProgressIndicator())
               : visible.isEmpty
               ? const Center(child: Text('No media in this location'))
+              : _grid
+              ? GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 170,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 0.82,
+                  ),
+                  itemCount: visible.length,
+                  itemBuilder: (_, i) {
+                    final e = visible[i];
+                    final selected = _selected.contains(e.path);
+                    return Card(
+                      color: selected
+                          ? Theme.of(context).colorScheme.primaryContainer
+                          : null,
+                      child: InkWell(
+                        onTap: e.isFolder
+                            ? () => _open(Directory(e.path))
+                            : () => setState(
+                                () => selected
+                                    ? _selected.remove(e.path)
+                                    : _selected.add(e.path),
+                              ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Column(
+                            children: [
+                              Expanded(child: Center(child: _thumb(e, 96))),
+                              Text(
+                                e.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                              ),
+                              if (!e.isFolder)
+                                Checkbox(
+                                  value: selected,
+                                  onChanged: (v) => setState(
+                                    () => v == true
+                                        ? _selected.add(e.path)
+                                        : _selected.remove(e.path),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                )
               : ListView.builder(
                   itemCount: visible.length,
                   itemBuilder: (_, i) {
                     final e = visible[i];
                     return ListTile(
-                      leading: Icon(
-                        e.isFolder ? Icons.folder : Icons.perm_media,
-                      ),
+                      leading: _thumb(e, 48),
                       title: Text(e.name),
                       subtitle: Text(
                         e.isFolder
