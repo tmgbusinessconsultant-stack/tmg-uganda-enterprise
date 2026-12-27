@@ -269,8 +269,9 @@ class MarketingImageToolService {
     List<Uint8List> photos, {
     int size = 1080,
   }) {
-    if (photos.length < 2)
+    if (photos.length < 2) {
       throw ArgumentError('Collage needs at least 2 photos. Use Batch select.');
+    }
     final canvas = img.Image(width: size, height: size);
     img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
     final n = photos.length.clamp(2, 4);

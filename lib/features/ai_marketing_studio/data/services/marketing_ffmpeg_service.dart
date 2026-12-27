@@ -1,6 +1,14 @@
 import 'dart:io';
 
 class MarketingFfmpegService {
+  static Process? _active;
+  static bool get isRunning => _active != null;
+  static bool cancelActive() {
+    final proc = _active;
+    if (proc == null) return false;
+    return proc.kill(ProcessSignal.sigterm);
+  }
+
   static String resolveExecutable({
     Map<String, String>? environment,
     String? executableDir,
@@ -593,7 +601,7 @@ class MarketingFfmpegService {
                   double.parse(m.group(3)!),
       );
     }
-    return Process.run(
+    final proc = await Process.start(
       executable,
       buildArgs(
         hasAudio: probeText.contains('Audio:'),
@@ -639,5 +647,14 @@ class MarketingFfmpegService {
         inputDurationSeconds: _duration(probeText),
       ),
     );
+    _active = proc;
+    try {
+      final out = proc.stdout.transform(const SystemEncoding().decoder).join();
+      final err = proc.stderr.transform(const SystemEncoding().decoder).join();
+      final code = await proc.exitCode;
+      return ProcessResult(proc.pid, code, await out, await err);
+    } finally {
+      if (identical(_active, proc)) _active = null;
+    }
   }
 }

@@ -72,8 +72,9 @@ class StudioJobRequest {
     if (businessId.isEmpty) {
       throw StateError('Business required.');
     }
-    if (tool == StudioToolId.merge && inputs.length < 2)
+    if (tool == StudioToolId.merge && inputs.length < 2) {
       throw StateError('Merge needs at least 2 clips.');
+    }
     if ((tool == StudioToolId.backgroundMusic ||
             tool == StudioToolId.subtitles) &&
         extraPaths.isEmpty) {

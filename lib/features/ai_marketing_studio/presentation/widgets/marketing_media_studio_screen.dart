@@ -1730,6 +1730,37 @@ class _MarketingMediaStudioScreenState
                   'format': _convertFormat,
                   'resize': _resizePreset,
                   'blurStrength': _blurStrength,
+                  'rotate': _rotateDegrees,
+                  'blurPreset': _blurPreset,
+                  'blurPixelate': _blurPixelate,
+                  'cropRatio': _cropRatio,
+                  'flip': _flip,
+                  'extractMode': _extractMode,
+                  'extractEvery': _extractEvery,
+                  'compressMode': _compressMode,
+                  'compressHeight': _compressHeight,
+                  'h265': _h265,
+                  'preserveBass': _preserveBass,
+                  'volumeMode': _volumeMode,
+                  'volumeDb': _volumeDb,
+                  'musicVolume': _musicVolume,
+                  'musicFade': _musicFade,
+                  'loopMode': _loopMode,
+                  'loopCount': _loopCount,
+                  'logoPosition': _logoPosition,
+                  'photoFilter': _photoFilter,
+                  'pBright': _pBright,
+                  'pContrast': _pContrast,
+                  'pSat': _pSat,
+                  'pWarm': _pWarm,
+                  'pVignette': _pVignette,
+                  'pBorder': _pBorder,
+                  'trimStart': _trimStartCtrl.text,
+                  'trimDuration': _trimDurationCtrl.text,
+                  'overlayText': _overlayTextCtrl.text,
+                  'targetMb': _targetMbCtrl.text,
+                  'logoPath': _logoPath ?? '',
+                  'secondPath': _secondSourcePath ?? '',
                 };
                 _lastResult = 'Preset saved for ${_selected.name}';
               }),
@@ -1747,6 +1778,44 @@ class _MarketingMediaStudioScreenState
                   _convertFormat = p['format'] as String;
                   _resizePreset = p['resize'] as String;
                   _blurStrength = p['blurStrength'] as double;
+                  _rotateDegrees = p['rotate'] as int;
+                  _blurPreset = p['blurPreset'] as String;
+                  _blurPixelate = p['blurPixelate'] as bool;
+                  _cropRatio = p['cropRatio'] as double;
+                  _flip = p['flip'] as bool;
+                  _extractMode = p['extractMode'] as String;
+                  _extractEvery = p['extractEvery'] as double;
+                  _compressMode = p['compressMode'] as String;
+                  _compressHeight = p['compressHeight'] as int;
+                  _h265 = p['h265'] as bool;
+                  _preserveBass = p['preserveBass'] as bool;
+                  _volumeMode = p['volumeMode'] as String;
+                  _volumeDb = p['volumeDb'] as double;
+                  _musicVolume = p['musicVolume'] as double;
+                  _musicFade = p['musicFade'] as bool;
+                  _loopMode = p['loopMode'] as String;
+                  _loopCount = p['loopCount'] as int;
+                  _logoPosition = p['logoPosition'] as String;
+                  _photoFilter = p['photoFilter'] as String;
+                  _pBright = p['pBright'] as double;
+                  _pContrast = p['pContrast'] as double;
+                  _pSat = p['pSat'] as double;
+                  _pWarm = p['pWarm'] as double;
+                  _pVignette = p['pVignette'] as bool;
+                  _pBorder = p['pBorder'] as bool;
+                  _trimStartCtrl.text = p['trimStart'] as String;
+                  _trimDurationCtrl.text = p['trimDuration'] as String;
+                  _overlayTextCtrl.text = p['overlayText'] as String;
+                  _targetMbCtrl.text = p['targetMb'] as String;
+                  _logoPath = (p['logoPath'] as String).isEmpty
+                      ? null
+                      : p['logoPath'] as String;
+                  _secondSourcePath = (p['secondPath'] as String).isEmpty
+                      ? null
+                      : p['secondPath'] as String;
+                  _secondSourceName = _secondSourcePath
+                      ?.split(Platform.pathSeparator)
+                      .last;
                 }),
                 icon: const Icon(Icons.bookmark_outlined),
                 label: const Text('Apply preset'),
@@ -1754,7 +1823,13 @@ class _MarketingMediaStudioScreenState
             if (_processing)
               OutlinedButton.icon(
                 key: const Key('studio_cancel'),
-                onPressed: () => setState(() => _cancelBatch = true),
+                onPressed: () {
+                  MarketingFfmpegService.cancelActive();
+                  setState(() {
+                    _cancelBatch = true;
+                    _lastResult = 'Cancelling...';
+                  });
+                },
                 icon: const Icon(Icons.close),
                 label: const Text('Cancel'),
               ),

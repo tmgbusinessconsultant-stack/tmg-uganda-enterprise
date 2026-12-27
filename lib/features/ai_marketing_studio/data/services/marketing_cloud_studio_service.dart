@@ -29,10 +29,11 @@ class MarketingCloudStudioService {
     for (final extra in extraPaths.take(9)) {
       final b = await File(extra).readAsBytes();
       total += b.length;
-      if (total > 50 * 1024 * 1024)
+      if (total > 50 * 1024 * 1024) {
         throw StateError(
           'Cloud limit is 50 MB total. Use Windows Studio for larger files.',
         );
+      }
       extraFiles.add({
         'fileName': extra.split(Platform.pathSeparator).last,
         'fileBase64': base64Encode(b),
