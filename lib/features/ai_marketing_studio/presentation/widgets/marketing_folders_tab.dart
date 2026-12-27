@@ -454,6 +454,8 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
                             onLongPress: () => _showActions(e),
                             onTap: e.isFolder
                                 ? () => _open(Directory(e.path))
+                                : _isImage(e.name)
+                                ? () => _preview(e)
                                 : () => setState(
                                     () => selected
                                         ? _selected.remove(e.path)
@@ -511,6 +513,8 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
                                 ),
                           onTap: e.isFolder
                               ? () => _open(Directory(e.path))
+                              : _isImage(e.name)
+                              ? () => _preview(e)
                               : () => setState(
                                   () => _selected.contains(e.path)
                                       ? _selected.remove(e.path)
