@@ -227,39 +227,79 @@ class _MarketingMediaStudioScreenState
       );
       return;
     }
-    final selected = await showDialog<File>(
+    final multi = _batchMode || _selected.name == 'Merge';
+    final checked = <String>{};
+    final selected = await showDialog<List<File>>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('From Home'),
-        content: SizedBox(
-          width: 480,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: files.length,
-            itemBuilder: (_, index) {
-              final file = files[index];
-              final name = file.path.split(Platform.pathSeparator).last;
-              return ListTile(
-                leading: const Icon(Icons.perm_media_outlined),
-                title: Text(name, overflow: TextOverflow.ellipsis),
-                subtitle: Text(file.path, overflow: TextOverflow.ellipsis),
-                onTap: () => Navigator.pop(ctx, file),
-              );
-            },
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('From Home'),
+          content: SizedBox(
+            width: 480,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: files.length,
+              itemBuilder: (_, index) {
+                final file = files[index];
+                final name = file.path.split(Platform.pathSeparator).last;
+                if (!multi) {
+                  return ListTile(
+                    leading: const Icon(Icons.perm_media_outlined),
+                    title: Text(name, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(file.path, overflow: TextOverflow.ellipsis),
+                    onTap: () => Navigator.pop(ctx, [file]),
+                  );
+                }
+                return CheckboxListTile(
+                  key: Key('studio_home_check_$index'),
+                  value: checked.contains(file.path),
+                  secondary: const Icon(Icons.perm_media_outlined),
+                  title: Text(name, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(file.path, overflow: TextOverflow.ellipsis),
+                  onChanged: (value) => setDialogState(() {
+                    if (value == true) {
+                      checked.add(file.path);
+                    } else {
+                      checked.remove(file.path);
+                    }
+                  }),
+                );
+              },
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            if (multi)
+              FilledButton(
+                key: const Key('studio_home_add'),
+                onPressed: checked.isEmpty
+                    ? null
+                    : () => Navigator.pop(
+                        ctx,
+                        files.where((f) => checked.contains(f.path)).toList(),
+                      ),
+                child: Text('Add ${checked.length} files'),
+              ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-        ],
       ),
     );
-    if (selected == null || !mounted) return;
+    if (selected == null || selected.isEmpty || !mounted) return;
     setState(() {
-      _sourcePath = selected.path;
-      _sourceName = selected.path.split(Platform.pathSeparator).last;
+      if (multi) {
+        for (final file in selected) {
+          if (!_batchPaths.contains(file.path)) _batchPaths.add(file.path);
+        }
+        _sourcePath = _batchPaths.first;
+        _sourceName = '${_batchPaths.length} files selected';
+      } else {
+        _batchPaths.clear();
+        _sourcePath = selected.first.path;
+        _sourceName = selected.first.path.split(Platform.pathSeparator).last;
+      }
     });
   }
 
