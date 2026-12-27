@@ -818,8 +818,8 @@ class _MarketingMediaStudioScreenState
             final text = snapshot.connectionState != ConnectionState.done
                 ? 'Checking FFmpeg...'
                 : snapshot.data == null
-                ? 'FFmpeg: not found. Video and audio tools need FFmpeg installed or bundled.'
-                : 'FFmpeg: ${snapshot.data}';
+                ? 'Video engine not found. Photo tools still work.'
+                : 'Video engine ready';
             return Text(text, key: const Key('studio_ffmpeg_status'));
           },
         ),
@@ -832,7 +832,7 @@ class _MarketingMediaStudioScreenState
         const SizedBox(height: 8),
         Text(
           _sourceName == null
-              ? 'Upload a file to see its options. Options adapt to whether it is a video, audio or image file.'
+              ? 'Set options below, then press Process.'
               : 'Settings for ${_selected.name}. Process runs the real engine below.',
         ),
         const SizedBox(height: 8),
