@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../../data/services/marketing_ffmpeg_service.dart';
 import '../../data/services/marketing_image_tool_service.dart';
 
 import 'package:file_picker/file_picker.dart';
@@ -171,6 +172,36 @@ class _MarketingMediaStudioScreenState
     });
   }
 
+  Future<void> _processWithFfmpeg(String path) async {
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final toolSlug = _selected.name.toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]+'),
+      '_',
+    );
+    final isAudioTool = const {
+      'Remove noise',
+      'Volume & loudness',
+      'Remove silence',
+      'Vocal remover',
+    }.contains(_selected.name);
+    final outputPath = _selected.name == 'Extract frames'
+        ? '${path}_tmg_${toolSlug}_$stamp%04d.png'
+        : '${path}_tmg_${toolSlug}_$stamp.${isAudioTool ? 'mp3' : 'mp4'}';
+    final result = await MarketingFfmpegService.run(
+      tool: _selected.name,
+      inputPath: path,
+      outputPath: outputPath,
+    );
+    if (result.exitCode != 0) {
+      throw StateError('FFmpeg failed: ${result.stderr}');
+    }
+    final label = '${_selected.name}: saved to $outputPath';
+    setState(() {
+      _lastResult = label;
+      _recentOutputs.insert(0, label);
+    });
+  }
+
   Future<void> _processImageTool() async {
     final path = _sourcePath;
     if (path == null || path.isEmpty) {
@@ -178,6 +209,22 @@ class _MarketingMediaStudioScreenState
       return;
     }
     try {
+      final lowerPath = path.toLowerCase();
+      final isImageSource =
+          lowerPath.endsWith('.jpg') ||
+          lowerPath.endsWith('.jpeg') ||
+          lowerPath.endsWith('.png');
+      const imageTools = {
+        'Compress',
+        'Convert',
+        'Resize for social',
+        'Crop & rotate',
+        'Blur region',
+      };
+      if (!isImageSource || !imageTools.contains(_selected.name)) {
+        await _processWithFfmpeg(path);
+        return;
+      }
       final bytes = await File(path).readAsBytes();
       final result = switch (_selected.name) {
         'Compress' => MarketingImageToolService.compress(bytes),
