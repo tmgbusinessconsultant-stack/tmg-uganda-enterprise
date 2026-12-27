@@ -138,6 +138,12 @@ const studioTools = <StudioTool>[
     Icons.movie,
   ),
   StudioTool(
+    'PHOTO',
+    'Photo enhance',
+    'Filters, adjust, text, logo, frame for product photos',
+    Icons.auto_fix_high,
+  ),
+  StudioTool(
     'SUBTITLES',
     'Subtitles',
     'Edit, add or translate subtitle tracks',
@@ -199,6 +205,9 @@ class _MarketingMediaStudioScreenState
   bool _musicFade = true;
   String? _logoPath;
   String _logoPosition = 'bottom-right';
+  String _photoFilter = 'auto';
+  double _pBright = 0, _pContrast = 0, _pSat = 0, _pWarm = 0;
+  bool _pVignette = false, _pBorder = false;
   bool _batchMode = false;
   bool _processing = false;
   bool _cancelBatch = false;
@@ -698,6 +707,8 @@ class _MarketingMediaStudioScreenState
         'Resize for social',
         'Crop & rotate',
         'Blur region',
+        'Photo enhance',
+        'Overlay',
       };
       if (!isImageSource || !imageTools.contains(_selected.name)) {
         await _processWithFfmpeg(path);
@@ -729,6 +740,20 @@ class _MarketingMediaStudioScreenState
           width: 200,
           height: 200,
           preset: _blurPreset,
+        ),
+        'Photo enhance' || 'Overlay' => MarketingImageToolService.enhance(
+          bytes,
+          filter: _selected.name == 'Overlay' ? 'none' : _photoFilter,
+          brightness: _pBright,
+          contrast: _pContrast,
+          saturation: _pSat,
+          warmth: _pWarm,
+          vignette: _pVignette,
+          text: _overlayTextCtrl.text,
+          logoBytes: _logoPath == null
+              ? null
+              : await File(_logoPath!).readAsBytes(),
+          border: _pBorder ? 40 : 0,
         ),
         _ => throw ArgumentError(
           'Engine not installed yet for ${_selected.name}.',
@@ -1221,6 +1246,74 @@ class _MarketingMediaStudioScreenState
                         ? 'Choose .srt subtitle file'
                         : 'Choose second file')
                   : 'Second file: $_secondSourceName',
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_selected.name == 'Photo enhance') ...[
+          if (_sourcePath != null &&
+              (_sourcePath!.toLowerCase().endsWith('.jpg') ||
+                  _sourcePath!.toLowerCase().endsWith('.png') ||
+                  _sourcePath!.toLowerCase().endsWith('.jpeg')))
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.file(
+                File(_sourcePath!),
+                height: 220,
+                fit: BoxFit.contain,
+              ),
+            ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final f in const [
+                'auto',
+                'vivid',
+                'warm',
+                'cool',
+                'bw',
+                'sepia',
+                'vintage',
+                'drama',
+                'none',
+              ])
+                ChoiceChip(
+                  label: Text(f),
+                  selected: _photoFilter == f,
+                  onSelected: (_) => setState(() => _photoFilter = f),
+                ),
+            ],
+          ),
+          for (final (label, value, set)
+              in <(String, double, ValueChanged<double>)>[
+                ('Brightness', _pBright, (v) => _pBright = v),
+                ('Contrast', _pContrast, (v) => _pContrast = v),
+                ('Colour', _pSat, (v) => _pSat = v),
+                ('Warmth', _pWarm, (v) => _pWarm = v),
+              ]) ...[
+            Text('$label: ${(value * 100).round()}'),
+            Slider(
+              value: value,
+              min: -0.5,
+              max: 0.5,
+              onChanged: (v) => setState(() => set(v)),
+            ),
+          ],
+          SwitchListTile(
+            title: const Text('Vignette'),
+            value: _pVignette,
+            onChanged: (v) => setState(() => _pVignette = v),
+          ),
+          SwitchListTile(
+            title: const Text('White frame'),
+            value: _pBorder,
+            onChanged: (v) => setState(() => _pBorder = v),
+          ),
+          TextField(
+            controller: _overlayTextCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Caption text on photo (optional)',
             ),
           ),
           const SizedBox(height: 8),

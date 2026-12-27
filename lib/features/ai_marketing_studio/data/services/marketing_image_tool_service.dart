@@ -136,4 +136,112 @@ class MarketingImageToolService {
     img.compositeImage(image, blurred, dstX: safeX, dstY: safeY);
     return _jpg(image, 90);
   }
+
+  static MarketingImageToolResult enhance(
+    Uint8List bytes, {
+    String filter = 'auto',
+    double brightness = 0,
+    double contrast = 0,
+    double saturation = 0,
+    double warmth = 0,
+    bool vignette = false,
+    String text = '',
+    Uint8List? logoBytes,
+    int border = 0,
+  }) {
+    var image = _decode(bytes);
+    image = img.bakeOrientation(image);
+    switch (filter) {
+      case 'auto':
+        image = img.adjustColor(
+          image,
+          contrast: 1.08,
+          saturation: 1.15,
+          brightness: 1.03,
+        );
+        break;
+      case 'vivid':
+        image = img.adjustColor(image, contrast: 1.15, saturation: 1.45);
+        break;
+      case 'warm':
+        image = img.adjustColor(image, saturation: 1.1);
+        image = img.colorOffset(image, red: 18, blue: -18);
+        break;
+      case 'cool':
+        image = img.colorOffset(image, red: -14, blue: 20);
+        break;
+      case 'bw':
+        image = img.grayscale(image);
+        break;
+      case 'sepia':
+        image = img.sepia(image);
+        break;
+      case 'vintage':
+        image = img.sepia(image);
+        image = img.adjustColor(image, contrast: 0.9, saturation: 0.8);
+        break;
+      case 'drama':
+        image = img.adjustColor(
+          image,
+          contrast: 1.3,
+          saturation: 0.85,
+          brightness: 0.95,
+        );
+        break;
+    }
+    if (brightness != 0 || contrast != 0 || saturation != 0) {
+      image = img.adjustColor(
+        image,
+        brightness: 1 + brightness,
+        contrast: 1 + contrast,
+        saturation: 1 + saturation,
+      );
+    }
+    if (warmth != 0) {
+      final w = (warmth * 60).round();
+      image = img.colorOffset(image, red: w, blue: -w);
+    }
+    image = img.convolution(image, filter: [0, -1, 0, -1, 5, -1, 0, -1, 0]);
+    if (vignette) image = img.vignette(image);
+    if (logoBytes != null) {
+      final logo = _decode(logoBytes);
+      final w = (image.width * 0.22).round();
+      final scaled = img.copyResize(logo, width: w);
+      img.compositeImage(
+        image,
+        scaled,
+        dstX: image.width - w - 24,
+        dstY: image.height - scaled.height - 24,
+      );
+    }
+    if (text.trim().isNotEmpty) {
+      final t = text.trim();
+      img.fillRect(
+        image,
+        x1: 0,
+        y1: image.height - 90,
+        x2: image.width,
+        y2: image.height,
+        color: img.ColorRgba8(0, 0, 0, 160),
+      );
+      img.drawString(
+        image,
+        t,
+        font: img.arial48,
+        x: 24,
+        y: image.height - 72,
+        color: img.ColorRgb8(255, 255, 255),
+      );
+    }
+    if (border > 0) {
+      final framed = img.Image(
+        width: image.width + border * 2,
+        height: image.height + border * 2,
+      );
+      img.fill(framed, color: img.ColorRgb8(255, 255, 255));
+      img.compositeImage(framed, image, dstX: border, dstY: border);
+      image = framed;
+    }
+    return _jpg(image, 92);
+  }
 }
