@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../../data/services/marketing_ffmpeg_service.dart';
 import '../../data/services/marketing_image_tool_service.dart';
+import '../../data/services/marketing_home_media_service.dart';
 import '../../data/services/marketing_studio_library_store.dart';
 
 import 'package:file_picker/file_picker.dart';
@@ -193,6 +194,55 @@ class _MarketingMediaStudioScreenState
     setState(() {
       _sourceName = picked.first.name;
       _sourcePath = picked.first.path;
+    });
+  }
+
+  Future<void> _chooseFromHome() async {
+    final files = await MarketingHomeMediaService.listHomeMedia();
+    if (!mounted) return;
+    if (files.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No media found in Downloads, Documents, Videos, Pictures or Music.',
+          ),
+        ),
+      );
+      return;
+    }
+    final selected = await showDialog<File>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('From Home'),
+        content: SizedBox(
+          width: 480,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: files.length,
+            itemBuilder: (_, index) {
+              final file = files[index];
+              final name = file.path.split(Platform.pathSeparator).last;
+              return ListTile(
+                leading: const Icon(Icons.perm_media_outlined),
+                title: Text(name, overflow: TextOverflow.ellipsis),
+                subtitle: Text(file.path, overflow: TextOverflow.ellipsis),
+                onTap: () => Navigator.pop(ctx, file),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _sourcePath = selected.path;
+      _sourceName = selected.path.split(Platform.pathSeparator).last;
     });
   }
 
@@ -474,15 +524,7 @@ class _MarketingMediaStudioScreenState
                   ),
                   OutlinedButton(
                     key: const Key('studio_from_home'),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'From Home is not wired yet. Use Choose file.',
-                          ),
-                        ),
-                      );
-                    },
+                    onPressed: _chooseFromHome,
                     child: const Text('From Home'),
                   ),
                 ],
