@@ -114,12 +114,58 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
     await _open(_current!);
   }
 
+  bool _isImage(String name) {
+    final lower = name.toLowerCase();
+    return [
+      '.jpg',
+      '.jpeg',
+      '.png',
+      '.webp',
+      '.gif',
+      '.bmp',
+    ].any(lower.endsWith);
+  }
+
+  Future<void> _preview(MarketingFolderEntry e) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(e.name),
+              subtitle: Text('${(e.sizeBytes / 1024).toStringAsFixed(1)} KB'),
+              trailing: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+            Flexible(
+              child: InteractiveViewer(
+                child: Image.file(File(e.path), fit: BoxFit.contain),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _showActions(MarketingFolderEntry e) async {
     final action = await showDialog<String>(
       context: context,
       builder: (_) => SimpleDialog(
         title: Text(e.name),
         children: [
+          if (!e.isFolder && _isImage(e.name))
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, 'preview'),
+              child: const ListTile(
+                leading: Icon(Icons.visibility),
+                title: Text('Preview'),
+              ),
+            ),
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context, 'open'),
             child: const ListTile(
@@ -145,7 +191,9 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
       ),
     );
     if (!mounted || action == null) return;
-    if (action == 'open') {
+    if (action == 'preview') {
+      await _preview(e);
+    } else if (action == 'open') {
       await Process.run('explorer.exe', ['/select,${e.path}']);
     } else if (action == 'rename') {
       await _rename(e);
