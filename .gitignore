@@ -84,3 +84,6 @@ ai_audit.txt
 *.before_*
 byok-factory/tests/firestore/node_modules/
 firestore-debug.log
+
+tools/ffmpeg.exe
+tools/FFMPEG_LICENSE.txt

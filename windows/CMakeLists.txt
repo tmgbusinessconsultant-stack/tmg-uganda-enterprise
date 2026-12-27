@@ -1,4 +1,4 @@
-# Project-level configuration.
+﻿# Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
 project(tmg_app LANGUAGES CXX)
 
@@ -106,3 +106,12 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# TMG: bundle FFmpeg beside the app when tools/ffmpeg.exe exists.
+set(TMG_FFMPEG "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ffmpeg.exe")
+if(EXISTS "${TMG_FFMPEG}")
+  install(FILES "${TMG_FFMPEG}" DESTINATION "${CMAKE_INSTALL_PREFIX}/tools"
+    COMPONENT Runtime)
+  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../tools/FFMPEG_LICENSE.txt"
+    DESTINATION "${CMAKE_INSTALL_PREFIX}/tools" COMPONENT Runtime OPTIONAL)
+endif()
