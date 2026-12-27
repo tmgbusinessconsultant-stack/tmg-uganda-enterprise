@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../../data/services/marketing_ffmpeg_service.dart';
 import '../../data/services/marketing_image_tool_service.dart';
+import '../../data/services/marketing_studio_library_store.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -155,6 +156,22 @@ class _MarketingMediaStudioScreenState
   final _overlayTextCtrl = TextEditingController(text: 'TMG');
   double _speed = 1.0;
   String _resizePreset = '1080x1920';
+  final _librarySearchCtrl = TextEditingController();
+  final _libraryStore = MarketingStudioLibraryStore.defaultStore();
+
+  @override
+  void initState() {
+    super.initState();
+    _libraryStore.load().then((items) {
+      if (!mounted || items.isEmpty) return;
+      setState(() {
+        _recentOutputs
+          ..clear()
+          ..addAll(items);
+      });
+    });
+  }
+
   String? _lastResult;
 
   Future<void> _chooseFile() async {
@@ -237,6 +254,7 @@ class _MarketingMediaStudioScreenState
     setState(() {
       _lastResult = label;
       _recentOutputs.insert(0, label);
+      _libraryStore.save(List.of(_recentOutputs));
     });
   }
 
@@ -299,6 +317,7 @@ class _MarketingMediaStudioScreenState
       setState(() {
         _lastResult = label;
         _recentOutputs.insert(0, label);
+        _libraryStore.save(List.of(_recentOutputs));
       });
     } catch (e) {
       setState(() {
@@ -594,6 +613,14 @@ class _MarketingMediaStudioScreenState
     );
   }
 
+  List<String> get _filteredOutputs {
+    final query = _librarySearchCtrl.text.trim().toLowerCase();
+    if (query.isEmpty) return _recentOutputs;
+    return _recentOutputs
+        .where((item) => item.toLowerCase().contains(query))
+        .toList();
+  }
+
   Widget _libraryTab() {
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -636,7 +663,7 @@ class _MarketingMediaStudioScreenState
                 : ListView(
                     key: const Key('studio_library_list'),
                     children: [
-                      for (final item in _recentOutputs)
+                      for (final item in _filteredOutputs)
                         ListTile(
                           leading: const Icon(Icons.check_circle_outline),
                           title: Text(item),
