@@ -508,1011 +508,793 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
       taxInclusive: _taxInclusive,
     );
     final finalPayable = taxBreakdown.grossTotal;
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            controller: _scrollCtrl,
-            padding: const EdgeInsets.all(16),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 1024;
+        final catalogChildren = <Widget>[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${branch.name} \u2022 $_workerName',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 16,
-                            color: TmgColors.primaryNavy,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${branch.name} \u2022 $_workerName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                        color: TmgColors.primaryNavy,
+                      ),
+                    ),
+                    Text(
+                      '${config.title} (${branch.openTime} - ${branch.closeTime}) \u2022 ${widget.store.isCloudConnected ? 'Online' : 'Offline'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                icon: const Icon(
+                  Icons.receipt_long,
+                  color: TmgColors.primaryNavy,
+                ),
+                tooltip: 'Receipts & Customer History',
+                onPressed: () => showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => PosReceiptsAndCustomersSheet(
+                    store: widget.store,
+                    branchId: branch.id,
+                  ),
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                icon: const Icon(
+                  Icons.build_circle_outlined,
+                  color: TmgColors.primaryNavy,
+                ),
+                tooltip: 'Repair Job Tickets & Spare Parts',
+                onPressed: () => showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => RepairJobTicketSheet(
+                    store: widget.store,
+                    branchId: branch.id,
+                  ),
+                ),
+              ),
+              if (TelecomCounterService.isEnabledForBusiness(
+                businessId: widget.store.activeBusiness.id,
+                businessType: widget.store.activeBusiness.businessType,
+              ))
+                IconButton(
+                  icon: const Icon(
+                    Icons.cell_tower_rounded,
+                    color: Color(0xFF0F766E),
+                  ),
+                  tooltip: 'Airtime, Data Combos & GCC/Dubai Roaming',
+                  onPressed: () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => TelecomCounterSheet(
+                      store: widget.store,
+                      branchId: branch.id,
+                      onAddToPosCart: (item) => widget.store.addToCart(item, 1),
+                    ),
+                  ),
+                ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                icon: const Icon(
+                  Icons.draw_outlined,
+                  color: TmgColors.primaryNavy,
+                ),
+                tooltip: 'Sign & Submit Document for Approval',
+                onPressed: () {
+                  final titleCtrl = TextEditingController(
+                    text: 'Shift Handover & Cash Reconciliation',
+                  );
+                  final sigCtrl = TextEditingController(text: _workerName);
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text(
+                        'Worker Digital Signature & Approval Routing',
+                      ),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextField(
+                            controller: titleCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Document Title',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: sigCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Digital Signature / Full Name',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Cancel'),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            EnterpriseP2Engine.submitSignedDocumentFromWorker(
+                              businessId: biz.id,
+                              title: titleCtrl.text.trim().isEmpty
+                                  ? 'Branch Shift Report'
+                                  : titleCtrl.text.trim(),
+                              category: 'Branch Operations',
+                              workerName: _workerName.isEmpty
+                                  ? 'Branch Worker'
+                                  : _workerName,
+                              signatureText: sigCtrl.text.trim().isEmpty
+                                  ? 'PIN-Verified'
+                                  : sigCtrl.text.trim(),
+                            );
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Signed document routed to Business Owner approval queue!',
+                                ),
+                              ),
+                            );
+                          },
+                          child: const Text('Sign & Route'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              IconButton(
+                icon: const Icon(
+                  Icons.tune_rounded,
+                  color: TmgColors.primaryNavy,
+                ),
+                tooltip: 'Shift & Store Tools',
+                onPressed: () => _openPosShiftMenu(context, branch, biz),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  widget.store.clearCart();
+                  setState(() {
+                    _unlocked = false;
+                    _workerName = '';
+                    _workerId = '';
+                  });
+                },
+                icon: const Icon(Icons.lock, size: 16),
+                label: const Text('Lock'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () async {
+                    final scanned = await showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => const BarcodeScannerSheet(),
+                    );
+                    if (scanned == null ||
+                        scanned.isEmpty ||
+                        !context.mounted) {
+                      return;
+                    }
+                    final found = widget.store.findByBarcodeForBranch(
+                      scanned,
+                      branch.id,
+                    );
+                    if (found == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          backgroundColor: TmgColors.statusRed,
+                          content: Text(
+                            'Barcode "$scanned" not found in ${branch.name}. Use Quick Custom Sale below!',
                           ),
                         ),
-                        Text(
-                          '${config.title} (${branch.openTime} - ${branch.closeTime}) \u2022 ${widget.store.isCloudConnected ? 'Online' : 'Offline'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                      );
+                      return;
+                    }
+                    if (found.isOutOfStock) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          backgroundColor: TmgColors.statusRed,
+                          content: Text('${found.name} is OUT OF STOCK!'),
+                        ),
+                      );
+                      return;
+                    }
+                    widget.store.addToCart(found, 1);
+                  },
+                  icon: const Icon(Icons.qr_code_scanner, size: 18),
+                  label: const Text('SCAN BARCODE'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () =>
+                      _showQuickCustomSaleDialog(context, branch, config),
+                  icon: const Icon(Icons.edit_note, size: 18),
+                  label: const Text('+ Quick Custom Sale'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _searchCtrl,
+            focusNode: _searchFocusNode,
+            decoration: InputDecoration(
+              hintText:
+                  'Type ${config.itemLabel.toLowerCase()} name or barcode to filter...',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _searchCtrl.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () => setState(() => _searchCtrl.clear()),
+                    )
+                  : null,
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: TmgColors.primaryNavy,
+                  width: 1.5,
+                ),
+              ),
+              isDense: true,
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (raw) {
+              final code = raw.trim();
+              if (code.isEmpty) return;
+              final found = widget.store.findByBarcodeForBranch(
+                code,
+                branch.id,
+              );
+              if (found != null && !found.isOutOfStock) {
+                widget.store.addToCart(found, 1);
+                _searchCtrl.clear();
+                setState(() {});
+                _searchFocusNode.requestFocus();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    duration: const Duration(milliseconds: 900),
+                    backgroundColor: TmgColors.statusGreen,
+                    content: Text('Scanned +1 ${found.name}'),
+                  ),
+                );
+              }
+            },
+          ),
+          if (categories.length > 2) ...[
+            const SizedBox(height: 8),
+            ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Colors.transparent,
+                  Colors.black,
+                  Colors.black,
+                  Colors.transparent,
+                ],
+                stops: [0.0, 0.02, 0.98, 1.0],
+              ).createShader(bounds),
+              blendMode: BlendMode.dstIn,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: categories.map((cat) {
+                    final sel = activeCategory == cat;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        selectedColor: TmgColors.primaryNavy,
+                        label: Text(
+                          cat,
+                          style: TextStyle(
                             fontSize: 11,
-                            color: Colors.black54,
+                            fontWeight: FontWeight.bold,
+                            color: sel ? Colors.white : TmgColors.primaryNavy,
+                          ),
+                        ),
+                        selected: sel,
+                        onSelected: (_) =>
+                            setState(() => _selectedCategory = cat),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          if (visibleItems.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  'No saved ${config.itemLabel.toLowerCase()}s match your search in ${branch.name}. Tap "+ Quick Custom Sale" above to record any item manually.',
+                ),
+              ),
+            )
+          else
+            GridView.builder(
+              key: const Key('pos_catalog_grid'),
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: visibleItems.length,
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 200,
+                mainAxisExtent: 178,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+              ),
+              itemBuilder: (context, index) {
+                final item = visibleItems[index];
+                final out = item.isOutOfStock;
+                final low = item.trackStock && item.isLowStock && !out;
+                final inCartQty = cartItems
+                    .where((c) => c.item.id == item.id)
+                    .fold<int>(0, (s, c) => s + c.quantity);
+                final stockText = item.trackStock
+                    ? '(${item.stockQty} left)'
+                    : '(Open / Service)';
+                final badgeLabel = out
+                    ? 'OUT OF STOCK'
+                    : low
+                    ? 'LOW: ${item.stockQty}'
+                    : item.trackStock
+                    ? '${item.stockQty} IN STOCK'
+                    : 'SERVICE';
+                final badgeColor = out
+                    ? TmgColors.statusRed
+                    : low
+                    ? Colors.orange.shade800
+                    : item.trackStock
+                    ? TmgColors.statusGreen
+                    : Colors.indigo;
+                return Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: inCartQty > 0
+                          ? TmgColors.primaryNavy
+                          : Colors.grey.shade200,
+                      width: inCartQty > 0 ? 1.5 : 1.0,
+                    ),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: out ? null : () => widget.store.addToCart(item, 1),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(14),
+                              ),
+                              child: ProductPhotoHelper.buildBanner(
+                                item.imageUrl,
+                                height: 92,
+                                itemName: item.name,
+                                category: item.category,
+                              ),
+                            ),
+                            if (inCartQty > 0)
+                              Positioned(
+                                top: 6,
+                                right: 6,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: TmgColors.primaryNavy,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '$inCartQty',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Positioned(
+                              left: 6,
+                              bottom: 6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  badgeLabel,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: badgeColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                    height: 1.15,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  '${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 12.5,
+                                    color: TmgColors.primaryNavy,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    icon: const Icon(
-                      Icons.receipt_long,
-                      color: TmgColors.primaryNavy,
-                    ),
-                    tooltip: 'Receipts & Customer History',
-                    onPressed: () => showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      builder: (_) => PosReceiptsAndCustomersSheet(
-                        store: widget.store,
-                        branchId: branch.id,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    icon: const Icon(
-                      Icons.build_circle_outlined,
-                      color: TmgColors.primaryNavy,
-                    ),
-                    tooltip: 'Repair Job Tickets & Spare Parts',
-                    onPressed: () => showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      builder: (_) => RepairJobTicketSheet(
-                        store: widget.store,
-                        branchId: branch.id,
-                      ),
-                    ),
-                  ),
-                  if (TelecomCounterService.isEnabledForBusiness(
-                    businessId: widget.store.activeBusiness.id,
-                    businessType: widget.store.activeBusiness.businessType,
-                  ))
-                    IconButton(
-                      icon: const Icon(
-                        Icons.cell_tower_rounded,
-                        color: Color(0xFF0F766E),
-                      ),
-                      tooltip: 'Airtime, Data Combos & GCC/Dubai Roaming',
-                      onPressed: () => showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (_) => TelecomCounterSheet(
-                          store: widget.store,
-                          branchId: branch.id,
-                          onAddToPosCart: (item) =>
-                              widget.store.addToCart(item, 1),
-                        ),
-                      ),
-                    ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    icon: const Icon(
-                      Icons.draw_outlined,
-                      color: TmgColors.primaryNavy,
-                    ),
-                    tooltip: 'Sign & Submit Document for Approval',
-                    onPressed: () {
-                      final titleCtrl = TextEditingController(
-                        text: 'Shift Handover & Cash Reconciliation',
-                      );
-                      final sigCtrl = TextEditingController(text: _workerName);
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text(
-                            'Worker Digital Signature & Approval Routing',
-                          ),
-                          content: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextField(
-                                controller: titleCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Document Title',
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: sigCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Digital Signature / Full Name',
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ],
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: const Text('Cancel'),
-                            ),
-                            FilledButton(
-                              onPressed: () {
-                                EnterpriseP2Engine.submitSignedDocumentFromWorker(
-                                  businessId: biz.id,
-                                  title: titleCtrl.text.trim().isEmpty
-                                      ? 'Branch Shift Report'
-                                      : titleCtrl.text.trim(),
-                                  category: 'Branch Operations',
-                                  workerName: _workerName.isEmpty
-                                      ? 'Branch Worker'
-                                      : _workerName,
-                                  signatureText: sigCtrl.text.trim().isEmpty
-                                      ? 'PIN-Verified'
-                                      : sigCtrl.text.trim(),
-                                );
-                                Navigator.pop(ctx);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Signed document routed to Business Owner approval queue!',
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: const Text('Sign & Route'),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.tune_rounded,
-                      color: TmgColors.primaryNavy,
-                    ),
-                    tooltip: 'Shift & Store Tools',
-                    onPressed: () => _openPosShiftMenu(context, branch, biz),
-                  ),
-                  TextButton.icon(
-                    onPressed: () {
-                      widget.store.clearCart();
-                      setState(() {
-                        _unlocked = false;
-                        _workerName = '';
-                        _workerId = '';
-                      });
-                    },
-                    icon: const Icon(Icons.lock, size: 16),
-                    label: const Text('Lock'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
+                );
+              },
+            ),
+        ];
+        final cartChildren = <Widget>[
+          Card(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: Colors.grey.shade300),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: TmgColors.primaryNavy,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    children: [
+                      Text(
+                        'CURRENT POS CART (${cartItems.length})',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                          color: TmgColors.primaryNavy,
                         ),
                       ),
-                      onPressed: () async {
-                        final scanned = await showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          builder: (_) => const BarcodeScannerSheet(),
-                        );
-                        if (scanned == null ||
-                            scanned.isEmpty ||
-                            !context.mounted) {
-                          return;
-                        }
-                        final found = widget.store.findByBarcodeForBranch(
-                          scanned,
-                          branch.id,
-                        );
-                        if (found == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: TmgColors.statusRed,
-                              content: Text(
-                                'Barcode "$scanned" not found in ${branch.name}. Use Quick Custom Sale below!',
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-                        if (found.isOutOfStock) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: TmgColors.statusRed,
-                              content: Text('${found.name} is OUT OF STOCK!'),
-                            ),
-                          );
-                          return;
-                        }
-                        widget.store.addToCart(found, 1);
-                      },
-                      icon: const Icon(Icons.qr_code_scanner, size: 18),
-                      label: const Text('SCAN BARCODE'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () =>
-                          _showQuickCustomSaleDialog(context, branch, config),
-                      icon: const Icon(Icons.edit_note, size: 18),
-                      label: const Text('+ Quick Custom Sale'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _searchCtrl,
-                focusNode: _searchFocusNode,
-                decoration: InputDecoration(
-                  hintText:
-                      'Type ${config.itemLabel.toLowerCase()} name or barcode to filter...',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _searchCtrl.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: () => setState(() => _searchCtrl.clear()),
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: TmgColors.primaryNavy,
-                      width: 1.5,
-                    ),
-                  ),
-                  isDense: true,
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (raw) {
-                  final code = raw.trim();
-                  if (code.isEmpty) return;
-                  final found = widget.store.findByBarcodeForBranch(
-                    code,
-                    branch.id,
-                  );
-                  if (found != null && !found.isOutOfStock) {
-                    widget.store.addToCart(found, 1);
-                    _searchCtrl.clear();
-                    setState(() {});
-                    _searchFocusNode.requestFocus();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        duration: const Duration(milliseconds: 900),
-                        backgroundColor: TmgColors.statusGreen,
-                        content: Text('Scanned +1 ${found.name}'),
-                      ),
-                    );
-                  }
-                },
-              ),
-              if (categories.length > 2) ...[
-                const SizedBox(height: 8),
-                ShaderMask(
-                  shaderCallback: (bounds) => const LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black,
-                      Colors.black,
-                      Colors.transparent,
-                    ],
-                    stops: [0.0, 0.02, 0.98, 1.0],
-                  ).createShader(bounds),
-                  blendMode: BlendMode.dstIn,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: categories.map((cat) {
-                        final sel = activeCategory == cat;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            selectedColor: TmgColors.primaryNavy,
-                            label: Text(
-                              cat,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: sel
-                                    ? Colors.white
-                                    : TmgColors.primaryNavy,
-                              ),
-                            ),
-                            selected: sel,
-                            onSelected: (_) =>
-                                setState(() => _selectedCategory = cat),
+                      if (_heldOrders.isNotEmpty)
+                        ActionChip(
+                          avatar: const Icon(
+                            Icons.play_arrow,
+                            size: 15,
+                            color: TmgColors.primaryNavy,
                           ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 10),
-              if (visibleItems.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Text(
-                      'No saved ${config.itemLabel.toLowerCase()}s match your search in ${branch.name}. Tap "+ Quick Custom Sale" above to record any item manually.',
-                    ),
-                  ),
-                )
-              else
-                GridView.builder(
-                  key: const Key('pos_catalog_grid'),
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: visibleItems.length,
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 200,
-                    mainAxisExtent: 178,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                  ),
-                  itemBuilder: (context, index) {
-                    final item = visibleItems[index];
-                    final out = item.isOutOfStock;
-                    final low = item.trackStock && item.isLowStock && !out;
-                    final inCartQty = cartItems
-                        .where((c) => c.item.id == item.id)
-                        .fold<int>(0, (s, c) => s + c.quantity);
-                    final stockText = item.trackStock
-                        ? '(${item.stockQty} left)'
-                        : '(Open / Service)';
-                    final badgeLabel = out
-                        ? 'OUT OF STOCK'
-                        : low
-                        ? 'LOW: ${item.stockQty}'
-                        : item.trackStock
-                        ? '${item.stockQty} IN STOCK'
-                        : 'SERVICE';
-                    final badgeColor = out
-                        ? TmgColors.statusRed
-                        : low
-                        ? Colors.orange.shade800
-                        : item.trackStock
-                        ? TmgColors.statusGreen
-                        : Colors.indigo;
-                    return Card(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: inCartQty > 0
-                              ? TmgColors.primaryNavy
-                              : Colors.grey.shade200,
-                          width: inCartQty > 0 ? 1.5 : 1.0,
-                        ),
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: out
-                            ? null
-                            : () => widget.store.addToCart(item, 1),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Stack(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(14),
-                                  ),
-                                  child: ProductPhotoHelper.buildBanner(
-                                    item.imageUrl,
-                                    height: 92,
-                                    itemName: item.name,
-                                    category: item.category,
-                                  ),
-                                ),
-                                if (inCartQty > 0)
-                                  Positioned(
-                                    top: 6,
-                                    right: 6,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: TmgColors.primaryNavy,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(
-                                        '$inCartQty',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                Positioned(
-                                  left: 6,
-                                  bottom: 6,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.92,
-                                      ),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      badgeLabel,
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w900,
-                                        color: badgeColor,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          label: Text(
+                            'Recall Held (${_heldOrders.length})',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
                             ),
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  10,
-                                  8,
-                                  10,
-                                  8,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.name,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13,
-                                        height: 1.15,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      '${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 12.5,
-                                        color: TmgColors.primaryNavy,
-                                      ),
+                          ),
+                          onPressed: () async {
+                            final picked = await showDialog<int>(
+                              context: context,
+                              builder: (dCtx) => StatefulBuilder(
+                                builder: (dCtx, setD) => AlertDialog(
+                                  title: const Text('Held Orders'),
+                                  content: SizedBox(
+                                    width: 360,
+                                    child: _heldOrders.isEmpty
+                                        ? const Text('No held orders.')
+                                        : ListView.builder(
+                                            shrinkWrap: true,
+                                            itemCount: _heldOrders.length,
+                                            itemBuilder: (_, i) {
+                                              final h = _heldOrders[i];
+                                              final items =
+                                                  (h['items'] as List? ?? []);
+                                              final qty = items.fold<int>(
+                                                0,
+                                                (s, e) =>
+                                                    s +
+                                                    (((e as Map)['quantity']
+                                                                as num?)
+                                                            ?.toInt() ??
+                                                        0),
+                                              );
+                                              final name =
+                                                  (h['customerName']
+                                                      as String?) ??
+                                                  '';
+                                              return ListTile(
+                                                key: Key('pos_held_order_$i'),
+                                                title: Text(
+                                                  name.isEmpty
+                                                      ? 'Walk-In Customer'
+                                                      : name,
+                                                ),
+                                                subtitle: Text(
+                                                  '$qty item(s) - ${(h['createdAt'] as String?) ?? ''}',
+                                                ),
+                                                trailing: IconButton(
+                                                  icon: const Icon(
+                                                    Icons.delete_outline,
+                                                    color: Colors.red,
+                                                  ),
+                                                  onPressed: () {
+                                                    setState(
+                                                      () => _heldOrders
+                                                          .removeAt(i),
+                                                    );
+                                                    _persistHeld();
+                                                    setD(() {});
+                                                  },
+                                                ),
+                                                onTap: () =>
+                                                    Navigator.pop(dCtx, i),
+                                              );
+                                            },
+                                          ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(dCtx),
+                                      child: const Text('Close'),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                          ],
+                            );
+                            if (picked == null ||
+                                picked >= _heldOrders.length) {
+                              return;
+                            }
+                            final last = _heldOrders.removeAt(picked);
+                            _persistHeld();
+                            widget.store.clearCart();
+                            for (final e in (last['items'] as List? ?? [])) {
+                              final m = Map<String, dynamic>.from(e as Map);
+                              final match = widget.store.catalogItems.where(
+                                (i) => i.id == m['itemId'],
+                              );
+                              if (match.isNotEmpty) {
+                                widget.store.addToCart(
+                                  match.first,
+                                  (m['quantity'] as num?)?.toInt() ?? 1,
+                                );
+                              }
+                            }
+                            setState(() {
+                              _customerNameCtrl.text =
+                                  (last['customerName'] as String?) ?? '';
+                              _customerPhoneCtrl.text =
+                                  (last['customerPhone'] as String?) ?? '';
+                              _discountCtrl.text =
+                                  (last['discount'] as String?) ?? '';
+                              _discountLabelCtrl.text =
+                                  (last['discountLabel'] as String?) ?? '';
+                              _discountType =
+                                  (last['discountType'] as String?) ?? 'UGX';
+                              _taxRateCtrl.text =
+                                  (last['taxRate'] as String?) ?? '';
+                              _taxInclusive = last['taxInclusive'] == true;
+                            });
+                          },
                         ),
-                      ),
-                    );
-                  },
-                ),
-              const SizedBox(height: 12),
-              Card(
-                color: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: Colors.grey.shade300),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 6,
-                        children: [
-                          Text(
-                            'CURRENT POS CART (${cartItems.length})',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 14,
-                              color: TmgColors.primaryNavy,
-                            ),
-                          ),
-                          if (_heldOrders.isNotEmpty)
-                            ActionChip(
-                              avatar: const Icon(
-                                Icons.play_arrow,
-                                size: 15,
-                                color: TmgColors.primaryNavy,
-                              ),
-                              label: Text(
-                                'Recall Held (${_heldOrders.length})',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                      if (cartItems.isNotEmpty)
+                        TextButton.icon(
+                          onPressed: () {
+                            _heldOrders.add({
+                              'id': DateTime.now().millisecondsSinceEpoch
+                                  .toString(),
+                              'branchId': _branchId,
+                              'workerId': _workerId,
+                              'createdAt': DateTime.now().toIso8601String(),
+                              'items': cartItems
+                                  .map(
+                                    (e) => {
+                                      'itemId': e.item.id,
+                                      'quantity': e.quantity,
+                                    },
+                                  )
+                                  .toList(),
+                              'customerName': _customerNameCtrl.text.trim(),
+                              'customerPhone': _customerPhoneCtrl.text.trim(),
+                              'discount': _discountCtrl.text.trim(),
+                              'discountLabel': _discountLabelCtrl.text.trim(),
+                              'discountType': _discountType,
+                              'taxRate': _taxRateCtrl.text.trim(),
+                              'taxInclusive': _taxInclusive,
+                            });
+                            _persistHeld();
+                            widget.store.clearCart();
+                            setState(() {
+                              _discountCtrl.clear();
+                              _discountLabelCtrl.clear();
+                              _customerNameCtrl.clear();
+                              _customerPhoneCtrl.clear();
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                duration: Duration(seconds: 2),
+                                content: Text(
+                                  'Order parked! Tap "Recall Held" anytime to resume.',
                                 ),
                               ),
-                              onPressed: () async {
-                                final picked = await showDialog<int>(
-                                  context: context,
-                                  builder: (dCtx) => StatefulBuilder(
-                                    builder: (dCtx, setD) => AlertDialog(
-                                      title: const Text('Held Orders'),
-                                      content: SizedBox(
-                                        width: 360,
-                                        child: _heldOrders.isEmpty
-                                            ? const Text('No held orders.')
-                                            : ListView.builder(
-                                                shrinkWrap: true,
-                                                itemCount: _heldOrders.length,
-                                                itemBuilder: (_, i) {
-                                                  final h = _heldOrders[i];
-                                                  final items =
-                                                      (h['items'] as List? ??
-                                                      []);
-                                                  final qty = items.fold<int>(
-                                                    0,
-                                                    (s, e) =>
-                                                        s +
-                                                        (((e as Map)['quantity']
-                                                                    as num?)
-                                                                ?.toInt() ??
-                                                            0),
-                                                  );
-                                                  final name =
-                                                      (h['customerName']
-                                                          as String?) ??
-                                                      '';
-                                                  return ListTile(
-                                                    key: Key(
-                                                      'pos_held_order_$i',
-                                                    ),
-                                                    title: Text(
-                                                      name.isEmpty
-                                                          ? 'Walk-In Customer'
-                                                          : name,
-                                                    ),
-                                                    subtitle: Text(
-                                                      '$qty item(s) - ${(h['createdAt'] as String?) ?? ''}',
-                                                    ),
-                                                    trailing: IconButton(
-                                                      icon: const Icon(
-                                                        Icons.delete_outline,
-                                                        color: Colors.red,
-                                                      ),
-                                                      onPressed: () {
-                                                        setState(
-                                                          () => _heldOrders
-                                                              .removeAt(i),
-                                                        );
-                                                        _persistHeld();
-                                                        setD(() {});
-                                                      },
-                                                    ),
-                                                    onTap: () =>
-                                                        Navigator.pop(dCtx, i),
-                                                  );
-                                                },
-                                              ),
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(dCtx),
-                                          child: const Text('Close'),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                                if (picked == null ||
-                                    picked >= _heldOrders.length) {
-                                  return;
-                                }
-                                final last = _heldOrders.removeAt(picked);
-                                _persistHeld();
-                                widget.store.clearCart();
-                                for (final e
-                                    in (last['items'] as List? ?? [])) {
-                                  final m = Map<String, dynamic>.from(e as Map);
-                                  final match = widget.store.catalogItems.where(
-                                    (i) => i.id == m['itemId'],
-                                  );
-                                  if (match.isNotEmpty) {
-                                    widget.store.addToCart(
-                                      match.first,
-                                      (m['quantity'] as num?)?.toInt() ?? 1,
-                                    );
-                                  }
-                                }
-                                setState(() {
-                                  _customerNameCtrl.text =
-                                      (last['customerName'] as String?) ?? '';
-                                  _customerPhoneCtrl.text =
-                                      (last['customerPhone'] as String?) ?? '';
-                                  _discountCtrl.text =
-                                      (last['discount'] as String?) ?? '';
-                                  _discountLabelCtrl.text =
-                                      (last['discountLabel'] as String?) ?? '';
-                                  _discountType =
-                                      (last['discountType'] as String?) ??
-                                      'UGX';
-                                  _taxRateCtrl.text =
-                                      (last['taxRate'] as String?) ?? '';
-                                  _taxInclusive = last['taxInclusive'] == true;
-                                });
-                              },
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.pause_circle_outline,
+                            size: 16,
+                            color: TmgColors.primaryNavy,
+                          ),
+                          label: const Text(
+                            'Hold',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
                             ),
-                          if (cartItems.isNotEmpty)
-                            TextButton.icon(
-                              onPressed: () {
-                                _heldOrders.add({
-                                  'id': DateTime.now().millisecondsSinceEpoch
-                                      .toString(),
-                                  'branchId': _branchId,
-                                  'workerId': _workerId,
-                                  'createdAt': DateTime.now().toIso8601String(),
-                                  'items': cartItems
-                                      .map(
-                                        (e) => {
-                                          'itemId': e.item.id,
-                                          'quantity': e.quantity,
-                                        },
-                                      )
-                                      .toList(),
-                                  'customerName': _customerNameCtrl.text.trim(),
-                                  'customerPhone': _customerPhoneCtrl.text
-                                      .trim(),
-                                  'discount': _discountCtrl.text.trim(),
-                                  'discountLabel': _discountLabelCtrl.text
-                                      .trim(),
-                                  'discountType': _discountType,
-                                  'taxRate': _taxRateCtrl.text.trim(),
-                                  'taxInclusive': _taxInclusive,
-                                });
-                                _persistHeld();
-                                widget.store.clearCart();
-                                setState(() {
-                                  _discountCtrl.clear();
-                                  _discountLabelCtrl.clear();
-                                  _customerNameCtrl.clear();
-                                  _customerPhoneCtrl.clear();
-                                });
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    duration: Duration(seconds: 2),
-                                    content: Text(
-                                      'Order parked! Tap "Recall Held" anytime to resume.',
-                                    ),
-                                  ),
-                                );
-                              },
+                          ),
+                        ),
+                      if (cartItems.isNotEmpty)
+                        TextButton(
+                          onPressed: () {
+                            widget.store.clearCart();
+                            setState(() {
+                              _discountCtrl.clear();
+                              _discountLabelCtrl.clear();
+                            });
+                          },
+                          child: const Text(
+                            'Clear',
+                            style: TextStyle(color: Colors.red, fontSize: 11.5),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (cartItems.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        'Cart is empty. Tap an item, scan a barcode, or use Quick Custom Sale.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    )
+                  else
+                    ...cartItems.map(
+                      (c) => ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          c.item.name,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          '${widget.store.formatMoney(c.item.sellingPriceUGX)} \u00D7 ${c.quantity} = ${widget.store.formatMoney(c.total)}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
                               icon: const Icon(
-                                Icons.pause_circle_outline,
-                                size: 16,
-                                color: TmgColors.primaryNavy,
+                                Icons.remove_circle_outline,
+                                color: Colors.red,
                               ),
-                              label: const Text(
-                                'Hold',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                              onPressed: () =>
+                                  widget.store.removeFromCart(c.item.id),
                             ),
-                          if (cartItems.isNotEmpty)
-                            TextButton(
-                              onPressed: () {
-                                widget.store.clearCart();
-                                setState(() {
-                                  _discountCtrl.clear();
-                                  _discountLabelCtrl.clear();
-                                });
-                              },
-                              child: const Text(
-                                'Clear',
-                                style: TextStyle(
-                                  color: Colors.red,
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      if (cartItems.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 6),
-                          child: Text(
-                            'Cart is empty. Tap an item, scan a barcode, or use Quick Custom Sale.',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        )
-                      else
-                        ...cartItems.map(
-                          (c) => ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              c.item.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${widget.store.formatMoney(c.item.sellingPriceUGX)} \u00D7 ${c.quantity} = ${widget.store.formatMoney(c.total)}',
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.remove_circle_outline,
-                                    color: Colors.red,
-                                  ),
-                                  onPressed: () =>
-                                      widget.store.removeFromCart(c.item.id),
-                                ),
-                                InkWell(
-                                  key: Key('pos_cart_qty_${c.item.id}'),
-                                  onTap: () async {
-                                    final ctrl = TextEditingController(
-                                      text: '${c.quantity}',
-                                    );
-                                    final qty = await showDialog<int>(
-                                      context: context,
-                                      builder: (ctx) => AlertDialog(
-                                        title: Text(c.item.name),
-                                        content: TextField(
-                                          key: const Key('pos_cart_qty_field'),
-                                          controller: ctrl,
-                                          autofocus: true,
-                                          keyboardType: TextInputType.number,
-                                          inputFormatters: [
-                                            FilteringTextInputFormatter
-                                                .digitsOnly,
-                                          ],
-                                          decoration: InputDecoration(
-                                            labelText: c.item.trackStock
-                                                ? 'Quantity (max ${c.item.stockQty}, 0 removes)'
-                                                : 'Quantity (0 removes)',
-                                            border: const OutlineInputBorder(),
-                                          ),
-                                          onSubmitted: (v) => Navigator.pop(
-                                            ctx,
-                                            int.tryParse(v.trim()),
-                                          ),
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () => Navigator.pop(ctx),
-                                            child: const Text('Cancel'),
-                                          ),
-                                          ElevatedButton(
-                                            onPressed: () => Navigator.pop(
-                                              ctx,
-                                              int.tryParse(ctrl.text.trim()),
-                                            ),
-                                            child: const Text('Set'),
-                                          ),
-                                        ],
+                            InkWell(
+                              key: Key('pos_cart_qty_${c.item.id}'),
+                              onTap: () async {
+                                final ctrl = TextEditingController(
+                                  text: '${c.quantity}',
+                                );
+                                final qty = await showDialog<int>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: Text(c.item.name),
+                                    content: TextField(
+                                      key: const Key('pos_cart_qty_field'),
+                                      controller: ctrl,
+                                      autofocus: true,
+                                      keyboardType: TextInputType.number,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                      decoration: InputDecoration(
+                                        labelText: c.item.trackStock
+                                            ? 'Quantity (max ${c.item.stockQty}, 0 removes)'
+                                            : 'Quantity (0 removes)',
+                                        border: const OutlineInputBorder(),
                                       ),
-                                    );
-                                    if (qty != null) {
-                                      widget.store.setCartQuantity(
-                                        c.item.id,
-                                        qty,
-                                      );
-                                    }
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 4,
-                                    ),
-                                    child: Text(
-                                      '${c.quantity}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        decoration: TextDecoration.underline,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.add_circle_outline,
-                                    color: Colors.green,
-                                  ),
-                                  onPressed:
-                                      c.item.trackStock &&
-                                          c.quantity >= c.item.stockQty
-                                      ? null
-                                      : () => widget.store.addToCart(c.item, 1),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      const Divider(),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: TextField(
-                              controller: _discountCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: _discountType == 'PERCENT'
-                                    ? 'Discount (%)'
-                                    : 'Discount (${widget.store.currencyCode})',
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                              onChanged: (_) => setState(() {}),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          DropdownButton<String>(
-                            value: _discountType,
-                            items: [
-                              DropdownMenuItem(
-                                value: 'UGX',
-                                child: Text(widget.store.currencyCode),
-                              ),
-                              const DropdownMenuItem(
-                                value: 'PERCENT',
-                                child: Text('% Off'),
-                              ),
-                            ],
-                            onChanged: (v) {
-                              if (v != null) setState(() => _discountType = v);
-                            },
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            flex: 2,
-                            child: TextField(
-                              controller: _discountLabelCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Promo / Reason',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          key: const Key('pos_pick_customer_button'),
-                          icon: const Icon(Icons.person_search, size: 16),
-                          label: const Text('Pick existing customer'),
-                          onPressed: () async {
-                            var q = '';
-                            final picked = await showDialog<CustomerModel>(
-                              context: context,
-                              builder: (ctx) => StatefulBuilder(
-                                builder: (ctx, setD) {
-                                  final list =
-                                      widget.store.customers
-                                          .where(
-                                            (cu) =>
-                                                q.isEmpty ||
-                                                cu.name.toLowerCase().contains(
-                                                  q,
-                                                ) ||
-                                                cu.phone.contains(q),
-                                          )
-                                          .toList()
-                                        ..sort(
-                                          (a, b) => b.lastVisitAt.compareTo(
-                                            a.lastVisitAt,
-                                          ),
-                                        );
-                                  return AlertDialog(
-                                    title: const Text('Customers'),
-                                    content: SizedBox(
-                                      width: 420,
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          TextField(
-                                            key: const Key(
-                                              'pos_customer_search_field',
-                                            ),
-                                            autofocus: true,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Search name or phone',
-                                              prefixIcon: Icon(Icons.search),
-                                              border: OutlineInputBorder(),
-                                              isDense: true,
-                                            ),
-                                            onChanged: (v) => setD(
-                                              () => q = v.trim().toLowerCase(),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Flexible(
-                                            child: list.isEmpty
-                                                ? const Text(
-                                                    'No customers found.',
-                                                  )
-                                                : ListView.builder(
-                                                    shrinkWrap: true,
-                                                    itemCount: list.length > 30
-                                                        ? 30
-                                                        : list.length,
-                                                    itemBuilder: (_, i) {
-                                                      final cu = list[i];
-                                                      return ListTile(
-                                                        dense: true,
-                                                        title: Text(cu.name),
-                                                        subtitle: Text(
-                                                          '${cu.phone}${cu.creditBalanceUGX > 0 ? ' \u2022 Owes ${widget.store.formatMoney(cu.creditBalanceUGX)}' : ''}',
-                                                        ),
-                                                        onTap: () =>
-                                                            Navigator.pop(
-                                                              ctx,
-                                                              cu,
-                                                            ),
-                                                      );
-                                                    },
-                                                  ),
-                                          ),
-                                        ],
+                                      onSubmitted: (v) => Navigator.pop(
+                                        ctx,
+                                        int.tryParse(v.trim()),
                                       ),
                                     ),
                                     actions: [
@@ -1520,566 +1302,759 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                         onPressed: () => Navigator.pop(ctx),
                                         child: const Text('Cancel'),
                                       ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            );
-                            if (picked != null && mounted) {
-                              setState(() {
-                                _customerNameCtrl.text = picked.name;
-                                _customerPhoneCtrl.text = picked.phone;
-                              });
-                            }
-                          },
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _customerNameCtrl,
-                              decoration: InputDecoration(
-                                labelText: _paymentMethod.isCredit
-                                    ? 'Customer Name *'
-                                    : 'Customer Name (Optional)',
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Builder(
-                              builder: (ctx) {
-                                final defaultIso =
-                                    biz.countryCode.trim().isNotEmpty
-                                    ? biz.countryCode.trim().toUpperCase()
-                                    : CountryDialService.byCurrency(
-                                        biz.currencyCode,
-                                      ).isoCode;
-                                final selectedCountry =
-                                    CountryDialService.byIso(
-                                      _posCustomerCountryIso ?? defaultIso,
-                                    );
-                                return TextField(
-                                  controller: _customerPhoneCtrl,
-                                  keyboardType: TextInputType.phone,
-                                  decoration: InputDecoration(
-                                    labelText: _paymentMethod.isCredit
-                                        ? 'Customer Phone *'
-                                        : 'Phone (Optional)',
-                                    hintText: selectedCountry.sampleLocalNumber,
-                                    prefixIcon: InkWell(
-                                      borderRadius: BorderRadius.circular(6),
-                                      onTap: () async {
-                                        final picked =
-                                            await showEnterpriseCountryPicker(
-                                              context: ctx,
-                                              selectedCountry: selectedCountry,
-                                            );
-                                        if (picked != null && mounted) {
-                                          setState(() {
-                                            _posCustomerCountryIso =
-                                                picked.isoCode;
-                                          });
-                                        }
-                                      },
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
+                                      ElevatedButton(
+                                        onPressed: () => Navigator.pop(
+                                          ctx,
+                                          int.tryParse(ctrl.text.trim()),
                                         ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              selectedCountry.flagEmoji,
-                                              style: const TextStyle(
-                                                fontSize: 15,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              selectedCountry.dialCode,
-                                              style: const TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: TmgColors.primaryNavy,
-                                              ),
-                                            ),
-                                            const Icon(
-                                              Icons.arrow_drop_down,
-                                              size: 16,
-                                              color: Colors.black54,
-                                            ),
-                                          ],
-                                        ),
+                                        child: const Text('Set'),
                                       ),
-                                    ),
-                                    border: const OutlineInputBorder(),
-                                    isDense: true,
+                                    ],
                                   ),
                                 );
+                                if (qty != null) {
+                                  widget.store.setCartQuantity(c.item.id, qty);
+                                }
                               },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 4,
+                                ),
+                                child: Text(
+                                  '${c.quantity}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'PAYMENT METHOD',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black54,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      ShaderMask(
-                        shaderCallback: (bounds) => const LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black,
-                            Colors.black,
-                            Colors.transparent,
+                            IconButton(
+                              icon: const Icon(
+                                Icons.add_circle_outline,
+                                color: Colors.green,
+                              ),
+                              onPressed:
+                                  c.item.trackStock &&
+                                      c.quantity >= c.item.stockQty
+                                  ? null
+                                  : () => widget.store.addToCart(c.item, 1),
+                            ),
                           ],
-                          stops: [0.0, 0.02, 0.98, 1.0],
-                        ).createShader(bounds),
-                        blendMode: BlendMode.dstIn,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: PaymentMethod.values.map((pm) {
-                              final sel = _paymentMethod == pm;
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: ChoiceChip(
-                                  selectedColor: TmgColors.primaryNavy,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
-                                  ),
-                                  label: Text(
-                                    pm.displayName,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: sel
-                                          ? Colors.white
-                                          : TmgColors.primaryNavy,
-                                    ),
-                                  ),
-                                  selected: sel,
-                                  onSelected: (_) =>
-                                      setState(() => _paymentMethod = pm),
-                                ),
-                              );
-                            }).toList(),
-                          ),
                         ),
                       ),
-                      SwitchListTile(
-                        key: const Key('pos_split_payment_toggle'),
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'Split payment',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        value: _splitPayment,
-                        onChanged: (v) => setState(() => _splitPayment = v),
-                      ),
-                      if (_splitPayment) ...[
-                        Wrap(
-                          spacing: 6,
-                          children: PaymentMethod.values
-                              .where(
-                                (pm) => !pm.isCredit && pm != _paymentMethod,
-                              )
-                              .map(
-                                (pm) => ChoiceChip(
-                                  label: Text(
-                                    pm.displayName,
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                  selected: _splitMethod == pm,
-                                  onSelected: (_) =>
-                                      setState(() => _splitMethod = pm),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                        const SizedBox(height: 6),
-                        TextField(
-                          key: const Key('pos_split_amount_input'),
-                          controller: _splitAmountCtrl,
+                    ),
+                  const Divider(),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: _discountCtrl,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
-                            labelText:
-                                'Amount via ${_splitMethod.displayName} (rest via ${_paymentMethod.displayName})',
+                            labelText: _discountType == 'PERCENT'
+                                ? 'Discount (%)'
+                                : 'Discount (${widget.store.currencyCode})',
                             border: const OutlineInputBorder(),
                             isDense: true,
                           ),
                           onChanged: (_) => setState(() {}),
                         ),
-                        const SizedBox(height: 4),
-                      ],
-                      const Divider(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Subtotal:',
-                            style: TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(width: 6),
+                      DropdownButton<String>(
+                        value: _discountType,
+                        items: [
+                          DropdownMenuItem(
+                            value: 'UGX',
+                            child: Text(widget.store.currencyCode),
                           ),
-                          Text(
-                            widget.store.formatMoney(subtotal),
-                            style: const TextStyle(fontSize: 12),
+                          const DropdownMenuItem(
+                            value: 'PERCENT',
+                            child: Text('% Off'),
                           ),
                         ],
+                        onChanged: (v) {
+                          if (v != null) setState(() => _discountType = v);
+                        },
                       ),
-                      if (discountUGX > 0)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Discount:',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.deepOrange,
-                              ),
-                            ),
-                            Text(
-                              '-${widget.store.formatMoney(discountUGX)}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.deepOrange,
-                              ),
-                            ),
-                          ],
+                      const SizedBox(width: 6),
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: _discountLabelCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Promo / Reason',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
                         ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: TextField(
-                              key: const Key('pos_vat_rate_input'),
-                              controller: _taxRateCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'VAT / Tax (%)',
-                                border: OutlineInputBorder(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('pos_pick_customer_button'),
+                      icon: const Icon(Icons.person_search, size: 16),
+                      label: const Text('Pick existing customer'),
+                      onPressed: () async {
+                        var q = '';
+                        final picked = await showDialog<CustomerModel>(
+                          context: context,
+                          builder: (ctx) => StatefulBuilder(
+                            builder: (ctx, setD) {
+                              final list =
+                                  widget.store.customers
+                                      .where(
+                                        (cu) =>
+                                            q.isEmpty ||
+                                            cu.name.toLowerCase().contains(q) ||
+                                            cu.phone.contains(q),
+                                      )
+                                      .toList()
+                                    ..sort(
+                                      (a, b) => b.lastVisitAt.compareTo(
+                                        a.lastVisitAt,
+                                      ),
+                                    );
+                              return AlertDialog(
+                                title: const Text('Customers'),
+                                content: SizedBox(
+                                  width: 420,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      TextField(
+                                        key: const Key(
+                                          'pos_customer_search_field',
+                                        ),
+                                        autofocus: true,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Search name or phone',
+                                          prefixIcon: Icon(Icons.search),
+                                          border: OutlineInputBorder(),
+                                          isDense: true,
+                                        ),
+                                        onChanged: (v) => setD(
+                                          () => q = v.trim().toLowerCase(),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Flexible(
+                                        child: list.isEmpty
+                                            ? const Text('No customers found.')
+                                            : ListView.builder(
+                                                shrinkWrap: true,
+                                                itemCount: list.length > 30
+                                                    ? 30
+                                                    : list.length,
+                                                itemBuilder: (_, i) {
+                                                  final cu = list[i];
+                                                  return ListTile(
+                                                    dense: true,
+                                                    title: Text(cu.name),
+                                                    subtitle: Text(
+                                                      '${cu.phone}${cu.creditBalanceUGX > 0 ? ' \u2022 Owes ${widget.store.formatMoney(cu.creditBalanceUGX)}' : ''}',
+                                                    ),
+                                                    onTap: () =>
+                                                        Navigator.pop(ctx, cu),
+                                                  );
+                                                },
+                                              ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: const Text('Cancel'),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        );
+                        if (picked != null && mounted) {
+                          setState(() {
+                            _customerNameCtrl.text = picked.name;
+                            _customerPhoneCtrl.text = picked.phone;
+                          });
+                        }
+                      },
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _customerNameCtrl,
+                          decoration: InputDecoration(
+                            labelText: _paymentMethod.isCredit
+                                ? 'Customer Name *'
+                                : 'Customer Name (Optional)',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Builder(
+                          builder: (ctx) {
+                            final defaultIso = biz.countryCode.trim().isNotEmpty
+                                ? biz.countryCode.trim().toUpperCase()
+                                : CountryDialService.byCurrency(
+                                    biz.currencyCode,
+                                  ).isoCode;
+                            final selectedCountry = CountryDialService.byIso(
+                              _posCustomerCountryIso ?? defaultIso,
+                            );
+                            return TextField(
+                              controller: _customerPhoneCtrl,
+                              keyboardType: TextInputType.phone,
+                              decoration: InputDecoration(
+                                labelText: _paymentMethod.isCredit
+                                    ? 'Customer Phone *'
+                                    : 'Phone (Optional)',
+                                hintText: selectedCountry.sampleLocalNumber,
+                                prefixIcon: InkWell(
+                                  borderRadius: BorderRadius.circular(6),
+                                  onTap: () async {
+                                    final picked =
+                                        await showEnterpriseCountryPicker(
+                                          context: ctx,
+                                          selectedCountry: selectedCountry,
+                                        );
+                                    if (picked != null && mounted) {
+                                      setState(() {
+                                        _posCustomerCountryIso = picked.isoCode;
+                                      });
+                                    }
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          selectedCountry.flagEmoji,
+                                          style: const TextStyle(fontSize: 15),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          selectedCountry.dialCode,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: TmgColors.primaryNavy,
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.arrow_drop_down,
+                                          size: 16,
+                                          color: Colors.black54,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                border: const OutlineInputBorder(),
                                 isDense: true,
                               ),
-                              onChanged: (_) => setState(() {}),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          ChoiceChip(
-                            key: const Key('pos_tax_inclusive_chip'),
-                            label: Text(
-                              _taxInclusive ? 'Tax Incl.' : 'Tax Excl.',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            selected: _taxInclusive,
-                            onSelected: (v) =>
-                                setState(() => _taxInclusive = v),
-                          ),
-                        ],
+                            );
+                          },
+                        ),
                       ),
-                      if (taxBreakdown.taxAmount > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'VAT / Tax (${taxBreakdown.taxRatePercent.toStringAsFixed(1)}%${_taxInclusive ? " incl." : ""}):',
-                                style: const TextStyle(fontSize: 12),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'PAYMENT METHOD',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  ShaderMask(
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black,
+                        Colors.black,
+                        Colors.transparent,
+                      ],
+                      stops: [0.0, 0.02, 0.98, 1.0],
+                    ).createShader(bounds),
+                    blendMode: BlendMode.dstIn,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: PaymentMethod.values.map((pm) {
+                          final sel = _paymentMethod == pm;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              selectedColor: TmgColors.primaryNavy,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
                               ),
-                              Text(
-                                widget.store.formatMoney(
-                                  taxBreakdown.taxAmount,
+                              label: Text(
+                                pm.displayName,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: sel
+                                      ? Colors.white
+                                      : TmgColors.primaryNavy,
                                 ),
-                                style: const TextStyle(fontSize: 12),
                               ),
-                            ],
+                              selected: sel,
+                              onSelected: (_) =>
+                                  setState(() => _paymentMethod = pm),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                  SwitchListTile(
+                    key: const Key('pos_split_payment_toggle'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'Split payment',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    value: _splitPayment,
+                    onChanged: (v) => setState(() => _splitPayment = v),
+                  ),
+                  if (_splitPayment) ...[
+                    Wrap(
+                      spacing: 6,
+                      children: PaymentMethod.values
+                          .where((pm) => !pm.isCredit && pm != _paymentMethod)
+                          .map(
+                            (pm) => ChoiceChip(
+                              label: Text(
+                                pm.displayName,
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              selected: _splitMethod == pm,
+                              onSelected: (_) =>
+                                  setState(() => _splitMethod = pm),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      key: const Key('pos_split_amount_input'),
+                      controller: _splitAmountCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText:
+                            'Amount via ${_splitMethod.displayName} (rest via ${_paymentMethod.displayName})',
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                  const Divider(),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Subtotal:', style: TextStyle(fontSize: 12)),
+                      Text(
+                        widget.store.formatMoney(subtotal),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  if (discountUGX > 0)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Discount:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.deepOrange,
                           ),
                         ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'TOTAL TO PAY: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                          color: TmgColors.deepNavy,
+                        Text(
+                          '-${widget.store.formatMoney(discountUGX)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.deepOrange,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      if (_paymentMethod == PaymentMethod.cash ||
-                          (_splitPayment &&
-                              _splitMethod == PaymentMethod.cash)) ...[
-                        const SizedBox(height: 8),
-                        TextField(
-                          key: const Key('pos_cash_tendered_input'),
-                          controller: _tenderedCtrl,
+                      ],
+                    ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          key: const Key('pos_vat_rate_input'),
+                          controller: _taxRateCtrl,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
-                            labelText: 'Cash tendered',
+                            labelText: 'VAT / Tax (%)',
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
                           onChanged: (_) => setState(() {}),
                         ),
-                        Builder(
-                          builder: (_) {
-                            final second =
-                                double.tryParse(_splitAmountCtrl.text) ?? 0;
-                            final due = _splitPayment
-                                ? (_paymentMethod == PaymentMethod.cash
-                                      ? finalPayable - second
-                                      : second)
-                                : finalPayable;
-                            final tendered =
-                                double.tryParse(_tenderedCtrl.text) ?? 0;
-                            if (_tenderedCtrl.text.trim().isEmpty) {
-                              return const SizedBox.shrink();
-                            }
-                            final diff = tendered - due;
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                diff >= 0
-                                    ? 'CHANGE DUE: ${widget.store.formatMoney(diff)}'
-                                    : 'STILL OWED: ${widget.store.formatMoney(-diff)}',
-                                key: const Key('pos_change_due_text'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                  color: diff >= 0
-                                      ? TmgColors.statusGreen
-                                      : TmgColors.statusRed,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _expCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText:
-                              'Shift Expenses (${widget.store.currencyCode.trim().isEmpty ? 'USD' : widget.store.currencyCode.trim()}) - Optional',
-                          border: const OutlineInputBorder(),
-                          isDense: true,
-                        ),
                       ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: TmgColors.statusGreen,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          key: const Key('pos_complete_sale_button'),
-                          onPressed:
-                              biz.isBlocked ||
-                                  cartItems.isEmpty ||
-                                  _isCheckingOut
-                              ? null
-                              : () => _executeVerifiedCheckout(
-                                  context: context,
-                                  biz: biz,
-                                  branch: branch,
-                                  finalPayable: finalPayable,
-                                  discountUGX: discountUGX,
-                                  rawDiscountVal: rawDiscountVal,
-                                  taxRatePercent: taxRatePercent,
-                                ),
-                          icon: const Icon(Icons.receipt_long),
-                          label: Text(
-                            biz.isBlocked
-                                ? 'SHOP BLOCKED BY TMG'
-                                : 'COMPLETE SALE & GENERATE RECEIPT (${widget.store.formatMoney(finalPayable)})',
-                          ),
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        key: const Key('pos_tax_inclusive_chip'),
+                        label: Text(
+                          _taxInclusive ? 'Tax Incl.' : 'Tax Excl.',
+                          style: const TextStyle(fontSize: 11),
                         ),
+                        selected: _taxInclusive,
+                        onSelected: (v) => setState(() => _taxInclusive = v),
                       ),
                     ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: TmgColors.primaryNavy,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                      ),
-                      onPressed: biz.isBlocked
-                          ? null
-                          : () => _showShiftReconciliationDialog(
-                              context,
-                              branch,
-                              _workerName,
-                            ),
-                      icon: const Icon(Icons.point_of_sale, size: 17),
-                      label: const Text(
-                        'CLOSE SHIFT & RECONCILE',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                        ),
+                  if (taxBreakdown.taxAmount > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'VAT / Tax (${taxBreakdown.taxRatePercent.toStringAsFixed(1)}%${_taxInclusive ? " incl." : ""}):',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          Text(
+                            widget.store.formatMoney(taxBreakdown.taxAmount),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ],
                       ),
                     ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'TOTAL TO PAY: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                      color: TmgColors.deepNavy,
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: TmgColors.statusRed,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                  const SizedBox(height: 8),
+                  if (_paymentMethod == PaymentMethod.cash ||
+                      (_splitPayment &&
+                          _splitMethod == PaymentMethod.cash)) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const Key('pos_cash_tendered_input'),
+                      controller: _tenderedCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Cash tendered',
+                        border: OutlineInputBorder(),
+                        isDense: true,
                       ),
-                      onPressed: biz.isBlocked
-                          ? null
-                          : () => _showClosedReasonDialog(
-                              context,
-                              branch,
-                              _workerName,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    Builder(
+                      builder: (_) {
+                        final second =
+                            double.tryParse(_splitAmountCtrl.text) ?? 0;
+                        final due = _splitPayment
+                            ? (_paymentMethod == PaymentMethod.cash
+                                  ? finalPayable - second
+                                  : second)
+                            : finalPayable;
+                        final tendered =
+                            double.tryParse(_tenderedCtrl.text) ?? 0;
+                        if (_tenderedCtrl.text.trim().isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        final diff = tendered - due;
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            diff >= 0
+                                ? 'CHANGE DUE: ${widget.store.formatMoney(diff)}'
+                                : 'STILL OWED: ${widget.store.formatMoney(-diff)}',
+                            key: const Key('pos_change_due_text'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: diff >= 0
+                                  ? TmgColors.statusGreen
+                                  : TmgColors.statusRed,
                             ),
-                      icon: const Icon(Icons.lock_clock, size: 17),
-                      label: const Text(
-                        'SHOP CLOSED',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                        ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _expCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText:
+                          'Shift Expenses (${widget.store.currencyCode.trim().isEmpty ? 'USD' : widget.store.currencyCode.trim()}) - Optional',
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: TmgColors.statusGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      key: const Key('pos_complete_sale_button'),
+                      onPressed:
+                          biz.isBlocked || cartItems.isEmpty || _isCheckingOut
+                          ? null
+                          : () => _executeVerifiedCheckout(
+                              context: context,
+                              biz: biz,
+                              branch: branch,
+                              finalPayable: finalPayable,
+                              discountUGX: discountUGX,
+                              rawDiscountVal: rawDiscountVal,
+                              taxRatePercent: taxRatePercent,
+                            ),
+                      icon: const Icon(Icons.receipt_long),
+                      label: Text(
+                        biz.isBlocked
+                            ? 'SHOP BLOCKED BY TMG'
+                            : 'COMPLETE SALE & GENERATE RECEIPT (${widget.store.formatMoney(finalPayable)})',
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              TmgChatBox(
-                store: widget.store,
-                channel: MessageChannel.bossToWorker,
-                branchId: branch.id,
-                currentRole: 'WORKER',
-                currentSenderName: _workerName,
-                title: 'MESSAGE OWNER',
-              ),
-            ],
-          ),
-        ),
-        if (cartItems.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Colors.grey.shade300)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 6,
-                  offset: const Offset(0, -2),
-                ),
-              ],
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${cartItems.fold<int>(0, (s, c) => s + c.quantity)} item(s) in cart',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black54,
-                        ),
-                      ),
-                      Text(
-                        widget.store.formatMoney(finalPayable),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          color: TmgColors.primaryNavy,
-                        ),
-                      ),
-                    ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
-                ),
-                OutlinedButton(
-                  onPressed: () {
-                    if (_scrollCtrl.hasClients) {
-                      _scrollCtrl.animateTo(
-                        _scrollCtrl.position.maxScrollExtent,
-                        duration: const Duration(milliseconds: 280),
-                        curve: Curves.easeOut,
-                      );
-                    }
-                  },
-                  child: const Text(
-                    'Cart / Tax',
+                  onPressed: biz.isBlocked
+                      ? null
+                      : () => _showShiftReconciliationDialog(
+                          context,
+                          branch,
+                          _workerName,
+                        ),
+                  icon: const Icon(Icons.point_of_sale, size: 17),
+                  label: const Text(
+                    'CLOSE SHIFT & RECONCILE',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: TmgColors.statusGreen,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 11,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: TmgColors.statusRed,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                  onPressed: biz.isBlocked
+                      ? null
+                      : () => _showClosedReasonDialog(
+                          context,
+                          branch,
+                          _workerName,
+                        ),
+                  icon: const Icon(Icons.lock_clock, size: 17),
+                  label: const Text(
+                    'SHOP CLOSED',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  key: const Key('pos_fast_pay_button'),
-                  onPressed:
-                      biz.isBlocked ||
-                          _paymentMethod.isCredit ||
-                          cartItems.isEmpty ||
-                          _isCheckingOut
-                      ? null
-                      : () => _executeVerifiedCheckout(
-                          context: context,
-                          biz: biz,
-                          branch: branch,
-                          finalPayable: finalPayable,
-                          discountUGX: discountUGX,
-                          rawDiscountVal: rawDiscountVal,
-                          taxRatePercent: taxRatePercent,
-                          refocusSearchAfter: true,
-                        ),
-                  icon: const Icon(Icons.flash_on, size: 16),
-                  label: const Text(
-                    'FAST PAY',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
-                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-      ],
+          const SizedBox(height: 10),
+          TmgChatBox(
+            store: widget.store,
+            channel: MessageChannel.bossToWorker,
+            branchId: branch.id,
+            currentRole: 'WORKER',
+            currentSenderName: _workerName,
+            title: 'MESSAGE OWNER',
+          ),
+        ];
+        return Column(
+          children: [
+            Expanded(
+              child: wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: ListView(
+                            controller: _scrollCtrl,
+                            padding: const EdgeInsets.all(16),
+                            children: catalogChildren,
+                          ),
+                        ),
+                        SizedBox(
+                          width: 400,
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
+                            children: cartChildren,
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView(
+                      controller: _scrollCtrl,
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        ...catalogChildren,
+                        const SizedBox(height: 12),
+                        ...cartChildren,
+                      ],
+                    ),
+            ),
+            if (cartItems.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: Colors.grey.shade300)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 6,
+                      offset: const Offset(0, -2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${cartItems.fold<int>(0, (s, c) => s + c.quantity)} item(s) in cart',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black54,
+                            ),
+                          ),
+                          Text(
+                            widget.store.formatMoney(finalPayable),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              color: TmgColors.primaryNavy,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton(
+                      onPressed: () {
+                        if (_scrollCtrl.hasClients) {
+                          _scrollCtrl.animateTo(
+                            _scrollCtrl.position.maxScrollExtent,
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOut,
+                          );
+                        }
+                      },
+                      child: const Text(
+                        'Cart / Tax',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: TmgColors.statusGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 11,
+                        ),
+                      ),
+                      key: const Key('pos_fast_pay_button'),
+                      onPressed:
+                          biz.isBlocked ||
+                              _paymentMethod.isCredit ||
+                              cartItems.isEmpty ||
+                              _isCheckingOut
+                          ? null
+                          : () => _executeVerifiedCheckout(
+                              context: context,
+                              biz: biz,
+                              branch: branch,
+                              finalPayable: finalPayable,
+                              discountUGX: discountUGX,
+                              rawDiscountVal: rawDiscountVal,
+                              taxRatePercent: taxRatePercent,
+                              refocusSearchAfter: true,
+                            ),
+                      icon: const Icon(Icons.flash_on, size: 16),
+                      label: const Text(
+                        'FAST PAY',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
