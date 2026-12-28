@@ -1,4 +1,4 @@
-﻿import '../../models/delivery_company_models.dart';
+import '../../models/delivery_company_models.dart';
 import '../logistics/delivery_company_fleet_service.dart';
 import '../marketplace/customer_marketplace_service.dart';
 import '../finance/financial_reconciliation_service.dart';
@@ -7054,6 +7054,18 @@ class TmgStore extends ChangeNotifier {
         await _box!.put('messages_json', jsonEncode(msgList));
         await _box!.put('pending_sync_count', pendingSyncCount);
         await _box!.put(
+          'receipts_json',
+          jsonEncode(allReceipts.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put(
+          'customers_json',
+          jsonEncode(allCustomers.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put(
+          'business_audit_logs_json',
+          jsonEncode(_businessAuditLogs.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put(
           'locked_financial_periods_v1',
           lockedFinancialPeriods.toList(),
         );
@@ -11900,4 +11912,3 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 }
-
