@@ -851,6 +851,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
                         selectedColor: TmgColors.primaryNavy,
                         label: Text(
                           cat,
