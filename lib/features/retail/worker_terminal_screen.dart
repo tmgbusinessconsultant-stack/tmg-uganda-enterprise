@@ -517,7 +517,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     final finalPayable = taxBreakdown.grossTotal;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1024;
+        final wide = constraints.maxWidth >= 840;
         final headerChildren = <Widget>[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
