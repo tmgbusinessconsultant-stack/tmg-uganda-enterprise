@@ -1026,27 +1026,76 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   ),
                                 ),
                                 const Spacer(),
-                                FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: TmgColors.primaryNavy,
-                                    minimumSize: const Size(0, 34),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    padding: EdgeInsets.zero,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                if (inCartQty == 0)
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: TmgColors.primaryNavy,
+                                      minimumSize: const Size(0, 40),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      padding: EdgeInsets.zero,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    onPressed: out
+                                        ? null
+                                        : () => widget.store.addToCart(item, 1),
+                                    child: Text(
+                                      out ? 'Out of Stock' : '+ Add',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: TmgColors.primaryNavy,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        IconButton(
+                                          visualDensity: VisualDensity.compact,
+                                          icon: const Icon(
+                                            Icons.remove,
+                                            color: Colors.white,
+                                            size: 20,
+                                          ),
+                                          onPressed: () => widget.store
+                                              .removeFromCart(item.id),
+                                        ),
+                                        Text(
+                                          '$inCartQty',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          visualDensity: VisualDensity.compact,
+                                          icon: const Icon(
+                                            Icons.add,
+                                            color: Colors.white,
+                                            size: 20,
+                                          ),
+                                          onPressed:
+                                              item.trackStock &&
+                                                  inCartQty >= item.stockQty
+                                              ? null
+                                              : () => widget.store.addToCart(
+                                                  item,
+                                                  1,
+                                                ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  onPressed: out
-                                      ? null
-                                      : () => widget.store.addToCart(item, 1),
-                                  child: Text(
-                                    out ? 'Out of Stock' : '+ Add',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
                               ],
                             ),
                           ),
