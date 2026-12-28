@@ -2144,15 +2144,16 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             ),
             if (cartItems.isNotEmpty)
               Container(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Colors.grey.shade300)),
+                  color: TmgColors.primaryNavy,
+                  borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 6,
-                      offset: const Offset(0, -2),
+                      color: Colors.black.withValues(alpha: 0.25),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
@@ -2167,24 +2168,35 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             '${cartItems.fold<int>(0, (s, c) => s + c.quantity)} item(s) in cart',
                             style: const TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black54,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white70,
                             ),
                           ),
-                          Text(
-                            widget.store.formatMoney(finalPayable),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                              color: TmgColors.primaryNavy,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              widget.store.formatMoney(finalPayable),
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
                     OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white54),
+                        minimumSize: const Size(0, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                       onPressed: () {
                         if (_scrollCtrl.hasClients) {
                           _scrollCtrl.animateTo(
@@ -2195,21 +2207,19 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         }
                       },
                       child: const Text(
-                        'Cart / Tax',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        'Cart',
+                        style: TextStyle(fontWeight: FontWeight.w900),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.statusGreen,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 11,
+                        minimumSize: const Size(0, 52),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       key: const Key('pos_fast_pay_button'),
@@ -2229,11 +2239,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               taxRatePercent: taxRatePercent,
                               refocusSearchAfter: true,
                             ),
-                      icon: const Icon(Icons.flash_on, size: 16),
+                      icon: const Icon(Icons.flash_on, size: 18),
                       label: const Text(
                         'FAST PAY',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
