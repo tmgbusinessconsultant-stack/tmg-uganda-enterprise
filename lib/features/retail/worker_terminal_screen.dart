@@ -879,7 +879,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               itemCount: visibleItems.length,
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 200,
-                mainAxisExtent: 178,
+                mainAxisExtent: 202,
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
               ),
@@ -925,21 +925,49 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       children: [
                         Stack(
                           children: [
-                            ClipRRect(
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(14),
+                            Container(
+                              height: 84,
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade50,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(14),
+                                ),
                               ),
-                              child: ProductPhotoHelper.buildBanner(
-                                item.imageUrl,
-                                height: 92,
-                                itemName: item.name,
-                                category: item.category,
+                              child: Center(
+                                child: ProductPhotoHelper.buildThumbnail(
+                                  item.imageUrl,
+                                  size: 68,
+                                  itemName: item.name,
+                                  category: item.category,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: badgeColor.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  badgeLabel,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: badgeColor,
+                                  ),
+                                ),
                               ),
                             ),
                             if (inCartQty > 0)
                               Positioned(
                                 top: 6,
-                                right: 6,
+                                left: 6,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -959,35 +987,13 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   ),
                                 ),
                               ),
-                            Positioned(
-                              left: 6,
-                              bottom: 6,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.92),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  badgeLabel,
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: badgeColor,
-                                  ),
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                         Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
                                   item.name,
@@ -999,15 +1005,39 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                     height: 1.15,
                                   ),
                                 ),
-                                const Spacer(),
+                                const SizedBox(height: 3),
                                 Text(
-                                  '${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
+                                  widget.store.formatMoney(
+                                    item.sellingPriceUGX,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w900,
-                                    fontSize: 12.5,
+                                    fontSize: 13,
                                     color: TmgColors.primaryNavy,
+                                  ),
+                                ),
+                                const Spacer(),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: TmgColors.primaryNavy,
+                                    minimumSize: const Size(0, 34),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    padding: EdgeInsets.zero,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  onPressed: out
+                                      ? null
+                                      : () => widget.store.addToCart(item, 1),
+                                  child: Text(
+                                    out ? 'Out of Stock' : '+ Add',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ],
