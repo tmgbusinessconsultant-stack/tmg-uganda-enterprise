@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../theme/tmg_breakpoints.dart';
 
 /// Standard Enterprise Responsive Form Grid:
 /// - Mobile (< 600px): 1 column
-/// - Tablet (600px - 960px): 2 columns
-/// - Desktop (> 960px): 3 columns
+/// F4: Compact<600 1col, Medium/Expanded 2col, Large1200+ up to maxColumns
 class ResponsiveFormGrid extends StatelessWidget {
   final List<Widget> children;
   final double spacing;
@@ -19,9 +19,9 @@ class ResponsiveFormGrid extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         int cols = 1;
-        if (width >= 960) {
+        if (width >= TmgBreakpoints.large) {
           cols = maxColumns.clamp(1, 4);
-        } else if (width >= 580) {
+        } else if (width >= TmgBreakpoints.medium) {
           cols = maxColumns >= 2 ? 2 : 1;
         }
         if (cols == 1) {
@@ -50,8 +50,8 @@ class ResponsiveFormSection extends StatelessWidget {
     final color = accentColor ?? TmgColors.primaryNavy;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.grey.shade300)),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey.shade300)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
