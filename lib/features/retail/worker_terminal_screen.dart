@@ -1043,9 +1043,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 ),
               const SizedBox(height: 12),
               Card(
-                color: Colors.blueGrey.shade50,
+                color: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1057,8 +1062,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           Text(
                             'CURRENT POS CART (${cartItems.length})',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14,
+                              color: TmgColors.primaryNavy,
                             ),
                           ),
                           if (_heldOrders.isNotEmpty)
