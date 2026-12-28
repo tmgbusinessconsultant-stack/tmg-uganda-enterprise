@@ -1008,16 +1008,19 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 Row(
                                   children: [
                                     Expanded(
-                                      child: Text(
-                                        widget.store.formatMoney(
-                                          item.sellingPriceUGX,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 13.5,
-                                          color: TmgColors.primaryNavy,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          widget.store.formatMoney(
+                                            item.sellingPriceUGX,
+                                          ),
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 13.5,
+                                            color: TmgColors.primaryNavy,
+                                          ),
                                         ),
                                       ),
                                     ),
