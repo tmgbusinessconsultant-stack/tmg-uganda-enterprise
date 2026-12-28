@@ -871,7 +871,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   itemCount: visibleItems.length,
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 360,
-                    mainAxisExtent: 96,
+                    mainAxisExtent: 112,
                     crossAxisSpacing: 8,
                     mainAxisSpacing: 8,
                   ),
@@ -901,7 +901,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         : Colors.indigo;
                     return Card(
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(14),
                         side: BorderSide(
                           color: inCartQty > 0
                               ? TmgColors.primaryNavy
@@ -913,13 +913,33 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         dense: true,
                         leading: ProductPhotoHelper.buildThumbnail(
                           item.imageUrl,
-                          size: 44,
+                          size: 56,
                           itemName: item.name,
                           category: item.category,
                         ),
-                        title: Text(
-                          '${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        title: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                            ),
+                            Text(
+                              '${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                                color: TmgColors.primaryNavy,
+                              ),
+                            ),
+                          ],
                         ),
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: 3),
@@ -981,18 +1001,16 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             ],
                           ),
                         ),
-                        trailing: IconButton(
-                          icon: Icon(
-                            out
-                                ? Icons.remove_shopping_cart
-                                : Icons.add_shopping_cart,
-                            color: out
-                                ? TmgColors.statusRed
-                                : TmgColors.statusGreen,
+                        trailing: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(0, 36),
                           ),
                           onPressed: out
                               ? null
                               : () => widget.store.addToCart(item, 1),
+                          child: Text(out ? 'Out' : '+ Add'),
                         ),
                         onTap: out
                             ? null
