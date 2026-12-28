@@ -6809,6 +6809,59 @@ class TmgStore extends ChangeNotifier {
           ),
         );
     }
+    final rawSettings = _box!.get('store_settings_v1');
+    if (rawSettings is String) {
+      final s = Map<String, dynamic>.from(jsonDecode(rawSettings) as Map);
+      showDemoClientsInAdmin =
+          s['showDemoClientsInAdmin'] as bool? ?? showDemoClientsInAdmin;
+      preferredLanguageCode =
+          s['preferredLanguageCode'] as String? ?? preferredLanguageCode;
+      adminMasterPin = s['adminMasterPin'] as String? ?? adminMasterPin;
+      failedLoginAttempts =
+          (s['failedLoginAttempts'] as num?)?.toInt() ?? failedLoginAttempts;
+      loginLockedUntil = DateTime.tryParse(
+        (s['loginLockedUntil'] as String?) ?? '',
+      );
+      autoShowReceiptAfterSale =
+          s['autoShowReceiptAfterSale'] as bool? ?? autoShowReceiptAfterSale;
+      thermal80mmDefault =
+          s['thermal80mmDefault'] as bool? ?? thermal80mmDefault;
+      defaultTrialDays =
+          (s['defaultTrialDays'] as num?)?.toInt() ?? defaultTrialDays;
+      deviceTrialClaimed =
+          s['deviceTrialClaimed'] as bool? ?? deviceTrialClaimed;
+      landingHeadline = s['landingHeadline'] as String? ?? landingHeadline;
+      landingSubheadline =
+          s['landingSubheadline'] as String? ?? landingSubheadline;
+      clientBroadcastAd =
+          s['clientBroadcastAd'] as String? ?? clientBroadcastAd;
+      clientBroadcastAdExpiresAt = DateTime.tryParse(
+        (s['clientBroadcastAdExpiresAt'] as String?) ?? '',
+      );
+      broadcastAdDurationDays =
+          (s['broadcastAdDurationDays'] as num?)?.toInt() ??
+          broadcastAdDurationDays;
+      dismissedAdForBusinessIds
+        ..clear()
+        ..addAll(
+          ((s['dismissedAdForBusinessIds'] as List?) ?? const []).map(
+            (e) => e.toString(),
+          ),
+        );
+      defaultAdminCurrencyCode =
+          s['defaultAdminCurrencyCode'] as String? ?? defaultAdminCurrencyCode;
+      defaultAdminCountryCode =
+          s['defaultAdminCountryCode'] as String? ?? defaultAdminCountryCode;
+      catalogIsGridView = s['catalogIsGridView'] as bool? ?? catalogIsGridView;
+      creditApprovalLimit =
+          (s['creditApprovalLimit'] as num?)?.toDouble() ?? creditApprovalLimit;
+      shiftVarianceTolerance =
+          (s['shiftVarianceTolerance'] as num?)?.toDouble() ??
+          shiftVarianceTolerance;
+      defaultMarketplaceFeePercent =
+          (s['defaultMarketplaceFeePercent'] as num?)?.toDouble() ??
+          defaultMarketplaceFeePercent;
+    }
     pendingSyncCount =
         (_box!.get('pending_sync_count') as int?) ?? pendingSyncCount;
     final savedEvents = _box!.get('domain_events_outbox_v1');
@@ -7269,6 +7322,33 @@ class TmgStore extends ChangeNotifier {
             .toList();
         await _box!.put('messages_json', jsonEncode(msgList));
         await _box!.put('pending_sync_count', pendingSyncCount);
+        await _box!.put(
+          'store_settings_v1',
+          jsonEncode({
+            'showDemoClientsInAdmin': showDemoClientsInAdmin,
+            'preferredLanguageCode': preferredLanguageCode,
+            'adminMasterPin': adminMasterPin,
+            'failedLoginAttempts': failedLoginAttempts,
+            'loginLockedUntil': loginLockedUntil?.toIso8601String(),
+            'autoShowReceiptAfterSale': autoShowReceiptAfterSale,
+            'thermal80mmDefault': thermal80mmDefault,
+            'defaultTrialDays': defaultTrialDays,
+            'deviceTrialClaimed': deviceTrialClaimed,
+            'landingHeadline': landingHeadline,
+            'landingSubheadline': landingSubheadline,
+            'clientBroadcastAd': clientBroadcastAd,
+            'clientBroadcastAdExpiresAt': clientBroadcastAdExpiresAt
+                ?.toIso8601String(),
+            'broadcastAdDurationDays': broadcastAdDurationDays,
+            'dismissedAdForBusinessIds': dismissedAdForBusinessIds.toList(),
+            'defaultAdminCurrencyCode': defaultAdminCurrencyCode,
+            'defaultAdminCountryCode': defaultAdminCountryCode,
+            'catalogIsGridView': catalogIsGridView,
+            'creditApprovalLimit': creditApprovalLimit,
+            'shiftVarianceTolerance': shiftVarianceTolerance,
+            'defaultMarketplaceFeePercent': defaultMarketplaceFeePercent,
+          }),
+        );
         await _box!.put(
           'water_zones_v1',
           jsonEncode(allWaterZones.map((e) => e.toMap()).toList()),

@@ -53,6 +53,11 @@ void main() {
         requestedBy: 'Sarah',
       ),
     );
+    s1.adminMasterPin = '9876';
+    s1.deviceTrialClaimed = true;
+    s1.failedLoginAttempts = 3;
+    s1.preferredLanguageCode = 'lg';
+    s1.creditApprovalLimit = 123456;
     await s1.flushStorage();
     final s2 = TmgStore();
     await s2.initOfflineStorage();
@@ -63,6 +68,11 @@ void main() {
     );
     expect(s2.claimedTrialPhones, contains('+256700000001'));
     expect(s2.allStockRequests.any((r) => r.id == 'sr-1'), isTrue);
+    expect(s2.adminMasterPin, '9876');
+    expect(s2.deviceTrialClaimed, isTrue);
+    expect(s2.failedLoginAttempts, 3);
+    expect(s2.preferredLanguageCode, 'lg');
+    expect(s2.creditApprovalLimit, 123456);
     s1.dispose();
     s2.dispose();
   });
