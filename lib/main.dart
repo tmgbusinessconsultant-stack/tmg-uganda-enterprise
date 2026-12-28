@@ -45,6 +45,7 @@ import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'core/config/market_config.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/tmg_breakpoints.dart';
 import 'services/firebase/firebase_auth_guard.dart';
 
 import 'services/offline/tmg_store.dart';
@@ -670,9 +671,9 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
         ? 'FINANCE & LEDGER'
         : (_store.isGlobalMarket ? 'TMG GLOBAL ENTERPRISE' : 'TMG ENTERPRISE');
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final compactToolbar = screenWidth < 960;
-    final minimalToolbar = screenWidth < 600;
-    final useNavigationRail = screenWidth >= 900;
+    final compactToolbar = screenWidth < TmgBreakpoints.expanded;
+    final minimalToolbar = screenWidth < TmgBreakpoints.medium;
+    final useNavigationRail = screenWidth >= TmgBreakpoints.medium;
     final compactRoleTitle = isAdmin
         ? 'TMG ADMIN'
         : isWorker

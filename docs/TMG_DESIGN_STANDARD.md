@@ -1,10 +1,7 @@
-﻿# TMG Design Standard v1
-Tokens: spacing 4/8/12/16/24/32; radius button12 card16 sheet24 chip20; touch min44 primary52 gap8.
-Type: caption11 body13/14 title16/18 money tile15 bar19 total24 w900.
-Color roles: navy brand/selected, green money/confirm/add, orange warning, red danger, grey disabled.
-Skeleton: frozen header, frozen search/filter, content scrolls only, frozen bottom action, rare options in sheet/More.
-Components: Header SearchBar CategoryChip ProductTile Stepper MoneyText PrimaryButton BottomBar CartLine StatusPill EmptyState Sheet.
-Industry: config changes badge/label/fields only, never fork layout. Retail stock/barcode; Restaurant prep/table/modifiers; Pharmacy expiry/Rx; Salon duration/staff; Hardware unit/bulk; Fashion size/color.
-Process: research, mockup, approve, build, screenshot, fix, commit. One screen at a time.
-
-Responsive: compact<600 1pane bottomnav grid2 cartbar; medium600-839 rail grid3-4; expanded840-1199 2pane cart360-400; large1200+ cart412 maxwidth. Height<480 collapse header/banner. Adapt by LayoutBuilder width, never device.
+﻿# TMG DESIGN STANDARD v1 (single source of truth)
+Base Material 3, ERP floorplans SAP Fiori, POS Shopify/Square, WCAG 2.2 AA. Adapt by available width, never device. No invented breakpoints/spacing/fonts/colors.
+Classes: Compact<600 bottomnav 1pane margin16; Medium600-839 rail80 1pane margin24; Expanded840-1199 rail/drawer 2pane fixed360; Large1200-1599 drawer256 2pane fixed412 max1440; XL1600+ 2-3pane max1600. Height<480 collapse header/banner. Test 360x800,600x900,840x900,1200x900,800x400,textScale1.3/2.
+Tokens: spacing4,8,12,16,24,32,48; radius8/12/16/28; type display36 headline24 title22/16 body16/14 label14/12/11 min11; touch48; contrast4.5:1 text,3:1 UI; color roles only, status icon+label.
+Floorplans: F1 Dashboard 3-5KPI+delta,main chart,exceptions. F2 ListReport search/filter,priority cols compact. F3 ObjectPage header max5 facts,tabs,1/2/3col. F4 Form 1col compact 2col expanded,sticky save. F5 POS grid left minTile140-160,cart360/412 right,compact cart bar+sheet,scan+total pinned. F6 Worklist priority first,approve inline. F7 Settings grouped. F8 Auth/Landing max560/1200 one CTA.
+Components: one primary/view, header icons max4 rest overflow, industry/role tools config-gated, tables text-left numbers-right tabular, charts bar/line max4 series, states loading/empty/error/offline/permission.
+Migration: replace 580/620/640/720/760/820/860/900/920/960/1020/1024 with TmgBreakpoints screen by screen+test. Exceptions documented here.
