@@ -1655,10 +1655,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 padding: const EdgeInsets.only(right: 6),
                                 child: ChoiceChip(
                                   selectedColor: TmgColors.primaryNavy,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
                                   label: Text(
                                     pm.displayName,
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                       color: sel
                                           ? Colors.white
