@@ -1303,99 +1303,99 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     )
                   else
                     ...cartItems.map(
-                      (c) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          c.item.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          '${widget.store.formatMoney(c.item.sellingPriceUGX)} \u00D7 ${c.quantity} = ${widget.store.formatMoney(c.total)}',
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      (c) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
                           children: [
-                            IconButton(
-                              icon: const Icon(
-                                Icons.remove_circle_outline,
-                                color: Colors.red,
-                              ),
-                              onPressed: () =>
-                                  widget.store.removeFromCart(c.item.id),
+                            ProductPhotoHelper.buildThumbnail(
+                              c.item.imageUrl,
+                              size: 44,
+                              itemName: c.item.name,
+                              category: c.item.category,
                             ),
-                            InkWell(
-                              key: Key('pos_cart_qty_${c.item.id}'),
-                              onTap: () async {
-                                final ctrl = TextEditingController(
-                                  text: '${c.quantity}',
-                                );
-                                final qty = await showDialog<int>(
-                                  context: context,
-                                  builder: (ctx) => AlertDialog(
-                                    title: Text(c.item.name),
-                                    content: TextField(
-                                      key: const Key('pos_cart_qty_field'),
-                                      controller: ctrl,
-                                      autofocus: true,
-                                      keyboardType: TextInputType.number,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                      ],
-                                      decoration: InputDecoration(
-                                        labelText: c.item.trackStock
-                                            ? 'Quantity (max ${c.item.stockQty}, 0 removes)'
-                                            : 'Quantity (0 removes)',
-                                        border: const OutlineInputBorder(),
-                                      ),
-                                      onSubmitted: (v) => Navigator.pop(
-                                        ctx,
-                                        int.tryParse(v.trim()),
-                                      ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    c.item.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
                                     ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(ctx),
-                                        child: const Text('Cancel'),
+                                  ),
+                                  Text(
+                                    widget.store.formatMoney(
+                                      c.item.sellingPriceUGX,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: Colors.grey.shade300,
                                       ),
-                                      ElevatedButton(
-                                        onPressed: () => Navigator.pop(
-                                          ctx,
-                                          int.tryParse(ctrl.text.trim()),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          visualDensity: VisualDensity.compact,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 32,
+                                            minHeight: 32,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.remove,
+                                            size: 16,
+                                          ),
+                                          onPressed: () => widget.store
+                                              .removeFromCart(c.item.id),
                                         ),
-                                        child: const Text('Set'),
-                                      ),
-                                    ],
+                                        Text(
+                                          '${c.quantity}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          visualDensity: VisualDensity.compact,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 32,
+                                            minHeight: 32,
+                                          ),
+                                          icon: const Icon(Icons.add, size: 16),
+                                          onPressed:
+                                              c.item.trackStock &&
+                                                  c.quantity >= c.item.stockQty
+                                              ? null
+                                              : () => widget.store.addToCart(
+                                                  c.item,
+                                                  1,
+                                                ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                );
-                                if (qty != null) {
-                                  widget.store.setCartQuantity(c.item.id, qty);
-                                }
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 4,
-                                ),
-                                child: Text(
-                                  '${c.quantity}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    decoration: TextDecoration.underline,
-                                  ),
-                                ),
+                                ],
                               ),
                             ),
-                            IconButton(
-                              icon: const Icon(
-                                Icons.add_circle_outline,
-                                color: Colors.green,
+                            const SizedBox(width: 8),
+                            Text(
+                              widget.store.formatMoney(c.total),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13,
+                                color: TmgColors.primaryNavy,
                               ),
-                              onPressed:
-                                  c.item.trackStock &&
-                                      c.quantity >= c.item.stockQty
-                                  ? null
-                                  : () => widget.store.addToCart(c.item, 1),
                             ),
                           ],
                         ),
