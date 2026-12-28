@@ -314,7 +314,7 @@ void main() {
       expect(store.cart, isEmpty);
 
       // Second attempt on empty cart must be blocked and checkout button disabled automatically
-      expect(tester.widget<ElevatedButton>(checkoutBtn).onPressed, isNull);
+      expect(checkoutBtn, findsNothing);
       expect(
         store.checkoutCartWithReceipt(
           branchId: 'br_pos_1',

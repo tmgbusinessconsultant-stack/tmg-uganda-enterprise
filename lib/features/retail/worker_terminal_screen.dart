@@ -951,7 +951,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: badgeColor.withValues(alpha: 0.14),
+                                  color: Colors.white,
+                                  border: Border.all(
+                                    color: badgeColor.withValues(alpha: 0.5),
+                                  ),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
@@ -1268,11 +1271,34 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     ],
                   ),
                   if (cartItems.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 6),
-                      child: Text(
-                        'Cart is empty. Tap an item, scan a barcode, or use Quick Custom Sale.',
-                        style: TextStyle(fontSize: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.shopping_cart_outlined,
+                              size: 44,
+                              color: Colors.grey.shade400,
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Cart is empty',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Tap a product to add it here.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   else
@@ -1375,514 +1401,527 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         ),
                       ),
                     ),
-                  const Divider(),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: TextField(
-                          controller: _discountCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: _discountType == 'PERCENT'
-                                ? 'Discount (%)'
-                                : 'Discount (${widget.store.currencyCode})',
-                            border: const OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      DropdownButton<String>(
-                        value: _discountType,
-                        items: [
-                          DropdownMenuItem(
-                            value: 'UGX',
-                            child: Text(widget.store.currencyCode),
-                          ),
-                          const DropdownMenuItem(
-                            value: 'PERCENT',
-                            child: Text('% Off'),
-                          ),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) setState(() => _discountType = v);
-                        },
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        flex: 2,
-                        child: TextField(
-                          controller: _discountLabelCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Promo / Reason',
-                            border: OutlineInputBorder(),
-                            isDense: true,
+                  if (cartItems.isNotEmpty) ...[
+                    const Divider(),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: _discountCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: _discountType == 'PERCENT'
+                                  ? 'Discount (%)'
+                                  : 'Discount (${widget.store.currencyCode})',
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            onChanged: (_) => setState(() {}),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      key: const Key('pos_pick_customer_button'),
-                      icon: const Icon(Icons.person_search, size: 16),
-                      label: const Text('Pick existing customer'),
-                      onPressed: () async {
-                        var q = '';
-                        final picked = await showDialog<CustomerModel>(
-                          context: context,
-                          builder: (ctx) => StatefulBuilder(
-                            builder: (ctx, setD) {
-                              final list =
-                                  widget.store.customers
-                                      .where(
-                                        (cu) =>
-                                            q.isEmpty ||
-                                            cu.name.toLowerCase().contains(q) ||
-                                            cu.phone.contains(q),
-                                      )
-                                      .toList()
-                                    ..sort(
-                                      (a, b) => b.lastVisitAt.compareTo(
-                                        a.lastVisitAt,
-                                      ),
-                                    );
-                              return AlertDialog(
-                                title: const Text('Customers'),
-                                content: SizedBox(
-                                  width: 420,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      TextField(
-                                        key: const Key(
-                                          'pos_customer_search_field',
-                                        ),
-                                        autofocus: true,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Search name or phone',
-                                          prefixIcon: Icon(Icons.search),
-                                          border: OutlineInputBorder(),
-                                          isDense: true,
-                                        ),
-                                        onChanged: (v) => setD(
-                                          () => q = v.trim().toLowerCase(),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Flexible(
-                                        child: list.isEmpty
-                                            ? const Text('No customers found.')
-                                            : ListView.builder(
-                                                shrinkWrap: true,
-                                                itemCount: list.length > 30
-                                                    ? 30
-                                                    : list.length,
-                                                itemBuilder: (_, i) {
-                                                  final cu = list[i];
-                                                  return ListTile(
-                                                    dense: true,
-                                                    title: Text(cu.name),
-                                                    subtitle: Text(
-                                                      '${cu.phone}${cu.creditBalanceUGX > 0 ? ' \u2022 Owes ${widget.store.formatMoney(cu.creditBalanceUGX)}' : ''}',
-                                                    ),
-                                                    onTap: () =>
-                                                        Navigator.pop(ctx, cu),
-                                                  );
-                                                },
-                                              ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx),
-                                    child: const Text('Cancel'),
-                                  ),
-                                ],
-                              );
-                            },
+                        const SizedBox(width: 6),
+                        DropdownButton<String>(
+                          value: _discountType,
+                          items: [
+                            DropdownMenuItem(
+                              value: 'UGX',
+                              child: Text(widget.store.currencyCode),
+                            ),
+                            const DropdownMenuItem(
+                              value: 'PERCENT',
+                              child: Text('% Off'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) setState(() => _discountType = v);
+                          },
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: _discountLabelCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Promo / Reason',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
                           ),
-                        );
-                        if (picked != null && mounted) {
-                          setState(() {
-                            _customerNameCtrl.text = picked.name;
-                            _customerPhoneCtrl.text = picked.phone;
-                          });
-                        }
-                      },
+                        ),
+                      ],
                     ),
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _customerNameCtrl,
-                          decoration: InputDecoration(
-                            labelText: _paymentMethod.isCredit
-                                ? 'Customer Name *'
-                                : 'Customer Name (Optional)',
-                            border: const OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Builder(
-                          builder: (ctx) {
-                            final defaultIso = biz.countryCode.trim().isNotEmpty
-                                ? biz.countryCode.trim().toUpperCase()
-                                : CountryDialService.byCurrency(
-                                    biz.currencyCode,
-                                  ).isoCode;
-                            final selectedCountry = CountryDialService.byIso(
-                              _posCustomerCountryIso ?? defaultIso,
-                            );
-                            return TextField(
-                              controller: _customerPhoneCtrl,
-                              keyboardType: TextInputType.phone,
-                              decoration: InputDecoration(
-                                labelText: _paymentMethod.isCredit
-                                    ? 'Customer Phone *'
-                                    : 'Phone (Optional)',
-                                hintText: selectedCountry.sampleLocalNumber,
-                                prefixIcon: InkWell(
-                                  borderRadius: BorderRadius.circular(6),
-                                  onTap: () async {
-                                    final picked =
-                                        await showEnterpriseCountryPicker(
-                                          context: ctx,
-                                          selectedCountry: selectedCountry,
-                                        );
-                                    if (picked != null && mounted) {
-                                      setState(() {
-                                        _posCustomerCountryIso = picked.isoCode;
-                                      });
-                                    }
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                    ),
-                                    child: Row(
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const Key('pos_pick_customer_button'),
+                        icon: const Icon(Icons.person_search, size: 16),
+                        label: const Text('Pick existing customer'),
+                        onPressed: () async {
+                          var q = '';
+                          final picked = await showDialog<CustomerModel>(
+                            context: context,
+                            builder: (ctx) => StatefulBuilder(
+                              builder: (ctx, setD) {
+                                final list =
+                                    widget.store.customers
+                                        .where(
+                                          (cu) =>
+                                              q.isEmpty ||
+                                              cu.name.toLowerCase().contains(
+                                                q,
+                                              ) ||
+                                              cu.phone.contains(q),
+                                        )
+                                        .toList()
+                                      ..sort(
+                                        (a, b) => b.lastVisitAt.compareTo(
+                                          a.lastVisitAt,
+                                        ),
+                                      );
+                                return AlertDialog(
+                                  title: const Text('Customers'),
+                                  content: SizedBox(
+                                    width: 420,
+                                    child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(
-                                          selectedCountry.flagEmoji,
-                                          style: const TextStyle(fontSize: 15),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          selectedCountry.dialCode,
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: TmgColors.primaryNavy,
+                                        TextField(
+                                          key: const Key(
+                                            'pos_customer_search_field',
+                                          ),
+                                          autofocus: true,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Search name or phone',
+                                            prefixIcon: Icon(Icons.search),
+                                            border: OutlineInputBorder(),
+                                            isDense: true,
+                                          ),
+                                          onChanged: (v) => setD(
+                                            () => q = v.trim().toLowerCase(),
                                           ),
                                         ),
-                                        const Icon(
-                                          Icons.arrow_drop_down,
-                                          size: 16,
-                                          color: Colors.black54,
+                                        const SizedBox(height: 8),
+                                        Flexible(
+                                          child: list.isEmpty
+                                              ? const Text(
+                                                  'No customers found.',
+                                                )
+                                              : ListView.builder(
+                                                  shrinkWrap: true,
+                                                  itemCount: list.length > 30
+                                                      ? 30
+                                                      : list.length,
+                                                  itemBuilder: (_, i) {
+                                                    final cu = list[i];
+                                                    return ListTile(
+                                                      dense: true,
+                                                      title: Text(cu.name),
+                                                      subtitle: Text(
+                                                        '${cu.phone}${cu.creditBalanceUGX > 0 ? ' \u2022 Owes ${widget.store.formatMoney(cu.creditBalanceUGX)}' : ''}',
+                                                      ),
+                                                      onTap: () =>
+                                                          Navigator.pop(
+                                                            ctx,
+                                                            cu,
+                                                          ),
+                                                    );
+                                                  },
+                                                ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                ),
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'PAYMENT METHOD',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black54,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black,
-                        Colors.black,
-                        Colors.transparent,
-                      ],
-                      stops: [0.0, 0.02, 0.98, 1.0],
-                    ).createShader(bounds),
-                    blendMode: BlendMode.dstIn,
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: PaymentMethod.values.map((pm) {
-                          final sel = _paymentMethod == pm;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: ChoiceChip(
-                              selectedColor: TmgColors.primaryNavy,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              label: Text(
-                                pm.displayName,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: sel
-                                      ? Colors.white
-                                      : TmgColors.primaryNavy,
-                                ),
-                              ),
-                              selected: sel,
-                              onSelected: (_) =>
-                                  setState(() => _paymentMethod = pm),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text('Cancel'),
+                                    ),
+                                  ],
+                                );
+                              },
                             ),
                           );
-                        }).toList(),
+                          if (picked != null && mounted) {
+                            setState(() {
+                              _customerNameCtrl.text = picked.name;
+                              _customerPhoneCtrl.text = picked.phone;
+                            });
+                          }
+                        },
                       ),
                     ),
-                  ),
-                  SwitchListTile(
-                    key: const Key('pos_split_payment_toggle'),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      'Split payment',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    value: _splitPayment,
-                    onChanged: (v) => setState(() => _splitPayment = v),
-                  ),
-                  if (_splitPayment) ...[
-                    Wrap(
-                      spacing: 6,
-                      children: PaymentMethod.values
-                          .where((pm) => !pm.isCredit && pm != _paymentMethod)
-                          .map(
-                            (pm) => ChoiceChip(
-                              label: Text(
-                                pm.displayName,
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                              selected: _splitMethod == pm,
-                              onSelected: (_) =>
-                                  setState(() => _splitMethod = pm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _customerNameCtrl,
+                            decoration: InputDecoration(
+                              labelText: _paymentMethod.isCredit
+                                  ? 'Customer Name *'
+                                  : 'Customer Name (Optional)',
+                              border: const OutlineInputBorder(),
+                              isDense: true,
                             ),
-                          )
-                          .toList(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Builder(
+                            builder: (ctx) {
+                              final defaultIso =
+                                  biz.countryCode.trim().isNotEmpty
+                                  ? biz.countryCode.trim().toUpperCase()
+                                  : CountryDialService.byCurrency(
+                                      biz.currencyCode,
+                                    ).isoCode;
+                              final selectedCountry = CountryDialService.byIso(
+                                _posCustomerCountryIso ?? defaultIso,
+                              );
+                              return TextField(
+                                controller: _customerPhoneCtrl,
+                                keyboardType: TextInputType.phone,
+                                decoration: InputDecoration(
+                                  labelText: _paymentMethod.isCredit
+                                      ? 'Customer Phone *'
+                                      : 'Phone (Optional)',
+                                  hintText: selectedCountry.sampleLocalNumber,
+                                  prefixIcon: InkWell(
+                                    borderRadius: BorderRadius.circular(6),
+                                    onTap: () async {
+                                      final picked =
+                                          await showEnterpriseCountryPicker(
+                                            context: ctx,
+                                            selectedCountry: selectedCountry,
+                                          );
+                                      if (picked != null && mounted) {
+                                        setState(() {
+                                          _posCustomerCountryIso =
+                                              picked.isoCode;
+                                        });
+                                      }
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            selectedCountry.flagEmoji,
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            selectedCountry.dialCode,
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: TmgColors.primaryNavy,
+                                            ),
+                                          ),
+                                          const Icon(
+                                            Icons.arrow_drop_down,
+                                            size: 16,
+                                            color: Colors.black54,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  border: const OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      key: const Key('pos_split_amount_input'),
-                      controller: _splitAmountCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText:
-                            'Amount via ${_splitMethod.displayName} (rest via ${_paymentMethod.displayName})',
-                        border: const OutlineInputBorder(),
-                        isDense: true,
+                    const SizedBox(height: 8),
+                    const Text(
+                      'PAYMENT METHOD',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black54,
                       ),
-                      onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 4),
-                  ],
-                  const Divider(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Subtotal:', style: TextStyle(fontSize: 12)),
-                      Text(
-                        widget.store.formatMoney(subtotal),
-                        style: const TextStyle(fontSize: 12),
+                    ShaderMask(
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black,
+                          Colors.black,
+                          Colors.transparent,
+                        ],
+                        stops: [0.0, 0.02, 0.98, 1.0],
+                      ).createShader(bounds),
+                      blendMode: BlendMode.dstIn,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: PaymentMethod.values.map((pm) {
+                            final sel = _paymentMethod == pm;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                selectedColor: TmgColors.primaryNavy,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                label: Text(
+                                  pm.displayName,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: sel
+                                        ? Colors.white
+                                        : TmgColors.primaryNavy,
+                                  ),
+                                ),
+                                selected: sel,
+                                onSelected: (_) =>
+                                    setState(() => _paymentMethod = pm),
+                              ),
+                            );
+                          }).toList(),
+                        ),
                       ),
+                    ),
+                    SwitchListTile(
+                      key: const Key('pos_split_payment_toggle'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Split payment',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      value: _splitPayment,
+                      onChanged: (v) => setState(() => _splitPayment = v),
+                    ),
+                    if (_splitPayment) ...[
+                      Wrap(
+                        spacing: 6,
+                        children: PaymentMethod.values
+                            .where((pm) => !pm.isCredit && pm != _paymentMethod)
+                            .map(
+                              (pm) => ChoiceChip(
+                                label: Text(
+                                  pm.displayName,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                                selected: _splitMethod == pm,
+                                onSelected: (_) =>
+                                    setState(() => _splitMethod = pm),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        key: const Key('pos_split_amount_input'),
+                        controller: _splitAmountCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText:
+                              'Amount via ${_splitMethod.displayName} (rest via ${_paymentMethod.displayName})',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 4),
                     ],
-                  ),
-                  if (discountUGX > 0)
+                    const Divider(),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Discount:',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.deepOrange,
-                          ),
-                        ),
+                        const Text('Subtotal:', style: TextStyle(fontSize: 12)),
                         Text(
-                          '-${widget.store.formatMoney(discountUGX)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.deepOrange,
-                          ),
+                          widget.store.formatMoney(subtotal),
+                          style: const TextStyle(fontSize: 12),
                         ),
                       ],
                     ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: TextField(
-                          key: const Key('pos_vat_rate_input'),
-                          controller: _taxRateCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'VAT / Tax (%)',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      ChoiceChip(
-                        key: const Key('pos_tax_inclusive_chip'),
-                        label: Text(
-                          _taxInclusive ? 'Tax Incl.' : 'Tax Excl.',
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                        selected: _taxInclusive,
-                        onSelected: (v) => setState(() => _taxInclusive = v),
-                      ),
-                    ],
-                  ),
-                  if (taxBreakdown.taxAmount > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Row(
+                    if (discountUGX > 0)
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'VAT / Tax (${taxBreakdown.taxRatePercent.toStringAsFixed(1)}%${_taxInclusive ? " incl." : ""}):',
-                            style: const TextStyle(fontSize: 12),
+                          const Text(
+                            'Discount:',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.deepOrange,
+                            ),
                           ),
                           Text(
-                            widget.store.formatMoney(taxBreakdown.taxAmount),
-                            style: const TextStyle(fontSize: 12),
+                            '-${widget.store.formatMoney(discountUGX)}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.deepOrange,
+                            ),
                           ),
                         ],
                       ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            key: const Key('pos_vat_rate_input'),
+                            controller: _taxRateCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'VAT / Tax (%)',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        ChoiceChip(
+                          key: const Key('pos_tax_inclusive_chip'),
+                          label: Text(
+                            _taxInclusive ? 'Tax Incl.' : 'Tax Excl.',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          selected: _taxInclusive,
+                          onSelected: (v) => setState(() => _taxInclusive = v),
+                        ),
+                      ],
                     ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'TOTAL TO PAY: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                      color: TmgColors.deepNavy,
+                    if (taxBreakdown.taxAmount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'VAT / Tax (${taxBreakdown.taxRatePercent.toStringAsFixed(1)}%${_taxInclusive ? " incl." : ""}):',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            Text(
+                              widget.store.formatMoney(taxBreakdown.taxAmount),
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'TOTAL TO PAY: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                        color: TmgColors.deepNavy,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_paymentMethod == PaymentMethod.cash ||
-                      (_splitPayment &&
-                          _splitMethod == PaymentMethod.cash)) ...[
+                    const SizedBox(height: 8),
+                    if (_paymentMethod == PaymentMethod.cash ||
+                        (_splitPayment &&
+                            _splitMethod == PaymentMethod.cash)) ...[
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const Key('pos_cash_tendered_input'),
+                        controller: _tenderedCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Cash tendered',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      Builder(
+                        builder: (_) {
+                          final second =
+                              double.tryParse(_splitAmountCtrl.text) ?? 0;
+                          final due = _splitPayment
+                              ? (_paymentMethod == PaymentMethod.cash
+                                    ? finalPayable - second
+                                    : second)
+                              : finalPayable;
+                          final tendered =
+                              double.tryParse(_tenderedCtrl.text) ?? 0;
+                          if (_tenderedCtrl.text.trim().isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          final diff = tendered - due;
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              diff >= 0
+                                  ? 'CHANGE DUE: ${widget.store.formatMoney(diff)}'
+                                  : 'STILL OWED: ${widget.store.formatMoney(-diff)}',
+                              key: const Key('pos_change_due_text'),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: diff >= 0
+                                    ? TmgColors.statusGreen
+                                    : TmgColors.statusRed,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     TextField(
-                      key: const Key('pos_cash_tendered_input'),
-                      controller: _tenderedCtrl,
+                      controller: _expCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Cash tendered',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText:
+                            'Shift Expenses (${widget.store.currencyCode.trim().isEmpty ? 'USD' : widget.store.currencyCode.trim()}) - Optional',
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
-                      onChanged: (_) => setState(() {}),
                     ),
-                    Builder(
-                      builder: (_) {
-                        final second =
-                            double.tryParse(_splitAmountCtrl.text) ?? 0;
-                        final due = _splitPayment
-                            ? (_paymentMethod == PaymentMethod.cash
-                                  ? finalPayable - second
-                                  : second)
-                            : finalPayable;
-                        final tendered =
-                            double.tryParse(_tenderedCtrl.text) ?? 0;
-                        if (_tenderedCtrl.text.trim().isEmpty) {
-                          return const SizedBox.shrink();
-                        }
-                        final diff = tendered - due;
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            diff >= 0
-                                ? 'CHANGE DUE: ${widget.store.formatMoney(diff)}'
-                                : 'STILL OWED: ${widget.store.formatMoney(-diff)}',
-                            key: const Key('pos_change_due_text'),
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: diff >= 0
-                                  ? TmgColors.statusGreen
-                                  : TmgColors.statusRed,
-                            ),
-                          ),
-                        );
-                      },
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.statusGreen,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        key: const Key('pos_complete_sale_button'),
+                        onPressed:
+                            biz.isBlocked || cartItems.isEmpty || _isCheckingOut
+                            ? null
+                            : () => _executeVerifiedCheckout(
+                                context: context,
+                                biz: biz,
+                                branch: branch,
+                                finalPayable: finalPayable,
+                                discountUGX: discountUGX,
+                                rawDiscountVal: rawDiscountVal,
+                                taxRatePercent: taxRatePercent,
+                              ),
+                        icon: const Icon(Icons.receipt_long),
+                        label: Text(
+                          biz.isBlocked
+                              ? 'SHOP BLOCKED BY TMG'
+                              : 'COMPLETE SALE & GENERATE RECEIPT (${widget.store.formatMoney(finalPayable)})',
+                        ),
+                      ),
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _expCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText:
-                          'Shift Expenses (${widget.store.currencyCode.trim().isEmpty ? 'USD' : widget.store.currencyCode.trim()}) - Optional',
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: TmgColors.statusGreen,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      key: const Key('pos_complete_sale_button'),
-                      onPressed:
-                          biz.isBlocked || cartItems.isEmpty || _isCheckingOut
-                          ? null
-                          : () => _executeVerifiedCheckout(
-                              context: context,
-                              biz: biz,
-                              branch: branch,
-                              finalPayable: finalPayable,
-                              discountUGX: discountUGX,
-                              rawDiscountVal: rawDiscountVal,
-                              taxRatePercent: taxRatePercent,
-                            ),
-                      icon: const Icon(Icons.receipt_long),
-                      label: Text(
-                        biz.isBlocked
-                            ? 'SHOP BLOCKED BY TMG'
-                            : 'COMPLETE SALE & GENERATE RECEIPT (${widget.store.formatMoney(finalPayable)})',
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
