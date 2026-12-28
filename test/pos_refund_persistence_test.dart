@@ -40,7 +40,20 @@ void main() {
       ),
       isNull,
     );
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    s1.claimedTrialPhones.add('+256700000001');
+    s1.allStockRequests.add(
+      WorkerStockRequest(
+        id: 'sr-1',
+        businessId: s1.activeBusinessId,
+        branchId: branch.id,
+        itemId: item.id,
+        itemName: item.name,
+        currentQty: 1,
+        requestedQty: 5,
+        requestedBy: 'Sarah',
+      ),
+    );
+    await s1.flushStorage();
     final s2 = TmgStore();
     await s2.initOfflineStorage();
     expect(s2.allReceipts.any((r) => r.id == receipt.id), isTrue);
@@ -48,6 +61,8 @@ void main() {
       s2.allSaleReturns.where((r) => r.operationId == 'persist-1').length,
       1,
     );
+    expect(s2.claimedTrialPhones, contains('+256700000001'));
+    expect(s2.allStockRequests.any((r) => r.id == 'sr-1'), isTrue);
     s1.dispose();
     s2.dispose();
   });

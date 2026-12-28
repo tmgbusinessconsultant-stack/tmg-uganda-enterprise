@@ -168,6 +168,38 @@ class StockAuditEntry {
     required this.actorName,
     DateTime? timestamp,
   }) : timestamp = timestamp ?? DateTime.now();
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'itemId': itemId,
+    'itemName': itemName,
+    'beforeQty': beforeQty,
+    'deltaQty': deltaQty,
+    'afterQty': afterQty,
+    'reason': reason,
+    'note': note,
+    'actorRole': actorRole,
+    'actorName': actorName,
+    'timestamp': timestamp.toIso8601String(),
+  };
+
+  factory StockAuditEntry.fromMap(Map<String, dynamic> m) => StockAuditEntry(
+    id: (m['id'] as String?) ?? '',
+    businessId: (m['businessId'] as String?) ?? '',
+    branchId: (m['branchId'] as String?) ?? '',
+    itemId: (m['itemId'] as String?) ?? '',
+    itemName: (m['itemName'] as String?) ?? '',
+    beforeQty: (m['beforeQty'] as num?)?.toInt() ?? 0,
+    deltaQty: (m['deltaQty'] as num?)?.toInt() ?? 0,
+    afterQty: (m['afterQty'] as num?)?.toInt() ?? 0,
+    reason: (m['reason'] as String?) ?? '',
+    note: (m['note'] as String?) ?? '',
+    actorRole: (m['actorRole'] as String?) ?? '',
+    actorName: (m['actorName'] as String?) ?? '',
+    timestamp: DateTime.tryParse((m['timestamp'] as String?) ?? ''),
+  );
 }
 
 class WorkerStockRequest {
@@ -200,6 +232,39 @@ class WorkerStockRequest {
     this.reviewedBy,
     this.reviewedAt,
   }) : createdAt = createdAt ?? DateTime.now();
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'itemId': itemId,
+    'itemName': itemName,
+    'currentQty': currentQty,
+    'requestedQty': requestedQty,
+    'notes': notes,
+    'requestedBy': requestedBy,
+    'createdAt': createdAt.toIso8601String(),
+    'status': status,
+    'reviewedBy': reviewedBy,
+    'reviewedAt': reviewedAt?.toIso8601String(),
+  };
+
+  factory WorkerStockRequest.fromMap(Map<String, dynamic> m) =>
+      WorkerStockRequest(
+        id: (m['id'] as String?) ?? '',
+        businessId: (m['businessId'] as String?) ?? '',
+        branchId: (m['branchId'] as String?) ?? '',
+        itemId: (m['itemId'] as String?) ?? '',
+        itemName: (m['itemName'] as String?) ?? '',
+        currentQty: (m['currentQty'] as num?)?.toInt() ?? 0,
+        requestedQty: (m['requestedQty'] as num?)?.toInt() ?? 0,
+        notes: (m['notes'] as String?) ?? '',
+        requestedBy: (m['requestedBy'] as String?) ?? '',
+        createdAt: DateTime.tryParse((m['createdAt'] as String?) ?? ''),
+        status: (m['status'] as String?) ?? 'PENDING',
+        reviewedBy: m['reviewedBy'] as String?,
+        reviewedAt: DateTime.tryParse((m['reviewedAt'] as String?) ?? ''),
+      );
 }
 
 class ShiftReconciliationEntry {
@@ -225,6 +290,31 @@ class ShiftReconciliationEntry {
     required this.status,
     DateTime? closedAt,
   }) : closedAt = closedAt ?? DateTime.now();
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'workerName': workerName,
+    'expectedCash': expectedCash,
+    'actualCash': actualCash,
+    'variance': variance,
+    'status': status,
+    'closedAt': closedAt.toIso8601String(),
+  };
+
+  factory ShiftReconciliationEntry.fromMap(Map<String, dynamic> m) =>
+      ShiftReconciliationEntry(
+        id: (m['id'] as String?) ?? '',
+        businessId: (m['businessId'] as String?) ?? '',
+        branchId: (m['branchId'] as String?) ?? '',
+        workerName: (m['workerName'] as String?) ?? '',
+        expectedCash: (m['expectedCash'] as num?)?.toDouble() ?? 0,
+        actualCash: (m['actualCash'] as num?)?.toDouble() ?? 0,
+        variance: (m['variance'] as num?)?.toDouble() ?? 0,
+        status: (m['status'] as String?) ?? 'BALANCED',
+        closedAt: DateTime.tryParse((m['closedAt'] as String?) ?? ''),
+      );
 }
 
 class TmgStore extends ChangeNotifier {
@@ -6593,6 +6683,132 @@ class TmgStore extends ChangeNotifier {
           list.map((raw) => CustomerModel.fromMap(raw as Map<String, dynamic>)),
         );
     }
+    final rawWaterZonesV1 = _box!.get('water_zones_v1');
+    if (rawWaterZonesV1 is String) {
+      allWaterZones
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawWaterZonesV1) as List).map(
+            (e) => WaterZoneModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawWaterRepairTicketsV1 = _box!.get('water_repair_tickets_v1');
+    if (rawWaterRepairTicketsV1 is String) {
+      allWaterRepairTickets
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawWaterRepairTicketsV1) as List).map(
+            (e) =>
+                WaterRepairTicket.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawSupplierOrdersV1 = _box!.get('supplier_orders_v1');
+    if (rawSupplierOrdersV1 is String) {
+      allSupplierOrders
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawSupplierOrdersV1) as List).map(
+            (e) => SupplierOrder.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawStockRequestsV1 = _box!.get('stock_requests_v1');
+    if (rawStockRequestsV1 is String) {
+      allStockRequests
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawStockRequestsV1) as List).map(
+            (e) =>
+                WorkerStockRequest.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawPartnerNotificationsV1 = _box!.get('partner_notifications_v1');
+    if (rawPartnerNotificationsV1 is String) {
+      allPartnerNotifications
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawPartnerNotificationsV1) as List).map(
+            (e) => PartnerNotification.fromJson(
+              Map<String, dynamic>.from(e as Map),
+            ),
+          ),
+        );
+    }
+    final rawPartnerJobMessagesV1 = _box!.get('partner_job_messages_v1');
+    if (rawPartnerJobMessagesV1 is String) {
+      allPartnerJobMessages
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawPartnerJobMessagesV1) as List).map(
+            (e) =>
+                PartnerJobMessage.fromJson(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawSupplierAuditLogsV1 = _box!.get('supplier_audit_logs_v1');
+    if (rawSupplierAuditLogsV1 is String) {
+      supplierAuditLogs
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawSupplierAuditLogsV1) as List).map(
+            (e) =>
+                SupplierAuditEntry.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawServiceRequestsV1 = _box!.get('service_requests_v1');
+    if (rawServiceRequestsV1 is String) {
+      serviceRequests
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawServiceRequestsV1) as List).map(
+            (e) => ServiceRequestModel.fromJson(
+              Map<String, dynamic>.from(e as Map),
+            ),
+          ),
+        );
+    }
+    final rawStockAuditLogsV1 = _box!.get('stock_audit_logs_v1');
+    if (rawStockAuditLogsV1 is String) {
+      stockAuditLogs
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawStockAuditLogsV1) as List).map(
+            (e) => StockAuditEntry.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawShiftReconciliationsV1 = _box!.get('shift_reconciliations_v1');
+    if (rawShiftReconciliationsV1 is String) {
+      shiftReconciliations
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawShiftReconciliationsV1) as List).map(
+            (e) => ShiftReconciliationEntry.fromMap(
+              Map<String, dynamic>.from(e as Map),
+            ),
+          ),
+        );
+    }
+    final rawClaimedTrials = _box!.get('claimed_trial_phones_v1') as List?;
+    if (rawClaimedTrials != null) {
+      claimedTrialPhones
+        ..clear()
+        ..addAll(rawClaimedTrials.map((e) => e.toString()));
+    }
+    final rawNotifOutbox = _box!.get('notification_outbox_v1');
+    if (rawNotifOutbox is String) {
+      notificationOutbox
+        ..clear()
+        ..addAll(
+          (jsonDecode(rawNotifOutbox) as List).map(
+            (e) => Map<String, dynamic>.from(e as Map),
+          ),
+        );
+    }
     pendingSyncCount =
         (_box!.get('pending_sync_count') as int?) ?? pendingSyncCount;
     final savedEvents = _box!.get('domain_events_outbox_v1');
@@ -7053,6 +7269,51 @@ class TmgStore extends ChangeNotifier {
             .toList();
         await _box!.put('messages_json', jsonEncode(msgList));
         await _box!.put('pending_sync_count', pendingSyncCount);
+        await _box!.put(
+          'water_zones_v1',
+          jsonEncode(allWaterZones.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put(
+          'water_repair_tickets_v1',
+          jsonEncode(allWaterRepairTickets.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put(
+          'supplier_orders_v1',
+          jsonEncode(allSupplierOrders.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put(
+          'stock_requests_v1',
+          jsonEncode(allStockRequests.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put(
+          'partner_notifications_v1',
+          jsonEncode(allPartnerNotifications.map((e) => e.toJson()).toList()),
+        );
+        await _box!.put(
+          'partner_job_messages_v1',
+          jsonEncode(allPartnerJobMessages.map((e) => e.toJson()).toList()),
+        );
+        await _box!.put(
+          'supplier_audit_logs_v1',
+          jsonEncode(supplierAuditLogs.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put(
+          'service_requests_v1',
+          jsonEncode(serviceRequests.map((e) => e.toJson()).toList()),
+        );
+        await _box!.put(
+          'stock_audit_logs_v1',
+          jsonEncode(stockAuditLogs.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put(
+          'shift_reconciliations_v1',
+          jsonEncode(shiftReconciliations.map((e) => e.toMap()).toList()),
+        );
+        await _box!.put('claimed_trial_phones_v1', claimedTrialPhones.toList());
+        await _box!.put(
+          'notification_outbox_v1',
+          jsonEncode(notificationOutbox),
+        );
         await _box!.put(
           'receipts_json',
           jsonEncode(allReceipts.map((e) => e.toMap()).toList()),
