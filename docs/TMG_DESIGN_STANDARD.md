@@ -1,0 +1,8 @@
+﻿# TMG Design Standard v1
+Tokens: spacing 4/8/12/16/24/32; radius button12 card16 sheet24 chip20; touch min44 primary52 gap8.
+Type: caption11 body13/14 title16/18 money tile15 bar19 total24 w900.
+Color roles: navy brand/selected, green money/confirm/add, orange warning, red danger, grey disabled.
+Skeleton: frozen header, frozen search/filter, content scrolls only, frozen bottom action, rare options in sheet/More.
+Components: Header SearchBar CategoryChip ProductTile Stepper MoneyText PrimaryButton BottomBar CartLine StatusPill EmptyState Sheet.
+Industry: config changes badge/label/fields only, never fork layout. Retail stock/barcode; Restaurant prep/table/modifiers; Pharmacy expiry/Rx; Salon duration/staff; Hardware unit/bulk; Fashion size/color.
+Process: research, mockup, approve, build, screenshot, fix, commit. One screen at a time.
