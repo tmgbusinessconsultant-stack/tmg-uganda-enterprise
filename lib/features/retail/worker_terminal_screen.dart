@@ -712,7 +712,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.primaryNavy,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       onPressed: () async {
                         final scanned = await showModalBottomSheet(
@@ -759,7 +762,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       onPressed: () =>
                           _showQuickCustomSaleDialog(context, branch, config),
@@ -783,7 +789,23 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           onPressed: () => setState(() => _searchCtrl.clear()),
                         )
                       : null,
-                  border: const OutlineInputBorder(),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: TmgColors.primaryNavy,
+                      width: 1.5,
+                    ),
+                  ),
                   isDense: true,
                 ),
                 onChanged: (_) => setState(() {}),
