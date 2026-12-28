@@ -421,6 +421,7 @@ class TmgStore extends ChangeNotifier {
 
   void setShowDemoClientsInAdmin(bool value) {
     showDemoClientsInAdmin = value;
+    _saveToDisk();
     notifyListeners();
   }
 
@@ -517,6 +518,7 @@ class TmgStore extends ChangeNotifier {
   String preferredLanguageCode = '';
   void setPreferredLanguageCode(String code) {
     preferredLanguageCode = code.trim().toLowerCase();
+    _saveToDisk();
     notifyListeners();
   }
 
@@ -2351,12 +2353,14 @@ class TmgStore extends ChangeNotifier {
       loginLockedUntil = DateTime.now().add(const Duration(seconds: 60));
       failedLoginAttempts = 0;
     }
+    _saveToDisk();
     notifyListeners();
   }
 
   void _clearFailedAttempts() {
     failedLoginAttempts = 0;
     loginLockedUntil = null;
+    _saveToDisk();
   }
 
   bool loginAsAdmin(String pin) {
