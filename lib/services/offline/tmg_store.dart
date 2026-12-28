@@ -4393,6 +4393,7 @@ class TmgStore extends ChangeNotifier {
     DateTime? approvedAtUtc,
     String? approvalReason,
     String? supervisorPin,
+    String? operationId,
   }) {
     if (quantityReturned <= 0 || refundAmountUGX < 0) {
       return 'Enter a valid return quantity and refund amount.';
@@ -4404,6 +4405,14 @@ class TmgStore extends ChangeNotifier {
       return 'Original receipt not found.';
     }
     final receipt = allReceipts[rIdx];
+    final opId = (operationId ?? '').trim();
+    if (opId.isNotEmpty &&
+        allSaleReturns.any(
+          (ret) =>
+              ret.businessId == activeBusinessId && ret.operationId == opId,
+        )) {
+      return null;
+    }
     if (receipt.status == ReceiptStatus.voided ||
         receipt.status == ReceiptStatus.cancelled) {
       return 'Cannot refund a ${receipt.status.name.toUpperCase()} receipt.';
@@ -4411,7 +4420,10 @@ class TmgStore extends ChangeNotifier {
     final matchingLines = receipt.items.where(
       (line) => line.name.toLowerCase().trim() == itemName.toLowerCase().trim(),
     );
-    if (matchingLines.isNotEmpty) {
+    if (matchingLines.isEmpty) {
+      return 'Item "$itemName" was not on receipt ${receipt.receiptNumber}. Refund rejected.';
+    }
+    {
       final originalSoldQty = matchingLines.fold<int>(
         0,
         (s, l) => s + l.quantity,
@@ -4453,20 +4465,43 @@ class TmgStore extends ChangeNotifier {
       );
       return 'Refund exceeds remaining refundable balance (${formatMoney(remaining)}).';
     }
-    if (alreadyRefunded + refundAmountUGX >= receipt.finalTotalUGX - 0.01) {
-      allReceipts[rIdx] = receipt.copyWith(status: ReceiptStatus.refunded);
+    final lineGross = matchingLines.fold<double>(
+      0.0,
+      (s, l) => s + l.lineTotal,
+    );
+    final lineQty = matchingLines.fold<int>(0, (s, l) => s + l.quantity);
+    final allocRatio = receipt.subtotal > 0
+        ? receipt.finalTotal / receipt.subtotal
+        : 1.0;
+    final alreadyRefundedForItem = allSaleReturns
+        .where(
+          (ret) =>
+              ret.businessId == activeBusinessId &&
+              ret.receiptId == receipt.id &&
+              ret.itemName.toLowerCase().trim() ==
+                  itemName.toLowerCase().trim(),
+        )
+        .fold<double>(0.0, (s, ret) => s + ret.refundAmountUGX);
+    final perQtyCap = lineQty > 0
+        ? (lineGross / lineQty) * quantityReturned * allocRatio
+        : 0.0;
+    final remainingLineCap = lineGross * allocRatio - alreadyRefundedForItem;
+    final lineCap = perQtyCap < remainingLineCap ? perQtyCap : remainingLineCap;
+    if (refundAmountUGX > lineCap + 0.01) {
+      return 'Refund exceeds remaining refundable balance for this item (${formatMoney(lineCap.clamp(0.0, double.infinity))}).';
     }
-    if (currentUserRole == 'WORKER' && (approvedBy ?? '').trim().isEmpty) {
+    if (currentUserRole == 'WORKER') {
       final pin = (supervisorPin ?? '').trim();
       if (!verifySupervisorOrOwnerPin(branchId: receipt.branchId, pin: pin)) {
         return 'Supervisor or Owner 4-digit PIN approval is required to issue a refund.';
       }
     }
-    final approverName = (approvedBy ?? '').trim().isNotEmpty
-        ? approvedBy!.trim()
-        : (currentUserRole == 'WORKER'
-              ? 'Supervisor (PIN-Verified)'
-              : (loggedInUserName.isEmpty ? 'Owner' : loggedInUserName));
+    if (alreadyRefunded + refundAmountUGX >= receipt.finalTotalUGX - 0.01) {
+      allReceipts[rIdx] = receipt.copyWith(status: ReceiptStatus.refunded);
+    }
+    final approverName = currentUserRole == 'WORKER'
+        ? 'Supervisor (PIN-Verified)'
+        : (loggedInUserName.isEmpty ? 'Owner' : loggedInUserName);
     final approverRole = (approvedRole ?? '').trim().isNotEmpty
         ? approvedRole!.trim()
         : (currentUserRole == 'WORKER'
@@ -4489,7 +4524,8 @@ class TmgStore extends ChangeNotifier {
         (i) =>
             i.businessId == activeBusinessId &&
             i.branchId == receipt.branchId &&
-            i.name.toLowerCase().trim() == itemName.toLowerCase().trim(),
+            (i.id == matchingLines.first.itemId ||
+                i.name.toLowerCase().trim() == itemName.toLowerCase().trim()),
       );
       if (itemIdx != -1 && allCatalogItems[itemIdx].trackStock) {
         allCatalogItems[itemIdx].stockQty += quantityReturned;
@@ -4528,16 +4564,41 @@ class TmgStore extends ChangeNotifier {
         ),
       );
     }
+    final tenderBase = receipt.paymentTenders.isNotEmpty
+        ? receipt.paymentTenders
+        : [
+            PaymentTender(
+              method: receipt.paymentMethod,
+              amount: receipt.finalTotal,
+            ),
+          ];
+    final tenderTotal = tenderBase.fold<double>(0.0, (s, t) => s + t.amount);
+    final refundTenders = tenderTotal > 0
+        ? tenderBase
+              .map(
+                (t) => {
+                  'method': t.method.name,
+                  'amount': refundAmountUGX * t.amount / tenderTotal,
+                },
+              )
+              .toList()
+        : <Map<String, dynamic>>[];
     allSaleReturns.add(
       SaleReturnModel(
-        id: 'ret_${DateTime.now().millisecondsSinceEpoch}',
+        id: opId.isNotEmpty
+            ? 'ret_$opId'
+            : 'ret_${DateTime.now().microsecondsSinceEpoch}',
         businessId: activeBusinessId,
         branchId: receipt.branchId,
         receiptId: receipt.id,
         receiptNumber: receipt.receiptNumber,
+        itemId: matchingLines.first.itemId,
         itemName: itemName,
         quantityReturned: quantityReturned,
         refundAmountUGX: refundAmountUGX,
+        currencyCode: receipt.currencyCode,
+        refundTenders: refundTenders,
+        operationId: opId,
         isRestockable: isRestockable,
         reason: reason.trim(),
         processedBy: loggedInUserName.isEmpty ? 'Staff' : loggedInUserName,

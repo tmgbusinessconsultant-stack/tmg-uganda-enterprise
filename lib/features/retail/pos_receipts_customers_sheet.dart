@@ -48,6 +48,164 @@ class _PosReceiptsAndCustomersSheetState
     return days < 0 ? 0 : days;
   }
 
+  void _showReturnDialog(PosReceiptModel r) {
+    if (r.items.isEmpty) return;
+    var item = r.items.first;
+    final qtyCtrl = TextEditingController(text: '1');
+    final amtCtrl = TextEditingController();
+    final reasonCtrl = TextEditingController();
+    final pinCtrl = TextEditingController();
+    var restockable = true;
+    String? err;
+    final opId = 'ui_${r.id}_${DateTime.now().microsecondsSinceEpoch}';
+    void syncAmt() {
+      final q = int.tryParse(qtyCtrl.text.trim()) ?? 0;
+      final ratio = r.subtotal > 0 ? r.finalTotal / r.subtotal : 1.0;
+      amtCtrl.text = (item.unitPrice * q * ratio).toStringAsFixed(2);
+    }
+
+    syncAmt();
+    showDialog<void>(
+      context: context,
+      builder: (dCtx) => StatefulBuilder(
+        builder: (dCtx, setD) => AlertDialog(
+          title: Text('Return / Refund - ${r.receiptNumber}'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<ReceiptLineItem>(
+                  key: const Key('return_item_dropdown'),
+                  value: item,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Item',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: r.items
+                      .map(
+                        (e) => DropdownMenuItem(
+                          value: e,
+                          child: Text(
+                            '${e.name} x${e.quantity}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setD(() {
+                    if (v != null) {
+                      item = v;
+                      syncAmt();
+                    }
+                  }),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('return_qty_field'),
+                  controller: qtyCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Quantity Returned *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onChanged: (_) => syncAmt(),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('return_amount_field'),
+                  controller: amtCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Refund Amount (${r.currencyCode}) *',
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Restockable (back to shelf)'),
+                  value: restockable,
+                  onChanged: (v) => setD(() => restockable = v),
+                ),
+                TextField(
+                  controller: reasonCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                if (widget.store.currentUserRole == 'WORKER') ...[
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const Key('return_pin_field'),
+                    controller: pinCtrl,
+                    maxLength: 4,
+                    keyboardType: TextInputType.number,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Supervisor / Owner PIN *',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ],
+                if (err != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    err!,
+                    style: const TextStyle(
+                      color: TmgColors.statusRed,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const Key('confirm_return_btn'),
+              onPressed: () {
+                final res = widget.store.processReceiptReturn(
+                  receiptId: r.id,
+                  itemName: item.name,
+                  quantityReturned: int.tryParse(qtyCtrl.text.trim()) ?? 0,
+                  refundAmountUGX: double.tryParse(amtCtrl.text.trim()) ?? -1,
+                  isRestockable: restockable,
+                  reason: reasonCtrl.text.trim(),
+                  supervisorPin: pinCtrl.text.trim(),
+                  operationId: opId,
+                );
+                if (res != null) {
+                  setD(() => err = res);
+                  return;
+                }
+                Navigator.pop(dCtx);
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Return processed for ${r.receiptNumber}.'),
+                  ),
+                );
+              },
+              child: const Text('Confirm Return'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showBrandInteractionPolicyDialog() {
     final biz = widget.store.activeBusiness;
     final policy = CustomerServiceHubEngine.policyForBusiness(biz);
@@ -791,6 +949,18 @@ class _PosReceiptsAndCustomersSheetState
                                               r,
                                             ),
                                       ),
+                                      if (r.status == ReceiptStatus.completed)
+                                        IconButton(
+                                          key: Key(
+                                            'return_receipt_btn_${r.id}',
+                                          ),
+                                          icon: const Icon(
+                                            Icons.assignment_return,
+                                            color: TmgColors.executiveGreen,
+                                          ),
+                                          tooltip: 'Return / Refund',
+                                          onPressed: () => _showReturnDialog(r),
+                                        ),
                                       if (r.status == ReceiptStatus.completed)
                                         IconButton(
                                           key: Key('void_receipt_btn_${r.id}'),
