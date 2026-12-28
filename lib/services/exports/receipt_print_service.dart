@@ -181,7 +181,10 @@ class ReceiptPrintService {
                           pw.Expanded(
                             child: pw.Text(
                               '${line.quantity}x ${line.name}',
-                              style: const pw.TextStyle(fontSize: 9),
+                              style: pw.TextStyle(
+                                fontSize: 9,
+                                fontWeight: pw.FontWeight.bold,
+                              ),
                             ),
                           ),
                           pw.Text(
@@ -252,7 +255,7 @@ class ReceiptPrintService {
                     'TOTAL:',
                     style: pw.TextStyle(
                       fontWeight: pw.FontWeight.bold,
-                      fontSize: 11,
+                      fontSize: 13,
                     ),
                   ),
                   pw.Text(
@@ -309,6 +312,7 @@ class ReceiptPrintService {
       isGlobal: isGlobal,
     );
     await Printing.layoutPdf(
+      format: PdfPageFormat.roll80,
       name: 'Receipt_${receipt.receiptNumber}',
       onLayout: (PdfPageFormat format) async => bytes,
     );
