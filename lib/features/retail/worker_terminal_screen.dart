@@ -1,4 +1,4 @@
-﻿import '../../services/security/tmg_workspace_authorization_service.dart';
+import '../../services/security/tmg_workspace_authorization_service.dart';
 import '../../core/utils/country_dial_service.dart';
 import '../../widgets/country_phone_field.dart';
 import '../../services/pos/pos_receipt_security_service.dart';
@@ -893,8 +893,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: visibleItems.length,
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 340,
-                    mainAxisExtent: 148,
+                    maxCrossAxisExtent: 200,
+                    mainAxisExtent: 178,
                     crossAxisSpacing: 8,
                     mainAxisSpacing: 8,
                   ),
@@ -937,19 +937,79 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         onTap: out
                             ? null
                             : () => widget.store.addToCart(item, 1),
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ProductPhotoHelper.buildThumbnail(
-                                item.imageUrl,
-                                size: 48,
-                                itemName: item.name,
-                                category: item.category,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Stack(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(14),
+                                  ),
+                                  child: ProductPhotoHelper.buildBanner(
+                                    item.imageUrl,
+                                    height: 92,
+                                    itemName: item.name,
+                                    category: item.category,
+                                  ),
+                                ),
+                                if (inCartQty > 0)
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: TmgColors.primaryNavy,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        '$inCartQty',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                Positioned(
+                                  left: 6,
+                                  bottom: 6,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.92,
+                                      ),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      badgeLabel,
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: badgeColor,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  8,
+                                  10,
+                                  8,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -959,89 +1019,26 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w800,
-                                        fontSize: 13.5,
+                                        fontSize: 13,
                                         height: 1.15,
                                       ),
                                     ),
-                                    const SizedBox(height: 3),
+                                    const Spacer(),
                                     Text(
                                       '${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w900,
                                         fontSize: 12.5,
                                         color: TmgColors.primaryNavy,
                                       ),
                                     ),
-                                    const SizedBox(height: 5),
-                                    Wrap(
-                                      spacing: 5,
-                                      runSpacing: 3,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 1.5,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: badgeColor.withValues(
-                                              alpha: 0.12,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              4,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            badgeLabel,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w800,
-                                              color: badgeColor,
-                                            ),
-                                          ),
-                                        ),
-                                        if (inCartQty > 0)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 1.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: TmgColors.primaryNavy,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              'IN CART \u00D7$inCartQty',
-                                              style: const TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w900,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: TmgColors.primaryNavy,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                  ),
-                                  minimumSize: const Size(0, 36),
-                                ),
-                                onPressed: out
-                                    ? null
-                                    : () => widget.store.addToCart(item, 1),
-                                child: Text(out ? 'Out' : '+ Add'),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -2544,4 +2541,3 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     );
   }
 }
-

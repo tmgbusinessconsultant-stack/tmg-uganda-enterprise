@@ -392,4 +392,63 @@ class ProductPhotoHelper {
       ),
     );
   }
+
+  static Widget buildBanner(
+    String? rawUrl, {
+    double height = 92,
+    String? itemName,
+    String? category,
+  }) {
+    final clean = sanitizeImageSource(rawUrl);
+    Widget img(Widget w) =>
+        SizedBox(height: height, width: double.infinity, child: w);
+    if (clean.startsWith('data:image/')) {
+      final bytes = _decodeDataUri(clean);
+      if (bytes != null && bytes.isNotEmpty) {
+        return img(
+          Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            cacheWidth: 480,
+            errorBuilder: (a, b, s) =>
+                _bannerPlaceholder(height, itemName, category),
+          ),
+        );
+      }
+    }
+    if (clean.startsWith('http')) {
+      return img(
+        Image.network(
+          clean,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          cacheWidth: 480,
+          errorBuilder: (a, b, s) =>
+              _bannerPlaceholder(height, itemName, category),
+        ),
+      );
+    }
+    return _bannerPlaceholder(height, itemName, category);
+  }
+
+  static Widget _bannerPlaceholder(
+    double height,
+    String? itemName,
+    String? category,
+  ) {
+    final spec = _resolveVisualSpec(itemName, category);
+    return Container(
+      height: height,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [spec.primary, spec.secondary],
+        ),
+      ),
+      child: Icon(spec.icon, color: Colors.white, size: 44),
+    );
+  }
 }
