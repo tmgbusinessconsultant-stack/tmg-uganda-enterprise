@@ -565,23 +565,27 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   ),
                 ),
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                icon: const Icon(
-                  Icons.build_circle_outlined,
-                  color: TmgColors.primaryNavy,
-                ),
-                tooltip: 'Repair Job Tickets & Spare Parts',
-                onPressed: () => showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => RepairJobTicketSheet(
-                    store: widget.store,
-                    branchId: branch.id,
+              if (config.supportsRepairJobs)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  icon: const Icon(
+                    Icons.build_circle_outlined,
+                    color: TmgColors.primaryNavy,
+                  ),
+                  tooltip: 'Repair Job Tickets & Spare Parts',
+                  onPressed: () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => RepairJobTicketSheet(
+                      store: widget.store,
+                      branchId: branch.id,
+                    ),
                   ),
                 ),
-              ),
               if (TelecomCounterService.isEnabledForBusiness(
                 businessId: widget.store.activeBusiness.id,
                 businessType: widget.store.activeBusiness.businessType,

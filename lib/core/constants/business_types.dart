@@ -28,6 +28,7 @@ class BusinessTypeConfig {
   final bool trackBatchNumber;
   final bool trackWorkerCommission;
   final bool defaultTrackStock;
+  final bool supportsRepairJobs;
   final List<String> defaultCategories;
   final List<String> consultingKPIs;
 
@@ -49,6 +50,7 @@ class BusinessTypeConfig {
     required this.trackBatchNumber,
     required this.trackWorkerCommission,
     required this.defaultTrackStock,
+    this.supportsRepairJobs = false,
     required this.defaultCategories,
     required this.consultingKPIs,
     this.customerLabel = 'Customer',
@@ -138,6 +140,7 @@ class BusinessTypeConfig {
       trackExpiry: false,
       trackBatchNumber: false,
       trackWorkerCommission: true,
+      supportsRepairJobs: true,
       defaultTrackStock: false,
       defaultCategories: ['Standard Service', 'VIP / Express', 'Repairs & Maintenance', 'Consultation', 'Add-Ons'],
       consultingKPIs: ['Staff Performance & Commission Ranking', 'Busiest Days for Staffing Shifts', 'Service Profit Margin'],
