@@ -527,12 +527,13 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                            color: TmgColors.primaryNavy,
                           ),
                         ),
                         Text(
-                          '${config.title} (${branch.openTime} - ${branch.closeTime})',
+                          '${config.title} (${branch.openTime} - ${branch.closeTime}) \u2022 ${widget.store.isCloudConnected ? 'Online' : 'Offline'}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
