@@ -327,11 +327,11 @@ void main() {
     },
   );
 
-  for (final width in [375.0, 768.0, 1024.0, 1440.0]) {
+  for (final size in [const Size(360, 800), const Size(600, 900), const Size(840, 900), const Size(1200, 900), const Size(800, 400)]) {
     testWidgets(
-      '4. Responsive Cashier layout renders without overflow at ${width.toInt()}px width',
+      '4. Responsive Cashier layout no overflow at ${size.width.toInt()}x${size.height.toInt()}',
       (tester) async {
-        tester.view.physicalSize = Size(width, 900);
+        tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
@@ -344,6 +344,7 @@ void main() {
         await tester.pump();
         await _unlockTerminal(tester, '4729');
 
+        expect(find.byIcon(Icons.build_circle_outlined), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
