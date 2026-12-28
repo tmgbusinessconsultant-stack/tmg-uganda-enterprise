@@ -864,126 +864,143 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   ),
                 )
               else
-                ...visibleItems.map((item) {
-                  final out = item.isOutOfStock;
-                  final low = item.trackStock && item.isLowStock && !out;
-                  final inCartQty = cartItems
-                      .where((c) => c.item.id == item.id)
-                      .fold<int>(0, (s, c) => s + c.quantity);
-                  final stockText = item.trackStock
-                      ? '(${item.stockQty} left)'
-                      : '(Open / Service)';
-                  final badgeLabel = out
-                      ? 'OUT OF STOCK'
-                      : low
-                      ? 'LOW: ${item.stockQty}'
-                      : item.trackStock
-                      ? '${item.stockQty} IN STOCK'
-                      : 'SERVICE';
-                  final badgeColor = out
-                      ? TmgColors.statusRed
-                      : low
-                      ? Colors.orange.shade800
-                      : item.trackStock
-                      ? TmgColors.statusGreen
-                      : Colors.indigo;
-                  return Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(
-                        color: inCartQty > 0
-                            ? TmgColors.primaryNavy
-                            : Colors.grey.shade200,
-                        width: inCartQty > 0 ? 1.5 : 1.0,
+                GridView.builder(
+                  key: const Key('pos_catalog_grid'),
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: visibleItems.length,
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 360,
+                    mainAxisExtent: 96,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                  ),
+                  itemBuilder: (context, index) {
+                    final item = visibleItems[index];
+                    final out = item.isOutOfStock;
+                    final low = item.trackStock && item.isLowStock && !out;
+                    final inCartQty = cartItems
+                        .where((c) => c.item.id == item.id)
+                        .fold<int>(0, (s, c) => s + c.quantity);
+                    final stockText = item.trackStock
+                        ? '(${item.stockQty} left)'
+                        : '(Open / Service)';
+                    final badgeLabel = out
+                        ? 'OUT OF STOCK'
+                        : low
+                        ? 'LOW: ${item.stockQty}'
+                        : item.trackStock
+                        ? '${item.stockQty} IN STOCK'
+                        : 'SERVICE';
+                    final badgeColor = out
+                        ? TmgColors.statusRed
+                        : low
+                        ? Colors.orange.shade800
+                        : item.trackStock
+                        ? TmgColors.statusGreen
+                        : Colors.indigo;
+                    return Card(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(
+                          color: inCartQty > 0
+                              ? TmgColors.primaryNavy
+                              : Colors.grey.shade200,
+                          width: inCartQty > 0 ? 1.5 : 1.0,
+                        ),
                       ),
-                    ),
-                    child: ListTile(
-                      dense: true,
-                      leading: ProductPhotoHelper.buildThumbnail(
-                        item.imageUrl,
-                        size: 44,
-                        itemName: item.name,
-                        category: item.category,
-                      ),
-                      title: Text(
-                        '${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 160),
-                              child: Text(
-                                '${item.category}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 ${item.barcode}" : ""}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: badgeColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                badgeLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: badgeColor,
+                      child: ListTile(
+                        dense: true,
+                        leading: ProductPhotoHelper.buildThumbnail(
+                          item.imageUrl,
+                          size: 44,
+                          itemName: item.name,
+                          category: item.category,
+                        ),
+                        title: Text(
+                          '${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 160,
+                                ),
+                                child: Text(
+                                  '${item.category}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 ${item.barcode}" : ""}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11),
                                 ),
                               ),
-                            ),
-                            if (inCartQty > 0)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
                                   vertical: 1.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: TmgColors.primaryNavy,
+                                  color: badgeColor.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
-                                  'IN CART \u00D7$inCartQty',
-                                  style: const TextStyle(
+                                  badgeLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    color: badgeColor,
                                   ),
                                 ),
                               ),
-                          ],
+                              if (inCartQty > 0)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: TmgColors.primaryNavy,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'IN CART \u00D7$inCartQty',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      trailing: IconButton(
-                        icon: Icon(
-                          out
-                              ? Icons.remove_shopping_cart
-                              : Icons.add_shopping_cart,
-                          color: out
-                              ? TmgColors.statusRed
-                              : TmgColors.statusGreen,
+                        trailing: IconButton(
+                          icon: Icon(
+                            out
+                                ? Icons.remove_shopping_cart
+                                : Icons.add_shopping_cart,
+                            color: out
+                                ? TmgColors.statusRed
+                                : TmgColors.statusGreen,
+                          ),
+                          onPressed: out
+                              ? null
+                              : () => widget.store.addToCart(item, 1),
                         ),
-                        onPressed: out
+                        onTap: out
                             ? null
                             : () => widget.store.addToCart(item, 1),
                       ),
-                      onTap: out ? null : () => widget.store.addToCart(item, 1),
-                    ),
-                  );
-                }),
+                    );
+                  },
+                ),
               const SizedBox(height: 12),
               Card(
                 color: Colors.blueGrey.shade50,
