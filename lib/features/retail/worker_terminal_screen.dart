@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/tmg_breakpoints.dart';
 import '../../models/business_model.dart';
 import '../../models/message_model.dart';
 import '../../models/pos_receipt_model.dart';
@@ -517,7 +518,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     final finalPayable = taxBreakdown.grossTotal;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 840;
+        final wide = constraints.maxWidth >= TmgBreakpoints.expanded;
         final headerChildren = <Widget>[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2126,7 +2127,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           ),
                         ),
                         SizedBox(
-                          width: 400,
+                          width: TmgBreakpoints.fixedPaneWidth(constraints.maxWidth),
                           child: ListView(
                             padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
                             children: cartChildren,
