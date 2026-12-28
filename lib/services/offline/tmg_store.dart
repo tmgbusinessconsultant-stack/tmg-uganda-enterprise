@@ -1,4 +1,4 @@
-import '../../models/delivery_company_models.dart';
+﻿import '../../models/delivery_company_models.dart';
 import '../logistics/delivery_company_fleet_service.dart';
 import '../marketplace/customer_marketplace_service.dart';
 import '../finance/financial_reconciliation_service.dart';
@@ -6652,6 +6652,110 @@ class TmgStore extends ChangeNotifier {
         );
     }
 
+    final rawStockTransfers = _box!.get('stock_transfers_v2') as List?;
+    if (rawStockTransfers != null) {
+      allStockTransfers
+        ..clear()
+        ..addAll(
+          rawStockTransfers.map(
+            (e) =>
+                StockTransferModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawSaleReturns = _box!.get('sale_returns_v2') as List?;
+    if (rawSaleReturns != null) {
+      allSaleReturns
+        ..clear()
+        ..addAll(
+          rawSaleReturns.map(
+            (e) => SaleReturnModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawSaccoMembers = _box!.get('sacco_members_v3') as List?;
+    if (rawSaccoMembers != null) {
+      allSaccoMembers
+        ..clear()
+        ..addAll(
+          rawSaccoMembers.map(
+            (e) =>
+                SaccoMemberModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawSaccoLoans = _box!.get('sacco_loans_v3') as List?;
+    if (rawSaccoLoans != null) {
+      allSaccoLoans
+        ..clear()
+        ..addAll(
+          rawSaccoLoans.map(
+            (e) => SaccoLoanModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawRentalUnits = _box!.get('rental_units_v3') as List?;
+    if (rawRentalUnits != null) {
+      allRentalUnits
+        ..clear()
+        ..addAll(
+          rawRentalUnits.map(
+            (e) => RentalUnitModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawRentPayments = _box!.get('rent_payments_v3') as List?;
+    if (rawRentPayments != null) {
+      allRentPayments
+        ..clear()
+        ..addAll(
+          rawRentPayments.map(
+            (e) =>
+                RentPaymentModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawPrescriptions = _box!.get('prescriptions_v4') as List?;
+    if (rawPrescriptions != null) {
+      allPrescriptions
+        ..clear()
+        ..addAll(
+          rawPrescriptions.map(
+            (e) => PharmacyPrescriptionModel.fromMap(
+              Map<String, dynamic>.from(e as Map),
+            ),
+          ),
+        );
+    }
+    final rawSchoolStudents = _box!.get('school_students_v4') as List?;
+    if (rawSchoolStudents != null) {
+      allSchoolStudents
+        ..clear()
+        ..addAll(
+          rawSchoolStudents.map(
+            (e) =>
+                SchoolStudentModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawRestaurantOrders = _box!.get('restaurant_orders_v4') as List?;
+    if (rawRestaurantOrders != null) {
+      allRestaurantOrders
+        ..clear()
+        ..addAll(
+          rawRestaurantOrders.map(
+            (e) => RestaurantOrderModel.fromMap(
+              Map<String, dynamic>.from(e as Map),
+            ),
+          ),
+        );
+    }
+    final rawLockedPeriods = _box!.get('locked_financial_periods_v1') as List?;
+    if (rawLockedPeriods != null) {
+      lockedFinancialPeriods
+        ..clear()
+        ..addAll(rawLockedPeriods.map((e) => e.toString()));
+    }
     final rawWtar = _box!.get('water_tariffs_v2') as List?;
     if (rawWtar != null) {
       allWaterTariffs
@@ -11796,3 +11900,4 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 }
+
