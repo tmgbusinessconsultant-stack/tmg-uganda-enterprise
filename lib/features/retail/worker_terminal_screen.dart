@@ -223,9 +223,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             SnackBar(
               backgroundColor: TmgColors.statusRed,
               content: Text(
-                'Cash tendered is less than cash due (' +
-                    widget.store.formatMoney(cashDue) +
-                    ').',
+                'Cash tendered is less than cash due (${widget.store.formatMoney(cashDue)}).',
               ),
             ),
           );
@@ -1093,8 +1091,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   ),
                                 );
                                 if (picked == null ||
-                                    picked >= _heldOrders.length)
+                                    picked >= _heldOrders.length) {
                                   return;
+                                }
                                 final last = _heldOrders.removeAt(picked);
                                 _persistHeld();
                                 widget.store.clearCart();
@@ -1652,11 +1651,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
                             labelText:
-                                'Amount via ' +
-                                _splitMethod.displayName +
-                                ' (rest via ' +
-                                _paymentMethod.displayName +
-                                ')',
+                                'Amount via ${_splitMethod.displayName} (rest via ${_paymentMethod.displayName})',
                             border: const OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -1783,17 +1778,16 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 : finalPayable;
                             final tendered =
                                 double.tryParse(_tenderedCtrl.text) ?? 0;
-                            if (_tenderedCtrl.text.trim().isEmpty)
+                            if (_tenderedCtrl.text.trim().isEmpty) {
                               return const SizedBox.shrink();
+                            }
                             final diff = tendered - due;
                             return Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(
                                 diff >= 0
-                                    ? 'CHANGE DUE: ' +
-                                          widget.store.formatMoney(diff)
-                                    : 'STILL OWED: ' +
-                                          widget.store.formatMoney(-diff),
+                                    ? 'CHANGE DUE: ${widget.store.formatMoney(diff)}'
+                                    : 'STILL OWED: ${widget.store.formatMoney(-diff)}',
                                 key: const Key('pos_change_due_text'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
