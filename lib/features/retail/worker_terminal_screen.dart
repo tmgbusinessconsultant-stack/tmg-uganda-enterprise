@@ -886,7 +886,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               itemCount: visibleItems.length,
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 200,
-                mainAxisExtent: 202,
+                mainAxisExtent: 234,
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
               ),
@@ -1005,121 +1005,109 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   ),
                                 ),
                                 const Spacer(),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: Text(
-                                          widget.store.formatMoney(
-                                            item.sellingPriceUGX,
-                                          ),
-                                          maxLines: 1,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
-                                            fontSize: 13.5,
-                                            color: TmgColors.primaryNavy,
-                                          ),
-                                        ),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    widget.store.formatMoney(
+                                      item.sellingPriceUGX,
+                                    ),
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                      color: TmgColors.primaryNavy,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                if (inCartQty == 0)
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: out
+                                          ? Colors.grey
+                                          : TmgColors.statusGreen,
+                                      minimumSize: const Size(
+                                        double.infinity,
+                                        44,
+                                      ),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      padding: EdgeInsets.zero,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(11),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
-                                    if (inCartQty == 0)
-                                      FilledButton(
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor: out
-                                              ? Colors.grey
-                                              : TmgColors.statusGreen,
-                                          minimumSize: const Size(72, 38),
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                        ),
-                                        onPressed: out
-                                            ? null
-                                            : () => widget.store.addToCart(
-                                                item,
-                                                1,
-                                              ),
-                                        child: Text(
-                                          out ? 'Out' : '+ Add',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      )
-                                    else
-                                      Container(
-                                        height: 38,
-                                        width: 104,
-                                        decoration: BoxDecoration(
-                                          color: TmgColors.primaryNavy,
-                                          borderRadius: BorderRadius.circular(
-                                            10,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            IconButton(
-                                              visualDensity:
-                                                  VisualDensity.compact,
-                                              padding: EdgeInsets.zero,
-                                              constraints: const BoxConstraints(
-                                                minWidth: 34,
-                                                minHeight: 38,
-                                              ),
-                                              icon: const Icon(
+                                    onPressed: out
+                                        ? null
+                                        : () => widget.store.addToCart(item, 1),
+                                    child: Text(
+                                      out ? 'Out of Stock' : '+ Add',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.white,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: TmgColors.primaryNavy,
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: InkWell(
+                                            onTap: () => widget.store
+                                                .removeFromCart(item.id),
+                                            child: const SizedBox(
+                                              height: 44,
+                                              child: Icon(
                                                 Icons.remove,
                                                 color: Colors.white,
-                                                size: 19,
-                                              ),
-                                              onPressed: () => widget.store
-                                                  .removeFromCart(item.id),
-                                            ),
-                                            Text(
-                                              '$inCartQty',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.w900,
-                                                fontSize: 15,
+                                                size: 22,
                                               ),
                                             ),
-                                            IconButton(
-                                              visualDensity:
-                                                  VisualDensity.compact,
-                                              padding: EdgeInsets.zero,
-                                              constraints: const BoxConstraints(
-                                                minWidth: 34,
-                                                minHeight: 38,
-                                              ),
-                                              icon: const Icon(
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          width: 36,
+                                          child: Text(
+                                            '$inCartQty',
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: InkWell(
+                                            onTap:
+                                                item.trackStock &&
+                                                    inCartQty >= item.stockQty
+                                                ? null
+                                                : () => widget.store.addToCart(
+                                                    item,
+                                                    1,
+                                                  ),
+                                            child: const SizedBox(
+                                              height: 44,
+                                              child: Icon(
                                                 Icons.add,
                                                 color: Colors.white,
-                                                size: 19,
+                                                size: 22,
                                               ),
-                                              onPressed:
-                                                  item.trackStock &&
-                                                      inCartQty >= item.stockQty
-                                                  ? null
-                                                  : () => widget.store
-                                                        .addToCart(item, 1),
                                             ),
-                                          ],
+                                          ),
                                         ),
-                                      ),
-                                  ],
-                                ),
+                                      ],
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
