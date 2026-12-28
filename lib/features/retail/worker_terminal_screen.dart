@@ -443,7 +443,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusGreen,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 15,
+              ),
             ),
             onPressed: () {
               final entered = _pinCtrl.text.trim();
@@ -1821,13 +1828,40 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           ],
                         ),
                       ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'TOTAL TO PAY: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                        color: TmgColors.deepNavy,
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: TmgColors.primaryNavy,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'TOTAL TO PAY:\n${_paymentMethod.displayName}',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            widget.store.formatMoney(finalPayable),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 20,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 8),
