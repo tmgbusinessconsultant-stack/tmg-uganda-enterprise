@@ -897,9 +897,6 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 final inCartQty = cartItems
                     .where((c) => c.item.id == item.id)
                     .fold<int>(0, (s, c) => s + c.quantity);
-                final stockText = item.trackStock
-                    ? '(${item.stockQty} left)'
-                    : '(Open / Service)';
                 final badgeLabel = out
                     ? 'OUT OF STOCK'
                     : low
