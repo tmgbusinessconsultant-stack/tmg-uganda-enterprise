@@ -518,7 +518,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 1024;
-        final catalogChildren = <Widget>[
+        final headerChildren = <Widget>[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -770,6 +770,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               ),
             ],
           ),
+        ];
+        final searchChildren = <Widget>[
           const SizedBox(height: 10),
           TextField(
             controller: _searchCtrl,
@@ -868,6 +870,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               ),
             ),
           ],
+        ];
+        final gridChildren = <Widget>[
           const SizedBox(height: 10),
           if (visibleItems.isEmpty)
             Card(
@@ -2108,7 +2112,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           child: ListView(
                             controller: _scrollCtrl,
                             padding: const EdgeInsets.all(16),
-                            children: catalogChildren,
+                            children: [
+                              ...headerChildren,
+                              ...searchChildren,
+                              ...gridChildren,
+                            ],
                           ),
                         ),
                         SizedBox(
@@ -2120,13 +2128,27 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         ),
                       ],
                     )
-                  : ListView(
-                      controller: _scrollCtrl,
-                      padding: const EdgeInsets.all(16),
+                  : Column(
                       children: [
-                        ...catalogChildren,
-                        const SizedBox(height: 12),
-                        ...cartChildren,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                          child: Column(children: headerChildren),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                          child: Column(children: searchChildren),
+                        ),
+                        Expanded(
+                          child: ListView(
+                            controller: _scrollCtrl,
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            children: [
+                              ...gridChildren,
+                              const SizedBox(height: 12),
+                              ...cartChildren,
+                            ],
+                          ),
+                        ),
                       ],
                     ),
             ),
