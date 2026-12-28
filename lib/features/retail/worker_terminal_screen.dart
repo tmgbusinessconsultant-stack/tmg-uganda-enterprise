@@ -1681,6 +1681,22 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
                                 selectedColor: TmgColors.primaryNavy,
+                                avatar: Icon(
+                                  switch (pm) {
+                                    PaymentMethod.cash => Icons.payments,
+                                    PaymentMethod.mtnMomo =>
+                                      Icons.phone_android,
+                                    PaymentMethod.airtelMoney =>
+                                      Icons.phone_iphone,
+                                    PaymentMethod.bankCard => Icons.credit_card,
+                                    PaymentMethod.creditPayLater =>
+                                      Icons.schedule,
+                                  },
+                                  size: 16,
+                                  color: sel
+                                      ? Colors.white
+                                      : TmgColors.primaryNavy,
+                                ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                   vertical: 8,
