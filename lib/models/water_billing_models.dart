@@ -426,3 +426,37 @@ class WaterOverdueAgingReport {
     );
   }
 }
+
+class WaterBulkReadingModel {
+  final String id;
+  final String businessId;
+  final String zone;
+  final String periodLabel;
+  final double volumeM3;
+  final DateTime createdAt;
+  WaterBulkReadingModel({
+    required this.id,
+    this.businessId = '',
+    required this.zone,
+    required this.periodLabel,
+    required this.volumeM3,
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'zone': zone,
+    'periodLabel': periodLabel,
+    'volumeM3': volumeM3,
+    'createdAt': createdAt.toIso8601String(),
+  };
+  factory WaterBulkReadingModel.fromMap(Map<String, dynamic> m) =>
+      WaterBulkReadingModel(
+        id: m['id']?.toString() ?? '',
+        businessId: m['businessId']?.toString() ?? '',
+        zone: m['zone']?.toString() ?? '',
+        periodLabel: m['periodLabel']?.toString() ?? '',
+        volumeM3: (m['volumeM3'] as num?)?.toDouble() ?? 0,
+        createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+      );
+}

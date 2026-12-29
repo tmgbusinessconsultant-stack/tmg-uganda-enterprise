@@ -76,6 +76,67 @@ class _WaterCustomerListScreenState extends State<WaterCustomerListScreen> {
             ),
             actions: [
               IconButton(
+                tooltip: 'Bulk / Produced Volume (NRW)',
+                icon: const Icon(Icons.water_drop),
+                onPressed: () {
+                  final zone = TextEditingController();
+                  final period = TextEditingController();
+                  final vol = TextEditingController();
+                  showDialog<void>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Bulk meter reading'),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextField(
+                            controller: zone,
+                            decoration: const InputDecoration(
+                              labelText: 'Zone',
+                            ),
+                          ),
+                          TextField(
+                            controller: period,
+                            decoration: const InputDecoration(
+                              labelText: 'Period e.g. 2026-12',
+                            ),
+                          ),
+                          TextField(
+                            controller: vol,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Produced volume m3',
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Cancel'),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            final err = widget.store.addWaterBulkReading(
+                              zone: zone.text,
+                              periodLabel: period.text,
+                              volumeM3: double.tryParse(vol.text) ?? 0,
+                            );
+                            if (err != null) {
+                              ScaffoldMessenger.of(ctx)
+                                  .showSnackBar(SnackBar(content: Text(err)));
+                              return;
+                            }
+                            Navigator.pop(ctx);
+                          },
+                          child: const Text('Save'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              IconButton(
                 tooltip: 'Scan Meter QR / Barcode',
                 icon: const Icon(Icons.qr_code_scanner),
                 onPressed: () => Navigator.push(

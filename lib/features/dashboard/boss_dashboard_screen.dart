@@ -1110,6 +1110,10 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     final wk = WaterKpiEngine.compute(
                                       widget.store.waterBillsForActiveCompany(),
                                       operatingCost: cur.totalOperatingExpenses,
+                                      producedVolumeM3:
+                                          widget.store.totalProducedVolumeM3 > 0
+                                          ? widget.store.totalProducedVolumeM3
+                                          : null,
                                     );
                                     String pc(double v) =>
                                         '${(v * 100).toStringAsFixed(1)}%';
@@ -1117,7 +1121,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'COLLECTION EFFICIENCY',
                                       value: pc(wk.collectionEfficiency),
                                       deltaLabel:
-                                          'Overdue ${pc(wk.overdueShare)} \u00B7 Billed ${wk.billedVolumeM3.toStringAsFixed(1)} m3 \u00B7 O&M cover ${wk.omCostCoverage?.toStringAsFixed(2) ?? '-'} \u00B7 NRW no bulk reading',
+                                          'Overdue ${pc(wk.overdueShare)} \u00B7 Billed ${wk.billedVolumeM3.toStringAsFixed(1)} m3 \u00B7 O&M cover ${wk.omCostCoverage?.toStringAsFixed(2) ?? '-'} \u00B7 NRW ${wk.nrw == null ? 'no bulk reading' : pc(wk.nrw!)}',
                                       deltaGood: wk.collectionEfficiency >= 0.9,
                                       valueColor: wk.collectionEfficiency >= 0.9
                                           ? TmgColors.positive

@@ -1146,6 +1146,7 @@ class TmgStore extends ChangeNotifier {
   final List<WaterTariffModel> allWaterTariffs = [];
   final List<WaterMeterReadingModel> allWaterReadings = [];
   final List<WaterBillModel> allWaterBills = [];
+  final List<WaterBulkReadingModel> allWaterBulkReadings = [];
   final List<WaterRepairTicket> allWaterRepairTickets = [];
 
   List<WaterRepairTicket> waterRepairTicketsForActiveCompany({
@@ -7155,6 +7156,37 @@ class TmgStore extends ChangeNotifier {
             (billingPeriod == null || r.billingPeriod == billingPeriod),
       )
       .toList();
+  List<WaterBulkReadingModel> get waterBulkReadings => allWaterBulkReadings
+      .where((e) => e.businessId == activeBusinessId)
+      .toList();
+  double get totalProducedVolumeM3 =>
+      waterBulkReadings.fold(0.0, (a, e) => a + e.volumeM3);
+  String? addWaterBulkReading({
+    required String zone,
+    required String periodLabel,
+    required double volumeM3,
+  }) {
+    if (zone.trim().isEmpty || periodLabel.trim().isEmpty) {
+      return 'Enter zone and period.';
+    }
+    if (volumeM3 <= 0) {
+      return 'Volume must be above 0.';
+    }
+    allWaterBulkReadings.add(
+      WaterBulkReadingModel(
+        id: 'bulk_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        zone: zone.trim(),
+        periodLabel: periodLabel.trim(),
+        volumeM3: volumeM3,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
   List<WaterBillModel> waterBillsForActiveCompany({
     String? customerId,
     String? billingPeriod,
@@ -8016,6 +8048,18 @@ class TmgStore extends ChangeNotifier {
           ),
         );
     }
+    final rawBulk = _box!.get('water_bulk_readings_v1') as List?;
+    if (rawBulk != null) {
+      allWaterBulkReadings
+        ..clear()
+        ..addAll(
+          rawBulk.map(
+            (e) => WaterBulkReadingModel.fromMap(
+              Map<String, dynamic>.from(e as Map),
+            ),
+          ),
+        );
+    }
     final rawWbill = _box!.get('water_bills_v2') as List?;
     if (rawWbill != null) {
       allWaterBills
@@ -8471,6 +8515,10 @@ class TmgStore extends ChangeNotifier {
         await _box!.put(
           'water_readings_v2',
           allWaterReadings.map((e) => e.toMap()).toList(),
+        );
+        await _box!.put(
+          'water_bulk_readings_v1',
+          allWaterBulkReadings.map((e) => e.toMap()).toList(),
         );
         await _box!.put(
           'water_bills_v2',
