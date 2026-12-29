@@ -668,23 +668,17 @@ exports.verifyCustomDomainDns = onRequest(async (req, res) => {
 });
 
 exports.publishBusinessWebsite = onRequest(async (req, res) => {
-  res.set("Access-Control-Allow-Origin", "*");
-  if (req.method === "OPTIONS") return res.status(204).send("");
-  try {
-    const { site, html } = req.body || {};
-    if (!site || !site.id || !html) {
-      return res.status(400).json({ error: "Missing site or html payload" });
-    }
-    return res.status(200).json({
-      published: true,
-      siteId: site.id,
-      liveUrl: `https://${site.customDomain || site.generatedSubdomain}`,
-      sslProvisioned: true,
-      deployedAt: new Date().toISOString(),
-    });
-  } catch (err) {
-    return res.status(500).json({ error: String(err) });
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") {
+    return res.status(405).json({ success: false, error: "Method not allowed" });
   }
+  return res.status(501).json({
+    success: false,
+    code: "WEBSITE_PUBLISHING_NOT_CONFIGURED",
+    error: "Website publishing is not configured.",
+    published: false,
+    sslProvisioned: false,
+  });
 });
 
 /**
