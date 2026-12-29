@@ -1108,7 +1108,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'EXPIRY EXPOSURE \u226490D',
                                       value: pc(pk.expiryExposure),
                                       deltaLabel:
-                                          'Fill ${pk.fillRate == null ? 'no Rx yet' : pc(pk.fillRate!)} \u00B7 Stockout ${pc(pk.base.stockoutRate)} \u00B7 Turnover ${pk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead stock ${pc(pk.deadStockShare)}',
+                                          'Fill ${pk.fillRate == null ? 'no Rx yet' : pc(pk.fillRate!)} \u00B7 Stockout ${pc(pk.base.stockoutRate)} \u00B7 Turnover ${pk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead stock ${pc(pk.deadStockShare)} \u00B7 Expired ${pk.expiredValue.toStringAsFixed(0)} \u00B7 \u226430d ${pk.expiry30Value.toStringAsFixed(0)} \u00B7 No expiry date ${pc(pk.noExpiryShare)}',
                                       deltaGood:
                                           pk.expiryExposure <= 0.05 &&
                                           pk.expiredShare == 0,

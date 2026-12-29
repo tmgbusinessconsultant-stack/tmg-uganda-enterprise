@@ -32,6 +32,8 @@ void main() {
     expect(k.deadStockShare, 0.5);
     expect(k.expiredShare, 0);
     expect(k.base.stockoutRate, 0);
+    expect(k.expiry30Value, 1000);
+    expect(k.noExpiryShare, 0);
   });
 
   test('true fill rate counts unfilled', () {
@@ -54,5 +56,10 @@ void main() {
     );
     expect(k.fillRate, closeTo(0.625, 1e-9));
     expect(PharmacyKpiEngine.compute([]).fillRate, isNull);
+    final q = PharmacyKpiEngine.compute([], prescriptions: [
+      PharmacyPrescriptionModel(id: 'q', patientName: 'P', medicinesSummary: 'M', totalFeeUGX: 0, status: 'partial',
+        lines: [PharmacyRxLine(prescribedText: 'A', qtyPrescribed: 10, qtyDispensed: 9), PharmacyRxLine(prescribedText: 'B', qtyPrescribed: 10, qtyDispensed: 0)]),
+    ]);
+    expect(q.fillRate, closeTo(0.45, 1e-9));
   });
 }
