@@ -32,4 +32,24 @@ class MarketplaceOrderService {
     }
     return data['status']?.toString() ?? 'RESERVED';
   }
+
+  static Future<String> transitionOrder(String orderId, String status) async {
+    final token = await FirebaseAuth.instance.currentUser?.getIdToken(true);
+    if (token == null || token.isEmpty) throw Exception('Sign in first.');
+    final res = await http
+        .post(
+          Uri.parse('$_baseUrl/api/marketplace/orders/$orderId/transition'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'status': status}),
+        )
+        .timeout(const Duration(seconds: 60));
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode != 200) {
+      throw Exception(data['error']?.toString() ?? 'Update failed');
+    }
+    return data['status']?.toString() ?? status;
+  }
 }

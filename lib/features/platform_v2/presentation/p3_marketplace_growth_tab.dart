@@ -20,6 +20,7 @@ import '../../../models/business_model.dart';
 import '../services/marketplace_url_service.dart';
 import '../services/marketplace_analytics_engine.dart';
 import 'widgets/marketplace_listing_card.dart';
+import 'widgets/marketplace_orders_panel.dart';
 import '../services/marketplace_ai_assistant_service.dart';
 import '../services/marketplace_discovery_service.dart';
 import '../services/marketplace_publication_policy.dart';
@@ -2687,6 +2688,14 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
+                        ButtonSegment(
+                          value: 3,
+                          icon: const Icon(Icons.receipt_long, size: 16),
+                          label: const Text(
+                            'Orders',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
                       ],
                       selected: {dialogTab},
                       onSelectionChanged: (s) =>
@@ -2832,6 +2841,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           );
                         },
                       ),
+                    ] else if (dialogTab == 3) ...[
+                      MarketplaceOrdersPanel(businessId: biz.id),
                     ] else if (dialogTab == 1) ...[
                       Builder(
                         builder: (_) {
