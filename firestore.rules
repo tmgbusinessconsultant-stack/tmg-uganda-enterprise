@@ -616,6 +616,21 @@ service cloud.firestore {
       }
     }
 
+    match /marketplace_orders/{orderId} {
+      allow read: if isSignedIn() && (
+        isPlatformAdmin() ||
+        (resource.data.sellerBusinessId is string &&
+         hasTenantPermission(resource.data.sellerBusinessId, 'tenant.read')) ||
+        (resource.data.buyerBusinessId is string &&
+         resource.data.buyerBusinessId.size() > 0 &&
+         hasTenantPermission(resource.data.buyerBusinessId, 'tenant.read')) ||
+        (resource.data.buyerUid is string &&
+         resource.data.buyerUid.size() > 0 &&
+         resource.data.buyerUid == request.auth.uid)
+      );
+      allow write: if false;
+    }
+
     match /marketplace_sellers/{businessId} {
       allow read: if true;
       allow write: if isPlatformAdmin();

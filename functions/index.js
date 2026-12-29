@@ -1,9 +1,10 @@
 const crypto = require("crypto");
 const dns = require("dns").promises;
 const { onRequest } = require("firebase-functions/v2/https");
-const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentWritten, onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
+const { planReservation, orderTotal } = require("./order_engine");
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -1949,4 +1950,71 @@ exports.syncMarketingCampaignAnalytics = onRequest(
     db,
     getActiveLocalActorContext,
   })
+);
+
+// Order engine: buyer ACCEPTED -> marketplace_orders/{rfqId} (deterministic
+// id = idempotent) + atomic reservedQty increments. Insufficient tracked
+// stock creates STOCK_HOLD order with zero partial reservation.
+exports.onRfqAcceptedCreateOrder = onDocumentUpdated(
+  "marketplace_rfqs/{rfqId}",
+  async (event) => {
+    const before = event.data.before.data() || {};
+    const after = event.data.after.data() || {};
+    if (after.status !== "ACCEPTED" || before.status === "ACCEPTED") return;
+    const rfqId = String(event.params.rfqId);
+    const sellerBusinessId = String(after.sellerBusinessId || "");
+    if (!sellerBusinessId) return;
+    const items = Array.isArray(after.items) ? after.items : [];
+    const orderRef = db.collection("marketplace_orders").doc(rfqId);
+    await db.runTransaction(async (tx) => {
+      const existing = await tx.get(orderRef);
+      if (existing.exists) return;
+      const catalogById = {};
+      const itemRefs = {};
+      for (const raw of items) {
+        const pid = String(raw.productId || "");
+        if (!pid || itemRefs[pid]) continue;
+        itemRefs[pid] = db.collection("businesses").doc(sellerBusinessId)
+          .collection("catalog_items").doc(pid);
+        const snap = await tx.get(itemRefs[pid]);
+        if (snap.exists) catalogById[pid] = snap.data() || {};
+      }
+      const plan = planReservation(items, catalogById);
+      const now = new Date().toISOString();
+      tx.create(orderRef, {
+        orderId: rfqId,
+        rfqId,
+        sellerBusinessId,
+        buyerBusinessId: String(after.buyerBusinessId || ""),
+        buyerUid: String(after.buyerUid || ""),
+        buyerName: String(after.buyerName || ""),
+        buyerPhone: String(after.buyerPhone || ""),
+        buyerEmail: String(after.buyerEmail || ""),
+        currency: String(after.currency || "UGX"),
+        items,
+        totalAmount: Number(after.quotedTotalAmount || 0) > 0
+          ? Number(after.quotedTotalAmount) : orderTotal(items),
+        status: plan.hold ? "STOCK_HOLD" : "RESERVED",
+        paymentStatus: "UNPAID",
+        fulfillmentStatus: "PENDING",
+        reservation: plan.lines,
+        createdAtUtc: now,
+        updatedAtUtc: now,
+      });
+      if (!plan.hold) {
+        for (const line of plan.lines) {
+          if (line.state === "RESERVE") {
+            tx.update(itemRefs[line.productId], {
+              reservedQty: FieldValue.increment(line.qty),
+            });
+          }
+        }
+      }
+      tx.update(event.data.after.ref, {
+        orderId: rfqId,
+        orderStatus: plan.hold ? "STOCK_HOLD" : "RESERVED",
+        updatedAtUtc: now,
+      });
+    });
+  }
 );
