@@ -1,3 +1,66 @@
+class PharmacyRxLine {
+  final String catalogItemId;
+  final String prescribedText;
+  final String dispensedName;
+  final int qtyPrescribed;
+  int qtyDispensed;
+  final String batchNumber;
+  final DateTime? expiryDate;
+  final double unitPrice;
+  final String directions;
+  final bool isControlled;
+  PharmacyRxLine({
+    this.catalogItemId = '',
+    required this.prescribedText,
+    this.dispensedName = '',
+    required this.qtyPrescribed,
+    this.qtyDispensed = 0,
+    this.batchNumber = '',
+    this.expiryDate,
+    this.unitPrice = 0,
+    this.directions = '',
+    this.isControlled = false,
+  });
+  double get lineTotal => qtyDispensed * unitPrice;
+  bool get isComplete => qtyDispensed >= qtyPrescribed;
+  Map<String, dynamic> toMap() => {
+    'catalogItemId': catalogItemId,
+    'prescribedText': prescribedText,
+    'dispensedName': dispensedName,
+    'qtyPrescribed': qtyPrescribed,
+    'qtyDispensed': qtyDispensed,
+    'batchNumber': batchNumber,
+    'expiryDate': expiryDate?.toIso8601String(),
+    'unitPrice': unitPrice,
+    'directions': directions,
+    'isControlled': isControlled,
+  };
+  factory PharmacyRxLine.fromMap(Map<String, dynamic> m) => PharmacyRxLine(
+    catalogItemId: (m['catalogItemId'] as String?) ?? '',
+    prescribedText: (m['prescribedText'] as String?) ?? '',
+    dispensedName: (m['dispensedName'] as String?) ?? '',
+    qtyPrescribed: (m['qtyPrescribed'] as num?)?.toInt() ?? 0,
+    qtyDispensed: (m['qtyDispensed'] as num?)?.toInt() ?? 0,
+    batchNumber: (m['batchNumber'] as String?) ?? '',
+    expiryDate: m['expiryDate'] != null
+        ? DateTime.tryParse(m['expiryDate'] as String)
+        : null,
+    unitPrice: (m['unitPrice'] as num?)?.toDouble() ?? 0,
+    directions: (m['directions'] as String?) ?? '',
+    isControlled: (m['isControlled'] as bool?) ?? false,
+  );
+}
+
+enum RxStatus {
+  received,
+  verified,
+  prepared,
+  checked,
+  dispensed,
+  partial,
+  cancelled,
+}
+
 class PharmacyPrescriptionModel {
   final String id;
   final String businessId;
@@ -11,6 +74,28 @@ class PharmacyPrescriptionModel {
   final String currencyCode;
   bool isDispensed;
   final DateTime createdAt;
+  String status;
+  final String prescriberRegNo;
+  final String facility;
+  final int? patientAge;
+  final String patientSex;
+  final DateTime? rxDate;
+  final String payer;
+  final String memberNo;
+  double amountPaid;
+  String dispenserName;
+  String checkerName;
+  bool counselled;
+  String cancelReason;
+  final List<PharmacyRxLine> lines;
+  RxStatus get rxStatus => RxStatus.values.firstWhere(
+    (e) => e.name == status,
+    orElse: () => isDispensed ? RxStatus.dispensed : RxStatus.received,
+  );
+  bool get rxExpired =>
+      rxDate != null && DateTime.now().difference(rxDate!).inDays > 7;
+  double get balance => totalFeeUGX - amountPaid;
+  bool get hasControlled => lines.any((l) => l.isControlled);
 
   PharmacyPrescriptionModel({
     required this.id,
@@ -25,7 +110,22 @@ class PharmacyPrescriptionModel {
     this.currencyCode = 'USD',
     this.isDispensed = false,
     DateTime? createdAt,
-  }) : createdAt = createdAt ?? DateTime.now();
+    this.status = '',
+    this.prescriberRegNo = '',
+    this.facility = '',
+    this.patientAge,
+    this.patientSex = '',
+    this.rxDate,
+    this.payer = 'cash',
+    this.memberNo = '',
+    this.amountPaid = 0,
+    this.dispenserName = '',
+    this.checkerName = '',
+    this.counselled = false,
+    this.cancelReason = '',
+    List<PharmacyRxLine>? lines,
+  }) : createdAt = createdAt ?? DateTime.now(),
+       lines = lines ?? [];
 
   Map<String, dynamic> toMap() => {
     'id': id,
@@ -40,6 +140,20 @@ class PharmacyPrescriptionModel {
     'currencyCode': currencyCode,
     'isDispensed': isDispensed,
     'createdAt': createdAt.toIso8601String(),
+    'status': status,
+    'prescriberRegNo': prescriberRegNo,
+    'facility': facility,
+    'patientAge': patientAge,
+    'patientSex': patientSex,
+    'rxDate': rxDate?.toIso8601String(),
+    'payer': payer,
+    'memberNo': memberNo,
+    'amountPaid': amountPaid,
+    'dispenserName': dispenserName,
+    'checkerName': checkerName,
+    'counselled': counselled,
+    'cancelReason': cancelReason,
+    'lines': lines.map((l) => l.toMap()).toList(),
   };
 
   factory PharmacyPrescriptionModel.fromMap(Map<String, dynamic> m) =>
@@ -58,6 +172,27 @@ class PharmacyPrescriptionModel {
         createdAt: m['createdAt'] != null
             ? DateTime.tryParse(m['createdAt'] as String)
             : null,
+        status: (m['status'] as String?) ?? '',
+        prescriberRegNo: (m['prescriberRegNo'] as String?) ?? '',
+        facility: (m['facility'] as String?) ?? '',
+        patientAge: (m['patientAge'] as num?)?.toInt(),
+        patientSex: (m['patientSex'] as String?) ?? '',
+        rxDate: m['rxDate'] != null
+            ? DateTime.tryParse(m['rxDate'] as String)
+            : null,
+        payer: (m['payer'] as String?) ?? 'cash',
+        memberNo: (m['memberNo'] as String?) ?? '',
+        amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+        dispenserName: (m['dispenserName'] as String?) ?? '',
+        checkerName: (m['checkerName'] as String?) ?? '',
+        counselled: (m['counselled'] as bool?) ?? false,
+        cancelReason: (m['cancelReason'] as String?) ?? '',
+        lines: ((m['lines'] as List?) ?? [])
+            .map(
+              (e) =>
+                  PharmacyRxLine.fromMap(Map<String, dynamic>.from(e as Map)),
+            )
+            .toList(),
       );
 }
 
