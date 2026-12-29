@@ -352,7 +352,13 @@ service cloud.firestore {
           'roles',
           'permissions',
           'branchId',
-          'status'
+          'status',
+          'identityLinks',
+          'linkedCustomerId',
+          'linkedSupplierId',
+          'linkedDriverId',
+          'verifiedPhone',
+          'verifiedEmail'
         ]);
       allow write: if isPlatformAdmin();
     }
