@@ -42,6 +42,7 @@ import '../../services/analytics/water_kpi_engine.dart';
 import '../../services/analytics/pharmacy_kpi_engine.dart';
 import '../../services/analytics/restaurant_kpi_engine.dart';
 import '../../services/analytics/hardware_kpi_engine.dart';
+import '../../services/analytics/sacco_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -879,6 +880,25 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           '${rk.outOfStockSkus}/${rk.trackedSkus} SKUs out \u00B7 Sell-through ${pc(rk.sellThrough)} \u00B7 Margin ${pc(rk.grossMarginPct)} \u00B7 GMROI ${rk.gmroi.toStringAsFixed(2)}',
                                       deltaGood: rk.stockoutRate <= 0.02,
                                       valueColor: rk.stockoutRate > 0.02
+                                          ? TmgColors.negative
+                                          : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType == BusinessType.sacco)
+                                  () {
+                                    final sk = SaccoKpiEngine.compute(
+                                      widget.store.saccoMembers,
+                                      widget.store.saccoLoans,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'PAR30',
+                                      value: pc(sk.par30),
+                                      deltaLabel:
+                                          'L/D ${pc(sk.loanToDeposit)} \u00B7 Liquidity ${pc(sk.liquidity)} \u00B7 Collection ${pc(sk.collectionRate)}',
+                                      deltaGood: sk.par30 <= 0.05,
+                                      valueColor: sk.par30 > 0.05
                                           ? TmgColors.negative
                                           : TmgColors.positive,
                                     );

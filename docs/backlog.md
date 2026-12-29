@@ -42,3 +42,5 @@ checked off with date. Nothing relies on memory.
 - [ ] Restaurant: actual food cost via inventory counts + waste log; period-scope payroll for labour%
 
 - [ ] Hardware: credit settlement/amountPaid on receipts so DSO is true receivables
+
+- [ ] SACCO: installment schedule + provisioning for true PAR30/collection

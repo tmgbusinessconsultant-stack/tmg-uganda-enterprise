@@ -320,9 +320,10 @@ class BusinessTypeConfig {
         'Group Loans',
       ],
       consultingKPIs: [
-        'Portfolio at Risk (PAR)',
-        'Savings-to-Loan Ratio',
-        'Active Member Growth',
+        'PAR30',
+        'Loan-to-Deposit Ratio',
+        'Liquidity Ratio',
+        'Collection Rate',
       ],
     ),
     BusinessType.school: BusinessTypeConfig(
