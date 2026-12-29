@@ -1154,7 +1154,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'COLLECTION EFFICIENCY',
                                       value: pc(wk.collectionEfficiency),
                                       deltaLabel:
-                                          'Overdue ${pc(wk.overdueShare)} \u00B7 Billed ${wk.billedVolumeM3.toStringAsFixed(1)} m3 \u00B7 O&M cover ${wk.omCostCoverage?.toStringAsFixed(2) ?? '-'} \u00B7 NRW ${wk.nrw == null ? 'no bulk reading' : pc(wk.nrw!)}',
+                                          'Overdue ${pc(wk.overdueShare)} \u00B7 Billed ${wk.billedVolumeM3.toStringAsFixed(1)} m3 \u00B7 O&M cover ${wk.omCostCoverage?.toStringAsFixed(2) ?? '-'} \u00B7 NRW ${wk.nrw == null ? 'no bulk reading' : pc(wk.nrw!)} \u00B7 Arrears ${wk.arrearsBalance.toStringAsFixed(0)} (${wk.customersInArrears})${wk.arrears90 <= 0 ? '' : ' \u00B7 90d+ ${wk.arrears90.toStringAsFixed(0)}'} \u00B7 ${wk.latestPeriod} ${pc(wk.latestPeriodCollection)}',
                                       deltaGood: wk.collectionEfficiency >= 0.9,
                                       valueColor: wk.collectionEfficiency >= 0.9
                                           ? TmgColors.positive

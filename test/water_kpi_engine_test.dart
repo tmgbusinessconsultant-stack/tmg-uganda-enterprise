@@ -34,6 +34,8 @@ void main() {
     expect(k.nrw, closeTo(0.2, 1e-9));
     expect(k.omCostCoverage, closeTo(1.9, 1e-9));
     expect(k.overdueShare, 0.5);
+    expect(k.latestPeriod, '2026-12');
+    expect(k.arrearsBalance, 0);
     expect(WaterKpiEngine.compute([]).nrw, isNull);
   });
 }
