@@ -925,6 +925,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   () {
                                     final ak = AgricultureKpiEngine.compute(
                                       branchItems,
+                                      plots: widget.store.farmPlots,
+                                      records: widget.store.farmRecords,
                                     );
                                     String pc(double v) =>
                                         '${(v * 100).toStringAsFixed(1)}%';
@@ -932,7 +934,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'SPOILAGE EXPOSURE \u226490D',
                                       value: pc(ak.spoilageExposure),
                                       deltaLabel:
-                                          'Margin ${pc(ak.grossMarginPct)} \u00B7 Stockout ${pc(ak.stockoutRate)} \u00B7 Turnover ${ak.turnover.toStringAsFixed(2)}x',
+                                          'Margin ${pc(ak.grossMarginPct)} \u00B7 Stockout ${pc(ak.stockoutRate)} \u00B7 Turnover ${ak.turnover.toStringAsFixed(2)}x${ak.plots == 0 ? '' : ' \u00B7 Yield ${ak.yieldKgPerAcre.toStringAsFixed(0)}kg/ac \u00B7 Profit/ac ${ak.profitPerAcre.toStringAsFixed(0)} \u00B7 Cost/kg ${ak.costPerKg.toStringAsFixed(0)}'}',
                                       deltaGood: ak.spoilageExposure <= 0.05,
                                       valueColor: ak.spoilageExposure > 0.05
                                           ? TmgColors.negative
