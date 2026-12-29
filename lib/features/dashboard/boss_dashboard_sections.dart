@@ -827,9 +827,14 @@ extension _BossSections on _BossDashboardScreenState {
           builder: (_) => PharmacyWorkspaceScreen(store: widget.store),
         ),
       );
-    } else if (s == BusinessType.school ||
-        s == BusinessType.restaurant ||
-        s == BusinessType.custom) {
+    } else if (s == BusinessType.restaurant) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => RestaurantWorkspaceScreen(store: widget.store),
+        ),
+      );
+    } else if (s == BusinessType.school || s == BusinessType.custom) {
       Navigator.push(
         context,
         MaterialPageRoute(

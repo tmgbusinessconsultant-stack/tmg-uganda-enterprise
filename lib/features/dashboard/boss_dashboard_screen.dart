@@ -15,6 +15,7 @@ import '../../core/utils/currency_service.dart';
 import '../settings/data_management_screen.dart';
 import '../sectors/industry_modules_screen.dart';
 import '../sectors/pharmacy_workspace_screen.dart';
+import '../sectors/restaurant_workspace_screen.dart';
 import '../sacco/sacco_management_screen.dart';
 import '../rentals/rental_management_screen.dart';
 import '../operations/business_operations_screen.dart';
