@@ -254,6 +254,63 @@ class SchoolStudentModel {
       );
 }
 
+class RestaurantOrderLine {
+  final String catalogItemId;
+  final String name;
+  int qty;
+  final double unitPrice;
+  final String modifiers;
+  final double modifierDelta;
+  final String note;
+  final String course;
+  final String station;
+  String lineStatus;
+  DateTime? firedAt;
+  RestaurantOrderLine({
+    this.catalogItemId = '',
+    required this.name,
+    this.qty = 1,
+    required this.unitPrice,
+    this.modifiers = '',
+    this.modifierDelta = 0,
+    this.note = '',
+    this.course = 'main',
+    this.station = 'kitchen',
+    this.lineStatus = 'held',
+    this.firedAt,
+  });
+  double get lineTotal => qty * (unitPrice + modifierDelta);
+  Map<String, dynamic> toMap() => {
+    'catalogItemId': catalogItemId,
+    'name': name,
+    'qty': qty,
+    'unitPrice': unitPrice,
+    'modifiers': modifiers,
+    'modifierDelta': modifierDelta,
+    'note': note,
+    'course': course,
+    'station': station,
+    'lineStatus': lineStatus,
+    'firedAt': firedAt?.toIso8601String(),
+  };
+  factory RestaurantOrderLine.fromMap(Map<String, dynamic> m) =>
+      RestaurantOrderLine(
+        catalogItemId: (m['catalogItemId'] as String?) ?? '',
+        name: (m['name'] as String?) ?? '',
+        qty: (m['qty'] as num?)?.toInt() ?? 1,
+        unitPrice: (m['unitPrice'] as num?)?.toDouble() ?? 0,
+        modifiers: (m['modifiers'] as String?) ?? '',
+        modifierDelta: (m['modifierDelta'] as num?)?.toDouble() ?? 0,
+        note: (m['note'] as String?) ?? '',
+        course: (m['course'] as String?) ?? 'main',
+        station: (m['station'] as String?) ?? 'kitchen',
+        lineStatus: (m['lineStatus'] as String?) ?? 'held',
+        firedAt: m['firedAt'] != null
+            ? DateTime.tryParse(m['firedAt'] as String)
+            : null,
+      );
+}
+
 class RestaurantOrderModel {
   final String id;
   final String businessId;
@@ -265,6 +322,26 @@ class RestaurantOrderModel {
   final String currencyCode;
   String status; // Pending, Preparing, Ready, Served
   final DateTime createdAt;
+  final int covers;
+  final String serverName;
+  final String channel;
+  final String customerPhone;
+  double amountPaid;
+  double discount;
+  double serviceChargePct;
+  double tip;
+  String voidReason;
+  final List<RestaurantOrderLine> lines;
+  double get linesTotal => lines
+      .where((l) => l.lineStatus != 'void')
+      .fold(0.0, (a, l) => a + l.lineTotal);
+  double get grandTotal =>
+      (lines.isEmpty ? totalUGX : linesTotal) -
+      discount +
+      (lines.isEmpty ? totalUGX : linesTotal) * serviceChargePct / 100 +
+      tip;
+  double get balance => grandTotal - amountPaid;
+  bool get isOpen => !['Settled', 'Void', 'Served'].contains(status);
 
   RestaurantOrderModel({
     required this.id,
@@ -277,7 +354,18 @@ class RestaurantOrderModel {
     this.currencyCode = 'USD',
     this.status = 'Pending',
     DateTime? createdAt,
-  }) : createdAt = createdAt ?? DateTime.now();
+    this.covers = 1,
+    this.serverName = '',
+    this.channel = 'walk-in',
+    this.customerPhone = '',
+    this.amountPaid = 0,
+    this.discount = 0,
+    this.serviceChargePct = 0,
+    this.tip = 0,
+    this.voidReason = '',
+    List<RestaurantOrderLine>? lines,
+  }) : createdAt = createdAt ?? DateTime.now(),
+       lines = lines ?? [];
 
   Map<String, dynamic> toMap() => {
     'id': id,
@@ -290,6 +378,16 @@ class RestaurantOrderModel {
     'currencyCode': currencyCode,
     'status': status,
     'createdAt': createdAt.toIso8601String(),
+    'covers': covers,
+    'serverName': serverName,
+    'channel': channel,
+    'customerPhone': customerPhone,
+    'amountPaid': amountPaid,
+    'discount': discount,
+    'serviceChargePct': serviceChargePct,
+    'tip': tip,
+    'voidReason': voidReason,
+    'lines': lines.map((l) => l.toMap()).toList(),
   };
 
   factory RestaurantOrderModel.fromMap(Map<String, dynamic> m) =>
@@ -306,5 +404,21 @@ class RestaurantOrderModel {
         createdAt: m['createdAt'] != null
             ? DateTime.tryParse(m['createdAt'] as String)
             : null,
+        covers: (m['covers'] as num?)?.toInt() ?? 1,
+        serverName: (m['serverName'] as String?) ?? '',
+        channel: (m['channel'] as String?) ?? 'walk-in',
+        customerPhone: (m['customerPhone'] as String?) ?? '',
+        amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+        discount: (m['discount'] as num?)?.toDouble() ?? 0,
+        serviceChargePct: (m['serviceChargePct'] as num?)?.toDouble() ?? 0,
+        tip: (m['tip'] as num?)?.toDouble() ?? 0,
+        voidReason: (m['voidReason'] as String?) ?? '',
+        lines: ((m['lines'] as List?) ?? [])
+            .map(
+              (e) => RestaurantOrderLine.fromMap(
+                Map<String, dynamic>.from(e as Map),
+              ),
+            )
+            .toList(),
       );
 }
