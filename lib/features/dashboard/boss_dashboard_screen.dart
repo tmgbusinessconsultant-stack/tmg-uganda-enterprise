@@ -1614,6 +1614,17 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'CATEGORY 2: ENTERPRISE, GOVERNANCE & REPORTING',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: TmgColors.textSecondary,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
                           const SizedBox(height: 8),
                           Row(
                             children: [
@@ -1707,6 +1718,17 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'CATEGORY 3: AI, AUTOMATION & GROWTH',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: TmgColors.textSecondary,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
                           const SizedBox(height: 8),
                           Row(
                             children: [
