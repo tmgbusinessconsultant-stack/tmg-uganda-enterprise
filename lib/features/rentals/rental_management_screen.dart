@@ -26,6 +26,7 @@ class RentalManagementScreen extends StatefulWidget {
 
 class _RentalManagementScreenState extends State<RentalManagementScreen> {
   int _tab = 0;
+  String _q = '';
   Future<void> _notifyTenantWhatsApp(dynamic u) async {
     final digits = u.tenantPhone.toString().replaceAll(RegExp(r'[^0-9]'), '');
     final msg =
@@ -74,8 +75,22 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
         ),
       );
     }
-    final units = widget.store.rentalUnits;
-    final payments = widget.store.rentPayments;
+    final units = widget.store.rentalUnits
+        .where(
+          (u) =>
+              _q.isEmpty ||
+              '${u.propertyName} ${u.unitNumber} ${u.tenantName} ${u.tenantPhone}'
+                  .toLowerCase()
+                  .contains(_q),
+        )
+        .toList();
+    final payments = widget.store.rentPayments
+        .where(
+          (p) =>
+              _q.isEmpty ||
+              '${p.tenantName} ${p.unitLabel}'.toLowerCase().contains(_q),
+        )
+        .toList();
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
@@ -114,6 +129,15 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
             child: ListView(
               padding: const EdgeInsets.all(14),
               children: [
+                TextField(
+                  onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Search property, unit, tenant',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 if (_tab == 0) ...[
                   Card(
                     color: TmgColors.infoSurface,
@@ -162,11 +186,11 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                   ),
                   const SizedBox(height: 10),
                   if (units.isEmpty)
-                    const Card(
+                    Card(
                       child: Padding(
-                        padding: EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16),
                         child: Text(
-                          'No rental units added yet. Tap "+ Add Unit" to register shops, apartments, or houses and track tenant rent arrears.',
+                          _q.isNotEmpty ? 'No units match your search.' : 'No rental units added yet. Tap "+ Add Unit" to register shops, apartments, or houses and track tenant rent arrears.',
                         ),
                       ),
                     )
@@ -428,6 +452,10 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
               if (propCtrl.text.trim().isEmpty ||
                   unitCtrl.text.trim().isEmpty ||
                   rent <= 0) {
+                TmgMessenger.error(
+                  context,
+                  'Enter property, unit and rent above 0.',
+                );
                 return;
               }
               widget.store.addRentalUnit(

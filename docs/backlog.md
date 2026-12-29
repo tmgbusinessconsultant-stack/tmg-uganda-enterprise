@@ -1,4 +1,4 @@
-# TMG Backlog: Errors & Missing Features
+﻿# TMG Backlog: Errors & Missing Features
 
 Rule: anything spotted during flow is recorded here, fixed in flow order,
 checked off with date. Nothing relies on memory.
@@ -61,6 +61,7 @@ checked off with date. Nothing relies on memory.
 - [x] Sector workspaces: pharmacy, restaurant, school, fuel, agriculture, logistics, service, trade
 - [x] Marketplace phases 1-4: safety, identity, order engine, seller orders
 - [ ] Marketplace phases 5-8: money, delivery, sector variants, global
-- [ ] Water/SACCO/Rentals re-audit vs SCREEN_STANDARD
+- [x] Water/SACCO/Rentals re-audit vs SCREEN_STANDARD
 - [ ] Localization 4b-4f + EXTRA (see LOCALIZATION_MISSING.md)
 - [ ] FINAL: build+deploy, device QA admin Google login + demo no permission errors
+

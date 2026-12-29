@@ -22,6 +22,7 @@ class SaccoManagementScreen extends StatefulWidget {
 
 class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
   int _tab = 0;
+  String _q = '';
 
   Future<void> _notifyMemberWhatsApp(dynamic m) async {
     final digits = m.phone.toString().replaceAll(RegExp(r'[^0-9]'), '');
@@ -70,8 +71,18 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
         ),
       );
     }
-    final members = widget.store.saccoMembers;
-    final loans = widget.store.saccoLoans;
+    final members = widget.store.saccoMembers
+        .where(
+          (m) =>
+              _q.isEmpty ||
+              '${m.fullName} ${m.memberNumber} ${m.phone}'
+                  .toLowerCase()
+                  .contains(_q),
+        )
+        .toList();
+    final loans = widget.store.saccoLoans
+        .where((l) => _q.isEmpty || l.memberName.toLowerCase().contains(_q))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -111,6 +122,15 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
             child: ListView(
               padding: const EdgeInsets.all(14),
               children: [
+                TextField(
+                  onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Search name, member no, phone',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 if (_tab == 0) ...[
                   Card(
                     color: TmgColors.infoSurface,
@@ -161,11 +181,11 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                   ),
                   const SizedBox(height: 10),
                   if (members.isEmpty)
-                    const Card(
+                    Card(
                       child: Padding(
-                        padding: EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16),
                         child: Text(
-                          'No SACCO members registered yet. Tap "+ New Member" to onboard members and track daily/weekly/monthly savings.',
+                          _q.isNotEmpty ? 'No members match your search.' : 'No SACCO members registered yet. Tap "+ New Member" to onboard members and track daily/weekly/monthly savings.',
                         ),
                       ),
                     )
@@ -442,7 +462,10 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
               foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
-              if (nameCtrl.text.trim().isEmpty) return;
+              if (nameCtrl.text.trim().isEmpty) {
+                TmgMessenger.error(context, 'Enter member full name.');
+                return;
+              }
               widget.store.addSaccoMember(
                 fullName: nameCtrl.text,
                 phone: phoneCtrl.text,
