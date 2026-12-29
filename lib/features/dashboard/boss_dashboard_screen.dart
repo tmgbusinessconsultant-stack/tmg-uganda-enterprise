@@ -46,6 +46,7 @@ import '../../services/analytics/sacco_kpi_engine.dart';
 import '../../services/analytics/service_kpi_engine.dart';
 import '../../services/analytics/rental_kpi_engine.dart';
 import '../../services/analytics/school_kpi_engine.dart';
+import '../../services/analytics/fuel_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -885,6 +886,26 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       valueColor: rk.stockoutRate > 0.02
                                           ? TmgColors.negative
                                           : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType == BusinessType.fuel)
+                                  () {
+                                    final fk = FuelKpiEngine.compute(
+                                      branchItems,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'MARGIN PER LITRE',
+                                      value: fk.marginPerLitre.toStringAsFixed(
+                                        0,
+                                      ),
+                                      deltaLabel:
+                                          '${fk.litresSold.toStringAsFixed(0)} L sold \u00B7 Cover ${fk.daysCover.toStringAsFixed(1)}d \u00B7 Non-fuel ${pc(fk.nonFuelShare)}',
+                                      deltaGood: fk.marginPerLitre > 0,
+                                      valueColor: fk.marginPerLitre > 0
+                                          ? TmgColors.positive
+                                          : TmgColors.negative,
                                     );
                                   }()
                                 else if (biz.businessType ==

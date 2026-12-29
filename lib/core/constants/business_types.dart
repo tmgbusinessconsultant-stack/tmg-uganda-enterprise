@@ -381,9 +381,10 @@ class BusinessTypeConfig {
         'LPG Gas',
       ],
       consultingKPIs: [
-        'Daily Liters Sold per Pump',
-        'Shift Reconciliation Variance',
-        'Fleet Credit Balances',
+        'Margin per Litre',
+        'Litres Sold',
+        'Days Cover',
+        'Non-Fuel Sales Share',
       ],
     ),
     BusinessType.agriculture: BusinessTypeConfig(

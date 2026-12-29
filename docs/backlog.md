@@ -50,3 +50,5 @@ checked off with date. Nothing relies on memory.
 - [ ] Rentals: lease dates for vacancy days/renewal rate
 
 - [ ] School: capacity/attendance/retention fields
+
+- [ ] Fuel: pump meter + tank dip for wet-stock/shift variance
