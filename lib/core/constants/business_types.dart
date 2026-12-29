@@ -292,9 +292,10 @@ class BusinessTypeConfig {
         'Parking',
       ],
       consultingKPIs: [
-        'Occupancy Rate %',
-        'Monthly Rent Collection Efficiency',
-        'Arrears Recovery Aging',
+        'Occupancy Rate',
+        'Rent Collection Rate',
+        'Economic Occupancy',
+        'Arrears Rate',
       ],
     ),
     BusinessType.sacco: BusinessTypeConfig(

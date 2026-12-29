@@ -44,6 +44,7 @@ import '../../services/analytics/restaurant_kpi_engine.dart';
 import '../../services/analytics/hardware_kpi_engine.dart';
 import '../../services/analytics/sacco_kpi_engine.dart';
 import '../../services/analytics/service_kpi_engine.dart';
+import '../../services/analytics/rental_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -883,6 +884,25 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       valueColor: rk.stockoutRate > 0.02
                                           ? TmgColors.negative
                                           : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType ==
+                                    BusinessType.rentals)
+                                  () {
+                                    final rk3 = RentalKpiEngine.compute(
+                                      widget.store.rentalUnits,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'OCCUPANCY RATE',
+                                      value: pc(rk3.occupancy),
+                                      deltaLabel:
+                                          '${rk3.occupied}/${rk3.units} units \u00B7 Collection ${pc(rk3.collectionRate)} \u00B7 Arrears ${pc(rk3.arrearsRate)}',
+                                      deltaGood: rk3.occupancy >= 0.9,
+                                      valueColor: rk3.occupancy >= 0.9
+                                          ? TmgColors.positive
+                                          : TmgColors.negative,
                                     );
                                   }()
                                 else if (biz.businessType ==
