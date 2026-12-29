@@ -43,6 +43,7 @@ import '../../services/analytics/pharmacy_kpi_engine.dart';
 import '../../services/analytics/restaurant_kpi_engine.dart';
 import '../../services/analytics/hardware_kpi_engine.dart';
 import '../../services/analytics/sacco_kpi_engine.dart';
+import '../../services/analytics/service_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -882,6 +883,27 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       valueColor: rk.stockoutRate > 0.02
                                           ? TmgColors.negative
                                           : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType ==
+                                    BusinessType.service)
+                                  () {
+                                    final vk = ServiceKpiEngine.compute(
+                                      widget.store.receiptsForBranch(
+                                        _selectedBranchId,
+                                      ),
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'REPEAT CLIENT RATE',
+                                      value: pc(vk.repeatRate),
+                                      deltaLabel:
+                                          'Avg ticket ${vk.avgTicket.toStringAsFixed(0)} \u00B7 ${vk.jobsPerDay.toStringAsFixed(1)} jobs/day \u00B7 ${vk.clients} clients',
+                                      deltaGood: vk.repeatRate >= 0.4,
+                                      valueColor: vk.repeatRate >= 0.4
+                                          ? TmgColors.positive
+                                          : TmgColors.negative,
                                     );
                                   }()
                                 else if (biz.businessType == BusinessType.sacco)

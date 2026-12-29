@@ -205,9 +205,10 @@ class BusinessTypeConfig {
         'Add-Ons',
       ],
       consultingKPIs: [
-        'Staff Performance & Commission Ranking',
-        'Busiest Days for Staffing Shifts',
-        'Service Profit Margin',
+        'Average Ticket',
+        'Repeat Client Rate',
+        'Revenue per Staff',
+        'Jobs per Day',
       ],
     ),
     BusinessType.water: BusinessTypeConfig(

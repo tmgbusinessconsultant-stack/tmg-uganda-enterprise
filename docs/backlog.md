@@ -44,3 +44,5 @@ checked off with date. Nothing relies on memory.
 - [ ] Hardware: credit settlement/amountPaid on receipts so DSO is true receivables
 
 - [ ] SACCO: installment schedule + provisioning for true PAR30/collection
+
+- [ ] Service: appointments model for utilization/rebooking/no-show
