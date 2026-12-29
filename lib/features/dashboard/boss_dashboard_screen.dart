@@ -1046,6 +1046,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   PowerBiSuite(
                                     store: widget.store,
                                     branchId: _selectedBranchId,
+                                    hideDuplicateKpis: true,
                                   ),
                                   const SizedBox(height: 16),
                                   Container(

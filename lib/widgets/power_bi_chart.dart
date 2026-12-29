@@ -24,12 +24,14 @@ class PowerBiSuite extends StatefulWidget {
   final TmgStore store;
   final String branchId;
   final String initialTimeframe;
+  final bool hideDuplicateKpis;
 
   const PowerBiSuite({
     super.key,
     required this.store,
     this.branchId = 'ALL',
     this.initialTimeframe = 'WEEK',
+    this.hideDuplicateKpis = false,
   });
 
   @override
@@ -734,27 +736,29 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 600;
         final cards = [
-          _largeExecutiveKpiCard(
-            label: 'GROSS REVENUE',
-            value: CurrencyService.format(report.grossSalesUGX, currencyCode),
-            deltaBadge: revDelta,
-            accentColor: TmgColors.primaryNavy,
-            icon: Icons.payments_outlined,
-            sparkline: salesSeries,
-          ),
-          _largeExecutiveKpiCard(
-            label: 'TRUE NET PROFIT',
-            value: CurrencyService.format(
-              report.trueNetProfitUGX,
-              currencyCode,
+          if (!widget.hideDuplicateKpis)
+            _largeExecutiveKpiCard(
+              label: 'GROSS REVENUE',
+              value: CurrencyService.format(report.grossSalesUGX, currencyCode),
+              deltaBadge: revDelta,
+              accentColor: TmgColors.primaryNavy,
+              icon: Icons.payments_outlined,
+              sparkline: salesSeries,
             ),
-            deltaBadge: profDelta,
-            accentColor: profitPositive
-                ? TmgColors.statusGreen
-                : TmgColors.statusRed,
-            icon: Icons.trending_up_rounded,
-            sparkline: profitSeries,
-          ),
+          if (!widget.hideDuplicateKpis)
+            _largeExecutiveKpiCard(
+              label: 'TRUE NET PROFIT',
+              value: CurrencyService.format(
+                report.trueNetProfitUGX,
+                currencyCode,
+              ),
+              deltaBadge: profDelta,
+              accentColor: profitPositive
+                  ? TmgColors.statusGreen
+                  : TmgColors.statusRed,
+              icon: Icons.trending_up_rounded,
+              sparkline: profitSeries,
+            ),
           _largeExecutiveKpiCard(
             label: '30-DAY FORECAST',
             value: f30 != null
@@ -811,14 +815,15 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                 Expanded(child: cards[1]),
               ],
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: cards[2]),
-                const SizedBox(width: 8),
-                Expanded(child: cards[3]),
-              ],
-            ),
+            if (cards.length > 2) const SizedBox(height: 8),
+            if (cards.length > 2)
+              Row(
+                children: [
+                  Expanded(child: cards[2]),
+                  const SizedBox(width: 8),
+                  Expanded(child: cards[3]),
+                ],
+              ),
           ],
         );
       },

@@ -23,7 +23,7 @@ checked off with date. Nothing relies on memory.
 - [ ] shortLabel per industry in BusinessTypeConfig (replace split hack)- [x] ACTION REQUIRED heading renders after its chips (order inverted)
 - [x] ACTION REQUIRED has no empty state when inspector returns none
 - [ ] Verify notification badge position/clipping in final test
-- [ ] PowerBiSuite repeats KPI cards (GROSS REVENUE/TRUE NET PROFIT) duplicating KPI row above
+- [x] PowerBiSuite repeats KPI cards (GROSS REVENUE/TRUE NET PROFIT) duplicating KPI row above
 - [ ] power_bi_chart.dart 2560 lines: split by chart type
 - [x] Boss: PerformanceInspectorEngine.inspect() called 3x per build; cache once
 - [x] Boss: ACTION REQUIRED chips show zero counts; hide zero or rename
