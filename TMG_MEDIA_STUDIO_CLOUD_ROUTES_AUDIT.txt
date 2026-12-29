@@ -1,0 +1,2008 @@
+﻿TMG MEDIA STUDIO - FIVE CLOUD ROUTES AUDIT
+Date: 2026-12-27T12:05:14.1143755+03:00
+Branch: main
+Commit: df75ccd
+Mode: READ ONLY
+
+========================================
+SOURCE: lib/features/ai_marketing_studio/data/services/marketing_cloud_studio_service.dart
+========================================
+TOTAL LINES: 53
+MATCHES: 3
+4: import 'package:http/http.dart' as http;
+5: 
+6: class MarketingCloudStudioService {
+7:   static const baseUrl = String.fromEnvironment(
+8:     'TMG_RENDER_BACKEND',
+9:     defaultValue: 'https://tmg-render-backend.onrender.com',
+10:   );
+11: 
+12:   static Future<File> runTool({
+13:     required String businessId,
+14:     required String idToken,
+15:     required String tool,
+16:     required String inputPath,
+17:     required String outputPath,
+18:     Map<String, Object?> options = const {},
+19:   }) async {
+20:     final bytes = await File(inputPath).readAsBytes();
+21:     if (bytes.length > 50 * 1024 * 1024) {
+22:       throw StateError(
+23:         'Cloud processing limit is 50 MB. Use Windows Studio for larger files.',
+24:       );
+25:     }
+26:     final response = await http
+27:         .post(
+28:           Uri.parse('$baseUrl/api/marketing/studio-tool'),
+29:           headers: {
+30: [SENSITIVE LINE REDACTED]
+31:             'Content-Type': 'application/json',
+32:           },
+38:             'options': options,
+39:           }),
+40:         )
+41:         .timeout(const Duration(minutes: 4));
+42:     final data = jsonDecode(response.body) as Map<String, dynamic>;
+43:     if (response.statusCode != 200) {
+44:       throw StateError(data['error']?.toString() ?? 'Cloud processing failed');
+45:     }
+46:     final out = File(outputPath);
+47:     await out.writeAsBytes(
+48:       base64Decode(data['outputBase64'] as String),
+49:       flush: true,
+50:     );
+51:     return out;
+52:   }
+53: }
+
+========================================
+SOURCE: lib/features/ai_marketing_studio/data/services/marketing_studio_engine_router.dart
+========================================
+TOTAL LINES: 31
+MATCHES: 1
+6: /// Windows/desktop: bundled FFmpeg. Phone image tools: Dart on-device.
+7: /// Phone heavy video/audio tools: TMG cloud FFmpeg backend.
+8: class MarketingStudioEngineRouter {
+9:   static const imageTools = {
+10:     'Compress',
+11:     'Convert',
+12:     'Resize for social',
+13:     'Crop & rotate',
+14:     'Blur region',
+15:   };
+16: 
+17:   static bool get isDesktop =>
+18:       Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+19: 
+20:   static StudioEngine engineFor(String tool, {required bool isImageSource}) {
+21:     if (isImageSource && imageTools.contains(tool)) {
+22:       return StudioEngine.dartImage;
+23:     }
+24:     if (isDesktop) return StudioEngine.localFfmpeg;
+25:     return StudioEngine.cloud;
+26:   }
+27: 
+28:   static String get deviceLabel => isDesktop
+29:       ? 'Desktop engine: local FFmpeg, offline'
+
+========================================
+SOURCE: lib/features/ai_marketing_studio/data/services/marketing_ffmpeg_service.dart
+========================================
+TOTAL LINES: 643
+MATCHES: 86
+72:     } catch (_) {
+73:       return null;
+74:     }
+75:   }
+76: 
+77:   static List<String> buildArgs({
+78:     required String tool,
+79:     required String inputPath,
+80:     required String outputPath,
+81:     String? secondInputPath,
+82:     List<String> inputPaths = const [],
+83:     int startSeconds = 0,
+84:     int durationSeconds = 0,
+85:     double speed = 1.0,
+86:     int width = 1080,
+87:     int height = 1920,
+88:     String overlayText = 'TMG',
+89:     bool hasAudio = true,
+90:     bool hasVideo = true,
+91:     List<bool> mergeHasAudio = const [],
+92:     List<double> mergeDurations = const [],
+93:     List<List<double>> blurBoxes = const [],
+94:     double blurStrength = 20,
+95:     bool blurPixelate = false,
+96:     double cropRatio = 0,
+97:     int rotateDegrees = 0,
+98:     bool flipHorizontal = false,
+99:     double extractEverySeconds = 1,
+100:     double extractAtSeconds = -1,
+101:     int compressCrf = 28,
+102:     int compressHeight = 0,
+103:     bool compressH265 = false,
+104:     double targetSizeMb = 0,
+105:     double inputDurationSeconds = 0,
+106:     String level = 'balanced',
+107:     bool preserveBass = false,
+108:     String volumeMode = 'normalize',
+109:     double volumeDb = 0,
+110:     double musicVolume = 0.3,
+111:     String loopMode = 'reverse',
+112:     int loopCount = 2,
+113:     bool musicFade = true,
+114:     String? logoPath,
+115:     String logoPosition = 'bottom-right',
+116:     double logoScale = 0.2,
+117:     int sourceWidth = 0,
+118:     int sourceHeight = 0,
+119:   }) {
+120:     final base = ['-y', '-i', inputPath];
+121:     switch (tool) {
+122:       case 'Compress':
+123:         if (!hasVideo) {
+124:           return [
+125:             ...base,
+126:             '-vn',
+127:             '-c:a',
+128:             'libmp3lame',
+129:             '-b:a',
+130:             '128k',
+131:             outputPath,
+132:           ];
+133:         }
+134:         final scale =
+135:             compressHeight > 0 &&
+136:                 (sourceHeight == 0 || compressHeight < sourceHeight)
+137:             ? 'scale=-2:$compressHeight,'
+138:             : '';
+139:         if (targetSizeMb > 0 && inputDurationSeconds > 0) {
+140:           final kbps = ((targetSizeMb * 8192) / inputDurationSeconds - 128)
+141:               .clamp(100, 20000)
+142:               .round();
+143:           return [
+144:             ...base,
+145:             if (scale.isNotEmpty) ...['-vf', scale.replaceAll(',', '')],
+146:             '-vcodec',
+150:             '-maxrate',
+151:             '${kbps}k',
+152:             '-bufsize',
+153:             '${kbps * 2}k',
+154:             '-c:a',
+155:             'aac',
+156:             '-b:a',
+157:             '128k',
+158:             outputPath,
+159:           ];
+160:         }
+161:         return [
+162:           ...base,
+163:           if (scale.isNotEmpty) ...['-vf', scale.replaceAll(',', '')],
+164:           '-vcodec',
+165:           compressH265 ? 'libx265' : 'libx264',
+166:           '-crf',
+167:           '$compressCrf',
+168:           '-c:a',
+169:           'aac',
+170:           '-b:a',
+171:           '128k',
+172:           outputPath,
+173:         ];
+174:       case 'Convert':
+175:         final out = outputPath.toLowerCase();
+176:         if (out.endsWith('.mp3')) {
+177:           return [...base, '-vn', '-c:a', 'libmp3lame', outputPath];
+178:         }
+179:         if (out.endsWith('.gif')) {
+180:           return [
+181:             ...base,
+182:             '-vf',
+183:             'fps=10,scale=480:-1:flags=lanczos',
+184:             outputPath,
+185:           ];
+186:         }
+187:         if (out.endsWith('.jpg') || out.endsWith('.png')) {
+188:           return [...base, '-frames:v', '1', outputPath];
+189:         }
+190:         return [...base, outputPath];
+191:       case 'Remove noise':
+192:         final nr = level == 'strong'
+193:             ? 25
+194:             : level == 'light'
+195:             ? 8
+196:             : 15;
+197:         final nf = level == 'voice' ? -35 : -25;
+198:         return [
+199:           ...base,
+200:           '-af',
+201:           'afftdn=nr=$nr:nf=$nf,highpass=f=80',
+202:           outputPath,
+203:         ];
+204:       case 'Volume & loudness':
+205:         if (volumeMode == 'mute') {
+206:           return [...base, '-af', 'volume=0', outputPath];
+207:         }
+208:         if (volumeMode == 'adjust') {
+209:           return [...base, '-af', 'volume=${volumeDb}dB', outputPath];
+210:         }
+211:         final lufs = level == 'broadcast'
+212:             ? -23
+213:             : level == 'standard'
+214:             ? -16
+215:             : -14;
+216:         return [...base, '-af', 'loudnorm=I=$lufs:TP=-1.5:LRA=11', outputPath];
+217:       case 'Remove silence':
+218:         final th = level == 'aggressive'
+219:             ? -35
+220:             : level == 'gentle'
+221:             ? -55
+222:             : -45;
+223:         final dur = level == 'aggressive'
+224:             ? 0.3
+225:             : level == 'gentle'
+226:             ? 1.0
+227:             : 0.6;
+228:         return [
+229:           ...base,
+230:           '-af',
+231:           'silenceremove=start_periods=-1:start_duration=$dur:start_threshold=${th}dB:stop_periods=-1:stop_duration=$dur:stop_threshold=${th}dB',
+232:           outputPath,
+233:         ];
+234:       case 'Vocal remover':
+235:         final filter = preserveBass
+236:             ? 'pan=stereo|c0=c0-c1|c1=c1-c0,lowpass=f=8000'
+237:             : 'pan=stereo|c0=c0-c1|c1=c1-c0';
+238:         return [...base, '-af', filter, outputPath];
+239:       case 'Overlay':
+240:         final text = overlayText.replaceAll("'", '').replaceAll(':', ' ');
+241:         if (logoPath != null && logoPath.isNotEmpty) {
+242:           final pos = switch (logoPosition) {
+243:             'top-left' => '20:20',
+244:             'top-right' => 'main_w-overlay_w-20:20',
+245:             'bottom-left' => '20:main_h-overlay_h-20',
+246:             'center' => '(main_w-overlay_w)/2:(main_h-overlay_h)/2',
+247:             _ => 'main_w-overlay_w-20:main_h-overlay_h-20',
+248:           };
+249:           final w = sourceWidth > 0 ? (sourceWidth * logoScale).round() : 200;
+250:           return [
+251:             '-y',
+252:             '-i',
+253:             inputPath,
+254:             '-i',
+255:             logoPath,
+256:             '-filter_complex',
+257:             '[1:v]scale=$w:-1[logo];[0:v][logo]overlay=$pos,drawtext=text=\'$text\':x=20:y=20:fontsize=48:fontcolor=white:box=1:boxcolor=black@0.5[outv]',
+258:             '-map',
+259:             '[outv]',
+260:             '-map',
+261:             '0:a?',
+262:             '-c:a',
+263:             'copy',
+264:             outputPath,
+265:           ];
+266:         }
+267:         return [
+268:           ...base,
+269:           '-vf',
+270:           "drawtext=text='$text':x=20:y=20:fontsize=48:fontcolor=white:box=1:boxcolor=black@0.5",
+271:           '-c:a',
+272:           'copy',
+273:           outputPath,
+274:         ];
+275:       case 'Background music':
+276:         if (secondInputPath == null || secondInputPath.isEmpty) {
+277:           throw ArgumentError('Background music needs a music file.');
+278:         }
+279:         final fade = musicFade && inputDurationSeconds > 4
+280:             ? ',afade=t=in:st=0:d=2,afade=t=out:st=${(inputDurationSeconds - 2).toStringAsFixed(1)}:d=2'
+281:             : '';
+282:         return [
+283:           '-y',
+284:           '-i',
+285:           inputPath,
+286:           '-i',
+287:           secondInputPath,
+288:           '-filter_complex',
+289:           '[1:a]volume=$musicVolume$fade[music];[0:a][music]amix=inputs=2:duration=first:dropout_transition=0[aout]',
+290:           if (hasVideo) ...['-map', '0:v'],
+291:           '-map',
+292:           '[aout]',
+293:           '-c:v',
+294:           'copy',
+295:           '-shortest',
+296:           outputPath,
+297:         ];
+298:       case 'Trim':
+299:         return [
+300:           '-y',
+301:           '-ss',
+302:           '$startSeconds',
+303:           '-i',
+304:           inputPath,
+305:           if (durationSeconds > 0) ...['-t', '$durationSeconds'],
+306:           '-c',
+307:           'copy',
+308:           outputPath,
+309:         ];
+310:       case 'Speed':
+311:         final safeSpeed = speed.clamp(0.25, 4.0);
+312:         return [
+313:           ...base,
+314:           if (hasVideo) ...[
+315:             '-filter:v',
+316:             'setpts=${(1 / safeSpeed).toStringAsFixed(4)}*PTS',
+317:           ],
+318:           if (hasAudio) ...['-filter:a', 'atempo=$safeSpeed'],
+319:           outputPath,
+320:         ];
+321:       case 'Crop & rotate':
+322:         final filters = <String>[
+323:           if (cropRatio > 0)
+324:             "crop='min(iw,ih*$cropRatio)':'min(ih,iw/$cropRatio)'",
+325:           if (rotateDegrees == 90) 'transpose=1',
+326:           if (rotateDegrees == -90) 'transpose=2',
+327:           if (rotateDegrees == 180) 'hflip,vflip',
+328:           if (flipHorizontal) 'hflip',
+329:         ];
+330:         return [
+331:           ...base,
+332:           if (filters.isNotEmpty) ...['-vf', filters.join(',')],
+333:           '-c:a',
+334:           'copy',
+335:           outputPath,
+336:         ];
+337:       case 'Resize for social':
+338:         return [
+339:           ...base,
+340:           '-vf',
+341:           'scale=$width:$height:force_original_aspect_ratio=increase,crop=$width:$height',
+342:           outputPath,
+343:         ];
+344:       case 'Loop & reverse':
+345:         if (loopMode == 'loop') {
+346:           return [
+347:             '-y',
+348:             '-stream_loop',
+349:             '${loopCount - 1}',
+350:             '-i',
+351:             inputPath,
+352:             '-c',
+353:             'copy',
+354:             outputPath,
+355:           ];
+356:         }
+357:         if (loopMode == 'pingpong' && hasVideo) {
+358:           return [
+359:             ...base,
+360:             '-filter_complex',
+361:             '[0:v]split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1:a=0[v]'
+362:                 '${hasAudio ? ';[0:a]asplit[c][d];[d]areverse[ar];[c][ar]concat=n=2:v=0:a=1[a]' : ''}',
+363:             '-map',
+364:             '[v]',
+365:             if (hasAudio) ...['-map', '[a]'],
+366:             outputPath,
+367:           ];
+368:         }
+369:         return [
+370:           ...base,
+371:           if (hasVideo) ...['-vf', 'reverse'],
+372:           if (hasAudio) ...['-af', 'areverse'],
+373:           outputPath,
+374:         ];
+375:       case 'Merge':
+376:         final clips = inputPaths.isNotEmpty
+377:             ? inputPaths
+378:             : [
+379:                 inputPath,
+380:                 if (secondInputPath != null && secondInputPath.isNotEmpty)
+381:                   secondInputPath,
+382:               ];
+383:         if (clips.length < 2) {
+384:           throw ArgumentError('Merge needs at least 2 clips.');
+385:         }
+386:         final graph = StringBuffer();
+387:         for (var i = 0; i < clips.length; i++) {
+388:           graph.write(
+389:             '[$i:v]scale=$width:$height:force_original_aspect_ratio=decrease,'
+390:             'pad=$width:$height:(ow-iw)/2:(oh-ih)/2,fps=30,setsar=1[v$i];',
+391:           );
+392:           final clipHasAudio = i < mergeHasAudio.length
+393:               ? mergeHasAudio[i]
+394:               : true;
+395:           if (clipHasAudio) {
+396:             graph.write('[$i:a]aresample=48000,asetpts=PTS-STARTPTS[a$i];');
+397:           } else {
+398:             final d = i < mergeDurations.length && mergeDurations[i] > 0
+399:                 ? mergeDurations[i]
+400:                 : 1.0;
+401:             graph.write(
+402:               'anullsrc=channel_layout=stereo:sample_rate=48000,'
+403:               'atrim=0:${d.toStringAsFixed(3)},asetpts=PTS-STARTPTS[a$i];',
+404:             );
+405:           }
+406:         }
+407:         final streams = [for (var i = 0; i < clips.length; i++) '[v$i][a$i]']
+408:             .join();
+409:         graph.write('${streams}concat=n=${clips.length}:v=1:a=1[outv][outa]');
+410:         return [
+411:           '-y',
+412:           for (final clip in clips) ...['-i', clip],
+413:           '-filter_complex',
+414:           graph.toString(),
+417:           '-map',
+418:           '[outa]',
+419:           '-c:v',
+420:           'libx264',
+421:           '-pix_fmt',
+422:           'yuv420p',
+423:           '-c:a',
+424:           'aac',
+425:           outputPath,
+426:         ];
+427:       case 'Blur region':
+428:         final boxes = blurBoxes.isEmpty
+429:             ? const [
+430:                 [0.0, 0.0, 0.25, 0.25],
+431:               ]
+432:             : blurBoxes;
+433:         final graph = StringBuffer('[0:v]split=${boxes.length + 1}[main]');
+434:         for (var i = 0; i < boxes.length; i++) {
+435:           graph.write('[s$i]');
+436:         }
+437:         graph.write(';');
+438:         for (var i = 0; i < boxes.length; i++) {
+439:           final b = boxes[i];
+440:           final effect = blurPixelate
+441:               ? 'scale=iw/12:ih/12,scale=iw*12:ih*12:flags=neighbor'
+442:               : 'boxblur=${blurStrength.round()}';
+443:           graph.write(
+444:             '[s$i]crop=iw*${b[2]}:ih*${b[3]}:iw*${b[0]}:ih*${b[1]},$effect[b$i];',
+445:           );
+446:         }
+447:         var current = 'main';
+448:         for (var i = 0; i < boxes.length; i++) {
+449:           final out = i == boxes.length - 1 ? 'outv' : 'm$i';
+450:           graph.write(
+451:             '[$current][b$i]overlay=W*${boxes[i][0]}:H*${boxes[i][1]}[$out];',
+452:           );
+453:           current = out;
+454:         }
+455:         return [
+456:           ...base,
+457:           '-filter_complex',
+458:           graph.toString().replaceAll(RegExp(r';$'), ''),
+459:           '-map',
+460:           '[outv]',
+461:           '-map',
+462:           '0:a?',
+463:           '-c:a',
+464:           'copy',
+465:           outputPath,
+466:         ];
+467:       case 'Extract frames':
+468:         if (extractAtSeconds >= 0) {
+469:           return [
+470:             '-y',
+471:             '-ss',
+472:             '$extractAtSeconds',
+473:             '-i',
+474:             inputPath,
+475:             '-frames:v',
+476:             '1',
+477:             outputPath,
+478:           ];
+479:         }
+480:         return [...base, '-vf', 'fps=1/$extractEverySeconds', outputPath];
+481:       case 'Make video from audio':
+482:         return [
+483:           '-y',
+484:           '-f',
+485:           'lavfi',
+486:           '-i',
+487:           'color=c=black:s=${width}x$height',
+488:           '-i',
+489:           inputPath,
+490:           '-shortest',
+491:           outputPath,
+492:         ];
+493:       case 'Subtitles':
+494:         if (secondInputPath == null || secondInputPath.isEmpty) {
+495:           throw ArgumentError('Subtitles needs an .srt file. Choose it first.');
+496:         }
+497:         return [
+498:           '-y',
+499:           '-i',
+500:           inputPath,
+501:           '-i',
+502:           secondInputPath,
+503:           '-map',
+504:           '0',
+505:           '-map',
+506:           '1',
+507:           '-c',
+508:           'copy',
+509:           '-c:s',
+510:           'mov_text',
+511:           outputPath,
+512:         ];
+513:       default:
+514:         throw ArgumentError('No FFmpeg command for tool: $tool');
+515:     }
+516:   }
+517: 
+518:   static int _dim(String text, int group) {
+519:     final m = RegExp(r'Video:.*?(\d{2,5})x(\d{2,5})').firstMatch(text);
+520:     return m == null ? 0 : int.parse(m.group(group)!);
+521:   }
+522: 
+523:   static double _duration(String text) {
+524:     final m = RegExp(r'Duration: (\d+):(\d+):([\d.]+)').firstMatch(text);
+525:     return m == null
+526:         ? 0
+527:         : int.parse(m.group(1)!) * 3600 +
+528:               int.parse(m.group(2)!) * 60 +
+529:               double.parse(m.group(3)!);
+530:   }
+531: 
+532:   static Future<ProcessResult> run({
+533:     required String tool,
+534:     required String inputPath,
+535:     required String outputPath,
+536:     String? secondInputPath,
+537:     List<String> inputPaths = const [],
+538:     int startSeconds = 0,
+539:     int durationSeconds = 0,
+540:     double speed = 1.0,
+541:     int width = 1080,
+542:     int height = 1920,
+543:     String overlayText = 'TMG',
+544:     List<List<double>> blurBoxes = const [],
+545:     double blurStrength = 20,
+546:     bool blurPixelate = false,
+547:     double cropRatio = 0,
+548:     int rotateDegrees = 0,
+549:     bool flipHorizontal = false,
+550:     double extractEverySeconds = 1,
+551:     double extractAtSeconds = -1,
+552:     int compressCrf = 28,
+553:     int compressHeight = 0,
+554:     bool compressH265 = false,
+555:     double targetSizeMb = 0,
+556:     double inputDurationSeconds = 0,
+557:     String level = 'balanced',
+558:     bool preserveBass = false,
+559:     String volumeMode = 'normalize',
+560:     double volumeDb = 0,
+561:     double musicVolume = 0.3,
+562:     String loopMode = 'reverse',
+563:     int loopCount = 2,
+564:     bool musicFade = true,
+565:     String? logoPath,
+566:     String logoPosition = 'bottom-right',
+567:     double logoScale = 0.2,
+568:     int sourceWidth = 0,
+569:     int sourceHeight = 0,
+570:   }) async {
+571:     if (!await isAvailable()) {
+572:       throw StateError(
+573:         'FFmpeg is not installed or not in PATH. Install FFmpeg to process video and audio.',
+574:       );
+575:     }
+576:     final probe = await Process.run(executable, ['-i', inputPath]);
+577:     final probeText = probe.stdout.toString() + probe.stderr.toString();
+578:     final mergeClips = tool == 'Merge'
+579:         ? (inputPaths.isNotEmpty ? inputPaths : [inputPath])
+580:         : const <String>[];
+581:     final mergeHasAudio = <bool>[];
+582:     final mergeDurations = <double>[];
+583:     for (final clip in mergeClips) {
+584:       final cp = await Process.run(executable, ['-i', clip]);
+585:       final ct = cp.stdout.toString() + cp.stderr.toString();
+586:       mergeHasAudio.add(ct.contains('Audio:'));
+587:       final m = RegExp(r'Duration: (\d+):(\d+):([\d.]+)').firstMatch(ct);
+588:       mergeDurations.add(
+589:         m == null
+590:             ? 1.0
+591:             : int.parse(m.group(1)!) * 3600 +
+592:                   int.parse(m.group(2)!) * 60 +
+593:                   double.parse(m.group(3)!),
+594:       );
+595:     }
+596:     return Process.run(
+597:       executable,
+598:       buildArgs(
+599:         hasAudio: probeText.contains('Audio:'),
+600:         hasVideo: probeText.contains('Video:'),
+601:         mergeHasAudio: mergeHasAudio,
+602:         mergeDurations: mergeDurations,
+603:         tool: tool,
+604:         inputPath: inputPath,
+605:         outputPath: outputPath,
+606:         secondInputPath: secondInputPath,
+607:         inputPaths: inputPaths,
+608:         startSeconds: startSeconds,
+609:         durationSeconds: durationSeconds,
+610:         speed: speed,
+611:         width: width,
+612:         height: height,
+613:         overlayText: overlayText,
+614:         blurBoxes: blurBoxes,
+615:         blurStrength: blurStrength,
+616:         blurPixelate: blurPixelate,
+617:         cropRatio: cropRatio,
+618:         rotateDegrees: rotateDegrees,
+619:         flipHorizontal: flipHorizontal,
+620:         extractEverySeconds: extractEverySeconds,
+621:         extractAtSeconds: extractAtSeconds,
+622:         compressCrf: compressCrf,
+623:         compressHeight: compressHeight,
+624:         compressH265: compressH265,
+625:         targetSizeMb: targetSizeMb,
+626:         level: level,
+627:         preserveBass: preserveBass,
+628:         volumeMode: volumeMode,
+629:         volumeDb: volumeDb,
+630:         musicVolume: musicVolume,
+631:         loopMode: loopMode,
+632:         loopCount: loopCount,
+633:         musicFade: musicFade,
+634:         logoPath: logoPath,
+635:         logoPosition: logoPosition,
+636:         logoScale: logoScale,
+637:         sourceWidth: _dim(probeText, 1),
+638:         sourceHeight: _dim(probeText, 2),
+639:         inputDurationSeconds: _duration(probeText),
+640:       ),
+641:     );
+642:   }
+643: }
+
+========================================
+SOURCE: lib/features/ai_marketing_studio/presentation/widgets/marketing_media_studio_screen.dart
+========================================
+TOTAL LINES: 1854
+MATCHES: 141
+69:   StudioTool(
+70:     'AUDIO',
+71:     'Vocal remover',
+72:     'Make a karaoke or instrumental track',
+73:     Icons.mic_off,
+74:   ),
+75:   StudioTool(
+76:     'AUDIO',
+77:     'Background music',
+78:     'Add a music track, or fade in and out',
+79:     Icons.music_note,
+80:   ),
+81:   StudioTool(
+82:     'EDIT',
+83:     'Trim',
+84:     'Keep only the part you want',
+85:     Icons.cut,
+86:     engineReady: true,
+87:   ),
+88:   StudioTool('EDIT', 'Speed', 'Play faster or slower (0.25x-4x)', Icons.speed),
+89:   StudioTool(
+90:     'EDIT',
+91:     'Crop & rotate',
+92:     'Reframe, straighten or flip the picture',
+93:     Icons.crop_rotate,
+94:   ),
+102:   StudioTool(
+103:     'EDIT',
+104:     'Loop & reverse',
+105:     'Repeat a clip, or play it backwards',
+106:     Icons.loop,
+107:   ),
+108:   StudioTool(
+109:     'EDIT',
+110:     'Merge',
+111:     'Join several clips into one video',
+112:     Icons.call_merge,
+113:   ),
+114:   StudioTool(
+115:     'OVERLAY & EXTRACT',
+116:     'Overlay',
+117:     'Put captions or a logo on the picture',
+118:     Icons.text_fields,
+119:     engineReady: true,
+120:   ),
+121:   StudioTool(
+122:     'OVERLAY & EXTRACT',
+123:     'Blur region',
+124:     'Hide faces, plates or private details',
+125:     Icons.blur_on,
+126:   ),
+127:   StudioTool(
+128:     'OVERLAY & EXTRACT',
+129:     'Extract frames',
+130:     'Save video frames as images',
+131:     Icons.photo_library,
+132:   ),
+133:   StudioTool(
+134:     'OVERLAY & EXTRACT',
+135:     'Make video from audio',
+136:     'Turn audio into an uploadable video',
+137:     Icons.movie,
+138:   ),
+139:   StudioTool(
+140:     'SUBTITLES',
+141:     'Subtitles',
+142:     'Edit, add or translate subtitle tracks',
+143:     Icons.subtitles,
+144:     engineReady: true,
+145:   ),
+146: ];
+147: 
+148: class MarketingMediaStudioScreen extends StatefulWidget {
+149:   final String businessId;
+150:   const MarketingMediaStudioScreen({super.key, this.businessId = ''});
+151: 
+152:   @override
+153:   State<MarketingMediaStudioScreen> createState() =>
+154:       _MarketingMediaStudioScreenState();
+155: }
+156: 
+157: class _MarketingMediaStudioScreenState
+158:     extends State<MarketingMediaStudioScreen> {
+161:   String? _sourceName;
+162:   String? _sourcePath;
+163:   String? _secondSourceName;
+164:   String? _secondSourcePath;
+165:   final List<String> _recentOutputs = [];
+166:   int _failedCount = 0;
+167:   final _trimStartCtrl = TextEditingController(text: '0');
+168:   final _trimDurationCtrl = TextEditingController(text: '10');
+169:   final _overlayTextCtrl = TextEditingController(text: 'TMG');
+170:   double _speed = 1.0;
+171:   String _resizePreset = '1080x1920';
+172:   String _convertFormat = 'jpg';
+173:   int _rotateDegrees = 90;
+174:   String _blurPreset = 'top-left';
+175:   double _compressQuality = 70;
+176:   double _previewSeconds = 0;
+177:   final List<List<double>> _blurBoxes = [
+178:     [0.1, 0.1, 0.3, 0.25],
+179:   ];
+180:   int _blurSelected = 0;
+181:   double _blurStrength = 20;
+182:   bool _blurPixelate = false;
+183:   double _cropRatio = 0;
+184:   bool _flip = false;
+185:   String _extractMode = 'every';
+186:   double _extractEvery = 2;
+187:   String _compressMode = 'quality';
+188:   final _targetMbCtrl = TextEditingController(text: '10');
+189:   int _compressHeight = 0;
+190:   bool _h265 = false;
+191:   String _level = 'balanced';
+192:   bool _preserveBass = false;
+193:   String _volumeMode = 'normalize';
+194:   double _volumeDb = 0;
+195:   double _musicVolume = 0.3;
+196:   String _loopMode = 'reverse';
+197:   int _loopCount = 2;
+198:   bool _musicFade = true;
+199:   String? _logoPath;
+200:   String _logoPosition = 'bottom-right';
+201:   bool _batchMode = false;
+202:   bool _processing = false;
+203:   bool _cancelBatch = false;
+204:   double _batchProgress = 0;
+205:   final Map<String, Map<String, Object>> _presets = {};
+206:   bool _dragging = false;
+207:   final List<String> _batchPaths = [];
+208:   String _libraryGroup = 'Date';
+209:   final _outputNameCtrl = TextEditingController();
+210:   String? _saveDir;
+211:   final _librarySearchCtrl = TextEditingController();
+212:   final _libraryStore = MarketingStudioLibraryStore.defaultStore();
+213:   late final Future<String?> _ffmpegVersion;
+222:         _recentOutputs
+223:           ..clear()
+224:           ..addAll(items);
+225:       });
+226:     });
+227:   }
+228: 
+229:   String? _lastResult;
+230:   String? _lastOutputPath;
+231: 
+232:   void _addDroppedPaths(List<String> paths) {
+233:     final media = paths.where((path) {
+234:       final lower = path.toLowerCase();
+235:       return const [
+236:         '.mp4',
+237:         '.mkv',
+238:         '.mov',
+239:         '.mp3',
+240:         '.wav',
+241:         '.gif',
+242:         '.jpg',
+243:         '.jpeg',
+244:         '.png',
+245:       ].any(lower.endsWith);
+246:     }).toList();
+247:     if (media.isEmpty) return;
+248:     setState(() {
+249:       if (_batchMode || _selected.name == 'Merge') {
+250:         for (final path in media) {
+251:           if (!_batchPaths.contains(path)) _batchPaths.add(path);
+252:         }
+253:         _sourcePath = _batchPaths.first;
+254:         _sourceName = '${_batchPaths.length} files selected';
+255:       } else {
+256:         _batchPaths.clear();
+257:         _sourcePath = media.first;
+258:         _sourceName = media.first.split(Platform.pathSeparator).last;
+259:       }
+260:     });
+261:   }
+262: 
+263:   Future<void> _chooseFile() async {
+264:     final picked = await FilePicker.pickFiles(
+274:         'jpeg',
+275:         'png',
+276:       ],
+277:     );
+278:     if (picked.isEmpty || !mounted) return;
+279:     setState(() {
+280:       _sourceName = picked.first.name;
+281:       _sourcePath = picked.first.path;
+282:       if (_batchMode || _selected.name == 'Merge') {
+283:         for (final file in picked) {
+284:           final path = file.path;
+285:           if (path != null && path.isNotEmpty && !_batchPaths.contains(path)) {
+286:             _batchPaths.add(path);
+287:           }
+288:         }
+289:         _sourceName = '${_batchPaths.length} files selected';
+290:         _sourcePath = _batchPaths.isEmpty ? null : _batchPaths.first;
+291:       } else {
+292:         _batchPaths.clear();
+293:       }
+294:     });
+295:   }
+296: 
+297:   Future<void> _chooseFromHome() async {
+298:     final files = await MarketingHomeMediaService.listHomeMedia();
+299:     if (!mounted) return;
+300:     if (files.isEmpty) {
+301:       ScaffoldMessenger.of(context).showSnackBar(
+302:         const SnackBar(
+303:           content: Text(
+304:             'No media found in Downloads, Documents, Videos, Pictures or Music.',
+305:           ),
+306:         ),
+307:       );
+308:       return;
+309:     }
+310:     final multi = _batchMode || _selected.name == 'Merge';
+311:     final checked = <String>{};
+312:     final selected = await showDialog<List<File>>(
+313:       context: context,
+314:       builder: (ctx) => StatefulBuilder(
+315:         builder: (ctx, setDialogState) => AlertDialog(
+316:           title: const Text('From Home'),
+317:           content: SizedBox(
+318:             width: 480,
+319:             child: ListView.builder(
+320:               shrinkWrap: true,
+321:               itemCount: files.length,
+322:               itemBuilder: (_, index) {
+323:                 final file = files[index];
+324:                 final name = file.path.split(Platform.pathSeparator).last;
+325:                 if (!multi) {
+326:                   return ListTile(
+327:                     leading: const Icon(Icons.perm_media_outlined),
+328:                     title: Text(name, overflow: TextOverflow.ellipsis),
+329:                     subtitle: Text(file.path, overflow: TextOverflow.ellipsis),
+330:                     onTap: () => Navigator.pop(ctx, [file]),
+331:                   );
+332:                 }
+333:                 return CheckboxListTile(
+334:                   key: Key('studio_home_check_$index'),
+335:                   value: checked.contains(file.path),
+336:                   secondary: const Icon(Icons.perm_media_outlined),
+337:                   title: Text(name, overflow: TextOverflow.ellipsis),
+338:                   subtitle: Text(file.path, overflow: TextOverflow.ellipsis),
+339:                   onChanged: (value) => setDialogState(() {
+340:                     if (value == true) {
+341:                       checked.add(file.path);
+342:                     } else {
+343:                       checked.remove(file.path);
+344:                     }
+345:                   }),
+346:                 );
+347:               },
+348:             ),
+349:           ),
+350:           actions: [
+351:             TextButton(
+352:               onPressed: () => Navigator.pop(ctx),
+353:               child: const Text('Cancel'),
+401:     );
+402:     if (picked.isEmpty || !mounted) return;
+403:     setState(() {
+404:       _secondSourceName = picked.first.name;
+405:       _secondSourcePath = picked.first.path;
+406:     });
+407:   }
+408: 
+409:   String _cleanOutputPath(String path, String toolSlug, String ext) {
+410:     final dir = _saveDir ?? File(path).parent.path;
+411:     final fileName = path.split(Platform.pathSeparator).last;
+412:     final dot = fileName.lastIndexOf('.');
+413:     final base = dot > 0 ? fileName.substring(0, dot) : fileName;
+414:     final stamp = DateTime.now().millisecondsSinceEpoch;
+415:     return '$dir${Platform.pathSeparator}${base}_tmg_${toolSlug}_$stamp.$ext';
+416:   }
+417: 
+418:   Widget _blurOverlay() {
+419:     return LayoutBuilder(
+420:       builder: (context, c) => Stack(
+421:         children: [
+422:           for (var i = 0; i < _blurBoxes.length; i++)
+423:             Positioned(
+424:               left: _blurBoxes[i][0] * c.maxWidth,
+425:               top: _blurBoxes[i][1] * c.maxHeight,
+426:               width: _blurBoxes[i][2] * c.maxWidth,
+427:               height: _blurBoxes[i][3] * c.maxHeight,
+428:               child: GestureDetector(
+429:                 onTap: () => setState(() => _blurSelected = i),
+430:                 onPanUpdate: (d) => setState(() {
+431:                   _blurSelected = i;
+432:                   _blurBoxes[i][0] =
+433:                       (_blurBoxes[i][0] + d.delta.dx / c.maxWidth).clamp(
+434:                         0.0,
+435:                         1 - _blurBoxes[i][2],
+436:                       );
+437:                   _blurBoxes[i][1] =
+438:                       (_blurBoxes[i][1] + d.delta.dy / c.maxHeight).clamp(
+439:                         0.0,
+440:                         1 - _blurBoxes[i][3],
+441:                       );
+442:                 }),
+443:                 child: Container(
+444:                   decoration: BoxDecoration(
+445:                     color: Colors.blue.withValues(alpha: 0.35),
+446:                     border: Border.all(
+447:                       color: i == _blurSelected ? Colors.yellow : Colors.white,
+448:                       width: 2,
+449:                     ),
+450:                   ),
+451:                   child: Text(
+452:                     'Box ${i + 1}',
+453:                     style: const TextStyle(color: Colors.white),
+454:                   ),
+455:                 ),
+456:               ),
+457:             ),
+458:         ],
+459:       ),
+460:     );
+461:   }
+462: 
+468:     final isAudioTool = const {
+469:       'Remove noise',
+470:       'Volume & loudness',
+471:       'Remove silence',
+472:       'Vocal remover',
+473:     }.contains(_selected.name);
+474:     final toolName = _selected.name;
+475:     final customName = _outputNameCtrl.text.trim();
+476:     final outputPath = _selected.name == 'Merge' && customName.isNotEmpty
+477:         ? '${_saveDir ?? File(path).parent.path}${Platform.pathSeparator}$customName.mp4'
+478:         : _selected.name == 'Extract frames'
+479:         ? _cleanOutputPath(
+480:             path,
+481:             toolSlug,
+482:             _extractMode == 'single' ? 'jpg' : '%04d.jpg',
+483:           )
+484:         : _cleanOutputPath(
+485:             path,
+486:             toolSlug,
+487:             _selected.name == 'Convert'
+488:                 ? _convertFormat
+489:                 : isAudioTool
+490:                 ? 'mp3'
+491:                 : 'mp4',
+492:           );
+493:     if (!MarketingStudioEngineRouter.isDesktop) {
+494:       final user = FirebaseAuth.instance.currentUser;
+495:       final token = await user?.getIdToken() ?? '';
+496:       if (widget.businessId.isEmpty || token.isEmpty) {
+497:         throw StateError(
+498:           'Sign in with your business bundle to process video on phone.',
+499:         );
+500:       }
+501:       await MarketingCloudStudioService.runTool(
+502:         businessId: widget.businessId,
+503:         idToken: token,
+504:         tool: _selected.name,
+505:         inputPath: path,
+506:         outputPath: outputPath,
+507:         options: {
+508:           'startSeconds': int.tryParse(_trimStartCtrl.text) ?? 0,
+509:           'durationSeconds': int.tryParse(_trimDurationCtrl.text) ?? 0,
+510:           'speed': _speed,
+511:           'width': int.parse(_resizePreset.split('x').first),
+512:           'height': int.parse(_resizePreset.split('x').last),
+513:           'compressCrf': (51 - _compressQuality / 100 * 33).round(),
+514:           'compressHeight': _compressHeight,
+515:           'compressH265': _h265,
+516:           'convertFormat': _convertFormat,
+517:           'volumeMode': _volumeMode,
+518:           'volumeDb': _volumeDb,
+519:           'loopMode': _loopMode,
+520:           'loopCount': _loopCount,
+521:           'rotateDegrees': _rotateDegrees,
+522:         },
+523:       );
+524:       _lastOutputPath = outputPath;
+525:       _lastOutputPath = outputPath;
+526:       final label = '$toolName: saved to $outputPath';
+527:       setState(() {
+528:         _lastResult = label;
+529:         _recentOutputs.insert(0, label);
+530:         _libraryStore.save(List.of(_recentOutputs));
+531:       });
+532:       return;
+533:     }
+534:     final result = await MarketingFfmpegService.run(
+535:       tool: _selected.name,
+536:       inputPath: path,
+537:       outputPath: outputPath,
+538:       secondInputPath: _secondSourcePath,
+539:       inputPaths: _selected.name == 'Merge' ? List.of(_batchPaths) : const [],
+540:       startSeconds: int.tryParse(_trimStartCtrl.text) ?? 0,
+541:       durationSeconds: int.tryParse(_trimDurationCtrl.text) ?? 0,
+542:       speed: _speed,
+543:       width: int.parse(_resizePreset.split('x').first),
+544:       height: int.parse(_resizePreset.split('x').last),
+545:       overlayText: _overlayTextCtrl.text.trim().isEmpty
+546:           ? 'TMG'
+547:           : _overlayTextCtrl.text.trim(),
+548:       blurBoxes: _blurBoxes,
+549:       blurStrength: _blurStrength,
+550:       blurPixelate: _blurPixelate,
+551:       cropRatio: _cropRatio,
+552:       rotateDegrees: _selected.name == 'Crop & rotate' ? _rotateDegrees : 0,
+553:       flipHorizontal: _flip,
+554:       extractEverySeconds: _extractEvery,
+555:       extractAtSeconds: _extractMode == 'single' ? _previewSeconds : -1,
+556:       compressCrf: (51 - _compressQuality / 100 * 33).round(),
+557:       compressHeight: _compressHeight,
+558:       compressH265: _h265,
+559:       targetSizeMb: _compressMode == 'target'
+560:           ? double.tryParse(_targetMbCtrl.text) ?? 0
+561:           : 0,
+562:       level: _level,
+563:       preserveBass: _preserveBass,
+564:       volumeMode: _volumeMode,
+565:       volumeDb: _volumeDb,
+566:       musicVolume: _musicVolume,
+567:       musicFade: _musicFade,
+568:       loopMode: _loopMode,
+569:       loopCount: _loopCount,
+570:       logoPath: _logoPath,
+571:       logoPosition: _logoPosition,
+572:     );
+573:     if (result.exitCode != 0) {
+574:       final lines = result.stderr
+575:           .toString()
+576:           .split('\n')
+577:           .map((l) => l.trim())
+578:           .where((l) => l.isNotEmpty)
+579:           .toList();
+580:       throw StateError(
+581:         'FFmpeg failed: ${lines.length <= 3 ? lines.join(' ') : lines.sublist(lines.length - 3).join(' ')}',
+582:       );
+583:     }
+584:     _lastOutputPath = outputPath;
+585:     _lastOutputPath = outputPath;
+586:     final label = '$toolName: saved to $outputPath';
+587:     setState(() {
+588:       _lastResult = label;
+589:       _recentOutputs.insert(0, label);
+590:       _libraryStore.save(List.of(_recentOutputs));
+591:     });
+592:   }
+593: 
+594:   Future<void> _processBatch() async {
+595:     setState(() {
+596:       _processing = true;
+597:       _cancelBatch = false;
+598:       _batchProgress = 0;
+599:       _lastResult = 'Added to queue: ${_selected.name}...';
+600:     });
+601:     try {
+602:       if (!_batchMode || _selected.name == 'Merge' || _batchPaths.isEmpty) {
+603:         await _processImageTool();
+604:         return;
+605:       }
+606:       var done = 0;
+607:       for (final path in List.of(_batchPaths)) {
+608:         if (_cancelBatch) {
+609:           setState(() => _lastResult = 'Cancelled after $done files.');
+610:           break;
+611:         }
+612:         await _processImageTool(path);
+613:         done++;
+614:         if (mounted) {
+615:           setState(() {
+616:             _batchProgress = done / _batchPaths.length;
+617:             _lastResult =
+620:         }
+621:       }
+622:     } finally {
+623:       if (mounted) setState(() => _processing = false);
+624:     }
+625:   }
+626: 
+627:   String? _pathFromLabel(String item) {
+628:     final i = item.lastIndexOf('saved to ');
+629:     return i < 0 ? null : item.substring(i + 9).trim();
+630:   }
+631: 
+632:   Future<void> _openOutput(String item, {bool folder = false}) async {
+633:     final path = _pathFromLabel(item);
+634:     if (path == null) return;
+635:     if (folder) {
+636:       await Process.run('explorer.exe', ['/select,', path]);
+637:     } else {
+638:       await Process.run('cmd', ['/c', 'start', '', path]);
+639:     }
+640:   }
+641: 
+642:   Future<void> _processImageTool([String? pathOverride]) async {
+643:     final path = pathOverride ?? _sourcePath;
+651:           lowerPath.endsWith('.jpg') ||
+652:           lowerPath.endsWith('.jpeg') ||
+653:           lowerPath.endsWith('.png');
+654:       const imageTools = {
+655:         'Compress',
+656:         'Convert',
+657:         'Resize for social',
+658:         'Crop & rotate',
+659:         'Blur region',
+660:       };
+661:       if (!isImageSource || !imageTools.contains(_selected.name)) {
+662:         await _processWithFfmpeg(path);
+663:         return;
+664:       }
+665:       final bytes = await File(path).readAsBytes();
+666:       final result = switch (_selected.name) {
+667:         'Compress' => MarketingImageToolService.compress(
+668:           bytes,
+669:           quality: _compressQuality.round(),
+670:         ),
+671:         'Convert' => MarketingImageToolService.convert(
+672:           bytes,
+673:           targetExtension: _convertFormat == 'png' ? 'png' : 'jpg',
+674:         ),
+676:           bytes,
+677:           targetWidth: int.parse(_resizePreset.split('x').first),
+678:           targetHeight: int.parse(_resizePreset.split('x').last),
+679:         ),
+680:         'Crop & rotate' => MarketingImageToolService.cropAndRotate(
+681:           bytes,
+682:           rotateDegrees: _rotateDegrees,
+683:         ),
+684:         'Blur region' => MarketingImageToolService.blurRegion(
+685:           bytes,
+686:           x: 0,
+687:           y: 0,
+688:           width: 200,
+689:           height: 200,
+690:           preset: _blurPreset,
+691:         ),
+692:         _ => throw ArgumentError(
+693:           'Engine not installed yet for ${_selected.name}.',
+694:         ),
+695:       };
+696:       final toolSlug = _selected.name.toLowerCase().replaceAll(
+697:         RegExp(r'[^a-z0-9]+'),
+698:         '_',
+699:       );
+700:       final outputPath = _cleanOutputPath(path, toolSlug, result.extension);
+701:       await File(outputPath).writeAsBytes(result.bytes, flush: true);
+702:       final label =
+703:           '${_selected.name}: ${result.width}x${result.height} ${result.extension.toUpperCase()}, ${result.bytes.length} bytes, saved to $outputPath';
+704:       setState(() {
+705:         _lastResult = label;
+706:         _recentOutputs.insert(0, label);
+707:         _libraryStore.save(List.of(_recentOutputs));
+708:       });
+709:     } catch (e) {
+710:       setState(() {
+711:         _failedCount++;
+712:         _lastResult = 'Failed: $e';
+713:       });
+714:     }
+715:   }
+716: 
+717:   @override
+718:   void dispose() {
+719:     _trimStartCtrl.dispose();
+720:     _trimDurationCtrl.dispose();
+721:     _overlayTextCtrl.dispose();
+722:     _outputNameCtrl.dispose();
+723:     _librarySearchCtrl.dispose();
+724:     super.dispose();
+725:   }
+726: 
+727:   @override
+728:   Widget build(BuildContext context) {
+729:     final groups = <String>[];
+730:     for (final tool in studioTools) {
+731:       if (!groups.contains(tool.group)) groups.add(tool.group);
+732:     }
+733: 
+734:     final narrow = MediaQuery.sizeOf(context).width < 720;
+735:     return Scaffold(
+736:       appBar: narrow ? AppBar(title: Text('Studio: ${_selected.name}')) : null,
+848:                             _sourcePath = _batchPaths.isEmpty
+849:                                 ? null
+850:                                 : _batchPaths.first;
+851:                             _sourceName = _batchPaths.isEmpty
+852:                                 ? null
+853:                                 : '${_batchPaths.length} files selected';
+854:                             _tab = 0;
+855:                           }),
+856:                           onSendToMerge: (paths) => setState(() {
+857:                             _batchPaths
+858:                               ..clear()
+859:                               ..addAll(paths);
+860:                             _batchMode = false;
+861:                             _selected = studioTools.firstWhere(
+862:                               (tool) => tool.name == 'Merge',
+863:                             );
+864:                             _sourcePath = _batchPaths.first;
+865:                             _sourceName =
+866:                                 '${_batchPaths.length} files selected';
+867:                             _tab = 0;
+868:                           }),
+869:                         ),
+870:                 ),
+871:               ],
+872:             ),
+873:           ),
+874:         ],
+875:       ),
+876:     );
+877:   }
+899:               key: const Key('studio_batch_toggle'),
+900:               value: _batchMode,
+901:               onChanged: (value) => setState(() => _batchMode = value),
+902:             ),
+903:           ],
+904:         ),
+905:         const SizedBox(height: 16),
+906:         Text(
+907:           _selected.name == 'Merge'
+908:               ? '1  Files to merge'
+909:               : _batchMode
+910:               ? '1  Files'
+911:               : '1  Source file',
+912:           style: TextStyle(fontWeight: FontWeight.bold),
+913:         ),
+914:         const SizedBox(height: 8),
+915:         DropTarget(
+916:           key: const Key('studio_drop_target'),
+917:           onDragEntered: (_) => setState(() => _dragging = true),
+918:           onDragExited: (_) => setState(() => _dragging = false),
+919:           onDragDone: (details) {
+920:             setState(() => _dragging = false);
+921:             _addDroppedPaths([for (final file in details.files) file.path]);
+922:           },
+923:           child: Container(
+930:               borderRadius: BorderRadius.circular(12),
+931:             ),
+932:             child: Column(
+933:               children: [
+934:                 const Icon(Icons.upload_file, size: 32),
+935:                 const SizedBox(height: 8),
+936:                 Text(
+937:                   _sourceName ??
+938:                       (_selected.name == 'Merge'
+939:                           ? 'Add clips to merge'
+940:                           : _batchMode
+941:                           ? 'Add files. The settings below apply to every one.'
+942:                           : 'Drag a media file here'),
+943:                 ),
+944:                 Text(
+945:                   _selected.name == 'Merge'
+946:                       ? 'Drop files here, or add them. They join top to bottom.'
+947:                       : 'Video, audio or GIF: MP4, MKV, MOV, MP3, WAV...',
+948:                 ),
+949:                 const SizedBox(height: 12),
+950:                 Wrap(
+951:                   alignment: WrapAlignment.center,
+952:                   spacing: 8,
+953:                   runSpacing: 8,
+954:                   children: [
+955:                     FilledButton.icon(
+956:                       key: const Key('studio_choose_file'),
+957:                       onPressed: _chooseFile,
+958:                       icon: const Icon(Icons.folder_open),
+959:                       label: Text(
+960:                         _batchMode || _selected.name == 'Merge'
+961:                             ? 'Choose files'
+962:                             : 'Choose file',
+963:                       ),
+964:                     ),
+965:                     OutlinedButton(
+966:                       key: const Key('studio_from_home'),
+967:                       onPressed: _chooseFromHome,
+968:                       child: const Text('From Home'),
+969:                     ),
+970:                   ],
+971:                 ),
+972:               ],
+973:             ),
+974:           ),
+975:         ),
+982:             children: [
+983:               for (var i = 0; i < _batchPaths.length; i++)
+984:                 Chip(
+985:                   avatar: Text('${i + 1}'),
+986:                   label: Row(
+987:                     mainAxisSize: MainAxisSize.min,
+988:                     children: [
+989:                       Text(_batchPaths[i].split(Platform.pathSeparator).last),
+990:                       if (_selected.name == 'Merge') ...[
+991:                         IconButton(
+992:                           icon: const Icon(Icons.arrow_upward, size: 16),
+993:                           visualDensity: VisualDensity.compact,
+994:                           onPressed: i == 0
+995:                               ? null
+996:                               : () => setState(() {
+997:                                   final t = _batchPaths[i - 1];
+998:                                   _batchPaths[i - 1] = _batchPaths[i];
+999:                                   _batchPaths[i] = t;
+1000:                                   _sourcePath = _batchPaths.first;
+1001:                                 }),
+1002:                         ),
+1003:                         IconButton(
+1004:                           icon: const Icon(Icons.arrow_downward, size: 16),
+1005:                           visualDensity: VisualDensity.compact,
+1036:         if (_sourcePath != null &&
+1037:             RegExp(
+1038:               r'\.(mp4|mkv|mov|webm|avi)$',
+1039:               caseSensitive: false,
+1040:             ).hasMatch(_sourcePath!)) ...[
+1041:           MarketingVideoPreview(
+1042:             path: _sourcePath!,
+1043:             onPosition: (d) => _previewSeconds = d.inMilliseconds / 1000,
+1044:             overlay: _selected.name == 'Blur region' ? _blurOverlay() : null,
+1045:           ),
+1046:           const SizedBox(height: 8),
+1047:         ],
+1048:         FutureBuilder<String?>(
+1049:           future: _ffmpegVersion,
+1050:           builder: (context, snapshot) {
+1051:             final text = snapshot.connectionState != ConnectionState.done
+1052:                 ? 'Checking FFmpeg...'
+1053:                 : snapshot.data == null
+1054:                 ? 'Video engine not found. Photo tools still work.'
+1055:                 : 'Video engine ready';
+1056:             return Text(text, key: const Key('studio_ffmpeg_status'));
+1057:           },
+1058:         ),
+1059:         const SizedBox(height: 8),
+1068:               ? 'Set options below, then press Process.'
+1069:               : 'Settings for ${_selected.name}. Process runs the real engine below.',
+1070:         ),
+1071:         const SizedBox(height: 8),
+1072:         if (true) ...[
+1073:           ListTile(
+1074:             leading: const Icon(Icons.folder_outlined),
+1075:             title: const Text('Save to'),
+1076:             subtitle: Text(_saveDir ?? 'TMG Studio'),
+1077:             trailing: TextButton(
+1078:               key: const Key('studio_save_to_change'),
+1079:               onPressed: () async {
+1080:                 final dir = await FilePicker.getDirectoryPath();
+1081:                 if (dir != null && mounted) {
+1082:                   setState(() => _saveDir = dir);
+1083:                 }
+1084:               },
+1085:               child: const Text('Change'),
+1086:             ),
+1087:           ),
+1088:           TextField(
+1089:             key: const Key('studio_output_name'),
+1090:             controller: _outputNameCtrl,
+1091:             decoration: const InputDecoration(
+1148:               DropdownMenuItem(value: '1080x1080', child: Text('1:1 Feed')),
+1149:               DropdownMenuItem(value: '1920x1080', child: Text('16:9 YouTube')),
+1150:             ],
+1151:             onChanged: (value) =>
+1152:                 setState(() => _resizePreset = value ?? '1080x1920'),
+1153:           ),
+1154:           const SizedBox(height: 8),
+1155:         ],
+1156:         if (_selected.name == 'Overlay') ...[
+1157:           TextField(
+1158:             key: const Key('studio_overlay_text'),
+1159:             controller: _overlayTextCtrl,
+1160:             decoration: const InputDecoration(
+1161:               labelText: 'Overlay text',
+1162:               border: OutlineInputBorder(),
+1163:               isDense: true,
+1164:             ),
+1165:           ),
+1166:           const SizedBox(height: 8),
+1167:         ],
+1168:         if (_selected.name == 'Background music' ||
+1169:             _selected.name == 'Subtitles') ...[
+1170:           OutlinedButton.icon(
+1171:             key: const Key('studio_choose_second_file'),
+1172:             onPressed: _chooseSecondFile,
+1173:             icon: const Icon(Icons.library_add_outlined),
+1174:             label: Text(
+1175:               _secondSourceName == null
+1176:                   ? (_selected.name == 'Subtitles'
+1177:                         ? 'Choose .srt subtitle file'
+1178:                         : 'Choose second file')
+1179:                   : 'Second file: $_secondSourceName',
+1180:             ),
+1181:           ),
+1182:           const SizedBox(height: 8),
+1183:         ],
+1184:         if (_selected.name == 'Convert') ...[
+1185:           DropdownButton<String>(
+1186:             key: const Key('studio_convert_format'),
+1187:             value: _convertFormat,
+1188:             items: const [
+1189:               DropdownMenuItem(value: 'jpg', child: Text('JPG image')),
+1190:               DropdownMenuItem(value: 'png', child: Text('PNG image')),
+1191:               DropdownMenuItem(value: 'mp4', child: Text('MP4 video')),
+1192:               DropdownMenuItem(value: 'mp3', child: Text('MP3 audio only')),
+1215:               DropdownMenuItem(value: 90, child: Text('Rotate 90 right')),
+1216:               DropdownMenuItem(value: -90, child: Text('Rotate 90 left')),
+1217:               DropdownMenuItem(value: 180, child: Text('Rotate 180')),
+1218:             ],
+1219:             onChanged: (v) => setState(() => _rotateDegrees = v ?? 90),
+1220:           ),
+1221:           const SizedBox(height: 8),
+1222:         ],
+1223:         if (_selected.name == 'Blur region') ...[
+1224:           DropdownButton<String>(
+1225:             key: const Key('studio_blur_preset'),
+1226:             value: _blurPreset,
+1227:             items: const [
+1228:               DropdownMenuItem(value: 'top-left', child: Text('Blur top-left')),
+1229:               DropdownMenuItem(
+1230:                 value: 'top-right',
+1231:                 child: Text('Blur top-right'),
+1232:               ),
+1233:               DropdownMenuItem(value: 'center', child: Text('Blur center')),
+1234:               DropdownMenuItem(
+1235:                 value: 'bottom-left',
+1236:                 child: Text('Blur bottom-left'),
+1237:               ),
+1238:               DropdownMenuItem(
+1239:                 value: 'bottom-right',
+1240:                 child: Text('Blur bottom-right'),
+1241:               ),
+1242:             ],
+1243:             onChanged: (v) => setState(() => _blurPreset = v ?? 'top-left'),
+1244:           ),
+1245:           const SizedBox(height: 8),
+1246:         ],
+1247:         if (_selected.name == 'Compress') ...[
+1248:           Wrap(
+1249:             spacing: 8,
+1250:             children: [
+1251:               ChoiceChip(
+1252:                 label: const Text('By quality'),
+1253:                 selected: _compressMode == 'quality',
+1254:                 onSelected: (_) => setState(() => _compressMode = 'quality'),
+1255:               ),
+1256:               ChoiceChip(
+1257:                 label: const Text('Target size'),
+1258:                 selected: _compressMode == 'target',
+1323:             ],
+1324:           ),
+1325:           SwitchListTile(
+1326:             title: const Text('Flip horizontal'),
+1327:             value: _flip,
+1328:             onChanged: (v) => setState(() => _flip = v),
+1329:           ),
+1330:         ],
+1331:         if (_selected.name == 'Blur region') ...[
+1332:           const Text('Drag box on preview. Tap box to select.'),
+1333:           Wrap(
+1334:             spacing: 8,
+1335:             children: [
+1336:               OutlinedButton.icon(
+1337:                 key: const Key('studio_blur_add_box'),
+1338:                 onPressed: () => setState(() {
+1339:                   _blurBoxes.add([0.4, 0.4, 0.3, 0.25]);
+1340:                   _blurSelected = _blurBoxes.length - 1;
+1341:                 }),
+1342:                 icon: const Icon(Icons.add_box_outlined),
+1343:                 label: const Text('Add box'),
+1344:               ),
+1345:               if (_blurBoxes.length > 1)
+1346:                 OutlinedButton.icon(
+1347:                   onPressed: () => setState(() {
+1348:                     _blurBoxes.removeAt(_blurSelected);
+1349:                     _blurSelected = 0;
+1350:                   }),
+1351:                   icon: const Icon(Icons.delete_outline),
+1352:                   label: const Text('Delete box'),
+1353:                 ),
+1354:               ChoiceChip(
+1355:                 label: const Text('Blur'),
+1356:                 selected: !_blurPixelate,
+1357:                 onSelected: (_) => setState(() => _blurPixelate = false),
+1358:               ),
+1359:               ChoiceChip(
+1360:                 label: const Text('Pixelate'),
+1361:                 selected: _blurPixelate,
+1362:                 onSelected: (_) => setState(() => _blurPixelate = true),
+1363:               ),
+1364:             ],
+1365:           ),
+1366:           Text('Box width: ${(_blurBoxes[_blurSelected][2] * 100).round()}%'),
+1367:           Slider(
+1368:             value: _blurBoxes[_blurSelected][2],
+1369:             min: 0.05,
+1370:             max: 1,
+1371:             onChanged: (v) => setState(
+1372:               () => _blurBoxes[_blurSelected][2] = v.clamp(
+1373:                 0.05,
+1374:                 1 - _blurBoxes[_blurSelected][0],
+1375:               ),
+1376:             ),
+1377:           ),
+1378:           Text('Box height: ${(_blurBoxes[_blurSelected][3] * 100).round()}%'),
+1379:           Slider(
+1380:             value: _blurBoxes[_blurSelected][3],
+1381:             min: 0.05,
+1382:             max: 1,
+1383:             onChanged: (v) => setState(
+1384:               () => _blurBoxes[_blurSelected][3] = v.clamp(
+1385:                 0.05,
+1386:                 1 - _blurBoxes[_blurSelected][1],
+1387:               ),
+1388:             ),
+1389:           ),
+1390:           Text('Strength: ${_blurStrength.round()}'),
+1391:           Slider(
+1392:             value: _blurStrength,
+1393:             min: 5,
+1394:             max: 50,
+1395:             onChanged: (v) => setState(() => _blurStrength = v),
+1396:           ),
+1397:         ],
+1398:         if (_selected.name == 'Extract frames') ...[
+1399:           Wrap(
+1400:             spacing: 8,
+1401:             children: [
+1402:               ChoiceChip(
+1403:                 label: const Text('Single frame at preview time'),
+1404:                 selected: _extractMode == 'single',
+1405:                 onSelected: (_) => setState(() => _extractMode = 'single'),
+1406:               ),
+1407:               ChoiceChip(
+1408:                 label: const Text('Every N seconds'),
+1409:                 selected: _extractMode == 'every',
+1410:                 onSelected: (_) => setState(() => _extractMode = 'every'),
+1514:             label: Text(
+1515:               _selected.name == 'Remove silence'
+1516:                   ? 'Preview silence cuts'
+1517:                   : 'Analyze loudness',
+1518:             ),
+1519:           ),
+1520:           const SizedBox(height: 8),
+1521:         ],
+1522:         if (_selected.name == 'Background music') ...[
+1523:           Text('Music volume: ${(_musicVolume * 100).round()}%'),
+1524:           Slider(
+1525:             value: _musicVolume,
+1526:             min: 0,
+1527:             max: 1,
+1528:             onChanged: (v) => setState(() => _musicVolume = v),
+1529:           ),
+1530:           SwitchListTile(
+1531:             title: const Text('Fade in / out'),
+1532:             value: _musicFade,
+1533:             onChanged: (v) => setState(() => _musicFade = v),
+1534:           ),
+1535:         ],
+1536:         if (_selected.name == 'Overlay') ...[
+1537:           OutlinedButton.icon(
+1538:             key: const Key('studio_choose_logo'),
+1539:             onPressed: () async {
+1540:               final picked = await FilePicker.pickFiles(
+1541:                 type: FileType.custom,
+1542:                 allowedExtensions: const ['png', 'jpg', 'jpeg'],
+1543:               );
+1544:               if (picked.isNotEmpty && mounted) {
+1545:                 setState(() => _logoPath = picked.first.path);
+1546:               }
+1547:             },
+1548:             icon: const Icon(Icons.image_outlined),
+1549:             label: Text(
+1550:               _logoPath == null
+1551:                   ? 'Choose logo (optional)'
+1578:               key: const Key('studio_preset_save'),
+1579:               onPressed: () => setState(() {
+1580:                 _presets[_selected.name] = {
+1581:                   'quality': _compressQuality,
+1582:                   'speed': _speed,
+1583:                   'level': _level,
+1584:                   'format': _convertFormat,
+1585:                   'resize': _resizePreset,
+1586:                   'blurStrength': _blurStrength,
+1587:                 };
+1588:                 _lastResult = 'Preset saved for ${_selected.name}';
+1589:               }),
+1590:               icon: const Icon(Icons.bookmark_add_outlined),
+1591:               label: const Text('Save preset'),
+1592:             ),
+1593:             if (_presets.containsKey(_selected.name))
+1594:               OutlinedButton.icon(
+1595:                 key: const Key('studio_preset_apply'),
+1596:                 onPressed: () => setState(() {
+1597:                   final p = _presets[_selected.name]!;
+1598:                   _compressQuality = p['quality'] as double;
+1599:                   _speed = p['speed'] as double;
+1600:                   _level = p['level'] as String;
+1601:                   _convertFormat = p['format'] as String;
+1602:                   _resizePreset = p['resize'] as String;
+1603:                   _blurStrength = p['blurStrength'] as double;
+1604:                 }),
+1605:                 icon: const Icon(Icons.bookmark_outlined),
+1606:                 label: const Text('Apply preset'),
+1607:               ),
+1608:             if (_processing)
+1609:               OutlinedButton.icon(
+1610:                 key: const Key('studio_cancel'),
+1611:                 onPressed: () => setState(() => _cancelBatch = true),
+1612:                 icon: const Icon(Icons.close),
+1613:                 label: const Text('Cancel'),
+1614:               ),
+1615:           ],
+1616:         ),
+1617:         if (_processing) ...[
+1618:           const SizedBox(height: 8),
+1628:           icon: const Icon(Icons.play_arrow),
+1629:           label: Text(
+1630:             _processing ? 'Processing...' : 'Process ${_selected.name}',
+1631:           ),
+1632:         ),
+1633:         if (_lastResult != null) ...[
+1634:           const SizedBox(height: 8),
+1635:           Text(_lastResult!, key: const Key('studio_last_result')),
+1636:           if (_lastOutputPath != null)
+1637:             Wrap(
+1638:               spacing: 8,
+1639:               children: [
+1640:                 OutlinedButton.icon(
+1641:                   onPressed: _saveLastToGallery,
+1642:                   icon: const Icon(Icons.photo_library),
+1643:                   label: const Text('Save to Gallery'),
+1644:                 ),
+1645:                 OutlinedButton.icon(
+1646:                   onPressed: _shareLastOutput,
+1647:                   icon: const Icon(Icons.share),
+1648:                   label: const Text('Share'),
+1649:                 ),
+1650:               ],
+1651:             ),
+1652:         ],
+1653:         const SizedBox(height: 16),
+1654:         Text(
+1655:           _selected.name == 'Merge' ? '2  Recent' : '3  Recent',
+1656:           style: const TextStyle(fontWeight: FontWeight.bold),
+1657:         ),
+1658:         if (_recentOutputs.isEmpty)
+1659:           const Text(
+1660:             'Processed files appear here, separate from Home downloads.',
+1661:           )
+1662:         else
+1663:           Column(
+1664:             key: const Key('studio_recent_list'),
+1665:             crossAxisAlignment: CrossAxisAlignment.start,
+1666:             children: [
+1667:               for (final item in _recentOutputs)
+1668:                 ListTile(
+1669:                   dense: true,
+1670:                   title: Text(item),
+1685:                 ),
+1686:             ],
+1687:           ),
+1688:       ],
+1689:     );
+1690:   }
+1691: 
+1692:   Future<void> _shareLastOutput() async {
+1693:     final path = _lastOutputPath;
+1694:     if (path == null || !File(path).existsSync()) return;
+1695:     await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+1696:   }
+1697: 
+1698:   Future<void> _saveLastToGallery() async {
+1699:     final path = _lastOutputPath;
+1700:     if (path == null || !File(path).existsSync()) return;
+1701:     try {
+1702:       final lower = path.toLowerCase();
+1703:       if (lower.endsWith('.mp4') ||
+1704:           lower.endsWith('.mov') ||
+1705:           lower.endsWith('.webm')) {
+1706:         await Gal.putVideo(path, album: 'TMG Studio');
+1707:       } else if (lower.endsWith('.png') ||
+1708:           lower.endsWith('.jpg') ||
+1709:           lower.endsWith('.jpeg') ||
+1710:           lower.endsWith('.webp')) {
+1711:         await Gal.putImage(path, album: 'TMG Studio');
+1712:       } else {
+1713:         await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+1714:         return;
+1715:       }
+1716:       if (mounted) {
+1717:         setState(() => _lastResult = 'Saved to Gallery (TMG Studio album)');
+1718:       }
+1719:     } catch (e) {
+1720:       if (mounted) {
+1721:         setState(() => _lastResult = 'Gallery save failed: $e');
+1722:       }
+1723:     }
+1724:   }
+1725: 
+1726:   List<String> get _filteredOutputs {
+1727:     final query = _librarySearchCtrl.text.trim().toLowerCase();
+1728:     if (query.isEmpty) return _recentOutputs;
+1729:     return _recentOutputs
+1730:         .where((item) => item.toLowerCase().contains(query))
+1731:         .toList();
+1732:   }
+
+========================================
+SOURCE: lib/features/ai_marketing_studio/data/services/marketing_image_tool_service.dart
+========================================
+TOTAL LINES: 139
+MATCHES: 3
+96:     Uint8List bytes, {
+97:     int rotateDegrees = 90,
+98:   }) {
+99:     final image = _decode(bytes);
+100:     final rotated = img.copyRotate(image, angle: rotateDegrees);
+101:     return _jpg(rotated, 90);
+102:   }
+103: 
+104:   static MarketingImageToolResult blurRegion(
+105:     Uint8List bytes, {
+106:     required int x,
+107:     required int y,
+108:     required int width,
+109:     required int height,
+110:     int radius = 12,
+111:     String preset = 'top-left',
+112:   }) {
+113:     final image = _decode(bytes);
+114:     final px = preset == 'top-right' || preset == 'bottom-right'
+115:         ? image.width - width
+116:         : preset == 'center'
+117:         ? (image.width - width) ~/ 2
+118:         : x;
+119:     final py = preset == 'bottom-left' || preset == 'bottom-right'
+127:     final safeH = height.clamp(1, image.height - safeY);
+128:     final region = img.copyCrop(
+129:       image,
+130:       x: safeX,
+131:       y: safeY,
+132:       width: safeW,
+133:       height: safeH,
+134:     );
+135:     final blurred = img.gaussianBlur(region, radius: radius.clamp(1, 40));
+136:     img.compositeImage(image, blurred, dstX: safeX, dstY: safeY);
+137:     return _jpg(image, 90);
+138:   }
+139: }
+
+========================================
+SOURCE: lib/features/ai_marketing_studio/domain/models/marketing_render_job.dart
+========================================
+TOTAL LINES: 91
+MATCHES: 0
+
+========================================
+BACKEND ROUTE DISCOVERY
+========================================
+BACKEND MATCHES: 171
+functions\index.js:430: }, { merge: true });
+functions\index.js:439: }, { merge: true });
+functions\index.js:448: }, { merge: true });
+functions\index.js:460: }, { merge: true });
+functions\index.js:1084: }, { merge: true });
+functions\index.js:1195: }, { merge: true });
+functions\index.js:1205: }, { merge: true });
+functions\index.js:1296: { merge: true }
+functions\index.js:1665: tx.set(execRef, receipt, { merge: true });
+functions\index.js:1670: }, { merge: true });
+functions\index.js:1811: tx.set(sessionRef, { status: "SETTLED", settledAtUtc: nowIso }, { merge: true });
+functions\index.js:1816: }, { merge: true });
+functions\index.js:1823: }, { merge: true });
+functions\package-lock.json:1511: "merge-descriptors": "^2.0.0",
+functions\package-lock.json:1621: "node_modules/@modelcontextprotocol/sdk/node_modules/merge-descriptors": {
+functions\package-lock.json:1623: "resolved": "https://registry.npmjs.org/merge-descriptors/-/merge-descriptors-2.0.0.tgz",
+functions\package-lock.json:3338: "utils-merge": "1.0.1"
+functions\package-lock.json:4022: "merge-descriptors": "1.0.3",
+functions\package-lock.json:4036: "utils-merge": "1.0.1",
+functions\package-lock.json:5965: "node_modules/merge-descriptors": {
+functions\package-lock.json:5967: "resolved": "https://registry.npmjs.org/merge-descriptors/-/merge-descriptors-1.0.3.tgz",
+functions\package-lock.json:8163: "node_modules/utils-merge": {
+functions\package-lock.json:8165: "resolved": "https://registry.npmjs.org/utils-merge/-/utils-merge-1.0.1.tgz",
+functions\marketing\marketing_publish_job_repository.js:132: { merge: true }
+functions\test\security\marketing_publishing_security.test.js:24: await db.collection("businesses").doc(businessId).set({ displayName: "Marketing Test Tenant" }, { merge: true });
+render-backend\package-lock.json:2: "name": "tmg-render-backend",
+render-backend\package-lock.json:8: "name": "tmg-render-backend",
+render-backend\package-lock.json:962: "merge-descriptors": "1.0.3",
+render-backend\package-lock.json:976: "utils-merge": "1.0.1",
+render-backend\package-lock.json:1845: "node_modules/merge-descriptors": {
+render-backend\package-lock.json:1847: "resolved": "https://registry.npmjs.org/merge-descriptors/-/merge-descriptors-1.0.3.tgz",
+render-backend\package-lock.json:2584: "node_modules/utils-merge": {
+render-backend\package-lock.json:2586: "resolved": "https://registry.npmjs.org/utils-merge/-/utils-merge-1.0.1.tgz",
+render-backend\package.json:2: "name":  "tmg-render-backend",
+render-backend\package.json:4: "description":  "TMG Global Payment Webhooks \u0026 AI Proxy on Render",
+render-backend\server.js:51: tx.set(paymentRef, { paymentId: `${provider}_${reference}`, provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan [TRUNCATED]
+render-backend\server.js:52: if (uid) tx.set(db.collection("users").doc(String(uid)), { subscriptionPlanId: targetPlan, status: "ACTIVE", subscriptionUpdatedAtUtc: now.toISOString(), subscriptionExpiresAtUtc:  [TRUNCATED]
+render-backend\server.js:53: if (businessId) tx.set(firestoreDb.collection("businesses").doc(String(businessId)), { planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1), trialEndsAt: expiresAt.to [TRUNCATED]
+render-backend\server.js:54: tx.set(subRef, { uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, provider, status: "ACTIVE", activatedAtUtc: now.toISOString(), expi [TRUNCATED]
+render-backend\server.js:55: tx.set(auditRef, { action: "SUBSCRIPTION_ACTIVATED_VIA_RENDER_WEBHOOK", provider, eventId: String(eventId), uid: String(uid || ""), businessId: String(businessId || ""), planId: ta [TRUNCATED]
+render-backend\server.js:60: app.get("/health", (_req, res) => { res.status(200).json({ status: "ok", service: "tmg-render-backend", timestampUtc: new Date().toISOString() }); });
+render-backend\server.js:74: service: "tmg-render-backend",
+render-backend\server.js:116: // https://tmg-render-backend.onrender.com/webhooks/paypal
+render-backend\server.js:163: return_url: returnUrl || `https://tmg-render-backend.onrender.com/api/paypal/capture-return?source=paypal${encodedApp}`,
+render-backend\server.js:164: cancel_url: cancelUrl || `https://tmg-render-backend.onrender.com/api/paypal/cancel-return?source=paypal${encodedApp}`,
+render-backend\server.js:252: body: JSON.stringify({ url: "https://tmg-render-backend.onrender.com/webhooks/pesapal", ipn_notification_type: "POST" }),
+render-backend\server.js:260: const callbackUrl = `https://tmg-render-backend.onrender.com/api/pesapal/capture-return?planId=${encodeURIComponent(planId)}&billingCycle=${encodeURIComponent(billingCycle)}${encod [TRUNCATED]
+render-backend\server.js:326: await firestoreDb.collection("pesapal_orders").doc(trackingId).set({ status: "VERIFIED", verifiedAtUtc: new Date().toISOString() }, { merge: true });
+render-backend\server.js:418: if (!subKey || !apiUser || !apiKey) throw new Error("Missing MOMO_SUBSCRIPTION_KEY / MOMO_API_USER / MOMO_API_KEY in Render env");
+render-backend\server.js:439: await db.collection("momo_pending").doc(ref).set({ ...data, createdAt: new Date().toISOString(), status: "PENDING" }, { merge: true });
+render-backend\server.js:456: const callbackHost = process.env.MOMO_CALLBACK_HOST || process.env.RENDER_EXTERNAL_URL || "tmg-render-backend.onrender.com";
+render-backend\server.js:514: try { if (typeof db !== "undefined" && db.collection) await db.collection("momo_pending").doc(referenceId).set({ status: "SUCCESSFUL", activatedAt: new Date().toISOString() }, { me [TRUNCATED]
+render-backend\server.js:666: { merge: true }
+render-backend\server.js:701: if (typeof usageRef.set === "function") { await usageRef.set({ failedGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+render-backend\server.js:714: if (typeof usageRef.set === "function") { await usageRef.set({ failedGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+render-backend\server.js:719: if (typeof usageRef.set === "function") { await usageRef.set({ failedGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+render-backend\server.js:727: if (typeof usageRef.set === "function") { await usageRef.set({ successfulGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+render-backend\server.js:837: error: "GEMINI_API_KEY not configured on Render",
+render-backend\server.js:1142: }, { merge: true });
+render-backend\server.js:1153: }, { merge: true });
+render-backend\server.js:1160: }, { merge: true });
+render-backend\server.js:1167: }, { merge: true });
+render-backend\server.js:1181: }, { merge: true });
+render-backend\server.js:1517: // PHASE 4A & 4B: RENDER BACKEND FCM PUSH WORKER, PAYOUTS & ESCROW WEBHOOKS
+render-backend\server.js:1531: async function verifyRenderBearerUser(req) {
+render-backend\server.js:1543: async function sendRenderFcmToTokens(tokens, notification, data = {}) {
+render-backend\server.js:1559: async function collectRenderPartnerTokens(partnerId) {
+render-backend\server.js:1565: async function collectRenderBusinessTokens(businessId) {
+render-backend\server.js:1576: const caller = await verifyRenderBearerUser(req);
+render-backend\server.js:1641: tx.set(execRef, receipt, { merge: true });
+render-backend\server.js:1646: }, { merge: true });
+render-backend\server.js:1660: const caller = await verifyRenderBearerUser(req);
+render-backend\server.js:1682: body: JSON.stringify({ url: "https://tmg-render-backend.onrender.com/webhooks/pesapal", ipn_notification_type: "POST" }),
+render-backend\server.js:1726: post: { url: process.env.ESCROW_WEBHOOK_URL || "https://tmg-render-backend.onrender.com/escrowDepositWebhook" },
+render-backend\server.js:1827: tx.set(sessionRef, { status: "SETTLED", settledAtUtc: nowIso }, { merge: true });
+render-backend\server.js:1832: }, { merge: true });
+render-backend\server.js:1839: }, { merge: true });
+render-backend\server.js:1871: const tokenLists = await Promise.all(partnersSnap.docs.map((doc) => collectRenderPartnerTokens(doc.id)));
+render-backend\server.js:1872: await sendRenderFcmToTokens(
+render-backend\server.js:1882: const pTokens = await collectRenderPartnerTokens(after.assignedPartnerId);
+render-backend\server.js:1883: await sendRenderFcmToTokens(
+render-backend\server.js:1893: const bTokens = await collectRenderBusinessTokens(after.businessId);
+render-backend\server.js:1894: await sendRenderFcmToTokens(
+render-backend\server.js:1917: ? await collectRenderBusinessTokens(after.businessId || "")
+render-backend\server.js:1918: : await collectRenderPartnerTokens(after.partnerId || "");
+render-backend\server.js:1919: await sendRenderFcmToTokens(
+render-backend\server.js:1940: const tokens = await collectRenderPartnerTokens(after.partnerId || "");
+render-backend\server.js:1942: await sendRenderFcmToTokens(
+render-backend\server.js:1967: ? await collectRenderPartnerTokens(recipientId)
+render-backend\server.js:1969: ? await collectRenderBusinessTokens(recipientId)
+render-backend\server.js:1972: await sendRenderFcmToTokens(
+render-backend\server.js:2191: }, { merge: true });
+render-backend\server.js:2220: }, { merge: true });
+render-backend\server.js:2482: const { registerMarketingRenderRoutes } = require("./media/marketing_render_routes");
+render-backend\server.js:2483: registerMarketingRenderRoutes({
+render-backend\server.js:2491: app.listen(PORT, "0.0.0.0", () => { console.log(`TMG Render Backend listening on 0.0.0.0:${PORT}`); });
+render-backend\media\marketing_ffmpeg_worker.js:26: * Renders validated scene PNG frames into a real H.264 + AAC .mp4 video file inside
+render-backend\media\marketing_ffmpeg_worker.js:30: async function renderTimelineToVerifiedMp4({
+render-backend\media\marketing_ffmpeg_worker.js:37: const workDir = fs.mkdtempSync(path.join(os.tmpdir(), `tmg-render-${safeJob}-`));
+render-backend\media\marketing_ffmpeg_worker.js:57: const stagedMp4 = path.join(workDir, "rendered_output.mp4");
+render-backend\media\marketing_ffmpeg_worker.js:117: module.exports = { renderTimelineToVerifiedMp4 };
+render-backend\media\marketing_media_validator.js:23: function validateRenderRequest(body) {
+render-backend\media\marketing_media_validator.js:47: const err = new Error(`Unsupported render preset: ${presetKey}`);
+render-backend\media\marketing_media_validator.js:54: const err = new Error(`Render timeline must include between 1 and ${MAX_CLIPS} clips`);
+render-backend\media\marketing_media_validator.js:111: module.exports = { PRESETS, validateRenderRequest, hasPngHeader };
+render-backend\media\marketing_render_routes.js:4: const { validateRenderRequest } = require("./marketing_media_validator");
+render-backend\media\marketing_render_routes.js:5: const { renderTimelineToVerifiedMp4 } = require("./marketing_ffmpeg_worker");
+render-backend\media\marketing_render_routes.js:8: function registerMarketingRenderRoutes({
+render-backend\media\marketing_render_routes.js:54: res.status(403).json({ error: "Authorized tenant membership required for video rendering" });
+render-backend\media\marketing_render_routes.js:60: app.post("/api/marketing/render-mp4", async (req, res) => {
+render-backend\media\marketing_render_routes.js:66: const validated = validateRenderRequest(req.body || {});
+render-backend\media\marketing_render_routes.js:71: const jobRef = authCtx.tenantRef.collection("marketing_render_jobs").doc(jobId);
+render-backend\media\marketing_render_routes.js:79: const conflict = new Error("Idempotency key already bound to a different render job");
+render-backend\media\marketing_render_routes.js:86: if (existing.status === "RENDERING") {
+render-backend\media\marketing_render_routes.js:95: status: "RENDERING",
+render-backend\media\marketing_render_routes.js:111: return res.status(409).json({ error: "Render job is already in progress" });
+render-backend\media\marketing_render_routes.js:118: const probe = await renderTimelineToVerifiedMp4({
+render-backend\media\marketing_render_routes.js:125: const downloadPath = `/api/marketing/render-mp4/${encodeURIComponent(jobId)}/download?businessId=${encodeURIComponent(validated.businessId)}`;
+render-backend\media\marketing_render_routes.js:136: await jobRef.set(completedJob, { merge: true });
+render-backend\media\marketing_render_routes.js:143: } catch (renderErr) {
+render-backend\media\marketing_render_routes.js:147: errorMessage: String(renderErr?.message || renderErr).slice(0, 500),
+render-backend\media\marketing_render_routes.js:150: { merge: true }
+render-backend\media\marketing_render_routes.js:153: error: renderErr?.message || "MP4 rendering failed",
+render-backend\media\marketing_render_routes.js:158: return res.status(code).json({ error: err?.message || "Invalid render request" });
+render-backend\media\marketing_render_routes.js:176: app.get("/api/marketing/render-mp4/:jobId/download", async (req, res) => {
+render-backend\media\marketing_render_routes.js:187: const jobSnap = await authCtx.tenantRef.collection("marketing_render_jobs").doc(jobId).get();
+render-backend\media\marketing_render_routes.js:206: module.exports = { registerMarketingRenderRoutes };
+render-backend\media\marketing_studio_tool.js:68: case "Overlay": {
+render-backend\media\marketing_studio_tool.js:69: const text = String(o.overlayText || "TMG").replace(/[':]/g, " ").slice(0, 80);
+render-backend\media\marketing_studio_tool.js:72: const pos = { "top-left": "20:20", "top-right": "main_w-overlay_w-20:20", "bottom-left": "20:main_h-overlay_h-20", center: "(main_w-overlay_w)/2:(main_h-overlay_h)/2" }[o.logoPosit [TRUNCATED]
+render-backend\media\marketing_studio_tool.js:74: return ["-y", "-i", input, "-i", extras[0], "-filter_complex", `[1:v]scale=${w}:-1[logo];[0:v][logo]overlay=${pos},${draw}[outv]`, "-map", "[outv]", "-map", "0:a?", "-c:a", "copy", [TRUNCATED]
+render-backend\media\marketing_studio_tool.js:76: case "Background music": {
+render-backend\media\marketing_studio_tool.js:77: if (!extras[0]) throw Object.assign(new Error("Background music needs a music file"), { statusCode: 400 });
+render-backend\media\marketing_studio_tool.js:78: const fade = o.musicFade && meta.duration > 4 ? `,afade=t=in:st=0:d=2,afade=t=out:st=${(meta.duration - 2).toFixed(1)}:d=2` : "";
+render-backend\media\marketing_studio_tool.js:80: ? `[1:a]volume=${num(o.musicVolume, 0.3, 0, 1)}${fade}[music];[0:a][music]amix=inputs=2:duration=first:dropout_transition=0[aout]`
+render-backend\media\marketing_studio_tool.js:81: : `[1:a]volume=${num(o.musicVolume, 0.3, 0, 1)}${fade}[aout]`;
+render-backend\media\marketing_studio_tool.js:84: case "Blur region": {
+render-backend\media\marketing_studio_tool.js:85: const boxes = (Array.isArray(o.blurBoxes) && o.blurBoxes.length ? o.blurBoxes : [[0, 0, 0.25, 0.25]]).slice(0, 8)
+render-backend\media\marketing_studio_tool.js:89: const effect = o.blurPixelate ? "scale=iw/12:ih/12,scale=iw*12:ih*12:flags=neighbor" : `boxblur=${Math.round(num(o.blurStrength, 20, 1, 100))}`;
+render-backend\media\marketing_studio_tool.js:93: boxes.forEach((b, i) => { const out = i === boxes.length - 1 ? "outv" : `m${i}`; g += `[${cur}][b${i}]overlay=W*${b[0]}:H*${b[1]}[${out}];`; cur = out; });
+render-backend\media\marketing_studio_tool.js:96: case "Merge": {
+render-backend\media\marketing_studio_tool.js:98: if (clips.length < 2) throw Object.assign(new Error("Merge needs at least 2 clips"), { statusCode: 400 });
+render-backend\media\marketing_studio_tool.js:116: case "Subtitles": {
+render-backend\media\marketing_studio_tool.js:117: if (!extras[0]) throw Object.assign(new Error("Subtitles needs an .srt file"), { statusCode: 400 });
+render-backend\media\marketing_studio_tool.js:124: async function runStudioTool({ tool, fileName, fileBase64, options, extraFiles }) {
+render-backend\media\marketing_studio_tool.js:134: const extras = (Array.isArray(extraFiles) ? extraFiles.slice(0, 9) : []).map((f, i) => {
+render-backend\media\marketing_studio_tool.js:140: if (tool === "Merge") meta.clips = [meta, ...(await Promise.all(extras.map(probe)))];
+render-backend\media\marketing_video_probe.js:21: throw new Error("Rendered MP4 file does not exist on disk");
+render-backend\media\marketing_video_probe.js:26: throw new Error("Rendered MP4 file is unexpectedly small or truncated");
+render-backend\test\admin_payment_verify.test.js:31: const prev = opts.merge && col.has(id) ? col.get(id) : {};
+
+========================================
+RELEVANT TESTS
+========================================
+test\ai_marketing_studio_phase0_security_test.dart
+test\ai_marketing_studio_phase1_image_engine_test.dart
+test\ai_marketing_studio_phase3_templates_and_zip_export_test.dart
+test\ai_marketing_studio_phase4_6_8_video_publish_analytics_test.dart
+test\ai_marketing_studio_phase_e1_media_import_test.dart
+test\ai_marketing_studio_phase_e2_timeline_editor_test.dart
+test\ai_marketing_studio_phase_e3_mp4_render_test.dart
+test\ai_marketing_studio_phase_e5_e6_arabic_subtitles_test.dart
+test\ai_marketing_studio_phase_e7_end_to_end_workflow_test.dart
+test\ai_marketing_studio_sprint1_test.dart
+test\ai_marketing_studio_sprint2_test.dart
+test\ai_marketing_studio_sprint3_test.dart
+test\ai_marketing_studio_sprint4a_security_test.dart
+test\ai_marketing_studio_sprint4b_ui_test.dart
+test\ai_marketing_studio_sprint4c_auth_test.dart
+test\ai_marketing_studio_sprint4d_sync_test.dart
+test\ai_marketing_studio_sprint4e_quality_test.dart
+test\ai_marketing_studio_sprint5c_buyer_isolation_test.dart
+test\ai_marketing_studio_stage_b_creative_production_test.dart
+test\ai_marketing_studio_stage_c1_analytics_validation_test.dart
+test\item_photo_upload_and_display_test.dart
+test\marketing_ffmpeg_service_test.dart
+test\marketing_home_media_service_test.dart
+test\marketing_media_studio_shell_test.dart
+test\marketing_studio_library_store_test.dart
+test\phase4_supplier_photo_and_snapshot_test.dart
+test\pos_branch_stock_and_photo_realtime_test.dart
+
+========================================
+AUDIT LIMITATIONS
+========================================
+Static source inspection only.
+Backend deployment state is not verified.
+No live cloud requests were made.
+No application source code was changed.

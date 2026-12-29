@@ -11,7 +11,7 @@ void main() {
     final ar = PdfUnicodeThemeService.cachedArabicBaseFont;
     // as-salamu alaykum
     final salam = String.fromCharCodes([0x627,0x644,0x633,0x644,0x627,0x645,0x20,0x639,0x644,0x64A,0x643,0x645]);
-    final shaped = TmgPdfShaper.shape(salam); print('shaped=' + shaped.codeUnits.toString()); expect(shaped.runes.any((r) => r >= 0xFE80 && r <= 0xFEFC), isTrue); expect(TmgPdfShaper.shape('Total 1,250'), 'Total 1,250');
+    final shaped = TmgPdfShaper.shape(salam); print('shaped=${shaped.codeUnits}'); expect(shaped.runes.any((r) => r >= 0xFE80 && r <= 0xFEFC), isTrue); expect(TmgPdfShaper.shape('Total 1,250'), 'Total 1,250');
     final pdf = pw.Document(theme: theme);
     pdf.addPage(pw.Page(build: (ctx) => pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,

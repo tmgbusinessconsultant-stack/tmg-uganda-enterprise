@@ -1,0 +1,121 @@
+﻿TMG MARKETPLACE STEP 1
+PUBLISHING AND STOREFRONT SAFETY AUDIT
+Commit: 5efe15f
+
+=== publishBusinessWebsite ===
+functions\index.js:670 exports.publishBusinessWebsite = onRequest(async (req, res) => {
+
+=== sslProvisioned ===
+functions\index.js:682 sslProvisioned: true,
+
+=== published: true ===
+functions\index.js:679 published: true,
+test\features\platform_v2\marketplace_publication_policy_test.dart:52 item: makeItem(isPublished: true, modStatus: null),
+test\features\platform_v2\marketplace_publication_policy_test.dart:62 item: makeItem(isPublished: true, modStatus: 'approved'),
+test\features\platform_v2\marketplace_publication_policy_test.dart:71 item: makeItem(isPublished: true, modStatus: 'approved'),
+test\features\platform_v2\marketplace_publication_policy_test.dart:80 item: makeItem(isPublished: true, modStatus: 'approved'),
+test\features\platform_v2\marketplace_publication_policy_test.dart:89 item: makeItem(isPublished: true, modStatus: 'rejected'),
+
+=== marketplace_goods ===
+lib\services\offline\tmg_store.dart:8529 /// Auto-syncs a single catalog item's public availability/price to Firestore marketplace_goods
+lib\services\offline\tmg_store.dart:8538 final col = FirebaseFirestore.instance.collection('marketplace_goods');
+
+=== public_marketplace_listings ===
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:647 .collection('public_marketplace_listings')
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:678 .collection('public_marketplace_listings')
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:714 'public_marketplace_listings',
+test\option_b_and_c_realtime_sync_and_rules_test.dart:88 expect(rules.contains('match /public_marketplace_listings/{listingId}'), isTrue);
+
+=== storefrontUrlForBusiness ===
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:161 MarketplaceUrlService.storefrontUrlForBusiness(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2623 final shareLink = MarketplaceUrlService.storefrontUrlForBusiness(
+lib\features\platform_v2\services\marketplace_url_service.dart:18 static String storefrontUrlForBusiness(
+lib\features\platform_v2\services\marketplace_url_service.dart:48 final storeUrl = storefrontUrlForBusiness(
+test\p0_marketplace_identity_integrity_test.dart:97 MarketplaceUrlService.storefrontUrlForBusiness('biz_log_03'),
+test\p0_marketplace_identity_integrity_test.dart:101 MarketplaceUrlService.storefrontUrlForBusiness(
+test\p0_marketplace_identity_integrity_test.dart:108 MarketplaceUrlService.storefrontUrlForBusiness(
+
+=== /store/ ===
+lib\features\platform_v2\services\marketplace_url_service.dart:37 return '$host/store/$safeId';
+test\p0_marketplace_identity_integrity_test.dart:98 'https://tmg.global/store/biz_log_03',
+test\p0_marketplace_identity_integrity_test.dart:128 'https://tmg.global/store/biz_log_03',
+
+=== marketplace_rfqs ===
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1223 .collection('marketplace_rfqs')
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1949 .collection('marketplace_rfqs')
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2019 .collection('marketplace_rfqs')
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2168 .collection('marketplace_rfqs')
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2498 .collection('marketplace_rfqs')
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2591 .collection('marketplace_rfqs')
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3217 .collection('marketplace_rfqs')
+lib\features\platform_v2\services\marketplace_rfq_policy.dart:16 /// Mirrors `firestore.rules` (marketplace_rfqs) 1:1.
+functions\index.js:1907 exports.onMarketplaceRfqCreatedPush = onDocumentWritten("marketplace_rfqs/{rfqId}", async (event) => {
+functions\test\security\marketplace_security.test.js:134 `marketplace_rfqs?documentId=rfq_guest_spoof_${suffix}`,
+functions\test\security\marketplace_security.test.js:154 `marketplace_rfqs?documentId=${guestRfqId}`,
+functions\test\security\marketplace_security.test.js:170 const guestRead = await firestoreRequest(`marketplace_rfqs/${guestRfqId}`, null, "GET");
+functions\test\security\marketplace_security.test.js:176 `marketplace_rfqs?documentId=${rfqAId}`,
+functions\test\security\marketplace_security.test.js:195 const buyerBReadA = await firestoreRequest(`marketplace_rfqs/${rfqAId}`, buyerB.token, "GET");
+functions\test\security\marketplace_security.test.js:200 `marketplace_rfqs/${rfqAId}?updateMask.fieldPaths=sellerBusinessId`,
+functions\test\security\marketplace_security.test.js:213 `marketplace_rfqs/${rfqAId}/messages?documentId=msg_seller_ok_${suffix}`,
+functions\test\security\marketplace_security.test.js:227 `marketplace_rfqs/${rfqAId}/messages?documentId=msg_spoof_${suffix}`,
+functions\test\security\marketplace_security.test.js:242 `marketplace_rfqs/${rfqAId}/messages/msg_seller_ok_${suffix}`,
+
+=== HOSTING CONFIGURATION ===
+FOUND: firebase.json
+FOUND: firestore.rules
+FOUND: web\index.html
+FOUND: functions\package.json
+
+=== GIT STATUS ===
+ M test/arabic_pdf_test.dart
+?? LOCALIZATION_MISSING.md
+?? TMG_ANDROID_RELEASE_DIAGNOSTICS.txt
+?? TMG_AUDIT_04_TRANSACTION_TRACE.txt
+?? TMG_AUDIT_14_MEDIA_STUDIO.txt
+?? TMG_AUDIT_16_MEDIA_STUDIO_CERTIFICATION.txt
+?? TMG_AUDIT_17_GIT_RELEASE_WORKFLOW.txt
+?? TMG_FOUR_FAILURES_DIAGNOSTICS.txt
+?? TMG_MARKETPLACE_AUDIT_01_IDENTITY_ROLES.txt
+?? TMG_MARKETPLACE_AUDIT_02_IDENTITY_INTEGRATION.txt
+?? TMG_MARKETPLACE_AUDIT_03_CLOUD_COMMERCE.txt
+?? TMG_MEDIA_ANALYZE_DIAGNOSTICS.txt
+?? TMG_MEDIA_STUDIO_CLOUD_ROUTES_AUDIT.txt
+?? TMG_POS_REFUND_END_TO_END_AUDIT.txt
+?? TMG_POS_REFUND_IMPLEMENTATION_SOURCE.txt
+?? TMG_POS_SCREEN_DEEP_AUDIT.txt
+?? TMG_POS_VISUAL_FEATURE_AUDIT.txt
+?? TMG_TEST_LOG.txt
+?? audit2.py
+?? audit3.py
+?? audit4.py
+?? fix2.py
+?? fix3.py
+?? fix_class.py
+?? fix_cons.py
+?? fix_const.py
+?? fix_eco.py
+?? fix_gov.py
+?? fix_mkt.py
+?? fix_water.py
+?? patch2.py
+?? patch3.py
+?? tools/fix_enc.py
+?? tools/migrate_colors.py
+?? tools/migrate_pdf_colors.py
+?? tools/migrate_snackbar.py
+?? tools/patch2.py
+?? tools/patch3.py
+?? tools/patch_imports.py
+?? tools/patch_pdf.py
+?? tools/patch_pdf2.py
+?? tools/patch_pdf3.py
+?? tools/patch_pdf4.py
+?? tools/patch_pdf5.py
+?? tools/patch_pdf_gate.py
+?? tools/patch_phase2.py
+?? tools/patch_pipeline.py
+?? tools/patch_quality.py
+?? tools/patch_repair.py
+?? tools/patch_scorer.py
+?? tools/patch_snack.py
+?? tools/patch_tools.py

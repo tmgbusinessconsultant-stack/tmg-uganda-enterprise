@@ -1,0 +1,1188 @@
+﻿TMG ENTERPRISE MARKETPLACE AUDIT 03
+CLOUD COMMERCE AND PUBLIC STOREFRONT
+====================================
+Commit: 5efe15f
+Files scanned: 382
+
+=== MKT-001 CLOUD MARKETPLACE ===
+Total matches: 270
+TOP FILES:
+55 | lib\services\firebase\firebase_sync_service.dart
+50 | functions\index.js
+32 | functions\test\security\tenant_authorization.test.js
+24 | lib\services\marketplace\customer_marketplace_service.dart
+21 | lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart
+15 | functions\test\security\marketing_publishing_security.test.js
+14 | lib\features\platform_v2\services\tmg_platform_v2_service.dart
+13 | lib\services\offline\tmg_store.dart
+10 | lib\models\customer_marketplace_models.dart
+6 | lib\services\firebase\enterprise_cloud_sync_service.dart
+6 | lib\features\platform_v2\services\tmg_p3_ecosystem_service.dart
+4 | functions\marketing\marketing_publish_job_repository.js
+4 | lib\features\platform_v2\services\subscription_payment_service.dart
+4 | functions\marketing\marketing_analytics_backend.js
+3 | functions\partner_marketplace_backend.js
+2 | lib\services\payments\payment_verification_service.dart
+2 | functions\marketing\marketing_publishing_backend.js
+2 | lib\features\platform_v2\services\marketplace_analytics_engine.dart
+2 | lib\features\platform_v2\services\subscription_billing_center_engine.dart
+1 | test\phase5_customer_marketplace_commerce_test.dart
+
+SOURCE EVIDENCE:
+functions\index.js:231 .collection("businesses")
+functions\index.js:233 .collection("security_rate_limits")
+functions\index.js:242 const tenantRef = db.collection("businesses").doc(businessId);
+functions\index.js:245 tenantRef.collection("members").doc(uid).get(),
+functions\index.js:295 .collection("businesses")
+functions\index.js:297 .collection("trusted_devices")
+functions\index.js:327 .collection("businesses")
+functions\index.js:329 .collection("security_rate_limits")
+functions\index.js:394 const planSnap = await db.collection("tmg_subscription_plans").doc(targetPlan).get();
+functions\index.js:396 const webhookRef = db.collection("payment_webhooks").doc(String(eventId));
+functions\index.js:397 const paymentRef = db.collection("payments").doc(`${provider}_${reference}`);
+functions\index.js:398 const subRef = db.collection("subscriptions").doc(String(uid));
+functions\index.js:399 const auditRef = db.collection("audit_logs").doc();
+functions\index.js:433 const userRef = db.collection("users").doc(String(uid));
+functions\index.js:443 const bizRef = db.collection("businesses").doc(String(businessId));
+functions\index.js:722 const tenantRef = db.collection("businesses").doc(body.businessId);
+functions\index.js:723 const memberRef = tenantRef.collection("members").doc(decoded.uid);
+functions\index.js:724 const auditRef = tenantRef.collection("audit_logs").doc();
+functions\index.js:819 const tenantRef = db.collection("businesses").doc(businessId);
+functions\index.js:820 const deviceRef = tenantRef.collection("trusted_devices").doc(targetDeviceId);
+functions\index.js:821 const auditRef = tenantRef.collection("security_events").doc();
+functions\index.js:892 const tenantRef = db.collection("businesses").doc(businessId);
+functions\index.js:893 const devicesSnap = await tenantRef.collection("trusted_devices").get();
+functions\index.js:907 const auditRef = tenantRef.collection("security_events").doc();
+functions\index.js:966 const tenantRef = db.collection("businesses").doc(businessId);
+functions\index.js:967 const actorRef = tenantRef.collection("local_actor_credentials").doc(actorId);
+functions\index.js:1003 batch.set(tenantRef.collection("members").doc(actorUid), {
+functions\index.js:1013 batch.create(tenantRef.collection("security_events").doc(), {
+functions\index.js:1052 const deviceRef = tenantRef.collection("trusted_devices").doc(deviceId);
+functions\index.js:1085 tx.create(tenantRef.collection("security_events").doc(), {
+functions\index.js:1147 const tenantRef = db.collection("businesses").doc(businessId);
+functions\index.js:1189 const actorRef = tenantRef.collection("local_actor_credentials").doc(actor.actorId);
+functions\index.js:1190 const memberRef = tenantRef.collection("members").doc(actor.actorUid);
+functions\index.js:1283 .collection("businesses")
+functions\index.js:1285 .collection("analytics_rollups")
+functions\index.js:1341 .collection("businesses")
+functions\index.js:1343 .collection("pos_receipts")
+functions\index.js:1469 const snap = await db.collection("partner_fcm_tokens").where("partnerId", "==", String(partnerId)).get();
+functions\index.js:1474 const snap = await db.collection("business_fcm_tokens").where("businessId", "==", String(businessId)).get();
+functions\index.js:1493 .collection("partner_profiles")
+functions\index.js:1602 const callerDoc = await db.collection("users").doc(String(caller.uid)).get();
+functions\index.js:1617 const execRef = db.collection("partner_payout_executions").doc(String(requestId));
+functions\index.js:1618 const withdrawalRef = db.collection("partner_withdrawals").doc(String(requestId));
+functions\index.js:1745 await db.collection("escrow_deposit_sessions").doc(sessionId).set({
+functions\index.js:1794 const depositRef = db.collection("escrow_deposits").doc(sessionId);
+functions\index.js:1795 const sessionRef = db.collection("escrow_deposit_sessions").doc(sessionId);
+functions\index.js:1813 tx.set(db.collection("businesses").doc(businessId), {
+functions\index.js:1819 tx.set(db.collection("partner_jobs").doc(jobId), {
+functions\index.js:1852 tokenSnap = await db.collection("partner_fcm_tokens").where("partnerId", "==", recipientId).get();
+functions\index.js:1854 tokenSnap = await db.collection("business_fcm_tokens").where("businessId", "==", recipientId).get();
+functions\marketing\marketing_analytics_backend.js:119 .collection("businesses")
+functions\marketing\marketing_analytics_backend.js:121 .collection("marketing_publications")
+functions\marketing\marketing_analytics_backend.js:184 .collection("businesses")
+functions\marketing\marketing_analytics_backend.js:186 .collection("marketing_analytics")
+functions\marketing\marketing_publish_job_repository.js:10 .collection("businesses")
+functions\marketing\marketing_publish_job_repository.js:12 .collection("marketing_publish_jobs")
+functions\marketing\marketing_publish_job_repository.js:18 .collection("businesses")
+functions\marketing\marketing_publish_job_repository.js:20 .collection("marketing_publications")
+functions\marketing\marketing_publishing_backend.js:103 .collection("businesses")
+functions\marketing\marketing_publishing_backend.js:105 .collection("marketing_campaigns")
+functions\partner_marketplace_backend.js:19 let snap = await db.collection('marketplace_partners').doc(phoneOrId).get();
+functions\partner_marketplace_backend.js:21 const q = await db.collection('marketplace_partners').where('phone', '==', phoneOrId).limit(1).get();
+functions\partner_marketplace_backend.js:57 const wRef = db.collection('marketplace_partner_withdrawals').doc(String(requestId));
+functions\test\security\marketing_publishing_security.test.js:24 await db.collection("businesses").doc(businessId).set({ displayName: "Marketing Test Tenant" }, { merge: true });
+functions\test\security\marketing_publishing_security.test.js:25 await db.collection("businesses").doc(businessId).collection("members").doc(uid).set({
+
+=== MKT-002 PUBLIC STOREFRONT ===
+Total matches: 82
+TOP FILES:
+44 | lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart
+7 | lib\features\platform_v2\services\marketplace_analytics_engine.dart
+5 | lib\features\platform_v2\services\marketplace_url_service.dart
+5 | test\phase15_marketplace_governance_test.dart
+5 | test\p0_marketplace_identity_integrity_test.dart
+3 | test\features\platform_v2\marketplace_listing_card_test.dart
+3 | lib\features\platform_v2\presentation\widgets\marketplace_listing_card.dart
+2 | web\index.html
+1 | test\mobile_p0_responsive_certification_test.dart
+1 | test\marketplace_p0_governance_and_discovery_test.dart
+1 | functions\test\security\marketplace_security.test.js
+1 | lib\services\marketplace\customer_marketplace_service.dart
+1 | lib\features\platform_v2\presentation\admin_executive_quick_hub_card.dart
+1 | lib\services\offline\tmg_store.dart
+1 | test\ai_marketing_studio_sprint5c_buyer_isolation_test.dart
+1 | test\ai_marketing_studio_sprint4e_quality_test.dart
+
+SOURCE EVIDENCE:
+functions\test\security\marketplace_security.test.js:256 storefrontViews: { integerValue: "99999" },
+lib\features\platform_v2\presentation\admin_executive_quick_hub_card.dart:274 icon: Icons.storefront,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:111 final String customStorefrontDomain;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:156 this.customStorefrontDomain = '',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:160 String get shareStorefrontUrl =>
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:161 MarketplaceUrlService.storefrontUrlForBusiness(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:163 customDomain: customStorefrontDomain,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:293 if (customStorefrontDomain.isNotEmpty)
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:294 'customStorefrontDomain': customStorefrontDomain,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:354 customStorefrontDomain: (m['customStorefrontDomain'] ?? '').toString(),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1140 Future<void> _copyStorefrontLink(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1147 TmgMessenger.info(target, 'Storefront link copied: $url');
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1184 'You cannot submit a buyer RFQ to your own storefront.',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2308 void _openStorefrontModal(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2417 onPressed: () => _copyStorefrontLink(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2418 seller.shareStorefrontUrl,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2609 Future<void> _openMyStorefrontDialog() async {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2623 final shareLink = MarketplaceUrlService.storefrontUrlForBusiness(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2642 'My Storefront & Incoming RFQs',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2660 icon: Icon(Icons.storefront, size: 16),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2662 'Storefront',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2754 'Storefront Views',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2755 '${m.storefrontViews}',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2830 'No incoming buyer RFQ orders yet. Share your storefront link on WhatsApp or social media to start receiving orders!',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3255 'Privacy Guarantee: Your daily sales, stock quantities, cost prices, staff PINs, and customer ledgers remain 100% PRIVATE. Only selected products and your storefront card become public.',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3267 'Publish Storefront to Marketplace',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3283 _copyStorefrontLink(shareLink, feedbackCtx: ctx),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3286 'Copy Shareable Storefront Link',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3605 _store.updateMarketplaceStorefront(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3779 onPressed: _openMyStorefrontDialog,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3787 'My Storefront',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3849 icon: const Icon(Icons.storefront_rounded, size: 16),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3864 onPressed: _openMyStorefrontDialog,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3872 'My Storefront',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4053 'AI-Powered Storefront \u2022 Instant POS Receipts \u2022 Zero Listing Fees',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4110 ? 'Verified Global Storefronts'
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4112 ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})'
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4113 : 'Storefront: PRIVATE'),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4165 ? 'Verified Global Storefronts \u2022 Order via WhatsApp, Email or Quote'
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4167 ? 'Storefront: PUBLIC (${biz.locationText ?? "Location set"})'
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4168 : 'Storefront: PRIVATE'),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4426 : 'Businesses stay private by default. Tap "My Storefront" to publish selected items.'),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4464 onOpenStorefront: () =>
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4465 _openStorefrontModal(item, listings),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4470 onShareLink: () => _copyStorefrontLink(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4471 item.shareStorefrontUrl,
+lib\features\platform_v2\presentation\widgets\marketplace_listing_card.dart:11 final VoidCallback onOpenStorefront;
+lib\features\platform_v2\presentation\widgets\marketplace_listing_card.dart:23 required this.onOpenStorefront,
+lib\features\platform_v2\presentation\widgets\marketplace_listing_card.dart:76 onTap: onOpenStorefront,
+lib\features\platform_v2\services\marketplace_analytics_engine.dart:6 final int storefrontViews;
+lib\features\platform_v2\services\marketplace_analytics_engine.dart:15 this.storefrontViews = 0,
+lib\features\platform_v2\services\marketplace_analytics_engine.dart:26 final base = storefrontViews > 0 ? storefrontViews : productViews;
+lib\features\platform_v2\services\marketplace_analytics_engine.dart:33 'storefrontViews': storefrontViews,
+lib\features\platform_v2\services\marketplace_analytics_engine.dart:53 storefrontViews: asInt(map['storefrontViews']),
+lib\features\platform_v2\services\marketplace_analytics_engine.dart:102 int storefrontViewsDelta = 0,
+lib\features\platform_v2\services\marketplace_analytics_engine.dart:118 storefrontViews: current.storefrontViews + storefrontViewsDelta,
+lib\features\platform_v2\services\marketplace_url_service.dart:1 /// Dynamic multi-tenant & white-label storefront URL generator.
+lib\features\platform_v2\services\marketplace_url_service.dart:16 /// Generates a tenant-isolated storefront URL supporting custom white-label domains,
+lib\features\platform_v2\services\marketplace_url_service.dart:18 static String storefrontUrlForBusiness(
+lib\features\platform_v2\services\marketplace_url_service.dart:48 final storeUrl = storefrontUrlForBusiness(
+lib\features\platform_v2\services\marketplace_url_service.dart:55 return '$storeUrl/item/$safeListing';
+lib\services\marketplace\customer_marketplace_service.dart:334 error: 'Seller storefront is currently unavailable.',
+lib\services\offline\tmg_store.dart:8651 void updateMarketplaceStorefront({
+test\ai_marketing_studio_sprint4e_quality_test.dart:36 storefrontUrl: 'https://tmg.app',
+test\ai_marketing_studio_sprint5c_buyer_isolation_test.dart:176 storefrontUrl: 'https://example.com',
+
+=== MKT-003 PUBLISHING ===
+Total matches: 149
+TOP FILES:
+50 | lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart
+22 | test\marketplace_p0_governance_and_discovery_test.dart
+12 | lib\features\platform_v2\services\marketplace_publication_policy.dart
+8 | lib\services\offline\tmg_store.dart
+7 | test\features\platform_v2\marketplace_listing_card_test.dart
+6 | test\p0_marketplace_identity_integrity_test.dart
+5 | test\phase5_customer_marketplace_commerce_test.dart
+4 | test\features\platform_v2\marketplace_ai_assistant_test.dart
+4 | lib\models\catalog_item_model.dart
+3 | test\mobile_p0_responsive_certification_test.dart
+3 | test\phase1_sup002_credential_protection_test.dart
+3 | test\item_photo_upload_and_display_test.dart
+3 | lib\features\platform_v2\presentation\widgets\marketplace_listing_card.dart
+3 | lib\features\platform_v2\services\marketplace_ai_assistant_service.dart
+3 | lib\services\firebase\firebase_sync_service.dart
+3 | lib\services\marketplace\customer_marketplace_service.dart
+2 | test\phase15_marketplace_governance_test.dart
+2 | test\features\platform_v2\marketplace_publication_policy_test.dart
+1 | functions\marketing\marketing_publish_job_repository.js
+1 | functions\marketing\marketing_publishing_backend.js
+
+SOURCE EVIDENCE:
+functions\marketing\marketing_publish_job_repository.js:114 publishedAtUtc: receipt.publishedAtUtc,
+functions\marketing\marketing_publishing_backend.js:203 publishedAtUtc: new Date().toISOString(),
+functions\test\security\marketing_publishing_security.test.js:336 publishedAtUtc: new Date().toISOString(),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:34 enum MarketplaceListingStatus {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:41 static MarketplaceListingStatus fromName(String? raw) {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:44 return MarketplaceListingStatus.approved;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:46 return MarketplaceListingStatus.values.firstWhere(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:48 orElse: () => MarketplaceListingStatus.pendingReview,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:87 class PublicMarketplaceListing {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:110 final MarketplaceListingStatus moderationStatus;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:118 moderationStatus == MarketplaceListingStatus.approved;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:123 MarketplaceListingStatus? explicitModerationStatus,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:132 const PublicMarketplaceListing({
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:155 this.moderationStatus = MarketplaceListingStatus.pendingReview,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:211 factory PublicMarketplaceListing.fromBusinessAndProduct({
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:226 return PublicMarketplaceListing(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:263 : MarketplaceListingStatus.pendingReview,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:298 factory PublicMarketplaceListing.fromMap(String id, Map<String, dynamic> m) {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:307 return PublicMarketplaceListing(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:345 ? MarketplaceListingStatus.fromName(m['moderationStatus'].toString())
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:352 ? MarketplaceListingStatus.approved
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:353 : MarketplaceListingStatus.pendingReview),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:355 updatedAtUtc: (m['updatedAtUtc'] ?? m['publishedAt'] ?? '').toString(),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:361 final PublicMarketplaceListing listing;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:541 List<PublicMarketplaceListing> _remoteListings = [];
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:656 .map((d) => PublicMarketplaceListing.fromMap(d.id, d.data()))
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:684 .map((d) => PublicMarketplaceListing.fromMap(d.id, d.data()))
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:735 ? MarketplaceListingStatus.fromName(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:747 item.isPublishedToMarketplace &&
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:753 MarketplaceListingStatus.suspended &&
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:755 MarketplaceListingStatus.rejected;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:759 final listing = PublicMarketplaceListing.fromBusinessAndProduct(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:768 MarketplaceListingStatus.pendingReview.name;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:795 List<PublicMarketplaceListing> _combinedListings() {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:796 final map = <String, PublicMarketplaceListing>{};
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:813 map[lid] = PublicMarketplaceListing(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:829 city: PublicMarketplaceListing.parseStructuredLocation(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:833 region: PublicMarketplaceListing.parseStructuredLocation(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:841 websiteUrl: PublicMarketplaceListing.sanitizeWebsiteUrl(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:854 moderationStatus: MarketplaceListingStatus.approved,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:867 : PublicMarketplaceListing.parseStructuredLocation(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:914 List<PublicMarketplaceListing> eligibleListings,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1122 void _addToRfqCart(PublicMarketplaceListing item) {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1150 Future<void> _orderOnWhatsApp(PublicMarketplaceListing item) async {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1171 PublicMarketplaceListing seller,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1334 final normalized = PublicMarketplaceListing.sanitizeWebsiteUrl(clean);
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2309 PublicMarketplaceListing seller,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2310 List<PublicMarketplaceListing> allListings,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2756 Icons.visibility,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3492 isPublishedToMarketplace: true,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3533 value: it.isPublishedToMarketplace,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3544 PublicMarketplaceListing.evaluatePublicationState(
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:4457 child: MarketplaceListingCard(
+lib\features\platform_v2\presentation\widgets\marketplace_listing_card.dart:7 class MarketplaceListingCard extends StatelessWidget {
+lib\features\platform_v2\presentation\widgets\marketplace_listing_card.dart:8 final PublicMarketplaceListing item;
+lib\features\platform_v2\presentation\widgets\marketplace_listing_card.dart:18 const MarketplaceListingCard({
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:11 final PublicMarketplaceListing listing;
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:108 required List<PublicMarketplaceListing> eligibleListings,
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:253 required List<PublicMarketplaceListing> selectedListings,
+lib\features\platform_v2\services\marketplace_publication_policy.dart:8 final MarketplaceListingStatus effectiveModerationStatus;
+lib\features\platform_v2\services\marketplace_publication_policy.dart:19 /// Authoritative governance policy for TMG Global Marketplace listing visibility.
+lib\features\platform_v2\services\marketplace_publication_policy.dart:22 static MarketplaceListingStatus resolveExplicitModerationStatus({
+lib\features\platform_v2\services\marketplace_publication_policy.dart:24 MarketplaceListingStatus? remoteModerationStatus,
+lib\features\platform_v2\services\marketplace_publication_policy.dart:33 return MarketplaceListingStatus.fromName(rawAttr);
+lib\features\platform_v2\services\marketplace_publication_policy.dart:35 return MarketplaceListingStatus.pendingReview;
+
+=== MKT-004 SHARED INVENTORY ===
+Total matches: 176
+TOP FILES:
+43 | lib\services\offline\tmg_store.dart
+14 | lib\models\catalog_item_model.dart
+13 | test\enterprise_50_point_launch_suite_test.dart
+8 | test\phase3_pos_inventory_hardening_test.dart
+7 | test\tmg_version2_suite_test.dart
+7 | test\sprint2_inventory_audit_requests_transfers_test.dart
+5 | test\phase22_pos_and_inventory_governance_test.dart
+5 | test\phase5_customer_marketplace_commerce_test.dart
+4 | lib\features\retail\worker_terminal_screen.dart
+4 | test\pos_addtocart_catalog_sync_test.dart
+4 | test\pos_refund_security_test.dart
+4 | test\tmg_20point_launch_qa_test.dart
+3 | test\multi_branch_command_center_test.dart
+3 | test\audit_pricing_messaging_alerts_test.dart
+3 | lib\services\marketplace\customer_marketplace_service.dart
+3 | test\pos_branch_stock_and_photo_realtime_test.dart
+2 | test\intelligence\p3_p5_scale_and_dr_verification_test.dart
+2 | test\intelligence\tmg_intelligence_platform_test.dart
+2 | test\pharmacy_kpi_engine_test.dart
+2 | test\pos_cashier_modernization_test.dart
+
+SOURCE EVIDENCE:
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3489 stockQty: 1,
+lib\features\retail\worker_terminal_screen.dart:879 ? 'LOW: ${item.stockQty}'
+lib\features\retail\worker_terminal_screen.dart:881 ? '${item.stockQty} IN STOCK'
+lib\features\retail\worker_terminal_screen.dart:1068 inCartQty >= item.stockQty
+lib\features\retail\worker_terminal_screen.dart:1426 c.quantity >= c.item.stockQty
+lib\models\catalog_item_model.dart:20 int stockQty;
+lib\models\catalog_item_model.dart:42 this.stockQty = 0,
+lib\models\catalog_item_model.dart:58 double get inventoryValueUGX => trackStock ? stockQty * costPriceUGX : 0;
+lib\models\catalog_item_model.dart:59 double get potentialRevenueUGX => trackStock ? stockQty * sellingPriceUGX : 0;
+lib\models\catalog_item_model.dart:60 double get potentialProfitUGX => trackStock ? stockQty * unitProfitUGX : 0;
+lib\models\catalog_item_model.dart:61 bool get isLowStock => trackStock && stockQty <= reorderLevel;
+lib\models\catalog_item_model.dart:62 bool get isOutOfStock => trackStock && stockQty <= 0;
+lib\models\catalog_item_model.dart:95 bool canFulfill(int qty) => qty > 0 && (!trackStock || stockQty >= qty);
+lib\models\catalog_item_model.dart:100 stockQty -= qty;
+lib\models\catalog_item_model.dart:109 stockQty -= qty;
+lib\models\catalog_item_model.dart:110 if (stockQty < 0) stockQty = 0;
+lib\models\catalog_item_model.dart:117 if (trackStock) stockQty += qty;
+lib\models\catalog_item_model.dart:130 'stockQty': stockQty,
+lib\models\catalog_item_model.dart:154 stockQty: (m['stockQty'] as num?)?.toInt() ?? 0,
+lib\services\firebase\firebase_sync_service.dart:184 'stockQty': item.stockQty,
+lib\services\firebase\firebase_sync_service.dart:451 stockQty: (map['stockQty'] as num?)?.toInt() ?? 0,
+lib\services\marketplace\customer_marketplace_service.dart:227 if (item.trackStock && item.stockQty <= 0) return false;
+lib\services\marketplace\customer_marketplace_service.dart:267 return 'Insufficient stock for ${item.name} (available: ${item.stockQty}).';
+lib\services\marketplace\customer_marketplace_service.dart:367 'Insufficient stock for ${liveItem.name}: requested ${ci.quantity}, available ${liveItem.stockQty}.',
+lib\services\offline\alert_engine.dart:97 'Only ${item.stockQty} left (Reorder level: ${item.reorderLevel}) \u2022 ${item.unitsSold} sold.',
+lib\services\offline\alert_engine.dart:114 '${item.stockQty}x ${item.name} expiring soon \u2014 sell first or run promo!',
+lib\services\offline\tmg_store.dart:716 stockQty: 12,
+lib\services\offline\tmg_store.dart:729 stockQty: 45,
+lib\services\offline\tmg_store.dart:742 stockQty: 8,
+lib\services\offline\tmg_store.dart:1118 stockQty: item.stockQty,
+lib\services\offline\tmg_store.dart:3380 stockQty: 95,
+lib\services\offline\tmg_store.dart:3394 stockQty: 64,
+lib\services\offline\tmg_store.dart:3408 stockQty: 42,
+lib\services\offline\tmg_store.dart:3422 stockQty: 8,
+lib\services\offline\tmg_store.dart:3437 stockQty: 110,
+lib\services\offline\tmg_store.dart:3451 stockQty: 5,
+lib\services\offline\tmg_store.dart:3469 stockQty: 3,
+lib\services\offline\tmg_store.dart:4241 allCatalogItems[catIdx].stockQty += line.qty;
+lib\services\offline\tmg_store.dart:4252 stockQty: line.qty,
+lib\services\offline\tmg_store.dart:4529 if (srcItem.trackStock && srcItem.stockQty < quantity) {
+lib\services\offline\tmg_store.dart:4530 return 'Insufficient stock in source branch (Available: ${srcItem.stockQty}).';
+lib\services\offline\tmg_store.dart:4545 srcItem.stockQty -= quantity;
+lib\services\offline\tmg_store.dart:4561 allCatalogItems[destIdx].stockQty += quantity;
+lib\services\offline\tmg_store.dart:4574 stockQty: srcItem.trackStock ? quantity : 0,
+lib\services\offline\tmg_store.dart:4767 allCatalogItems[itemIdx].stockQty += quantityReturned;
+lib\services\offline\tmg_store.dart:5331 if (item != null && item.trackStock && item.stockQty < e.value) {
+lib\services\offline\tmg_store.dart:5332 return 'Only ${item.stockQty} of ${item.name} in stock.';
+lib\services\offline\tmg_store.dart:5343 item.stockQty -= e.value;
+lib\services\offline\tmg_store.dart:6039 item.stockQty -= l.qty;
+lib\services\offline\tmg_store.dart:6148 stockQty: ((m['stockQty'] ?? 0) as num).toInt(),
+lib\services\offline\tmg_store.dart:7450 stockQty: (m['stockQty'] as num).toInt(),
+lib\services\offline\tmg_store.dart:8210 'stockQty': it.stockQty,
+lib\services\offline\tmg_store.dart:8706 stockQty: old.stockQty,
+lib\services\offline\tmg_store.dart:8989 catalogItem.trackStock && nextQty > catalogItem.stockQty
+lib\services\offline\tmg_store.dart:8990 ? catalogItem.stockQty
+lib\services\offline\tmg_store.dart:8993 final safeQty = catalogItem.trackStock && quantity > catalogItem.stockQty
+lib\services\offline\tmg_store.dart:8994 ? catalogItem.stockQty
+lib\services\offline\tmg_store.dart:9043 cart[idx].quantity = item.trackStock && quantity > item.stockQty
+lib\services\offline\tmg_store.dart:9044 ? item.stockQty
+lib\services\offline\tmg_store.dart:9104 final beforeQty = item.stockQty;
+lib\services\offline\tmg_store.dart:9110 item.stockQty = afterQty;
+lib\services\offline\tmg_store.dart:9171 currentQty: item.stockQty,
+lib\services\offline\tmg_store.dart:9183 '$worker requested +$requestedQty of ${item.name} (current: ${item.stockQty}).',
+lib\services\offline\tmg_store.dart:9267 stockQty: item.stockQty,
+lib\services\offline\tmg_store.dart:9733 allCatalogItems[itemIdx].stockQty += line.quantity;
+
+=== MKT-005 ONLINE ORDERS ===
+Total matches: 97
+TOP FILES:
+34 | lib\services\offline\tmg_store.dart
+14 | lib\services\marketplace\customer_marketplace_service.dart
+8 | lib\models\customer_marketplace_models.dart
+8 | test\supplier_order_tracking_test.dart
+7 | test\supplier_portal_e2e_test.dart
+5 | test\phase5_customer_marketplace_commerce_test.dart
+4 | lib\models\supplier_order.dart
+4 | test\delivery_step_d2_test.dart
+3 | test\delivery_step_d3_test.dart
+3 | test\tmg_version4_suite_test.dart
+2 | test\supplier_rbac_isolation_test.dart
+2 | lib\features\platform_v2\presentation\subscription_upgrade_dialog.dart
+1 | lib\features\platform_v2\services\subscription_payment_service.dart
+1 | test\phase6_7_delivery_company_and_rider_test.dart
+1 | test\procurement_engine_test.dart
+
+SOURCE EVIDENCE:
+lib\features\platform_v2\presentation\subscription_upgrade_dialog.dart:403 .checkOrderStatus(reference: orderId);
+lib\features\platform_v2\presentation\subscription_upgrade_dialog.dart:479 .checkOrderStatus(reference: orderId);
+lib\features\platform_v2\services\subscription_payment_service.dart:289 checkOrderStatus({
+lib\models\customer_marketplace_models.dart:1 enum CustomerOrderStatus {
+lib\models\customer_marketplace_models.dart:185 class CustomerMarketplaceOrder {
+lib\models\customer_marketplace_models.dart:200 final CustomerOrderStatus status;
+lib\models\customer_marketplace_models.dart:205 const CustomerMarketplaceOrder({
+lib\models\customer_marketplace_models.dart:220 this.status = CustomerOrderStatus.pending,
+lib\models\customer_marketplace_models.dart:226 CustomerMarketplaceOrder copyWith({
+lib\models\customer_marketplace_models.dart:227 CustomerOrderStatus? status,
+lib\models\customer_marketplace_models.dart:231 }) => CustomerMarketplaceOrder(
+lib\models\supplier_order.dart:3 class SupplierOrderStatus {
+lib\models\supplier_order.dart:202 this.status = SupplierOrderStatus.pending,
+lib\models\supplier_order.dart:225 bool get isTrackingAllowed => status == SupplierOrderStatus.onTheWay;
+lib\models\supplier_order.dart:349 status: (m['status'] as String?) ?? SupplierOrderStatus.pending,
+lib\services\marketplace\customer_marketplace_service.dart:12 final CustomerMarketplaceOrder? order;
+lib\services\marketplace\customer_marketplace_service.dart:25 final List<CustomerMarketplaceOrder> _orders = [];
+lib\services\marketplace\customer_marketplace_service.dart:26 final Map<String, CustomerMarketplaceOrder> _ordersByIdempotencyKey = {};
+lib\services\marketplace\customer_marketplace_service.dart:32 List<CustomerMarketplaceOrder> ordersForCustomer(String customerId) =>
+lib\services\marketplace\customer_marketplace_service.dart:35 List<CustomerMarketplaceOrder> ordersForBusiness(String businessId) =>
+lib\services\marketplace\customer_marketplace_service.dart:293 CustomerMarketplaceCheckoutResult checkoutCustomerOrder({
+lib\services\marketplace\customer_marketplace_service.dart:390 final order = CustomerMarketplaceOrder(
+lib\services\marketplace\customer_marketplace_service.dart:406 ? CustomerOrderStatus.confirmed
+lib\services\marketplace\customer_marketplace_service.dart:407 : CustomerOrderStatus.pending,
+lib\services\marketplace\customer_marketplace_service.dart:433 if (order.status == CustomerOrderStatus.delivered ||
+lib\services\marketplace\customer_marketplace_service.dart:434 order.status == CustomerOrderStatus.cancelled ||
+lib\services\marketplace\customer_marketplace_service.dart:435 order.status == CustomerOrderStatus.refunded) {
+lib\services\marketplace\customer_marketplace_service.dart:450 ? CustomerOrderStatus.refunded
+lib\services\marketplace\customer_marketplace_service.dart:451 : CustomerOrderStatus.cancelled,
+lib\services\offline\tmg_store.dart:3965 status: SupplierOrderStatus.pending,
+lib\services\offline\tmg_store.dart:3984 String? updateSupplierOrderStatus({
+lib\services\offline\tmg_store.dart:4016 SupplierOrderStatus.pending: [
+lib\services\offline\tmg_store.dart:4017 SupplierOrderStatus.accepted,
+lib\services\offline\tmg_store.dart:4018 SupplierOrderStatus.declined,
+lib\services\offline\tmg_store.dart:4019 SupplierOrderStatus.cancelled,
+lib\services\offline\tmg_store.dart:4021 SupplierOrderStatus.accepted: [
+lib\services\offline\tmg_store.dart:4022 SupplierOrderStatus.preparing,
+lib\services\offline\tmg_store.dart:4023 SupplierOrderStatus.cancelled,
+lib\services\offline\tmg_store.dart:4025 SupplierOrderStatus.preparing: [
+lib\services\offline\tmg_store.dart:4026 SupplierOrderStatus.onTheWay,
+lib\services\offline\tmg_store.dart:4027 SupplierOrderStatus.cancelled,
+lib\services\offline\tmg_store.dart:4029 SupplierOrderStatus.onTheWay: [
+lib\services\offline\tmg_store.dart:4030 SupplierOrderStatus.delivered,
+lib\services\offline\tmg_store.dart:4031 SupplierOrderStatus.disputed,
+lib\services\offline\tmg_store.dart:4032 SupplierOrderStatus.cancelled,
+lib\services\offline\tmg_store.dart:4050 newStatus == SupplierOrderStatus.delivered ||
+lib\services\offline\tmg_store.dart:4051 newStatus == SupplierOrderStatus.cancelled ||
+lib\services\offline\tmg_store.dart:4052 newStatus == SupplierOrderStatus.disputed;
+lib\services\offline\tmg_store.dart:4055 newStatus == SupplierOrderStatus.declined &&
+lib\services\offline\tmg_store.dart:4058 : newStatus == SupplierOrderStatus.disputed &&
+lib\services\offline\tmg_store.dart:4061 : 'Status updated to ${SupplierOrderStatus.label(newStatus)}';
+lib\services\offline\tmg_store.dart:4151 if (o.status == SupplierOrderStatus.delivered || o.inventorySynced) {
+lib\services\offline\tmg_store.dart:4154 } else if (o.status != SupplierOrderStatus.cancelled &&
+lib\services\offline\tmg_store.dart:4155 o.status != SupplierOrderStatus.declined) {
+lib\services\offline\tmg_store.dart:4156 if (o.status == SupplierOrderStatus.onTheWay) inTransit++;
+lib\services\offline\tmg_store.dart:4158 o.status == SupplierOrderStatus.pending &&
+lib\services\offline\tmg_store.dart:4213 return updateSupplierOrderStatus(
+lib\services\offline\tmg_store.dart:4215 newStatus: SupplierOrderStatus.delivered,
+lib\services\offline\tmg_store.dart:4297 status: SupplierOrderStatus.delivered,
+lib\services\offline\tmg_store.dart:5941 void advanceRestaurantOrderStatus(String orderId) {
+lib\services\offline\tmg_store.dart:12844 if (order.status != SupplierOrderStatus.accepted &&
+lib\services\offline\tmg_store.dart:12845 order.status != SupplierOrderStatus.preparing) {
+lib\services\offline\tmg_store.dart:12893 status: SupplierOrderStatus.onTheWay,
+test\delivery_step_d2_test.dart:33 expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.accepted), isNull);
+test\delivery_step_d2_test.dart:43 expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.preparing), isNull);
+
+=== MKT-006 CONCURRENCY ===
+Total matches: 115
+TOP FILES:
+36 | functions\index.js
+19 | functions\marketing\marketing_publish_job_repository.js
+13 | functions\test\security\marketing_publishing_security.test.js
+9 | functions\marketing\marketing_publishing_backend.js
+6 | lib\services\marketplace\customer_marketplace_service.dart
+6 | test\phase95_self_healing_and_adoption_test.dart
+5 | lib\services\firebase\firebase_sync_service.dart
+4 | test\phase3_pos_inventory_hardening_test.dart
+2 | test\ai_marketing_studio_phase_e3_mp4_render_test.dart
+2 | test\phase5_customer_marketplace_commerce_test.dart
+2 | test\phase3d_payment_gateway_payouts_test.dart
+2 | lib\services\offline\tmg_store.dart
+2 | lib\services\firebase\enterprise_cloud_sync_service.dart
+2 | functions\marketing\marketing_provider_adapter.js
+1 | functions\marketing\marketing_analytics_backend.js
+1 | test\phase3e_ui_realtime_alerts_test.dart
+1 | functions\partner_marketplace_backend.js
+1 | test\ai_marketing_studio_phase_e7_end_to_end_workflow_test.dart
+1 | test\ai_marketing_studio_phase4_6_8_video_publish_analytics_test.dart
+
+SOURCE EVIDENCE:
+functions\index.js:332 return db.runTransaction(async (tx) => {
+functions\index.js:342 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:355 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:401 return db.runTransaction(async (tx) => {
+functions\index.js:579 eventId: `momo_${body.transactionId || body.reference || Date.now()}`,
+functions\index.js:581 reference: body.reference || body.transactionId,
+functions\index.js:588 rawPayload: { transactionId: body.transactionId, network: body.network || "MOMO" },
+functions\index.js:732 await db.runTransaction(async (tx) => {
+functions\index.js:746 createdAt: FieldValue.serverTimestamp(),
+functions\index.js:747 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:758 createdAt: FieldValue.serverTimestamp(),
+functions\index.js:759 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:765 timestamp: FieldValue.serverTimestamp(),
+functions\index.js:822 await db.runTransaction(async (tx) => {
+functions\index.js:839 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:846 timestampUtc: FieldValue.serverTimestamp(),
+functions\index.js:900 revokedAt: admin.firestore.FieldValue.serverTimestamp(),
+functions\index.js:913 createdAt: admin.firestore.FieldValue.serverTimestamp(),
+functions\index.js:1000 createdAt: FieldValue.serverTimestamp(),
+functions\index.js:1001 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:1010 createdAt: FieldValue.serverTimestamp(),
+functions\index.js:1011 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:1017 timestampUtc: FieldValue.serverTimestamp(),
+functions\index.js:1066 await db.runTransaction(async (tx) => {
+functions\index.js:1083 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:1092 timestampUtc: FieldValue.serverTimestamp(),
+functions\index.js:1193 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:1194 createdAt: FieldValue.serverTimestamp(),
+functions\index.js:1203 updatedAt: FieldValue.serverTimestamp(),
+functions\index.js:1204 createdAt: FieldValue.serverTimestamp(),
+functions\index.js:1291 totalReceipts: FieldValue.increment(countDelta),
+functions\index.js:1292 grossRevenueUGX: FieldValue.increment(nextTotal - prevTotal),
+functions\index.js:1293 totalDiscountUGX: FieldValue.increment(nextDiscount - prevDiscount),
+functions\index.js:1664 await db.runTransaction(async (tx) => {
+functions\index.js:1796 const outcome = await db.runTransaction(async (tx) => {
+functions\index.js:1814 escrowBalance: FieldValue.increment(amount),
+functions\marketing\marketing_analytics_backend.js:180 persistedAt: FieldValue.serverTimestamp(),
+functions\marketing\marketing_provider_adapter.js:11 idempotencyKey,
+functions\marketing\marketing_provider_adapter.js:31 .update(`${businessId}:${campaign.campaignId}:${campaign.revision}:${platform}:${idempotencyKey}`)
+functions\marketing\marketing_publish_job_repository.js:8 jobRef(businessId, idempotencyKey) {
+functions\marketing\marketing_publish_job_repository.js:13 .doc(idempotencyKey);
+functions\marketing\marketing_publish_job_repository.js:16 publicationRef(businessId, idempotencyKey) {
+functions\marketing\marketing_publish_job_repository.js:21 .doc(idempotencyKey);
+functions\marketing\marketing_publish_job_repository.js:38 idempotencyKey,
+functions\marketing\marketing_publish_job_repository.js:41 const ref = this.jobRef(businessId, idempotencyKey);
+functions\marketing\marketing_publish_job_repository.js:42 const pubRef = this.publicationRef(businessId, idempotencyKey);
+functions\marketing\marketing_publish_job_repository.js:45 return this.db.runTransaction(async (tx) => {
+functions\marketing\marketing_publish_job_repository.js:86 idempotencyKey,
+functions\marketing\marketing_publish_job_repository.js:90 updatedAt: FieldValue.serverTimestamp(),
+functions\marketing\marketing_publish_job_repository.js:99 idempotencyKey,
+functions\marketing\marketing_publish_job_repository.js:102 const ref = this.jobRef(businessId, idempotencyKey);
+functions\marketing\marketing_publish_job_repository.js:103 const pubRef = this.publicationRef(businessId, idempotencyKey);
+functions\marketing\marketing_publish_job_repository.js:105 await this.db.runTransaction(async (tx) => {
+functions\marketing\marketing_publish_job_repository.js:109 persistedAt: FieldValue.serverTimestamp(),
+functions\marketing\marketing_publish_job_repository.js:115 updatedAt: FieldValue.serverTimestamp(),
+functions\marketing\marketing_publish_job_repository.js:122 idempotencyKey,
+functions\marketing\marketing_publish_job_repository.js:125 const ref = this.jobRef(businessId, idempotencyKey);
+functions\marketing\marketing_publish_job_repository.js:130 updatedAt: FieldValue.serverTimestamp(),
+functions\marketing\marketing_publishing_backend.js:70 const idempotencyKey = String(body.idempotencyKey || "").trim();
+functions\marketing\marketing_publishing_backend.js:77 !validId(idempotencyKey) ||
+functions\marketing\marketing_publishing_backend.js:83 "Valid businessId, campaignId, campaignRevision, platform, and idempotencyKey are required",
+functions\marketing\marketing_publishing_backend.js:157 idempotencyKey,
+functions\marketing\marketing_publishing_backend.js:171 error: "Publication request with this idempotencyKey is already in progress",
+functions\marketing\marketing_publishing_backend.js:181 idempotencyKey,
+functions\marketing\marketing_publishing_backend.js:199 idempotencyKey,
+
+=== MKT-007 PAYMENTS ===
+Total matches: 410
+TOP FILES:
+110 | lib\services\offline\tmg_store.dart
+24 | functions\index.js
+21 | lib\services\payments\payment_provider.dart
+19 | lib\features\platform_v2\services\subscription_billing_center_engine.dart
+16 | lib\models\partners\partner_wallet.dart
+12 | test\phase4_production_fcm_payouts_deposits_test.dart
+12 | test\phase3d_payment_gateway_payouts_test.dart
+12 | lib\models\partners\partner_profile.dart
+11 | lib\models\delivery_company_models.dart
+10 | lib\features\retail\pos_receipts_customers_sheet.dart
+10 | test\pos_refund_security_test.dart
+10 | lib\models\partners\partner_withdrawal_request.dart
+9 | lib\services\marketplace\customer_marketplace_service.dart
+9 | lib\models\customer_marketplace_models.dart
+8 | test\phase2e5_enterprise_operations_test.dart
+8 | lib\models\inventory_v2_model.dart
+7 | test\phase22_pos_and_inventory_governance_test.dart
+7 | test\phase2c_revenue_escrow_withdrawals_test.dart
+7 | test\phase5_customer_marketplace_commerce_test.dart
+6 | lib\models\pos_receipt_model.dart
+
+SOURCE EVIDENCE:
+functions\index.js:565 exports.mobileMoneyWebhook = onRequest(async (req, res) => {
+functions\index.js:1426 // PHASE 4A & 4B: REAL FCM PUSH TRIGGERS, SERVER PAYOUTS & ESCROW DEPOSIT WEBHOOKS
+functions\index.js:1580 title: `Payout ${status}: ${amountText}`,
+functions\index.js:1582 ? `Disbursed via ${after.payoutMethod || "Gateway"} (Ref: ${after.referenceCode || event.params.requestId}).`
+functions\index.js:1585 { type: "PARTNER_PAYOUT_STATUS", requestId: event.params.requestId, status }
+functions\index.js:1592 exports.executePartnerPayout = onRequest({ cors: true }, async (req, res) => {
+functions\index.js:1593 return res.status(410).json({ ok: false, error: "Deprecated endpoint. Use the canonical hardened payout endpoint with platform-admin verification." });
+functions\index.js:1609 return res.status(403).json({ ok: false, error: "Forbidden: Admin or Boss role required to disburse payouts" });
+functions\index.js:1612 const { requestId, partnerId, amount, currencyCode, payoutMethod, payoutAccount, rail } = req.body || {};
+functions\index.js:1617 const execRef = db.collection("partner_payout_executions").doc(String(requestId));
+functions\index.js:1636 "Idempotency-Key": `payout_${requestId}`,
+functions\index.js:1641 destination: String(payoutAccount),
+functions\index.js:1642 description: `TMG Partner Payout ${requestId}`,
+functions\index.js:1656 payoutMethod: String(payoutMethod || "BANK_IBAN"),
+functions\index.js:1680 * Phase 4B-1: Create Live Escrow / Wallet Deposit Checkout Session (Tap / MyFatoorah / Stripe)
+functions\index.js:1682 exports.createEscrowDepositSession = onRequest({ cors: true }, async (req, res) => {
+functions\index.js:1745 await db.collection("escrow_deposit_sessions").doc(sessionId).set({
+functions\index.js:1772 * Phase 4B-2: Verified Webhook for Escrow Deposits & Wallet Top-Ups (Tap / MyFatoorah / Stripe)
+functions\index.js:1774 exports.escrowDepositWebhook = onRequest(async (req, res) => {
+functions\index.js:1794 const depositRef = db.collection("escrow_deposits").doc(sessionId);
+functions\index.js:1795 const sessionRef = db.collection("escrow_deposit_sessions").doc(sessionId);
+functions\index.js:1797 const snap = await tx.get(depositRef);
+functions\index.js:1801 tx.set(depositRef, {
+functions\index.js:1815 lastEscrowDepositAtUtc: nowIso,
+lib\features\platform_v2\presentation\billing_center_screen.dart:162 _issueDocument(BillingDocumentType.payoutStatement),
+lib\features\platform_v2\presentation\billing_center_screen.dart:165 'Payout Statement',
+lib\features\platform_v2\presentation\billing_center_screen.dart:184 ('PAYOUT_STATEMENT', 'Payout Statements'),
+lib\features\platform_v2\presentation\subscription_upgrade_dialog.dart:191 if (provider == PaymentGatewayProvider.mobileMoney) ...[
+lib\features\platform_v2\presentation\subscription_upgrade_dialog.dart:284 if (provider == PaymentGatewayProvider.mobileMoney) {
+lib\features\platform_v2\presentation\subscription_upgrade_dialog.dart:287 .requestMobileMoneyPayment(
+lib\features\platform_v2\presentation\subscription_upgrade_dialog.dart:313 .checkMobileMoneyStatus(
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:22 creditNote('CREDIT_NOTE', 'Credit Note / Refund'),
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:23 payoutStatement('PAYOUT_STATEMENT', 'Developer & Partner Payout Statement');
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:52 final String paymentProvider;
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:71 this.paymentProvider = 'TMG Billing',
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:91 'paymentProvider': paymentProvider,
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:114 paymentProvider: (m['paymentProvider'] ?? 'TMG Billing').toString(),
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:185 paymentProvider: 'Mobile Money / Gateway',
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:228 paymentProvider: (intent['provider'] ?? 'TMG Billing').toString(),
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:246 String paymentProvider = 'TMG Enterprise Billing',
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:251 final rate = type == BillingDocumentType.payoutStatement
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:259 BillingDocumentType.payoutStatement => 'PAYOUT',
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:280 paymentProvider: paymentProvider,
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:320 'Credit Note / Refund': 'إشعار ائتمان / استرداد',
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:321 'Developer & Partner Payout Statement': 'بيان مدفوعات المطور والشريك',
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:349 'Credit Note / Refund': 'Hati ya Mkopo / Marejesho',
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:350 'Developer & Partner Payout Statement':
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:379 'Credit Note / Refund': 'Okuddamu Ensiiimbi',
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:380 'Developer & Partner Payout Statement':
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:531 '${tr('Provider')}: ${doc.paymentProvider}',
+lib\features\platform_v2\services\subscription_payment_service.dart:25 mobileMoney('mobile_money', 'Mobile Money (MTN MoMo / Airtel / M-Pesa)');
+lib\features\platform_v2\services\subscription_payment_service.dart:197 requestMobileMoneyPayment({
+lib\features\platform_v2\services\subscription_payment_service.dart:241 provider: PaymentGatewayProvider.mobileMoney,
+lib\features\platform_v2\services\subscription_payment_service.dart:330 Future<String> checkMobileMoneyStatus({
+lib\features\platform_v2\services\tmg_p3_ecosystem_service.dart:268 required String payoutCurrencyCode,
+lib\features\retail\pos_receipts_customers_sheet.dart:75 title: Text('Return / Refund - ${r.receiptNumber}'),
+lib\features\retail\pos_receipts_customers_sheet.dart:127 labelText: 'Refund Amount (${r.currencyCode}) *',
+lib\features\retail\pos_receipts_customers_sheet.dart:186 refundAmountUGX: double.tryParse(amtCtrl.text.trim()) ?? -1,
+lib\features\retail\pos_receipts_customers_sheet.dart:337 } else if (mode == 'REFUND_GUIDANCE') {
+lib\features\retail\pos_receipts_customers_sheet.dart:338 currentDraft = AiCustomerCommunicationAssistant.draftRefundGuidance(
+lib\features\retail\pos_receipts_customers_sheet.dart:441 value: 'REFUND_GUIDANCE',
+lib\features\retail\pos_receipts_customers_sheet.dart:442 child: Text('3. Refund Policy Guidance (Draft Only)'),
+lib\features\retail\pos_receipts_customers_sheet.dart:497 value: 'Refund Request',
+lib\features\retail\pos_receipts_customers_sheet.dart:498 child: Text('Refund Request'),
+lib\features\retail\pos_receipts_customers_sheet.dart:962 tooltip: 'Return / Refund',
+
+=== MKT-008 PERSISTENCE ===
+Total matches: 408
+TOP FILES:
+328 | lib\services\offline\tmg_store.dart
+6 | lib\features\platform_v2\services\subscription_payment_service.dart
+4 | lib\services\payments\payment_verification_service.dart
+4 | test\p6_1_and_6_2_sync_and_jobs_test.dart
+4 | lib\services\firebase\cloud_account_sync_service.dart
+4 | lib\features\platform_v2\services\tmg_platform_v2_service.dart
+4 | test\p5_1_identity_tenant_persistence_test.dart
+3 | test\p5_2_security_hardening_test.dart
+3 | test\p5_3_operational_maturity_test.dart
+3 | lib\features\platform_v2\services\tmg_p3_ecosystem_service.dart
+3 | test\p3_marketplace_referral_whitelabel_test.dart
+2 | test\e2e_personal_upgrade_walkthrough_test.dart
+2 | test\ai_marketing_studio_sprint4b_ui_test.dart
+2 | test\ai_marketing_studio_stage_c1_analytics_validation_test.dart
+2 | test\mobile_editor_and_generator_ux_test.dart
+2 | test\ai_marketing_studio_phase_e7_end_to_end_workflow_test.dart
+2 | test\platform_v2_p2_governance_test.dart
+2 | lib\features\platform_v2\services\subscription_billing_center_engine.dart
+2 | test\ai_marketing_studio_sprint4d_sync_test.dart
+2 | test\ai_marketing_studio_phase_e2_timeline_editor_test.dart
+
+SOURCE EVIDENCE:
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1218 var submissionState = MarketplaceSubmissionState.pendingSync;
+lib\features\platform_v2\presentation\platform_v2_admin_tab.dart:354 'Pending Sync Queue: ${widget.store?.pendingSyncCount ?? 0}',
+lib\features\platform_v2\services\marketplace_analytics_engine.dart:72 return await Hive.openBox<dynamic>(_boxName);
+lib\features\platform_v2\services\marketplace_rfq_policy.dart:1 enum MarketplaceSubmissionState { draft, pendingSync, submitted, failed }
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:130 return await Hive.openBox<dynamic>(_boxName);
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:193 await SubscriptionPaymentService.instance.ensureHydrated();
+lib\features\platform_v2\services\subscription_payment_service.dart:50 Future<void> ensureHydrated() async {
+lib\features\platform_v2\services\subscription_payment_service.dart:56 : await Hive.openBox(_boxName);
+lib\features\platform_v2\services\subscription_payment_service.dart:75 : await Hive.openBox(_boxName);
+lib\features\platform_v2\services\subscription_payment_service.dart:357 await ensureHydrated();
+lib\features\platform_v2\services\subscription_payment_service.dart:411 await ensureHydrated();
+lib\features\platform_v2\services\subscription_payment_service.dart:513 await ensureHydrated();
+lib\features\platform_v2\services\tmg_p3_ecosystem_service.dart:120 Future<void> ensureHydrated() async {
+lib\features\platform_v2\services\tmg_p3_ecosystem_service.dart:126 : await Hive.openBox(_boxName);
+lib\features\platform_v2\services\tmg_p3_ecosystem_service.dart:170 : await Hive.openBox(_boxName);
+lib\features\platform_v2\services\tmg_platform_v2_service.dart:202 Future<void> ensureHydrated() async {
+lib\features\platform_v2\services\tmg_platform_v2_service.dart:208 : await Hive.openBox(_boxName);
+lib\features\platform_v2\services\tmg_platform_v2_service.dart:246 : await Hive.openBox(_boxName);
+lib\features\platform_v2\services\tmg_platform_v2_service.dart:512 : await Hive.openBox(_boxName);
+lib\services\firebase\cloud_account_sync_service.dart:44 : await Hive.openBox(_boxName);
+lib\services\firebase\cloud_account_sync_service.dart:65 : await Hive.openBox(_boxName);
+lib\services\firebase\cloud_account_sync_service.dart:87 : await Hive.openBox(_boxName);
+lib\services\firebase\cloud_account_sync_service.dart:113 : await Hive.openBox(_boxName);
+lib\services\firebase\enterprise_cloud_sync_service.dart:89 _queueBox = await Hive.openBox<String>(queueBoxName);
+lib\services\offline\tmg_store.dart:353 _saveToDisk();
+lib\services\offline\tmg_store.dart:409 _saveToDisk();
+lib\services\offline\tmg_store.dart:416 _saveToDisk();
+lib\services\offline\tmg_store.dart:424 _saveToDisk();
+lib\services\offline\tmg_store.dart:505 await _saveToDisk();
+lib\services\offline\tmg_store.dart:521 _saveToDisk();
+lib\services\offline\tmg_store.dart:533 _saveToDisk();
+lib\services\offline\tmg_store.dart:581 _saveToDisk();
+lib\services\offline\tmg_store.dart:789 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:790 _saveToDisk();
+lib\services\offline\tmg_store.dart:826 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:827 _saveToDisk();
+lib\services\offline\tmg_store.dart:851 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:852 _saveToDisk();
+lib\services\offline\tmg_store.dart:923 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:924 _saveToDisk();
+lib\services\offline\tmg_store.dart:1028 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1029 _saveToDisk();
+lib\services\offline\tmg_store.dart:1137 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1138 _saveToDisk();
+lib\services\offline\tmg_store.dart:1209 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1210 _saveToDisk();
+lib\services\offline\tmg_store.dart:1269 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1270 _saveToDisk();
+lib\services\offline\tmg_store.dart:1335 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1336 _saveToDisk();
+lib\services\offline\tmg_store.dart:1552 _saveToDisk();
+lib\services\offline\tmg_store.dart:1586 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1587 _saveToDisk();
+lib\services\offline\tmg_store.dart:1604 _saveToDisk();
+lib\services\offline\tmg_store.dart:1693 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1694 _saveToDisk();
+lib\services\offline\tmg_store.dart:1729 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1730 _saveToDisk();
+lib\services\offline\tmg_store.dart:1760 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1761 _saveToDisk();
+lib\services\offline\tmg_store.dart:1782 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1783 _saveToDisk();
+lib\services\offline\tmg_store.dart:1864 pendingSyncCount++;
+lib\services\offline\tmg_store.dart:1865 _saveToDisk();
+lib\services\offline\tmg_store.dart:2115 pendingSyncCount++;
+
+=== MKT-009 SECURITY ===
+Total matches: 2312
+TOP FILES:
+568 | lib\services\offline\tmg_store.dart
+154 | functions\index.js
+117 | functions\test\security\tenant_authorization.test.js
+56 | lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart
+44 | lib\models\v4_sectors_model.dart
+40 | functions\test\security\marketing_publishing_security.test.js
+36 | lib\services\firebase\enterprise_cloud_sync_service.dart
+35 | lib\services\firebase\cloud_account_sync_service.dart
+33 | lib\services\marketplace\customer_marketplace_service.dart
+33 | lib\services\firebase\firebase_sync_service.dart
+20 | functions\marketing\marketing_publishing_backend.js
+19 | test\phase2_financial_truth_reconciliation_test.dart
+19 | test\phase2_document_isolation_test.dart
+18 | test\phase94_dashboard_intelligence_test.dart
+17 | functions\marketing\marketing_analytics_backend.js
+16 | test\enterprise_50_point_launch_suite_test.dart
+16 | functions\test\security\marketplace_security.test.js
+16 | test\phase5_customer_marketplace_commerce_test.dart
+15 | test\marketplace_p0_governance_and_discovery_test.dart
+15 | lib\models\water_billing_models.dart
+
+SOURCE EVIDENCE:
+functions\index.js:21 function validTenantId(value) {
+functions\index.js:117 function actorUidFor(businessId, actorId) {
+functions\index.js:120 .update(`${businessId}:${actorId}`)
+functions\index.js:216 function isLocalActorToken(decoded, businessId) {
+functions\index.js:219 decoded?.businessId === businessId &&
+functions\index.js:225 async function actorPinLocked(businessId, actorId) {
+functions\index.js:228 .update(`${businessId}:${actorId}`)
+functions\index.js:232 .doc(businessId)
+functions\index.js:239 async function getActiveTenantMembership(uid, businessId) {
+functions\index.js:240 if (!uid || !validTenantId(businessId)) return null;
+functions\index.js:242 const tenantRef = db.collection("businesses").doc(businessId);
+functions\index.js:243 const [tenantSnap, membershipSnap] = await Promise.all([
+functions\index.js:247 if (!tenantSnap.exists || !membershipSnap.exists) return null;
+functions\index.js:249 const membership = membershipSnap.data();
+functions\index.js:250 const role = String(membership.role || "").trim().toUpperCase();
+functions\index.js:251 const branchIds = Array.isArray(membership.branchIds)
+functions\index.js:252 ? membership.branchIds.filter((branchId) => typeof branchId === "string" && branchId.length > 0)
+functions\index.js:254 const permissions = Array.isArray(membership.permissions)
+functions\index.js:255 ? membership.permissions.filter((permission) => typeof permission === "string")
+functions\index.js:259 membership.userId !== uid ||
+functions\index.js:260 membership.status !== "active" ||
+functions\index.js:273 displayName: typeof membership.displayName === "string" ? membership.displayName : "",
+functions\index.js:277 function resolveMembershipBranch(membership, requestedBranchId) {
+functions\index.js:280 return membership.branchIds.includes("ALL") || membership.branchIds.includes(branchId)
+functions\index.js:284 if (membership.branchIds.includes("ALL")) return "ALL";
+functions\index.js:285 return membership.branchIds.length === 1 ? membership.branchIds[0] : null;
+functions\index.js:292 async function getActiveTrustedDevice(uid, businessId, deviceId) {
+functions\index.js:296 .doc(businessId)
+functions\index.js:302 if (device.userId !== uid || device.businessId !== businessId || device.revoked === true) {
+functions\index.js:308 async function getActiveLocalActorContext(decoded, businessId) {
+functions\index.js:309 if (!isLocalActorToken(decoded, businessId)) return null;
+functions\index.js:310 const membership = await getActiveTenantMembership(decoded.uid, businessId);
+functions\index.js:311 if (!membership || membership.role !== String(decoded.role).toUpperCase()) return null;
+functions\index.js:312 const device = await getActiveTrustedDevice(decoded.uid, businessId, decoded.deviceId);
+functions\index.js:315 device.actorRole !== membership.role) {
+functions\index.js:318 return { membership, device, branchId: decoded.branchId };
+functions\index.js:321 async function updateActorPinAttempts(businessId, actorId, succeeded) {
+functions\index.js:324 .update(`${businessId}:${actorId}`)
+functions\index.js:328 .doc(businessId)
+functions\index.js:380 businessId,
+functions\index.js:412 businessId: String(businessId || ""),
+functions\index.js:423 businessId: String(businessId || ""),
+functions\index.js:442 if (businessId) {
+functions\index.js:443 const bizRef = db.collection("businesses").doc(String(businessId));
+functions\index.js:453 businessId: String(businessId || ""),
+functions\index.js:467 businessId: String(businessId || ""),
+functions\index.js:510 businessId: meta.businessId || "",
+functions\index.js:546 businessId: meta.businessId || "",
+functions\index.js:583 businessId: body.businessId || "",
+functions\index.js:627 businessId: meta.businessId || "",
+functions\index.js:691 * Create a tenant and owner membership from a verified Firebase identity.
+functions\index.js:704 const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:710 const authorityFields = ["ownerUid", "role", "permissions", "branchIds", "admin"];
+functions\index.js:714 if (!validTenantId(body.businessId)) {
+functions\index.js:715 return res.status(400).json({ error: "A valid businessId is required" });
+functions\index.js:722 const tenantRef = db.collection("businesses").doc(body.businessId);
+functions\index.js:742 ownerUid: decoded.uid,
+functions\index.js:764 tenantId: body.businessId,
+functions\index.js:769 return res.status(201).json({ success: true, businessId: body.businessId });
+functions\index.js:807 const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:808 const { businessId, targetDeviceId } = req.body || {};
+functions\index.js:809 if (!validTenantId(businessId) || !validDeviceId(targetDeviceId)) {
+functions\index.js:810 return res.status(400).json({ error: "A valid businessId and targetDeviceId are required" });
+functions\index.js:813 const actorContext = await getActiveLocalActorContext(decoded, businessId);
+functions\index.js:814 const membership = actorContext?.membership;
+
+=== MKT-010 OFFLINE SYNC ===
+Total matches: 339
+TOP FILES:
+16 | test\enterprise_50_point_launch_suite_test.dart
+13 | test\p6_1_and_6_2_sync_and_jobs_test.dart
+11 | lib\features\platform_v2\services\marketplace_ai_assistant_service.dart
+10 | test\security\workspace_authorization_test.dart
+10 | lib\services\offline\tmg_store.dart
+7 | test\auth_account_continuity_regression_test.dart
+6 | test\platform_super_admin_v2_test.dart
+6 | test\client_lifecycle_e2e_verification_test.dart
+6 | test\ai_personal_and_multirole_online_offline_test.dart
+5 | test\ai_automated_live_and_offline_test.dart
+5 | test\enterprise_stress_and_persistence_test.dart
+4 | test\whatsapp_grade_messaging_test.dart
+4 | test\features\platform_v2\marketplace_ai_assistant_test.dart
+4 | lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart
+4 | test\ai_marketing_studio_phase1_image_engine_test.dart
+4 | test\auth_cloud_persistence_test.dart
+4 | test\phase4_ai_gateway_security_test.dart
+4 | test\tmg_version1_suite_test.dart
+3 | test\ai_marketing_studio_phase0_security_test.dart
+3 | test\ai_marketing_studio_sprint4b_ui_test.dart
+
+SOURCE EVIDENCE:
+lib\features\platform_v2\presentation\billing_center_screen.dart:7 import '../../../services/offline/tmg_store.dart';
+lib\features\platform_v2\presentation\executive_quick_hub_card.dart:6 import '../../../services/offline/tmg_store.dart';
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:29 import '../../../services/offline/tmg_store.dart';
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:57 offlineCache,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:625 _loadStatus = MarketplaceLoadStatus.offlineCache;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1308 : 'RFQ $rfqId saved offline (Pending Sync).',
+lib\features\platform_v2\presentation\platform_v2_admin_tab.dart:3 import '../../../services/offline/tmg_store.dart';
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:8 enum MarketplaceAiProvenance { groundedLiveAi, groundedDeterministicOffline }
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:110 bool forceOffline = false,
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:119 provenance: MarketplaceAiProvenance.groundedDeterministicOffline,
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:132 var provenance = MarketplaceAiProvenance.groundedDeterministicOffline;
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:134 if (!forceOffline && businessId.trim().isNotEmpty) {
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:176 // Heuristic hub detection if offline or AI returned ALL
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:238 : 'Grounded Marketplace Search (Offline Mode)';
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:277 provenance: MarketplaceAiProvenance.groundedDeterministicOffline,
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:292 provenance: MarketplaceAiProvenance.groundedDeterministicOffline,
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:325 provenance: MarketplaceAiProvenance.groundedDeterministicOffline,
+lib\features\platform_v2\services\marketplace_ai_assistant_service.dart:374 provenance: MarketplaceAiProvenance.groundedDeterministicOffline,
+lib\features\platform_v2\services\marketplace_procurement_bridge.dart:2 import '../../../services/offline/tmg_store.dart';
+lib\features\platform_v2\services\subscription_payment_service.dart:387 debugPrint('Cloud payment intent queued offline: $e');
+lib\features\platform_v2\services\subscription_payment_service.dart:398 /// Never grants paid subscription entitlements locally if backend verification fails or is offline.
+lib\features\retail\pos_receipts_customers_sheet.dart:14 import '../../services/offline/tmg_store.dart';
+lib\features\retail\worker_terminal_screen.dart:20 import '../../services/offline/tmg_store.dart';
+lib\features\retail\worker_terminal_screen.dart:511 '${config.title} (${branch.openTime} - ${branch.closeTime}) \u2022 ${widget.store.isCloudConnected ? 'Online' : 'Offline'}',
+lib\services\firebase\cloud_account_sync_service.dart:146 message: 'Cloud is offline. Your workspace is saved locally — tap Activate Cloud when reconnected.',
+lib\services\firebase\cloud_account_sync_service.dart:398 message: 'Offline mode active — use your local device PIN or offline workspace.',
+lib\services\firebase\cloud_account_sync_service.dart:526 return 'No internet connection. Use your local device PIN to work offline.';
+lib\services\firebase\enterprise_cloud_sync_service.dart:247 'Offline mode: ${items.length} enterprise record(s) safely queued for cloud sync.',
+lib\services\firebase\enterprise_cloud_sync_service.dart:255 incidentKey: 'enterprise_offline_queue_flush',
+lib\services\firebase\firebase_auth_guard.dart:117 /// without blocking offline startup or requiring extra cashier passwords.
+lib\services\firebase\firebase_auth_guard.dart:127 debugPrint('TMG Auth Guard offline/skipped: $e');
+lib\services\firebase\firebase_sync_service.dart:91 errorMessage: 'A server-issued local actor session is required for cloud sync. Local/offline use is available.',
+lib\services\firebase\firebase_tenant_provisioning_service.dart:36 'Cloud provisioning is not configured in this app build. The workspace remains local/offline.',
+lib\services\offline\network_probe_io.dart:13 void attachConnectivityListeners({
+lib\services\offline\network_probe_web.dart:19 void attachConnectivityListeners({
+lib\services\offline\network_probe_web.dart:25 _addWindowListener('offline', (() => onStatusChanged(false)).toJS);
+lib\services\offline\tmg_store.dart:383 static const String _boxName = 'tmg_offline_box';
+lib\services\offline\tmg_store.dart:2462 return 'Cloud authentication is unavailable offline.';
+lib\services\offline\tmg_store.dart:6243 debugPrint('Remote device revocation deferred/offline: $e');
+lib\services\offline\tmg_store.dart:6523 final wasOffline = !previous;
+lib\services\offline\tmg_store.dart:6534 if (wasOffline && Firebase.apps.isNotEmpty) {
+lib\services\offline\tmg_store.dart:6559 Future<void> initOfflineStorage() async {
+lib\services\offline\tmg_store.dart:6571 attachConnectivityListeners(
+lib\services\offline\tmg_store.dart:8866 /// Promotes queued offline ('pending'/'sending') messages to server-accepted ('sent') once online.
+lib\services\offline\tmg_store.dart:9588 /// Offline Supervisor or Owner PIN verification for high-value credit & shift variance overrides
+lib\services\offline\tmg_store.dart:12113 return 'Partner is offline, outside shift hours, or at max daily job capacity.';
+lib\services\payments\payment_verification_service.dart:12 import '../offline/tmg_store.dart';
+test\admin_global_and_delete_test.dart:5 import 'package:tmg_app/services/offline/tmg_store.dart';
+test\advanced_role_delegation_test.dart:8 import 'package:tmg_app/services/offline/tmg_store.dart';
+test\ai\copilot_sheet_widget_test.dart:6 import 'package:tmg_app/services/offline/tmg_store.dart';
+test\ai\copilot_v3_test.dart:9 import 'package:tmg_app/services/offline/tmg_store.dart';
+test\ai_automated_live_and_offline_test.dart:7 import 'package:tmg_app/services/offline/tmg_store.dart';
+test\ai_automated_live_and_offline_test.dart:10 TmgLiveAiService.forceOfflineMode = true;
+test\ai_automated_live_and_offline_test.dart:17 test('1. Offline AI Coach answers all 12 BusinessTypes accurately for BOSS & WORKER', () async {
+test\ai_automated_live_and_offline_test.dart:93 test('3. Invalid API Key gracefully falls back to Offline Sector Coach with diagnostic note', () async {
+test\ai_automated_live_and_offline_test.dart:103 expect(reply.text.contains('[Offline Sector Coach Active]'), isTrue);
+test\ai_center_document_cloud_test.dart:18 import 'package:tmg_app/services/offline/tmg_store.dart';
+test\ai_copilot_all_dashboards_test.dart:7 import 'package:tmg_app/services/offline/tmg_store.dart';
+test\ai_executive_copilot_test.dart:11 import 'package:tmg_app/services/offline/tmg_store.dart';
+test\ai_marketing_studio_phase_e2_timeline_editor_test.dart:80 forceOffline: true,
+test\ai_marketing_studio_phase_e3_mp4_render_test.dart:35 forceOffline: true,
+test\ai_marketing_studio_phase_e3_mp4_render_test.dart:102 forceOffline: true,
+test\ai_marketing_studio_phase_e5_e6_arabic_subtitles_test.dart:50 forceOffline: true,
+test\ai_marketing_studio_phase0_security_test.dart:33 test('P0-02: Offline fallback campaigns are explicitly marked as fallback drafts', () async {
+test\ai_marketing_studio_phase0_security_test.dart:46 forceOffline: true,
+
+=== MKT-011 WHATSAPP ===
+Total matches: 257
+TOP FILES:
+46 | lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart
+29 | functions\index.js
+16 | test\external_api_webhooks_test.dart
+8 | test\ai_marketing_studio_sprint3_test.dart
+7 | lib\features\platform_v2\services\marketplace_analytics_engine.dart
+7 | test\phase94_dashboard_intelligence_test.dart
+7 | test\features\platform_v2\marketplace_listing_card_test.dart
+6 | lib\features\retail\pos_receipts_customers_sheet.dart
+6 | test\audit_pricing_messaging_alerts_test.dart
+6 | lib\services\offline\tmg_store.dart
+6 | lib\models\business_model.dart
+6 | test\stage4_payment_verification_lifecycle_test.dart
+6 | test\phase130_v50_commercial_marketplace_test.dart
+5 | test\ai_marketing_studio_sprint4e_quality_test.dart
+5 | test\scheduled_executive_digests_test.dart
+5 | test\p4_ecosystem_marketplace_certification_test.dart
+5 | test\phase138_developer_certification_unit_test.dart
+5 | test\phase115_api_webhook_integration_hub_test.dart
+4 | test\marketplace_p0_governance_and_discovery_test.dart
+4 | test\customer_service_hub_test.dart
+
+SOURCE EVIDENCE:
+functions\index.js:373 * Idempotent via payment_webhooks/{eventId}
+functions\index.js:396 const webhookRef = db.collection("payment_webhooks").doc(String(eventId));
+functions\index.js:402 const existingWebhook = await tx.get(webhookRef);
+functions\index.js:403 if (existingWebhook.exists) {
+functions\index.js:407 tx.set(webhookRef, {
+functions\index.js:463 action: "SUBSCRIPTION_ACTIVATED_VIA_WEBHOOK",
+functions\index.js:478 * 1. Stripe Webhook Verification (HMAC-SHA256 Stripe-Signature t=...,v1=...)
+functions\index.js:480 exports.stripeWebhook = onRequest(async (req, res) => {
+functions\index.js:482 const secret = process.env.STRIPE_WEBHOOK_SECRET || "";
+functions\index.js:484 if (!secret) return res.status(500).json({ error: "STRIPE_WEBHOOK_SECRET not configured" });
+functions\index.js:527 * 2. Flutterwave Webhook Verification (verif-hash header)
+functions\index.js:529 exports.flutterwaveWebhook = onRequest(async (req, res) => {
+functions\index.js:563 * 3. Mobile Money Webhook Verification (MTN MoMo / Airtel / M-Pesa / GCC Gateways)
+functions\index.js:565 exports.mobileMoneyWebhook = onRequest(async (req, res) => {
+functions\index.js:567 const secret = process.env.MOMO_WEBHOOK_SECRET || "";
+functions\index.js:573 return res.status(401).json({ error: "Invalid Mobile Money webhook signature" });
+functions\index.js:600 * 4. PayPal Webhook Verification (PAYMENT.CAPTURE.COMPLETED / CHECKOUT.ORDER.APPROVED)
+functions\index.js:602 exports.paypalWebhook = onRequest(async (req, res) => {
+functions\index.js:604 const secret = process.env.PAYPAL_WEBHOOK_SECRET || "";
+functions\index.js:605 const sigHeader = req.headers["x-paypal-webhook-secret"] || req.headers["paypal-transmission-sig"] || "";
+functions\index.js:607 return res.status(401).json({ error: "Invalid PayPal webhook signature" });
+functions\index.js:1376 * Live Developer Partner Sandbox Webhook Echo & HMAC-SHA256 Signature Verifier
+functions\index.js:1378 exports.verifyPartnerWebhookSandbox = onRequest({ cors: true }, async (req, res) => {
+functions\index.js:1426 // PHASE 4A & 4B: REAL FCM PUSH TRIGGERS, SERVER PAYOUTS & ESCROW DEPOSIT WEBHOOKS
+functions\index.js:1712 post: { url: process.env.ESCROW_WEBHOOK_URL || callbackUrl },
+functions\index.js:1772 * Phase 4B-2: Verified Webhook for Escrow Deposits & Wallet Top-Ups (Tap / MyFatoorah / Stripe)
+functions\index.js:1774 exports.escrowDepositWebhook = onRequest(async (req, res) => {
+functions\index.js:1776 const secret = process.env.ESCROW_WEBHOOK_SECRET || "";
+functions\index.js:1781 return res.status(401).json({ ok: false, error: "Invalid escrow webhook HMAC signature" });
+functions\marketing\marketing_publishing_backend.js:17 whatsappMessage: String(campaign.whatsappMessage || "").trim(),
+functions\package.json:3 "description":  "TMG Global Platform v2.0 Cloud Functions \u0026 Payment Webhooks",
+functions\partner_marketplace_backend.js:4 * 2. handlePaymentGatewayWebhook: Verifies provider webhooks (MTN MoMo / Flutterwave / QPay / Stripe)
+functions\partner_marketplace_backend.js:41 exports.handlePaymentGatewayWebhook = functions.https.onRequest(async (req, res) => {
+functions\partner_marketplace_backend.js:42 const secret = process.env.TMG_WEBHOOK_SECRET || '';
+functions\partner_marketplace_backend.js:47 res.status(401).json({ error: 'Invalid webhook signature' });
+functions\test\security\marketing_publishing_security.test.js:114 whatsappMessage: "Order fresh produce now.",
+functions\test\security\marketplace_security.test.js:258 whatsappClicks: { integerValue: "0" },
+lib\features\platform_v2\domain\platform_v2_models.dart:677 : 'POS & WhatsApp Receipts'),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:104 final String whatsappPhone;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:149 required this.whatsappPhone,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:223 final wa = (biz.whatsappPhone ?? '').trim().isNotEmpty
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:224 ? biz.whatsappPhone!.trim()
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:253 whatsappPhone: wa,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:285 'whatsappPhone': whatsappPhone,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:306 final wa = (m['whatsappPhone'] ?? '').toString();
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:330 whatsappPhone: wa,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:407 final String sellerWhatsappPhone;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:428 this.sellerWhatsappPhone = '',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:471 sellerWhatsappPhone: (m['sellerWhatsappPhone'] ?? '').toString(),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:838 whatsappPhone: (b.whatsappPhone ?? '').trim().isNotEmpty
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:839 ? b.whatsappPhone!.trim()
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1150 Future<void> _orderOnWhatsApp(PublicMarketplaceListing item) async {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1151 final digits = item.whatsappPhone.replaceAll(RegExp(r'[^0-9]'), '');
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1156 'Seller has not added a WhatsApp number yet.',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1166 final uri = Uri.https('wa.me', '/$digits', {'text': rawText});
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1229 'sellerWhatsappPhone': seller.whatsappPhone,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1284 sellerWhatsappPhone: seller.whatsappPhone,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1311 final digits = seller.whatsappPhone.replaceAll(RegExp(r'[^0-9]'), '');
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1320 final uri = Uri.https('wa.me', '/$digits', {'text': msg});
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1418 'YOUR CONTACT DETAILS (SO THE SELLER CAN REPLY VIA WHATSAPP OR EMAIL)',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1446 labelText: 'WhatsApp / Mobile Number *',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1635 () => cartError = 'Please enter a valid WhatsApp or phone number so the seller can contact you.',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1681 var rawPhone = rfq.sellerWhatsappPhone.trim();
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1685 item.whatsappPhone.trim().isNotEmpty) {
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1686 rawPhone = item.whatsappPhone.trim();
+
+=== MKT-012 GLOBAL READINESS ===
+Total matches: 1134
+TOP FILES:
+211 | lib\services\offline\tmg_store.dart
+35 | lib\models\business_model.dart
+32 | lib\services\payments\payment_provider.dart
+28 | lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart
+27 | lib\features\platform_v2\services\subscription_billing_center_engine.dart
+25 | lib\models\pos_receipt_model.dart
+22 | lib\models\personal_finance_models.dart
+21 | lib\features\retail\worker_terminal_screen.dart
+19 | test\phase931_phase_b_sw_lg_test.dart
+19 | lib\models\water_billing_models.dart
+18 | lib\models\company_settings.dart
+18 | lib\models\partners\partner_wallet.dart
+16 | lib\features\platform_v2\services\marketplace_discovery_service.dart
+15 | test\intelligence\tmg_intelligence_platform_test.dart
+15 | lib\models\delivery_company_models.dart
+15 | lib\models\customer_marketplace_models.dart
+12 | lib\models\partners\partner_profile.dart
+12 | lib\models\v4_sectors_model.dart
+12 | lib\models\water_customer_model.dart
+12 | test\phase2e5_enterprise_operations_test.dart
+
+SOURCE EVIDENCE:
+functions\index.js:1488 const amountText = `${after.currencyCode || "QAR"} ${Number(after.rewardAmount || 0).toFixed(2)}`;
+functions\index.js:1576 const amountText = `${after.currencyCode || "QAR"} ${Number(after.amount || 0).toFixed(2)}`;
+functions\index.js:1612 const { requestId, partnerId, amount, currencyCode, payoutMethod, payoutAccount, rail } = req.body || {};
+functions\index.js:1640 currency: String(currencyCode || "qar").toLowerCase(),
+functions\index.js:1655 currencyCode: String(currencyCode || "QAR").toUpperCase(),
+functions\index.js:1688 const { businessId, jobId, amount, currencyCode, gateway, returnUrl, customerEmail } = req.body || {};
+functions\index.js:1694 const currency = String(currencyCode || "QAR").toUpperCase();
+functions\index.js:1750 currencyCode: currency,
+functions\index.js:1762 currencyCode: currency,
+functions\index.js:1792 const currencyCode = String(body.currencyCode || "QAR").toUpperCase();
+functions\index.js:1806 currencyCode,
+functions\index.js:1825 return { duplicate: false, settled: true, sessionId, amount, currencyCode };
+lib\features\platform_v2\domain\platform_v2_models.dart:303 String countryCode;
+lib\features\platform_v2\domain\platform_v2_models.dart:304 String currencyCode;
+lib\features\platform_v2\domain\platform_v2_models.dart:305 String localeCode;
+lib\features\platform_v2\domain\platform_v2_models.dart:325 this.countryCode = 'US',
+lib\features\platform_v2\domain\platform_v2_models.dart:326 this.currencyCode = 'USD',
+lib\features\platform_v2\domain\platform_v2_models.dart:327 this.localeCode = 'en_US',
+lib\features\platform_v2\domain\platform_v2_models.dart:354 'countryCode': countryCode,
+lib\features\platform_v2\domain\platform_v2_models.dart:355 'currencyCode': currencyCode,
+lib\features\platform_v2\domain\platform_v2_models.dart:356 'localeCode': localeCode,
+lib\features\platform_v2\domain\platform_v2_models.dart:379 countryCode: (map['countryCode'] ?? 'US').toString(),
+lib\features\platform_v2\domain\platform_v2_models.dart:380 currencyCode: (map['currencyCode'] ?? 'USD').toString(),
+lib\features\platform_v2\domain\platform_v2_models.dart:381 localeCode: (map['localeCode'] ?? 'en_US').toString(),
+lib\features\platform_v2\models\marketplace_quotation.dart:57 final String currencyCode;
+lib\features\platform_v2\models\marketplace_quotation.dart:80 required this.currencyCode,
+lib\features\platform_v2\models\marketplace_quotation.dart:141 currencyCode: currencyCode,
+lib\features\platform_v2\models\marketplace_quotation.dart:166 'currencyCode': currencyCode,
+lib\features\platform_v2\models\marketplace_quotation.dart:201 currencyCode: (m['currencyCode'] ?? 'UGX').toString(),
+lib\features\platform_v2\presentation\admin_executive_quick_hub_card.dart:159 CurrencyService.currencyCode == c.code
+lib\features\platform_v2\presentation\admin_executive_quick_hub_card.dart:162 color: CurrencyService.currencyCode == c.code
+lib\features\platform_v2\presentation\admin_executive_quick_hub_card.dart:250 CurrencyService.currencyCode,
+lib\features\platform_v2\presentation\billing_center_screen.dart:50 customCurrency: biz.currencyCode,
+lib\features\platform_v2\presentation\billing_center_screen.dart:117 currencyCode: biz.currencyCode,
+lib\features\platform_v2\presentation\billing_center_screen.dart:233 '${DateFormat('yyyy-MM-dd').format(doc.issuedAtUtc)} | ${doc.currencyCode} ${fmt.format(doc.totalAmount)} (Tax: ${fmt.format(doc.taxAmount)}) | ${doc.status}',
+lib\features\platform_v2\presentation\executive_quick_hub_card.dart:181 CurrencyService.currencyCode == c.code
+lib\features\platform_v2\presentation\executive_quick_hub_card.dart:184 color: CurrencyService.currencyCode == c.code
+lib\features\platform_v2\presentation\executive_quick_hub_card.dart:193 ?.currencyCode =
+lib\features\platform_v2\presentation\executive_quick_hub_card.dart:255 currencyCode: CurrencyService.currencyCode,
+lib\features\platform_v2\presentation\executive_quick_hub_card.dart:342 CurrencyService.currencyCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:100 final String countryCode;
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:145 this.countryCode = '',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:184 static ({String city, String region, String countryCode})
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:187 String fallbackCountryCode = '',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:194 final cc = fallbackCountryCode.trim().toUpperCase();
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:196 return (city: '', region: '', countryCode: cc);
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:199 return (city: parts[0], region: '', countryCode: cc);
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:202 return (city: parts[0], region: parts[1], countryCode: cc);
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:207 countryCode: cc.isNotEmpty ? cc : parts.last.toUpperCase(),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:234 currency: biz.currencyCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:243 countryCode: biz.countryCode.trim().toUpperCase(),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:246 fallbackCountryCode: biz.countryCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:250 fallbackCountryCode: biz.countryCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:281 if (countryCode.isNotEmpty) 'countryCode': countryCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:322 countryCode: (m['countryCode'] ?? '').toString().trim().toUpperCase(),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:561 final cur = widget.market.currencyCode.trim().toUpperCase();
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:821 currency: b.currencyCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:828 countryCode: b.countryCode.trim().toUpperCase(),
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:831 fallbackCountryCode: b.countryCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:835 fallbackCountryCode: b.countryCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:866 ? (city: '', region: '', countryCode: '')
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:869 fallbackCountryCode: _store.activeBusiness.countryCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:888 itemCountryCode: item.countryCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:895 viewerCountryCode: myParsed.countryCode,
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3386 'Price (${biz.currencyCode}) *',
+
+=== IMPORTANT BACKEND FILES ===
+FOUND: functions\index.js
+FOUND: functions\package.json
+FOUND: firestore.rules
+NOT FOUND AT EXPECTED PATH: storage.rules
+FOUND: firebase.json
+FOUND: web\index.html
+FOUND: lib\services\marketplace\customer_marketplace_service.dart
+FOUND: lib\services\firebase\cloud_account_sync_service.dart
+FOUND: lib\services\firebase\enterprise_cloud_sync_service.dart
+FOUND: lib\services\firebase\firebase_sync_service.dart
+
+=== MARKETPLACE TEST FILES ===
+test\ai_center_document_cloud_test.dart
+test\ai_marketing_studio_sprint4d_sync_test.dart
+test\auth_cloud_persistence_test.dart
+test\credit_and_inventory_audit_test.dart
+test\enterprise_cloud_sync_test.dart
+test\marketplace_p0_governance_and_discovery_test.dart
+test\option_a_marketplace_certification_billing_test.dart
+test\option_b_and_c_realtime_sync_and_rules_test.dart
+test\p0_marketplace_identity_integrity_test.dart
+test\p3_marketplace_referral_whitelabel_test.dart
+test\p3_p4_governance_marketplace_ui_test.dart
+test\p4_ecosystem_marketplace_certification_test.dart
+test\p6_1_and_6_2_sync_and_jobs_test.dart
+test\payment_return_flow_test.dart
+test\phase130_v50_commercial_marketplace_test.dart
+test\phase15_marketplace_governance_test.dart
+test\phase22_pos_and_inventory_governance_test.dart
+test\phase3d_payment_gateway_payouts_test.dart
+test\phase3_pos_inventory_hardening_test.dart
+test\phase5_customer_marketplace_commerce_test.dart
+test\phase96_governance_export_sync_test.dart
+test\pos_addtocart_catalog_sync_test.dart
+test\pos_held_order_store_test.dart
+test\pos_split_payment_test.dart
+test\restaurant_order_model_test.dart
+test\sprint2_inventory_audit_requests_transfers_test.dart
+test\stage4_payment_verification_lifecycle_test.dart
+test\supplier_order_tracking_test.dart
+test\tmg_v2_outcome_marketplace_test.dart
+test\features\platform_v2\marketplace_ai_assistant_test.dart
+test\features\platform_v2\marketplace_discovery_service_test.dart
+test\features\platform_v2\marketplace_listing_card_test.dart
+test\features\platform_v2\marketplace_publication_policy_test.dart
+test\features\platform_v2\marketplace_quotation_procurement_test.dart
+test\features\platform_v2\marketplace_rfq_policy_test.dart
+
+=== GIT STATUS ===
+ M test/arabic_pdf_test.dart
+?? LOCALIZATION_MISSING.md
+?? TMG_ANDROID_RELEASE_DIAGNOSTICS.txt
+?? TMG_AUDIT_14_MEDIA_STUDIO.txt
+?? TMG_AUDIT_16_MEDIA_STUDIO_CERTIFICATION.txt
+?? TMG_AUDIT_17_GIT_RELEASE_WORKFLOW.txt
+?? TMG_FOUR_FAILURES_DIAGNOSTICS.txt
+?? TMG_MARKETPLACE_AUDIT_01_IDENTITY_ROLES.txt
+?? TMG_MARKETPLACE_AUDIT_02_IDENTITY_INTEGRATION.txt
+?? TMG_MEDIA_ANALYZE_DIAGNOSTICS.txt
+?? TMG_MEDIA_STUDIO_CLOUD_ROUTES_AUDIT.txt
+?? TMG_POS_REFUND_END_TO_END_AUDIT.txt
+?? TMG_POS_REFUND_IMPLEMENTATION_SOURCE.txt
+?? TMG_POS_SCREEN_DEEP_AUDIT.txt
+?? TMG_POS_VISUAL_FEATURE_AUDIT.txt
+?? TMG_TEST_LOG.txt
+?? audit2.py
+?? audit3.py
+?? audit4.py
+?? fix2.py
+?? fix3.py
+?? fix_class.py
+?? fix_cons.py
+?? fix_const.py
+?? fix_eco.py
+?? fix_gov.py
+?? fix_mkt.py
+?? fix_water.py
+?? patch2.py
+?? patch3.py
+?? tools/fix_enc.py
+?? tools/migrate_colors.py
+?? tools/migrate_pdf_colors.py
+?? tools/migrate_snackbar.py
+?? tools/patch2.py
+?? tools/patch3.py
+?? tools/patch_imports.py
+?? tools/patch_pdf.py
+?? tools/patch_pdf2.py
+?? tools/patch_pdf3.py
+?? tools/patch_pdf4.py
+?? tools/patch_pdf5.py
+?? tools/patch_pdf_gate.py
+?? tools/patch_phase2.py
+?? tools/patch_pipeline.py
+?? tools/patch_quality.py
+?? tools/patch_repair.py
+?? tools/patch_scorer.py
+?? tools/patch_snack.py
+?? tools/patch_tools.py

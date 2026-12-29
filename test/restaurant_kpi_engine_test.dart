@@ -20,5 +20,9 @@ void main() {
       ).primeCostPct,
       0,
     );
+    final w = RestaurantKpiEngine.compute(netSales: 1000, foodCost: 300, labourCost: 280, wasteCost: 20);
+    expect(w.foodCostPct, closeTo(0.32, 1e-9));
+    expect(w.wastePct, closeTo(0.02, 1e-9));
+    expect(w.primeCostPct, closeTo(0.60, 1e-9));
   });
 }

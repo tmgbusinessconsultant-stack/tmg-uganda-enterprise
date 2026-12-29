@@ -152,6 +152,7 @@ class StockAuditEntry {
   final String actorRole;
   final String actorName;
   final DateTime timestamp;
+  final double unitCostUGX;
 
   StockAuditEntry({
     required this.id,
@@ -167,6 +168,7 @@ class StockAuditEntry {
     required this.actorRole,
     required this.actorName,
     DateTime? timestamp,
+    this.unitCostUGX = 0,
   }) : timestamp = timestamp ?? DateTime.now();
 
   Map<String, dynamic> toMap() => {
@@ -183,6 +185,7 @@ class StockAuditEntry {
     'actorRole': actorRole,
     'actorName': actorName,
     'timestamp': timestamp.toIso8601String(),
+    'unitCostUGX': unitCostUGX,
   };
 
   factory StockAuditEntry.fromMap(Map<String, dynamic> m) => StockAuditEntry(
@@ -199,6 +202,7 @@ class StockAuditEntry {
     actorRole: (m['actorRole'] as String?) ?? '',
     actorName: (m['actorName'] as String?) ?? '',
     timestamp: DateTime.tryParse((m['timestamp'] as String?) ?? ''),
+    unitCostUGX: (m['unitCostUGX'] as num?)?.toDouble() ?? 0,
   );
 }
 
@@ -1970,6 +1974,26 @@ class TmgStore extends ChangeNotifier {
   double get totalPayrollPaidUGX => payslips
       .where((p) => p.isPaid)
       .fold<double>(0, (s, x) => s + x.netPayUGX);
+  double payrollPaidBetween(DateTime from, DateTime to) => payslips
+      .where(
+        (p) =>
+            p.isPaid && !p.createdAt.isBefore(from) && !p.createdAt.isAfter(to),
+      )
+      .fold<double>(0, (s, x) => s + x.netPayUGX);
+  double wasteCostBetween(DateTime from, DateTime to) => stockAuditLogs
+      .where(
+        (e) =>
+            e.businessId == activeBusinessId &&
+            e.deltaQty < 0 &&
+            [
+              'Kitchen Waste/Spoilage',
+              'Damaged Stock',
+              'Expired Stock',
+            ].contains(e.reason) &&
+            !e.timestamp.isBefore(from) &&
+            !e.timestamp.isAfter(to),
+      )
+      .fold<double>(0, (s, e) => s + -e.deltaQty * e.unitCostUGX);
   List<StockTransferModel> get stockTransfers =>
       allStockTransfers.where((t) => t.businessId == activeBusinessId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -5338,11 +5362,16 @@ class TmgStore extends ChangeNotifier {
     final actor = loggedInUserName.isEmpty
         ? activeBusiness.bossName
         : loggedInUserName;
-    if (next == 'checked') rx.checkerName = actor;
-    if (next == 'cancelled' || next == 'unfilled')
+    if (next == 'checked') {
+      rx.checkerName = actor;
+    }
+    if (next == 'cancelled' || next == 'unfilled') {
       rx.cancelReason = reason.trim();
+    }
     rx.status = next;
-    if (next == 'dispensed') rx.isDispensed = true;
+    if (next == 'dispensed') {
+      rx.isDispensed = true;
+    }
     AuditLogService.record(
       actorRole: currentUserRole ?? 'BOSS',
       actorName: actor,
@@ -9174,6 +9203,7 @@ class TmgStore extends ChangeNotifier {
   static const List<String> stockAdjustmentReasons = [
     'New Delivery',
     'Damaged Stock',
+    'Kitchen Waste/Spoilage',
     'Expired Stock',
     'Theft/Loss',
     'Branch Transfer',
@@ -9246,6 +9276,7 @@ class TmgStore extends ChangeNotifier {
         note: note.trim(),
         actorRole: role,
         actorName: actor,
+        unitCostUGX: item.costPriceUGX,
       ),
     );
 

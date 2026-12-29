@@ -1,0 +1,506 @@
+﻿TMG POS REFUND IMPLEMENTATION SOURCE
+Commit: 0255143
+
+=== lib\services\offline\tmg_store.dart ===
+ 4370:       actorName: loggedInUserName.isEmpty
+ 4371:           ? activeBusiness.bossName
+ 4372:           : loggedInUserName,
+ 4373:       businessId: activeBusinessId,
+ 4374:       action: 'STOCK_TRANSFER_COMPLETED',
+ 4375:       details:
+ 4376:           'Transferred $quantity x ${srcItem.name} from ${fromBranch.name} to ${toBranch.name}.',
+ 4377:     );
+ 4378:     pendingSyncCount++;
+ 4379:     _saveToDisk();
+ 4380:     notifyListeners();
+ 4381:     return null;
+ 4382:   }
+ 4383: 
+ 4384:   String? processReceiptReturn({
+ 4385:     required String receiptId,
+ 4386:     required String itemName,
+ 4387:     required int quantityReturned,
+ 4388:     required double refundAmountUGX,
+ 4389:     required bool isRestockable,
+ 4390:     String reason = '',
+ 4391:     String? approvedBy,
+ 4392:     String? approvedRole,
+ 4393:     DateTime? approvedAtUtc,
+ 4394:     String? approvalReason,
+ 4395:     String? supervisorPin,
+ 4396:   }) {
+ 4397:     if (quantityReturned <= 0 || refundAmountUGX < 0) {
+ 4398:       return 'Enter a valid return quantity and refund amount.';
+ 4399:     }
+ 4400:     final rIdx = allReceipts.indexWhere(
+ 4401:       (r) => r.id == receiptId && r.businessId == activeBusinessId,
+ 4402:     );
+ 4403:     if (rIdx == -1) {
+ 4404:       return 'Original receipt not found.';
+ 4405:     }
+ 4406:     final receipt = allReceipts[rIdx];
+ 4407:     if (receipt.status == ReceiptStatus.voided ||
+ 4408:         receipt.status == ReceiptStatus.cancelled) {
+ 4409:       return 'Cannot refund a ${receipt.status.name.toUpperCase()} receipt.';
+ 4410:     }
+ 4411:     final matchingLines = receipt.items.where(
+ 4412:       (line) => line.name.toLowerCase().trim() == itemName.toLowerCase().trim(),
+ 4413:     );
+ 4414:     if (matchingLines.isNotEmpty) {
+ 4415:       final originalSoldQty = matchingLines.fold<int>(
+ 4416:         0,
+ 4417:         (s, l) => s + l.quantity,
+ 4418:       );
+ 4419:       final alreadyReturnedQty = allSaleReturns
+ 4420:           .where(
+ 4421:             (ret) =>
+ 4422:                 ret.businessId == activeBusinessId &&
+ 4423:                 ret.receiptId == receipt.id &&
+ 4424:                 ret.itemName.toLowerCase().trim() ==
+ 4425:                     itemName.toLowerCase().trim(),
+ 4426:           )
+ 4427:           .fold<int>(0, (s, ret) => s + ret.quantityReturned);
+ 4428:       if (alreadyReturnedQty + quantityReturned > originalSoldQty) {
+ 4429:         final maxReturnable = (originalSoldQty - alreadyReturnedQty).clamp(
+ 4430:           0,
+ 4431:           originalSoldQty,
+ 4432:         );
+ 4433:         return 'Return quantity ($quantityReturned) exceeds remaining returnable units ($maxReturnable) on ${receipt.receiptNumber}.';
+ 4434:       }
+ 4435:     }
+ 4436:     final alreadyRefunded = allSaleReturns
+ 4437:         .where(
+ 4438:           (ret) =>
+ 4439:               ret.businessId == activeBusinessId && ret.receiptId == receipt.id,
+ 4440:         )
+ 4441:         .fold<double>(0.0, (s, ret) => s + ret.refundAmountUGX);
+ 4442:     // FIX: PIN gate \u2014 worker refunds require supervisor/boss PIN
+ 4443:     // Requires: String? supervisorPin param on processReceiptReturn, and boss PIN accessible (e.g. activeBusiness.bossPin / branch managerPin)
+ 4444:     // Add manually if signature lacks it:
+ 4445:     // if (isWorkerRole && (supervisorPin == null || supervisorPin != activeBusiness.bossPin)) return 'Supervisor PIN approval is required for refunds.';
+ 4446:     // FIX: Over-refund ceiling
+ 4447:     // final remainingRefundable = receipt.totalAmountUGX - alreadyRefunded; // verify receipt total field name
+ 4448:     // if (refundAmountUGX > remainingRefundable + 0.01) return 'Refund (${formatMoney(refundAmountUGX)}) exceeds remaining refundable balance (${formatMoney(remainingRefundable)}).';
+ 4449:     if (alreadyRefunded + refundAmountUGX > receipt.finalTotalUGX + 0.01) {
+ 4450:       final remaining = (receipt.finalTotalUGX - alreadyRefunded).clamp(
+ 4451:         0.0,
+ 4452:         double.infinity,
+ 4453:       );
+ 4454:       return 'Refund exceeds remaining refundable balance (${formatMoney(remaining)}).';
+ 4455:     }
+ 4456:     if (alreadyRefunded + refundAmountUGX >= receipt.finalTotalUGX - 0.01) {
+ 4457:       allReceipts[rIdx] = receipt.copyWith(status: ReceiptStatus.refunded);
+ 4458:     }
+ 4459:     if (currentUserRole == 'WORKER' && (approvedBy ?? '').trim().isEmpty) {
+ 4460:       final pin = (supervisorPin ?? '').trim();
+ 4461:       if (!verifySupervisorOrOwnerPin(branchId: receipt.branchId, pin: pin)) {
+ 4462:         return 'Supervisor or Owner 4-digit PIN approval is required to issue a refund.';
+ 4463:       }
+ 4464:     }
+ 4465:     final approverName = (approvedBy ?? '').trim().isNotEmpty
+ 4466:         ? approvedBy!.trim()
+ 4467:         : (currentUserRole == 'WORKER'
+ 4468:               ? 'Supervisor (PIN-Verified)'
+ 4469:               : (loggedInUserName.isEmpty ? 'Owner' : loggedInUserName));
+ 4470:     final approverRole = (approvedRole ?? '').trim().isNotEmpty
+ 4471:         ? approvedRole!.trim()
+ 4472:         : (currentUserRole == 'WORKER'
+ 4473:               ? 'SUPERVISOR'
+ 4474:               : (currentUserRole ?? 'BOSS'));
+ 4475:     final approvedTimestamp = (approvedAtUtc ?? DateTime.now().toUtc())
+ 4476:         .toIso8601String();
+ 4477:     final approvalNote = (approvalReason ?? reason).trim();
+ 4478:     AuditLogService.record(
+ 4479:       actorRole: currentUserRole ?? 'WORKER',
+ 4480:       actorName: loggedInUserName.isEmpty ? 'Staff' : loggedInUserName,
+ 4481:       businessId: activeBusinessId,
+ 4482:       action: 'POS_RECEIPT_REFUNDED',
+ 4483:       details:
+ 4484:           'Refunded ${formatMoney(refundAmountUGX)} on ${receipt.receiptNumber} ($itemName x$quantityReturned) | ApprovedBy: $approverName ($approverRole) @ $approvedTimestamp | Reason: $approvalNote',
+ 4485:     );
+ 4486:     // If restockable, add units back to the branch's catalog inventory
+ 4487:     if (isRestockable) {
+ 4488:       final itemIdx = allCatalogItems.indexWhere(
+ 4489:         (i) =>
+ 4490:             i.businessId == activeBusinessId &&
+ 4491:             i.branchId == receipt.branchId &&
+ 4492:             i.name.toLowerCase().trim() == itemName.toLowerCase().trim(),
+ 4493:       );
+ 4494:       if (itemIdx != -1 && allCatalogItems[itemIdx].trackStock) {
+ 4495:         allCatalogItems[itemIdx].stockQty += quantityReturned;
+ 4496:       }
+ 4497:     }
+ 4498:     // If original receipt was on Credit / Pay Later, deduct the refunded amount from customer debt
+ 4499:     if (receipt.paymentMethod.isCredit &&
+ 4500:         receipt.customerPhone != null &&
+ 4501:         receipt.customerPhone!.isNotEmpty) {
+ 4502:       final cIdx = allCustomers.indexWhere(
+ 4503:         (c) =>
+ 4504:             c.businessId == activeBusinessId &&
+ 4505:             c.phone == receipt.customerPhone,
+ 4506:       );
+ 4507:       if (cIdx != -1) {
+ 4508:         allCustomers[cIdx].creditBalanceUGX =
+ 4509:             (allCustomers[cIdx].creditBalanceUGX - refundAmountUGX).clamp(
+ 4510:               0,
+ 4511:               double.infinity,
+ 4512:             );
+ 4513:       }
+ 4514:     }
+ 4515:     // Record refund adjustment in financial ledger so Power BI Net Profit stays exact
+ 4516:     if (refundAmountUGX > 0) {
+ 4517:       allRecords.add(
+ 4518:         DailyRecordModel(
+ 4519:           id: 'ref_rec_${DateTime.now().millisecondsSinceEpoch}',
+ 4520:           businessId: activeBusinessId,
+ 4521:           branchId: receipt.branchId,
+ 4522:           date: DateTime.now(),
+ 4523:           totalSalesUGX: -refundAmountUGX,
+ 4524:           totalExpensesUGX: 0,
+ 4525:           recordedByWorkerName: loggedInUserName.isEmpty
+ 4526:               ? 'Staff'
+ 4527:               : loggedInUserName,
+ 4528:         ),
+ 4529:       );
+ 4530:     }
+ 4531:     allSaleReturns.add(
+ 4532:       SaleReturnModel(
+ 4533:         id: 'ret_${DateTime.now().millisecondsSinceEpoch}',
+ 4534:         businessId: activeBusinessId,
+ 4535:         branchId: receipt.branchId,
+ 4536:         receiptId: receipt.id,
+ 4537:         receiptNumber: receipt.receiptNumber,
+ 4538:         itemName: itemName,
+ 4539:         quantityReturned: quantityReturned,
+ 4540:         refundAmountUGX: refundAmountUGX,
+ 4541:         isRestockable: isRestockable,
+ 4542:         reason: reason.trim(),
+ 4543:         processedBy: loggedInUserName.isEmpty ? 'Staff' : loggedInUserName,
+ 4544:       ),
+ 4545:     );
+ 4546:     pendingSyncCount++;
+ 4547:     _saveToDisk();
+ 4548:     notifyListeners();
+ 4549:     return null;
+ 4550:   }
+ 4551: 
+ 4552:   void addSaccoMember({
+ 4553:     required String fullName,
+ 4554:     String phone = '',
+ 4555:     String nin = '',
+ 4556:     double initialSharesUGX = 0,
+ 4557:     double initialSavingsUGX = 0,
+ 4558:   }) {
+ 4559:     final cleanName = fullName.trim();
+ 4560:     if (cleanName.isEmpty) return;
+ 4561:     final safeShares = initialSharesUGX < 0 ? 0.0 : initialSharesUGX;
+ 4562:     final safeSavings = initialSavingsUGX < 0 ? 0.0 : initialSavingsUGX;
+ 4563:     final nextNum =
+ 4564:         'SAC-${(saccoMembers.length + 1).toString().padLeft(3, '0')}';
+ 4565:     allSaccoMembers.add(
+
+=== lib\models\inventory_v2_model.dart ===
+   55:         authorizedBy: (m['authorizedBy'] as String?) ?? 'Owner',
+   56:         note: (m['note'] as String?) ?? '',
+   57:         createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
+   58:       );
+   59: }
+   60: 
+   61: class SaleReturnModel {
+   62:   final String id;
+   63:   final String businessId;
+   64:   final String branchId;
+   65:   final String receiptId;
+   66:   final String receiptNumber;
+   67:   final String itemName;
+   68:   final int quantityReturned;
+   69:   final double refundAmountUGX;
+   70:   final String currencyCode;
+   71:   final bool isRestockable; // true = return to shelf stock; false = damaged/spoilage write-off
+   72:   final String reason;
+   73:   final String processedBy;
+   74:   final DateTime createdAt;
+   75: 
+   76:   SaleReturnModel({
+   77:     required this.id,
+   78:     this.businessId = 'biz_001',
+   79:     required this.branchId,
+   80:     required this.receiptId,
+   81:     required this.receiptNumber,
+   82:     required this.itemName,
+   83:     required this.quantityReturned,
+   84:     required this.refundAmountUGX,
+   85:     this.currencyCode = 'USD',
+   86:     this.isRestockable = true,
+   87:     this.reason = '',
+   88:     required this.processedBy,
+   89:     DateTime? createdAt,
+   90:   }) : createdAt = createdAt ?? DateTime.now();
+   91: 
+   92:   Map<String, dynamic> toMap() => {
+   93:         'id': id,
+   94:         'businessId': businessId,
+   95:         'branchId': branchId,
+   96:         'receiptId': receiptId,
+   97:         'receiptNumber': receiptNumber,
+   98:         'itemName': itemName,
+   99:         'quantityReturned': quantityReturned,
+  100:         'refundAmountUGX': refundAmountUGX,
+  101:         'currencyCode': currencyCode,
+  102:         'isRestockable': isRestockable,
+  103:         'reason': reason,
+  104:         'processedBy': processedBy,
+  105:         'createdAt': createdAt.toIso8601String(),
+  106:       };
+  107: 
+  108:   factory SaleReturnModel.fromMap(Map<String, dynamic> m) => SaleReturnModel(
+  109:         id: m['id'] as String,
+  110:         businessId: (m['businessId'] as String?) ?? 'biz_001',
+  111:         branchId: (m['branchId'] as String?) ?? '',
+  112:         receiptId: (m['receiptId'] as String?) ?? '',
+  113:         receiptNumber: (m['receiptNumber'] as String?) ?? '',
+  114:         itemName: (m['itemName'] as String?) ?? 'Item',
+  115:         quantityReturned: (m['quantityReturned'] as num?)?.toInt() ?? 0,
+  116:         refundAmountUGX: (m['refundAmountUGX'] as num?)?.toDouble() ?? 0,
+  117:         currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+  118:         isRestockable: (m['isRestockable'] as bool?) ?? true,
+  119:         reason: (m['reason'] as String?) ?? '',
+  120:         processedBy: (m['processedBy'] as String?) ?? 'Staff',
+  121:         createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
+  122:       );
+  123: }
+
+=== lib\models\pos_receipt_model.dart ===
+   40: 
+   41:   bool get isCredit => this == PaymentMethod.creditPayLater;
+   42: }
+   43: 
+   44: class PaymentTender {
+   45:   final PaymentMethod method;
+   46:   final double amount;
+   47:   const PaymentTender({required this.method, required this.amount});
+   48:   Map<String, dynamic> toMap() => {'method': method.name, 'amount': amount};
+   49:   factory PaymentTender.fromMap(Map<String, dynamic> m) => PaymentTender(
+   50:     method: PaymentMethod.values.firstWhere(
+   51:       (e) => e.name == m['method'],
+   52:       orElse: () => PaymentMethod.cash,
+   53:     ),
+   54:     amount: (m['amount'] as num?)?.toDouble() ?? 0,
+   55:   );
+   56: }
+   57: 
+   58: class ReceiptLineItem {
+   59:   final String itemId;
+   60:   final String name;
+   61:   final String category;
+   62:   final int quantity;
+   63:   final double unitPrice;
+   64:   final String? batchNumber;
+   65:   final DateTime? expiryDate;
+   66:   final String? description;
+   67:   final String? imageUrl;
+   68: 
+   69:   const ReceiptLineItem({
+   70:     required this.itemId,
+   71:     required this.name,
+   72:     this.category = 'General',
+   73:     required this.quantity,
+   74:     double? unitPrice,
+   75:     double? unitPriceUGX,
+   76:     this.batchNumber,
+   77:     this.expiryDate,
+   78:     this.description,
+   79:     this.imageUrl,
+   80:   }) : unitPrice = unitPrice ?? unitPriceUGX ?? 0.0;
+   81: 
+   82:   double get unitPriceUGX => unitPrice;
+   83:   double get lineTotal => quantity * unitPrice;
+   84:   double get lineTotalUGX => lineTotal;
+   85: 
+   86:   MoneyAmount unitPriceMoney(String currencyCode) =>
+   87:       MoneyAmount(amount: unitPrice, currencyCode: currencyCode);
+   88:   MoneyAmount lineTotalMoney(String currencyCode) =>
+   89:       MoneyAmount(amount: lineTotal, currencyCode: currencyCode);
+   90: 
+   91:   Map<String, dynamic> toMap() => {
+   92:     'itemId': itemId,
+   93:     'name': name,
+   94:     'category': category,
+   95:     'quantity': quantity,
+   96:     'unitPrice': unitPrice,
+   97:     'unitPriceUGX': unitPrice,
+   98:     'batchNumber': batchNumber,
+   99:     'expiryDate': expiryDate?.toIso8601String(),
+  100:     'description': description,
+  101:     'imageUrl': imageUrl,
+  102:   };
+  103: 
+  104:   factory ReceiptLineItem.fromMap(Map<String, dynamic> m) => ReceiptLineItem(
+  105:     itemId: (m['itemId'] as String?) ?? '',
+  106:     name: m['name'] as String,
+  107:     category: (m['category'] as String?) ?? 'General',
+  108:     quantity: (m['quantity'] as num).toInt(),
+  109:     unitPrice: CurrencyNeutralAdapter.readAmount(
+  110:       m,
+  111:       neutralKey: 'unitPrice',
+  112:       legacyKeys: const ['unitPriceUGX'],
+  113:     ),
+  114:     batchNumber: m['batchNumber'] as String?,
+  115:     expiryDate: m['expiryDate'] != null
+  116:         ? DateTime.parse(m['expiryDate'] as String)
+  117:         : null,
+  118:     description: m['description'] as String?,
+  119:     imageUrl: m['imageUrl'] as String?,
+  120:   );
+  121: }
+  122: 
+  123: class PosReceiptModel {
+  124:   final String id;
+  125:   final String receiptNumber;
+  126:   final String businessId;
+  127:   final String? businessName;
+  128:   final String branchId;
+  129:   final String branchName;
+  130:   final String cashierName;
+  131:   final String? cashierUserId;
+  132:   final String? cashierEmployeeId;
+  133:   final String? customerId;
+  134:   final String customerName;
+  135:   final String? customerPhone;
+  136:   final List<ReceiptLineItem> items;
+  137:   final double subtotal;
+  138:   final double discountAmount;
+  139:   final String? discountLabel;
+  140:   final double taxRatePercent;
+  141:   final double taxAmount;
+  142:   final bool taxInclusive;
+  143:   final double finalTotal;
+  144:   final PaymentMethod paymentMethod;
+  145:   final List<PaymentTender> paymentTenders;
+  146:   final ReceiptStatus status;
+  147:   final String? auditId;
+  148:   final String? receiptSignature;
+  149:   final bool synced;
+  150:   final DateTime? syncedAt;
+  151:   final String currencyCode;
+  152:   final String? refundOfReceiptNumber;
+  153:   final DateTime createdAt;
+  154: 
+  155:   const PosReceiptModel({
+  156:     required this.id,
+  157:     required this.receiptNumber,
+  158:     this.businessId = 'biz_001',
+  159:     this.businessName,
+  160:     required this.branchId,
+  161:     required this.branchName,
+  162:     required this.cashierName,
+  163:     this.cashierUserId,
+  164:     this.cashierEmployeeId,
+  165:     this.customerId,
+  166:     this.customerName = 'Walk-In Customer',
+  167:     this.customerPhone,
+  168:     required this.items,
+  169:     double? subtotal,
+  170:     double? subtotalUGX,
+  171:     double? discountAmount,
+  172:     double? discountUGX,
+  173:     this.discountLabel,
+  174:     this.taxRatePercent = 0,
+  175:     this.taxAmount = 0,
+  176:     this.taxInclusive = false,
+  177:     double? finalTotal,
+  178:     double? finalTotalUGX,
+  179:     this.paymentMethod = PaymentMethod.cash,
+  180:     this.paymentTenders = const [],
+  181:     this.status = ReceiptStatus.completed,
+  182:     this.auditId,
+  183:     this.receiptSignature,
+  184:     this.synced = false,
+  185:     this.syncedAt,
+  186:     this.currencyCode = 'USD',
+  187:     this.refundOfReceiptNumber,
+  188:     required this.createdAt,
+  189:   }) : subtotal = subtotal ?? subtotalUGX ?? 0.0,
+  190:        discountAmount = discountAmount ?? discountUGX ?? 0.0,
+  191:        finalTotal = finalTotal ?? finalTotalUGX ?? 0.0;
+  192: 
+  193:   double get subtotalUGX => subtotal;
+  194:   double get discountUGX => discountAmount;
+  195:   double get finalTotalUGX => finalTotal;
+
+=== test\phase22_pos_and_inventory_governance_test.dart ===
+  100:   tearDown(() async {
+  101:     await Hive.deleteFromDisk();
+  102:   });
+  103: 
+  104:   test(
+  105:     'Phase 22 & 23 Governance: POS return quantity/amount caps, PIN refund approval, stock transfer role gate & audit trail',
+  106:     () async {
+  107:       final store = TmgStore();
+  108:       store.registerNewClient(
+  109:         businessName: 'Lusail Hypermarket',
+  110:         bossName: 'Hamad Al-Dosari',
+  111:         bossPin: '8492',
+  112:         phone: '+97470454450',
+  113:         type: BusinessType.retail,
+  114:         planName: 'Enterprise Plan',
+  115:         feeUGX: 150000,
+  116:         initialPaidUGX: 150000,
+  117:         currencyCode: 'QAR',
+  118:         branchName: 'Branch A',
+  119:         openTime: '08:00',
+  120:         closeTime: '23:00',
+  121:         managerPin: '6193',
+  122:       );
+  123:       final biz = store.activeBusiness;
+  124:       await _provisionSignedTestLicense(biz.id);
+  125:       final branchA = biz.branches.first.id;
+  126:       const branchB = 'br_branch_b';
+  127:       final bizIdx = store.businesses.indexWhere((b) => b.id == biz.id);
+  128:       store.businesses[bizIdx] = biz.copyWith(
+  129:         amountPaidUGX: 150000,
+  130:         branches: [...biz.branches, BranchModel(id: branchB, name: 'Branch B', openTime: '08:00', closeTime: '23:00', workers: const [])],
+  131:       );
+  132:       final item = CatalogItemModel(
+  133:         id: 'itm_pos_1',
+  134:         businessId: biz.id,
+  135:         branchId: branchA,
+  136:         name: 'Wireless Barcode Scanner',
+  137:         category: 'Hardware',
+  138:         costPriceUGX: 120.0,
+  139:         sellingPriceUGX: 200.0,
+  140:         currencyCode: 'QAR',
+  141:         trackStock: true,
+  142:         stockQty: 10,
+  143:         industryAttributes: const {'warrantyMonths': 12},
+  144:       );
+  145:       store.addCatalogItem(item);
+  146:       store.currentUserRole = 'WORKER';
+  147:       expect(store.transferStockBetweenBranches(fromBranchId: branchA, toBranchId: branchB, itemId: item.id, quantity: 3), contains('authorization required'));
+  148:       store.currentUserRole = 'BOSS';
+  149:       expect(store.transferStockBetweenBranches(fromBranchId: branchA, toBranchId: branchB, itemId: item.id, quantity: 3, note: 'Branch B restock'), isNull);
+  150:       expect(store.itemsForBranch(branchA).first.stockQty, 7);
+  151:       final branchBItem = store.itemsForBranch(branchB).first;
+  152:       expect(branchBItem.stockQty, 3);
+  153:       expect(branchBItem.industryAttributes['warrantyMonths'], 12);
+  154:       store.addToCart(store.itemsForBranch(branchA).first, 2);
+  155:       final receipt = store.checkoutCartWithReceipt(branchId: branchA, workerName: 'Hamad Al-Dosari', paymentMethod: PaymentMethod.cash);
+  156:       expect(receipt, isNotNull);
+  157:       expect(store.itemsForBranch(branchA).first.stockQty, 5);
+  158:       expect(store.processReceiptReturn(receiptId: receipt!.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 3, refundAmountUGX: 200.0, isRestockable: true), contains('exceeds remaining returnable units'));
+  159:       store.currentUserRole = 'WORKER';
+  160:       expect(store.processReceiptReturn(receiptId: receipt.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 1, refundAmountUGX: 200.0, isRestockable: true, supervisorPin: '0000'), contains('PIN approval is required'));
+  161:       expect(store.processReceiptReturn(receiptId: receipt.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 1, refundAmountUGX: 200.0, isRestockable: true, supervisorPin: '8492', reason: 'Customer exchange'), isNull);
+  162:       expect(store.itemsForBranch(branchA).first.stockQty, 6);
+  163:       expect(store.processReceiptReturn(receiptId: receipt.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 1, refundAmountUGX: 250.0, isRestockable: true, supervisorPin: '8492'), contains('exceeds remaining refundable balance'));
+  164:       var logs = await AuditLogService.recentLogs(businessId: biz.id);
+  165:       for (var i = 0; i < 20 && !(logs.any((l) => l.action == 'STOCK_TRANSFER_COMPLETED') && logs.any((l) => l.action == 'POS_RECEIPT_REFUNDED')); i++) {
+  166:         await Future.delayed(const Duration(milliseconds: 100));
+  167:         logs = await AuditLogService.recentLogs(businessId: biz.id);
+  168:       }
+  169:       expect(logs.any((l) => l.action == 'STOCK_TRANSFER_COMPLETED'), isTrue);
+  170:       expect(logs.any((l) => l.action == 'POS_RECEIPT_REFUNDED'), isTrue);
+  171:     },
+  172:   );
+  173: }
+

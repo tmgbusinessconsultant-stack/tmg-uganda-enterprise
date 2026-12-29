@@ -1066,8 +1066,12 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     final rk2 = RestaurantKpiEngine.compute(
                                       netSales: cur.netSales,
                                       foodCost: cur.cogs,
-                                      labourCost:
-                                          widget.store.totalPayrollPaidUGX,
+                                      labourCost: widget.store
+                                          .payrollPaidBetween(d30, now30),
+                                      wasteCost: widget.store.wasteCostBetween(
+                                        d30,
+                                        now30,
+                                      ),
                                     );
                                     String pc(double v) =>
                                         '${(v * 100).toStringAsFixed(1)}%';
@@ -1077,7 +1081,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           ? pc(rk2.primeCostPct)
                                           : 'No COGS',
                                       deltaLabel:
-                                          'Food ${pc(rk2.foodCostPct)} (28-35%) \u00B7 Labour ${pc(rk2.labourPct)} (25-35%)',
+                                          'Food ${pc(rk2.foodCostPct)} (28-35%) \u00B7 Labour ${pc(rk2.labourPct)} (25-35%) \u00B7 Waste ${pc(rk2.wastePct)}',
                                       deltaGood: rk2.primeCostPct <= 0.65,
                                       valueColor: rk2.primeCostPct > 0.65
                                           ? TmgColors.negative

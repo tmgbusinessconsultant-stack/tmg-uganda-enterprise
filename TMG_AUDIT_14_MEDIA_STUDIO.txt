@@ -1,0 +1,500 @@
+﻿TMG ENTERPRISE - AUDIT 14: MEDIA STUDIO
+========================================
+Date: 2026-12-27T11:53:30.3393538+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: df75ccd
+Mode: READ ONLY
+
+========================================
+SOURCE INVENTORY
+========================================
+Source files: 82
+Relevant tests: 29
+
+========================================
+01 MEDIA STUDIO SCREENS
+========================================
+TOTAL MATCHES: 15
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:148: class MarketingMediaStudioScreen extends StatefulWidget {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:150: const MarketingMediaStudioScreen({super.key, this.businessId = ''});
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:153: State<MarketingMediaStudioScreen> createState() =>
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:154: _MarketingMediaStudioScreenState();
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:157: class _MarketingMediaStudioScreenState
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:158: extends State<MarketingMediaStudioScreen> {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:53: bool _videoStudioExpanded = false;
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:372: builder: (_) => MarketingMediaStudioScreen(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:1132: () => _videoStudioExpanded = !_videoStudioExpanded,
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:1135: _videoStudioExpanded
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:1141: _videoStudioExpanded
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:1148: if (_videoStudioExpanded) ...[
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:1150: MarketingVideoStudioWorkspace(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_studio_workspace.dart:10: class MarketingVideoStudioWorkspace extends StatelessWidget {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_studio_workspace.dart:17: const MarketingVideoStudioWorkspace({
+
+========================================
+02 VIDEO TOOLS
+========================================
+TOTAL MATCHES: 623
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:17: String get businessId => user.businessId.trim().isNotEmpty
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:18: ? user.businessId.trim()
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:19: : store.activeBusiness.id.trim();
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:23: final boss = store.activeBusiness.bossName.trim();
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:29: String get contactPhone => store.activeBusiness.phone.trim();
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:33: final raw = (user.branchId ?? '').trim();
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:20: 'creative_asset_${businessId.trim()}_${assetId.trim()}';
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:23: if (asset.businessId.trim().isEmpty || asset.assetId.trim().isEmpty) {
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:61: final cleanBiz = businessId.trim();
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:69: if (raw == null || raw.trim().isEmpty) continue;
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:71: if (m['businessId']?.toString().trim() != cleanBiz) continue;
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:73: campaignId.trim().isNotEmpty &&
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:74: m['campaignId']?.toString().trim() != campaignId.trim()) {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:26: final cleanBiz = businessId.trim().replaceAll(
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:42: 'media_asset_${businessId.trim()}_${assetId.trim()}';
+ADDITIONAL MATCHES OMITTED: 608
+
+========================================
+03 AUDIO TOOLS
+========================================
+TOTAL MATCHES: 191
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:69: '${dir.path}${Platform.pathSeparator}$assetId.${inspection.normalizedExtension}';
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:84: extension: inspection.normalizedExtension,
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:78: if (asset.mediaType == MarketingMediaType.audio) {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:79: attachAudioAsset(asset);
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:91: transition: MarketingSceneTransition.crossfade,
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:96: void attachAudioAsset(
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:98: bool isVoiceover = false,
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:99: double volume = 0.85,
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:102: throw StateError('Cross-tenant audio asset rejected by timeline editor.');
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:104: if (asset.mediaType != MarketingMediaType.audio) {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:105: throw StateError('Only audio assets can be attached to the audio track.');
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:107: final audioClip = MarketingTimelineAudioClip(
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:108: audioClipId: 'aud_${DateTime.now().microsecondsSinceEpoch}',
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:112: isVoiceover: isVoiceover,
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:115: volume: volume,
+ADDITIONAL MATCHES OMITTED: 176
+
+========================================
+04 PHOTO TOOLS
+========================================
+TOTAL MATCHES: 275
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:1: import 'dart:convert';
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:28: final computedDigest = sha256.convert(asset.bytes).toString();
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:1: import 'dart:convert';
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:108: MarketingMediaType? filterType,
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:126: if (filterType != null && candidate.mediaType != filterType) continue;
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:132: final diskHash = sha256.convert(diskBytes).toString();
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:1: import 'dart:convert';
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:1: import 'dart:convert';
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:1: import 'dart:convert';
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:103: {"title":"Short internal campaign title","headline":"High-converting advertisement headline mentioning business name","caption":"Platform-ready social media caption with  [TRUNCATED]
+lib\features\ai_marketing_studio\data\services\marketing_analytics_ingestion_service.dart:1: import 'dart:convert';
+lib\features\ai_marketing_studio\data\services\marketing_analytics_ingestion_service.dart:62: return sha256.convert(utf8.encode(canonical)).toString();
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:1: import 'dart:convert';
+lib\features\ai_marketing_studio\data\services\marketing_cloud_studio_service.dart:1: import 'dart:convert';
+lib\features\ai_marketing_studio\data\services\marketing_export_service.dart:1: import 'dart:convert';
+ADDITIONAL MATCHES OMITTED: 260
+
+========================================
+05 STRING BASED TOOL DISPATCH
+========================================
+TOTAL MATCHES: 11
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:427: case 'Blur region':
+lib\features\ai_marketing_studio\data\services\marketing_studio_engine_router.dart:14: 'Blur region',
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:123: 'Blur region',
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:474: final toolName = _selected.name;
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:526: final label = '$toolName: saved to $outputPath';
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:586: final label = '$toolName: saved to $outputPath';
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:659: 'Blur region',
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:684: 'Blur region' => MarketingImageToolService.blurRegion(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1044: overlay: _selected.name == 'Blur region' ? _blurOverlay() : null,
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1223: if (_selected.name == 'Blur region') ...[
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1331: if (_selected.name == 'Blur region') ...[
+
+========================================
+06 TYPED TOOL REGISTRY
+========================================
+TOTAL MATCHES: 0
+
+========================================
+07 STRUCTURED JOB MODEL
+========================================
+TOTAL MATCHES: 56
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:101: jobId: 'mp4_${idempotencyKey.trim()}',
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:119: jobId: job['jobId']?.toString() ?? 'mp4_${idempotencyKey.trim()}',
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:131: jobId: job['jobId']?.toString() ?? 'mp4_${idempotencyKey.trim()}',
+lib\features\ai_marketing_studio\data\services\marketing_video_render_service.dart:98: renderStatus: MarketingVideoRenderStatus.ready,
+lib\features\ai_marketing_studio\domain\models\marketing_render_job.dart:67: final String jobId;
+lib\features\ai_marketing_studio\domain\models\marketing_render_job.dart:76: required this.jobId,
+lib\features\ai_marketing_studio\domain\models\marketing_video_project.dart:4: enum MarketingVideoRenderStatus { queued, rendering, ready, failed }
+lib\features\ai_marketing_studio\domain\models\marketing_video_project.dart:46: final MarketingVideoRenderStatus renderStatus;
+lib\features\ai_marketing_studio\domain\models\marketing_video_project.dart:60: this.renderStatus = MarketingVideoRenderStatus.queued,
+lib\features\ai_marketing_studio\domain\models\marketing_video_project.dart:68: renderStatus == MarketingVideoRenderStatus.ready &&
+lib\features\ai_marketing_studio\domain\models\marketing_video_project.dart:73: renderStatus == MarketingVideoRenderStatus.ready &&
+lib\features\ai_marketing_studio\domain\models\marketing_video_project.dart:111: renderStatus: MarketingVideoRenderStatus.queued,
+lib\models\delivery_company_models.dart:275: final String jobId;
+lib\models\delivery_company_models.dart:299: required this.jobId,
+lib\models\delivery_company_models.dart:340: jobId: jobId,
+ADDITIONAL MATCHES OMITTED: 41
+
+========================================
+08 PROJECT AND ASSET MODELS
+========================================
+TOTAL MATCHES: 47
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:19: String _storageKey(String businessId, String assetId) =>
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:20: 'creative_asset_${businessId.trim()}_${assetId.trim()}';
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:23: if (asset.businessId.trim().isEmpty || asset.assetId.trim().isEmpty) {
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:25: 'Valid businessId and assetId are required to persist asset.',
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:34: 'assetId': asset.assetId,
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:52: _storageKey(asset.businessId, asset.assetId),
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:90: assetId: m['assetId']?.toString() ?? '',
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:41: String _metaKey(String businessId, String assetId) =>
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:42: 'media_asset_${businessId.trim()}_${assetId.trim()}';
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:65: final assetId =
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:69: '${dir.path}${Platform.pathSeparator}$assetId.${inspection.normalizedExtension}';
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:75: '${dir.path}${Platform.pathSeparator}${assetId}_thumb.png',
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:81: assetId: assetId,
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:99: _metaKey(cleanBiz, assetId),
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:138: '${dir.path}${Platform.pathSeparator}${candidate.assetId}_thumb.png',
+ADDITIONAL MATCHES OMITTED: 32
+
+========================================
+09 DESKTOP FFMPEG
+========================================
+TOTAL MATCHES: 35
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:3: class MarketingFfmpegService {
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:11: final fromEnv = env['TMG_FFMPEG']?.trim() ?? '';
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:17: '$dir${sep}ffmpeg.exe',
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:18: '$dir${sep}tools${sep}ffmpeg.exe',
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:19: '$dir${sep}ffmpeg',
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:20: '$dir${sep}tools${sep}ffmpeg',
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:25: return 'ffmpeg';
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:34: final r = await Process.run(executable, [
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:60: final result = await Process.run(executable, ['-version']);
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:69: final result = await Process.run(executable, ['-version']);
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:514: throw ArgumentError('No FFmpeg command for tool: $tool');
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:573: 'FFmpeg is not installed or not in PATH. Install FFmpeg to process video and audio.',
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:576: final probe = await Process.run(executable, ['-i', inputPath]);
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:584: final cp = await Process.run(executable, ['-i', clip]);
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart:596: return Process.run(
+ADDITIONAL MATCHES OMITTED: 20
+
+========================================
+10 CLOUD RENDERING
+========================================
+TOTAL MATCHES: 9
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:11: class MarketingCloudRenderService {
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:12: const MarketingCloudRenderService._();
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:18: required String renderBackendBaseUrl,
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:30: final cleanBase = renderBackendBaseUrl.trim().replaceAll(
+lib\features\ai_marketing_studio\data\services\marketing_cloud_studio_service.dart:6: class MarketingCloudStudioService {
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:52: required String renderBackendBaseUrl,
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:142: final mp4Result = await MarketingCloudRenderService.renderVerifiedMp4(
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:143: renderBackendBaseUrl: renderBackendBaseUrl,
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:501: await MarketingCloudStudioService.runTool(
+
+========================================
+11 CLOUD EXTRA FILES
+========================================
+TOTAL MATCHES: 0
+
+========================================
+12 ENGINE ROUTING
+========================================
+TOTAL MATCHES: 3
+lib\features\ai_marketing_studio\data\services\marketing_studio_engine_router.dart:8: class MarketingStudioEngineRouter {
+lib\features\ai_marketing_studio\data\services\marketing_studio_engine_router.dart:18: Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:493: if (!MarketingStudioEngineRouter.isDesktop) {
+
+========================================
+13 PHOTO PREVIEW
+========================================
+TOTAL MATCHES: 7
+lib\features\ai_marketing_studio\data\services\marketing_image_tool_service.dart:23: throw ArgumentError('Unsupported or corrupt image file.');
+lib\features\ai_marketing_studio\data\services\marketing_media_validation_service.dart:177: 'Corrupted or unreadable image file "$cleanName".',
+lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:206: child: Image.file(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:357: child: Image.file(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_library.dart:204: child: Image.memory(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:1033: child: Image.memory(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_timeline_editor.dart:193: child: Image.file(
+
+========================================
+14 VIDEO PREVIEW
+========================================
+TOTAL MATCHES: 6
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1041: MarketingVideoPreview(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_preview.dart:7: class MarketingVideoPreview extends StatefulWidget {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_preview.dart:12: const MarketingVideoPreview({
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_preview.dart:20: State<MarketingVideoPreview> createState() => _MarketingVideoPreviewState();
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_preview.dart:23: class _MarketingVideoPreviewState extends State<MarketingVideoPreview> {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_preview.dart:57: void didUpdateWidget(MarketingVideoPreview old) {
+
+========================================
+15 UNDO AND REDO
+========================================
+TOTAL MATCHES: 40
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:12: final List<MarketingVideoTimeline> _undoStack = [];
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:13: final List<MarketingVideoTimeline> _redoStack = [];
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:23: bool get canUndo => _undoStack.isNotEmpty;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:24: bool get canRedo => _redoStack.isNotEmpty;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:28: _undoStack.add(_current);
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:29: if (_undoStack.length > 50) {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:30: _undoStack.removeAt(0);
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:32: _redoStack.clear();
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:43: void undo() {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:44: if (!canUndo) return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:45: _redoStack.add(_current);
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:46: _current = _undoStack.removeLast();
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:56: void redo() {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:57: if (!canRedo) return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:58: _undoStack.add(_current);
+ADDITIONAL MATCHES OMITTED: 25
+
+========================================
+16 PRESETS
+========================================
+TOTAL MATCHES: 43
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:24: MarketingMp4Preset preset = MarketingMp4Preset.vertical9x16,
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:49: final aspectRatio = preset == MarketingMp4Preset.square1x1
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:51: : preset == MarketingMp4Preset.landscape16x9
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:71: previewScale: preset == MarketingMp4Preset.mobilePreview,
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:93: 'preset': preset.name,
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:56: MarketingMp4Preset preset = MarketingMp4Preset.vertical9x16,
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:108: aspectRatio: preset == MarketingMp4Preset.square1x1
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:110: : preset == MarketingMp4Preset.landscape16x9
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:133: previewScale: preset == MarketingMp4Preset.mobilePreview,
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:149: preset: preset,
+lib\features\ai_marketing_studio\data\services\marketing_image_tool_service.dart:111: String preset = 'top-left',
+lib\features\ai_marketing_studio\data\services\marketing_image_tool_service.dart:114: final px = preset == 'top-right' || preset == 'bottom-right'
+lib\features\ai_marketing_studio\data\services\marketing_image_tool_service.dart:116: : preset == 'center'
+lib\features\ai_marketing_studio\data\services\marketing_image_tool_service.dart:119: final py = preset == 'bottom-left' || preset == 'bottom-right'
+lib\features\ai_marketing_studio\data\services\marketing_image_tool_service.dart:121: : preset == 'center'
+ADDITIONAL MATCHES OMITTED: 28
+
+========================================
+17 MEDIA HISTORY
+========================================
+TOTAL MATCHES: 8
+lib\models\ai_history_item.dart:4: class AiHistoryItem extends HiveObject {
+lib\models\ai_history_item.dart:41: AiHistoryItem({
+lib\models\ai_history_item.dart:60: AiHistoryItem copyWith({
+lib\models\ai_history_item.dart:74: return AiHistoryItem(
+lib\models\ai_history_item.dart:91: class AiHistoryItemAdapter extends TypeAdapter<AiHistoryItem> {
+lib\models\ai_history_item.dart:96: AiHistoryItem read(BinaryReader reader) {
+lib\models\ai_history_item.dart:101: return AiHistoryItem(
+lib\models\ai_history_item.dart:118: void write(BinaryWriter writer, AiHistoryItem obj) {
+
+========================================
+18 GALLERY AND SHARING
+========================================
+TOTAL MATCHES: 35
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:17: import 'package:share_plus/share_plus.dart';
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1641: onPressed: _saveLastToGallery,
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1643: label: const Text('Save to Gallery'),
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1646: onPressed: _shareLastOutput,
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1647: icon: const Icon(Icons.share),
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1648: label: const Text('Share'),
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1692: Future<void> _shareLastOutput() async {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1695: await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1698: Future<void> _saveLastToGallery() async {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1713: await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1717: setState(() => _lastResult = 'Saved to Gallery (TMG Studio album)');
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1721: setState(() => _lastResult = 'Gallery save failed: $e');
+lib\models\delivery_company_models.dart:283: final double companyNetShare;
+lib\models\delivery_company_models.dart:307: this.companyNetShare = 0.0,
+lib\models\delivery_company_models.dart:326: double? companyNetShare,
+ADDITIONAL MATCHES OMITTED: 20
+
+========================================
+19 PERSISTENCE
+========================================
+TOTAL MATCHES: 65
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:5: import 'package:hive/hive.dart';
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:13: if (Hive.isBoxOpen(_boxName)) {
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:14: return Hive.box<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:16: return Hive.openBox<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:25: 'Valid businessId and assetId are required to persist asset.',
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:6: import 'package:hive/hive.dart';
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:19: if (Hive.isBoxOpen(_boxName)) {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:20: return Hive.box<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:22: return Hive.openBox<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:44: /// Validates, writes media binary to tenant-scoped disk directory (never base64 in Hive),
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:45: /// and persists verified metadata.
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:7: import 'package:hive/hive.dart';
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:53: if (Hive.isBoxOpen(_boxName)) {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:54: return Hive.box<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:56: return Hive.openBox<String>(_boxName);
+ADDITIONAL MATCHES OMITTED: 50
+
+========================================
+20 CLOUD SYNCHRONIZATION
+========================================
+TOTAL MATCHES: 26
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:34: final FirebaseFirestore? _firestoreOverride;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:42: final bool enableCloudSync;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:45: FirebaseFirestore? firestore,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:48: this.enableCloudSync = true,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:59: FirebaseFirestore? get _firestore {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:60: if (!enableCloudSync) return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:63: return FirebaseFirestore.instance;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:79: final claimBiz = (claims['businessId'] ?? claims['tenantId'] ?? '')
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:413: Future<int> flushPendingSyncQueue({required String businessId}) async {
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:73: campaignRepository ?? MarketingRepository(enableCloudSync: false);
+lib\models\auth_session_context.dart:8: final String tenantId;
+lib\models\auth_session_context.dart:19: required this.tenantId,
+lib\models\auth_session_context.dart:28: assert(tenantId.trim().isNotEmpty, 'AuthSessionContext.tenantId cannot be empty'),
+lib\models\auth_session_context.dart:53: final tenantId = (claims['tenantId'] as String?)?.trim() ??
+lib\models\auth_session_context.dart:82: tenantId: tenantId,
+ADDITIONAL MATCHES OMITTED: 11
+
+========================================
+21 SECURITY AND FILE VALIDATION
+========================================
+TOTAL MATCHES: 65
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:1: import 'package:tmg_app/features/ai_center/domain/document_permissions.dart';
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:48: user.hasPermission(DocumentPermission.createDocuments) ||
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:49: user.hasPermission(DocumentPermission.editDocuments);
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:53: user.hasPermission(DocumentPermission.approveDocuments);
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:85: mimeType: inspection.mimeType,
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:87: fileSizeBytes: inspection.fileSizeBytes,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:340: action: PermissionAction.approve,
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:53: static String _sanitizeUntrustedField(String raw, {int maxLen = 600}) {
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:81: : 'Product Name: ${_sanitizeUntrustedField(snap.productName, maxLen: 160)}\nVerified Selling Price: $priceFact\nAvailability: ${snap.availability}\nProduct Description: $ [TRUNCATED]
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:83: ? _sanitizeUntrustedField(request.toneOverride, maxLen: 80)
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:84: : _sanitizeUntrustedField(brand.tone, maxLen: 80);
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:89: 'Business Name: ${_sanitizeUntrustedField(brand.businessName, maxLen: 120)}\nBrand Tagline: ${_sanitizeUntrustedField(brand.tagline, maxLen: 160)}\nTarget Audience: ${_sa [TRUNCATED]
+lib\features\ai_marketing_studio\data\services\marketing_media_import_service.dart:21: final List<String> allowedExtensions;
+lib\features\ai_marketing_studio\data\services\marketing_media_import_service.dart:24: allowedExtensions = const ['jpg', 'jpeg', 'png', 'webp'];
+lib\features\ai_marketing_studio\data\services\marketing_media_import_service.dart:27: allowedExtensions = const ['mp4', 'mov'];
+ADDITIONAL MATCHES OMITTED: 50
+
+========================================
+22 BILLING AND ENTITLEMENTS
+========================================
+TOTAL MATCHES: 52
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:64: String? checkAiGenerationQuota() =>
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:65: TmgPlatformV2Service.instance.checkAiGenerationQuota();
+lib\features\ai_marketing_studio\domain\contracts\marketing_workspace.dart:17: String? checkAiGenerationQuota();
+lib\features\ai_marketing_studio\domain\contracts\marketing_workspace.dart:61: String? checkAiGenerationQuota() {
+lib\features\ai_marketing_studio\domain\contracts\marketing_workspace.dart:63: return 'Daily AI campaign quota ($maxDailyGenerations) reached for this workspace.';
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:185: final quotaErr = widget.workspace.checkAiGenerationQuota();
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:186: if (quotaErr != null) {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:188: SnackBar(backgroundColor: TmgColors.statusRed, content: Text(quotaErr)),
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_preview.dart:29: final List<StreamSubscription<dynamic>> _subs = [];
+lib\models\business_model.dart:378: TmgSubscriptionPlan get resolvedPlan => TmgPlatformV2Service.instance.planById(planId);
+lib\models\domain_event_model.dart:21: final int creditMinor;
+lib\models\domain_event_model.dart:27: this.creditMinor = 0,
+lib\models\domain_event_model.dart:34: 'creditMinor': creditMinor,
+lib\models\domain_event_model.dart:41: creditMinor: (json['creditMinor'] as num?)?.toInt() ?? 0,
+lib\models\domain_event_model.dart:76: /// Verifies IFRS double-entry integrity: sum(debits) == sum(credits)
+ADDITIONAL MATCHES OMITTED: 37
+
+========================================
+23 ERROR HANDLING
+========================================
+TOTAL MATCHES: 74
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:69: try {
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:71: } catch (_) {}
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:155: try {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:163: } catch (e) {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:183: try {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:196: } catch (e) {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:274: try {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:302: } catch (e) {
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:122: try {
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:124: } catch (_) {
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:361: try {
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:432: } catch (e) {
+lib\features\ai_marketing_studio\data\services\marketing_analytics_ingestion_service.dart:195: try {
+lib\features\ai_marketing_studio\data\services\marketing_analytics_ingestion_service.dart:216: } catch (_) {
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart:81: try {
+ADDITIONAL MATCHES OMITTED: 59
+
+========================================
+24 MEDIA STUDIO TEST COVERAGE
+========================================
+TOTAL MATCHES: 405
+test\ai_marketing_studio_phase_e1_media_import_test.dart:87: test('Phase E1-1: Validates supported Photo, Video, and Audio formats and rejects disguised/unsupported files', () {
+test\ai_marketing_studio_phase_e1_media_import_test.dart:93: expect(pngInfo.mediaType, MarketingMediaType.image);
+test\ai_marketing_studio_phase_e1_media_import_test.dart:94: expect(pngInfo.widthPx, 320);
+test\ai_marketing_studio_phase_e1_media_import_test.dart:95: expect(pngInfo.heightPx, 240);
+test\ai_marketing_studio_phase_e1_media_import_test.dart:96: expect(pngInfo.thumbnailPngBytes, isNotNull);
+test\ai_marketing_studio_phase_e1_media_import_test.dart:102: expect(mp4Info.mediaType, MarketingMediaType.video);
+test\ai_marketing_studio_phase_e1_media_import_test.dart:108: expect(wavInfo.mediaType, MarketingMediaType.audio);
+test\ai_marketing_studio_phase_e1_media_import_test.dart:110: expect(
+test\ai_marketing_studio_phase_e1_media_import_test.dart:127: expect(
+test\ai_marketing_studio_phase_e1_media_import_test.dart:136: test('Phase E1-2: Persists imported media to tenant disk, survives full app restart, and isolates tenants', () async {
+test\ai_marketing_studio_phase_e1_media_import_test.dart:151: expect(File(importedPhoto.localFilePath).existsSync(), isTrue);
+test\ai_marketing_studio_phase_e1_media_import_test.dart:152: expect(File(importedVideo.localFilePath).existsSync(), isTrue);
+test\ai_marketing_studio_phase_e1_media_import_test.dart:159: expect(reopened.length, 2);
+test\ai_marketing_studio_phase_e1_media_import_test.dart:160: expect(
+test\ai_marketing_studio_phase_e1_media_import_test.dart:164: expect(reopened.any((a) => a.originalFileName == 'chef_fire.mp4'), isTrue);
+ADDITIONAL MATCHES OMITTED: 390
+
+========================================
+IMPORTANT MEDIA STUDIO FILES
+========================================
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart
+lib\features\ai_marketing_studio\data\services\marketing_cloud_render_service.dart
+lib\features\ai_marketing_studio\data\services\marketing_cloud_studio_service.dart
+lib\features\ai_marketing_studio\data\services\marketing_ffmpeg_service.dart
+lib\features\ai_marketing_studio\data\services\marketing_home_media_service.dart
+lib\features\ai_marketing_studio\data\services\marketing_media_import_service.dart
+lib\features\ai_marketing_studio\data\services\marketing_media_validation_service.dart
+lib\features\ai_marketing_studio\data\services\marketing_studio_engine_router.dart
+lib\features\ai_marketing_studio\data\services\marketing_studio_library_store.dart
+lib\features\ai_marketing_studio\data\services\marketing_unicode_graphic_renderer.dart
+lib\features\ai_marketing_studio\data\services\marketing_video_render_service.dart
+lib\features\ai_marketing_studio\domain\models\marketing_media_asset.dart
+lib\features\ai_marketing_studio\domain\models\marketing_render_job.dart
+lib\features\ai_marketing_studio\domain\models\marketing_video_project.dart
+lib\features\ai_marketing_studio\domain\models\marketing_video_timeline.dart
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_library.dart
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_preview.dart
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_studio_workspace.dart
+
+========================================
+RELEVANT MEDIA TEST FILES
+========================================
+test\ai_marketing_studio_phase_e1_media_import_test.dart
+test\ai_marketing_studio_phase_e2_timeline_editor_test.dart
+test\ai_marketing_studio_phase_e3_mp4_render_test.dart
+test\ai_marketing_studio_phase_e5_e6_arabic_subtitles_test.dart
+test\ai_marketing_studio_phase_e7_end_to_end_workflow_test.dart
+test\ai_marketing_studio_phase0_security_test.dart
+test\ai_marketing_studio_phase1_image_engine_test.dart
+test\ai_marketing_studio_phase3_templates_and_zip_export_test.dart
+test\ai_marketing_studio_phase4_6_8_video_publish_analytics_test.dart
+test\ai_marketing_studio_sprint1_test.dart
+test\ai_marketing_studio_sprint2_test.dart
+test\ai_marketing_studio_sprint3_test.dart
+test\ai_marketing_studio_sprint4a_security_test.dart
+test\ai_marketing_studio_sprint4b_ui_test.dart
+test\ai_marketing_studio_sprint4c_auth_test.dart
+test\ai_marketing_studio_sprint4d_sync_test.dart
+test\ai_marketing_studio_sprint4e_quality_test.dart
+test\ai_marketing_studio_sprint5c_buyer_isolation_test.dart
+test\ai_marketing_studio_stage_b_creative_production_test.dart
+test\ai_marketing_studio_stage_c1_analytics_validation_test.dart
+test\item_photo_upload_and_display_test.dart
+test\marketing_ffmpeg_service_test.dart
+test\marketing_folders_service_test.dart
+test\marketing_home_media_service_test.dart
+test\marketing_image_tool_service_test.dart
+test\marketing_media_studio_shell_test.dart
+test\marketing_studio_library_store_test.dart
+test\phase4_supplier_photo_and_snapshot_test.dart
+test\pos_branch_stock_and_photo_realtime_test.dart
+
+========================================
+AUDIT LIMITATIONS
+========================================
+Static matches do not prove functionality.
+Media quality requires visual and audio inspection.
+Cloud render requires integration testing.
+Windows and Android require runtime verification.
+Cloud billing requires cost and usage reconciliation.
+No application source code was changed.

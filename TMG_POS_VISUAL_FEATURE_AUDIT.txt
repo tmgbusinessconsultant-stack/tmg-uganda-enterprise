@@ -1,0 +1,1261 @@
+﻿TMG ENTERPRISE POS AUDIT
+========================
+Git: 87543b2
+Dart files scanned: 442
+Total matches: 16323
+
+=== PRIMARY POS FILES ===
+306 | lib\features\retail\worker_terminal_screen.dart
+233 | lib\services\governance\tenant_governance_repository.dart
+174 | lib\models\pos_receipt_model.dart
+126 | lib\services\exports\receipt_print_service.dart
+103 | lib\features\retail\pos_receipts_customers_sheet.dart
+99 | lib\widgets\receipt_preview_sheet.dart
+95 | lib\features\ai_center\services\document_repository.dart
+71 | lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart
+67 | lib\services\pos\pos_receipt_security_service.dart
+28 | lib\features\partners\post_partner_job_sheet.dart
+22 | lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart
+19 | lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart
+19 | lib\repositories\marketplace\marketplace_persistence_repository.dart
+8 | lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart
+5 | lib\features\ai_marketing_studio\data\repositories\marketing_template_repository.dart
+2 | lib\models\cart_item_model.dart
+
+=== POS CLASSES AND SCREENS ===
+lib\features\ai_center\services\document_repository.dart:12 class DocumentRepository extends ChangeNotifier {
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:9 class MarketingCreativeAssetRepository {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:12 class MarketingMediaRepository {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:31 class MarketingRepository {
+lib\features\ai_marketing_studio\data\repositories\marketing_template_repository.dart:3 class MarketingTemplateRepository {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:193 class MarketingVideoTimelineRepository {
+lib\features\partners\post_partner_job_sheet.dart:7 class PostPartnerJobSheet extends StatefulWidget {
+lib\features\partners\post_partner_job_sheet.dart:23 class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
+lib\features\retail\pos_receipts_customers_sheet.dart:15 class PosReceiptsAndCustomersSheet extends StatefulWidget {
+lib\features\retail\pos_receipts_customers_sheet.dart:32 class _PosReceiptsAndCustomersSheetState
+lib\models\pos_receipt_model.dart:109 class PosReceiptModel {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:6 class MarketplacePersistenceRepository {
+lib\services\analytics\dashboard_intelligence_engine.dart:105 class LayoutRecommendationProposal {
+lib\services\analytics\tmg_ai_analyst.dart:42 class CashierMetric {
+lib\services\domain\tmg_domain_services.dart:7 class PosDomainService {
+lib\services\enterprise\enterprise_p2_engine.dart:288 class FxExposureSnapshot {
+lib\services\governance\role_delegation_engine.dart:89 class AuthorityCheckOutcome {
+lib\services\governance\tenant_governance_repository.dart:19 class TenantGovernanceRepository {
+lib\services\marketplace\customer_marketplace_service.dart:9 class CustomerMarketplaceCheckoutResult {
+lib\services\partners\partner_live_production_bridge.dart:24 class EscrowDepositSessionResult {
+lib\services\payments\payment_provider.dart:24 class PaymentCheckoutResult {
+lib\services\pos\pos_receipt_security_service.dart:21 class PosReceiptSecurityService {
+
+=== POS FEATURE AND VISUAL REFERENCES ===
+lib\features\ai_center\services\document_repository.dart:12 class DocumentRepository extends ChangeNotifier {
+lib\features\ai_center\services\document_repository.dart:26 if (cleanId.isEmpty) return const <EnterpriseDocument>[];
+lib\features\ai_center\services\document_repository.dart:27 return _documents.where((d) => d.businessId == cleanId).toList(growable: false);
+lib\features\ai_center\services\document_repository.dart:32 if (d.id == id) return d;
+lib\features\ai_center\services\document_repository.dart:34 return null;
+lib\features\ai_center\services\document_repository.dart:39 if (cleanId.isEmpty) return null;
+lib\features\ai_center\services\document_repository.dart:41 if (d.id == id && d.businessId == cleanId) return d;
+lib\features\ai_center\services\document_repository.dart:43 return null;
+lib\features\ai_center\services\document_repository.dart:52 return FirebaseFirestore.instance
+lib\features\ai_center\services\document_repository.dart:58 Future<void> ensureHydrated() async {
+lib\features\ai_center\services\document_repository.dart:59 if (_hydrated) return;
+lib\features\ai_center\services\document_repository.dart:80 debugPrint('DocumentRepository hydration fallback: $err');
+lib\features\ai_center\services\document_repository.dart:84 Future<void> upsertDocument(EnterpriseDocument doc) async {
+lib\features\ai_center\services\document_repository.dart:94 await saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:97 Future<void> saveAndSync([EnterpriseDocument? changedDoc]) async {
+lib\features\ai_center\services\document_repository.dart:103 debugPrint('DocumentRepository local persist warning: $err');
+lib\features\ai_center\services\document_repository.dart:117 'branchId': (changedDoc.branchId == null || changedDoc.branchId!.trim().isEmpty)
+lib\features\ai_center\services\document_repository.dart:119 : changedDoc.branchId!.trim(),
+lib\features\ai_center\services\document_repository.dart:124 debugPrint('DocumentRepository offline queue: $err');
+lib\features\ai_center\services\document_repository.dart:135 }) async {
+lib\features\ai_center\services\document_repository.dart:137 if (cleanBiz.isEmpty) return;
+lib\features\ai_center\services\document_repository.dart:150 debugPrint('Draft autosave warning: $err');
+lib\features\ai_center\services\document_repository.dart:157 }) async {
+lib\features\ai_center\services\document_repository.dart:159 if (cleanBiz.isEmpty) return null;
+lib\features\ai_center\services\document_repository.dart:165 if ((map['businessId'] ?? '') != cleanBiz) return null;
+lib\features\ai_center\services\document_repository.dart:166 return {
+lib\features\ai_center\services\document_repository.dart:173 debugPrint('Draft read warning: $err');
+lib\features\ai_center\services\document_repository.dart:175 return null;
+lib\features\ai_center\services\document_repository.dart:181 }) async {
+lib\features\ai_center\services\document_repository.dart:183 if (cleanBiz.isEmpty) return;
+lib\features\ai_center\services\document_repository.dart:188 debugPrint('Draft clear warning: $err');
+lib\features\ai_center\services\document_repository.dart:196 }) async {
+lib\features\ai_center\services\document_repository.dart:198 if (doc == null) return false;
+lib\features\ai_center\services\document_repository.dart:199 if (doc.isLockedByOther(user.userId, lockTimeout: lockTimeout)) return false;
+lib\features\ai_center\services\document_repository.dart:206 final acquired = await FirebaseFirestore.instance.runTransaction<bool>((tx) async {
+lib\features\ai_center\services\document_repository.dart:211 return false;
+lib\features\ai_center\services\document_repository.dart:213 final currentHolder = (data['editingBy'] ?? '').toString();
+lib\features\ai_center\services\document_repository.dart:221 if (currentHolder.isNotEmpty &&
+lib\features\ai_center\services\document_repository.dart:222 currentHolder != user.userId &&
+lib\features\ai_center\services\document_repository.dart:225 return false;
+lib\features\ai_center\services\document_repository.dart:238 return true;
+lib\features\ai_center\services\document_repository.dart:240 if (!acquired) return false;
+lib\features\ai_center\services\document_repository.dart:243 debugPrint('Offline lock fallback: $err');
+lib\features\ai_center\services\document_repository.dart:249 await saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:250 return true;
+lib\features\ai_center\services\document_repository.dart:253 Future<void> releaseEditLock(TmgUserContext user, String documentId) async {
+lib\features\ai_center\services\document_repository.dart:255 if (doc == null) return;
+lib\features\ai_center\services\document_repository.dart:270 debugPrint('Offline unlock queue: $err');
+lib\features\ai_center\services\document_repository.dart:273 await saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:280 if (cleanBiz.isEmpty) return;
+lib\features\ai_center\services\document_repository.dart:281 if (_documents.any((d) => d.businessId == cleanBiz)) return;
+lib\features\ai_center\services\document_repository.dart:286 title: 'Standard Operating Procedure: POS Checkout & Shift Reconciliation',
+lib\features\ai_center\services\document_repository.dart:289 description: 'Mandatory cashier checkout, credit threshold approval, and end-of-shift cash count SOP.',
+lib\features\ai_center\services\document_repository.dart:290 contentPlainText: 'POS CHECKOUT & SHIFT RECONCILIATION SOP\n\n'
+lib\features\ai_center\services\document_repository.dart:291 '1. Scan item barcodes or select branch items.\n'
+lib\features\ai_center\services\document_repository.dart:293 '3. At shift close, count physical drawer cash and reconcile against expected system cash.',
+lib\features\ai_center\services\document_repository.dart:296 branchId: 'ALL',
+lib\features\ai_center\services\document_repository.dart:301 tags: ['SOP', 'POS', 'Shift Close', 'Compliance'],
+lib\features\ai_center\services\document_repository.dart:309 contentPlainText: 'POS CHECKOUT & SHIFT RECONCILIATION SOP\n\nInitial approved SOP.',
+lib\features\ai_center\services\document_repository.dart:321 description: 'Branch PIN confidentiality, anti-fraud rules, and attendance compliance policy.',
+lib\features\ai_center\services\document_repository.dart:323 '1. Never share your personal branch PIN.\n'
+lib\features\ai_center\services\document_repository.dart:324 '2. Every stock adjustment must include an accurate audit reason.\n'
+lib\features\ai_center\services\document_repository.dart:325 '3. Report low stock or damaged goods immediately via TMG.',
+lib\features\ai_center\services\document_repository.dart:328 branchId: 'ALL',
+lib\features\ai_center\services\document_repository.dart:349 OrganizationDocumentLocale localeSettings = const OrganizationDocumentLocale(),
+lib\features\ai_center\services\document_repository.dart:357 return (error: 'A valid tenant businessId is required to create documents.', document: null);
+lib\features\ai_center\services\document_repository.dart:360 return (error: 'Permission denied: ${user.roleCode} cannot create documents.', document: null);
+lib\features\ai_center\services\document_repository.dart:367 return (error: 'Document title and content are required.', document: null);
+lib\features\ai_center\services\document_repository.dart:375 final resolvedBranch = (user.branchId == null || user.branchId!.trim().isEmpty)
+lib\features\ai_center\services\document_repository.dart:377 : user.branchId!.trim();
+lib\features\ai_center\services\document_repository.dart:389 branchId: resolvedBranch,
+lib\features\ai_center\services\document_repository.dart:400 localeSettings: localeSettings,
+lib\features\ai_center\services\document_repository.dart:419 saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:420 return (error: null, document: doc);
+lib\features\ai_center\services\document_repository.dart:432 return 'Permission denied: ${user.roleCode} cannot edit documents.';
+lib\features\ai_center\services\document_repository.dart:435 if (doc == null) return 'Document not found.';
+lib\features\ai_center\services\document_repository.dart:437 return 'Document is currently locked for editing by another user.';
+lib\features\ai_center\services\document_repository.dart:473 saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:474 return null;
+lib\features\ai_center\services\document_repository.dart:482 return 'Permission denied: ${user.roleCode} cannot restore versions.';
+lib\features\ai_center\services\document_repository.dart:491 if (err != null) return err;
+lib\features\ai_center\services\document_repository.dart:499 saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:500 return null;
+lib\features\ai_center\services\document_repository.dart:504 if (doc == null) return;
+lib\features\ai_center\services\document_repository.dart:506 saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:510 if (doc == null) return;
+lib\features\ai_center\services\document_repository.dart:512 saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:519 return 'Permission denied: ${user.roleCode} cannot delete documents.';
+lib\features\ai_center\services\document_repository.dart:522 if (doc == null) return 'Document not found.';
+lib\features\ai_center\services\document_repository.dart:531 saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:532 return null;
+lib\features\ai_center\services\document_repository.dart:539 return 'Permission denied: ${user.roleCode} cannot restore deleted documents.';
+lib\features\ai_center\services\document_repository.dart:542 if (doc == null) return 'Document not found.';
+lib\features\ai_center\services\document_repository.dart:551 saveAndSync(doc);
+lib\features\ai_center\services\document_repository.dart:552 return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:9 class MarketingCreativeAssetRepository {
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:12 Future<Box<String>> _openBox() async {
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:14 return Hive.box<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:16 return Hive.openBox<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:22 Future<void> saveAsset(MarketingCreativeAsset asset) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:60 }) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:62 if (cleanBiz.isEmpty) return const [];
+lib\features\ai_marketing_studio\data\repositories\marketing_creative_asset_repository.dart:112 return results;
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:12 class MarketingMediaRepository {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:18 Future<Box<String>> _openBox() async {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:20 return Hive.box<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:22 return Hive.openBox<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:25 Future<Directory> _tenantMediaDir(String businessId) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:35 if (!dir.existsSync()) {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:36 dir.createSync(recursive: true);
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:38 return dir;
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:51 }) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:102 return asset;
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:109 }) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:111 if (cleanBiz.isEmpty) return const [];
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:129 if (!file.existsSync()) continue;
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:140 if (thumbFile.existsSync()) {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:151 return results;
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:157 }) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:160 if (cleanBiz.isEmpty || cleanId.isEmpty) return;
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:170 if (f.existsSync()) await f.delete();
+lib\features\ai_marketing_studio\data\repositories\marketing_media_repository.dart:176 if (thumb.existsSync()) await thumb.delete();
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:31 class MarketingRepository {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:42 final bool enableCloudSync;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:48 this.enableCloudSync = true,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:52 Future<Box<String>> _openBox() async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:54 return Hive.box<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:56 return Hive.openBox<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:60 if (!enableCloudSync) return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:61 if (_firestoreOverride != null) return _firestoreOverride;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:62 if (Firebase.apps.isEmpty) return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:63 return FirebaseFirestore.instance;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:68 ) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:70 return _actorResolverOverride(businessId);
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:72 if (Firebase.apps.isEmpty) return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:75 return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:83 final actorSession = claims['actorSession'] == true;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:84 if (!actorSession || claimBiz.isEmpty || claimBiz != businessId.trim()) {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:85 return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:87 return VerifiedMarketingActor(
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:110 }) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:125 return profile;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:128 return MarketingBrandProfile(
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:141 Future<MarketingSyncStatus> saveBrandProfile(
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:143 ) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:153 return MarketingSyncStatus.localSaved;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:162 return MarketingSyncStatus.synced;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:164 debugPrint('Marketing brand cloud sync failed: $e');
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:165 return MarketingSyncStatus.syncFailed;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:172 }) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:174 if (cleanBiz.isEmpty) return const [];
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:197 debugPrint('Skipping malformed campaign cache entry $key: $e');
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:202 return results;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:205 Future<MarketingCampaign> saveCampaign(MarketingCampaign campaign) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:230 final queueKey = 'sync_queue_${cleanBiz}_$cleanId';
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:238 // Sprint 4D: Revision conflict & approved-revision immutability protection
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:260 syncStatus: MarketingSyncStatus.localSaved,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:261 clearSyncError: true,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:264 return localOnly;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:268 syncStatus: MarketingSyncStatus.pendingSync,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:269 clearSyncError: true,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:275 final synced = pending.copyWith(
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:276 syncStatus: MarketingSyncStatus.synced,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:277 clearSyncError: true,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:280 await _cloudWriterOverride(cleanBiz, cleanId, synced.toMap());
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:282 final firestorePayload = Map<String, dynamic>.from(synced.toMap());
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:283 if (synced.approvedByUid == null) {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:286 if (synced.approvedAtUtc == null) {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:289 if (synced.approvedContentHash == null) {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:299 await box.put(storageKey, jsonEncode(synced.toMap()));
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:301 return synced;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:304 syncStatus: MarketingSyncStatus.syncFailed,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:305 lastSyncError: e.toString(),
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:309 return failed;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:316 }) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:321 'Authenticated cloud session with active business membership is required to approve a campaign.',
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:327 'Reviewer does not hold active membership for business ${campaign.businessId}.',
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:373 return saveCampaign(approved);
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:379 }) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:391 syncStatus: MarketingSyncStatus.localSaved,
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:409 return saveCampaign(copy);
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:413 Future<int> flushPendingSyncQueue({required String businessId}) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:415 if (cleanBiz.isEmpty) return 0;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:417 final queuePrefix = 'sync_queue_${cleanBiz}_';
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:428 int syncedCount = 0;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:439 if (updated.syncStatus == MarketingSyncStatus.synced) {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:440 syncedCount++;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:443 return syncedCount;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:446 /// Clears cached campaigns, brand profile, and sync queue for a single business on workspace switch.
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:447 Future<void> purgeTenantCache({required String businessId}) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:449 if (cleanBiz.isEmpty) return;
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:457 k.startsWith('sync_queue_${cleanBiz}_'),
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:464 Future<void> purgeAllLocalCaches() async {
+lib\features\ai_marketing_studio\data\repositories\marketing_template_repository.dart:3 class MarketingTemplateRepository {
+lib\features\ai_marketing_studio\data\repositories\marketing_template_repository.dart:10 title: 'Weekend Stock & Bundle Offer',
+lib\features\ai_marketing_studio\data\repositories\marketing_template_repository.dart:22 objective: 'Product Promotion',
+lib\features\ai_marketing_studio\data\repositories\marketing_template_repository.dart:79 objective: 'Bulk / Wholesale Restock',
+lib\features\ai_marketing_studio\data\repositories\marketing_template_repository.dart:84 visualDirectionHint: 'Palletized stock, warehouse readiness, and specs',
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:44 if (!canUndo) return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:57 if (!canRedo) return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:70 if (_current.aspectRatio == ratio) return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:80 return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:122 if (c.clipId != clipId) return c;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:123 return c.copyWith(
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:133 if (idx < 0) return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:136 return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:159 return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:175 if (c.clipId != clipId) return c;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:176 return c.copyWith(
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:187 if (_current.videoClips.length <= 1) return;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:193 class MarketingVideoTimelineRepository {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:198 Future<Box<String>> _openBox() async {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:200 return Hive.box<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:202 return Hive.openBox<String>(_boxName);
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:208 Future<void> saveTimeline(MarketingVideoTimeline timeline) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:226 }) async {
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:229 if (cleanBiz.isEmpty || cleanCampaign.isEmpty) return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:232 if (raw == null || raw.trim().isEmpty) return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:234 if (map['businessId']?.toString().trim() != cleanBiz) return null;
+lib\features\ai_marketing_studio\data\repositories\marketing_video_timeline_repository.dart:235 return MarketingVideoTimeline.fromMap(map);
+lib\features\partners\post_partner_job_sheet.dart:5 import '../../services/offline/tmg_store.dart';
+lib\features\partners\post_partner_job_sheet.dart:7 class PostPartnerJobSheet extends StatefulWidget {
+lib\features\partners\post_partner_job_sheet.dart:9 final String? defaultBranchId;
+lib\features\partners\post_partner_job_sheet.dart:15 this.defaultBranchId,
+lib\features\partners\post_partner_job_sheet.dart:23 class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
+lib\features\partners\post_partner_job_sheet.dart:29 PartnerJobCategory _category = PartnerJobCategory.stockDelivery;
+lib\features\partners\post_partner_job_sheet.dart:31 late String _branchId;
+lib\features\partners\post_partner_job_sheet.dart:36 final branches = widget.store.activeBusiness.branches;
+lib\features\partners\post_partner_job_sheet.dart:37 _branchId = widget.defaultBranchId ?? (branches.isNotEmpty ? branches.first.id : 'br_1');
+lib\features\partners\post_partner_job_sheet.dart:38 if (branches.isNotEmpty) {
+lib\features\partners\post_partner_job_sheet.dart:39 final br = branches.firstWhere((b) => b.id == _branchId, orElse: () => branches.first);
+lib\features\partners\post_partner_job_sheet.dart:61 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\partners\post_partner_job_sheet.dart:64 return;
+lib\features\partners\post_partner_job_sheet.dart:72 branchId: _branchId,
+lib\features\partners\post_partner_job_sheet.dart:81 currencyCode: biz.currencyCode,
+lib\features\partners\post_partner_job_sheet.dart:90 Widget build(BuildContext context) {
+lib\features\partners\post_partner_job_sheet.dart:97 return SafeArea(
+lib\features\partners\post_partner_job_sheet.dart:103 bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+lib\features\partners\post_partner_job_sheet.dart:128 if (biz.branches.isNotEmpty) ...[
+lib\features\partners\post_partner_job_sheet.dart:130 initialValue: _branchId,
+lib\features\partners\post_partner_job_sheet.dart:132 labelText: 'Requesting Branch',
+lib\features\partners\post_partner_job_sheet.dart:136 items: biz.branches
+lib\features\partners\post_partner_job_sheet.dart:140 if (v != null) setState(() => _branchId = v);
+lib\features\partners\post_partner_job_sheet.dart:172 hintText: 'e.g. Deliver 20 crates of water to West Bay Branch',
+lib\features\partners\post_partner_job_sheet.dart:182 hintText: 'e.g. Industrial Area Warehouse',
+lib\features\partners\post_partner_job_sheet.dart:199 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+lib\features\partners\post_partner_job_sheet.dart:202 labelText: 'Gross Job Reward (${biz.currencyCode}) *',
+lib\features\partners\post_partner_job_sheet.dart:216 'Escrow Split: Partner Net ${biz.currencyCode} ${netAmt.toStringAsFixed(2)} • Platform Fee (${feePercent.toStringAsFixed(0)}%) ${biz.currencyCode} ${feeAmt.toStringAsFixed(2)}',
+lib\features\retail\pos_receipts_customers_sheet.dart:5 import '../../widgets/receipt_preview_sheet.dart';
+lib\features\retail\pos_receipts_customers_sheet.dart:11 import '../../models/pos_receipt_model.dart';
+lib\features\retail\pos_receipts_customers_sheet.dart:12 import '../../services/exports/receipt_print_service.dart';
+lib\features\retail\pos_receipts_customers_sheet.dart:13 import '../../services/offline/tmg_store.dart';
+lib\features\retail\pos_receipts_customers_sheet.dart:15 class PosReceiptsAndCustomersSheet extends StatefulWidget {
+lib\features\retail\pos_receipts_customers_sheet.dart:17 final String branchId;
+lib\features\retail\pos_receipts_customers_sheet.dart:20 const PosReceiptsAndCustomersSheet({
+lib\features\retail\pos_receipts_customers_sheet.dart:23 required this.branchId,
+lib\features\retail\pos_receipts_customers_sheet.dart:28 State<PosReceiptsAndCustomersSheet> createState() =>
+lib\features\retail\pos_receipts_customers_sheet.dart:29 _PosReceiptsAndCustomersSheetState();
+lib\features\retail\pos_receipts_customers_sheet.dart:32 class _PosReceiptsAndCustomersSheetState
+lib\features\retail\pos_receipts_customers_sheet.dart:33 extends State<PosReceiptsAndCustomersSheet> {
+lib\features\retail\pos_receipts_customers_sheet.dart:46 if (c.creditBalanceUGX <= 0) return 0;
+lib\features\retail\pos_receipts_customers_sheet.dart:48 return days < 0 ? 0 : days;
+lib\features\retail\pos_receipts_customers_sheet.dart:56 final footerCtrl = TextEditingController(text: policy.receiptFooter);
+lib\features\retail\pos_receipts_customers_sheet.dart:58 text: policy.paymentReminderTemplate,
+lib\features\retail\pos_receipts_customers_sheet.dart:72 'Brand Display Name (shown on receipts & WhatsApp)',
+lib\features\retail\pos_receipts_customers_sheet.dart:90 labelText: 'Receipt Thank-You Footer',
+lib\features\retail\pos_receipts_customers_sheet.dart:100 labelText: 'Payment Reminder Template ({amount}, {ref})',
+lib\features\retail\pos_receipts_customers_sheet.dart:122 receiptFooter: footerCtrl.text,
+lib\features\retail\pos_receipts_customers_sheet.dart:123 paymentReminderTemplate: reminderCtrl.text,
+lib\features\retail\pos_receipts_customers_sheet.dart:127 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\pos_receipts_customers_sheet.dart:178 } else if (mode == 'REFUND_GUIDANCE') {
+lib\features\retail\pos_receipts_customers_sheet.dart:179 currentDraft = AiCustomerCommunicationAssistant.draftRefundGuidance(
+lib\features\retail\pos_receipts_customers_sheet.dart:227 MediaQuery.sizeOf(context).width < 480 ||
+lib\features\retail\pos_receipts_customers_sheet.dart:228 MediaQuery.textScalerOf(context).scale(1.0) > 1.25;
+lib\features\retail\pos_receipts_customers_sheet.dart:260 return Column(
+lib\features\retail\pos_receipts_customers_sheet.dart:282 value: 'REFUND_GUIDANCE',
+lib\features\retail\pos_receipts_customers_sheet.dart:283 child: Text('3. Refund Policy Guidance (Draft Only)'),
+lib\features\retail\pos_receipts_customers_sheet.dart:338 value: 'Refund Request',
+lib\features\retail\pos_receipts_customers_sheet.dart:339 child: Text('Refund Request'),
+lib\features\retail\pos_receipts_customers_sheet.dart:404 branchId: widget.branchId,
+lib\features\retail\pos_receipts_customers_sheet.dart:409 currencyCode: biz.currencyCode,
+lib\features\retail\pos_receipts_customers_sheet.dart:429 if (c.creditBalanceUGX <= 0) return 'Settled';
+lib\features\retail\pos_receipts_customers_sheet.dart:431 if (d > 90) return 'High Risk (>90d)';
+lib\features\retail\pos_receipts_customers_sheet.dart:432 if (d > 30) return 'Medium Risk (>30d)';
+lib\features\retail\pos_receipts_customers_sheet.dart:433 return 'Low Risk';
+lib\features\retail\pos_receipts_customers_sheet.dart:470 keyboardType: const TextInputType.numberWithOptions(
+lib\features\retail\pos_receipts_customers_sheet.dart:474 labelText: 'Amount Paid Now (${widget.store.currencyCode})',
+lib\features\retail\pos_receipts_customers_sheet.dart:504 final err = widget.store.recordCreditRepayment(
+lib\features\retail\pos_receipts_customers_sheet.dart:507 branchId: widget.branchId,
+lib\features\retail\pos_receipts_customers_sheet.dart:512 return;
+lib\features\retail\pos_receipts_customers_sheet.dart:514 final receipt = widget.store.lastCreditCollectionReceipt;
+lib\features\retail\pos_receipts_customers_sheet.dart:517 if (receipt != null) {
+lib\features\retail\pos_receipts_customers_sheet.dart:518 showReceiptPreviewSheet(context, widget.store, receipt);
+lib\features\retail\pos_receipts_customers_sheet.dart:521 child: const Text('Confirm & Issue Receipt'),
+lib\features\retail\pos_receipts_customers_sheet.dart:530 Widget build(BuildContext context) {
+lib\features\retail\pos_receipts_customers_sheet.dart:542 final receipts = widget.store.receiptsForBranch(widget.branchId).where((r) {
+lib\features\retail\pos_receipts_customers_sheet.dart:544 return false;
+lib\features\retail\pos_receipts_customers_sheet.dart:546 if (_search.trim().isEmpty) return true;
+lib\features\retail\pos_receipts_customers_sheet.dart:548 return r.receiptNumber.toLowerCase().contains(q) ||
+lib\features\retail\pos_receipts_customers_sheet.dart:552 final baseCustomers = widget.branchId == 'ALL'
+lib\features\retail\pos_receipts_customers_sheet.dart:555 final branchCustIds = widget.store
+lib\features\retail\pos_receipts_customers_sheet.dart:556 .receiptsForBranch(widget.branchId)
+lib\features\retail\pos_receipts_customers_sheet.dart:560 return branchCustIds.contains(c.id) ||
+lib\features\retail\pos_receipts_customers_sheet.dart:561 widget.store.receiptsForCustomer(c.id).isEmpty;
+lib\features\retail\pos_receipts_customers_sheet.dart:564 if (_segment == 'DUE' && c.creditBalanceUGX <= 0) return false;
+lib\features\retail\pos_receipts_customers_sheet.dart:567 return false;
+lib\features\retail\pos_receipts_customers_sheet.dart:571 return false;
+lib\features\retail\pos_receipts_customers_sheet.dart:573 if (_segment == 'VIP' && c.visitCount < 5) return false;
+lib\features\retail\pos_receipts_customers_sheet.dart:574 if (_search.trim().isEmpty) return true;
+lib\features\retail\pos_receipts_customers_sheet.dart:576 return c.name.toLowerCase().contains(q) ||
+lib\features\retail\pos_receipts_customers_sheet.dart:582 return SizedBox(
+lib\features\retail\pos_receipts_customers_sheet.dart:583 height: MediaQuery.of(context).size.height * 0.85,
+lib\features\retail\pos_receipts_customers_sheet.dart:593 'RECEIPTS & CUSTOMER CREDIT',
+lib\features\retail\pos_receipts_customers_sheet.dart:634 icon: const Icon(Icons.receipt, size: 16),
+lib\features\retail\pos_receipts_customers_sheet.dart:636 'Receipts (${receipts.length})',
+lib\features\retail\pos_receipts_customers_sheet.dart:676 ? 'Search receipt #, customer or phone...'
+lib\features\retail\pos_receipts_customers_sheet.dart:728 ? (receipts.isEmpty
+lib\features\retail\pos_receipts_customers_sheet.dart:730 child: Text('No POS receipts recorded yet.'),
+lib\features\retail\pos_receipts_customers_sheet.dart:732 : ListView.builder(
+lib\features\retail\pos_receipts_customers_sheet.dart:733 itemCount: receipts.length,
+lib\features\retail\pos_receipts_customers_sheet.dart:735 final r = receipts[i];
+lib\features\retail\pos_receipts_customers_sheet.dart:736 return Card(
+lib\features\retail\pos_receipts_customers_sheet.dart:739 '${r.receiptNumber} \u2022 ${widget.store.formatMoney(r.finalTotalUGX)}',
+lib\features\retail\pos_receipts_customers_sheet.dart:746 '${r.customerName} \u2022 ${r.paymentMethod.displayName} \u2022 ${DateFormat('dd MMM HH:mm').format(r.createdAt)}',
+lib\features\retail\pos_receipts_customers_sheet.dart:754 Icons.print,
+lib\features\retail\pos_receipts_customers_sheet.dart:757 tooltip: 'Print Receipt',
+lib\features\retail\pos_receipts_customers_sheet.dart:762 branchId: r.branchId,
+lib\features\retail\pos_receipts_customers_sheet.dart:766 templateUsed: 'RECEIPT',
+lib\features\retail\pos_receipts_customers_sheet.dart:770 actorName: r.cashierName,
+lib\features\retail\pos_receipts_customers_sheet.dart:772 'CUSTOMER_RECEIPT_PRINTED',
+lib\features\retail\pos_receipts_customers_sheet.dart:774 ReceiptPrintService.printReceiptPdf(
+lib\features\retail\pos_receipts_customers_sheet.dart:777 receipt: r,
+lib\features\retail\pos_receipts_customers_sheet.dart:786 tooltip: 'View Receipt',
+lib\features\retail\pos_receipts_customers_sheet.dart:788 showReceiptPreviewSheet(
+lib\features\retail\pos_receipts_customers_sheet.dart:794 if (r.status == ReceiptStatus.completed)
+lib\features\retail\pos_receipts_customers_sheet.dart:796 key: Key('void_receipt_btn_${r.id}'),
+lib\features\retail\pos_receipts_customers_sheet.dart:801 tooltip: 'Void Receipt',
+lib\features\retail\pos_receipts_customers_sheet.dart:813 'Void Receipt • ${r.receiptNumber}',
+lib\features\retail\pos_receipts_customers_sheet.dart:839 keyboardType:
+lib\features\retail\pos_receipts_customers_sheet.dart:890 return;
+lib\features\retail\pos_receipts_customers_sheet.dart:893 .voidPosReceipt(
+lib\features\retail\pos_receipts_customers_sheet.dart:894 receiptId: r.id,
+lib\features\retail\pos_receipts_customers_sheet.dart:904 return;
+lib\features\retail\pos_receipts_customers_sheet.dart:908 ScaffoldMessenger.of(
+lib\features\retail\pos_receipts_customers_sheet.dart:913 'Receipt ${r.receiptNumber} voided.',
+lib\features\retail\pos_receipts_customers_sheet.dart:941 onTap: () => showReceiptPreviewSheet(
+lib\features\retail\pos_receipts_customers_sheet.dart:957 : ListView.builder(
+lib\features\retail\pos_receipts_customers_sheet.dart:963 return Card(
+lib\features\retail\pos_receipts_customers_sheet.dart:1018 Icons.payments,
+lib\features\retail\pos_receipts_customers_sheet.dart:1049 return ListView(
+lib\features\retail\pos_receipts_customers_sheet.dart:1096 'PDF Actions: ${stats['pdfReceipts']}',
+lib\features\retail\worker_terminal_screen.dart:4 import '../../services/pos/pos_receipt_security_service.dart';
+lib\features\retail\worker_terminal_screen.dart:16 import '../../models/pos_receipt_model.dart';
+lib\features\retail\worker_terminal_screen.dart:17 import '../../services/offline/tmg_store.dart';
+lib\features\retail\worker_terminal_screen.dart:18 import '../../widgets/barcode_scanner_sheet.dart';
+lib\features\retail\worker_terminal_screen.dart:19 import '../../widgets/receipt_preview_sheet.dart';
+lib\features\retail\worker_terminal_screen.dart:24 import 'pos_receipts_customers_sheet.dart';
+lib\features\retail\worker_terminal_screen.dart:34 String _branchId = 'br_1';
+lib\features\retail\worker_terminal_screen.dart:36 final _pinFocusNode = FocusNode();
+lib\features\retail\worker_terminal_screen.dart:38 final _searchFocusNode = FocusNode();
+lib\features\retail\worker_terminal_screen.dart:42 final _discountCtrl = TextEditingController();
+lib\features\retail\worker_terminal_screen.dart:43 final _discountLabelCtrl = TextEditingController();
+lib\features\retail\worker_terminal_screen.dart:44 final _taxRateCtrl = TextEditingController();
+lib\features\retail\worker_terminal_screen.dart:46 bool _taxInclusive = false;
+lib\features\retail\worker_terminal_screen.dart:50 String _discountType = 'UGX';
+lib\features\retail\worker_terminal_screen.dart:51 PaymentMethod _paymentMethod = PaymentMethod.cash;
+lib\features\retail\worker_terminal_screen.dart:60 DashboardTelemetryEngine.recordSessionDuration(
+lib\features\retail\worker_terminal_screen.dart:62 branchId: _branchId,
+lib\features\retail\worker_terminal_screen.dart:68 _pinFocusNode.dispose();
+lib\features\retail\worker_terminal_screen.dart:70 _searchFocusNode.dispose();
+lib\features\retail\worker_terminal_screen.dart:73 _discountCtrl.dispose();
+lib\features\retail\worker_terminal_screen.dart:74 _discountLabelCtrl.dispose();
+lib\features\retail\worker_terminal_screen.dart:75 _taxRateCtrl.dispose();
+lib\features\retail\worker_terminal_screen.dart:83 Future<void> _executeVerifiedCheckout({
+lib\features\retail\worker_terminal_screen.dart:86 required BranchModel branch,
+lib\features\retail\worker_terminal_screen.dart:88 required double discountUGX,
+lib\features\retail\worker_terminal_screen.dart:89 required double rawDiscountVal,
+lib\features\retail\worker_terminal_screen.dart:90 required double taxRatePercent,
+lib\features\retail\worker_terminal_screen.dart:92 }) async {
+lib\features\retail\worker_terminal_screen.dart:93 if (_isCheckingOut) return;
+lib\features\retail\worker_terminal_screen.dart:96 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:99 content: Text('Sale unavailable: Workspace is suspended or view-only locked.'),
+lib\features\retail\worker_terminal_screen.dart:103 return;
+lib\features\retail\worker_terminal_screen.dart:108 if (_paymentMethod.isCredit) {
+lib\features\retail\worker_terminal_screen.dart:124 'Credit total (${widget.store.currencyCode}) exceeds limit (${widget.store.formatMoney(widget.store.creditApprovalLimit)}). Enter Supervisor or Owner 4-digit PIN:',
+lib\features\retail\worker_terminal_screen.dart:132 keyboardType: TextInputType.number,
+lib\features\retail\worker_terminal_screen.dart:164 if (!context.mounted) return;
+lib\features\retail\worker_terminal_screen.dart:166 final creditErr = widget.store.validateCreditCheckout(
+lib\features\retail\worker_terminal_screen.dart:167 branchId: branch.id,
+lib\features\retail\worker_terminal_screen.dart:174 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:180 return;
+lib\features\retail\worker_terminal_screen.dart:185 final receipt = widget.store.checkoutCartWithReceipt(
+lib\features\retail\worker_terminal_screen.dart:186 branchId: branch.id,
+lib\features\retail\worker_terminal_screen.dart:188 cashierUserId: _workerId.isEmpty ? null : _workerId,
+lib\features\retail\worker_terminal_screen.dart:189 cashierEmployeeId: _workerId.isEmpty ? null : _workerId,
+lib\features\retail\worker_terminal_screen.dart:190 paymentMethod: _paymentMethod,
+lib\features\retail\worker_terminal_screen.dart:195 discountUGX: discountUGX,
+lib\features\retail\worker_terminal_screen.dart:196 discountLabel: _discountLabelCtrl.text.trim().isEmpty
+lib\features\retail\worker_terminal_screen.dart:197 ? (_discountType == 'PERCENT' && rawDiscountVal > 0
+lib\features\retail\worker_terminal_screen.dart:198 ? '${rawDiscountVal.toStringAsFixed(0)}% Off'
+lib\features\retail\worker_terminal_screen.dart:200 : _discountLabelCtrl.text.trim(),
+lib\features\retail\worker_terminal_screen.dart:202 taxRatePercent: taxRatePercent,
+lib\features\retail\worker_terminal_screen.dart:203 taxInclusive: _taxInclusive,
+lib\features\retail\worker_terminal_screen.dart:206 if (receipt == null) {
+lib\features\retail\worker_terminal_screen.dart:210 : (widget.store.cart.isEmpty
+lib\features\retail\worker_terminal_screen.dart:211 ? 'Cart is empty.'
+lib\features\retail\worker_terminal_screen.dart:212 : 'Checkout could not be completed. Check stock and workspace status.');
+lib\features\retail\worker_terminal_screen.dart:214 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:221 return;
+lib\features\retail\worker_terminal_screen.dart:225 _discountCtrl.clear();
+lib\features\retail\worker_terminal_screen.dart:226 _discountLabelCtrl.clear();
+lib\features\retail\worker_terminal_screen.dart:229 setState(() => _paymentMethod = PaymentMethod.cash);
+lib\features\retail\worker_terminal_screen.dart:231 _searchFocusNode.requestFocus();
+lib\features\retail\worker_terminal_screen.dart:233 if (context.mounted && widget.store.autoShowReceiptAfterSale) {
+lib\features\retail\worker_terminal_screen.dart:234 showReceiptPreviewSheet(context, widget.store, receipt);
+lib\features\retail\worker_terminal_screen.dart:245 Widget build(BuildContext context) {
+lib\features\retail\worker_terminal_screen.dart:251 branchId: _branchId,
+lib\features\retail\worker_terminal_screen.dart:261 (widget.store.loggedInBranchId ?? '').isNotEmpty &&
+lib\features\retail\worker_terminal_screen.dart:262 _branchId == 'br_1') {
+lib\features\retail\worker_terminal_screen.dart:263 _branchId = widget.store.loggedInBranchId!;
+lib\features\retail\worker_terminal_screen.dart:265 final branch = biz.branches.firstWhere(
+lib\features\retail\worker_terminal_screen.dart:266 (b) => b.id == _branchId,
+lib\features\retail\worker_terminal_screen.dart:267 orElse: () => biz.branches.first,
+lib\features\retail\worker_terminal_screen.dart:270 return ListView(
+lib\features\retail\worker_terminal_screen.dart:279 'Select your assigned branch and enter your 4-digit PIN to begin.',
+lib\features\retail\worker_terminal_screen.dart:285 initialValue: branch.id,
+lib\features\retail\worker_terminal_screen.dart:287 labelText: 'Assigned Branch',
+lib\features\retail\worker_terminal_screen.dart:290 items: biz.branches
+lib\features\retail\worker_terminal_screen.dart:302 if (v != null) setState(() => _branchId = v);
+lib\features\retail\worker_terminal_screen.dart:309 focusNode: _pinFocusNode,
+lib\features\retail\worker_terminal_screen.dart:310 keyboardType: TextInputType.number,
+lib\features\retail\worker_terminal_screen.dart:319 final w = branch.workers.where((x) => x.verifyPin(entered));
+lib\features\retail\worker_terminal_screen.dart:321 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:324 content: Text('Wrong PIN for ${branch.name}!'),
+lib\features\retail\worker_terminal_screen.dart:327 _pinFocusNode.requestFocus();
+lib\features\retail\worker_terminal_screen.dart:328 return;
+lib\features\retail\worker_terminal_screen.dart:338 _searchFocusNode.requestFocus();
+lib\features\retail\worker_terminal_screen.dart:351 _pinFocusNode.requestFocus();
+lib\features\retail\worker_terminal_screen.dart:367 final w = branch.workers.where((x) => x.verifyPin(entered));
+lib\features\retail\worker_terminal_screen.dart:369 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:372 content: Text('Wrong PIN for ${branch.name}!'),
+lib\features\retail\worker_terminal_screen.dart:375 _pinFocusNode.requestFocus();
+lib\features\retail\worker_terminal_screen.dart:376 return;
+lib\features\retail\worker_terminal_screen.dart:386 _searchFocusNode.requestFocus();
+lib\features\retail\worker_terminal_screen.dart:391 label: const Text('UNLOCK BRANCH POS'),
+lib\features\retail\worker_terminal_screen.dart:396 final branchItems = widget.store.itemsForBranch(branch.id);
+lib\features\retail\worker_terminal_screen.dart:397 final categories = {'ALL', ...branchItems.map((i) => i.category)};
+lib\features\retail\worker_terminal_screen.dart:401 final visibleItems = branchItems.where((it) {
+lib\features\retail\worker_terminal_screen.dart:403 return false;
+lib\features\retail\worker_terminal_screen.dart:407 return it.name.toLowerCase().contains(q) ||
+lib\features\retail\worker_terminal_screen.dart:408 (it.barcode ?? '').toLowerCase().contains(q) ||
+lib\features\retail\worker_terminal_screen.dart:411 return true;
+lib\features\retail\worker_terminal_screen.dart:413 final cartItems = widget.store.cart;
+lib\features\retail\worker_terminal_screen.dart:414 final subtotal = widget.store.cartTotal;
+lib\features\retail\worker_terminal_screen.dart:415 final rawDiscountVal = double.tryParse(_discountCtrl.text) ?? 0;
+lib\features\retail\worker_terminal_screen.dart:416 final discountUGX = widget.store.calculateDiscountForCart(
+lib\features\retail\worker_terminal_screen.dart:417 type: _discountType,
+lib\features\retail\worker_terminal_screen.dart:418 value: rawDiscountVal,
+lib\features\retail\worker_terminal_screen.dart:420 final taxRatePercent = (double.tryParse(_taxRateCtrl.text.trim()) ?? 0.0)
+lib\features\retail\worker_terminal_screen.dart:422 final taxBreakdown = PosReceiptSecurityService.calculateTaxBreakdown(
+lib\features\retail\worker_terminal_screen.dart:423 netAfterDiscount: (subtotal - discountUGX).clamp(0.0, double.infinity),
+lib\features\retail\worker_terminal_screen.dart:424 taxRatePercent: taxRatePercent,
+lib\features\retail\worker_terminal_screen.dart:425 taxInclusive: _taxInclusive,
+lib\features\retail\worker_terminal_screen.dart:427 final finalPayable = taxBreakdown.grossTotal;
+lib\features\retail\worker_terminal_screen.dart:428 return Column(
+lib\features\retail\worker_terminal_screen.dart:431 child: ListView(
+lib\features\retail\worker_terminal_screen.dart:443 '${branch.name} \u2022 $_workerName',
+lib\features\retail\worker_terminal_screen.dart:452 '${config.title} (${branch.openTime} - ${branch.closeTime})',
+lib\features\retail\worker_terminal_screen.dart:467 Icons.receipt_long,
+lib\features\retail\worker_terminal_screen.dart:470 tooltip: 'Receipts & Customer History',
+lib\features\retail\worker_terminal_screen.dart:474 builder: (_) => PosReceiptsAndCustomersSheet(
+lib\features\retail\worker_terminal_screen.dart:476 branchId: branch.id,
+lib\features\retail\worker_terminal_screen.dart:493 branchId: branch.id,
+lib\features\retail\worker_terminal_screen.dart:512 branchId: branch.id,
+lib\features\retail\worker_terminal_screen.dart:513 onAddToPosCart: (item) =>
+lib\features\retail\worker_terminal_screen.dart:514 widget.store.addToCart(item, 1),
+lib\features\retail\worker_terminal_screen.dart:528 text: 'Shift Handover & Cash Reconciliation',
+lib\features\retail\worker_terminal_screen.dart:567 ? 'Branch Shift Report'
+lib\features\retail\worker_terminal_screen.dart:569 category: 'Branch Operations',
+lib\features\retail\worker_terminal_screen.dart:571 ? 'Branch Worker'
+lib\features\retail\worker_terminal_screen.dart:578 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:598 tooltip: 'Shift & Store Tools',
+lib\features\retail\worker_terminal_screen.dart:599 onPressed: () => _openPosShiftMenu(context, branch, biz),
+lib\features\retail\worker_terminal_screen.dart:603 widget.store.clearCart();
+lib\features\retail\worker_terminal_screen.dart:625 onPressed: () async {
+lib\features\retail\worker_terminal_screen.dart:629 builder: (_) => const BarcodeScannerSheet(),
+lib\features\retail\worker_terminal_screen.dart:634 return;
+lib\features\retail\worker_terminal_screen.dart:636 final found = widget.store.findByBarcodeForBranch(
+lib\features\retail\worker_terminal_screen.dart:638 branch.id,
+lib\features\retail\worker_terminal_screen.dart:641 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:645 'Barcode "$scanned" not found in ${branch.name}. Use Quick Custom Sale below!',
+lib\features\retail\worker_terminal_screen.dart:649 return;
+lib\features\retail\worker_terminal_screen.dart:651 if (found.isOutOfStock) {
+lib\features\retail\worker_terminal_screen.dart:652 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:655 content: Text('${found.name} is OUT OF STOCK!'),
+lib\features\retail\worker_terminal_screen.dart:658 return;
+lib\features\retail\worker_terminal_screen.dart:660 widget.store.addToCart(found, 1);
+lib\features\retail\worker_terminal_screen.dart:662 icon: const Icon(Icons.qr_code_scanner, size: 18),
+lib\features\retail\worker_terminal_screen.dart:663 label: const Text('SCAN BARCODE'),
+lib\features\retail\worker_terminal_screen.dart:673 _showQuickCustomSaleDialog(context, branch, config),
+lib\features\retail\worker_terminal_screen.dart:683 focusNode: _searchFocusNode,
+lib\features\retail\worker_terminal_screen.dart:686 'Type ${config.itemLabel.toLowerCase()} name or barcode to filter...',
+lib\features\retail\worker_terminal_screen.dart:700 if (code.isEmpty) return;
+lib\features\retail\worker_terminal_screen.dart:701 final found = widget.store.findByBarcodeForBranch(
+lib\features\retail\worker_terminal_screen.dart:703 branch.id,
+lib\features\retail\worker_terminal_screen.dart:705 if (found != null && !found.isOutOfStock) {
+lib\features\retail\worker_terminal_screen.dart:706 widget.store.addToCart(found, 1);
+lib\features\retail\worker_terminal_screen.dart:709 _searchFocusNode.requestFocus();
+lib\features\retail\worker_terminal_screen.dart:710 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:740 return Padding(
+lib\features\retail\worker_terminal_screen.dart:770 'No saved ${config.itemLabel.toLowerCase()}s match your search in ${branch.name}. Tap "+ Quick Custom Sale" above to record any item manually.',
+lib\features\retail\worker_terminal_screen.dart:776 final out = item.isOutOfStock;
+lib\features\retail\worker_terminal_screen.dart:777 final low = item.trackStock && item.isLowStock && !out;
+lib\features\retail\worker_terminal_screen.dart:778 final inCartQty = cartItems
+lib\features\retail\worker_terminal_screen.dart:781 final stockText = item.trackStock
+lib\features\retail\worker_terminal_screen.dart:782 ? '(${item.stockQty} left)'
+lib\features\retail\worker_terminal_screen.dart:785 ? 'OUT OF STOCK'
+lib\features\retail\worker_terminal_screen.dart:787 ? 'LOW: ${item.stockQty}'
+lib\features\retail\worker_terminal_screen.dart:788 : item.trackStock
+lib\features\retail\worker_terminal_screen.dart:789 ? '${item.stockQty} IN STOCK'
+lib\features\retail\worker_terminal_screen.dart:795 : item.trackStock
+lib\features\retail\worker_terminal_screen.dart:798 return Card(
+lib\features\retail\worker_terminal_screen.dart:802 color: inCartQty > 0
+lib\features\retail\worker_terminal_screen.dart:805 width: inCartQty > 0 ? 1.5 : 1.0,
+lib\features\retail\worker_terminal_screen.dart:817 '${item.name} \u2022 ${widget.store.formatMoney(item.sellingPriceUGX)} $stockText',
+lib\features\retail\worker_terminal_screen.dart:830 '${item.category}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 ${item.barcode}" : ""}',
+lib\features\retail\worker_terminal_screen.dart:856 if (inCartQty > 0)
+lib\features\retail\worker_terminal_screen.dart:867 'IN CART \u00D7$inCartQty',
+lib\features\retail\worker_terminal_screen.dart:881 ? Icons.remove_shopping_cart
+lib\features\retail\worker_terminal_screen.dart:882 : Icons.add_shopping_cart,
+lib\features\retail\worker_terminal_screen.dart:889 : () => widget.store.addToCart(item, 1),
+lib\features\retail\worker_terminal_screen.dart:891 onTap: out ? null : () => widget.store.addToCart(item, 1),
+lib\features\retail\worker_terminal_screen.dart:909 'CURRENT POS CART (${cartItems.length})',
+lib\features\retail\worker_terminal_screen.dart:931 widget.store.clearCart();
+lib\features\retail\worker_terminal_screen.dart:934 widget.store.addToCart(
+lib\features\retail\worker_terminal_screen.dart:947 if (cartItems.isNotEmpty)
+lib\features\retail\worker_terminal_screen.dart:951 'items': List.of(cartItems),
+lib\features\retail\worker_terminal_screen.dart:956 widget.store.clearCart();
+lib\features\retail\worker_terminal_screen.dart:958 _discountCtrl.clear();
+lib\features\retail\worker_terminal_screen.dart:959 _discountLabelCtrl.clear();
+lib\features\retail\worker_terminal_screen.dart:963 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:967 'Order parked! Tap "Recall Held" anytime to resume.',
+lib\features\retail\worker_terminal_screen.dart:978 'Hold',
+lib\features\retail\worker_terminal_screen.dart:985 if (cartItems.isNotEmpty)
+lib\features\retail\worker_terminal_screen.dart:988 widget.store.clearCart();
+lib\features\retail\worker_terminal_screen.dart:990 _discountCtrl.clear();
+lib\features\retail\worker_terminal_screen.dart:991 _discountLabelCtrl.clear();
+lib\features\retail\worker_terminal_screen.dart:1004 if (cartItems.isEmpty)
+lib\features\retail\worker_terminal_screen.dart:1008 'Cart is empty. Tap an item, scan a barcode, or use Quick Custom Sale.',
+lib\features\retail\worker_terminal_screen.dart:1013 ...cartItems.map(
+lib\features\retail\worker_terminal_screen.dart:1035 widget.store.removeFromCart(c.item.id),
+lib\features\retail\worker_terminal_screen.dart:1049 c.item.trackStock &&
+lib\features\retail\worker_terminal_screen.dart:1050 c.quantity >= c.item.stockQty
+lib\features\retail\worker_terminal_screen.dart:1052 : () => widget.store.addToCart(c.item, 1),
+lib\features\retail\worker_terminal_screen.dart:1064 controller: _discountCtrl,
+lib\features\retail\worker_terminal_screen.dart:1065 keyboardType: TextInputType.number,
+lib\features\retail\worker_terminal_screen.dart:1067 labelText: _discountType == 'PERCENT'
+lib\features\retail\worker_terminal_screen.dart:1068 ? 'Discount (%)'
+lib\features\retail\worker_terminal_screen.dart:1069 : 'Discount (${widget.store.currencyCode})',
+lib\features\retail\worker_terminal_screen.dart:1078 value: _discountType,
+lib\features\retail\worker_terminal_screen.dart:1082 child: Text(widget.store.currencyCode),
+lib\features\retail\worker_terminal_screen.dart:1090 if (v != null) setState(() => _discountType = v);
+lib\features\retail\worker_terminal_screen.dart:1097 controller: _discountLabelCtrl,
+lib\features\retail\worker_terminal_screen.dart:1114 labelText: _paymentMethod.isCredit
+lib\features\retail\worker_terminal_screen.dart:1129 : CountryDialService.byCurrency(
+lib\features\retail\worker_terminal_screen.dart:1130 biz.currencyCode,
+lib\features\retail\worker_terminal_screen.dart:1136 return TextField(
+lib\features\retail\worker_terminal_screen.dart:1138 keyboardType: TextInputType.phone,
+lib\features\retail\worker_terminal_screen.dart:1140 labelText: _paymentMethod.isCredit
+lib\features\retail\worker_terminal_screen.dart:1146 onTap: () async {
+lib\features\retail\worker_terminal_screen.dart:1201 'PAYMENT METHOD',
+lib\features\retail\worker_terminal_screen.dart:1225 children: PaymentMethod.values.map((pm) {
+lib\features\retail\worker_terminal_screen.dart:1226 final sel = _paymentMethod == pm;
+lib\features\retail\worker_terminal_screen.dart:1227 return Padding(
+lib\features\retail\worker_terminal_screen.dart:1243 setState(() => _paymentMethod = pm),
+lib\features\retail\worker_terminal_screen.dart:1264 if (discountUGX > 0)
+lib\features\retail\worker_terminal_screen.dart:1269 'Discount:',
+lib\features\retail\worker_terminal_screen.dart:1276 '-${widget.store.formatMoney(discountUGX)}',
+lib\features\retail\worker_terminal_screen.dart:1291 controller: _taxRateCtrl,
+lib\features\retail\worker_terminal_screen.dart:1292 keyboardType: TextInputType.number,
+lib\features\retail\worker_terminal_screen.dart:1294 labelText: 'VAT / Tax (%)',
+lib\features\retail\worker_terminal_screen.dart:1303 key: const Key('pos_tax_inclusive_chip'),
+lib\features\retail\worker_terminal_screen.dart:1305 _taxInclusive ? 'Tax Incl.' : 'Tax Excl.',
+lib\features\retail\worker_terminal_screen.dart:1308 selected: _taxInclusive,
+lib\features\retail\worker_terminal_screen.dart:1310 setState(() => _taxInclusive = v),
+lib\features\retail\worker_terminal_screen.dart:1314 if (taxBreakdown.taxAmount > 0)
+lib\features\retail\worker_terminal_screen.dart:1321 'VAT / Tax (${taxBreakdown.taxRatePercent.toStringAsFixed(1)}%${_taxInclusive ? " incl." : ""}):',
+lib\features\retail\worker_terminal_screen.dart:1326 taxBreakdown.taxAmount,
+lib\features\retail\worker_terminal_screen.dart:1335 'TOTAL TO PAY: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})',
+lib\features\retail\worker_terminal_screen.dart:1345 keyboardType: TextInputType.number,
+lib\features\retail\worker_terminal_screen.dart:1348 'Shift Expenses (${widget.store.currencyCode.trim().isEmpty ? 'USD' : widget.store.currencyCode.trim()}) - Optional',
+lib\features\retail\worker_terminal_screen.dart:1363 onPressed: biz.isBlocked || cartItems.isEmpty || _isCheckingOut
+lib\features\retail\worker_terminal_screen.dart:1365 : () => _executeVerifiedCheckout(
+lib\features\retail\worker_terminal_screen.dart:1368 branch: branch,
+lib\features\retail\worker_terminal_screen.dart:1370 discountUGX: discountUGX,
+lib\features\retail\worker_terminal_screen.dart:1371 rawDiscountVal: rawDiscountVal,
+lib\features\retail\worker_terminal_screen.dart:1372 taxRatePercent: taxRatePercent,
+lib\features\retail\worker_terminal_screen.dart:1373 ),                          icon: const Icon(Icons.receipt_long),
+lib\features\retail\worker_terminal_screen.dart:1377 : 'COMPLETE SALE & GENERATE RECEIPT (${widget.store.formatMoney(finalPayable)})',
+lib\features\retail\worker_terminal_screen.dart:1397 : () => _showShiftReconciliationDialog(
+lib\features\retail\worker_terminal_screen.dart:1399 branch,
+lib\features\retail\worker_terminal_screen.dart:1404 'CLOSE SHIFT & RECONCILE',
+lib\features\retail\worker_terminal_screen.dart:1423 branch,
+lib\features\retail\worker_terminal_screen.dart:1442 branchId: branch.id,
+lib\features\retail\worker_terminal_screen.dart:1450 if (cartItems.isNotEmpty)
+lib\features\retail\worker_terminal_screen.dart:1472 '${cartItems.fold<int>(0, (s, c) => s + c.quantity)} item(s) in cart',
+lib\features\retail\worker_terminal_screen.dart:1503 'Cart / Tax',
+lib\features\retail\worker_terminal_screen.dart:1521 onPressed: biz.isBlocked || _paymentMethod.isCredit || cartItems.isEmpty || _isCheckingOut
+lib\features\retail\worker_terminal_screen.dart:1523 : () => _executeVerifiedCheckout(
+lib\features\retail\worker_terminal_screen.dart:1526 branch: branch,
+lib\features\retail\worker_terminal_screen.dart:1528 discountUGX: discountUGX,
+lib\features\retail\worker_terminal_screen.dart:1529 rawDiscountVal: rawDiscountVal,
+lib\features\retail\worker_terminal_screen.dart:1530 taxRatePercent: taxRatePercent,
+lib\features\retail\worker_terminal_screen.dart:1547 BranchModel branch,
+lib\features\retail\worker_terminal_screen.dart:1568 'Record any unlisted item or custom service directly into the cart without needing a barcode:',
+lib\features\retail\worker_terminal_screen.dart:1578 onPressed: () async {
+lib\features\retail\worker_terminal_screen.dart:1607 keyboardType: TextInputType.number,
+lib\features\retail\worker_terminal_screen.dart:1609 labelText: 'Unit Price (${widget.store.currencyCode}) *',
+lib\features\retail\worker_terminal_screen.dart:1615 keyboardType: TextInputType.number,
+lib\features\retail\worker_terminal_screen.dart:1634 return;
+lib\features\retail\worker_terminal_screen.dart:1636 widget.store.addCustomSaleToCart(
+lib\features\retail\worker_terminal_screen.dart:1637 branchId: branch.id,
+lib\features\retail\worker_terminal_screen.dart:1645 child: const Text('Add to Cart'),
+lib\features\retail\worker_terminal_screen.dart:1655 BranchModel branch,
+lib\features\retail\worker_terminal_screen.dart:1681 'No Stock',
+lib\features\retail\worker_terminal_screen.dart:1708 branchId: branch.id,
+lib\features\retail\worker_terminal_screen.dart:1713 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:1728 void _showShiftReconciliationDialog(
+lib\features\retail\worker_terminal_screen.dart:1730 BranchModel branch,
+lib\features\retail\worker_terminal_screen.dart:1733 final expected = widget.store.expectedShiftCashForBranch(branch.id);
+lib\features\retail\worker_terminal_screen.dart:1747 variance.abs() > widget.store.shiftVarianceTolerance &&
+lib\features\retail\worker_terminal_screen.dart:1750 return AlertDialog(
+lib\features\retail\worker_terminal_screen.dart:1755 title: Text('Close Shift \u2022 ${branch.name}'),
+lib\features\retail\worker_terminal_screen.dart:1762 'Expected Drawer Cash: ${widget.store.formatMoney(expected)}',
+lib\features\retail\worker_terminal_screen.dart:1780 keyboardType: TextInputType.number,
+lib\features\retail\worker_terminal_screen.dart:1784 'Actual Counted Cash (${widget.store.currencyCode}) *',
+lib\features\retail\worker_terminal_screen.dart:1805 keyboardType: TextInputType.number,
+lib\features\retail\worker_terminal_screen.dart:1833 final res = widget.store.closeShiftWithReconciliation(
+lib\features\retail\worker_terminal_screen.dart:1834 branchId: branch.id,
+lib\features\retail\worker_terminal_screen.dart:1841 return;
+lib\features\retail\worker_terminal_screen.dart:1844 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:1848 'Shift reconciled (${res.entry!.status}) \u2022 Variance: ${widget.store.formatMoney(res.entry!.variance)}',
+lib\features\retail\worker_terminal_screen.dart:1853 child: const Text('Confirm Shift Close'),
+lib\features\retail\worker_terminal_screen.dart:1862 void _openPosShiftMenu(
+lib\features\retail\worker_terminal_screen.dart:1864 BranchModel branch,
+lib\features\retail\worker_terminal_screen.dart:1880 'SHIFT & BRANCH OPERATIONS \u00E2\u20AC\u00A2 ${branch.name.toUpperCase()}',
+lib\features\retail\worker_terminal_screen.dart:1891 Icons.inventory_outlined,
+lib\features\retail\worker_terminal_screen.dart:1895 'Request Branch Stock Replenishment',
+lib\features\retail\worker_terminal_screen.dart:1900 final items = widget.store.itemsForBranch(branch.id);
+lib\features\retail\worker_terminal_screen.dart:1901 if (items.isEmpty) return;
+lib\features\retail\worker_terminal_screen.dart:1903 widget.store.submitWorkerStockRequest(
+lib\features\retail\worker_terminal_screen.dart:1908 ScaffoldMessenger.of(context).showSnackBar(
+lib\features\retail\worker_terminal_screen.dart:1912 'Restock request sent to Owner for ${first.name} (+10).',
+lib\features\retail\worker_terminal_screen.dart:1925 'Close Shift & Reconcile Cash',
+lib\features\retail\worker_terminal_screen.dart:1932 _showShiftReconciliationDialog(
+lib\features\retail\worker_terminal_screen.dart:1934 branch,
+lib\features\retail\worker_terminal_screen.dart:1953 _showClosedReasonDialog(context, branch, _workerName);
+lib\models\cart_item_model.dart:3 class CartItemModel {
+lib\models\cart_item_model.dart:8 CartItemModel({
+lib\models\pos_receipt_model.dart:1 import '../core/migration/currency_neutral_adapter.dart';
+lib\models\pos_receipt_model.dart:3 import '../services/pos/pos_receipt_security_service.dart';
+lib\models\pos_receipt_model.dart:5 enum ReceiptStatus { completed, refunded, voided, cancelled }
+lib\models\pos_receipt_model.dart:7 enum PaymentMethod { cash, mtnMomo, airtelMoney, bankCard, creditPayLater }
+lib\models\pos_receipt_model.dart:9 extension PaymentMethodLabel on PaymentMethod {
+lib\models\pos_receipt_model.dart:12 case PaymentMethod.cash:
+lib\models\pos_receipt_model.dart:13 return 'Cash';
+lib\models\pos_receipt_model.dart:14 case PaymentMethod.mtnMomo:
+lib\models\pos_receipt_model.dart:15 return 'MTN MoMo';
+lib\models\pos_receipt_model.dart:16 case PaymentMethod.airtelMoney:
+lib\models\pos_receipt_model.dart:17 return 'Airtel Money';
+lib\models\pos_receipt_model.dart:18 case PaymentMethod.bankCard:
+lib\models\pos_receipt_model.dart:19 return 'Bank / Card';
+lib\models\pos_receipt_model.dart:20 case PaymentMethod.creditPayLater:
+lib\models\pos_receipt_model.dart:21 return 'Credit / Pay Later';
+lib\models\pos_receipt_model.dart:26 if (!isGlobal) return displayName;
+lib\models\pos_receipt_model.dart:28 case PaymentMethod.cash:
+lib\models\pos_receipt_model.dart:29 return 'Cash';
+lib\models\pos_receipt_model.dart:30 case PaymentMethod.mtnMomo:
+lib\models\pos_receipt_model.dart:31 return 'PayPal';
+lib\models\pos_receipt_model.dart:32 case PaymentMethod.airtelMoney:
+lib\models\pos_receipt_model.dart:33 return 'Stripe / Card';
+lib\models\pos_receipt_model.dart:34 case PaymentMethod.bankCard:
+lib\models\pos_receipt_model.dart:35 return 'Bank Wire';
+lib\models\pos_receipt_model.dart:36 case PaymentMethod.creditPayLater:
+lib\models\pos_receipt_model.dart:37 return 'Invoice / Pay Later';
+lib\models\pos_receipt_model.dart:41 bool get isCredit => this == PaymentMethod.creditPayLater;
+lib\models\pos_receipt_model.dart:44 class ReceiptLineItem {
+lib\models\pos_receipt_model.dart:55 const ReceiptLineItem({
+lib\models\pos_receipt_model.dart:72 MoneyAmount unitPriceMoney(String currencyCode) =>
+lib\models\pos_receipt_model.dart:73 MoneyAmount(amount: unitPrice, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:74 MoneyAmount lineTotalMoney(String currencyCode) =>
+lib\models\pos_receipt_model.dart:75 MoneyAmount(amount: lineTotal, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:90 factory ReceiptLineItem.fromMap(Map<String, dynamic> m) => ReceiptLineItem(
+lib\models\pos_receipt_model.dart:95 unitPrice: CurrencyNeutralAdapter.readAmount(
+lib\models\pos_receipt_model.dart:109 class PosReceiptModel {
+lib\models\pos_receipt_model.dart:111 final String receiptNumber;
+lib\models\pos_receipt_model.dart:114 final String branchId;
+lib\models\pos_receipt_model.dart:115 final String branchName;
+lib\models\pos_receipt_model.dart:116 final String cashierName;
+lib\models\pos_receipt_model.dart:117 final String? cashierUserId;
+lib\models\pos_receipt_model.dart:118 final String? cashierEmployeeId;
+lib\models\pos_receipt_model.dart:122 final List<ReceiptLineItem> items;
+lib\models\pos_receipt_model.dart:124 final double discountAmount;
+lib\models\pos_receipt_model.dart:125 final String? discountLabel;
+lib\models\pos_receipt_model.dart:126 final double taxRatePercent;
+lib\models\pos_receipt_model.dart:127 final double taxAmount;
+lib\models\pos_receipt_model.dart:128 final bool taxInclusive;
+lib\models\pos_receipt_model.dart:130 final PaymentMethod paymentMethod;
+lib\models\pos_receipt_model.dart:131 final ReceiptStatus status;
+lib\models\pos_receipt_model.dart:133 final String? receiptSignature;
+lib\models\pos_receipt_model.dart:134 final bool synced;
+lib\models\pos_receipt_model.dart:135 final DateTime? syncedAt;
+lib\models\pos_receipt_model.dart:136 final String currencyCode;
+lib\models\pos_receipt_model.dart:137 final String? refundOfReceiptNumber;
+lib\models\pos_receipt_model.dart:140 const PosReceiptModel({
+lib\models\pos_receipt_model.dart:142 required this.receiptNumber,
+lib\models\pos_receipt_model.dart:145 required this.branchId,
+lib\models\pos_receipt_model.dart:146 required this.branchName,
+lib\models\pos_receipt_model.dart:147 required this.cashierName,
+lib\models\pos_receipt_model.dart:148 this.cashierUserId,
+lib\models\pos_receipt_model.dart:149 this.cashierEmployeeId,
+lib\models\pos_receipt_model.dart:156 double? discountAmount,
+lib\models\pos_receipt_model.dart:157 double? discountUGX,
+lib\models\pos_receipt_model.dart:158 this.discountLabel,
+lib\models\pos_receipt_model.dart:159 this.taxRatePercent = 0,
+lib\models\pos_receipt_model.dart:160 this.taxAmount = 0,
+lib\models\pos_receipt_model.dart:161 this.taxInclusive = false,
+lib\models\pos_receipt_model.dart:164 this.paymentMethod = PaymentMethod.cash,
+lib\models\pos_receipt_model.dart:165 this.status = ReceiptStatus.completed,
+lib\models\pos_receipt_model.dart:167 this.receiptSignature,
+lib\models\pos_receipt_model.dart:168 this.synced = false,
+lib\models\pos_receipt_model.dart:169 this.syncedAt,
+lib\models\pos_receipt_model.dart:170 this.currencyCode = 'USD',
+lib\models\pos_receipt_model.dart:171 this.refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:174 discountAmount = discountAmount ?? discountUGX ?? 0.0,
+lib\models\pos_receipt_model.dart:178 double get discountUGX => discountAmount;
+lib\models\pos_receipt_model.dart:182 MoneyAmount(amount: subtotal, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:183 MoneyAmount get discountMoney =>
+lib\models\pos_receipt_model.dart:184 MoneyAmount(amount: discountAmount, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:186 MoneyAmount(amount: finalTotal, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:188 bool get isCreditSale => paymentMethod == PaymentMethod.creditPayLater;
+lib\models\pos_receipt_model.dart:190 PosReceiptSecurityService.verifyReceiptSignature(this);
+lib\models\pos_receipt_model.dart:192 PosReceiptSecurityService.maskPhoneForReceipt(customerPhone);
+lib\models\pos_receipt_model.dart:198 '$_verifyBaseUrl/verify/${Uri.encodeComponent(receiptNumber)}';
+lib\models\pos_receipt_model.dart:200 PosReceiptModel copyWith({
+lib\models\pos_receipt_model.dart:201 ReceiptStatus? status,
+lib\models\pos_receipt_model.dart:203 String? receiptSignature,
+lib\models\pos_receipt_model.dart:204 bool? synced,
+lib\models\pos_receipt_model.dart:205 DateTime? syncedAt,
+lib\models\pos_receipt_model.dart:206 }) => PosReceiptModel(
+lib\models\pos_receipt_model.dart:208 receiptNumber: receiptNumber,
+lib\models\pos_receipt_model.dart:211 branchId: branchId,
+lib\models\pos_receipt_model.dart:212 branchName: branchName,
+lib\models\pos_receipt_model.dart:213 cashierName: cashierName,
+lib\models\pos_receipt_model.dart:214 cashierUserId: cashierUserId,
+lib\models\pos_receipt_model.dart:215 cashierEmployeeId: cashierEmployeeId,
+lib\models\pos_receipt_model.dart:221 discountAmount: discountAmount,
+lib\models\pos_receipt_model.dart:222 discountLabel: discountLabel,
+lib\models\pos_receipt_model.dart:223 taxRatePercent: taxRatePercent,
+lib\models\pos_receipt_model.dart:224 taxAmount: taxAmount,
+lib\models\pos_receipt_model.dart:225 taxInclusive: taxInclusive,
+lib\models\pos_receipt_model.dart:227 paymentMethod: paymentMethod,
+lib\models\pos_receipt_model.dart:230 receiptSignature: receiptSignature ?? this.receiptSignature,
+lib\models\pos_receipt_model.dart:231 synced: synced ?? this.synced,
+lib\models\pos_receipt_model.dart:232 syncedAt: syncedAt ?? this.syncedAt,
+lib\models\pos_receipt_model.dart:233 currencyCode: currencyCode,
+lib\models\pos_receipt_model.dart:234 refundOfReceiptNumber: refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:240 'receiptNumber': receiptNumber,
+lib\models\pos_receipt_model.dart:243 'branchId': branchId,
+lib\models\pos_receipt_model.dart:244 'branchName': branchName,
+lib\models\pos_receipt_model.dart:245 'cashierName': cashierName,
+lib\models\pos_receipt_model.dart:246 'cashierUserId': cashierUserId,
+lib\models\pos_receipt_model.dart:247 'cashierEmployeeId': cashierEmployeeId,
+lib\models\pos_receipt_model.dart:254 'discountAmount': discountAmount,
+lib\models\pos_receipt_model.dart:255 'discountUGX': discountAmount,
+lib\models\pos_receipt_model.dart:256 'discountLabel': discountLabel,
+lib\models\pos_receipt_model.dart:257 'taxRatePercent': taxRatePercent,
+lib\models\pos_receipt_model.dart:258 'taxAmount': taxAmount,
+lib\models\pos_receipt_model.dart:259 'taxInclusive': taxInclusive,
+lib\models\pos_receipt_model.dart:262 'paymentMethod': paymentMethod.index,
+lib\models\pos_receipt_model.dart:263 'paymentMethodName': paymentMethod.name,
+lib\models\pos_receipt_model.dart:267 'receiptSignature': receiptSignature,
+lib\models\pos_receipt_model.dart:268 'synced': synced,
+lib\models\pos_receipt_model.dart:269 'syncedAt': syncedAt?.toIso8601String(),
+lib\models\pos_receipt_model.dart:270 'currencyCode': currencyCode,
+lib\models\pos_receipt_model.dart:271 'refundOfReceiptNumber': refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:275 factory PosReceiptModel.fromMap(
+lib\models\pos_receipt_model.dart:277 String fallbackCurrency = 'USD',
+lib\models\pos_receipt_model.dart:279 final pmName = m['paymentMethodName'] as String?;
+lib\models\pos_receipt_model.dart:280 final pmIdx = (m['paymentMethod'] as int?) ?? 0;
+lib\models\pos_receipt_model.dart:282 ? PaymentMethod.values.firstWhere(
+lib\models\pos_receipt_model.dart:285 PaymentMethod.values[pmIdx.clamp(
+lib\models\pos_receipt_model.dart:287 PaymentMethod.values.length - 1,
+lib\models\pos_receipt_model.dart:290 : PaymentMethod.values[pmIdx.clamp(0, PaymentMethod.values.length - 1)];
+lib\models\pos_receipt_model.dart:294 ? ReceiptStatus.values.firstWhere(
+lib\models\pos_receipt_model.dart:297 ReceiptStatus.values[stIdx.clamp(
+lib\models\pos_receipt_model.dart:299 ReceiptStatus.values.length - 1,
+lib\models\pos_receipt_model.dart:302 : ReceiptStatus.values[stIdx.clamp(0, ReceiptStatus.values.length - 1)];
+lib\models\pos_receipt_model.dart:303 return PosReceiptModel(
+lib\models\pos_receipt_model.dart:305 receiptNumber: m['receiptNumber'] as String,
+lib\models\pos_receipt_model.dart:308 branchId: m['branchId'] as String,
+lib\models\pos_receipt_model.dart:309 branchName: (m['branchName'] as String?) ?? 'Main Branch',
+lib\models\pos_receipt_model.dart:310 cashierName: (m['cashierName'] as String?) ?? 'Staff',
+lib\models\pos_receipt_model.dart:311 cashierUserId: m['cashierUserId'] as String?,
+lib\models\pos_receipt_model.dart:312 cashierEmployeeId: m['cashierEmployeeId'] as String?,
+lib\models\pos_receipt_model.dart:317 .map((e) => ReceiptLineItem.fromMap(e as Map<String, dynamic>))
+lib\models\pos_receipt_model.dart:319 subtotal: CurrencyNeutralAdapter.readAmount(
+lib\models\pos_receipt_model.dart:324 discountAmount: CurrencyNeutralAdapter.readAmount(
+lib\models\pos_receipt_model.dart:326 neutralKey: 'discountAmount',
+lib\models\pos_receipt_model.dart:327 legacyKeys: const ['discountUGX'],
+lib\models\pos_receipt_model.dart:329 discountLabel: m['discountLabel'] as String?,
+lib\models\pos_receipt_model.dart:330 taxRatePercent: (m['taxRatePercent'] as num?)?.toDouble() ?? 0,
+lib\models\pos_receipt_model.dart:331 taxAmount: (m['taxAmount'] as num?)?.toDouble() ?? 0,
+lib\models\pos_receipt_model.dart:332 taxInclusive: (m['taxInclusive'] as bool?) ?? false,
+lib\models\pos_receipt_model.dart:333 finalTotal: CurrencyNeutralAdapter.readAmount(
+lib\models\pos_receipt_model.dart:338 paymentMethod: resolvedPm,
+lib\models\pos_receipt_model.dart:341 receiptSignature: m['receiptSignature'] as String?,
+lib\models\pos_receipt_model.dart:342 synced: (m['synced'] as bool?) ?? false,
+lib\models\pos_receipt_model.dart:343 syncedAt: m['syncedAt'] != null
+lib\models\pos_receipt_model.dart:344 ? DateTime.tryParse(m['syncedAt'].toString())
+lib\models\pos_receipt_model.dart:346 currencyCode: CurrencyNeutralAdapter.readCurrency(
+lib\models\pos_receipt_model.dart:348 fallbackCurrency: fallbackCurrency,
+lib\models\pos_receipt_model.dart:350 refundOfReceiptNumber: m['refundOfReceiptNumber'] as String?,
+lib\models\pos_receipt_model.dart:366 String? preferredLocale;
+lib\models\pos_receipt_model.dart:378 this.preferredLocale,
+lib\models\pos_receipt_model.dart:386 MoneyAmount totalSpentMoney(String currencyCode) =>
+lib\models\pos_receipt_model.dart:387 MoneyAmount(amount: totalSpent, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:388 MoneyAmount creditBalanceMoney(String currencyCode) =>
+lib\models\pos_receipt_model.dart:389 MoneyAmount(amount: creditBalance, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:401 'preferredLocale': preferredLocale,
+lib\models\pos_receipt_model.dart:409 totalSpent: CurrencyNeutralAdapter.readAmount(
+lib\models\pos_receipt_model.dart:414 creditBalance: CurrencyNeutralAdapter.readAmount(
+lib\models\pos_receipt_model.dart:421 preferredLocale: m['preferredLocale'] as String?,
+lib\repositories\marketplace\marketplace_persistence_repository.dart:6 class MarketplacePersistenceRepository {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:9 if (Firebase.apps.isEmpty) return null;
+lib\repositories\marketplace\marketplace_persistence_repository.dart:10 return FirebaseFirestore.instance;
+lib\repositories\marketplace\marketplace_persistence_repository.dart:12 return null;
+lib\repositories\marketplace\marketplace_persistence_repository.dart:16 static Future<void> saveDeveloperIdentity(DeveloperIdentity identity) async {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:18 if (db == null) return;
+lib\repositories\marketplace\marketplace_persistence_repository.dart:25 static Future<void> saveMarketplaceApp(MarketplaceAppListing app) async {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:27 if (db == null) return;
+lib\repositories\marketplace\marketplace_persistence_repository.dart:45 static Future<void> saveAppCertification(AppSecurityCertification cert) async {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:47 if (db == null) return;
+lib\repositories\marketplace\marketplace_persistence_repository.dart:69 }) async {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:71 if (db == null) return;
+lib\repositories\marketplace\marketplace_persistence_repository.dart:80 static Future loadDeveloperIdentities() async {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:82 if (db == null) return const [];
+lib\repositories\marketplace\marketplace_persistence_repository.dart:84 return snap.docs.map((d) => DeveloperIdentity.fromMap(d.data())).toList();
+lib\repositories\marketplace\marketplace_persistence_repository.dart:87 static Future<List<MarketplaceAppListing>> loadMarketplaceApps() async {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:89 if (db == null) return const [];
+lib\repositories\marketplace\marketplace_persistence_repository.dart:91 return snap.docs.map((doc) {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:98 return MarketplaceAppListing(
+lib\services\exports\receipt_print_service.dart:9 import 'package:printing/printing.dart';
+lib\services\exports\receipt_print_service.dart:13 import '../../core/utils/currency_service.dart';
+lib\services\exports\receipt_print_service.dart:15 import '../../models/pos_receipt_model.dart';
+lib\services\exports\receipt_print_service.dart:18 class ReceiptPrintService {
+lib\services\exports\receipt_print_service.dart:22 String? currencyCode,
+lib\services\exports\receipt_print_service.dart:24 final code = currencyCode?.trim().toUpperCase();
+lib\services\exports\receipt_print_service.dart:26 return NumberFormat.currency(
+lib\services\exports\receipt_print_service.dart:27 locale: 'en_US',
+lib\services\exports\receipt_print_service.dart:33 return CurrencyService.format(amount, code);
+lib\services\exports\receipt_print_service.dart:35 return '${NumberFormat('#,##0', 'en_US').format(amount)} UGX';
+lib\services\exports\receipt_print_service.dart:38 static String buildWhatsAppReceiptText({
+lib\services\exports\receipt_print_service.dart:40 required PosReceiptModel receipt,
+lib\services\exports\receipt_print_service.dart:46 (receipt.currencyCode.isEmpty ||
+lib\services\exports\receipt_print_service.dart:47 (receipt.currencyCode == 'UGX' && business.currencyCode != 'UGX'))
+lib\services\exports\receipt_print_service.dart:48 ? business.currencyCode
+lib\services\exports\receipt_print_service.dart:49 : receipt.currencyCode;
+lib\services\exports\receipt_print_service.dart:54 : '*BUSINESS RECEIPT - ${brand.toUpperCase()} (${receipt.branchName})*',
+lib\services\exports\receipt_print_service.dart:56 buf.writeln('Receipt #: ${receipt.receiptNumber}');
+lib\services\exports\receipt_print_service.dart:58 'Date: ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}',
+lib\services\exports\receipt_print_service.dart:60 buf.writeln('Cashier: ${receipt.cashierName}');
+lib\services\exports\receipt_print_service.dart:62 'Customer: ${receipt.customerName}${receipt.maskedCustomerPhone.isNotEmpty ? " (${receipt.maskedCustomerPhone})" : ""}',
+lib\services\exports\receipt_print_service.dart:65 for (final line in receipt.items) {
+lib\services\exports\receipt_print_service.dart:67 '${line.quantity}x ${line.name} @ ${formatAmount(line.unitPriceUGX, isGlobal: isGlobal, currencyCode: curr)} = ${formatAmount(line.lineTotalUGX, isGlobal: isGlobal, currencyCode: curr)}',
+lib\services\exports\receipt_print_service.dart:75 'Subtotal: ${formatAmount(receipt.subtotalUGX, isGlobal: isGlobal, currencyCode: curr)}',
+lib\services\exports\receipt_print_service.dart:77 if (receipt.discountUGX > 0) {
+lib\services\exports\receipt_print_service.dart:79 'Discount (${receipt.discountLabel ?? "Promo"}): -${formatAmount(receipt.discountUGX, isGlobal: isGlobal, currencyCode: curr)}',
+lib\services\exports\receipt_print_service.dart:82 if (receipt.taxAmount > 0) {
+lib\services\exports\receipt_print_service.dart:84 'VAT/Tax (${receipt.taxRatePercent.toStringAsFixed(1)}%): ${formatAmount(receipt.taxAmount, isGlobal: isGlobal, currencyCode: curr)}',
+lib\services\exports\receipt_print_service.dart:88 '*TOTAL PAID: ${formatAmount(receipt.finalTotalUGX, isGlobal: isGlobal, currencyCode: curr)}*',
+lib\services\exports\receipt_print_service.dart:91 'Payment Method: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}',
+lib\services\exports\receipt_print_service.dart:93 if (receipt.receiptSignature != null) {
+lib\services\exports\receipt_print_service.dart:94 buf.writeln('Verification Sig: ${receipt.receiptSignature}');
+lib\services\exports\receipt_print_service.dart:96 if (receipt.isCreditSale) buf.writeln('STATUS: CREDIT / PAY LATER DUE');
+lib\services\exports\receipt_print_service.dart:98 buf.writeln('Digital Receipt & Product Passport: ${receipt.qrPassportUrl}');
+lib\services\exports\receipt_print_service.dart:99 buf.writeln(policy.receiptFooter);
+lib\services\exports\receipt_print_service.dart:100 return buf.toString();
+lib\services\exports\receipt_print_service.dart:103 static Future<Uint8List> buildReceiptPdfBytes({
+lib\services\exports\receipt_print_service.dart:105 required PosReceiptModel receipt,
+lib\services\exports\receipt_print_service.dart:107 }) async {
+lib\services\exports\receipt_print_service.dart:114 (receipt.currencyCode.isEmpty ||
+lib\services\exports\receipt_print_service.dart:115 (receipt.currencyCode == 'UGX' && business.currencyCode != 'UGX'))
+lib\services\exports\receipt_print_service.dart:116 ? business.currencyCode
+lib\services\exports\receipt_print_service.dart:117 : receipt.currencyCode;
+lib\services\exports\receipt_print_service.dart:123 return pw.Column(
+lib\services\exports\receipt_print_service.dart:130 : 'BUSINESS RECEIPT - ${brand.toUpperCase()}',
+lib\services\exports\receipt_print_service.dart:141 : receipt.branchName,
+lib\services\exports\receipt_print_service.dart:153 'Receipt: ${receipt.receiptNumber}',
+lib\services\exports\receipt_print_service.dart:160 'Date: ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}',
+lib\services\exports\receipt_print_service.dart:164 'Served By: ${receipt.cashierName}',
+lib\services\exports\receipt_print_service.dart:168 'Customer: ${receipt.customerName}${receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty ? " (${receipt.customerPhone})" : ""}',
+lib\services\exports\receipt_print_service.dart:172 ...receipt.items.map(
+lib\services\exports\receipt_print_service.dart:191 currencyCode: curr,
+lib\services\exports\receipt_print_service.dart:225 receipt.subtotalUGX,
+lib\services\exports\receipt_print_service.dart:227 currencyCode: curr,
+lib\services\exports\receipt_print_service.dart:233 if (receipt.discountUGX > 0)
+lib\services\exports\receipt_print_service.dart:238 'Discount (${receipt.discountLabel ?? "Off"}):',
+lib\services\exports\receipt_print_service.dart:242 '-${formatAmount(receipt.discountUGX, isGlobal: isGlobal, currencyCode: curr)}',
+lib\services\exports\receipt_print_service.dart:260 receipt.finalTotalUGX,
+lib\services\exports\receipt_print_service.dart:262 currencyCode: curr,
+lib\services\exports\receipt_print_service.dart:273 'Payment: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}',
+lib\services\exports\receipt_print_service.dart:282 policy.receiptFooter,
+lib\services\exports\receipt_print_service.dart:298 return pdf.save();
+lib\services\exports\receipt_print_service.dart:301 static Future<void> printReceiptPdf({
+lib\services\exports\receipt_print_service.dart:303 required PosReceiptModel receipt,
+lib\services\exports\receipt_print_service.dart:305 }) async {
+lib\services\exports\receipt_print_service.dart:306 final bytes = await buildReceiptPdfBytes(
+lib\services\exports\receipt_print_service.dart:308 receipt: receipt,
+lib\services\exports\receipt_print_service.dart:311 await Printing.layoutPdf(
+lib\services\exports\receipt_print_service.dart:312 name: 'Receipt_${receipt.receiptNumber}',
+lib\services\exports\receipt_print_service.dart:313 onLayout: (PdfPageFormat format) async => bytes,
+lib\services\exports\receipt_print_service.dart:317 static Future<void> shareReceiptPdf({
+lib\services\exports\receipt_print_service.dart:319 required PosReceiptModel receipt,
+lib\services\exports\receipt_print_service.dart:321 }) async {
+lib\services\exports\receipt_print_service.dart:322 final bytes = await buildReceiptPdfBytes(
+lib\services\exports\receipt_print_service.dart:324 receipt: receipt,
+lib\services\exports\receipt_print_service.dart:327 await Printing.sharePdf(
+lib\services\exports\receipt_print_service.dart:329 filename: 'Receipt_${receipt.receiptNumber}.pdf',
+lib\services\exports\receipt_print_service.dart:335 String currencyCode = 'UGX',
+lib\services\exports\receipt_print_service.dart:337 return GlobalPhoneNormalizationEngine.normalize(
+lib\services\exports\receipt_print_service.dart:339 currencyCode: currencyCode,
+lib\services\exports\receipt_print_service.dart:343 static String buildLocalizedWhatsAppReceiptText({
+lib\services\exports\receipt_print_service.dart:345 required PosReceiptModel receipt,
+lib\services\exports\receipt_print_service.dart:350 return buildWhatsAppReceiptText(
+lib\services\exports\receipt_print_service.dart:352 receipt: receipt,
+lib\services\exports\receipt_print_service.dart:358 (receipt.currencyCode.isEmpty ||
+lib\services\exports\receipt_print_service.dart:359 (receipt.currencyCode == 'UGX' && business.currencyCode != 'UGX'))
+lib\services\exports\receipt_print_service.dart:360 ? business.currencyCode
+lib\services\exports\receipt_print_service.dart:361 : receipt.currencyCode;
+lib\services\exports\receipt_print_service.dart:365 ).format(receipt.createdAt);
+lib\services\exports\receipt_print_service.dart:367 receipt.finalTotalUGX,
+lib\services\exports\receipt_print_service.dart:369 currencyCode: curr,
+lib\services\exports\receipt_print_service.dart:372 templateKey: 'receipt_legal_footer',
+lib\services\exports\receipt_print_service.dart:378 buf.writeln('Nambari ya Risiti: ${receipt.receiptNumber}');
+lib\services\exports\receipt_print_service.dart:380 buf.writeln('Mteja: ${receipt.customerName}');
+lib\services\exports\receipt_print_service.dart:382 for (final line in receipt.items) {
+lib\services\exports\receipt_print_service.dart:386 currencyCode: curr,
+lib\services\exports\receipt_print_service.dart:394 return buf.toString();
+lib\services\exports\receipt_print_service.dart:399 buf.writeln('Ennamba ya Lisiiti: ${receipt.receiptNumber}');
+lib\services\exports\receipt_print_service.dart:401 buf.writeln('Kasitoma: ${receipt.customerName}');
+lib\services\exports\receipt_print_service.dart:403 for (final line in receipt.items) {
+lib\services\exports\receipt_print_service.dart:407 currencyCode: curr,
+lib\services\exports\receipt_print_service.dart:415 return buf.toString();
+lib\services\exports\receipt_print_service.dart:418 final refIso = BidiTextIsolator.isolateLtr(receipt.receiptNumber);
+lib\services\exports\receipt_print_service.dart:425 buf.writeln('العميل: ${receipt.customerName}');
+lib\services\exports\receipt_print_service.dart:427 for (final line in receipt.items) {
+lib\services\exports\receipt_print_service.dart:429 formatAmount(line.lineTotalUGX, isGlobal: isGlobal, currencyCode: curr),
+lib\services\exports\receipt_print_service.dart:437 return buf.toString();
+lib\services\exports\receipt_print_service.dart:440 static Future<Uint8List> buildArabicRtlReceiptPdfBytes({
+lib\services\exports\receipt_print_service.dart:442 required PosReceiptModel receipt,
+lib\services\exports\receipt_print_service.dart:444 }) async {
+lib\services\exports\receipt_print_service.dart:455 (receipt.currencyCode.isEmpty ||
+lib\services\exports\receipt_print_service.dart:456 (receipt.currencyCode == 'UGX' && business.currencyCode != 'UGX'))
+lib\services\exports\receipt_print_service.dart:457 ? business.currencyCode
+lib\services\exports\receipt_print_service.dart:458 : receipt.currencyCode;
+lib\services\exports\receipt_print_service.dart:460 receipt.finalTotalUGX,
+lib\services\exports\receipt_print_service.dart:462 currencyCode: curr,
+lib\services\exports\receipt_print_service.dart:465 templateKey: 'receipt_legal_footer',
+lib\services\exports\receipt_print_service.dart:481 return pw.Directionality(
+lib\services\exports\receipt_print_service.dart:515 receipt.receiptNumber,
+lib\services\exports\receipt_print_service.dart:529 receipt.customerName,
+lib\services\exports\receipt_print_service.dart:539 for (final item in receipt.items)
+lib\services\exports\receipt_print_service.dart:551 currencyCode: curr,
+lib\services\exports\receipt_print_service.dart:593 child: pw.BarcodeWidget(
+lib\services\exports\receipt_print_service.dart:594 barcode: pw.Barcode.qrCode(),
+lib\services\exports\receipt_print_service.dart:596 'TMG|${receipt.receiptNumber}|$curr|$totalStr|${receipt.receiptSignature ?? "UNSIGNED"}',
+lib\services\exports\receipt_print_service.dart:613 return doc.save();
+lib\services\governance\tenant_governance_repository.dart:1 import 'dart:async';
+lib\services\governance\tenant_governance_repository.dart:5 import '../../models/auth_session_context.dart';
+lib\services\governance\tenant_governance_repository.dart:17 /// Tenant-scoped, session-enforced governance & collaboration repository
+lib\services\governance\tenant_governance_repository.dart:18 /// backed by Hive offline persistence and Firestore write-through sync.
+lib\services\governance\tenant_governance_repository.dart:19 class TenantGovernanceRepository {
+lib\services\governance\tenant_governance_repository.dart:36 final Map<String, Map<String, ExternalSessionTelemetry>> _telemetryByTenant = {};
+lib\services\governance\tenant_governance_repository.dart:46 Future<void> rehydrateFromStorage() async {
+lib\services\governance\tenant_governance_repository.dart:47 if (inMemoryOnly) return;
+lib\services\governance\tenant_governance_repository.dart:133 ) async {
+lib\services\governance\tenant_governance_repository.dart:201 /// Subscribes to live multi-branch Firestore updates for the active tenant.
+lib\services\governance\tenant_governance_repository.dart:202 StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? startRealtimeTenantSync(
+lib\services\governance\tenant_governance_repository.dart:203 AuthSessionContext session, {
+lib\services\governance\tenant_governance_repository.dart:206 if (firestore == null) return null;
+lib\services\governance\tenant_governance_repository.dart:207 final tenantId = session.tenantId;
+lib\services\governance\tenant_governance_repository.dart:215 .listen((snap) async {
+lib\services\governance\tenant_governance_repository.dart:217 if (data == null || data.isEmpty) return;
+lib\services\governance\tenant_governance_repository.dart:222 return sub;
+lib\services\governance\tenant_governance_repository.dart:225 Future<void> stopRealtimeTenantSync(String tenantId) async {
+lib\services\governance\tenant_governance_repository.dart:230 Future<void> disposeRealtimeSync() async {
+lib\services\governance\tenant_governance_repository.dart:238 Future<void> _persistTenant(String tenantId) async {
+lib\services\governance\tenant_governance_repository.dart:239 if (inMemoryOnly) return;
+lib\services\governance\tenant_governance_repository.dart:274 // Offline-first: local Hive write already committed
+lib\services\governance\tenant_governance_repository.dart:279 // ---- Automatic Tenant-Isolated Query Methods (Always Scoped to session.tenantId) ----
+lib\services\governance\tenant_governance_repository.dart:280 List<DocumentWorkflow> workflowsForSession(AuthSessionContext session) =>
+lib\services\governance\tenant_governance_repository.dart:281 List.unmodifiable(_workflowsByTenant[session.tenantId] ?? const []);
+lib\services\governance\tenant_governance_repository.dart:282 List<DocumentSignature> signaturesForSession(AuthSessionContext session) =>
+lib\services\governance\tenant_governance_repository.dart:283 List.unmodifiable(_signaturesByTenant[session.tenantId] ?? const []);
+lib\services\governance\tenant_governance_repository.dart:284 List<AuditEntry> auditTrailForSession(AuthSessionContext session) =>
+lib\services\governance\tenant_governance_repository.dart:285 List.unmodifiable(_auditByTenant[session.tenantId] ?? const []);
+lib\services\governance\tenant_governance_repository.dart:286 List<DocumentShareGrant> shareGrantsForSession(AuthSessionContext session) =>
+lib\services\governance\tenant_governance_repository.dart:287 List.unmodifiable(_grantsByTenant[session.tenantId] ?? const []);
+lib\services\governance\tenant_governance_repository.dart:288 List<DocumentComment> commentsForSession(AuthSessionContext session) =>
+lib\services\governance\tenant_governance_repository.dart:289 List.unmodifiable(_commentsByTenant[session.tenantId] ?? const []);
+lib\services\governance\tenant_governance_repository.dart:290 List<CollaborationSpace> spacesForSession(AuthSessionContext session) =>
+lib\services\governance\tenant_governance_repository.dart:291 List.unmodifiable(_spacesByTenant[session.tenantId] ?? const []);
+lib\services\governance\tenant_governance_repository.dart:293 AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:296 _retentionByTenant[session.tenantId]?[documentId];
+lib\services\governance\tenant_governance_repository.dart:298 AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:302 _versionsByTenant[session.tenantId]?[documentId] ?? const [],
+lib\services\governance\tenant_governance_repository.dart:305 AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:308 _matrixByTenant[session.tenantId]?[workflowId];
+lib\services\governance\tenant_governance_repository.dart:311 bool verifyAuditChainForSession(AuthSessionContext session) {
+lib\services\governance\tenant_governance_repository.dart:312 final entries = _auditByTenant[session.tenantId] ?? const [];
+lib\services\governance\tenant_governance_repository.dart:315 if (entry.previousHash != expectedPrev) return false;
+lib\services\governance\tenant_governance_repository.dart:316 if (!entry.hasValidHash()) return false;
+lib\services\governance\tenant_governance_repository.dart:319 return true;
+lib\services\governance\tenant_governance_repository.dart:323 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:330 session: session,
+lib\services\governance\tenant_governance_repository.dart:339 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:345 final spec = TmgDynamicQuotaService.resolveTier(session.tierKey);
+lib\services\governance\tenant_governance_repository.dart:347 return;
+lib\services\governance\tenant_governance_repository.dart:349 final list = _auditByTenant.putIfAbsent(session.tenantId, () => []);
+lib\services\governance\tenant_governance_repository.dart:355 'tenantId': session.tenantId,
+lib\services\governance\tenant_governance_repository.dart:363 performedBy: session.uid,
+lib\services\governance\tenant_governance_repository.dart:371 // ---- Session-Enforced Governance & Collaboration Operations ----
+lib\services\governance\tenant_governance_repository.dart:373 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:376 }) async {
+lib\services\governance\tenant_governance_repository.dart:377 if (session.isExternal) {
+lib\services\governance\tenant_governance_repository.dart:379 session: session,
+lib\services\governance\tenant_governance_repository.dart:385 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:386 return const GovernanceActionResult<DocumentVersion>(
+lib\services\governance\tenant_governance_repository.dart:388 error: 'External sessions cannot create document versions.',
+lib\services\governance\tenant_governance_repository.dart:392 _versionsByTenant.putIfAbsent(session.tenantId, () => {});
+lib\services\governance\tenant_governance_repository.dart:401 createdBy: session.uid,
+lib\services\governance\tenant_governance_repository.dart:406 session: session,
+lib\services\governance\tenant_governance_repository.dart:415 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:416 return GovernanceActionResult<DocumentVersion>(success: true, data: version);
+lib\services\governance\tenant_governance_repository.dart:420 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:425 }) async {
+lib\services\governance\tenant_governance_repository.dart:426 if (session.isExternal) {
+lib\services\governance\tenant_governance_repository.dart:427 return const GovernanceActionResult<DocumentWorkflow>(
+lib\services\governance\tenant_governance_repository.dart:429 error: 'External sessions cannot submit workflows.',
+lib\services\governance\tenant_governance_repository.dart:432 final spec = TmgDynamicQuotaService.resolveTier(session.tierKey);
+lib\services\governance\tenant_governance_repository.dart:434 return GovernanceActionResult<DocumentWorkflow>(
+lib\services\governance\tenant_governance_repository.dart:441 final wfs = _workflowsByTenant.putIfAbsent(session.tenantId, () => []);
+lib\services\governance\tenant_governance_repository.dart:447 submittedBy: session.uid,
+lib\services\governance\tenant_governance_repository.dart:458 _matrixByTenant.putIfAbsent(session.tenantId, () => {})[wf.id] = matrixState;
+lib\services\governance\tenant_governance_repository.dart:460 session: session,
+lib\services\governance\tenant_governance_repository.dart:470 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:471 return GovernanceActionResult<DocumentWorkflow>(success: true, data: wf);
+lib\services\governance\tenant_governance_repository.dart:474 /// Approves a workflow stage strictly using the session's verified titles & uid (preventing identity spoofing & self-approval).
+lib\services\governance\tenant_governance_repository.dart:476 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:478 }) async {
+lib\services\governance\tenant_governance_repository.dart:479 final wfs = _workflowsByTenant[session.tenantId] ?? [];
+lib\services\governance\tenant_governance_repository.dart:482 return const GovernanceActionResult<MultiStageApprovalState>(
+lib\services\governance\tenant_governance_repository.dart:488 if (wf.submittedBy == session.uid && !session.hasRole('administrator')) {
+lib\services\governance\tenant_governance_repository.dart:490 session: session,
+lib\services\governance\tenant_governance_repository.dart:496 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:497 return const GovernanceActionResult<MultiStageApprovalState>(
+lib\services\governance\tenant_governance_repository.dart:502 final matrixMap = _matrixByTenant[session.tenantId];
+lib\services\governance\tenant_governance_repository.dart:505 return const GovernanceActionResult<MultiStageApprovalState>(
+lib\services\governance\tenant_governance_repository.dart:510 if (currentMatrix.approvedByActors.contains(session.uid)) {
+lib\services\governance\tenant_governance_repository.dart:511 return const GovernanceActionResult<MultiStageApprovalState>(
+lib\services\governance\tenant_governance_repository.dart:517 .where((reqTitle) => session.hasTitle(reqTitle))
+lib\services\governance\tenant_governance_repository.dart:521 session: session,
+lib\services\governance\tenant_governance_repository.dart:528 'sessionTitles': session.titles.toList(),
+lib\services\governance\tenant_governance_repository.dart:531 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:532 return GovernanceActionResult<MultiStageApprovalState>(
+lib\services\governance\tenant_governance_repository.dart:535 'Session lacks required approval title (${currentMatrix.missingTitles.join(' or ')}).',
+lib\services\governance\tenant_governance_repository.dart:543 approvedByActors: [...currentMatrix.approvedByActors, session.uid],
+lib\services\governance\tenant_governance_repository.dart:550 approvedBy: session.uid,
+lib\services\governance\tenant_governance_repository.dart:555 session: session,
+lib\services\governance\tenant_governance_repository.dart:565 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:566 return GovernanceActionResult<MultiStageApprovalState>(success: true, data: nextState);
+lib\services\governance\tenant_governance_repository.dart:570 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:573 }) async {
+lib\services\governance\tenant_governance_repository.dart:574 final spec = TmgDynamicQuotaService.resolveTier(session.tierKey);
+lib\services\governance\tenant_governance_repository.dart:575 if (!spec.eSignatureEnabled || session.isExternal) {
+lib\services\governance\tenant_governance_repository.dart:576 return const GovernanceActionResult<DocumentSignature>(
+lib\services\governance\tenant_governance_repository.dart:578 error: 'Signature stamp not permitted for current session or tier.',
+lib\services\governance\tenant_governance_repository.dart:583 session.displayName.isNotEmpty ? session.displayName : session.uid;
+lib\services\governance\tenant_governance_repository.dart:586 signerId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:589 contentSnapshot: '${session.tenantId}:${document.title}:${document.extractedText}',
+lib\services\governance\tenant_governance_repository.dart:591 final sigs = _signaturesByTenant.putIfAbsent(session.tenantId, () => []);
+lib\services\governance\tenant_governance_repository.dart:595 signerId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:603 session: session,
+lib\services\governance\tenant_governance_repository.dart:609 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:610 return GovernanceActionResult<DocumentSignature>(success: true, data: sig);
+lib\services\governance\tenant_governance_repository.dart:614 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:617 }) async {
+lib\services\governance\tenant_governance_repository.dart:618 final spec = TmgDynamicQuotaService.resolveTier(session.tierKey);
+lib\services\governance\tenant_governance_repository.dart:619 if (!spec.retentionPoliciesEnabled || session.isExternal) {
+lib\services\governance\tenant_governance_repository.dart:620 return const GovernanceActionResult<RetentionPolicy>(
+lib\services\governance\tenant_governance_repository.dart:622 error: 'Retention policies not enabled for current session or tier.',
+lib\services\governance\tenant_governance_repository.dart:625 _retentionByTenant.putIfAbsent(session.tenantId, () => {})[document.id] =
+lib\services\governance\tenant_governance_repository.dart:628 session: session,
+lib\services\governance\tenant_governance_repository.dart:638 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:639 return GovernanceActionResult<RetentionPolicy>(success: true, data: policy);
+lib\services\governance\tenant_governance_repository.dart:643 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:649 }) async {
+lib\services\governance\tenant_governance_repository.dart:652 return GovernanceActionResult(success: false, error: commentErr);
+lib\services\governance\tenant_governance_repository.dart:654 final comments = _commentsByTenant.putIfAbsent(session.tenantId, () => <DocumentComment>[]);
+lib\services\governance\tenant_governance_repository.dart:661 authorId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:663 session.displayName.isNotEmpty ? session.displayName : session.uid,
+lib\services\governance\tenant_governance_repository.dart:664 isExternal: session.isExternal,
+lib\services\governance\tenant_governance_repository.dart:672 session: session,
+lib\services\governance\tenant_governance_repository.dart:683 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:684 return GovernanceActionResult(success: true, data: comment);
+lib\services\governance\tenant_governance_repository.dart:688 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:690 }) async {
+lib\services\governance\tenant_governance_repository.dart:691 if (session.isExternal) {
+lib\services\governance\tenant_governance_repository.dart:692 return const GovernanceActionResult(
+lib\services\governance\tenant_governance_repository.dart:697 final comments = _commentsByTenant[session.tenantId] ?? <DocumentComment>[];
+lib\services\governance\tenant_governance_repository.dart:700 return const GovernanceActionResult(
+lib\services\governance\tenant_governance_repository.dart:707 resolvedBy: session.uid,
+lib\services\governance\tenant_governance_repository.dart:713 session: session,
+lib\services\governance\tenant_governance_repository.dart:717 metadata: {'commentId': commentId, 'resolvedBy': session.uid},
+lib\services\governance\tenant_governance_repository.dart:720 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:721 return GovernanceActionResult(success: true, data: resolved);
+lib\services\governance\tenant_governance_repository.dart:725 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:729 }) async {
+lib\services\governance\tenant_governance_repository.dart:732 return GovernanceActionResult(success: false, error: nameErr);
+lib\services\governance\tenant_governance_repository.dart:734 final spaces = _spacesByTenant.putIfAbsent(session.tenantId, () => []);
+lib\services\governance\tenant_governance_repository.dart:737 tenantId: session.tenantId,
+lib\services\governance\tenant_governance_repository.dart:741 memberRoles: {session.uid: SpaceMemberRole.spaceAdmin},
+lib\services\governance\tenant_governance_repository.dart:745 session: session,
+lib\services\governance\tenant_governance_repository.dart:751 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:752 return GovernanceActionResult<CollaborationSpace>(success: true, data: space);
+lib\services\governance\tenant_governance_repository.dart:756 ExternalSessionTelemetry? telemetryForGrant(
+lib\services\governance\tenant_governance_repository.dart:757 AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:760 _telemetryByTenant[session.tenantId]?[grantId];
+lib\services\governance\tenant_governance_repository.dart:764 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:770 document.tenantId != session.tenantId) {
+lib\services\governance\tenant_governance_repository.dart:771 return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:773 actorId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:784 if (document.ownerId == session.uid) {
+lib\services\governance\tenant_governance_repository.dart:785 return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:787 actorId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:797 if (session.hasRole('administrator')) {
+lib\services\governance\tenant_governance_repository.dart:798 return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:800 actorId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:812 final spaces = _spacesByTenant[session.tenantId] ?? const [];
+lib\services\governance\tenant_governance_repository.dart:815 final memberRole = spaces[spaceIdx].memberRoles[session.uid];
+lib\services\governance\tenant_governance_repository.dart:819 return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:821 actorId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:831 return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:833 actorId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:843 return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:845 actorId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:860 final grants = (_grantsByTenant[session.tenantId] ?? const [])
+lib\services\governance\tenant_governance_repository.dart:864 g.recipientId == session.uid &&
+lib\services\governance\tenant_governance_repository.dart:869 return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:871 actorId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:886 return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:888 actorId: session.uid,
+lib\services\governance\tenant_governance_repository.dart:902 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:909 }) async {
+lib\services\governance\tenant_governance_repository.dart:912 return GovernanceActionResult(success: false, error: emailErr);
+lib\services\governance\tenant_governance_repository.dart:914 final access = checkDocumentAccess(session: session, document: document);
+lib\services\governance\tenant_governance_repository.dart:917 session: session,
+lib\services\governance\tenant_governance_repository.dart:923 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:924 return GovernanceActionResult<ExternalReviewerInviteResult>(
+lib\services\governance\tenant_governance_repository.dart:935 final grants = _grantsByTenant.putIfAbsent(session.tenantId, () => []);
+lib\services\governance\tenant_governance_repository.dart:943 grantedBy: session.uid,
+lib\services\governance\tenant_governance_repository.dart:949 final reviewUrl = '$appBaseUrl?tenantId=${session.tenantId}&docId=${document.id}&token=$rawToken';
+lib\services\governance\tenant_governance_repository.dart:951 tenantId: session.tenantId,
+lib\services\governance\tenant_governance_repository.dart:960 session: session,
+lib\services\governance\tenant_governance_repository.dart:970 await _persistTenant(session.tenantId);
+lib\services\governance\tenant_governance_repository.dart:971 return GovernanceActionResult<ExternalReviewerInviteResult>(
+lib\services\governance\tenant_governance_repository.dart:980 /// Validates an external magic link token, updates session telemetry (IP, fingerprint, viewCount), or logs MagicLinkFailed.
+lib\services\governance\tenant_governance_repository.dart:981 Future<GovernanceActionResult<AuthSessionContext>> authenticateExternalMagicLink({
+lib\services\governance\tenant_governance_repository.dart:986 String deviceFingerprint = 'unknown_device',
+lib\services\governance\tenant_governance_repository.dart:988 }) async {
+lib\services\governance\tenant_governance_repository.dart:998 final systemAuditSession = AuthSessionContext(
+lib\services\governance\tenant_governance_repository.dart:1005 session: systemAuditSession,
+lib\services\governance\tenant_governance_repository.dart:1007 entityType: 'external_session',
+lib\services\governance\tenant_governance_repository.dart:1012 'deviceFingerprint': deviceFingerprint,
+lib\services\governance\tenant_governance_repository.dart:1016 return const GovernanceActionResult<AuthSessionContext>(
+lib\services\governance\tenant_governance_repository.dart:1022 final tMap = _telemetryByTenant.putIfAbsent(tenantId, () => <String, ExternalSessionTelemetry>{});
+lib\services\governance\tenant_governance_repository.dart:1025 ? ExternalSessionTelemetry(
+lib\services\governance\tenant_governance_repository.dart:1033 lastDeviceFingerprint: deviceFingerprint,
+lib\services\governance\tenant_governance_repository.dart:1037 deviceFingerprint: deviceFingerprint,
+lib\services\governance\tenant_governance_repository.dart:1041 final extSession = AuthSessionContext(
+lib\services\governance\tenant_governance_repository.dart:1050 session: extSession,
+lib\services\governance\tenant_governance_repository.dart:1052 entityType: 'external_session',
+lib\services\governance\tenant_governance_repository.dart:1058 'deviceFingerprint': deviceFingerprint,
+lib\services\governance\tenant_governance_repository.dart:1062 return GovernanceActionResult<AuthSessionContext>(success: true, data: extSession);
+lib\services\governance\tenant_governance_repository.dart:1065 /// Session-enforced document deletion check with RetentionDeleteBlocked & AccessDenied security audit logging.
+lib\services\governance\tenant_governance_repository.dart:1067 required AuthSessionContext session,
+lib\services\governance\tenant_governance_repository.dart:1070 }) async {
+lib\services\governance\tenant_governance_repository.dart:1071 final access = checkDocumentAccess(session: session, document: document);
+lib\services\governance\tenant_governance_repository.dart:1072 if (!access.canDelete || session.isExternal) {
+
+=== POS TEST FILES ===
+test\phase108_crm_sales_pipeline_test.dart
+test\phase22_pos_and_inventory_governance_test.dart
+test\phase3_pos_inventory_hardening_test.dart
+test\phase4_production_fcm_payouts_deposits_test.dart
+test\pos_addtocart_catalog_sync_test.dart
+test\pos_branch_stock_and_photo_realtime_test.dart
+test\pos_cashier_modernization_test.dart
+test\pos_enterprise_audit_test.dart
+test\pos_mobile_keyboard_pin_regression_test.dart
+test\ai_document_quality\proposal_quality_test.dart

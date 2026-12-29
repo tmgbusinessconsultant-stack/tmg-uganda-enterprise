@@ -1,0 +1,788 @@
+﻿TMG ENTERPRISE REFUND AUDIT
+===========================
+Commit: 0255143
+Files scanned: 325
+
+=== refund ===
+lib\features\retail\pos_receipts_customers_sheet.dart:178 } else if (mode == 'REFUND_GUIDANCE') {
+lib\features\retail\pos_receipts_customers_sheet.dart:179 currentDraft = AiCustomerCommunicationAssistant.draftRefundGuidance(
+lib\features\retail\pos_receipts_customers_sheet.dart:282 value: 'REFUND_GUIDANCE',
+lib\features\retail\pos_receipts_customers_sheet.dart:283 child: Text('3. Refund Policy Guidance (Draft Only)'),
+lib\features\retail\pos_receipts_customers_sheet.dart:338 value: 'Refund Request',
+lib\features\retail\pos_receipts_customers_sheet.dart:339 child: Text('Refund Request'),
+lib\models\customer_marketplace_models.dart:8 refunded,
+lib\models\customer_marketplace_models.dart:201 final String? refundReason;
+lib\models\customer_marketplace_models.dart:221 this.refundReason,
+lib\models\customer_marketplace_models.dart:229 String? refundReason,
+lib\models\customer_marketplace_models.dart:247 refundReason: refundReason ?? this.refundReason,
+lib\models\domain_event_model.dart:5 saleRefunded('SALE_REFUNDED'),
+lib\models\inventory_v2_model.dart:69 final double refundAmountUGX;
+lib\models\inventory_v2_model.dart:84 required this.refundAmountUGX,
+lib\models\inventory_v2_model.dart:100 'refundAmountUGX': refundAmountUGX,
+lib\models\inventory_v2_model.dart:116 refundAmountUGX: (m['refundAmountUGX'] as num?)?.toDouble() ?? 0,
+lib\models\pos_receipt_model.dart:5 enum ReceiptStatus { completed, refunded, voided, cancelled }
+lib\models\pos_receipt_model.dart:152 final String? refundOfReceiptNumber;
+lib\models\pos_receipt_model.dart:187 this.refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:253 refundOfReceiptNumber: refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:291 'refundOfReceiptNumber': refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:375 refundOfReceiptNumber: m['refundOfReceiptNumber'] as String?,
+lib\models\partners\partner_wallet.dart:167 PartnerWallet refundWithdrawal({
+lib\models\partners\partner_wallet.dart:175 sourceCategory: 'WITHDRAWAL_REFUND',
+lib\services\offline\tmg_store.dart:1859 double get totalRefundsIssuedUGX =>
+lib\services\offline\tmg_store.dart:1860 saleReturns.fold<double>(0, (s, r) => s + r.refundAmountUGX);
+lib\services\offline\tmg_store.dart:1907 MoneyAmount get totalRefundsIssuedMoney =>
+lib\services\offline\tmg_store.dart:1908 MoneyAmount(amount: totalRefundsIssuedUGX, currencyCode: currencyCode);
+lib\services\offline\tmg_store.dart:4388 required double refundAmountUGX,
+lib\services\offline\tmg_store.dart:4397 if (quantityReturned <= 0 || refundAmountUGX < 0) {
+lib\services\offline\tmg_store.dart:4398 return 'Enter a valid return quantity and refund amount.';
+lib\services\offline\tmg_store.dart:4409 return 'Cannot refund a ${receipt.status.name.toUpperCase()} receipt.';
+lib\services\offline\tmg_store.dart:4436 final alreadyRefunded = allSaleReturns
+lib\services\offline\tmg_store.dart:4441 .fold<double>(0.0, (s, ret) => s + ret.refundAmountUGX);
+lib\services\offline\tmg_store.dart:4442 // FIX: PIN gate \u2014 worker refunds require supervisor/boss PIN
+lib\services\offline\tmg_store.dart:4445 // if (isWorkerRole && (supervisorPin == null || supervisorPin != activeBusiness.bossPin)) return 'Supervisor PIN approval is required for refunds.';
+lib\services\offline\tmg_store.dart:4446 // FIX: Over-refund ceiling
+lib\services\offline\tmg_store.dart:4447 // final remainingRefundable = receipt.totalAmountUGX - alreadyRefunded; // verify receipt total field name
+lib\services\offline\tmg_store.dart:4448 // if (refundAmountUGX > remainingRefundable + 0.01) return 'Refund (${formatMoney(refundAmountUGX)}) exceeds remaining refundable balance (${formatMoney(remainingRefundable)}).';
+lib\services\offline\tmg_store.dart:4449 if (alreadyRefunded + refundAmountUGX > receipt.finalTotalUGX + 0.01) {
+lib\services\offline\tmg_store.dart:4450 final remaining = (receipt.finalTotalUGX - alreadyRefunded).clamp(
+lib\services\offline\tmg_store.dart:4454 return 'Refund exceeds remaining refundable balance (${formatMoney(remaining)}).';
+lib\services\offline\tmg_store.dart:4456 if (alreadyRefunded + refundAmountUGX >= receipt.finalTotalUGX - 0.01) {
+lib\services\offline\tmg_store.dart:4457 allReceipts[rIdx] = receipt.copyWith(status: ReceiptStatus.refunded);
+lib\services\offline\tmg_store.dart:4462 return 'Supervisor or Owner 4-digit PIN approval is required to issue a refund.';
+lib\services\offline\tmg_store.dart:4482 action: 'POS_RECEIPT_REFUNDED',
+lib\services\offline\tmg_store.dart:4484 'Refunded ${formatMoney(refundAmountUGX)} on ${receipt.receiptNumber} ($itemName x$quantityReturned) | ApprovedBy: $approverName ($approverRole) @ $approvedTimestamp | Reason: $approvalNote',
+lib\services\offline\tmg_store.dart:4498 // If original receipt was on Credit / Pay Later, deduct the refunded amount from customer debt
+lib\services\offline\tmg_store.dart:4509 (allCustomers[cIdx].creditBalanceUGX - refundAmountUGX).clamp(
+lib\services\offline\tmg_store.dart:4515 // Record refund adjustment in financial ledger so Power BI Net Profit stays exact
+lib\services\offline\tmg_store.dart:4516 if (refundAmountUGX > 0) {
+lib\services\offline\tmg_store.dart:4523 totalSalesUGX: -refundAmountUGX,
+lib\services\offline\tmg_store.dart:4540 refundAmountUGX: refundAmountUGX,
+lib\services\offline\tmg_store.dart:8244 final todayCashRefunds = allSaleReturns
+lib\services\offline\tmg_store.dart:8254 .fold(0.0, (acc, ret) => acc + ret.refundAmountUGX);
+lib\services\offline\tmg_store.dart:8255 return (todayCashSales - todayCashRefunds).clamp(0.0, double.infinity);
+lib\services\offline\tmg_store.dart:10966 action: 'PARTNER_DISPUTE_REFUNDED',
+lib\services\offline\tmg_store.dart:11334 allPartnerWallets[req.partnerId] = wallet.refundWithdrawal(
+lib\services\offline\tmg_store.dart:11345 'Rejected withdrawal ${req.requestId} and refunded ${req.currencyCode} ${req.amount.toStringAsFixed(2)}.',
+test\option_a_marketplace_certification_billing_test.dart:76 final highRisk = EnterpriseP2Engine.evaluatePermissionRisk(const ['payments:refund', 'accounting:write']);
+test\option_a_marketplace_certification_billing_test.dart:78 expect(highRisk.highRiskScopes, containsAll(['payments:refund', 'accounting:write']));
+test\p2_enterprise_placement_test.dart:20 test('2. Phase 9.3 AI Reply, Complaint, Refund Guidance, Follow-Up & VIP Drafters adapt to ALL BusinessTypes & Currencies', () async {
+test\p2_enterprise_placement_test.dart:27 final refundGuide = AiCustomerCommunicationAssistant.draftRefundGuidance(biz: qatarBiz, customerName: 'Ahmed', referenceCode: 'QAR-1001'); expect(refundGuide.draftBody, contains('store policy')); expect(refundGuide.deliveryStatus, 'DRAFT_PENDING_APPROVAL');
+test\phase22_pos_and_inventory_governance_test.dart:105 'Phase 22 & 23 Governance: POS return quantity/amount caps, PIN refund approval, stock transfer role gate & audit trail',
+test\phase22_pos_and_inventory_governance_test.dart:158 expect(store.processReceiptReturn(receiptId: receipt!.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 3, refundAmountUGX: 200.0, isRestockable: true), contains('exceeds remaining returnable units'));
+test\phase22_pos_and_inventory_governance_test.dart:160 expect(store.processReceiptReturn(receiptId: receipt.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 1, refundAmountUGX: 200.0, isRestockable: true, supervisorPin: '0000'), contains('PIN approval is required'));
+test\phase22_pos_and_inventory_governance_test.dart:161 expect(store.processReceiptReturn(receiptId: receipt.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 1, refundAmountUGX: 200.0, isRestockable: true, supervisorPin: '8492', reason: 'Customer exchange'), isNull);
+test\phase22_pos_and_inventory_governance_test.dart:163 expect(store.processReceiptReturn(receiptId: receipt.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 1, refundAmountUGX: 250.0, isRestockable: true, supervisorPin: '8492'), contains('exceeds remaining refundable balance'));
+test\phase22_pos_and_inventory_governance_test.dart:165 for (var i = 0; i < 20 && !(logs.any((l) => l.action == 'STOCK_TRANSFER_COMPLETED') && logs.any((l) => l.action == 'POS_RECEIPT_REFUNDED')); i++) {
+test\phase22_pos_and_inventory_governance_test.dart:170 expect(logs.any((l) => l.action == 'POS_RECEIPT_REFUNDED'), isTrue);
+test\phase2_financial_truth_reconciliation_test.dart:95 test('FIN-002 & FIN-003 USD 70 Scenario: POS sale USD 70 (COGS USD 40) + Expense USD 10 + Refund USD 10 reconciles identically across Store, AI Analyst & Power BI', () {
+test\phase5_customer_marketplace_commerce_test.dart:24 test('MKT-001/002/003/004 E2E: Independent customer accounts, email verification gate, isolated cart, authoritative pricing, idempotent checkout, cross-customer isolation & refund stock restoration', () {
+test\phase5_customer_marketplace_commerce_test.dart:169 final crossCancelErr = mkt.cancelOrRefundCustomerOrder(
+test\phase5_customer_marketplace_commerce_test.dart:177 // 6. Authorized refund by Customer A restores stock
+test\phase5_customer_marketplace_commerce_test.dart:178 final refundErr = mkt.cancelOrRefundCustomerOrder(
+test\phase5_customer_marketplace_commerce_test.dart:184 expect(refundErr, isNull);
+test\phase5_customer_marketplace_commerce_test.dart:188 CustomerOrderStatus.refunded,
+test\phase931_language_rtl_test.dart:95 test('3. Enforces VERIFIED human-authored templates for regulated refund & payment comms', () {
+test\phase931_language_rtl_test.dart:109 templateKey: 'refund_guidance',
+test\phase931_phase_b_sw_lg_test.dart:118 templateKey: 'refund_guidance',
+test\tmg_version2_suite_test.dart:51 refundAmountUGX: soap.sellingPriceUGX,
+test\tmg_version2_suite_test.dart:62 refundAmountUGX: soap.sellingPriceUGX,
+
+=== returnSale ===
+
+=== saleReturn ===
+lib\models\inventory_v2_model.dart:61 class SaleReturnModel {
+lib\models\inventory_v2_model.dart:76 SaleReturnModel({
+lib\models\inventory_v2_model.dart:108 factory SaleReturnModel.fromMap(Map<String, dynamic> m) => SaleReturnModel(
+lib\services\offline\tmg_store.dart:1808 final List<SaleReturnModel> allSaleReturns = [];
+lib\services\offline\tmg_store.dart:1856 List<SaleReturnModel> get saleReturns =>
+lib\services\offline\tmg_store.dart:1857 allSaleReturns.where((r) => r.businessId == activeBusinessId).toList()
+lib\services\offline\tmg_store.dart:1860 saleReturns.fold<double>(0, (s, r) => s + r.refundAmountUGX);
+lib\services\offline\tmg_store.dart:3128 allSaleReturns.removeWhere((r) => r.businessId == demoId);
+lib\services\offline\tmg_store.dart:4419 final alreadyReturnedQty = allSaleReturns
+lib\services\offline\tmg_store.dart:4436 final alreadyRefunded = allSaleReturns
+lib\services\offline\tmg_store.dart:4531 allSaleReturns.add(
+lib\services\offline\tmg_store.dart:4532 SaleReturnModel(
+lib\services\offline\tmg_store.dart:6921 allSaleReturns.map((e) => e.toMap()).toList(),
+lib\services\offline\tmg_store.dart:8244 final todayCashRefunds = allSaleReturns
+test\tmg_version2_suite_test.dart:68 expect(store.saleReturns.length, 2);
+
+=== voidPosReceipt ===
+lib\features\retail\pos_receipts_customers_sheet.dart:893 .voidPosReceipt(
+lib\services\offline\tmg_store.dart:8259 String? voidPosReceipt({
+
+=== ReceiptStatus ===
+lib\features\retail\pos_receipts_customers_sheet.dart:794 if (r.status == ReceiptStatus.completed)
+lib\models\pos_receipt_model.dart:5 enum ReceiptStatus { completed, refunded, voided, cancelled }
+lib\models\pos_receipt_model.dart:146 final ReceiptStatus status;
+lib\models\pos_receipt_model.dart:181 this.status = ReceiptStatus.completed,
+lib\models\pos_receipt_model.dart:219 ReceiptStatus? status,
+lib\models\pos_receipt_model.dart:314 ? ReceiptStatus.values.firstWhere(
+lib\models\pos_receipt_model.dart:317 ReceiptStatus.values[stIdx.clamp(
+lib\models\pos_receipt_model.dart:319 ReceiptStatus.values.length - 1,
+lib\models\pos_receipt_model.dart:322 : ReceiptStatus.values[stIdx.clamp(0, ReceiptStatus.values.length - 1)];
+lib\services\offline\tmg_store.dart:765 (r) => r.status == ReceiptStatus.completed,
+lib\services\offline\tmg_store.dart:930 .where((r) => r.status == ReceiptStatus.completed)
+lib\services\offline\tmg_store.dart:961 if (r.status != ReceiptStatus.completed) continue;
+lib\services\offline\tmg_store.dart:4407 if (receipt.status == ReceiptStatus.voided ||
+lib\services\offline\tmg_store.dart:4408 receipt.status == ReceiptStatus.cancelled) {
+lib\services\offline\tmg_store.dart:4457 allReceipts[rIdx] = receipt.copyWith(status: ReceiptStatus.refunded);
+lib\services\offline\tmg_store.dart:8085 status: ReceiptStatus.completed,
+lib\services\offline\tmg_store.dart:8195 r.status != ReceiptStatus.voided &&
+lib\services\offline\tmg_store.dart:8196 r.status != ReceiptStatus.cancelled &&
+lib\services\offline\tmg_store.dart:8220 r.status != ReceiptStatus.voided &&
+lib\services\offline\tmg_store.dart:8221 r.status != ReceiptStatus.cancelled &&
+lib\services\offline\tmg_store.dart:8269 if (receipt.status != ReceiptStatus.completed) {
+lib\services\offline\tmg_store.dart:8305 allReceipts[idx] = receipt.copyWith(status: ReceiptStatus.voided);
+lib\services\offline\tmg_store.dart:8406 r.status == ReceiptStatus.completed &&
+test\enterprise_security_backup_test.dart:144 status: ReceiptStatus.completed,
+test\enterprise_security_backup_test.dart:149 expect(restored.status, ReceiptStatus.completed);
+test\pos_enterprise_audit_test.dart:209 expect(store.receiptsForBranch(branch.id).first.status, ReceiptStatus.completed);
+test\pos_enterprise_audit_test.dart:217 expect(updated.status, ReceiptStatus.voided);
+
+=== refundOfReceiptNumber ===
+lib\models\pos_receipt_model.dart:152 final String? refundOfReceiptNumber;
+lib\models\pos_receipt_model.dart:187 this.refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:253 refundOfReceiptNumber: refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:291 'refundOfReceiptNumber': refundOfReceiptNumber,
+lib\models\pos_receipt_model.dart:375 refundOfReceiptNumber: m['refundOfReceiptNumber'] as String?,
+
+=== restoreStock ===
+
+=== stockQty ===
+lib\features\retail\worker_terminal_screen.dart:876 ? '(${item.stockQty} left)'
+lib\features\retail\worker_terminal_screen.dart:881 ? 'LOW: ${item.stockQty}'
+lib\features\retail\worker_terminal_screen.dart:883 ? '${item.stockQty} IN STOCK'
+lib\features\retail\worker_terminal_screen.dart:1262 ? 'Quantity (max ${c.item.stockQty}, 0 removes)'
+lib\features\retail\worker_terminal_screen.dart:1314 c.quantity >= c.item.stockQty
+lib\models\catalog_item_model.dart:20 int stockQty;
+lib\models\catalog_item_model.dart:42 this.stockQty = 0,
+lib\models\catalog_item_model.dart:58 double get inventoryValueUGX => trackStock ? stockQty * costPriceUGX : 0;
+lib\models\catalog_item_model.dart:59 double get potentialRevenueUGX => trackStock ? stockQty * sellingPriceUGX : 0;
+lib\models\catalog_item_model.dart:60 double get potentialProfitUGX => trackStock ? stockQty * unitProfitUGX : 0;
+lib\models\catalog_item_model.dart:61 bool get isLowStock => trackStock && stockQty <= reorderLevel;
+lib\models\catalog_item_model.dart:62 bool get isOutOfStock => trackStock && stockQty <= 0;
+lib\models\catalog_item_model.dart:95 bool canFulfill(int qty) => qty > 0 && (!trackStock || stockQty >= qty);
+lib\models\catalog_item_model.dart:100 stockQty -= qty;
+lib\models\catalog_item_model.dart:109 stockQty -= qty;
+lib\models\catalog_item_model.dart:110 if (stockQty < 0) stockQty = 0;
+lib\models\catalog_item_model.dart:117 if (trackStock) stockQty += qty;
+lib\models\catalog_item_model.dart:130 'stockQty': stockQty,
+lib\models\catalog_item_model.dart:154 stockQty: (m['stockQty'] as num?)?.toInt() ?? 0,
+lib\services\offline\alert_engine.dart:87 message: 'Only ${item.stockQty} left (Reorder level: ${item.reorderLevel}) \u2022 ${item.unitsSold} sold.',
+lib\services\offline\alert_engine.dart:100 message: '${item.stockQty}x ${item.name} expiring soon \u2014 sell first or run promo!',
+lib\services\offline\tmg_store.dart:610 stockQty: 12,
+lib\services\offline\tmg_store.dart:623 stockQty: 45,
+lib\services\offline\tmg_store.dart:636 stockQty: 8,
+lib\services\offline\tmg_store.dart:1012 stockQty: item.stockQty,
+lib\services\offline\tmg_store.dart:3226 stockQty: 95,
+lib\services\offline\tmg_store.dart:3240 stockQty: 64,
+lib\services\offline\tmg_store.dart:3254 stockQty: 42,
+lib\services\offline\tmg_store.dart:3268 stockQty: 8,
+lib\services\offline\tmg_store.dart:3283 stockQty: 110,
+lib\services\offline\tmg_store.dart:3297 stockQty: 5,
+lib\services\offline\tmg_store.dart:3315 stockQty: 3,
+lib\services\offline\tmg_store.dart:4005 allCatalogItems[catIdx].stockQty += line.qty;
+lib\services\offline\tmg_store.dart:4016 stockQty: line.qty,
+lib\services\offline\tmg_store.dart:4293 if (srcItem.trackStock && srcItem.stockQty < quantity) {
+lib\services\offline\tmg_store.dart:4294 return 'Insufficient stock in source branch (Available: ${srcItem.stockQty}).';
+lib\services\offline\tmg_store.dart:4309 srcItem.stockQty -= quantity;
+lib\services\offline\tmg_store.dart:4325 allCatalogItems[destIdx].stockQty += quantity;
+lib\services\offline\tmg_store.dart:4338 stockQty: srcItem.trackStock ? quantity : 0,
+lib\services\offline\tmg_store.dart:4495 allCatalogItems[itemIdx].stockQty += quantityReturned;
+lib\services\offline\tmg_store.dart:5157 stockQty: ((m['stockQty'] ?? 0) as num).toInt(),
+lib\services\offline\tmg_store.dart:6459 stockQty: (m['stockQty'] as num).toInt(),
+lib\services\offline\tmg_store.dart:6855 'stockQty': it.stockQty,
+lib\services\offline\tmg_store.dart:7259 stockQty: old.stockQty,
+lib\services\offline\tmg_store.dart:7542 catalogItem.trackStock && nextQty > catalogItem.stockQty
+lib\services\offline\tmg_store.dart:7543 ? catalogItem.stockQty
+lib\services\offline\tmg_store.dart:7546 final safeQty = catalogItem.trackStock && quantity > catalogItem.stockQty
+lib\services\offline\tmg_store.dart:7547 ? catalogItem.stockQty
+lib\services\offline\tmg_store.dart:7596 cart[idx].quantity = item.trackStock && quantity > item.stockQty
+lib\services\offline\tmg_store.dart:7597 ? item.stockQty
+lib\services\offline\tmg_store.dart:7657 final beforeQty = item.stockQty;
+lib\services\offline\tmg_store.dart:7663 item.stockQty = afterQty;
+lib\services\offline\tmg_store.dart:7724 currentQty: item.stockQty,
+lib\services\offline\tmg_store.dart:7736 '$worker requested +$requestedQty of ${item.name} (current: ${item.stockQty}).',
+lib\services\offline\tmg_store.dart:7820 stockQty: item.stockQty,
+lib\services\offline\tmg_store.dart:8286 allCatalogItems[itemIdx].stockQty += line.quantity;
+lib\services\offline\tmg_store.dart:8427 'Insufficient stock for ${ci.item.name}: requested ${ci.quantity}, available ${ci.item.stockQty}.';
+lib\services\offline\tmg_store.dart:8573 : 'LOW STOCK ALERT: ${cartItem.item.name} has only ${cartItem.item.stockQty} left.',
+lib\services\offline\tmg_store.dart:8945 'Insufficient stock for ${cartItem.item.name}: requested ${cartItem.quantity}, available ${cartItem.item.stockQty}.';
+lib\services\offline\tmg_store.dart:8960 : 'LOW STOCK ALERT: ${cartItem.item.name} has only ${cartItem.item.stockQty} left.',
+lib\services\exports\consulting_export_service.dart:111 '| ${it.name}: ${it.stockQty} left | ${it.unitsSold} sold | Sell: ${money(it.sellingPriceUGX)} (${it.inventoryStatus})',
+lib\services\exports\consulting_export_service.dart:191 IntCellValue(it.stockQty),
+test\ai_marketing_studio_sprint1_test.dart:41 stockQty: 25,
+test\ai_marketing_studio_sprint3_test.dart:49 stockQty: 40,
+test\audit_pricing_messaging_alerts_test.dart:103 stockQty: 2,
+test\audit_pricing_messaging_alerts_test.dart:168 stockQty: 10,
+test\audit_pricing_messaging_alerts_test.dart:184 stockQty: 10,
+test\auth_account_continuity_regression_test.dart:443 'stockQty': 25,
+test\auth_account_continuity_regression_test.dart:452 'stockQty': 5,
+test\bos_architecture_and_inspector_test.dart:66 stockQty: 1,
+test\bos_architecture_and_inspector_test.dart:129 stockQty: 2,
+test\bos_enterprise_ux_test.dart:45 stockQty: 2,
+test\client_lifecycle_e2e_verification_test.dart:132 stockQty: 4,
+test\client_lifecycle_e2e_verification_test.dart:179 'stockQty': p.stockQty,
+test\credit_and_inventory_audit_test.dart:34 stockQty: 5,
+test\enterprise_50_point_launch_suite_test.dart:330 stockQty: 10,
+test\enterprise_50_point_launch_suite_test.dart:409 stockQty: 25,
+test\enterprise_50_point_launch_suite_test.dart:427 stockQty: 10,
+test\enterprise_50_point_launch_suite_test.dart:432 store.catalogItems.firstWhere((i) => i.id == 'inv_22').stockQty = 40;
+test\enterprise_50_point_launch_suite_test.dart:434 expect(found.stockQty, 40);
+test\enterprise_50_point_launch_suite_test.dart:448 stockQty: 5,
+test\enterprise_50_point_launch_suite_test.dart:467 stockQty: 2,
+test\enterprise_50_point_launch_suite_test.dart:479 expect(store.catalogItems.firstWhere((i) => i.id == 'inv_24').stockQty, 0); // PROPER: Cart now holds catalog copy - catalog is single source of truth
+test\enterprise_50_point_launch_suite_test.dart:493 stockQty: 30,
+test\enterprise_50_point_launch_suite_test.dart:516 stockQty: 20,
+test\enterprise_50_point_launch_suite_test.dart:528 stockQty: 20,
+test\enterprise_50_point_launch_suite_test.dart:564 stockQty: 50,
+test\enterprise_50_point_launch_suite_test.dart:614 stockQty: 12,
+test\enterprise_security_backup_test.dart:71 stockQty: 50,
+test\enterprise_stress_and_persistence_test.dart:46 stockQty: 100,
+test\item_photo_upload_and_display_test.dart:32 stockQty: 5,
+test\marketplace_p0_governance_and_discovery_test.dart:118 stockQty: 100,
+test\multi_branch_command_center_test.dart:60 stockQty: 30,
+test\multi_branch_command_center_test.dart:94 expect(srcAfter.stockQty, equals(18));
+test\multi_branch_command_center_test.dart:99 expect(dstAfter.stockQty, equals(12));
+test\phase22_pos_and_inventory_governance_test.dart:142 stockQty: 10,
+test\phase22_pos_and_inventory_governance_test.dart:150 expect(store.itemsForBranch(branchA).first.stockQty, 7);
+test\phase22_pos_and_inventory_governance_test.dart:152 expect(branchBItem.stockQty, 3);
+test\phase22_pos_and_inventory_governance_test.dart:157 expect(store.itemsForBranch(branchA).first.stockQty, 5);
+test\phase22_pos_and_inventory_governance_test.dart:162 expect(store.itemsForBranch(branchA).first.stockQty, 6);
+test\phase2_financial_truth_reconciliation_test.dart:114 stockQty: 10,
+test\phase3_pos_inventory_hardening_test.dart:24 test('INV-001 Overselling & Concurrent Last-Item Protection: rejects checkout exceeding stockQty without mutating stock, receipts or revenue', () {
+test\phase3_pos_inventory_hardening_test.dart:43 stockQty: 1,
+test\phase3_pos_inventory_hardening_test.dart:55 expect(lastItem.stockQty, 1);
+test\phase3_pos_inventory_hardening_test.dart:67 expect(lastItem.stockQty, 0);
+test\phase3_pos_inventory_hardening_test.dart:78 expect(lastItem.stockQty, 0);
+test\phase3_pos_inventory_hardening_test.dart:102 stockQty: 5,
+test\phase3_pos_inventory_hardening_test.dart:113 expect(router.stockQty, 4);
+test\phase3_pos_inventory_hardening_test.dart:125 expect(router.stockQty, 4);
+test\phase5_customer_marketplace_commerce_test.dart:42 stockQty: 3,
+test\phase5_customer_marketplace_commerce_test.dart:53 stockQty: 10,
+test\phase5_customer_marketplace_commerce_test.dart:154 expect(publishedLaptop.stockQty, 1);
+test\phase5_customer_marketplace_commerce_test.dart:165 expect(publishedLaptop.stockQty, 1);
+test\phase5_customer_marketplace_commerce_test.dart:185 expect(publishedLaptop.stockQty, 3);
+test\phase6_7_delivery_company_and_rider_test.dart:60 stockQty: 10,
+test\pos_addtocart_catalog_sync_test.dart:25 store.addCatalogItem(CatalogItemModel(id: 'itm_1', businessId: biz.id, branchId: 'br_pos_1', name: 'Printer', category: 'Hardware', costPriceUGX: 250, sellingPriceUGX: 400, trackStock: true, stockQty: 15));
+test\pos_addtocart_catalog_sync_test.dart:27 debugPrint('BEFORE: catalog stock=${catalogItem.stockQty}');
+test\pos_addtocart_catalog_sync_test.dart:32 debugPrint('AFTER: catalog stock=${store.itemsForBranch('br_pos_1').first.stockQty}');
+test\pos_addtocart_catalog_sync_test.dart:33 expect(store.itemsForBranch('br_pos_1').first.stockQty, 13);
+test\pos_branch_stock_and_photo_realtime_test.dart:50 stockQty: 42,
+test\pos_branch_stock_and_photo_realtime_test.dart:57 expect(savedItem.stockQty, 42);
+test\pos_branch_stock_and_photo_realtime_test.dart:113 stockQty: 60,
+test\pos_cashier_modernization_test.dart:148 stockQty: 15,
+test\pos_cashier_modernization_test.dart:326 expect(store.itemsForBranch('br_pos_1').first.stockQty, 13);
+test\pos_enterprise_audit_test.dart:218 expect(store.itemsForBranch(branch.id).first.stockQty, item.stockQty);
+test\prelaunch_qa_full_suite_test.dart:100 stockQty: 50,
+test\procurement_engine_test.dart:65 stockQty: 3,
+test\procurement_engine_test.dart:92 expect(updatedItem.stockQty, equals(23));
+test\production_hardening_chaos_and_load_test.dart:60 stockQty: i % 50,
+test\sprint2_inventory_audit_requests_transfers_test.dart:29 stockQty: 5,
+test\sprint2_inventory_audit_requests_transfers_test.dart:37 final startQty = milk.stockQty;
+test\sprint2_inventory_audit_requests_transfers_test.dart:44 expect(milk.stockQty, startQty + 15);
+test\sprint2_inventory_audit_requests_transfers_test.dart:59 expect(milk.stockQty, startQty + 35);
+test\sprint2_inventory_audit_requests_transfers_test.dart:71 final beforeTransferQty = milk.stockQty;
+test\sprint2_inventory_audit_requests_transfers_test.dart:79 expect(milk.stockQty, beforeTransferQty - 5);
+test\sprint2_inventory_audit_requests_transfers_test.dart:81 expect(destItem.stockQty, 5);
+test\supplier_order_tracking_test.dart:85 expect(addedItem.stockQty, 20);
+test\supplier_portal_e2e_test.dart:59 expect(item.stockQty, 30);
+test\tmg_20point_launch_qa_test.dart:23 stockQty: 5,
+test\tmg_20point_launch_qa_test.dart:47 expect(catalogCopy.stockQty, 2); // 5 - 3 = 2 (catalog is single source of truth, loose item object is stale)
+test\tmg_20point_launch_qa_test.dart:66 stockQty: 20,
+test\tmg_20point_launch_qa_test.dart:144 stockQty: 50,
+test\tmg_version2_suite_test.dart:15 final initialQty = sugar.stockQty;
+test\tmg_version2_suite_test.dart:24 expect(sugar.stockQty, initialQty - 20);
+test\tmg_version2_suite_test.dart:26 expect(destItems.any((i) => i.name == sugar.name && i.stockQty == 20), isTrue);
+test\tmg_version2_suite_test.dart:34 final startStock = soap.stockQty;
+test\tmg_version2_suite_test.dart:45 expect(soap.stockQty, startStock - 3);
+test\tmg_version2_suite_test.dart:56 expect(soap.stockQty, startStock - 2);
+test\tmg_version2_suite_test.dart:67 expect(soap.stockQty, startStock - 2);
+test\intelligence\ask_business_copilot_test.dart:50 stockQty: 100,
+test\intelligence\ask_business_copilot_test.dart:60 stockQty: 50,
+test\intelligence\ceo_cockpit_widget_test.dart:60 stockQty: 100,
+test\intelligence\p3_p5_scale_and_dr_verification_test.dart:63 stockQty: 500,
+test\intelligence\p3_p5_scale_and_dr_verification_test.dart:199 stockQty: 200,
+test\intelligence\tmg_intelligence_platform_test.dart:177 stockQty: 100,
+test\intelligence\tmg_intelligence_platform_test.dart:187 stockQty: 50,
+
+=== checkoutCartWithReceipt ===
+lib\features\retail\worker_terminal_screen.dart:261 final receipt = widget.store.checkoutCartWithReceipt(
+lib\services\offline\tmg_store.dart:8380 PosReceiptModel? checkoutCartWithReceipt({
+test\enterprise_50_point_launch_suite_test.dart:336 store.checkoutCartWithReceipt(
+test\enterprise_50_point_launch_suite_test.dart:474 store.checkoutCartWithReceipt(
+test\enterprise_50_point_launch_suite_test.dart:540 final receipt = store.checkoutCartWithReceipt(
+test\enterprise_50_point_launch_suite_test.dart:570 final r1 = store.checkoutCartWithReceipt(
+test\enterprise_50_point_launch_suite_test.dart:576 final r2 = store.checkoutCartWithReceipt(
+test\phase22_pos_and_inventory_governance_test.dart:155 final receipt = store.checkoutCartWithReceipt(branchId: branchA, workerName: 'Hamad Al-Dosari', paymentMethod: PaymentMethod.cash);
+test\phase3_pos_inventory_hardening_test.dart:49 final overSellReceipt = store.checkoutCartWithReceipt(
+test\phase3_pos_inventory_hardening_test.dart:62 final firstReceipt = store.checkoutCartWithReceipt(
+test\phase3_pos_inventory_hardening_test.dart:73 final secondReceipt = store.checkoutCartWithReceipt(
+test\phase3_pos_inventory_hardening_test.dart:83 test('POS-001 Idempotency Guard: retrying checkoutCartWithReceipt with same idempotencyKey returns original receipt without duplicating stock deduction or revenue', () {
+test\phase3_pos_inventory_hardening_test.dart:107 final r1 = store.checkoutCartWithReceipt(
+test\phase3_pos_inventory_hardening_test.dart:118 final r2 = store.checkoutCartWithReceipt(
+test\pos_cashier_modernization_test.dart:259 store.checkoutCartWithReceipt(
+test\pos_cashier_modernization_test.dart:319 store.checkoutCartWithReceipt(
+test\pos_enterprise_audit_test.dart:178 final receipt = store.checkoutCartWithReceipt(
+test\sprint3_credit_threshold_and_shift_reconciliation_test.dart:55 final receipt = store.checkoutCartWithReceipt(
+test\sprint3_credit_threshold_and_shift_reconciliation_test.dart:69 store.checkoutCartWithReceipt(branchId: 'br_1', workerName: 'Amina', paymentMethod: PaymentMethod.cash);
+test\tmg_20point_launch_qa_test.dart:36 final receipt = store.checkoutCartWithReceipt(
+test\tmg_20point_launch_qa_test.dart:82 store.checkoutCartWithReceipt(
+test\tmg_version2_suite_test.dart:37 final receipt = store.checkoutCartWithReceipt(
+
+=== paymentVerified ===
+lib\models\customer_marketplace_models.dart:199 final bool paymentVerified;
+lib\models\customer_marketplace_models.dart:219 this.paymentVerified = false,
+lib\models\customer_marketplace_models.dart:228 bool? paymentVerified,
+lib\models\customer_marketplace_models.dart:245 paymentVerified: paymentVerified ?? this.paymentVerified,
+test\phase5_customer_marketplace_commerce_test.dart:145 paymentVerified: true,
+
+=== paymentMethod ===
+lib\features\retail\pos_receipts_customers_sheet.dart:746 '${r.customerName} \u2022 ${r.paymentMethod.displayName} \u2022 ${DateFormat('dd MMM HH:mm').format(r.createdAt)}',
+lib\features\retail\worker_terminal_screen.dart:52 PaymentMethod _paymentMethod = PaymentMethod.cash;
+lib\features\retail\worker_terminal_screen.dart:54 PaymentMethod _splitMethod = PaymentMethod.mtnMomo;
+lib\features\retail\worker_terminal_screen.dart:132 if (_paymentMethod.isCredit) {
+lib\features\retail\worker_terminal_screen.dart:214 ? (_paymentMethod == PaymentMethod.cash
+lib\features\retail\worker_terminal_screen.dart:216 : (_splitMethod == PaymentMethod.cash ? splitSecond : 0.0))
+lib\features\retail\worker_terminal_screen.dart:217 : (_paymentMethod == PaymentMethod.cash ? finalPayable : 0.0);
+lib\features\retail\worker_terminal_screen.dart:238 if (_paymentMethod.isCredit ||
+lib\features\retail\worker_terminal_screen.dart:240 _splitMethod == _paymentMethod ||
+lib\features\retail\worker_terminal_screen.dart:256 PaymentTender(method: _paymentMethod, amount: finalPayable - second),
+lib\features\retail\worker_terminal_screen.dart:266 paymentMethod: _paymentMethod,
+lib\features\retail\worker_terminal_screen.dart:313 _paymentMethod = PaymentMethod.cash;
+lib\features\retail\worker_terminal_screen.dart:1478 labelText: _paymentMethod.isCredit
+lib\features\retail\worker_terminal_screen.dart:1504 labelText: _paymentMethod.isCredit
+lib\features\retail\worker_terminal_screen.dart:1589 children: PaymentMethod.values.map((pm) {
+lib\features\retail\worker_terminal_screen.dart:1590 final sel = _paymentMethod == pm;
+lib\features\retail\worker_terminal_screen.dart:1607 setState(() => _paymentMethod = pm),
+lib\features\retail\worker_terminal_screen.dart:1631 children: PaymentMethod.values
+lib\features\retail\worker_terminal_screen.dart:1633 (pm) => !pm.isCredit && pm != _paymentMethod,
+lib\features\retail\worker_terminal_screen.dart:1658 _paymentMethod.displayName +
+lib\features\retail\worker_terminal_screen.dart:1752 'TOTAL TO PAY: ${widget.store.formatMoney(finalPayable)} (${_paymentMethod.displayName})',
+lib\features\retail\worker_terminal_screen.dart:1760 if (_paymentMethod == PaymentMethod.cash ||
+lib\features\retail\worker_terminal_screen.dart:1762 _splitMethod == PaymentMethod.cash)) ...[
+lib\features\retail\worker_terminal_screen.dart:1780 ? (_paymentMethod == PaymentMethod.cash
+lib\features\retail\worker_terminal_screen.dart:1995 _paymentMethod.isCredit ||
+lib\models\customer_marketplace_models.dart:198 final String paymentMethod;
+lib\models\customer_marketplace_models.dart:218 required this.paymentMethod,
+lib\models\customer_marketplace_models.dart:244 paymentMethod: paymentMethod,
+lib\models\expense_model.dart:10 final String paymentMethod; // Cash, MTN MoMo, Airtel Money, Bank
+lib\models\expense_model.dart:23 this.paymentMethod = 'Cash',
+lib\models\expense_model.dart:37 'paymentMethod': paymentMethod,
+lib\models\expense_model.dart:51 paymentMethod: (m['paymentMethod'] as String?) ?? 'Cash',
+lib\models\pos_receipt_model.dart:7 enum PaymentMethod { cash, mtnMomo, airtelMoney, bankCard, creditPayLater }
+lib\models\pos_receipt_model.dart:9 extension PaymentMethodLabel on PaymentMethod {
+lib\models\pos_receipt_model.dart:12 case PaymentMethod.cash:
+lib\models\pos_receipt_model.dart:14 case PaymentMethod.mtnMomo:
+lib\models\pos_receipt_model.dart:16 case PaymentMethod.airtelMoney:
+lib\models\pos_receipt_model.dart:18 case PaymentMethod.bankCard:
+lib\models\pos_receipt_model.dart:20 case PaymentMethod.creditPayLater:
+lib\models\pos_receipt_model.dart:28 case PaymentMethod.cash:
+lib\models\pos_receipt_model.dart:30 case PaymentMethod.mtnMomo:
+lib\models\pos_receipt_model.dart:32 case PaymentMethod.airtelMoney:
+lib\models\pos_receipt_model.dart:34 case PaymentMethod.bankCard:
+lib\models\pos_receipt_model.dart:36 case PaymentMethod.creditPayLater:
+lib\models\pos_receipt_model.dart:41 bool get isCredit => this == PaymentMethod.creditPayLater;
+lib\models\pos_receipt_model.dart:45 final PaymentMethod method;
+lib\models\pos_receipt_model.dart:50 method: PaymentMethod.values.firstWhere(
+lib\models\pos_receipt_model.dart:52 orElse: () => PaymentMethod.cash,
+lib\models\pos_receipt_model.dart:144 final PaymentMethod paymentMethod;
+lib\models\pos_receipt_model.dart:179 this.paymentMethod = PaymentMethod.cash,
+lib\models\pos_receipt_model.dart:204 bool get isCreditSale => paymentMethod == PaymentMethod.creditPayLater;
+lib\models\pos_receipt_model.dart:245 paymentMethod: paymentMethod,
+lib\models\pos_receipt_model.dart:281 'paymentMethod': paymentMethod.index,
+lib\models\pos_receipt_model.dart:282 'paymentMethodName': paymentMethod.name,
+lib\models\pos_receipt_model.dart:299 final pmName = m['paymentMethodName'] as String?;
+lib\models\pos_receipt_model.dart:300 final pmIdx = (m['paymentMethod'] as int?) ?? 0;
+lib\models\pos_receipt_model.dart:302 ? PaymentMethod.values.firstWhere(
+lib\models\pos_receipt_model.dart:305 PaymentMethod.values[pmIdx.clamp(
+lib\models\pos_receipt_model.dart:307 PaymentMethod.values.length - 1,
+lib\models\pos_receipt_model.dart:310 : PaymentMethod.values[pmIdx.clamp(0, PaymentMethod.values.length - 1)];
+lib\models\pos_receipt_model.dart:358 paymentMethod: resolvedPm,
+lib\models\rental_model.dart:70 final String paymentMethod;
+lib\models\rental_model.dart:82 this.paymentMethod = 'MTN MoMo',
+lib\models\rental_model.dart:95 'paymentMethod': paymentMethod,
+lib\models\rental_model.dart:108 paymentMethod: (m['paymentMethod'] as String?) ?? 'MTN MoMo',
+lib\models\supplier_order.dart:160 final String paymentMethod; // COD / Credit / Paid / Mobile Money
+lib\models\supplier_order.dart:201 this.paymentMethod = 'COD',
+lib\models\supplier_order.dart:262 paymentMethod: paymentMethod,
+lib\models\supplier_order.dart:304 'paymentMethod': paymentMethod,
+lib\models\supplier_order.dart:348 paymentMethod: (m['paymentMethod'] as String?) ?? 'COD',
+lib\services\offline\tmg_store.dart:3669 String paymentMethod = 'COD',
+lib\services\offline\tmg_store.dart:3728 paymentMethod: paymentMethod,
+lib\services\offline\tmg_store.dart:4030 paymentMethod: current.paymentMethod,
+lib\services\offline\tmg_store.dart:4035 current.paymentMethod.toLowerCase() == 'paid' ||
+lib\services\offline\tmg_store.dart:4036 current.paymentMethod.toLowerCase() == 'mobile money'
+lib\services\offline\tmg_store.dart:4098 String paymentMethod = 'Cash',
+lib\services\offline\tmg_store.dart:4110 paymentMethod: paymentMethod,
+lib\services\offline\tmg_store.dart:4254 paymentMethod: isGlobalMarket
+lib\services\offline\tmg_store.dart:4499 if (receipt.paymentMethod.isCredit &&
+lib\services\offline\tmg_store.dart:4802 String? paymentMethod,
+lib\services\offline\tmg_store.dart:4849 paymentMethod:
+lib\services\offline\tmg_store.dart:4850 paymentMethod ??
+lib\services\offline\tmg_store.dart:8084 paymentMethod: PaymentMethod.cash,
+lib\services\offline\tmg_store.dart:8089 final isCredit = receipt.paymentMethod == PaymentMethod.creditPayLater;
+lib\services\offline\tmg_store.dart:8114 'paymentMethod': receipt.paymentMethod.name,
+lib\services\offline\tmg_store.dart:8188 Map<PaymentMethod, double> shiftTenderSummaryForBranch(String branchId) {
+lib\services\offline\tmg_store.dart:8190 final totals = <PaymentMethod, double>{};
+lib\services\offline\tmg_store.dart:8202 totals[r.paymentMethod] =
+lib\services\offline\tmg_store.dart:8203 (totals[r.paymentMethod] ?? 0) + r.finalTotalUGX;
+lib\services\offline\tmg_store.dart:8233 shiftTenderSummaryForBranch(branchId)[PaymentMethod.cash] ?? 0.0;
+lib\services\offline\tmg_store.dart:8239 (r.paymentMethod == PaymentMethod.cash ||
+lib\services\offline\tmg_store.dart:8240 r.paymentTenders.any((t) => t.method == PaymentMethod.cash)),
+lib\services\offline\tmg_store.dart:8385 PaymentMethod paymentMethod = PaymentMethod.cash,
+lib\services\offline\tmg_store.dart:8481 ? (paymentMethod == PaymentMethod.creditPayLater ? finalTotal : 0.0)
+lib\services\offline\tmg_store.dart:8483 .where((t) => t.method == PaymentMethod.creditPayLater)
+lib\services\offline\tmg_store.dart:8510 paymentMethod: paymentMethod,
+lib\services\offline\tmg_store.dart:8531 final isCredit = receipt.paymentMethod == PaymentMethod.creditPayLater;
+lib\services\offline\tmg_store.dart:8556 'paymentMethod': receipt.paymentMethod.name,
+lib\services\offline\tmg_store.dart:8584 totalSalesUGX: paymentMethod == PaymentMethod.creditPayLater
+lib\services\offline\tmg_store.dart:8592 if (paymentMethod == PaymentMethod.creditPayLater) {
+lib\services\payments\payment_provider.dart:8 class PaymentMethodOption {
+lib\services\payments\payment_provider.dart:15 const PaymentMethodOption({
+lib\services\payments\payment_provider.dart:310 static List<PaymentMethodOption> optionsForCurrency(String currencyCode) {
+lib\services\payments\payment_provider.dart:318 const PaymentMethodOption(
+lib\services\payments\payment_provider.dart:326 const PaymentMethodOption(
+lib\services\payments\payment_provider.dart:334 const PaymentMethodOption(
+lib\services\payments\payment_provider.dart:341 PaymentMethodOption(
+lib\services\payments\payment_provider.dart:348 const PaymentMethodOption(
+lib\services\payments\payment_provider.dart:354 const PaymentMethodOption(
+lib\services\exports\receipt_print_service.dart:91 'Payment Method: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}',
+lib\services\exports\receipt_print_service.dart:273 'Payment: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}',
+lib\services\exports\voucher_print_service.dart:454 'Payment: ${order.paymentMethod}  |  Needed By: $neededStr',
+test\audit_pricing_messaging_alerts_test.dart:266 paymentMethod: PaymentMethod.values.first,
+test\audit_pricing_messaging_alerts_test.dart:370 expect(PaymentMethod.mtnMomo.displayNameFor(isGlobal: true), 'PayPal');
+test\audit_pricing_messaging_alerts_test.dart:371 expect(PaymentMethod.airtelMoney.displayNameFor(isGlobal: true), 'Stripe / Card');
+test\audit_pricing_messaging_alerts_test.dart:386 paymentMethod: PaymentMethod.mtnMomo,
+test\blueprint_v2_personal_business_audit_test.dart:234 paymentMethod: PaymentMethod.cash,
+test\enterprise_50_point_launch_suite_test.dart:339 paymentMethod: PaymentMethod.cash,
+test\enterprise_50_point_launch_suite_test.dart:477 paymentMethod: PaymentMethod.cash,
+test\enterprise_50_point_launch_suite_test.dart:543 paymentMethod: PaymentMethod.cash,
+test\enterprise_50_point_launch_suite_test.dart:573 paymentMethod: PaymentMethod.cash,
+test\enterprise_50_point_launch_suite_test.dart:579 paymentMethod: PaymentMethod.mtnMomo,
+test\global_l10n_rtl_and_ux_test.dart:32 paymentMethod: PaymentMethod.values.first,
+test\governance_scope_separation_test.dart:78 paymentMethod: 'COD',
+test\governance_scope_separation_test.dart:98 paymentMethod: 'COD',
+test\phase22_pos_and_inventory_governance_test.dart:155 final receipt = store.checkoutCartWithReceipt(branchId: branchA, workerName: 'Hamad Al-Dosari', paymentMethod: PaymentMethod.cash);
+test\phase5_customer_marketplace_commerce_test.dart:144 paymentMethod: 'MTN MoMo',
+test\phase931_language_rtl_test.dart:47 paymentMethod: PaymentMethod.cash,
+test\pos_enterprise_audit_test.dart:183 paymentMethod: PaymentMethod.cash,
+test\pos_split_payment_test.dart:9 PaymentTender(method: PaymentMethod.cash, amount: 6000),
+test\pos_split_payment_test.dart:10 PaymentTender(method: PaymentMethod.mtnMomo, amount: 4000),
+test\pos_split_payment_test.dart:17 expect(back.paymentTenders.last.method, PaymentMethod.mtnMomo);
+test\production_hardening_chaos_and_load_test.dart:92 paymentMethod: PaymentMethod.cash,
+test\sprint3_credit_threshold_and_shift_reconciliation_test.dart:58 paymentMethod: PaymentMethod.cash,
+test\sprint3_credit_threshold_and_shift_reconciliation_test.dart:69 store.checkoutCartWithReceipt(branchId: 'br_1', workerName: 'Amina', paymentMethod: PaymentMethod.cash);
+test\supplier_order_tracking_test.dart:46 paymentMethod: 'Credit',
+test\supplier_portal_e2e_test.dart:26 paymentMethod: 'Credit',
+test\tmg_20point_launch_qa_test.dart:39 paymentMethod: PaymentMethod.cash,
+test\tmg_20point_launch_qa_test.dart:85 paymentMethod: PaymentMethod.mtnMomo,
+test\tmg_version1_suite_test.dart:89 paymentMethod: 'MTN MoMo',
+test\tmg_version2_suite_test.dart:40 paymentMethod: PaymentMethod.values.firstWhere((m) => m.isCredit),
+test\tmg_version3_suite_test.dart:48 paymentMethod: 'MTN MoMo',
+test\intelligence\ask_business_copilot_test.dart:74 paymentMethod: PaymentMethod.bankCard,
+test\intelligence\ask_business_copilot_test.dart:97 paymentMethod: PaymentMethod.cash,
+test\intelligence\ceo_cockpit_widget_test.dart:74 paymentMethod: PaymentMethod.bankCard,
+test\intelligence\p3_p5_scale_and_dr_verification_test.dart:84 paymentMethod: i % 3 == 0 ? PaymentMethod.bankCard : PaymentMethod.cash,
+test\intelligence\tmg_intelligence_platform_test.dart:201 paymentMethod: PaymentMethod.bankCard,
+test\intelligence\tmg_intelligence_platform_test.dart:224 paymentMethod: PaymentMethod.cash,
+
+=== creditBalance ===
+lib\features\retail\pos_receipts_customers_sheet.dart:46 if (c.creditBalanceUGX <= 0) return 0;
+lib\features\retail\pos_receipts_customers_sheet.dart:429 if (c.creditBalanceUGX <= 0) return 'Settled';
+lib\features\retail\pos_receipts_customers_sheet.dart:438 text: cust.creditBalanceUGX.toStringAsFixed(0),
+lib\features\retail\pos_receipts_customers_sheet.dart:456 'Outstanding Credit Balance: ${widget.store.formatMoney(cust.creditBalanceUGX)}',
+lib\features\retail\pos_receipts_customers_sheet.dart:564 if (_segment == 'DUE' && c.creditBalanceUGX <= 0) return false;
+lib\features\retail\pos_receipts_customers_sheet.dart:566 (c.creditBalanceUGX <= 0 || _daysOutstanding(c) <= 30)) {
+lib\features\retail\pos_receipts_customers_sheet.dart:570 (c.creditBalanceUGX <= 0 || _daysOutstanding(c) <= 90)) {
+lib\features\retail\pos_receipts_customers_sheet.dart:580 .where((c) => c.creditBalanceUGX > 0)
+lib\features\retail\pos_receipts_customers_sheet.dart:964 color: c.creditBalanceUGX > 0
+lib\features\retail\pos_receipts_customers_sheet.dart:970 c.creditBalanceUGX > 0
+lib\features\retail\pos_receipts_customers_sheet.dart:989 c.creditBalanceUGX > 0
+lib\features\retail\pos_receipts_customers_sheet.dart:990 ? 'Balance: ${widget.store.formatMoney(c.creditBalanceUGX)} \u2022 Outstanding: ${daysOut}d \u2022 Risk: $risk\nLast Visit: ${DateFormat('dd MMM yyyy').format(c.lastVisitAt)} \u2022 Total Paid: ${widget.store.formatMoney(c.totalSpentUGX)}'
+lib\features\retail\pos_receipts_customers_sheet.dart:994 color: c.creditBalanceUGX > 0
+lib\features\retail\pos_receipts_customers_sheet.dart:997 fontWeight: c.creditBalanceUGX > 0
+lib\features\retail\pos_receipts_customers_sheet.dart:1002 isThreeLine: c.creditBalanceUGX > 0,
+lib\features\retail\pos_receipts_customers_sheet.dart:1003 trailing: c.creditBalanceUGX > 0
+lib\features\retail\worker_terminal_screen.dart:1439 '${cu.phone}${cu.creditBalanceUGX > 0 ? ' \u2022 Owes ${widget.store.formatMoney(cu.creditBalanceUGX)}' : ''}',
+lib\models\pos_receipt_model.dart:387 double creditBalance;
+lib\models\pos_receipt_model.dart:399 double? creditBalance,
+lib\models\pos_receipt_model.dart:400 double? creditBalanceUGX,
+lib\models\pos_receipt_model.dart:406 creditBalance = creditBalance ?? creditBalanceUGX ?? 0.0;
+lib\models\pos_receipt_model.dart:409 double get creditBalanceUGX => creditBalance;
+lib\models\pos_receipt_model.dart:410 set creditBalanceUGX(double value) => creditBalance = value;
+lib\models\pos_receipt_model.dart:413 MoneyAmount creditBalanceMoney(String currencyCode) =>
+lib\models\pos_receipt_model.dart:414 MoneyAmount(amount: creditBalance, currencyCode: currencyCode);
+lib\models\pos_receipt_model.dart:422 'creditBalance': creditBalance,
+lib\models\pos_receipt_model.dart:423 'creditBalanceUGX': creditBalance,
+lib\models\pos_receipt_model.dart:439 creditBalance: CurrencyNeutralAdapter.readAmount(
+lib\models\pos_receipt_model.dart:441 neutralKey: 'creditBalance',
+lib\models\pos_receipt_model.dart:442 legacyKeys: const ['creditBalanceUGX'],
+lib\services\offline\tmg_store.dart:1823 customers.where((c) => c.creditBalanceUGX > 0).toList();
+lib\services\offline\tmg_store.dart:1991 customers.fold(0, (acc, c) => acc + c.creditBalanceUGX);
+lib\services\offline\tmg_store.dart:3355 creditBalanceUGX: isGlobalMarket ? 750 : 750000,
+lib\services\offline\tmg_store.dart:3367 creditBalanceUGX: isGlobalMarket ? 450 : 450000,
+lib\services\offline\tmg_store.dart:4508 allCustomers[cIdx].creditBalanceUGX =
+lib\services\offline\tmg_store.dart:4509 (allCustomers[cIdx].creditBalanceUGX - refundAmountUGX).clamp(
+lib\services\offline\tmg_store.dart:7990 .fold<double>(0, (s, c) => s + c.creditBalanceUGX);
+lib\services\offline\tmg_store.dart:8028 if (amountUGX > cust.creditBalanceUGX + 0.001) {
+lib\services\offline\tmg_store.dart:8029 return 'Overpayment blocked: Amount (${formatMoney(amountUGX)}) exceeds credit balance (${formatMoney(cust.creditBalanceUGX)}).';
+lib\services\offline\tmg_store.dart:8031 final pay = amountUGX > cust.creditBalanceUGX
+lib\services\offline\tmg_store.dart:8032 ? cust.creditBalanceUGX
+lib\services\offline\tmg_store.dart:8034 cust.creditBalanceUGX = (cust.creditBalanceUGX - pay).clamp(
+lib\services\offline\tmg_store.dart:8075 'Customer Credit Repayment (Remaining: ${formatMoney(cust.creditBalanceUGX)})',
+lib\services\offline\tmg_store.dart:8122 '[${DateTime.now().toIso8601String()}] CREDIT_REPAYMENT: receipt=$crNo customer=${cust.id} amount=${formatMoney(pay)} remaining=${formatMoney(cust.creditBalanceUGX)}',
+lib\services\offline\tmg_store.dart:8129 'CREDIT COLLECTED ($crNo): ${cust.name} paid ${formatMoney(pay)}. Remaining: ${formatMoney(cust.creditBalanceUGX)}.',
+lib\services\offline\tmg_store.dart:8298 allCustomers[cIdx].creditBalanceUGX =
+lib\services\offline\tmg_store.dart:8299 (allCustomers[cIdx].creditBalanceUGX - receipt.finalTotalUGX).clamp(
+lib\services\offline\tmg_store.dart:8485 customer.creditBalanceUGX += creditPart;
+test\bos_architecture_and_inspector_test.dart:77 creditBalanceUGX: 1450000,
+test\bos_architecture_and_inspector_test.dart:140 creditBalanceUGX: 950000,
+test\credit_and_inventory_audit_test.dart:15 cust.creditBalanceUGX = 500.0;
+test\credit_and_inventory_audit_test.dart:20 expect(cust.creditBalanceUGX, 500.0);
+test\credit_and_inventory_audit_test.dart:24 expect(cust.creditBalanceUGX, 300.0);
+test\customer_service_hub_test.dart:25 creditBalanceUGX: 4500,
+test\customer_service_hub_test.dart:44 creditBalanceUGX: 1200,
+test\customer_service_hub_test.dart:66 creditBalanceUGX: 150000,
+test\production_hardening_chaos_and_load_test.dart:46 creditBalanceUGX: i % 10 == 0 ? 50000.0 : 0.0,
+
+=== receiptSignature ===
+lib\models\pos_receipt_model.dart:148 final String? receiptSignature;
+lib\models\pos_receipt_model.dart:183 this.receiptSignature,
+lib\models\pos_receipt_model.dart:208 PosReceiptSecurityService.verifyReceiptSignature(this);
+lib\models\pos_receipt_model.dart:221 String? receiptSignature,
+lib\models\pos_receipt_model.dart:249 receiptSignature: receiptSignature ?? this.receiptSignature,
+lib\models\pos_receipt_model.dart:287 'receiptSignature': receiptSignature,
+lib\models\pos_receipt_model.dart:366 receiptSignature: m['receiptSignature'] as String?,
+lib\services\pos\pos_receipt_security_service.dart:64 static String computeReceiptSignature({
+lib\services\pos\pos_receipt_security_service.dart:91 static bool verifyReceiptSignature(PosReceiptModel receipt) {
+lib\services\pos\pos_receipt_security_service.dart:92 final sig = (receipt.receiptSignature ?? '').trim();
+lib\services\pos\pos_receipt_security_service.dart:94 final expected = computeReceiptSignature(
+lib\services\offline\tmg_store.dart:8513 receiptSignature: PosReceiptSecurityService.computeReceiptSignature(
+lib\services\exports\receipt_print_service.dart:93 if (receipt.receiptSignature != null) {
+lib\services\exports\receipt_print_service.dart:94 buf.writeln('Verification Sig: ${receipt.receiptSignature}');
+lib\services\exports\receipt_print_service.dart:596 'TMG|${receipt.receiptNumber}|$curr|$totalStr|${receipt.receiptSignature ?? "UNSIGNED"}',
+test\pos_enterprise_audit_test.dart:67 final sig = PosReceiptSecurityService.computeReceiptSignature(
+test\pos_enterprise_audit_test.dart:94 receiptSignature: sig,
+
+=== verifyReceiptSignature ===
+lib\models\pos_receipt_model.dart:208 PosReceiptSecurityService.verifyReceiptSignature(this);
+lib\services\pos\pos_receipt_security_service.dart:91 static bool verifyReceiptSignature(PosReceiptModel receipt) {
+
+=== runTransaction ===
+
+=== idempotency ===
+lib\services\offline\tmg_store.dart:8378 final Map<String, PosReceiptModel> _checkoutIdempotencyReceipts = {};
+lib\services\offline\tmg_store.dart:8394 String? idempotencyKey,
+lib\services\offline\tmg_store.dart:8397 final cleanIdemKey = idempotencyKey?.trim() ?? '';
+lib\services\offline\tmg_store.dart:8399 _checkoutIdempotencyReceipts.containsKey(cleanIdemKey)) {
+lib\services\offline\tmg_store.dart:8400 return _checkoutIdempotencyReceipts[cleanIdemKey];
+lib\services\offline\tmg_store.dart:8528 _checkoutIdempotencyReceipts[cleanIdemKey] = receipt;
+test\ai_marketing_studio_phase4_6_8_video_publish_analytics_test.dart:72 test('Stage A / Phase 6: Enforces actor authorization, approval hash, durable idempotency & provider receipt', () async {
+test\ai_marketing_studio_phase4_6_8_video_publish_analytics_test.dart:95 idempotencyKey: 'idem_pub_001',
+test\ai_marketing_studio_phase4_6_8_video_publish_analytics_test.dart:139 // First authorized publish succeeds and persists durable idempotency receipt
+test\ai_marketing_studio_phase4_6_8_video_publish_analytics_test.dart:161 // Replay with identical idempotency key returns cached receipt without calling adapter again
+test\ai_marketing_studio_phase4_6_8_video_publish_analytics_test.dart:182 // Reusing same idempotency key for a different revision must fail closed
+test\ai_marketing_studio_phase_e3_mp4_render_test.dart:78 idempotencyKey: 'idem_e3_01',
+test\ai_marketing_studio_phase_e3_mp4_render_test.dart:131 idempotencyKey: 'idem_e3_02',
+test\ai_marketing_studio_phase_e7_end_to_end_workflow_test.dart:127 idempotencyKey: 'idem_e7_full_01',
+test\phase3d_payment_gateway_payouts_test.dart:75 required idempotencyKey,
+test\phase3d_payment_gateway_payouts_test.dart:92 required idempotencyKey,
+test\phase3d_payment_gateway_payouts_test.dart:108 // 3. Idempotency guard blocks duplicate disbursement
+test\phase3e_ui_realtime_alerts_test.dart:114 required idempotencyKey,
+test\phase3_pos_inventory_hardening_test.dart:83 test('POS-001 Idempotency Guard: retrying checkoutCartWithReceipt with same idempotencyKey returns original receipt without duplicating stock deduction or revenue', () {
+test\phase3_pos_inventory_hardening_test.dart:110 idempotencyKey: 'idem_pos_checkout_001',
+test\phase3_pos_inventory_hardening_test.dart:116 // Simulate double-click / network retry with same idempotencyKey
+test\phase3_pos_inventory_hardening_test.dart:121 idempotencyKey: 'idem_pos_checkout_001',
+test\phase5_customer_marketplace_commerce_test.dart:138 // 4b. Authoritative checkout pricing + idempotency key protection
+test\phase5_customer_marketplace_commerce_test.dart:147 idempotencyKey: 'mkt_idem_order_001',
+test\phase5_customer_marketplace_commerce_test.dart:161 idempotencyKey: 'mkt_idem_order_001',
+test\phase95_self_healing_and_adoption_test.dart:12 test('1. Executes allowed recovery actions with Incident Bucketing & Idempotency Keys', () async {
+test\phase95_self_healing_and_adoption_test.dart:14 final syncRec = await SelfHealingResilienceEngine.executeRecovery(businessId: bizId, incidentKey: 'offline_sync_backlog', action: SelfHealingActionType.retrySync, idempotencyKey: 'sync-batch-001', recoveryOperation: () async => true);
+test\phase95_self_healing_and_adoption_test.dart:17 final replay = await SelfHealingResilienceEngine.executeRecovery(businessId: bizId, incidentKey: 'offline_sync_backlog', action: SelfHealingActionType.retrySync, idempotencyKey: 'sync-batch-001', recoveryOperation: () async { executionCount++; return true; });
+test\phase95_self_healing_and_adoption_test.dart:23 final res = await SelfHealingResilienceEngine.executeRecovery(businessId: bizId, incidentKey: 'firestore_stream_drop', action: SelfHealingActionType.reconnectServices, idempotencyKey: 'net-drop-$i', recoveryOperation: () async => false, nowOverride: t0.add(Duration(seconds: i * 10)));
+test\phase95_self_healing_and_adoption_test.dart:28 final blocked = await SelfHealingResilienceEngine.executeRecovery(businessId: bizId, incidentKey: 'firestore_stream_drop', action: SelfHealingActionType.reconnectServices, idempotencyKey: 'net-drop-4', recoveryOperation: () async { probeCalls++; return true; }, nowOverride: t0.add(const Duration(minutes: 1)));
+test\phase95_self_healing_and_adoption_test.dart:41 final skipped = await SelfHealingResilienceEngine.executeRecovery(businessId: bizId, incidentKey: 'queue_stall', action: SelfHealingActionType.queueRecovery, idempotencyKey: 'q-1', recoveryOperation: () async { ran++; return true; });
+test\phase95_self_healing_and_adoption_test.dart:52 await SelfHealingResilienceEngine.executeRecovery(businessId: bizId, incidentKey: 'queue_1', action: SelfHealingActionType.queueRecovery, idempotencyKey: 'q-ok-1', recoveryOperation: () async => true);
+test\supplier_order_tracking_test.dart:16 group('Gate 0 + Step 1 + Step 2 + Step 3: Supplier Orders, Idempotency, PO PDF & GPS', () {
+test\supplier_order_tracking_test.dart:30 test('2. End-to-End Lifecycle + Confirm Received Idempotency + Offline PO PDF & WhatsApp Text', () async {
+test\supplier_order_tracking_test.dart:80 // Gate 0A Idempotency Proof
+
+=== supervisorPin ===
+lib\features\retail\pos_receipts_customers_sheet.dart:898 supervisorPin:
+lib\features\retail\worker_terminal_screen.dart:2354 supervisorPin: supPinCtrl.text.trim(),
+lib\services\offline\tmg_store.dart:4395 String? supervisorPin,
+lib\services\offline\tmg_store.dart:4443 // Requires: String? supervisorPin param on processReceiptReturn, and boss PIN accessible (e.g. activeBusiness.bossPin / branch managerPin)
+lib\services\offline\tmg_store.dart:4445 // if (isWorkerRole && (supervisorPin == null || supervisorPin != activeBusiness.bossPin)) return 'Supervisor PIN approval is required for refunds.';
+lib\services\offline\tmg_store.dart:4460 final pin = (supervisorPin ?? '').trim();
+lib\services\offline\tmg_store.dart:8262 String? supervisorPin,
+lib\services\offline\tmg_store.dart:8273 final pin = (supervisorPin ?? '').trim();
+lib\services\offline\tmg_store.dart:8325 String? supervisorPin,
+lib\services\offline\tmg_store.dart:8335 final pin = (supervisorPin ?? '').trim();
+test\phase22_pos_and_inventory_governance_test.dart:160 expect(store.processReceiptReturn(receiptId: receipt.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 1, refundAmountUGX: 200.0, isRestockable: true, supervisorPin: '0000'), contains('PIN approval is required'));
+test\phase22_pos_and_inventory_governance_test.dart:161 expect(store.processReceiptReturn(receiptId: receipt.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 1, refundAmountUGX: 200.0, isRestockable: true, supervisorPin: '8492', reason: 'Customer exchange'), isNull);
+test\phase22_pos_and_inventory_governance_test.dart:163 expect(store.processReceiptReturn(receiptId: receipt.id, itemName: 'Wireless Barcode Scanner', quantityReturned: 1, refundAmountUGX: 250.0, isRestockable: true, supervisorPin: '8492'), contains('exceeds remaining refundable balance'));
+test\sprint3_credit_threshold_and_shift_reconciliation_test.dart:80 supervisorPin: '8264',
+
+=== auditLog ===
+lib\models\business_audit_log.dart:20 class BusinessAuditLog {
+lib\models\business_audit_log.dart:30 BusinessAuditLog({
+lib\models\business_audit_log.dart:52 factory BusinessAuditLog.fromMap(Map<String, dynamic> m) {
+lib\models\business_audit_log.dart:54 return BusinessAuditLog(
+lib\services\offline\tmg_store.dart:673 AuditLogService.record(
+lib\services\offline\tmg_store.dart:710 AuditLogService.record(
+lib\services\offline\tmg_store.dart:736 AuditLogService.record(
+lib\services\offline\tmg_store.dart:751 final List<BusinessAuditLog> _businessAuditLogs = [];
+lib\services\offline\tmg_store.dart:753 List<BusinessAuditLog> businessAuditLogsForActiveCompany({
+lib\services\offline\tmg_store.dart:756 return _businessAuditLogs.where((l) {
+lib\services\offline\tmg_store.dart:784 _businessAuditLogs.insert(
+lib\services\offline\tmg_store.dart:786 BusinessAuditLog(
+lib\services\offline\tmg_store.dart:787 id: 'baud_${DateTime.now().microsecondsSinceEpoch}_${_businessAuditLogs.length}',
+lib\services\offline\tmg_store.dart:1094 AuditLogService.record(
+lib\services\offline\tmg_store.dart:1154 AuditLogService.record(
+lib\services\offline\tmg_store.dart:1577 AuditLogService.record(
+lib\services\offline\tmg_store.dart:1613 AuditLogService.record(
+lib\services\offline\tmg_store.dart:1644 AuditLogService.record(
+lib\services\offline\tmg_store.dart:1748 AuditLogService.record(
+lib\services\offline\tmg_store.dart:1764 final List<SupplierAuditEntry> supplierAuditLogs = [];
+lib\services\offline\tmg_store.dart:1781 supplierAuditLogs.insert(
+lib\services\offline\tmg_store.dart:2576 AuditLogService.record(
+lib\services\offline\tmg_store.dart:3052 AuditLogService.record(
+lib\services\offline\tmg_store.dart:3506 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4148 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4173 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4240 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4368 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4478 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4580 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4633 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4687 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4724 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4784 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4829 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4854 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4905 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4932 AuditLogService.record(
+lib\services\offline\tmg_store.dart:4975 AuditLogService.record(
+lib\services\offline\tmg_store.dart:5008 AuditLogService.record(
+lib\services\offline\tmg_store.dart:5043 AuditLogService.record(
+lib\services\offline\tmg_store.dart:5237 AuditLogService.record(
+lib\services\offline\tmg_store.dart:6244 AuditLogService.record(
+lib\services\offline\tmg_store.dart:6318 AuditLogService.record(
+lib\services\offline\tmg_store.dart:6365 AuditLogService.record(
+lib\services\offline\tmg_store.dart:6375 AuditLogService.record(
+lib\services\offline\tmg_store.dart:6411 _businessAuditLogs
+lib\services\offline\tmg_store.dart:6414 list.map((e) => BusinessAuditLog.fromMap(e as Map<String, dynamic>)),
+lib\services\offline\tmg_store.dart:7175 AuditLogService.record(
+lib\services\offline\tmg_store.dart:7620 final List<StockAuditEntry> stockAuditLogs = [];
+lib\services\offline\tmg_store.dart:7669 stockAuditLogs.insert(
+lib\services\offline\tmg_store.dart:7672 id: 'sa_${DateTime.now().microsecondsSinceEpoch}_${stockAuditLogs.length}',
+lib\services\offline\tmg_store.dart:7687 AuditLogService.record(
+lib\services\offline\tmg_store.dart:7730 AuditLogService.record(
+lib\services\offline\tmg_store.dart:7775 AuditLogService.record(
+lib\services\offline\tmg_store.dart:8175 AuditLogService.record(
+lib\services\offline\tmg_store.dart:8306 AuditLogService.record(
+lib\services\offline\tmg_store.dart:8363 AuditLogService.record(
+lib\services\offline\tmg_store.dart:9121 AuditLogService.record(
+lib\services\offline\tmg_store.dart:9336 AuditLogService.record(
+lib\services\offline\tmg_store.dart:9374 AuditLogService.record(
+lib\services\offline\tmg_store.dart:9545 AuditLogService.record(
+lib\services\offline\tmg_store.dart:9632 AuditLogService.record(
+lib\services\offline\tmg_store.dart:9712 AuditLogService.record(
+lib\services\offline\tmg_store.dart:9800 AuditLogService.record(
+lib\services\offline\tmg_store.dart:9840 AuditLogService.record(
+lib\services\offline\tmg_store.dart:9948 AuditLogService.record(
+lib\services\offline\tmg_store.dart:10287 AuditLogService.record(
+lib\services\offline\tmg_store.dart:10490 AuditLogService.record(
+lib\services\offline\tmg_store.dart:10549 AuditLogService.record(
+lib\services\offline\tmg_store.dart:10595 AuditLogService.record(
+lib\services\offline\tmg_store.dart:10612 AuditLogService.record(
+lib\services\offline\tmg_store.dart:10750 AuditLogService.record(
+lib\services\offline\tmg_store.dart:10826 AuditLogService.record(
+lib\services\offline\tmg_store.dart:10882 AuditLogService.record(
+lib\services\offline\tmg_store.dart:10962 AuditLogService.record(
+lib\services\offline\tmg_store.dart:11030 AuditLogService.record(
+lib\services\offline\tmg_store.dart:11158 AuditLogService.record(
+lib\services\offline\tmg_store.dart:11190 AuditLogService.record(
+lib\services\offline\tmg_store.dart:11232 AuditLogService.record(
+lib\services\offline\tmg_store.dart:11295 AuditLogService.record(
+lib\services\offline\tmg_store.dart:11339 AuditLogService.record(
+lib\services\payments\payment_verification_service.dart:307 AuditLogService.record(
+test\audit_compliance_center_test.dart:22 await AuditLogService.record(
+test\audit_compliance_center_test.dart:29 await AuditLogService.record(
+test\audit_compliance_center_test.dart:36 await AuditLogService.record(
+test\audit_compliance_center_test.dart:43 final all = await AuditLogService.all(businessId: biz.id);
+test\boss_profile_editor_test.dart:13 testWidgets('BossProfileEditorScreen saves Group A/B/C fields and records BusinessAuditLog entries', (tester) async {
+test\boss_profile_editor_test.dart:33 final logs = store.businessAuditLogsForActiveCompany();
+test\currency_governance_audit_test.dart:15 group('Enterprise Currency Policy, BusinessAuditLog, Migration & Mixed-Currency Reporting', () {
+test\currency_governance_audit_test.dart:66 final logs = store.businessAuditLogsForActiveCompany();
+test\currency_governance_audit_test.dart:89 final countBefore = store.businessAuditLogsForActiveCompany().length;
+test\currency_governance_audit_test.dart:91 expect(store.businessAuditLogsForActiveCompany().length, countBefore);
+test\currency_governance_audit_test.dart:102 final updatedLogs = store.businessAuditLogsForActiveCompany();
+test\device_intelligence_rbac_test.dart:147 expect(engine.auditLogs.length, greaterThanOrEqualTo(6));
+test\enterprise_security_backup_test.dart:52 expect(PermissionService.canViewAuditLogs('ACCOUNTANT'), isTrue);
+test\enterprise_security_backup_test.dart:53 expect(PermissionService.canViewAuditLogs('CASHIER'), isFalse);
+test\enterprise_security_backup_test.dart:103 final logs = await AuditLogService.all(businessId: store.activeBusiness.id);
+test\governance_scope_separation_test.dart:106 await AuditLogService.record(
+test\governance_scope_separation_test.dart:113 await AuditLogService.record(
+test\p2_enterprise_placement_test.dart:18 await Future<void>.delayed(const Duration(milliseconds: 800)); final logs = await AuditLogService.recentLogs(limit: 20); expect(logs.any((l) => l.action == AuditEvents.saleCreated), isTrue); expect(logs.any((l) => l.action == AuditEvents.priceChanged), isTrue); expect(logs.any((l) => l.action == 'USER_SUSPENDED'), isTrue);
+test\p3_5_enterprise_hardening_test.dart:31 expect(gov.auditLog.length, 2);
+test\p3_5_enterprise_hardening_test.dart:32 expect(gov.auditLog.first.previousHash, AuditEntry.genesisHash);
+test\p3_5_enterprise_hardening_test.dart:33 expect(gov.auditLog[1].previousHash, gov.auditLog[0].entryHash);
+test\p3_5_enterprise_hardening_test.dart:37 id: gov.auditLog[1].id,
+test\p3_5_enterprise_hardening_test.dart:42 timestamp: gov.auditLog[1].timestamp,
+test\p3_5_enterprise_hardening_test.dart:43 previousHash: gov.auditLog[0].entryHash,
+test\p3_5_enterprise_hardening_test.dart:44 entryHash: gov.auditLog[1].entryHash, // stale hash does not match forged action
+test\p3_ai_expansion_governance_rag_forecast_test.dart:55 final logs = await AuditLogService.all(businessId: bizId);
+test\p3_enterprise_governance_test.dart:34 expect(enterprise.hasImmutableAuditLog, isTrue);
+test\p3_p4_governance_marketplace_ui_test.dart:16 await AuditLogService.openBox();
+test\phase12_industry_migration_and_wizard_test.dart:86 final logs = await AuditLogService.recentLogs(businessId: store.activeBusiness.id);
+test\phase16_sacco_governance_test.dart:55 final logs = await AuditLogService.recentLogs(businessId: bizId);
+test\phase17_water_billing_governance_test.dart:58 final logs = await AuditLogService.recentLogs(businessId: bizId);
+test\phase19_school_fees_governance_test.dart:44 // FIX: Poll for audit logs — AuditLogService.record is fire-and-forget in store
+test\phase19_school_fees_governance_test.dart:45 var logs = await AuditLogService.recentLogs(businessId: bizId);
+test\phase19_school_fees_governance_test.dart:48 logs = await AuditLogService.recentLogs(businessId: bizId);
+test\phase20_rentals_and_pharmacy_governance_test.dart:44 var logs = await AuditLogService.recentLogs(businessId: bizId);
+test\phase20_rentals_and_pharmacy_governance_test.dart:47 logs = await AuditLogService.recentLogs(businessId: bizId);
+test\phase22_pos_and_inventory_governance_test.dart:164 var logs = await AuditLogService.recentLogs(businessId: biz.id);
+test\phase22_pos_and_inventory_governance_test.dart:167 logs = await AuditLogService.recentLogs(businessId: biz.id);
+test\phase24_hr_payroll_governance_test.dart:102 var logs = await AuditLogService.recentLogs(businessId: bizId);
+test\phase24_hr_payroll_governance_test.dart:110 logs = await AuditLogService.recentLogs(businessId: bizId);
+test\phase931_phase_c_ui_governance_test.dart:16 await AuditLogService.openBox();
+test\phase931_phase_c_ui_governance_test.dart:94 () => AuditLogService.all(businessId: 'BIZ-PHASE-C'),
+test\phase96_governance_export_sync_test.dart:42 await AuditLogService.record(
+test\phase98_governance_trends_health_test.dart:42 await AuditLogService.record(
+test\phase98_governance_trends_health_test.dart:69 await AuditLogService.record(
+test\sprint2_inventory_audit_requests_transfers_test.dart:45 expect(store.stockAuditLogs.first.reason, 'New Delivery');
+test\sprint2_inventory_audit_requests_transfers_test.dart:46 expect(store.stockAuditLogs.first.beforeQty, startQty);
+test\sprint2_inventory_audit_requests_transfers_test.dart:47 expect(store.stockAuditLogs.first.afterQty, startQty + 15);
+test\supplier_expansion_audit_test.dart:56 entries: store.supplierAuditLogs,
+test\supplier_expansion_audit_test.dart:62 entries: store.supplierAuditLogs,
+test\supplier_portal_e2e_test.dart:63 final events = store.supplierAuditLogs.map((e) => e.eventType).toSet();
+test\water_w3_documents_aging_test.dart:36 final logs = await AuditLogService.all();
+
+=== REFUND TEST FILES ===
+test\payment_return_flow_test.dart
+test\phase22_pos_and_inventory_governance_test.dart
+test\phase3_pos_inventory_hardening_test.dart
+test\phase4_production_fcm_payouts_deposits_test.dart
+test\pos_addtocart_catalog_sync_test.dart
+test\pos_blind_cash_count_test.dart
+test\pos_branch_stock_and_photo_realtime_test.dart
+test\pos_cashier_modernization_test.dart
+test\pos_enterprise_audit_test.dart
+test\pos_held_order_store_test.dart
+test\pos_mobile_keyboard_pin_regression_test.dart
+test\pos_split_payment_test.dart
+test\ai_document_quality\proposal_quality_test.dart
+
+=== GIT STATUS ===
+?? TMG_ANDROID_RELEASE_DIAGNOSTICS.txt
+?? TMG_AUDIT_14_MEDIA_STUDIO.txt
+?? TMG_AUDIT_16_MEDIA_STUDIO_CERTIFICATION.txt
+?? TMG_AUDIT_17_GIT_RELEASE_WORKFLOW.txt
+?? TMG_MEDIA_ANALYZE_DIAGNOSTICS.txt
+?? TMG_MEDIA_STUDIO_CLOUD_ROUTES_AUDIT.txt
+?? TMG_POS_SCREEN_DEEP_AUDIT.txt
+?? TMG_POS_VISUAL_FEATURE_AUDIT.txt
+?? TMG_TEST_LOG.txt
