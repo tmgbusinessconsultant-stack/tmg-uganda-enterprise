@@ -862,6 +862,13 @@ extension _BossSections on _BossDashboardScreenState {
           builder: (_) => LogisticsWorkspaceScreen(store: widget.store),
         ),
       );
+    } else if (s == BusinessType.service) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ServiceWorkspaceScreen(store: widget.store),
+        ),
+      );
     } else if (s == BusinessType.custom) {
       Navigator.push(
         context,
