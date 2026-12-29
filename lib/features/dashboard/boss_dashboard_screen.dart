@@ -1062,6 +1062,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                         _selectedBranchId,
                                       ),
                                       periodSales: cur.netSales,
+                                      from: d30,
+                                      to: now30,
                                     );
                                     String pc(double v) =>
                                         '${(v * 100).toStringAsFixed(1)}%';
@@ -1069,7 +1071,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'GMROI',
                                       value: hk.base.gmroi.toStringAsFixed(2),
                                       deltaLabel:
-                                          'Turnover ${hk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead ${pc(hk.deadStockShare)} \u00B7 DSO ${hk.dsoDays.toStringAsFixed(0)}d',
+                                          'Turnover ${hk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead ${pc(hk.deadStockShare)} \u00B7 DSO ${hk.dsoDays.toStringAsFixed(0)}d \u00B7 Owed ${hk.receivables.toStringAsFixed(0)} (${hk.creditCustomers})${hk.overdueCredit <= 0 ? '' : ' \u00B7 Overdue30d ${hk.overdueCredit.toStringAsFixed(0)}'}',
                                       deltaGood: hk.base.gmroi >= 1,
                                       valueColor: hk.base.gmroi >= 1
                                           ? TmgColors.positive
