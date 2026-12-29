@@ -5130,6 +5130,14 @@ class TmgStore extends ChangeNotifier {
     required String medicinesSummary,
     String dosageInstructions = '1x2 after meals',
     required double totalFeeUGX,
+    String prescriberRegNo = '',
+    String facility = '',
+    int? patientAge,
+    String patientSex = '',
+    DateTime? rxDate,
+    String payer = 'cash',
+    String memberNo = '',
+    List<PharmacyRxLine> lines = const [],
   }) {
     final cleanPatient = patientName.trim();
     final cleanMeds = medicinesSummary.trim();
@@ -5153,6 +5161,15 @@ class TmgStore extends ChangeNotifier {
         medicinesSummary: cleanMeds,
         dosageInstructions: dosageInstructions.trim(),
         totalFeeUGX: totalFeeUGX,
+        status: 'received',
+        prescriberRegNo: prescriberRegNo.trim(),
+        facility: facility.trim(),
+        patientAge: patientAge,
+        patientSex: patientSex,
+        rxDate: rxDate ?? DateTime.now(),
+        payer: payer,
+        memberNo: memberNo.trim(),
+        lines: List.of(lines),
       ),
     );
     final actor = loggedInUserName.isEmpty
@@ -5197,6 +5214,126 @@ class TmgStore extends ChangeNotifier {
     _saveToDisk();
     notifyListeners();
     return null;
+  }
+
+  static const _rxFlow = {
+    'received': ['verified', 'cancelled'],
+    'verified': ['prepared', 'cancelled'],
+    'prepared': ['checked', 'cancelled'],
+    'checked': ['dispensed', 'partial', 'cancelled'],
+    'partial': ['dispensed', 'cancelled'],
+    'dispensed': <String>[],
+    'cancelled': <String>[],
+  };
+  PharmacyPrescriptionModel? _rxById(String id) {
+    for (final r in allPrescriptions) {
+      if (r.id == id && r.businessId == activeBusinessId) return r;
+    }
+    return null;
+  }
+
+  String? advanceRxStatus(String id, String next, {String reason = ''}) {
+    final rx = _rxById(id);
+    if (rx == null) return 'Prescription not found.';
+    final cur = rx.rxStatus.name;
+    if (!(_rxFlow[cur] ?? []).contains(next)) {
+      return 'Cannot move Rx from $cur to $next.';
+    }
+    if (next == 'verified' && rx.rxExpired) {
+      return 'Prescription is over 7 days old. Ask prescriber to re-issue.';
+    }
+    if (next == 'cancelled' && reason.trim().isEmpty) {
+      return 'Cancellation reason is required for the register.';
+    }
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
+    if (next == 'checked') rx.checkerName = actor;
+    if (next == 'cancelled') rx.cancelReason = reason.trim();
+    rx.status = next;
+    if (next == 'dispensed') rx.isDispensed = true;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'PHARMACY_RX_${next.toUpperCase()}',
+      details: 'Rx ${rx.id} $cur -> $next for ${rx.patientName}. $reason',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  // qtys: lineIndex -> qty to dispense now. Deducts stock, blocks expired batch.
+  String? dispenseRxLines(
+    String id,
+    Map<int, int> qtys, {
+    double amountPaid = 0,
+  }) {
+    final rx = _rxById(id);
+    if (rx == null) return 'Prescription not found.';
+    if (!['checked', 'partial'].contains(rx.rxStatus.name)) {
+      return 'Rx must be CHECKED before dispensing (now ${rx.rxStatus.name}).';
+    }
+    for (final e in qtys.entries) {
+      if (e.key < 0 || e.key >= rx.lines.length || e.value <= 0) continue;
+      final line = rx.lines[e.key];
+      final item = allCatalogItems
+          .where((i) => i.id == line.catalogItemId)
+          .firstOrNull;
+      if (item != null &&
+          item.expiryDate != null &&
+          item.expiryDate!.isBefore(DateTime.now())) {
+        return 'BLOCKED: ${item.name} batch ${item.batchNumber ?? ''} is expired.';
+      }
+      if (item != null && item.trackStock && item.stockQty < e.value) {
+        return 'Only ${item.stockQty} of ${item.name} in stock.';
+      }
+    }
+    for (final e in qtys.entries) {
+      if (e.key < 0 || e.key >= rx.lines.length || e.value <= 0) continue;
+      final line = rx.lines[e.key];
+      line.qtyDispensed += e.value;
+      final item = allCatalogItems
+          .where((i) => i.id == line.catalogItemId)
+          .firstOrNull;
+      if (item != null && item.trackStock) {
+        item.stockQty -= e.value;
+        item.unitsSold += e.value;
+      }
+    }
+    rx.amountPaid += amountPaid;
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
+    rx.dispenserName = actor;
+    final done = rx.lines.every((l) => l.isComplete);
+    rx.status = done ? 'dispensed' : 'partial';
+    rx.isDispensed = done;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: done ? 'PHARMACY_RX_DISPENSED' : 'PHARMACY_RX_PARTIAL',
+      details:
+          'Rx ${rx.id} for ${rx.patientName}: '
+          '${rx.lines.map((l) => '${l.dispensedName.isEmpty ? l.prescribedText : l.dispensedName} ${l.qtyDispensed}/${l.qtyPrescribed} batch ${l.batchNumber}').join('; ')}'
+          '${rx.hasControlled ? ' [CONTROLLED]' : ''} Paid ${formatMoney(amountPaid)}.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  List<PharmacyPrescriptionModel> get rxRegister => prescriptions
+      .where((r) => ['dispensed', 'partial'].contains(r.rxStatus.name))
+      .toList();
+  List<CatalogItemModel> get expiryBoard {
+    final items = catalogItems.where((i) => i.expiryDate != null).toList()
+      ..sort((a, b) => a.expiryDate!.compareTo(b.expiryDate!));
+    return items;
   }
 
   void addSchoolStudent({
