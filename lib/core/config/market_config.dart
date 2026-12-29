@@ -193,6 +193,8 @@ class MarketConfig {
     }
     if (path == '/shop' ||
         path.startsWith('/shop/') ||
+        path == '/store' ||
+        path.startsWith('/store/') ||
         path == '/marketplace' ||
         path.startsWith('/marketplace/') ||
         path == '/app-store') {
@@ -202,6 +204,19 @@ class MarketConfig {
     if (path == '/partners' || path.startsWith('/partners/')) return 'partners';
     if (path == '/contact' || path.startsWith('/contact/')) return 'contact';
     return null;
+  }
+
+  static String? storeBusinessIdFromUri(Uri uri) {
+    final seg = uri.pathSegments;
+    if (seg.length >= 2 && seg.first == 'store' && seg[1].trim().isNotEmpty) {
+      return Uri.decodeComponent(seg[1].trim());
+    }
+    return null;
+  }
+
+  static String? get initialStoreBusinessId {
+    if (!kIsWeb) return null;
+    return storeBusinessIdFromUri(Uri.base);
   }
 
   static String? get initialWebSection {

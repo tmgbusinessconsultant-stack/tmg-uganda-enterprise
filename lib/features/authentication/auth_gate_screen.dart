@@ -441,6 +441,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             isPublicBuyerMode: true,
             initialQuery: Uri.base.queryParameters['q'],
             initialCity: Uri.base.queryParameters['city'],
+            initialBusinessId: MarketConfig.initialStoreBusinessId,
             onDocumentCloned: () {},
             onStartSellingTap: () {
               Navigator.pop(mCtx);

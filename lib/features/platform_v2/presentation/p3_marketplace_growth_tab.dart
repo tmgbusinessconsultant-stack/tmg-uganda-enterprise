@@ -499,6 +499,7 @@ class P3MarketplaceGrowthTab extends StatefulWidget {
   final VoidCallback? onStartSellingTap;
   final String? initialQuery;
   final String? initialCity;
+  final String? initialBusinessId;
 
   const P3MarketplaceGrowthTab({
     super.key,
@@ -510,6 +511,7 @@ class P3MarketplaceGrowthTab extends StatefulWidget {
     this.onStartSellingTap,
     this.initialQuery,
     this.initialCity,
+    this.initialBusinessId,
   });
 
   @override
@@ -871,6 +873,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     final q = _query.trim().toLowerCase();
     return map.values.where((item) {
       if (!item.isVerifiedSeller || !item.isApprovedForPublic) return false;
+      final storeId = (widget.initialBusinessId ?? '').trim();
+      if (storeId.isNotEmpty && item.businessId != storeId) return false;
       if (_savedOnly && !_savedListingIds.contains(item.listingId)) {
         return false;
       }
@@ -895,7 +899,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         viewerCountryCode: myParsed.countryCode,
         fallbackDetectedHub: _detectedHub,
       );
-      if (!matchesGeo) return false;
+      if (storeId.isEmpty && !matchesGeo) return false;
       if (q.isNotEmpty) {
         final hay =
             '${item.productName} ${item.businessName} ${item.category} ${item.sectorLabel} ${item.locationText}'
