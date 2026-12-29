@@ -1,0 +1,3 @@
+﻿# F11 CHAT/COMMUNICATIONS (WhatsApp/Telegram/Slack)
+List F2 variant: avatar, name, last msg 1line, time, unread badge, online/last seen, pinned/archived, search. Thread: bubbles max75% width, own right navy tint other left surface, tail none radius12, time+ticks in bubble, date dividers, reply quote, reactions, media thumb, voice waveform, doc card. Composer pinned: attach, text grows max5lines, mic/send swap, emoji. Context header: avatar name status, call/video, overflow profile/block/report. Business: catalog/product card, order card, quick replies, labels, away msg. Expanded list360+thread. Offline queued clock, failed retry. A11y bubble semantics sender+time.
+Reference tmg_chat_box, communications_hub.

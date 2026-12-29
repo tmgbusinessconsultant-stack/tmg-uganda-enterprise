@@ -1,0 +1,3 @@
+﻿# F13 MAP/FIELD/SCANNER (Google Maps/Uber/ODK Collect)
+Map full bleed, search/filters floating top safe, bottom sheet peek120 half full snap points, pins clustered count, selected pin enlarged card, my-location FAB above sheet, layer toggle. List-map toggle same data. Field task card: customer, address, distance, Call/Navigate/WhatsApp, checklist, photo proof, signature, complete. Offline tiles/queue badge, GPS accuracy shown, stale location timestamp. Scanner: camera full, frame guide, torch, manual entry fallback always, success haptic+beep+result sheet, continuous mode count. Fleet: vehicle list+map, status moving/idle/offline color+label, trip timeline, geofence alerts.
+Reference delivery_fleet, water_meter_scanner, barcode_scanner.
