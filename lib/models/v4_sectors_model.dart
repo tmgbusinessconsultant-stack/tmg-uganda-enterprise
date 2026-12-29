@@ -527,3 +527,114 @@ class RestaurantOrderModel {
             .toList(),
       );
 }
+
+class FuelPumpModel {
+  final String id;
+  final String businessId;
+  String name;
+  String product;
+  double pricePerLitre;
+  double currentMeter;
+  double tankCapacityLitres;
+  double tankLevelLitres;
+  FuelPumpModel({
+    required this.id,
+    this.businessId = '',
+    required this.name,
+    this.product = 'Petrol',
+    this.pricePerLitre = 0,
+    this.currentMeter = 0,
+    this.tankCapacityLitres = 0,
+    this.tankLevelLitres = 0,
+  });
+  double get tankPct =>
+      tankCapacityLitres <= 0 ? 0 : tankLevelLitres / tankCapacityLitres * 100;
+  bool get isLowTank => tankCapacityLitres > 0 && tankPct < 15;
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'name': name,
+    'product': product,
+    'pricePerLitre': pricePerLitre,
+    'currentMeter': currentMeter,
+    'tankCapacityLitres': tankCapacityLitres,
+    'tankLevelLitres': tankLevelLitres,
+  };
+  factory FuelPumpModel.fromMap(Map<String, dynamic> m) => FuelPumpModel(
+    id: m['id']?.toString() ?? '',
+    businessId: m['businessId']?.toString() ?? '',
+    name: m['name']?.toString() ?? '',
+    product: m['product']?.toString() ?? 'Petrol',
+    pricePerLitre: (m['pricePerLitre'] as num?)?.toDouble() ?? 0,
+    currentMeter: (m['currentMeter'] as num?)?.toDouble() ?? 0,
+    tankCapacityLitres: (m['tankCapacityLitres'] as num?)?.toDouble() ?? 0,
+    tankLevelLitres: (m['tankLevelLitres'] as num?)?.toDouble() ?? 0,
+  );
+}
+
+class FuelShiftModel {
+  final String id;
+  final String businessId;
+  final String pumpId;
+  final String pumpName;
+  final String product;
+  final String attendant;
+  final double openingMeter;
+  final double closingMeter;
+  final double pricePerLitre;
+  final double cashCollected;
+  final double mobileCollected;
+  final double creditGiven;
+  final DateTime createdAt;
+  FuelShiftModel({
+    required this.id,
+    this.businessId = '',
+    required this.pumpId,
+    this.pumpName = '',
+    this.product = 'Petrol',
+    this.attendant = '',
+    required this.openingMeter,
+    required this.closingMeter,
+    this.pricePerLitre = 0,
+    this.cashCollected = 0,
+    this.mobileCollected = 0,
+    this.creditGiven = 0,
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+  double get litresSold =>
+      closingMeter > openingMeter ? closingMeter - openingMeter : 0;
+  double get expectedSales => litresSold * pricePerLitre;
+  double get totalCollected => cashCollected + mobileCollected + creditGiven;
+  double get variance => totalCollected - expectedSales;
+  bool get isShort => variance < -0.01;
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'pumpId': pumpId,
+    'pumpName': pumpName,
+    'product': product,
+    'attendant': attendant,
+    'openingMeter': openingMeter,
+    'closingMeter': closingMeter,
+    'pricePerLitre': pricePerLitre,
+    'cashCollected': cashCollected,
+    'mobileCollected': mobileCollected,
+    'creditGiven': creditGiven,
+    'createdAt': createdAt.toIso8601String(),
+  };
+  factory FuelShiftModel.fromMap(Map<String, dynamic> m) => FuelShiftModel(
+    id: m['id']?.toString() ?? '',
+    businessId: m['businessId']?.toString() ?? '',
+    pumpId: m['pumpId']?.toString() ?? '',
+    pumpName: m['pumpName']?.toString() ?? '',
+    product: m['product']?.toString() ?? 'Petrol',
+    attendant: m['attendant']?.toString() ?? '',
+    openingMeter: (m['openingMeter'] as num?)?.toDouble() ?? 0,
+    closingMeter: (m['closingMeter'] as num?)?.toDouble() ?? 0,
+    pricePerLitre: (m['pricePerLitre'] as num?)?.toDouble() ?? 0,
+    cashCollected: (m['cashCollected'] as num?)?.toDouble() ?? 0,
+    mobileCollected: (m['mobileCollected'] as num?)?.toDouble() ?? 0,
+    creditGiven: (m['creditGiven'] as num?)?.toDouble() ?? 0,
+    createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  );
+}

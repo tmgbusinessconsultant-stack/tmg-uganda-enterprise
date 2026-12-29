@@ -1919,6 +1919,8 @@ class TmgStore extends ChangeNotifier {
   final List<PharmacyPrescriptionModel> allPrescriptions = [];
   final List<SchoolStudentModel> allSchoolStudents = [];
   final List<RestaurantOrderModel> allRestaurantOrders = [];
+  final List<FuelPumpModel> allFuelPumps = [];
+  final List<FuelShiftModel> allFuelShifts = [];
   int _receiptCounter = 0;
 
   List<PosReceiptModel> get receipts =>
@@ -1995,6 +1997,11 @@ class TmgStore extends ChangeNotifier {
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   List<SchoolStudentModel> get schoolStudents =>
       allSchoolStudents.where((s) => s.businessId == activeBusinessId).toList();
+  List<FuelPumpModel> get fuelPumps =>
+      allFuelPumps.where((e) => e.businessId == activeBusinessId).toList();
+  List<FuelShiftModel> get fuelShifts =>
+      allFuelShifts.where((e) => e.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   List<RestaurantOrderModel> get restaurantOrders =>
       allRestaurantOrders
           .where((o) => o.businessId == activeBusinessId)
@@ -5501,6 +5508,112 @@ class TmgStore extends ChangeNotifier {
           .toList()
         ..sort((a, b) => b.feeBalanceUGX.compareTo(a.feeBalanceUGX));
 
+  void addFuelPump({
+    required String name,
+    String product = 'Petrol',
+    double pricePerLitre = 0,
+    double openingMeter = 0,
+    double tankCapacityLitres = 0,
+    double tankLevelLitres = 0,
+  }) {
+    if (name.trim().isEmpty) return;
+    allFuelPumps.add(
+      FuelPumpModel(
+        id: 'pump_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        name: name.trim(),
+        product: product,
+        pricePerLitre: pricePerLitre,
+        currentMeter: openingMeter,
+        tankCapacityLitres: tankCapacityLitres,
+        tankLevelLitres: tankLevelLitres,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  String? closeFuelShift({
+    required String pumpId,
+    required double closingMeter,
+    String attendant = '',
+    double cashCollected = 0,
+    double mobileCollected = 0,
+    double creditGiven = 0,
+  }) {
+    final idx = allFuelPumps.indexWhere(
+      (e) => e.id == pumpId && e.businessId == activeBusinessId,
+    );
+    if (idx == -1) return 'Pump not found.';
+    final pump = allFuelPumps[idx];
+    if (closingMeter < pump.currentMeter) {
+      return 'Closing meter cannot be below opening ${pump.currentMeter}.';
+    }
+    final shift = FuelShiftModel(
+      id: 'shift_${DateTime.now().millisecondsSinceEpoch}',
+      businessId: activeBusinessId,
+      pumpId: pump.id,
+      pumpName: pump.name,
+      product: pump.product,
+      attendant: attendant.trim(),
+      openingMeter: pump.currentMeter,
+      closingMeter: closingMeter,
+      pricePerLitre: pump.pricePerLitre,
+      cashCollected: cashCollected,
+      mobileCollected: mobileCollected,
+      creditGiven: creditGiven,
+    );
+    allFuelShifts.add(shift);
+    pump.currentMeter = closingMeter;
+    pump.tankLevelLitres = (pump.tankLevelLitres - shift.litresSold)
+        .clamp(0, double.infinity)
+        .toDouble();
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: loggedInUserName.isEmpty
+          ? activeBusiness.bossName
+          : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'FUEL_SHIFT_CLOSED',
+      details:
+          '${pump.name} ${pump.product}: ${shift.litresSold}L, expected ${formatMoney(shift.expectedSales)}, variance ${formatMoney(shift.variance)} (${attendant.trim()}).',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? refillFuelTank(String pumpId, double litres) {
+    if (litres <= 0) return 'Enter valid litres.';
+    final idx = allFuelPumps.indexWhere(
+      (e) => e.id == pumpId && e.businessId == activeBusinessId,
+    );
+    if (idx == -1) return 'Pump not found.';
+    final pump = allFuelPumps[idx];
+    final room = pump.tankCapacityLitres - pump.tankLevelLitres;
+    if (pump.tankCapacityLitres > 0 && litres > room + 0.01) {
+      return 'Only ${room.toStringAsFixed(0)}L space left in tank.';
+    }
+    pump.tankLevelLitres += litres;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  void updateFuelPrice(String pumpId, double price) {
+    final idx = allFuelPumps.indexWhere(
+      (e) => e.id == pumpId && e.businessId == activeBusinessId,
+    );
+    if (idx == -1 || price <= 0) return;
+    allFuelPumps[idx].pricePerLitre = price;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
   void createRestaurantOrder({
     required String orderType,
     required String tableOrCustomer,
@@ -7456,6 +7569,26 @@ class TmgStore extends ChangeNotifier {
           ),
         );
     }
+    final rawFuelPumps = _box!.get('fuel_pumps_v4') as List?;
+    if (rawFuelPumps != null) {
+      allFuelPumps
+        ..clear()
+        ..addAll(
+          rawFuelPumps.map(
+            (e) => FuelPumpModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawFuelShifts = _box!.get('fuel_shifts_v4') as List?;
+    if (rawFuelShifts != null) {
+      allFuelShifts
+        ..clear()
+        ..addAll(
+          rawFuelShifts.map(
+            (e) => FuelShiftModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
     final rawLockedPeriods = _box!.get('locked_financial_periods_v1') as List?;
     if (rawLockedPeriods != null) {
       lockedFinancialPeriods
@@ -7902,6 +8035,14 @@ class TmgStore extends ChangeNotifier {
         await _box!.put(
           'restaurant_orders_v4',
           allRestaurantOrders.map((e) => e.toMap()).toList(),
+        );
+        await _box!.put(
+          'fuel_pumps_v4',
+          allFuelPumps.map((e) => e.toMap()).toList(),
+        );
+        await _box!.put(
+          'fuel_shifts_v4',
+          allFuelShifts.map((e) => e.toMap()).toList(),
         );
 
         await _box!.put(
