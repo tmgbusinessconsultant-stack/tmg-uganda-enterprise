@@ -1,2 +1,4 @@
-﻿TMG_Enterprise_v2.0_*.apk filter=lfs diff=lfs merge=lfs -text
-TMG_Enterprise_v2.0_*.zip filter=lfs diff=lfs merge=lfs -text
+* text=auto eol=lf
+*.ttf binary
+*.png binary
+*.jpg binary
