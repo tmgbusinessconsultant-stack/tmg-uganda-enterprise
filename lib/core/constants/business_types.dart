@@ -410,9 +410,10 @@ class BusinessTypeConfig {
         'Agro-Chemicals',
       ],
       consultingKPIs: [
-        'Yield Margin per Crop',
-        'Post-Harvest Spoilage Control',
-        'Outgrower Supply Volume',
+        'Gross Margin %',
+        'Spoilage Exposure %',
+        'Stockout Rate',
+        'Inventory Turnover',
       ],
     ),
     BusinessType.logistics: BusinessTypeConfig(

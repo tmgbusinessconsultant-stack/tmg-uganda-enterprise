@@ -47,6 +47,7 @@ import '../../services/analytics/service_kpi_engine.dart';
 import '../../services/analytics/rental_kpi_engine.dart';
 import '../../services/analytics/school_kpi_engine.dart';
 import '../../services/analytics/fuel_kpi_engine.dart';
+import '../../services/analytics/agriculture_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -884,6 +885,25 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           '${rk.outOfStockSkus}/${rk.trackedSkus} SKUs out \u00B7 Sell-through ${pc(rk.sellThrough)} \u00B7 Margin ${pc(rk.grossMarginPct)} \u00B7 GMROI ${rk.gmroi.toStringAsFixed(2)}',
                                       deltaGood: rk.stockoutRate <= 0.02,
                                       valueColor: rk.stockoutRate > 0.02
+                                          ? TmgColors.negative
+                                          : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType ==
+                                    BusinessType.agriculture)
+                                  () {
+                                    final ak = AgricultureKpiEngine.compute(
+                                      branchItems,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'SPOILAGE EXPOSURE \u226490D',
+                                      value: pc(ak.spoilageExposure),
+                                      deltaLabel:
+                                          'Margin ${pc(ak.grossMarginPct)} \u00B7 Stockout ${pc(ak.stockoutRate)} \u00B7 Turnover ${ak.turnover.toStringAsFixed(2)}x',
+                                      deltaGood: ak.spoilageExposure <= 0.05,
+                                      valueColor: ak.spoilageExposure > 0.05
                                           ? TmgColors.negative
                                           : TmgColors.positive,
                                     );
