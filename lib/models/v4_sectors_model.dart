@@ -721,3 +721,109 @@ class FarmRecordModel {
     createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
   );
 }
+
+class FleetVehicleModel {
+  final String id;
+  final String businessId;
+  String plate;
+  String vehicleType;
+  String driverName;
+  String driverPhone;
+  FleetVehicleModel({
+    required this.id,
+    this.businessId = '',
+    required this.plate,
+    this.vehicleType = 'Truck',
+    this.driverName = '',
+    this.driverPhone = '',
+  });
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'plate': plate,
+    'vehicleType': vehicleType,
+    'driverName': driverName,
+    'driverPhone': driverPhone,
+  };
+  factory FleetVehicleModel.fromMap(Map<String, dynamic> m) =>
+      FleetVehicleModel(
+        id: m['id']?.toString() ?? '',
+        businessId: m['businessId']?.toString() ?? '',
+        plate: m['plate']?.toString() ?? '',
+        vehicleType: m['vehicleType']?.toString() ?? 'Truck',
+        driverName: m['driverName']?.toString() ?? '',
+        driverPhone: m['driverPhone']?.toString() ?? '',
+      );
+}
+
+class TripModel {
+  final String id;
+  final String businessId;
+  final String vehicleId;
+  final String plate;
+  final String fromPlace;
+  final String toPlace;
+  final String cargo;
+  final String clientName;
+  final String clientPhone;
+  final double freightCharge;
+  double fuelCost;
+  double otherCost;
+  double amountPaid;
+  String status;
+  final DateTime createdAt;
+  TripModel({
+    required this.id,
+    this.businessId = '',
+    this.vehicleId = '',
+    this.plate = '',
+    required this.fromPlace,
+    required this.toPlace,
+    this.cargo = '',
+    this.clientName = '',
+    this.clientPhone = '',
+    this.freightCharge = 0,
+    this.fuelCost = 0,
+    this.otherCost = 0,
+    this.amountPaid = 0,
+    this.status = 'booked',
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+  double get profit => freightCharge - fuelCost - otherCost;
+  double get balance => freightCharge - amountPaid;
+  bool get isActive => status != 'delivered';
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'vehicleId': vehicleId,
+    'plate': plate,
+    'fromPlace': fromPlace,
+    'toPlace': toPlace,
+    'cargo': cargo,
+    'clientName': clientName,
+    'clientPhone': clientPhone,
+    'freightCharge': freightCharge,
+    'fuelCost': fuelCost,
+    'otherCost': otherCost,
+    'amountPaid': amountPaid,
+    'status': status,
+    'createdAt': createdAt.toIso8601String(),
+  };
+  factory TripModel.fromMap(Map<String, dynamic> m) => TripModel(
+    id: m['id']?.toString() ?? '',
+    businessId: m['businessId']?.toString() ?? '',
+    vehicleId: m['vehicleId']?.toString() ?? '',
+    plate: m['plate']?.toString() ?? '',
+    fromPlace: m['fromPlace']?.toString() ?? '',
+    toPlace: m['toPlace']?.toString() ?? '',
+    cargo: m['cargo']?.toString() ?? '',
+    clientName: m['clientName']?.toString() ?? '',
+    clientPhone: m['clientPhone']?.toString() ?? '',
+    freightCharge: (m['freightCharge'] as num?)?.toDouble() ?? 0,
+    fuelCost: (m['fuelCost'] as num?)?.toDouble() ?? 0,
+    otherCost: (m['otherCost'] as num?)?.toDouble() ?? 0,
+    amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+    status: m['status']?.toString() ?? 'booked',
+    createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  );
+}

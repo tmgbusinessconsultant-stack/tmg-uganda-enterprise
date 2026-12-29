@@ -1923,6 +1923,8 @@ class TmgStore extends ChangeNotifier {
   final List<FuelShiftModel> allFuelShifts = [];
   final List<FarmPlotModel> allFarmPlots = [];
   final List<FarmRecordModel> allFarmRecords = [];
+  final List<FleetVehicleModel> allFleetVehicles = [];
+  final List<TripModel> allTrips = [];
   int _receiptCounter = 0;
 
   List<PosReceiptModel> get receipts =>
@@ -2001,6 +2003,11 @@ class TmgStore extends ChangeNotifier {
       allSchoolStudents.where((s) => s.businessId == activeBusinessId).toList();
   List<FuelPumpModel> get fuelPumps =>
       allFuelPumps.where((e) => e.businessId == activeBusinessId).toList();
+  List<FleetVehicleModel> get fleetVehicles =>
+      allFleetVehicles.where((e) => e.businessId == activeBusinessId).toList();
+  List<TripModel> get trips =>
+      allTrips.where((e) => e.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   List<FarmPlotModel> get farmPlots =>
       allFarmPlots.where((e) => e.businessId == activeBusinessId).toList();
   List<FarmRecordModel> get farmRecords =>
@@ -5689,6 +5696,96 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
+  void addFleetVehicle({
+    required String plate,
+    String vehicleType = 'Truck',
+    String driverName = '',
+    String driverPhone = '',
+  }) {
+    if (plate.trim().isEmpty) return;
+    allFleetVehicles.add(
+      FleetVehicleModel(
+        id: 'veh_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        plate: plate.trim().toUpperCase(),
+        vehicleType: vehicleType,
+        driverName: driverName.trim(),
+        driverPhone: driverPhone.trim(),
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  String? addTrip({
+    String vehicleId = '',
+    required String fromPlace,
+    required String toPlace,
+    String cargo = '',
+    String clientName = '',
+    String clientPhone = '',
+    double freightCharge = 0,
+    double fuelCost = 0,
+    double amountPaid = 0,
+  }) {
+    if (fromPlace.trim().isEmpty || toPlace.trim().isEmpty) {
+      return 'From and To are required.';
+    }
+    if (freightCharge <= 0) return 'Enter freight charge.';
+    var plate = '';
+    for (final v in fleetVehicles) {
+      if (v.id == vehicleId) plate = v.plate;
+    }
+    allTrips.add(
+      TripModel(
+        id: 'trip_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        vehicleId: vehicleId,
+        plate: plate,
+        fromPlace: fromPlace.trim(),
+        toPlace: toPlace.trim(),
+        cargo: cargo.trim(),
+        clientName: clientName.trim(),
+        clientPhone: clientPhone.trim(),
+        freightCharge: freightCharge,
+        fuelCost: fuelCost,
+        amountPaid: amountPaid > freightCharge ? freightCharge : amountPaid,
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? updateTrip(
+    String tripId, {
+    String? status,
+    double? addPayment,
+    double? fuelCost,
+    double? otherCost,
+  }) {
+    final idx = allTrips.indexWhere(
+      (e) => e.id == tripId && e.businessId == activeBusinessId,
+    );
+    if (idx == -1) return 'Trip not found.';
+    final t = allTrips[idx];
+    if (status != null) t.status = status;
+    if (fuelCost != null) t.fuelCost = fuelCost;
+    if (otherCost != null) t.otherCost = otherCost;
+    if (addPayment != null && addPayment > 0) {
+      if (addPayment > t.balance + 0.01) {
+        return 'Payment exceeds balance ${formatMoney(t.balance)}.';
+      }
+      t.amountPaid += addPayment;
+    }
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
   void createRestaurantOrder({
     required String orderType,
     required String tableOrCustomer,
@@ -7681,6 +7778,27 @@ class TmgStore extends ChangeNotifier {
         ..addAll(
           rawFarmRecords.map(
             (e) => FarmRecordModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawFleet = _box!.get('fleet_vehicles_v4') as List?;
+    if (rawFleet != null) {
+      allFleetVehicles
+        ..clear()
+        ..addAll(
+          rawFleet.map(
+            (e) =>
+                FleetVehicleModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawTrips = _box!.get('trips_v4') as List?;
+    if (rawTrips != null) {
+      allTrips
+        ..clear()
+        ..addAll(
+          rawTrips.map(
+            (e) => TripModel.fromMap(Map<String, dynamic>.from(e as Map)),
           ),
         );
     }
