@@ -7,6 +7,7 @@ import '../../widgets/dashboard_intelligence_approval_sheet.dart';
 import '../platform_v2/presentation/subscription_upgrade_dialog.dart';
 import '../platform_v2/presentation/billing_center_screen.dart';
 import '../../models/catalog_item_model.dart';
+import '../../models/pos_receipt_model.dart';
 import '../../services/search/global_enterprise_search_service.dart';
 import '../../services/security/device_session_service.dart';
 import '../platform_v2/presentation/executive_quick_hub_card.dart';
@@ -1078,6 +1079,16 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     final rk2 = RestaurantKpiEngine.compute(
                                       netSales: cur.netSales,
                                       foodCost: cur.cogs,
+                                      orders: widget.store
+                                          .receiptsForBranch(_selectedBranchId)
+                                          .where(
+                                            (e) =>
+                                                e.status ==
+                                                    ReceiptStatus.completed &&
+                                                !e.createdAt.isBefore(d30) &&
+                                                !e.createdAt.isAfter(now30),
+                                          )
+                                          .length,
                                       labourCost: widget.store
                                           .payrollPaidBetween(d30, now30),
                                       wasteCost: widget.store.wasteCostBetween(
@@ -1093,7 +1104,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           ? pc(rk2.primeCostPct)
                                           : 'No COGS',
                                       deltaLabel:
-                                          'Food ${pc(rk2.foodCostPct)} (28-35%) \u00B7 Labour ${pc(rk2.labourPct)} (25-35%) \u00B7 Waste ${pc(rk2.wastePct)}',
+                                          'Food ${pc(rk2.foodCostPct)} (28-35%) \u00B7 Labour ${pc(rk2.labourPct)} (25-35%) \u00B7 Waste ${pc(rk2.wastePct)} \u00B7 Avg check ${rk2.averageCheck.toStringAsFixed(0)} (${rk2.orders} orders) \u00B7 Sales/labour ${rk2.salesPerLabourUGX.toStringAsFixed(1)}x',
                                       deltaGood: rk2.primeCostPct <= 0.65,
                                       valueColor: rk2.primeCostPct > 0.65
                                           ? TmgColors.negative

@@ -24,5 +24,8 @@ void main() {
     expect(w.foodCostPct, closeTo(0.32, 1e-9));
     expect(w.wastePct, closeTo(0.02, 1e-9));
     expect(w.primeCostPct, closeTo(0.60, 1e-9));
+    expect(k.salesPerLabourUGX, closeTo(1000 / 280, 1e-9));
+    expect(k.contributionPerOrder, closeTo(410 / 20, 1e-9));
+    expect(k.orders, 20);
   });
 }
