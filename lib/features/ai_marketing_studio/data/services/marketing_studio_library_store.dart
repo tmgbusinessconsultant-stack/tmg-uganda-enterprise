@@ -1,44 +1,39 @@
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MarketingStudioLibraryStore {
-  final File file;
-
-  MarketingStudioLibraryStore(this.file);
-
-  factory MarketingStudioLibraryStore.defaultStore() {
-    return MarketingStudioLibraryStore(
-      File(
-        '${Directory.systemTemp.path}${Platform.pathSeparator}tmg_studio_library.json',
-      ),
-    );
-  }
+  const MarketingStudioLibraryStore();
+  factory MarketingStudioLibraryStore.defaultStore() =>
+      const MarketingStudioLibraryStore();
+  static const _kLib = 'tmg_studio_library';
+  static const _kPre = 'tmg_studio_presets';
 
   Future<List<String>> load() async {
     try {
-      if (!await file.exists()) return [];
-      final decoded = jsonDecode(await file.readAsString());
-      if (decoded is! List) return [];
-      return decoded.map((e) => e.toString()).toList();
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(_kLib);
+      if (raw == null) return [];
+      final d = jsonDecode(raw);
+      return d is List ? d.map((e) => e.toString()).toList() : [];
     } catch (_) {
       return [];
     }
   }
 
   Future<void> save(List<String> items) async {
-    await file.parent.create(recursive: true);
-    await file.writeAsString(jsonEncode(items), flush: true);
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_kLib, jsonEncode(items));
   }
-
-  File get _presetFile =>
-      File(file.path.replaceAll('tmg_studio_library', 'tmg_studio_presets'));
 
   Future<Map<String, Map<String, Object>>> loadPresets() async {
     try {
-      if (!await _presetFile.exists()) return {};
-      final decoded = jsonDecode(await _presetFile.readAsString());
-      if (decoded is! Map) return {};
-      return decoded.map(
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(_kPre);
+      if (raw == null) return {};
+      final d = jsonDecode(raw);
+      if (d is! Map) return {};
+      return d.map(
         (k, v) => MapEntry(
           k.toString(),
           (v as Map).map((a, b) => MapEntry(a.toString(), b as Object)),
@@ -50,8 +45,8 @@ class MarketingStudioLibraryStore {
   }
 
   Future<void> savePresets(Map<String, Map<String, Object>> presets) async {
-    await _presetFile.parent.create(recursive: true);
-    await _presetFile.writeAsString(jsonEncode(presets), flush: true);
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_kPre, jsonEncode(presets));
   }
 
   Future<List<String>> add(String item) async {
