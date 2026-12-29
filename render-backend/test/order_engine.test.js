@@ -1,0 +1,10 @@
+﻿const assert = require("assert");
+const { planReservation, orderTotal } = require("../order_engine");
+let p = planReservation([{productId:"a",quantity:2}], {a:{trackStock:true,stockQty:5,reservedQty:1}});
+assert.strictEqual(p.hold, false); assert.strictEqual(p.lines[0].state, "RESERVE");
+p = planReservation([{productId:"a",quantity:5}], {a:{trackStock:true,stockQty:5,reservedQty:1}});
+assert.strictEqual(p.hold, true); assert.strictEqual(p.lines[0].available, 4);
+p = planReservation([{productId:"x",quantity:1}], {});
+assert.strictEqual(p.hold, false); assert.strictEqual(p.lines[0].state, "UNTRACKED");
+assert.strictEqual(orderTotal([{quantity:2,unitPrice:1500},{quantity:1,unitPrice:500}]), 3500);
+console.log("order_engine tests passed");

@@ -30,6 +30,7 @@ import '../../../services/offline/tmg_store.dart';
 import '../../ai_center/domain/document_permissions.dart';
 
 import '../../../widgets/tmg_messenger.dart';
+import '../../../services/marketplace_order_service.dart';
 
 enum MarketplaceListingStatus {
   draft,
@@ -2591,10 +2592,21 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         if (sellerQuoteNote.trim().isNotEmpty) {
           payload['sellerQuoteNote'] = sellerQuoteNote.trim();
         }
-        await FirebaseFirestore.instance
-            .collection('marketplace_rfqs')
-            .doc(rfq.rfqId)
-            .update(payload);
+        if (normalizedNext == MarketplaceRfqPolicy.statusAccepted) {
+          final orderStatus =
+              await MarketplaceOrderService.acceptRfqAndCreateOrder(rfq.rfqId);
+          if (mounted && orderStatus == 'STOCK_HOLD') {
+            TmgMessenger.error(
+              context,
+              'Order created but stock is insufficient. Seller must confirm availability.',
+            );
+          }
+        } else {
+          await FirebaseFirestore.instance
+              .collection('marketplace_rfqs')
+              .doc(rfq.rfqId)
+              .update(payload);
+        }
       } catch (e) {
         debugPrint('RFQ status cloud update failed: $e');
         if (mounted) {
