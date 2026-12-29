@@ -48,6 +48,7 @@ import '../../services/analytics/rental_kpi_engine.dart';
 import '../../services/analytics/school_kpi_engine.dart';
 import '../../services/analytics/fuel_kpi_engine.dart';
 import '../../services/analytics/agriculture_kpi_engine.dart';
+import '../../services/analytics/logistics_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -887,6 +888,28 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       valueColor: rk.stockoutRate > 0.02
                                           ? TmgColors.negative
                                           : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType ==
+                                    BusinessType.logistics)
+                                  () {
+                                    final lk = LogisticsKpiEngine.compute(
+                                      widget.store.receiptsForBranch(
+                                        _selectedBranchId,
+                                      ),
+                                      operatingCost: cur.totalOperatingExpenses,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'CONTRIBUTION MARGIN',
+                                      value: pc(lk.contributionMargin),
+                                      deltaLabel:
+                                          'Rev/trip ${lk.revenuePerTrip.toStringAsFixed(0)} \u00B7 Cost ratio ${pc(lk.costRatio)} \u00B7 ${lk.tripsPerDay.toStringAsFixed(1)} trips/day',
+                                      deltaGood: lk.contributionMargin >= 0.3,
+                                      valueColor: lk.contributionMargin >= 0.3
+                                          ? TmgColors.positive
+                                          : TmgColors.negative,
                                     );
                                   }()
                                 else if (biz.businessType ==

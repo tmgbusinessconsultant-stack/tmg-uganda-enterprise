@@ -54,3 +54,5 @@ checked off with date. Nothing relies on memory.
 - [ ] Fuel: pump meter + tank dip for wet-stock/shift variance
 
 - [ ] Agriculture: acres/yield/outgrower payout fields
+
+- [ ] Logistics: trip model (km, empty km, fuel, OTIF, vehicle)

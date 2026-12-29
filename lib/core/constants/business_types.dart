@@ -439,9 +439,10 @@ class BusinessTypeConfig {
         'Fleet Maintenance',
       ],
       consultingKPIs: [
-        'Net Profit per Vehicle / Trip',
-        'Fuel Efficiency & Variance',
-        'On-Time Delivery Rate %',
+        'Revenue per Trip',
+        'Operating Cost Ratio',
+        'Contribution Margin',
+        'Trips per Day',
       ],
     ),
   };
