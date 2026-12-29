@@ -977,7 +977,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'FEE COLLECTION RATE',
                                       value: pc(ck.collectionRate),
                                       deltaLabel:
-                                          '${ck.students} students \u00B7 Fully paid ${pc(ck.fullyPaidShare)} \u00B7 Class size ${ck.avgClassSize.toStringAsFixed(0)}',
+                                          '${ck.students} students \u00B7 Fully paid ${pc(ck.fullyPaidShare)} \u00B7 Class size ${ck.avgClassSize.toStringAsFixed(0)} \u00B7 ${ck.defaulters} owing \u00B7 Stale60d ${ck.staleArrears.toStringAsFixed(0)}',
                                       deltaGood: ck.collectionRate >= 0.9,
                                       valueColor: ck.collectionRate >= 0.9
                                           ? TmgColors.positive

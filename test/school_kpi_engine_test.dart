@@ -25,5 +25,16 @@ void main() {
     expect(k.collectionRate, 0.75);
     expect(k.fullyPaidShare, 0.5);
     expect(k.avgClassSize, 2);
+    final now = DateTime(2026, 3, 1);
+    final k2 = SchoolKpiEngine.compute([
+      SchoolStudentModel(id: '3', admissionNumber: 'S3', studentName: 'C', className: 'P2', termFeesBilledUGX: 100, termFeesPaidUGX: 60, bursaryUGX: 40),
+      SchoolStudentModel(id: '4', admissionNumber: 'S4', studentName: 'D', className: 'P2', termFeesBilledUGX: 100, studentStatus: 'left'),
+      SchoolStudentModel(id: '5', admissionNumber: 'S5', studentName: 'E', className: 'P2', termFeesBilledUGX: 100, termFeesPaidUGX: 30,
+        charges: [SchoolFeeCharge(term: 'T1', label: 'Fees', amount: 100, chargedAt: DateTime(2025, 12, 1))]),
+    ], now: now);
+    expect(k2.students, 2);
+    expect(k2.collectionRate, closeTo(90 / 160, 1e-9));
+    expect(k2.staleArrears, 70);
+    expect(k2.defaulters, 1);
   });
 }

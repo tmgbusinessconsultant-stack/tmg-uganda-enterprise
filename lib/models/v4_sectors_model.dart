@@ -274,9 +274,11 @@ class SchoolStudentModel {
   double bursaryUGX;
   final List<SchoolFeeCharge> charges;
   final List<SchoolFeePayment> payments;
-  double get collectionPct => termFeesBilledUGX <= 0
+  double get netBilledUGX =>
+      (termFeesBilledUGX - bursaryUGX).clamp(0, double.infinity);
+  double get collectionPct => netBilledUGX <= 0
       ? 100
-      : (termFeesPaidUGX / termFeesBilledUGX * 100).clamp(0, 100);
+      : (termFeesPaidUGX / netBilledUGX * 100).clamp(0, 100);
 
   SchoolStudentModel({
     required this.id,
@@ -302,7 +304,7 @@ class SchoolStudentModel {
        payments = payments ?? [];
 
   double get feeBalanceUGX =>
-      (termFeesBilledUGX - termFeesPaidUGX).clamp(0, double.infinity);
+      (netBilledUGX - termFeesPaidUGX).clamp(0, double.infinity);
 
   Map<String, dynamic> toMap() => {
     'id': id,
