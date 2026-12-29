@@ -88,9 +88,10 @@ class BusinessTypeConfig {
         'Cosmetics',
       ],
       consultingKPIs: [
-        'Fast vs. Slow Moving Stock',
-        '30/7/1-Day Expiry Loss Prevention',
-        'Peak Shopping Hour Optimization',
+        'Net Sales',
+        'Gross Margin %',
+        'Stockout Rate',
+        'Sell-through Rate',
       ],
     ),
     BusinessType.pharmacy: BusinessTypeConfig(
