@@ -11,7 +11,7 @@ checked off with date. Nothing relies on memory.
 - [x] KPI sparkline uses last 14 records, not last 14 days (misleading if multiple records/day)
 - [x] Delta label adds warning sign on top of red color (redundant encoding)
 - [x] Profit KPI label too long: PROFIT BEFORE COGS 30D truncates on phone
-- [ ] Nested cards: analytics Card inside page, docs card inside analytics card
+- [x] Nested cards: analytics Card inside page, docs card inside analytics card
 - [x] Verify Water Utility button hidden for retail (module guard)
 - [ ] Verify ACTION REQUIRED TODAY chips: counts correct, destinations correct
 - [x] Alerts empty state + plain heading
