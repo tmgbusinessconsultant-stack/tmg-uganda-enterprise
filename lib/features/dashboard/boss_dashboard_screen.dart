@@ -45,6 +45,7 @@ import '../../services/analytics/hardware_kpi_engine.dart';
 import '../../services/analytics/sacco_kpi_engine.dart';
 import '../../services/analytics/service_kpi_engine.dart';
 import '../../services/analytics/rental_kpi_engine.dart';
+import '../../services/analytics/school_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -884,6 +885,25 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       valueColor: rk.stockoutRate > 0.02
                                           ? TmgColors.negative
                                           : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType ==
+                                    BusinessType.school)
+                                  () {
+                                    final ck = SchoolKpiEngine.compute(
+                                      widget.store.schoolStudents,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'FEE COLLECTION RATE',
+                                      value: pc(ck.collectionRate),
+                                      deltaLabel:
+                                          '${ck.students} students \u00B7 Fully paid ${pc(ck.fullyPaidShare)} \u00B7 Class size ${ck.avgClassSize.toStringAsFixed(0)}',
+                                      deltaGood: ck.collectionRate >= 0.9,
+                                      valueColor: ck.collectionRate >= 0.9
+                                          ? TmgColors.positive
+                                          : TmgColors.negative,
                                     );
                                   }()
                                 else if (biz.businessType ==

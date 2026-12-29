@@ -48,3 +48,5 @@ checked off with date. Nothing relies on memory.
 - [ ] Service: appointments model for utilization/rebooking/no-show
 
 - [ ] Rentals: lease dates for vacancy days/renewal rate
+
+- [ ] School: capacity/attendance/retention fields

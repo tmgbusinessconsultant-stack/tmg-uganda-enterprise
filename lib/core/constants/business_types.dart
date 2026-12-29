@@ -351,9 +351,10 @@ class BusinessTypeConfig {
         'Exam Fees',
       ],
       consultingKPIs: [
-        'Term Fee Collection %',
-        'Enrollment per Class',
-        'Outstanding Balance Recovery',
+        'Fee Collection Rate',
+        'Arrears Rate',
+        'Fully-Paid Students %',
+        'Average Class Size',
       ],
     ),
     BusinessType.fuel: BusinessTypeConfig(
