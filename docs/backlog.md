@@ -16,11 +16,11 @@ checked off with date. Nothing relies on memory.
 - [x] Verify ACTION REQUIRED TODAY chips: counts correct, destinations correct
 - [x] Alerts empty state + plain heading
 - [ ] boss_dashboard_screen.dart is 4137 lines: extract sections to widgets
-- [ ] agriculture config indentation broken in business_types.dart (cosmetic)
+- [x] agriculture config indentation broken in business_types.dart (cosmetic)
 
 ## Industries
 - [ ] Per-industry research pass before building screens (see industry_standards.md)
-- [ ] shortLabel per industry in BusinessTypeConfig (replace split hack)- [x] ACTION REQUIRED heading renders after its chips (order inverted)
+- [x] shortLabel per industry in BusinessTypeConfig (replace split hack)- [x] ACTION REQUIRED heading renders after its chips (order inverted)
 - [x] ACTION REQUIRED has no empty state when inspector returns none
 - [ ] Verify notification badge position/clipping in final test
 - [x] PowerBiSuite repeats KPI cards (GROSS REVENUE/TRUE NET PROFIT) duplicating KPI row above
@@ -30,3 +30,5 @@ checked off with date. Nothing relies on memory.
 - [ ] Boss 4118 lines: split dialogs/hub/personal into files
 - [x] Boss: Reports card + Open Suite card + Operations hub = triple entry to same suite
 - [ ] Boss: STOCK & EXPIRY section industry-gate (water/sacco/school)
+
+- [ ] Industry gating audit: signup-selected industry only on dashboard/visual/modules, config-gated tools, tenant can change industry, no all-industry display; then research per-industry gaps vs production SaaS (Shopify/Square/SAP/Odoo) before building missing screens

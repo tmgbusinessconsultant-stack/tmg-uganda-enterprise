@@ -151,11 +151,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   child: Text(
                                     biz.isPersonal
                                         ? 'PERSONAL WALLET'
-                                        : config.title
-                                              .split('/')
-                                              .first
-                                              .trim()
-                                              .toUpperCase(),
+                                        : config.shortLabel.toUpperCase(),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(

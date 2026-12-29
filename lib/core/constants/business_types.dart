@@ -17,6 +17,7 @@ enum BusinessType {
 class BusinessTypeConfig {
   final BusinessType type;
   final String title;
+  final String shortLabel;
   final String subtitle;
   final String itemLabel;
   final String unitLabel;
@@ -39,6 +40,7 @@ class BusinessTypeConfig {
   const BusinessTypeConfig({
     required this.type,
     required this.title,
+    required this.shortLabel,
     required this.subtitle,
     required this.itemLabel,
     required this.unitLabel,
@@ -65,6 +67,7 @@ class BusinessTypeConfig {
     BusinessType.retail: BusinessTypeConfig(
       type: BusinessType.retail,
       title: 'Retail / Supermarket / Kiosk',
+      shortLabel: 'Retail',
       subtitle: 'Track stock, barcodes, expiry dates & peak shopping hours',
       itemLabel: 'Product',
       unitLabel: 'Pieces / Packs',
@@ -93,6 +96,7 @@ class BusinessTypeConfig {
     BusinessType.pharmacy: BusinessTypeConfig(
       type: BusinessType.pharmacy,
       title: 'Pharmacy / Drug Shop / Clinic',
+      shortLabel: 'Pharmacy',
       subtitle: 'Strict batch tracking, medicine expiry alerts & prescriptions',
       itemLabel: 'Medicine / Item',
       unitLabel: 'Tablets / Strips / Bottles',
@@ -120,6 +124,7 @@ class BusinessTypeConfig {
     BusinessType.restaurant: BusinessTypeConfig(
       type: BusinessType.restaurant,
       title: 'Restaurant / Cafe / Bar',
+      shortLabel: 'Restaurant',
       subtitle: 'Menu sales, kitchen tickets, drinks & meal-time rushes',
       itemLabel: 'Menu Item / Drink',
       unitLabel: 'Plates / Bottles / Portions',
@@ -147,6 +152,7 @@ class BusinessTypeConfig {
     BusinessType.hardware: BusinessTypeConfig(
       type: BusinessType.hardware,
       title: 'Hardware / Wholesale / Agro-Dealer',
+      shortLabel: 'Hardware',
       subtitle: 'Bulk units (bags, meters), supplier restocks & credit sales',
       itemLabel: 'Material / Bulk Item',
       unitLabel: 'Bags / Pieces / Meters',
@@ -174,6 +180,7 @@ class BusinessTypeConfig {
     BusinessType.service: BusinessTypeConfig(
       type: BusinessType.service,
       title: 'Service (Salon, Garage, Consulting)',
+      shortLabel: 'Service',
       subtitle: 'Services rendered, staff commissions & repeat clients',
       itemLabel: 'Service',
       unitLabel: 'Sessions / Jobs',
@@ -202,6 +209,7 @@ class BusinessTypeConfig {
     BusinessType.water: BusinessTypeConfig(
       type: BusinessType.water,
       title: 'Water Utility / Piped Water Supply',
+      shortLabel: 'Water',
       subtitle:
           'Metered connections, QR scanning, zones, tariffs & field collectors',
       itemLabel: 'Water Connection',
@@ -229,6 +237,7 @@ class BusinessTypeConfig {
     BusinessType.custom: BusinessTypeConfig(
       type: BusinessType.custom,
       title: 'Custom / Multi-Sector Enterprise',
+      shortLabel: 'Custom',
       subtitle: 'Combine physical products, services & multi-industry modules',
       itemLabel: 'Item / Service',
       unitLabel: 'Units / Sessions',
@@ -256,6 +265,7 @@ class BusinessTypeConfig {
     BusinessType.rentals: BusinessTypeConfig(
       type: BusinessType.rentals,
       title: 'Real Estate / Apartments / Rentals',
+      shortLabel: 'Real Estate',
       subtitle:
           'Manage properties, tenant leases, monthly rent & arrears receipts',
       itemLabel: 'Rental Unit / Space',
@@ -284,6 +294,7 @@ class BusinessTypeConfig {
     BusinessType.sacco: BusinessTypeConfig(
       type: BusinessType.sacco,
       title: 'SACCO / Microfinance / Investment Club',
+      shortLabel: 'SACCO',
       subtitle:
           'Member shares, savings deposits, loan disbursements & repayments',
       itemLabel: 'Loan / Savings Product',
@@ -312,6 +323,7 @@ class BusinessTypeConfig {
     BusinessType.school: BusinessTypeConfig(
       type: BusinessType.school,
       title: 'School / Academy / Training Institute',
+      shortLabel: 'School',
       subtitle: 'Student admissions, term tuition billing, balances & parent receipts',
       itemLabel: 'Tuition / Fee Item',
       unitLabel: 'Terms / Students',
@@ -339,6 +351,7 @@ class BusinessTypeConfig {
     BusinessType.fuel: BusinessTypeConfig(
       type: BusinessType.fuel,
       title: 'Fuel Station / Energy & Lubricants',
+      shortLabel: 'Fuel',
       subtitle:
           'Pump meter shifts, PMS/AGO/BIK liters, lubricants & fleet credit',
       itemLabel: 'Fuel / Lubricant',
@@ -367,6 +380,7 @@ class BusinessTypeConfig {
     BusinessType.agriculture: BusinessTypeConfig(
       type: BusinessType.agriculture,
       title: 'Agriculture / Farm / Produce Aggregation',
+      shortLabel: 'Agriculture',
       subtitle: 'Harvest weights, farm inputs, outgrower payouts & bulk buyers',
       itemLabel: 'Produce / Input',
       unitLabel: 'Kg / Bags / Crates',
@@ -394,6 +408,7 @@ class BusinessTypeConfig {
     BusinessType.logistics: BusinessTypeConfig(
       type: BusinessType.logistics,
       title: 'Logistics / Fleet / Courier & Delivery',
+      shortLabel: 'Logistics',
       subtitle: 'Waybills, cargo trips, fuel efficiency & fleet maintenance',
       itemLabel: 'Shipment / Trip',
       unitLabel: 'Waybills / Loads',

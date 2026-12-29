@@ -16,3 +16,5 @@ F7 SETTINGS: grouped list, search settings, each row label+current value+chevron
 F8 AUTH/LANDING: max560 form centered, one CTA, logo+value line, language+market first, errors inline, OTP boxes autofill, never block paste, biometric after first login. Landing max1200 feed grid, hero 1 CTA.
 F9 FEED/HUB (M3 feed): equal cards grid 1col compact, 2col medium, 3-4 expanded, card=icon+title+1 metric/status+chevron, whole card tap, no card-in-card. Hubs are navigation not dashboards: no charts.
 RULE: every screen declares family F1-F9 in file header comment. 1-1-3: 1 role,1 use case,3 screens max per task.
+
+INDUSTRY GATING: tenant selects industry at signup; build all industries complete but show only selected industry modules/labels/KPIs/tools on dashboard/visual. Tenant may change industry in settings. Never display all industries/modules to every tenant.
