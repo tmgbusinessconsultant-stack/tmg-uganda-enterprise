@@ -38,5 +38,17 @@ void main() {
     expect(s2.litresSold, 300);
     expect(s2.daysCover, 60);
     expect(s2.shortfallPct, closeTo(100000 / 1500000, 1e-9));
+    expect(s2.shortShifts, 1);
+    final s3 = FuelKpiEngine.compute([], from: now.subtract(const Duration(days: 30)), to: now,
+      pumps: [FuelPumpModel(id: 'p', name: 'P1', tankCapacityLitres: 1000, tankLevelLitres: 100)],
+      shifts: [FuelShiftModel(id: 'a', pumpId: 'p', openingMeter: 0, closingMeter: 100, pricePerLitre: 5000, cashCollected: 400000, creditGiven: 50000, createdAt: now),
+               FuelShiftModel(id: 'b', pumpId: 'p', openingMeter: 100, closingMeter: 200, pricePerLitre: 5000, cashCollected: 550000, createdAt: now),
+               FuelShiftModel(id: 'c', pumpId: 'p', openingMeter: 200, closingMeter: 150, pricePerLitre: 5000, createdAt: now)]);
+    expect(s3.shortfallPct, 0);
+    expect(s3.grossShortfallPct, closeTo(50000 / 1000000, 1e-9));
+    expect(s3.creditShare, closeTo(0.05, 1e-9));
+    expect(s3.lowTanks, 1);
+    expect(s3.minTankPct, closeTo(0.1, 1e-9));
+    expect(s3.rollbackShifts, 1);
   });
 }

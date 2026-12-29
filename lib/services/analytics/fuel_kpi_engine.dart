@@ -2,6 +2,8 @@ import '../../models/catalog_item_model.dart';
 import '../../models/v4_sectors_model.dart';
 
 class FuelKpis {
+  final int shortShifts, lowTanks, rollbackShifts;
+  final double grossShortfallPct, creditShare, minTankPct;
   final double marginPerLitre,
       litresSold,
       daysCover,
@@ -17,6 +19,12 @@ class FuelKpis {
     required this.grossMarginPct,
     this.shortfallPct = 0,
     this.varianceUGX = 0,
+    this.shortShifts = 0,
+    this.lowTanks = 0,
+    this.rollbackShifts = 0,
+    this.grossShortfallPct = 0,
+    this.creditShare = 0,
+    this.minTankPct = 0,
   });
 }
 
@@ -72,6 +80,11 @@ class FuelKpiEngine {
     );
     final variance = periodShifts.fold<double>(0, (s, e) => s + e.variance);
     final tankStock = pumps.fold<double>(0, (s, e) => s + e.tankLevelLitres);
+    final grossShort = periodShifts
+        .where((e) => e.variance < 0)
+        .fold<double>(0, (s, e) => s - e.variance);
+    final credit = periodShifts.fold<double>(0, (s, e) => s + e.creditGiven);
+    final withCap = pumps.where((e) => e.tankCapacityLitres > 0).toList();
     final effLitres = shiftLitres > 0 ? shiftLitres : litres;
     final effStock = pumps.isNotEmpty ? tankStock : stock;
     final daily = periodDays <= 0 ? 0 : effLitres / periodDays;
@@ -83,6 +96,16 @@ class FuelKpiEngine {
       varianceUGX: variance,
       nonFuelShare: totalRev <= 0 ? 0 : (totalRev - fuelRev) / totalRev,
       grossMarginPct: fuelRev <= 0 ? 0 : (fuelRev - fuelCost) / fuelRev,
+      grossShortfallPct: expected <= 0 ? 0 : grossShort / expected,
+      creditShare: expected <= 0 ? 0 : credit / expected,
+      shortShifts: periodShifts.where((e) => e.isShort).length,
+      rollbackShifts: periodShifts
+          .where((e) => e.closingMeter < e.openingMeter)
+          .length,
+      lowTanks: pumps.where((e) => e.isLowTank).length,
+      minTankPct: withCap.isEmpty
+          ? 0
+          : withCap.map((e) => e.tankPct / 100).reduce((a, b) => a < b ? a : b),
     );
   }
 }
