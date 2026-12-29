@@ -36,3 +36,5 @@ checked off with date. Nothing relies on memory.
 - [x] RetailKpiEngine: stockout rate, sell-through, GMROI, turnover (docs/industries/retail.md)
 
 - [ ] Water: capture produced/bulk-meter volume per zone-period so NRW computes; wire WaterKpiEngine card water-only
+
+- [ ] Pharmacy: capture unfilled prescription requests for true fill rate

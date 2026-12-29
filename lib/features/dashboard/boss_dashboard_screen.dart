@@ -39,6 +39,7 @@ import '../../core/constants/bos_architecture.dart';
 import '../../services/analytics/performance_inspector_engine.dart';
 import '../../services/analytics/retail_kpi_engine.dart';
 import '../../services/analytics/water_kpi_engine.dart';
+import '../../services/analytics/pharmacy_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -876,6 +877,27 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           '${rk.outOfStockSkus}/${rk.trackedSkus} SKUs out \u00B7 Sell-through ${pc(rk.sellThrough)} \u00B7 Margin ${pc(rk.grossMarginPct)} \u00B7 GMROI ${rk.gmroi.toStringAsFixed(2)}',
                                       deltaGood: rk.stockoutRate <= 0.02,
                                       valueColor: rk.stockoutRate > 0.02
+                                          ? TmgColors.negative
+                                          : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType ==
+                                    BusinessType.pharmacy)
+                                  () {
+                                    final pk = PharmacyKpiEngine.compute(
+                                      branchItems,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'EXPIRY EXPOSURE \u226490D',
+                                      value: pc(pk.expiryExposure),
+                                      deltaLabel:
+                                          'Stockout ${pc(pk.base.stockoutRate)} \u00B7 Turnover ${pk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead stock ${pc(pk.deadStockShare)}',
+                                      deltaGood:
+                                          pk.expiryExposure <= 0.05 &&
+                                          pk.expiredShare == 0,
+                                      valueColor: pk.expiryExposure > 0.05
                                           ? TmgColors.negative
                                           : TmgColors.positive,
                                     );

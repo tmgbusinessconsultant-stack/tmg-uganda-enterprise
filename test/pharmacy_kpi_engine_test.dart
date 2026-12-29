@@ -1,0 +1,35 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tmg_app/models/catalog_item_model.dart';
+import 'package:tmg_app/services/analytics/pharmacy_kpi_engine.dart';
+
+void main() {
+  test('pharmacy kpis', () {
+    final now = DateTime(2026, 12, 29);
+    final k = PharmacyKpiEngine.compute([
+      CatalogItemModel(
+        id: '1',
+        branchId: 'b',
+        name: 'A',
+        costPriceUGX: 100,
+        sellingPriceUGX: 150,
+        stockQty: 10,
+        unitsSold: 5,
+        expiryDate: now.add(const Duration(days: 30)),
+      ),
+      CatalogItemModel(
+        id: '2',
+        branchId: 'b',
+        name: 'B',
+        costPriceUGX: 100,
+        sellingPriceUGX: 150,
+        stockQty: 10,
+        unitsSold: 0,
+        expiryDate: now.add(const Duration(days: 365)),
+      ),
+    ], now: now);
+    expect(k.expiryExposure, 0.5);
+    expect(k.deadStockShare, 0.5);
+    expect(k.expiredShare, 0);
+    expect(k.base.stockoutRate, 0);
+  });
+}
