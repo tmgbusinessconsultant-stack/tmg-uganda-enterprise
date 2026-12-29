@@ -29,6 +29,6 @@ checked off with date. Nothing relies on memory.
 - [x] Boss: ACTION REQUIRED chips show zero counts; hide zero or rename
 - [ ] Boss 4118 lines: split dialogs/hub/personal into files
 - [x] Boss: Reports card + Open Suite card + Operations hub = triple entry to same suite
-- [ ] Boss: STOCK & EXPIRY section industry-gate (water/sacco/school)
+- [x] Boss: STOCK & EXPIRY section industry-gate (water/sacco/school)
 
 - [ ] Industry gating audit: signup-selected industry only on dashboard/visual/modules, config-gated tools, tenant can change industry, no all-industry display; then research per-industry gaps vs production SaaS (Shopify/Square/SAP/Odoo) before building missing screens

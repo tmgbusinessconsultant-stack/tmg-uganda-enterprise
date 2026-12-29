@@ -1452,11 +1452,13 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               );
                             },
                           ),
-                          if (AlertEngine.evaluateAlerts(
-                            business: biz,
-                            records: filteredRecords,
-                            items: branchItems,
-                          ).isNotEmpty) ...[
+                          if ((config.defaultTrackStock ||
+                                  config.trackExpiry) &&
+                              AlertEngine.evaluateAlerts(
+                                business: biz,
+                                records: filteredRecords,
+                                items: branchItems,
+                              ).isNotEmpty) ...[
                             const SizedBox(height: 12),
                             const Text(
                               'STOCK & EXPIRY ALERTS',
