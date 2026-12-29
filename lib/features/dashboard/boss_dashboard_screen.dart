@@ -866,7 +866,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   value: '$lowStock',
                                   deltaLabel:
                                       'of ${branchItems.length} SKUs \u00B7 $pendingMoMoCount MoMo pending',
-                                  deltaGood: null,
+                                  deltaGood: lowStock == 0,
                                   valueColor: lowStock > 0
                                       ? TmgColors.negative
                                       : TmgColors.positive,
