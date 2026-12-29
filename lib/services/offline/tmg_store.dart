@@ -1921,6 +1921,8 @@ class TmgStore extends ChangeNotifier {
   final List<RestaurantOrderModel> allRestaurantOrders = [];
   final List<FuelPumpModel> allFuelPumps = [];
   final List<FuelShiftModel> allFuelShifts = [];
+  final List<FarmPlotModel> allFarmPlots = [];
+  final List<FarmRecordModel> allFarmRecords = [];
   int _receiptCounter = 0;
 
   List<PosReceiptModel> get receipts =>
@@ -1999,6 +2001,23 @@ class TmgStore extends ChangeNotifier {
       allSchoolStudents.where((s) => s.businessId == activeBusinessId).toList();
   List<FuelPumpModel> get fuelPumps =>
       allFuelPumps.where((e) => e.businessId == activeBusinessId).toList();
+  List<FarmPlotModel> get farmPlots =>
+      allFarmPlots.where((e) => e.businessId == activeBusinessId).toList();
+  List<FarmRecordModel> get farmRecords =>
+      allFarmRecords.where((e) => e.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  double farmPlotProfit(String plotId) => farmRecords
+      .where((r) => r.plotId == plotId)
+      .fold(
+        0.0,
+        (a, r) =>
+            a +
+            (r.type == 'sale'
+                ? r.amount
+                : r.isCost
+                ? -r.amount
+                : 0),
+      );
   List<FuelShiftModel> get fuelShifts =>
       allFuelShifts.where((e) => e.businessId == activeBusinessId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -5614,6 +5633,62 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  void addFarmPlot({
+    required String name,
+    String crop = '',
+    double acres = 0,
+    String plantedDate = '',
+  }) {
+    if (name.trim().isEmpty) return;
+    allFarmPlots.add(
+      FarmPlotModel(
+        id: 'plot_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        name: name.trim(),
+        crop: crop.trim(),
+        acres: acres,
+        plantedDate: plantedDate.trim(),
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+  }
+
+  String? addFarmRecord({
+    required String plotId,
+    required String type,
+    double amount = 0,
+    double qtyKg = 0,
+    String note = '',
+  }) {
+    final idx = allFarmPlots.indexWhere(
+      (e) => e.id == plotId && e.businessId == activeBusinessId,
+    );
+    if (idx == -1) return 'Plot not found.';
+    if (amount < 0 || qtyKg < 0) return 'Enter valid values.';
+    if (type == 'harvest' && qtyKg <= 0) return 'Enter harvest kg.';
+    if (type != 'harvest' && amount <= 0) return 'Enter amount.';
+    final plot = allFarmPlots[idx];
+    allFarmRecords.add(
+      FarmRecordModel(
+        id: 'frec_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        plotId: plot.id,
+        plotName: '${plot.name} ${plot.crop}'.trim(),
+        type: type,
+        amount: amount,
+        qtyKg: qtyKg,
+        note: note.trim(),
+      ),
+    );
+    if (type == 'harvest') plot.status = 'harvested';
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
   void createRestaurantOrder({
     required String orderType,
     required String tableOrCustomer,
@@ -7586,6 +7661,26 @@ class TmgStore extends ChangeNotifier {
         ..addAll(
           rawFuelShifts.map(
             (e) => FuelShiftModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawFarmPlots = _box!.get('farm_plots_v4') as List?;
+    if (rawFarmPlots != null) {
+      allFarmPlots
+        ..clear()
+        ..addAll(
+          rawFarmPlots.map(
+            (e) => FarmPlotModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawFarmRecords = _box!.get('farm_records_v4') as List?;
+    if (rawFarmRecords != null) {
+      allFarmRecords
+        ..clear()
+        ..addAll(
+          rawFarmRecords.map(
+            (e) => FarmRecordModel.fromMap(Map<String, dynamic>.from(e as Map)),
           ),
         );
     }

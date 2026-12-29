@@ -638,3 +638,86 @@ class FuelShiftModel {
     createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
   );
 }
+
+class FarmPlotModel {
+  final String id;
+  final String businessId;
+  String name;
+  String crop;
+  double acres;
+  String plantedDate;
+  String status;
+  FarmPlotModel({
+    required this.id,
+    this.businessId = '',
+    required this.name,
+    this.crop = '',
+    this.acres = 0,
+    this.plantedDate = '',
+    this.status = 'growing',
+  });
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'name': name,
+    'crop': crop,
+    'acres': acres,
+    'plantedDate': plantedDate,
+    'status': status,
+  };
+  factory FarmPlotModel.fromMap(Map<String, dynamic> m) => FarmPlotModel(
+    id: m['id']?.toString() ?? '',
+    businessId: m['businessId']?.toString() ?? '',
+    name: m['name']?.toString() ?? '',
+    crop: m['crop']?.toString() ?? '',
+    acres: (m['acres'] as num?)?.toDouble() ?? 0,
+    plantedDate: m['plantedDate']?.toString() ?? '',
+    status: m['status']?.toString() ?? 'growing',
+  );
+}
+
+class FarmRecordModel {
+  final String id;
+  final String businessId;
+  final String plotId;
+  final String plotName;
+  final String type;
+  final double amount;
+  final double qtyKg;
+  final String note;
+  final DateTime createdAt;
+  FarmRecordModel({
+    required this.id,
+    this.businessId = '',
+    required this.plotId,
+    this.plotName = '',
+    required this.type,
+    this.amount = 0,
+    this.qtyKg = 0,
+    this.note = '',
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+  bool get isCost => type == 'input' || type == 'labour';
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'plotId': plotId,
+    'plotName': plotName,
+    'type': type,
+    'amount': amount,
+    'qtyKg': qtyKg,
+    'note': note,
+    'createdAt': createdAt.toIso8601String(),
+  };
+  factory FarmRecordModel.fromMap(Map<String, dynamic> m) => FarmRecordModel(
+    id: m['id']?.toString() ?? '',
+    businessId: m['businessId']?.toString() ?? '',
+    plotId: m['plotId']?.toString() ?? '',
+    plotName: m['plotName']?.toString() ?? '',
+    type: m['type']?.toString() ?? 'input',
+    amount: (m['amount'] as num?)?.toDouble() ?? 0,
+    qtyKg: (m['qtyKg'] as num?)?.toDouble() ?? 0,
+    note: m['note']?.toString() ?? '',
+    createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  );
+}
