@@ -1338,6 +1338,30 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
           ),
           actions: [
             TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        busy = true;
+                        dialogErr = null;
+                      });
+                      final err = await widget.store
+                          .loginWithVerifiedAdminGoogle(
+                            setLocalPin: newPinCtrl.text,
+                          );
+                      if (!dCtx.mounted) return;
+                      if (err == null) {
+                        Navigator.pop(dCtx);
+                      } else {
+                        setDialogState(() {
+                          busy = false;
+                          dialogErr = err;
+                        });
+                      }
+                    },
+              child: const Text('Use Google'),
+            ),
+            TextButton(
               onPressed: busy ? null : () => Navigator.pop(dCtx),
               child: const Text('Cancel'),
             ),

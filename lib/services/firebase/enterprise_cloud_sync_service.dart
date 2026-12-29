@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
@@ -111,7 +112,12 @@ class EnterpriseCloudSyncService {
     await stopRealtimeListeners();
     _listeningBusinessId = businessId;
 
-    if (!isCloudAvailable || businessId.isEmpty) {
+    final user = isCloudAvailable ? FirebaseAuth.instance.currentUser : null;
+    if (!isCloudAvailable ||
+        businessId.isEmpty ||
+        businessId == 'biz_demo_sandbox' ||
+        user == null ||
+        user.isAnonymous) {
       return;
     }
 
@@ -131,22 +137,27 @@ class EnterpriseCloudSyncService {
           .collection('enterprise_$domain')
           .limit(realtimeListenerLimit)
           .snapshots()
-          .listen((snap) {
-            if (snap.docChanges.isEmpty) return;
-            final changedMaps = snap.docChanges
-                .where((c) => c.type != DocumentChangeType.removed)
-                .map((c) => c.doc.data())
-                .whereType<Map<String, dynamic>>()
-                .toList();
-            if (changedMaps.isEmpty) return;
+          .listen(
+            (snap) {
+              if (snap.docChanges.isEmpty) return;
+              final changedMaps = snap.docChanges
+                  .where((c) => c.type != DocumentChangeType.removed)
+                  .map((c) => c.doc.data())
+                  .whereType<Map<String, dynamic>>()
+                  .toList();
+              if (changedMaps.isEmpty) return;
 
-            processIncomingRealtimeDomainBatch(
-              businessId: businessId,
-              domain: domain,
-              records: changedMaps,
-              onMerged: onMerged,
-            );
-          });
+              processIncomingRealtimeDomainBatch(
+                businessId: businessId,
+                domain: domain,
+                records: changedMaps,
+                onMerged: onMerged,
+              );
+            },
+            onError: (Object e) {
+              debugPrint('Enterprise realtime $domain unavailable: $e');
+            },
+          );
       _subscriptions.add(sub);
     }
   }
