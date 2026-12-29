@@ -1,4 +1,4 @@
-﻿import '../../models/delivery_company_models.dart';
+import '../../models/delivery_company_models.dart';
 import '../logistics/delivery_company_fleet_service.dart';
 import '../marketplace/customer_marketplace_service.dart';
 import '../finance/financial_reconciliation_service.dart';
@@ -8442,6 +8442,27 @@ class TmgStore extends ChangeNotifier {
           'fuel_shifts_v4',
           allFuelShifts.map((e) => e.toMap()).toList(),
         );
+        await _box!.put(
+          'farm_plots_v4',
+          allFarmPlots.map((e) => e.toMap()).toList(),
+        );
+        await _box!.put(
+          'farm_records_v4',
+          allFarmRecords.map((e) => e.toMap()).toList(),
+        );
+        await _box!.put(
+          'fleet_vehicles_v4',
+          allFleetVehicles.map((e) => e.toMap()).toList(),
+        );
+        await _box!.put('trips_v4', allTrips.map((e) => e.toMap()).toList());
+        await _box!.put(
+          'service_jobs_v4',
+          allServiceJobs.map((e) => e.toMap()).toList(),
+        );
+        await _box!.put(
+          'quotations_v4',
+          allQuotations.map((e) => e.toMap()).toList(),
+        );
 
         await _box!.put(
           'water_tariffs_v2',
@@ -13234,4 +13255,3 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 }
-
