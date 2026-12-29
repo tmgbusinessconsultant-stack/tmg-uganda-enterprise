@@ -25,8 +25,8 @@ checked off with date. Nothing relies on memory.
 - [ ] Verify notification badge position/clipping in final test
 - [ ] PowerBiSuite repeats KPI cards (GROSS REVENUE/TRUE NET PROFIT) duplicating KPI row above
 - [ ] power_bi_chart.dart 2560 lines: split by chart type
-- [ ] Boss: PerformanceInspectorEngine.inspect() called 3x per build; cache once
-- [ ] Boss: ACTION REQUIRED chips show zero counts; hide zero or rename
+- [x] Boss: PerformanceInspectorEngine.inspect() called 3x per build; cache once
+- [x] Boss: ACTION REQUIRED chips show zero counts; hide zero or rename
 - [ ] Boss 4118 lines: split dialogs/hub/personal into files
-- [ ] Boss: Reports card + Open Suite card + Operations hub = triple entry to same suite
+- [x] Boss: Reports card + Open Suite card + Operations hub = triple entry to same suite
 - [ ] Boss: STOCK & EXPIRY section industry-gate (water/sacco/school)

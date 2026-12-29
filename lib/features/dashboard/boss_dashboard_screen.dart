@@ -1271,150 +1271,177 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               );
                             },
                           ),
-                          if (PerformanceInspectorEngine.inspect(widget.store)
-                              .isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 6),
-                              child: Text(
-                                'No actions required today.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: TmgColors.textMuted,
-                                ),
-                              ),
-                            ),
-                          ...PerformanceInspectorEngine.inspect(widget.store)
-                              .take(2)
-                              .map(
-                                (v) => Card(
-                                  color:
-                                      v.severity == InspectorSeverity.critical
-                                      ? TmgColors.negativeSurface
-                                      : v.severity == InspectorSeverity.warning
-                                      ? TmgColors.warningSurface
-                                      : TmgColors.infoSurface,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(10),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Icon(
+                          Builder(
+                            builder: (ctx) {
+                              final verdicts =
+                                  PerformanceInspectorEngine.inspect(
+                                    widget.store,
+                                  );
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (verdicts.isEmpty)
+                                    const Padding(
+                                      padding: EdgeInsets.only(bottom: 6),
+                                      child: Text(
+                                        'No actions required today.',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: TmgColors.textMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ...verdicts
+                                      .take(2)
+                                      .map(
+                                        (v) => Card(
+                                          color:
                                               v.severity ==
-                                                      InspectorSeverity.critical
-                                                  ? Icons.warning_amber_rounded
-                                                  : v.severity ==
-                                                        InspectorSeverity
-                                                            .warning
-                                                  ? Icons.bolt
-                                                  : Icons.auto_graph,
-                                              size: 20,
-                                              color: TmgColors.primaryNavy,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                v.headline,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w700,
-                                                  fontSize: 13,
-                                                ),
-                                              ),
-                                            ),
-                                            Text(
-                                              v.financialImpactLabel,
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                                color: TmgColors.statusGreen,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          v.recommendation,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: TmgColors.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Align(
-                                          alignment: Alignment.centerRight,
-                                          child: ElevatedButton.icon(
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor:
-                                                  TmgColors.primaryNavy,
-                                              foregroundColor:
-                                                  TmgColors.onBrand,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 12,
-                                                    vertical: 8,
-                                                  ),
-                                              visualDensity:
-                                                  VisualDensity.compact,
-                                            ),
-                                            onPressed: () {
-                                              final res =
-                                                  ClosedLoopWorkflowEngine.executeVerdict(
-                                                    widget.store,
-                                                    v,
-                                                  );
-                                              setState(() {});
-                                              showDialog(
-                                                context: context,
-                                                builder: (dCtx) => AlertDialog(
-                                                  title: Text(
-                                                    res.documentTitle,
-                                                    style: const TextStyle(
-                                                      fontSize: 14,
-                                                      fontWeight:
-                                                          FontWeight.w700,
+                                                  InspectorSeverity.critical
+                                              ? TmgColors.negativeSurface
+                                              : v.severity ==
+                                                    InspectorSeverity.warning
+                                              ? TmgColors.warningSurface
+                                              : TmgColors.infoSurface,
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(10),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Icon(
+                                                      v.severity ==
+                                                              InspectorSeverity
+                                                                  .critical
+                                                          ? Icons
+                                                                .warning_amber_rounded
+                                                          : v.severity ==
+                                                                InspectorSeverity
+                                                                    .warning
+                                                          ? Icons.bolt
+                                                          : Icons.auto_graph,
+                                                      size: 20,
+                                                      color:
+                                                          TmgColors.primaryNavy,
                                                     ),
-                                                  ),
-                                                  content:
-                                                      SingleChildScrollView(
-                                                        child: Text(
-                                                          res.documentBody,
-                                                          style:
-                                                              const TextStyle(
-                                                                fontFamily:
-                                                                    'monospace',
-                                                                fontSize: 12,
-                                                              ),
+                                                    const SizedBox(width: 6),
+                                                    Expanded(
+                                                      child: Text(
+                                                        v.headline,
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          fontSize: 13,
                                                         ),
                                                       ),
-                                                  actions: [
-                                                    TextButton(
-                                                      onPressed: () =>
-                                                          Navigator.pop(dCtx),
-                                                      child: const Text('Done'),
+                                                    ),
+                                                    Text(
+                                                      v.financialImpactLabel,
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: TmgColors
+                                                            .statusGreen,
+                                                      ),
                                                     ),
                                                   ],
                                                 ),
-                                              );
-                                            },
-                                            icon: const Icon(
-                                              Icons.play_circle_fill,
-                                              size: 16,
-                                            ),
-                                            label: Text(
-                                              v.documentActionLabel,
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                              ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  v.recommendation,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    color:
+                                                        TmgColors.textPrimary,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                Align(
+                                                  alignment:
+                                                      Alignment.centerRight,
+                                                  child: ElevatedButton.icon(
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor:
+                                                          TmgColors.primaryNavy,
+                                                      foregroundColor:
+                                                          TmgColors.onBrand,
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 12,
+                                                            vertical: 8,
+                                                          ),
+                                                      visualDensity:
+                                                          VisualDensity.compact,
+                                                    ),
+                                                    onPressed: () {
+                                                      final res =
+                                                          ClosedLoopWorkflowEngine.executeVerdict(
+                                                            widget.store,
+                                                            v,
+                                                          );
+                                                      setState(() {});
+                                                      showDialog(
+                                                        context: context,
+                                                        builder: (dCtx) => AlertDialog(
+                                                          title: Text(
+                                                            res.documentTitle,
+                                                            style:
+                                                                const TextStyle(
+                                                                  fontSize: 14,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                ),
+                                                          ),
+                                                          content: SingleChildScrollView(
+                                                            child: Text(
+                                                              res.documentBody,
+                                                              style:
+                                                                  const TextStyle(
+                                                                    fontFamily: 'monospace',
+                                                                    fontSize:
+                                                                        12,
+                                                                  ),
+                                                            ),
+                                                          ),
+                                                          actions: [
+                                                            TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                    dCtx,
+                                                                  ),
+                                                              child: const Text(
+                                                                'Done',
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      );
+                                                    },
+                                                    icon: const Icon(
+                                                      Icons.play_circle_fill,
+                                                      size: 16,
+                                                    ),
+                                                    label: Text(
+                                                      v.documentActionLabel,
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
+                                      ),
+                                ],
+                              );
+                            },
+                          ),
                           if (AlertEngine.evaluateAlerts(
                             business: biz,
                             records: filteredRecords,
