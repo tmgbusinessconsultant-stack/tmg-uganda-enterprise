@@ -869,6 +869,18 @@ extension _BossSections on _BossDashboardScreenState {
           builder: (_) => ServiceWorkspaceScreen(store: widget.store),
         ),
       );
+    } else if (s == BusinessType.retail || s == BusinessType.hardware) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => TradeWorkspaceScreen(
+            store: widget.store,
+            title: s == BusinessType.hardware
+                ? 'Hardware Trade'
+                : 'Retail Trade',
+          ),
+        ),
+      );
     } else if (s == BusinessType.custom) {
       Navigator.push(
         context,

@@ -21,6 +21,7 @@ import '../sectors/fuel_workspace_screen.dart';
 import '../sectors/agriculture_workspace_screen.dart';
 import '../sectors/logistics_workspace_screen.dart';
 import '../sectors/service_workspace_screen.dart';
+import '../sectors/trade_workspace_screen.dart';
 import '../sacco/sacco_management_screen.dart';
 import '../rentals/rental_management_screen.dart';
 import '../operations/business_operations_screen.dart';
