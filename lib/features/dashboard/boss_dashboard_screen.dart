@@ -1417,65 +1417,71 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   ),
                                 ),
                               ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'STOCK & EXPIRY ALERTS',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
                           if (AlertEngine.evaluateAlerts(
                             business: biz,
                             records: filteredRecords,
                             items: branchItems,
-                          ).isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 6),
-                              child: Text(
-                                'No stock or expiry alerts.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: TmgColors.textMuted,
-                                ),
+                          ).isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            const Text(
+                              'STOCK & EXPIRY ALERTS',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
                               ),
                             ),
-                          ...AlertEngine.evaluateAlerts(
-                                business: biz,
-                                records: filteredRecords,
-                                items: branchItems,
-                              )
-                              .take(5)
-                              .map(
-                                (a) => Card(
-                                  color: a.severity == 'RED'
-                                      ? TmgColors.negativeSurface
-                                      : a.severity == 'YELLOW'
-                                      ? TmgColors.warningSurface
-                                      : TmgColors.infoSurface,
-                                  child: ListTile(
-                                    dense: true,
-                                    leading: Icon(
-                                      Icons.notifications_active,
-                                      color: a.severity == 'RED'
-                                          ? TmgColors.statusRed
-                                          : TmgColors.accentGold,
-                                    ),
-                                    title: Text(
-                                      a.title,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      a.message,
-                                      style: const TextStyle(fontSize: 11),
-                                    ),
+                            const SizedBox(height: 6),
+                            if (AlertEngine.evaluateAlerts(
+                              business: biz,
+                              records: filteredRecords,
+                              items: branchItems,
+                            ).isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 6),
+                                child: Text(
+                                  'No stock or expiry alerts.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: TmgColors.textMuted,
                                   ),
                                 ),
                               ),
+                            ...AlertEngine.evaluateAlerts(
+                                  business: biz,
+                                  records: filteredRecords,
+                                  items: branchItems,
+                                )
+                                .take(5)
+                                .map(
+                                  (a) => Card(
+                                    color: a.severity == 'RED'
+                                        ? TmgColors.negativeSurface
+                                        : a.severity == 'YELLOW'
+                                        ? TmgColors.warningSurface
+                                        : TmgColors.infoSurface,
+                                    child: ListTile(
+                                      dense: true,
+                                      leading: Icon(
+                                        Icons.notifications_active,
+                                        color: a.severity == 'RED'
+                                            ? TmgColors.statusRed
+                                            : TmgColors.accentGold,
+                                      ),
+                                      title: Text(
+                                        a.title,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        a.message,
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                          ],
                         ],
                         // SUB-TAB 1: BRANCHES, STAFF PIN CONTROL & AUDIT LOG
                         // SUB-TAB 3: SUITE & OPERATIONS COMMAND CENTER (ALL 14 TOOLS ORGANIZED)
