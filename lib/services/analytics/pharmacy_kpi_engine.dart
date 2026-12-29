@@ -26,8 +26,9 @@ class PharmacyKpiEngine {
       if (d != null && d < 0) {
         expired += v;
         exp += v;
-      } else if (d != null && d <= 90)
+      } else if (d != null && d <= 90) {
         exp += v;
+      }
     }
     final base = RetailKpiEngine.compute(items);
     double r(double a) =>

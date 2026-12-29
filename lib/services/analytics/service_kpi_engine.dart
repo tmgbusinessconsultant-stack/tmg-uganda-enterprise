@@ -26,8 +26,9 @@ class ServiceKpiEngine {
         )
         .toList();
     final counts = <String, int>{};
-    for (final r in named)
+    for (final r in named) {
       counts[r.customerName] = (counts[r.customerName] ?? 0) + 1;
+    }
     final repeat = counts.values.where((c) => c > 1).length;
     final staff = receipts.map((r) => r.cashierName).toSet().length;
     final rev = receipts.fold<double>(0, (s, r) => s + r.finalTotal);
