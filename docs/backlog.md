@@ -40,3 +40,5 @@ checked off with date. Nothing relies on memory.
 - [ ] Pharmacy: capture unfilled prescription requests for true fill rate
 
 - [ ] Restaurant: actual food cost via inventory counts + waste log; period-scope payroll for labour%
+
+- [ ] Hardware: credit settlement/amountPaid on receipts so DSO is true receivables

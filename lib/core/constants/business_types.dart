@@ -175,9 +175,10 @@ class BusinessTypeConfig {
         'Tools & Fasteners',
       ],
       consultingKPIs: [
-        'Bulk Profit Margin per Category',
-        'Credit Recovery & Debtor Tracking',
-        'Seasonal Construction Demand',
+        'GMROI',
+        'Inventory Turnover',
+        'Dead Stock %',
+        'Days Sales Outstanding',
       ],
     ),
     BusinessType.service: BusinessTypeConfig(

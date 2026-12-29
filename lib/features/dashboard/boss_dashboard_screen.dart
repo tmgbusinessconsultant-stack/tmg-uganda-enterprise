@@ -41,6 +41,7 @@ import '../../services/analytics/retail_kpi_engine.dart';
 import '../../services/analytics/water_kpi_engine.dart';
 import '../../services/analytics/pharmacy_kpi_engine.dart';
 import '../../services/analytics/restaurant_kpi_engine.dart';
+import '../../services/analytics/hardware_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -880,6 +881,29 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       valueColor: rk.stockoutRate > 0.02
                                           ? TmgColors.negative
                                           : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType ==
+                                    BusinessType.hardware)
+                                  () {
+                                    final hk = HardwareKpiEngine.compute(
+                                      branchItems,
+                                      widget.store.receiptsForBranch(
+                                        _selectedBranchId,
+                                      ),
+                                      periodSales: cur.netSales,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'GMROI',
+                                      value: hk.base.gmroi.toStringAsFixed(2),
+                                      deltaLabel:
+                                          'Turnover ${hk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead ${pc(hk.deadStockShare)} \u00B7 DSO ${hk.dsoDays.toStringAsFixed(0)}d',
+                                      deltaGood: hk.base.gmroi >= 1,
+                                      valueColor: hk.base.gmroi >= 1
+                                          ? TmgColors.positive
+                                          : TmgColors.negative,
                                     );
                                   }()
                                 else if (biz.businessType ==
