@@ -906,6 +906,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                         _selectedBranchId,
                                       ),
                                       operatingCost: cur.totalOperatingExpenses,
+                                      trips: widget.store.trips,
+                                      vehicles:
+                                          widget.store.fleetVehicles.length,
                                     );
                                     String pc(double v) =>
                                         '${(v * 100).toStringAsFixed(1)}%';
@@ -913,7 +916,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'CONTRIBUTION MARGIN',
                                       value: pc(lk.contributionMargin),
                                       deltaLabel:
-                                          'Rev/trip ${lk.revenuePerTrip.toStringAsFixed(0)} \u00B7 Cost ratio ${pc(lk.costRatio)} \u00B7 ${lk.tripsPerDay.toStringAsFixed(1)} trips/day',
+                                          'Rev/trip ${lk.revenuePerTrip.toStringAsFixed(0)} \u00B7 Cost ratio ${pc(lk.costRatio)} \u00B7 ${lk.tripsPerDay.toStringAsFixed(1)} trips/day${lk.trips == 0 ? '' : ' \u00B7 Fuel ${pc(lk.fuelShare)} \u00B7 Collected ${pc(lk.collectionRate)} \u00B7 Due ${lk.balanceDue.toStringAsFixed(0)} \u00B7 ${lk.activeTrips} active'}',
                                       deltaGood: lk.contributionMargin >= 0.3,
                                       valueColor: lk.contributionMargin >= 0.3
                                           ? TmgColors.positive
