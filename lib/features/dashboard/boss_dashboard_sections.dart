@@ -855,6 +855,13 @@ extension _BossSections on _BossDashboardScreenState {
           builder: (_) => AgricultureWorkspaceScreen(store: widget.store),
         ),
       );
+    } else if (s == BusinessType.logistics) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LogisticsWorkspaceScreen(store: widget.store),
+        ),
+      );
     } else if (s == BusinessType.custom) {
       Navigator.push(
         context,
